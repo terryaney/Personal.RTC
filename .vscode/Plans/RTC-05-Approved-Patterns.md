@@ -48,7 +48,7 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Notes from HTML:** `Parse.Note` gives plain text without one pair of wrapping parentheses, starting with a capital ("(any string except Gut)" → "Any string except Gut").
 - **Site settings report:** `Site` columns fill the seeded rows, so the step reports a "Site settings" table with one line per column: Site | Column | Source key | Source value | Stored. A key missing from a site is not reported.
 - **Repeated source values:** a source value that only repeats data stored elsewhere is not imported and is listed under **Moved**, naming the row that holds it (policy lines that repeat a price, `LaborOnly…` keys equal to the "Stringing ONLY" rows). If the repeated amounts differ, it's **Not parsed**.
-- **PriceItem:** groups are "Stringing services" (the policy lines, labels from the wording before ':', price from the matching loose key, note "Additional, per racquet"; a policy with no key becomes a text-only row) and "Stringing" (the cost table). `Sort` follows the old Pro Shop page.
+- **PriceItem:** groups are "Stringing services" and "Strings". Services are, in this order: the five service rows of the cost table (Grommet Sets, New Grip, Stringing ONLY, Stringing ONLY Natural Gut, Stringing w/purchase…; a missing one is **Not parsed**), then the policy lines (labels from the wording before ':', price from the matching loose key, note "Additional, per racquet"; a policy with no key becomes a text-only row). "Strings" is the rest of the cost table in source order.
 - **Seeds** with no source (`Court`) follow `SiteSeed`: a `XxxSeed.Seed` step reported with `sourceRows: null`. Courts are "Court N", active.
 
 ## 4. Importer: seasons and hours (approved 2026-11-16)

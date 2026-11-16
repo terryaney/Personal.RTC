@@ -410,3 +410,6 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | No migrations until the schema freezes; the importer drops and recreates the database |
 | 2026-11-16 | `Program` renamed `SiteProgram` (table and class), so it never clashes with .NET's startup `Program` class |
 | 2026-11-16 | Timetable cells wrap their time ranges (`cells: [{ times: [...] }]`) because EF can't map a list of lists to JSON |
+| 2026-11-16 | The members daytime play package isn't offered now but may return: keep `WeekdayPlayPackageCents` ($99), and make sure nothing shows it at go-live (its What's New update included). How it's switched off is settled when `Update` is imported |
+| 2026-11-16 | Pro Shop prices are two groups, "Stringing services" and "Strings", each shown as a table of item and price (not a bullet list) |
+| 2026-11-16 | Page copy: a sentence that carries a price, date or time stays in the Razor page with the value from the database, so it's typed once. Other copy staff may change is `PageText` |

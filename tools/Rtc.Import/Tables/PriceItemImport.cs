@@ -7,9 +7,12 @@ namespace Rtc.Import.Tables;
 
 public static partial class PriceItemImport
 {
-	private const string ServicesGroup = "Stringing services";
-	private const string CostsGroup = "Stringing";
+	private const string ServicesGroup = "Stringing Services";
+	private const string StringsGroup = "Strings";
 	private const string ServiceNote = "Additional, per racquet";
+
+	private static readonly string[] serviceCosts =
+		[ "Grommet Sets", "New Grip", "Stringing ONLY", "Stringing ONLY Natural Gut", "Stringing w/purchase of new racquet" ];
 
 	public static void Import( RtcSettings source, SeededSites sites, RtcDbContext db, ImportReport report )
 	{
@@ -41,6 +44,34 @@ public static partial class PriceItemImport
 			sort++;
 			db.PriceItems.Add( new PriceItem { Site = site, Group = group, Label = label, PriceCents = cents, Note = note, Sort = sort } );
 			table.Row( "Indoor", sort, group, label, sourceValue, cents, note );
+		}
+
+		var costs = new List<(string Group, string Label, string Value, int Cents, string? Note)>();
+		foreach ( var item in indoor.StringingCosts )
+		{
+			var where = $"Indoor StringingCosts \"{item.Key}\"";
+			var cents = Parse.Cents( item.Value );
+			var lines = Parse.Lines( item.Key );
+
+			if ( cents is null || lines.Length > 2 )
+			{
+				table.NotParsed( where, item.Value, cents is null ? "Not a plain dollar amount; row skipped" : "More than one line break in the label; row skipped" );
+				continue;
+			}
+
+			var label = Parse.PlainText( lines[ 0 ] );
+			var group = serviceCosts.Contains( label, StringComparer.OrdinalIgnoreCase ) ? ServicesGroup : StringsGroup;
+			costs.Add( ( group, label, item.Value, cents.Value, lines.Length == 2 ? Parse.Note( lines[ 1 ] ) : null ) );
+		}
+
+		foreach ( var missing in serviceCosts.Where( s => !costs.Any( c => c.Label.Equals( s, StringComparison.OrdinalIgnoreCase ) ) ) )
+		{
+			table.NotParsed( "Indoor StringingCosts", missing, $"Expected this row for {ServicesGroup}; not found" );
+		}
+
+		foreach ( var cost in costs.Where( c => c.Group == ServicesGroup ) )
+		{
+			Add( cost.Group, cost.Label, cost.Value, cost.Cents, cost.Note );
 		}
 
 		for ( var i = 0; i < indoor.StringingPolicies.Length; i++ )
@@ -80,23 +111,9 @@ public static partial class PriceItemImport
 			}
 		}
 
-		var costs = new List<(string Label, int Cents)>();
-		foreach ( var item in indoor.StringingCosts )
+		foreach ( var cost in costs.Where( c => c.Group == StringsGroup ) )
 		{
-			var where = $"Indoor StringingCosts \"{item.Key}\"";
-			var cents = Parse.Cents( item.Value );
-			var lines = Parse.Lines( item.Key );
-
-			if ( cents is null || lines.Length > 2 )
-			{
-				table.NotParsed( where, item.Value, cents is null ? "Not a plain dollar amount; row skipped" : "More than one line break in the label; row skipped" );
-				continue;
-			}
-
-			var label = Parse.PlainText( lines[ 0 ] );
-			var note = lines.Length == 2 ? Parse.Note( lines[ 1 ] ) : null;
-			costs.Add( ( label, cents.Value ) );
-			Add( CostsGroup, label, item.Value, cents, note );
+			Add( cost.Group, cost.Label, cost.Value, cost.Cents, cost.Note );
 		}
 
 		foreach ( var loose in laborOnly.Where( l => l.Value is not null ) )
@@ -111,7 +128,7 @@ public static partial class PriceItemImport
 				continue;
 			}
 
-			table.Moved( where, loose.Value!, $"Not imported: same price as PriceItem \"{match.Label}\" ({CostsGroup})" );
+			table.Moved( where, loose.Value!, $"Not imported: same price as PriceItem \"{match.Label}\" ({match.Group})" );
 		}
 	}
 
