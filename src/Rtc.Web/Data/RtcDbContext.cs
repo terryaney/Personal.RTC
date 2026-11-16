@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Data;
+
+public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext( options )
+{
+	public static string ConnectionString( string dataPath ) => $"Data Source={Path.Combine( dataPath, "rtc.db" )}";
+
+	public DbSet<Site> Sites => Set<Site>();
+	public DbSet<SiteSeason> SiteSeasons => Set<SiteSeason>();
+	public DbSet<SeasonHours> SeasonHours => Set<SeasonHours>();
+	public DbSet<SiteException> SiteExceptions => Set<SiteException>();
+	public DbSet<Court> Courts => Set<Court>();
+	public DbSet<SiteProgram> SitePrograms => Set<SiteProgram>();
+	public DbSet<MembershipDue> MembershipDues => Set<MembershipDue>();
+	public DbSet<PriceItem> PriceItems => Set<PriceItem>();
+	public DbSet<Service> Services => Set<Service>();
+	public DbSet<Photo> Photos => Set<Photo>();
+	public DbSet<Document> Documents => Set<Document>();
+	public DbSet<Update> Updates => Set<Update>();
+	public DbSet<Event> Events => Set<Event>();
+	public DbSet<Pro> Pros => Set<Pro>();
+	public DbSet<PageText> PageTexts => Set<PageText>();
+	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
+
+	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
+	{
+		configurationBuilder.Properties<SiteExceptionKind>().HaveConversion<string>();
+		configurationBuilder.Properties<ProgramMembership>().HaveConversion<string>();
+		configurationBuilder.Properties<MembershipPeriod>().HaveConversion<string>();
+	}
+
+	protected override void OnModelCreating( ModelBuilder modelBuilder )
+	{
+		modelBuilder.Entity<Site>().HasIndex( s => s.Code ).IsUnique();
+		modelBuilder.Entity<Document>().HasIndex( d => d.FileName ).IsUnique();
+		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
+		modelBuilder.Entity<PageText>().HasIndex( p => new { p.Page, p.BlockKey } ).IsUnique();
+
+		modelBuilder.Entity<SiteProgram>( b =>
+		{
+			b.HasIndex( p => new { p.SiteId, p.Code, p.Variant } ).IsUnique();
+			b.ComplexCollection( p => p.Levels, j => j.ToJson() );
+			b.ComplexCollection( p => p.Sessions, j => j.ToJson() );
+			b.ComplexCollection( p => p.Timetables, j => j.ToJson() );
+		} );
+
+		modelBuilder.Entity<Photo>( b =>
+		{
+			b.HasOne( p => p.HeroSite ).WithMany().HasForeignKey( p => p.HeroSiteId );
+			b.HasOne( p => p.Site ).WithMany().HasForeignKey( p => p.SiteId );
+		} );
+
+		foreach ( var entityType in modelBuilder.Model.GetEntityTypes() )
+		{
+			entityType.SetTableName( entityType.ClrType.Name );
+		}
+	}
+}

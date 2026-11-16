@@ -1,0 +1,33 @@
+using Microsoft.Extensions.Options;
+using Rtc.Import.Report;
+using Rtc.Import.Source;
+using Rtc.Import.Tables;
+using Rtc.Web.Data;
+using Rtc.Web.Infrastructure;
+
+namespace Rtc.Import;
+
+public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, IOptions<ImportOptions> importOptions )
+{
+	public async Task<string> RunAsync( CancellationToken cancellationToken )
+	{
+		var dataPath = rtcOptions.Value.DataPath;
+		var sourcePath = importOptions.Value.SourcePath;
+
+		var source = await RtcSettings.LoadAsync( sourcePath, cancellationToken );
+		var report = new ImportReport( sourcePath, Path.Combine( dataPath, "rtc.db" ) );
+
+		Directory.CreateDirectory( dataPath );
+		await db.Database.EnsureDeletedAsync( cancellationToken );
+		await db.Database.EnsureCreatedAsync( cancellationToken );
+
+		var sites = SiteSeed.Seed( db, report );
+		MembershipDueImport.Import( source, sites, db, report );
+
+		await db.SaveChangesAsync( cancellationToken );
+
+		var reportPath = Path.Combine( dataPath, "import-report.md" );
+		await File.WriteAllTextAsync( reportPath, report.ToMarkdown(), cancellationToken );
+		return reportPath;
+	}
+}

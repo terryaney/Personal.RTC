@@ -1,0 +1,19 @@
+namespace Rtc.Web.Data;
+
+public class Photo
+{
+	public int Id { get; set; }
+	public required string FilePath { get; set; }
+	public string? ThumbPath { get; set; }
+	public string? Caption { get; set; }
+	public DateOnly? TakenOn { get; set; }
+	public bool ShowOnHome { get; set; }
+	public int? HeroSiteId { get; set; }
+	public Site? HeroSite { get; set; }
+	public int? SiteId { get; set; }
+	public Site? Site { get; set; }
+	public int? EventId { get; set; }
+	public Event? Event { get; set; }
+	public int Sort { get; set; }
+	public bool Active { get; set; }
+}

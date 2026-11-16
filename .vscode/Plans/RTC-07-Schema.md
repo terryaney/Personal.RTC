@@ -148,7 +148,7 @@ erDiagram
 ### Programs and prices
 ```mermaid
 erDiagram
-  Site ||--o{ Program : runs
+  Site ||--o{ SiteProgram : runs
   Site ||--o{ MembershipDue : charges
   Site ||--o{ PriceItem : lists
   Site ||--o{ Service : offers
@@ -156,7 +156,7 @@ erDiagram
     int Id PK
     string Code UK
   }
-  Program {
+  SiteProgram {
     int Id PK
     int SiteId FK
     string Code "same on both sites"
@@ -316,13 +316,13 @@ erDiagram
 ### Programs
 | Table | Notes |
 |---|---|
-| `Program` | **One row per program per site, with everything staff edit for it.** Each workbook sheet becomes up to two rows (Outdoor, Indoor); `Junior_JD_Evening` and `Junior_JD_Saturday` become outdoor rows with `Code` = JD's and `Variant` = Evening or Saturday. Rows that share a `Code` are paired for the public page's Indoor/Outdoor toggle. Unique on (`SiteId`, `Code`, `Variant`). `CostText` is the key-facts wording; `PriceCents` + `PriceUnit` drive Find a program and "Also for…" ("$144 /9 wks"). Name, lede and levels are typed per row; a "copy from the other site" action can come later |
+| `SiteProgram` | **One row per program per site, with everything staff edit for it.** Each workbook sheet becomes up to two rows (Outdoor, Indoor); `Junior_JD_Evening` and `Junior_JD_Saturday` become outdoor rows with `Code` = JD's and `Variant` = Evening or Saturday. Rows that share a `Code` are paired for the public page's Indoor/Outdoor toggle. Unique on (`SiteId`, `Code`, `Variant`). `CostText` is the key-facts wording; `PriceCents` + `PriceUnit` drive Find a program and "Also for…" ("$144 /9 wks"). Name, lede and levels are typed per row; a "copy from the other site" action can come later |
 
 **`Levels` JSON:** `[{ key, name, description }]`, parsed from the `<b>Name</b> - text` cells. `description` is markdown.
 
 **`Sessions` JSON:** `[{ name, ranges: [{ first, last }], skips: [{ first, last }], note }]`. Extra ranges ("& 11/30/2026 - 12/19/2026") and skips ("(skip 9/7/2026)", "No leagues: 11/23 – 11/28") are parsed; prices and other text become the note. The session timeline draws skips as breaks.
 
-**`Timetables` JSON:** `[{ title, columns: [{ label, levelKey? }], rows: [{ label, days: [Mon…Sun], cells: [[{ start, end }]] }] }]`. A program can have several tables ("Daytime", "Evening"). Row label and day list are separate because labels like "Monday - Thursday" or "Friday (Match Day)" say more than the day. Columns point at a level by `levelKey`; header text often differs from level names ("Adv Beginner", "Tourney Group"), so the importer matches and flags misses.
+**`Timetables` JSON:** `[{ title, columns: [{ label, levelKey? }], rows: [{ label, days: [Mon…Sun], cells: [{ times: [{ start, end }] }] }] }]`, one cell per column. A program can have several tables ("Daytime", "Evening"). Row label and day list are separate because labels like "Monday - Thursday" or "Friday (Match Day)" say more than the day. Columns point at a level by `levelKey`; header text often differs from level names ("Adv Beginner", "Tourney Group"), so the importer matches and flags misses.
 
 ### Prices and services
 | Table | Notes |
@@ -356,13 +356,13 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Home announce strip | `Update.ShowAsBanner` |
 | This week at RTC | Computed: timetable rows inside active sessions, session starts, events, closures |
 | What's new and its featured figure | `Update` |
-| Find a program | `Program.ListName`, `PriceCents`, `PriceUnit`; `Service.ListPrice…` |
+| Find a program | `SiteProgram.ListName`, `PriceCents`, `PriceUnit`; `Service.ListPrice…` |
 | Two sites, one club | `Site` (photo, address, phone, court rate, guest fee), `SiteSeason` (hours) |
 | At the club carousel | `Photo.ShowOnHome` |
-| Program key facts and "Also for…" | `Program` |
-| Session timeline and table | `Program.Sessions` |
-| Levels and weekly class times | `Program.Levels`, `Program.Timetables` |
-| Please take note | `Program.Notes` |
+| Program key facts and "Also for…" | `SiteProgram` |
+| Session timeline and table | `SiteProgram.Sessions` |
+| Levels and weekly class times | `SiteProgram.Levels`, `SiteProgram.Timetables` |
+| Please take note | `SiteProgram.Notes` |
 | Hours tables | `SiteSeason`, `SeasonHours` |
 | Dues and stringing price lists | `MembershipDue`, `PriceItem` |
 | Lessons and parties pages | `Service` |
@@ -380,7 +380,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 - **Typos kept as typed:** "Touranment", "Ice Create", "Satruday", "form the baseline".
 
 ## How the workbook is organised
-- One sheet per program, each with Outdoor and Indoor blocks of the same five parts: Registration Date, Cost, Sessions, Schedules, Notes. Staff already think "the outdoor block of this program", which is why `Program` is one row per site.
+- One sheet per program, each with Outdoor and Indoor blocks of the same five parts: Registration Date, Cost, Sessions, Schedules, Notes. Staff already think "the outdoor block of this program", which is why `SiteProgram` is one row per site.
 - A block can have several timetables, each with its own title and columns.
 - JD Evening and JD Saturday pull JD's name and levels by formula, with their own sessions, cost and notes.
 - Levels live in the Description row as `<b>Name</b> - text`; plain cells are the description.
@@ -408,3 +408,5 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | This week is computed; monthly items are dated events |
 | 2026-11-16 | Photo placements: home carousel, hero pool, site page, event |
 | 2026-11-16 | No migrations until the schema freezes; the importer drops and recreates the database |
+| 2026-11-16 | `Program` renamed `SiteProgram` (table and class), so it never clashes with .NET's startup `Program` class |
+| 2026-11-16 | Timetable cells wrap their time ranges (`cells: [{ times: [...] }]`) because EF can't map a list of lists to JSON |

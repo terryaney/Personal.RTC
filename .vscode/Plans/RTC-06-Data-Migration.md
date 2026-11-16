@@ -24,7 +24,7 @@ Phase 1 in [RTC-02](RTC-02-Platform-Migration.md#phases), before any admin or pu
 | `Privates`, `Parties`, `Birthdays` | Paragraphs and cost lines | `Service` on Indoor | One markdown body each (paragraphs, then cost bullets), plus a list price for Find a program |
 | `Updates` (9) | Title, start, end, `Style`, `Content[]` of `p` / `li` / `img` | `Update` | Blocks become markdown (`p` values joined by line breaks, `li` values as bullets, `img` as `ImagePath`). `Style` dropped. Updates that repeat an event are flagged so staff can link them instead |
 | `Events` (5) | Title, who, `When` as text, `Where`, entry form path, `Content[]` | `Event` | `When` parsed into dates (flagged without a year). `Where` becomes a site or text. Entry form links to `Document`. `Series` set from the title |
-| `Programs` (13) | Code, name, `Description[]`, per site: registration, cost, `Sessions`, `Schedules`, `Notes` | `Program`, one row per site | See Programs below |
+| `Programs` (13) | Code, name, `Description[]`, per site: registration, cost, `Sessions`, `Schedules`, `Notes` | `SiteProgram`, one row per site | See Programs below |
 | `Pages/Pros/*.cshtml` (7) | Hand-written bios | `Pro` | Entered by hand or scraped once |
 | `Pages/Facilities/*.cshtml`, `Index`, `About` | Page copy around config values | `PageText`, `Site.Summary`, `Site.Tagline` | Copied by hand once, as markdown. Only blocks staff need to change |
 | `wwwroot/img` (29) | Gallery, facility and pro photos | `Photo`, `Site.PhotoPath`, `Pro.PhotoPath` | Resized through the same upload code as staff photos. Old image URLs aren't kept |
@@ -32,7 +32,7 @@ Phase 1 in [RTC-02](RTC-02-Platform-Migration.md#phases), before any admin or pu
 | `Models/AdModel.cs` | Title, URL, file | Not carried over | Check it isn't used on a live page before dropping |
 
 ### Programs
-- **One row per site:** each program's Outdoor and Indoor blocks become separate `Program` rows sharing a `Code`. Empty blocks aren't imported.
+- **One row per site:** each program's Outdoor and Indoor blocks become separate `SiteProgram` rows sharing a `Code`. Empty blocks aren't imported.
 - **Variants:** `Junior.JD.Evening` and `Junior.JD.Saturday` become outdoor rows with JD's `Code` and `Variant` = Evening or Saturday.
 - **Levels:** parsed from `<b>Name</b> - text` cells into the `Levels` JSON; plain cells become `Lede`.
 - **Cost:** kept as `CostText`; the first amount and its unit ("Per Session", "Per Time", "Per 9 Week Session") fill `PriceCents` and `PriceUnit`, flagged.

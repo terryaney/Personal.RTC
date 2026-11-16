@@ -1,0 +1,21 @@
+namespace Rtc.Web.Data;
+
+public class Update
+{
+	public int Id { get; set; }
+	public required string Title { get; set; }
+	public string? Label { get; set; }
+	public string? Body { get; set; }
+	public string? ImagePath { get; set; }
+	public DateOnly? ShowFrom { get; set; }
+	public DateOnly? ShowUntil { get; set; }
+	public bool IsFeatured { get; set; }
+	public string? FeatureFigure { get; set; }
+	public string? FeatureFigureNote { get; set; }
+	public bool ShowAsBanner { get; set; }
+	public string? BannerText { get; set; }
+	public string? BannerLinkUrl { get; set; }
+	public int? EventId { get; set; }
+	public Event? Event { get; set; }
+	public int Sort { get; set; }
+}

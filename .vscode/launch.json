@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Rtc.Web",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/Rtc.Web/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src/Rtc.Web",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5064"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+      },
+      "stopAtEntry": false
+    },
+    {
+      "name": "Rtc.Import",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/tools/Rtc.Import/bin/Debug/net10.0/Rtc.Import.dll",
+      "cwd": "${workspaceFolder}/tools/Rtc.Import",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    }
+  ]
+}

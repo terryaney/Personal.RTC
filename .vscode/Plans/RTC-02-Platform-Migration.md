@@ -57,7 +57,7 @@ Every table, column and decision is in [RTC-07](RTC-07-Schema.md). Reservation b
 The source-to-table mapping and the review report are in [RTC-06](RTC-06-Data-Migration.md). In short:
 - `tools/Rtc.Import` reads `rtcsettings.json` with the existing model shape and writes the RTC-07 tables.
   - HTML in content (`p`, `li`, `img` blocks, `<b>`, `<a>`, `<br/>`) becomes markdown.
-  - Sessions and schedules are parsed into the `Program` JSON columns, with real dates and times.
+  - Sessions and schedules are parsed into the `SiteProgram` JSON columns, with real dates and times.
   - It parses dates and prices where it can, keeps text where it can't, and flags every guess for review.
 - Pros are entered by hand from the seven `Pages/Pros/*.cshtml` bio pages, or scraped in a single pass.
 - Files from `wwwroot/img` and `wwwroot/documents` are copied into `media/`.

@@ -1,0 +1,23 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Rtc.Import;
+using Rtc.Web.Infrastructure;
+
+var builder = Host.CreateApplicationBuilder( new HostApplicationBuilderSettings
+{
+	Args = args,
+	ContentRootPath = AppContext.BaseDirectory
+} );
+
+builder.Services.AddRtcData( builder.Configuration );
+builder.Services.AddOptions<ImportOptions>()
+	.Bind( builder.Configuration.GetSection( ImportOptions.SectionName ) )
+	.Validate( o => File.Exists( o.SourcePath ), "Import:SourcePath must point to rtcsettings.json." )
+	.ValidateOnStart();
+builder.Services.AddScoped<Importer>();
+
+using var host = builder.Build();
+using var scope = host.Services.CreateScope();
+
+var reportPath = await scope.ServiceProvider.GetRequiredService<Importer>().RunAsync( CancellationToken.None );
+Console.WriteLine( $"Import finished. Report: {reportPath}" );
