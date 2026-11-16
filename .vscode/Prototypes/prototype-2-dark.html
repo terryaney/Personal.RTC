@@ -1,0 +1,526 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTC &middot; Prototype 2 &mdash; WIP</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── Design tokens ─────────────────────────────── */
+:root {
+  --green:      #2a6428;
+  --green-mid:  #3d8a3a;
+  --green-light:#6cc268;
+  --green-pale: #e8f5e8;
+  --amber:      #e8971e;
+  --amber-light:#fff0cc;
+  --cream:      #fdf9f2;
+  --text:       #1e2b1e;
+  --muted:      #5c6e5a;
+  --border:     #d4e8d0;
+  --card-r:     12px;
+  --proto-bar-h:37px;
+  /* BS5 body tokens */
+  --bs-body-font-family: 'Barlow', sans-serif;
+  --bs-body-bg:          var(--cream);
+  --bs-body-color:       var(--text);
+}
+
+/* ── Prototype picker bar ──────────────────────── */
+.proto-bar {
+  position: sticky; top: 0; z-index: 1050;
+  background: #1a2e1a; color: #fff;
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 20px; font-size: 11.5px;
+}
+.proto-label { color: #a0e89c; font-weight: 700; margin-right: auto; letter-spacing: .03em; }
+.pb {
+  background: transparent; border: 1px solid #2e4a2e; color: #7aaa76;
+  padding: 4px 14px; font-size: 11px; font-family: 'Barlow', sans-serif;
+  cursor: pointer; transition: all .15s; border-radius: 20px; font-weight: 600;
+}
+.pb:hover { background: #2e4a2e; color: #c0e8bc; }
+.pb.on  { background: var(--green-light); border-color: var(--green-light); color: #1a2e1a; font-weight: 700; }
+
+/* ── Site navbar (Bootstrap override) ─────────── */
+#site-nav {
+  position: sticky; top: var(--proto-bar-h); z-index: 900;
+  background: var(--green);
+  box-shadow: 0 2px 20px rgba(42,100,40,.3);
+  min-height: 70px;
+  padding: 0 1.5rem;
+}
+#site-nav .navbar-brand img {
+  height: 44px; background: white; padding: 4px 8px; border-radius: 8px;
+}
+#site-nav .nav-link {
+  color: rgba(255,255,255,.75); font-size: 13px; font-weight: 600;
+  border-radius: 20px; padding: 7px 14px;
+}
+#site-nav .nav-link:hover,
+#site-nav .nav-link.on { color: white; background: rgba(255,255,255,.2); }
+@media (max-width: 991.98px) {
+  #site-nav .navbar-collapse { padding: 8px 0 12px; }
+  #site-nav .nav-link { border-radius: 8px; }
+}
+
+/* ── Page show/hide ────────────────────────────── */
+.page     { display: none; }
+.page.on  { display: block; }
+
+/* ── Home hero ─────────────────────────────────── */
+.home-hero {
+  min-height: 280px; display: flex; align-items: center;
+  background: linear-gradient(135deg, var(--green) 0%, var(--green-mid) 50%, #5aaa50 100%);
+  position: relative; overflow: hidden; padding: 44px 48px; color: white;
+}
+.home-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: url('https://www.rochestertennis.com/rtc/img/Gallery.HomeImage7.png') center/cover;
+  opacity: .12;
+}
+.hero-blob {
+  position: absolute; right: -80px; bottom: -80px;
+  width: 500px; height: 500px;
+  background: rgba(255,255,255,.06);
+  border-radius: 60% 40% 70% 30% / 50% 60% 40% 50%;
+}
+.hero-content { position: relative; z-index: 1; max-width: 600px; }
+.hero-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.15); color: rgba(255,255,255,.9);
+  font-size: 13px; font-weight: 600; padding: 6px 16px; border-radius: 20px;
+  margin-bottom: 20px; backdrop-filter: blur(4px);
+}
+.hero-pill::before { content: '🎾'; font-size: 14px; }
+.hero-content h1 {
+  font-family: 'Bebas Neue', cursive;
+  font-size: clamp(54px, 7vw, 84px); line-height: 1;
+  margin-bottom: 18px; letter-spacing: .03em;
+  text-shadow: 0 2px 16px rgba(0,0,0,.2);
+}
+.hero-content p { font-size: 17px; line-height: 1.7; color: rgba(255,255,255,.88); font-weight: 300; }
+
+/* ── Home announce banner ──────────────────────── */
+.home-announce { background: var(--amber); color: white; text-align: center; padding: 14px; font-size: 14px; font-weight: 700; }
+
+/* ── Home cards ────────────────────────────────── */
+.h-card {
+  background: white; padding: 32px 24px; border-radius: var(--card-r);
+  box-shadow: 0 2px 20px rgba(42,100,40,.08); border: 1px solid var(--border);
+  transition: transform .2s, box-shadow .2s; height: 100%;
+}
+.h-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(42,100,40,.15); }
+.h-card h3 { font-family: 'Bebas Neue', cursive; font-size: 26px; color: var(--green); margin-bottom: 10px; letter-spacing: .04em; }
+.h-card p  { font-size: 14px; line-height: 1.7; color: var(--muted); margin-bottom: 6px; font-weight: 300; }
+.h-card strong { color: var(--text); font-weight: 600; }
+.h-card a.more { color: var(--green-mid); font-size: 13px; font-weight: 700; text-decoration: none; display: inline-block; margin-top: 14px; }
+
+/* ── Updates section ───────────────────────────── */
+.sec-head { font-family: 'Bebas Neue', cursive; font-size: 40px; color: var(--text); margin-bottom: 24px; letter-spacing: .04em; display: flex; align-items: center; gap: 12px; }
+.u-item { background: white; padding: 24px 26px; border-radius: var(--card-r); border: 1px solid var(--border); height: 100%; }
+.u-item h4 { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--green); margin-bottom: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.u-item p, .u-item li { font-size: 13.5px; line-height: 1.7; color: var(--muted); font-weight: 300; }
+.u-item a { color: var(--green-mid); font-size: 13px; font-weight: 700; text-decoration: none; display: inline-block; margin-top: 10px; }
+
+/* ── Indoor hero ───────────────────────────────── */
+.fac-hero {
+  height: 300px; position: relative; overflow: hidden;
+  background: url('https://www.rochestertennis.com/rtc/img/Gallery.IndoorImage1.jpg') center/cover;
+  display: flex; align-items: flex-end; padding: 40px 48px;
+}
+.fac-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(26,60,26,.9) 0%, rgba(42,100,40,.4) 60%, transparent 100%); }
+.fac-hero-text { position: relative; z-index: 1; }
+.fac-hero h1 { font-family: 'Bebas Neue', cursive; font-size: 58px; color: white; letter-spacing: .04em; }
+.fac-hero p  { font-size: 14px; color: rgba(255,255,255,.8); margin-top: 8px; font-weight: 300; }
+
+/* ── Facility photo strip ──────────────────────── */
+.fac-photo-strip [class*="col"] { height: 180px; overflow: hidden; }
+.fac-photo-strip img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .2s; }
+.fac-photo-strip img:hover { filter: brightness(1.08) saturate(1.1); }
+
+/* ── Facility info blocks ──────────────────────── */
+.fac-announce {
+  background: var(--green-pale); border: 1px solid var(--border);
+  border-left: 4px solid var(--green-light); padding: 14px 18px;
+  margin-bottom: 28px; font-size: 14px; line-height: 1.6;
+  color: var(--muted); border-radius: var(--card-r);
+}
+.fac-announce strong { color: var(--text); }
+.fac-announce a { color: var(--green); font-weight: 700; text-decoration: none; }
+.info-block { background: white; padding: 28px; border-radius: var(--card-r); margin-bottom: 20px; border: 1px solid var(--border); }
+.info-block h3 { font-family: 'Bebas Neue', cursive; font-size: 22px; color: var(--green); margin-bottom: 14px; letter-spacing: .04em; }
+.info-list { list-style: none; padding: 0; }
+.info-list li { padding: 9px 0 9px 20px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--muted); position: relative; font-weight: 300; }
+.info-list li:last-child { border-bottom: none; }
+.info-list li::before { content: '✓'; position: absolute; left: 0; top: 10px; color: var(--green-light); font-size: 13px; font-weight: 700; }
+.hours-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.hours-tbl th { background: var(--green); color: white; padding: 10px 14px; text-align: left; font-weight: 700; }
+.hours-tbl td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 300; }
+.hours-tbl tr:nth-child(even) td { background: var(--green-pale); }
+
+/* ── Pricing sidebar card ──────────────────────── */
+.pricing-card { background: var(--green); color: white; padding: 28px; border-radius: var(--card-r); }
+.pricing-card h3 { font-family: 'Bebas Neue', cursive; font-size: 24px; color: white; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.2); margin-bottom: 18px; letter-spacing: .06em; }
+.pricing-subhead { font-size: 20px !important; margin-top: 4px; margin-bottom: 14px !important; }
+.p-row { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.p-row:last-child { border-bottom: none; }
+.p-label { font-size: 13.5px; color: rgba(255,255,255,.7); font-weight: 300; }
+.p-val { font-family: 'Bebas Neue', cursive; font-size: 26px; color: var(--amber-light); letter-spacing: .04em; }
+.p-val small { font-size: 13px; color: rgba(255,255,255,.5); font-family: 'Barlow', sans-serif; font-weight: 300; }
+.p-val-lg { font-size: 22px; }
+.p-note { font-size: 11.5px; color: rgba(255,255,255,.5); margin-top: 14px; line-height: 1.6; font-weight: 300; }
+.p-divider { border: none; border-top: 1px solid rgba(255,255,255,.15); margin: 18px 0; }
+
+/* ── Schedule header ───────────────────────────── */
+.sched-header { background: var(--green); color: white; padding: 48px 48px 0; }
+.sched-header h1 { font-family: 'Bebas Neue', cursive; font-size: 46px; margin-bottom: 8px; letter-spacing: .04em; }
+.sched-header > p { font-size: 15px; color: rgba(255,255,255,.8); margin-bottom: 24px; font-weight: 300; }
+.prog-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt { color: rgba(255,255,255,.65); font-size: 13px; padding: 10px 18px; cursor: pointer; background: rgba(255,255,255,.1); border: none; font-family: 'Barlow', sans-serif; font-weight: 600; text-decoration: none; display: inline-block; border-radius: 8px 8px 0 0; transition: all .15s; }
+.pt:hover { background: rgba(255,255,255,.18); color: white; }
+.pt.on { background: var(--cream); color: var(--green); font-weight: 700; }
+.pt-end { margin-left: auto; }
+
+/* ── Schedule body ─────────────────────────────── */
+.level-desc { background: white; padding: 20px 22px; border-radius: var(--card-r); border: 1px solid var(--border); border-left: 4px solid var(--green-light); margin-bottom: 24px; font-size: 14px; line-height: 1.75; color: var(--muted); font-weight: 300; }
+.level-desc strong { color: var(--text); font-weight: 600; }
+.s-card { background: white; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border); }
+.s-num { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--green-mid); font-weight: 700; }
+.s-dates { font-size: 13px; font-weight: 600; margin-top: 4px; color: var(--text); }
+.s-note { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 300; }
+.sched-tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: white; font-size: 13.5px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.sched-tbl th { background: var(--green); color: white; padding: 12px 14px; text-align: center; font-weight: 700; font-family: 'Barlow Condensed', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.sched-tbl th:first-child, .sched-tbl td.day { text-align: left; }
+.sched-tbl .col-day { width: 90px; }
+.sched-tbl td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: center; color: var(--muted); vertical-align: top; font-weight: 300; }
+.sched-tbl tr:last-child td { border-bottom: none; }
+.sched-tbl tr:nth-child(even) td { background: var(--green-pale); }
+.sched-tbl td.day { font-weight: 700; color: var(--green); background: white; font-family: 'Barlow Condensed', sans-serif; font-size: 14px; letter-spacing: .03em; text-transform: uppercase; }
+.sched-tbl tr:nth-child(even) td.day { background: var(--green-pale); }
+.sched-notes { background: var(--amber-light); border: 1px solid #e8c86a; border-radius: var(--card-r); padding: 22px 24px; margin-top: 24px; }
+.sched-notes h4 { font-family: 'Bebas Neue', cursive; font-size: 22px; color: #8a5000; margin-bottom: 12px; letter-spacing: .04em; }
+.sched-notes li { font-size: 14px; line-height: 1.75; color: #5a3800; font-weight: 300; }
+.sched-notes li strong { font-weight: 700; color: #4a2e00; }
+
+/* ── Pros ──────────────────────────────────────── */
+.pros-hero { background: linear-gradient(135deg, var(--green) 0%, #3d8a3a 100%); color: white; padding: 56px 48px; text-align: center; }
+.pros-hero h1 { font-family: 'Bebas Neue', cursive; font-size: 56px; margin-bottom: 14px; letter-spacing: .04em; }
+.pros-hero p  { font-size: 16px; max-width: 640px; margin: 0 auto; color: rgba(255,255,255,.85); line-height: 1.7; font-weight: 300; }
+.pros-body { background: var(--cream); }
+.pro-card { background: white; border-radius: var(--card-r); overflow: hidden; border: 1px solid var(--border); transition: transform .2s, box-shadow .2s; height: 100%; }
+.pro-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(42,100,40,.15); }
+.pro-photo { width: 100%; aspect-ratio: 1/1; object-fit: cover; object-position: top; display: block; }
+.pro-info { padding: 20px 22px; }
+.pro-info h3 { font-family: 'Bebas Neue', cursive; font-size: 22px; color: var(--green); margin-bottom: 10px; letter-spacing: .04em; }
+.pro-info ul { list-style: none; padding: 0; }
+.pro-info li { font-size: 13px; color: var(--muted); line-height: 1.65; padding-left: 14px; position: relative; font-weight: 300; }
+.pro-info li::before { content: '•'; position: absolute; left: 0; color: var(--green-light); font-weight: 700; }
+.pro-info a { display: inline-block; margin-top: 12px; color: var(--green-mid); font-size: 12.5px; font-weight: 700; text-decoration: none; }
+
+/* ── Events ────────────────────────────────────── */
+.events-hero { background: linear-gradient(135deg, var(--green) 0%, var(--green-mid) 100%); color: white; padding: 56px 48px; }
+.events-hero h1 { font-family: 'Bebas Neue', cursive; font-size: 56px; margin-bottom: 12px; letter-spacing: .04em; }
+.events-hero p  { font-size: 16px; color: rgba(255,255,255,.85); max-width: 520px; line-height: 1.65; font-weight: 300; }
+.ev-card { background: white; border-radius: var(--card-r); overflow: hidden; border: 1px solid var(--border); height: 100%; display: flex; flex-direction: column; }
+.ev-head { padding: 18px 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: var(--green); color: white; }
+.ev-head h3 { font-family: 'Bebas Neue', cursive; font-size: 22px; line-height: 1.1; letter-spacing: .04em; }
+.ev-badge { background: var(--amber); color: white; font-size: 11.5px; font-weight: 700; padding: 4px 12px; white-space: nowrap; flex-shrink: 0; border-radius: 20px; margin-top: 2px; font-family: 'Barlow Condensed', sans-serif; letter-spacing: .04em; }
+.ev-meta { display: flex; gap: 18px; padding: 12px 22px; border-bottom: 1px solid var(--border); background: var(--green-pale); flex-wrap: wrap; }
+.ev-meta span { font-size: 13px; color: var(--muted); font-weight: 300; }
+.ev-meta strong { color: var(--text); font-weight: 600; }
+.ev-body { padding: 14px 22px; flex: 1; }
+.ev-body ul { padding-left: 16px; }
+.ev-body li { font-size: 13.5px; line-height: 1.7; color: var(--muted); font-weight: 300; }
+.ev-footer { background: var(--cream); padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+.ev-cost { font-weight: 700; color: var(--green); font-size: 14px; }
+.ev-link { color: var(--amber); font-size: 13px; font-weight: 700; text-decoration: none; }
+.ev-tbd  { color: var(--muted); font-size: 13px; font-style: italic; font-weight: 300; }
+
+/* ── Footer ────────────────────────────────────── */
+.site-footer { background: var(--green); color: rgba(255,255,255,.6); padding: 36px 48px; text-align: center; font-size: 13px; margin-top: 60px; }
+.site-footer img { height: 36px; margin-bottom: 12px; display: block; margin: 0 auto 12px; background: white; padding: 4px 8px; border-radius: 8px; }
+.site-footer a { color: rgba(255,255,255,.8); text-decoration: none; }
+
+/* ── Small screen adjustments ──────────────────── */
+@media (max-width: 575.98px) {
+  .home-hero  { padding: 32px 20px; min-height: auto; }
+  .fac-hero   { height: 200px; padding: 24px; }
+  .fac-hero h1 { font-size: 40px; }
+  .sched-header { padding: 32px 20px 0; }
+  .sched-header h1 { font-size: 34px; }
+  .pros-hero, .events-hero { padding: 40px 24px; }
+  .pros-hero h1, .events-hero h1 { font-size: 44px; }
+  .prog-tabs .pt-end { margin-left: 0; }
+  .site-footer { padding: 32px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="proto-bar">
+  <span class="proto-label">&#9632; Prototype 2 of 5 &mdash; WIP</span>
+  <button class="pb on" onclick="showPage('home',this)">Home</button>
+  <button class="pb" onclick="showPage('indoor',this)">Indoor Facility</button>
+  <button class="pb" onclick="showPage('schedule',this)">Program Schedule</button>
+  <button class="pb" onclick="showPage('pros',this)">Meet the Pros</button>
+  <button class="pb" onclick="showPage('events',this)">Events</button>
+</div>
+
+<nav class="navbar navbar-expand-lg" id="site-nav" data-bs-theme="dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">
+      <img src="https://www.rochestertennis.com/rtc/img/logo.png" alt="RTC">
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navLinks" aria-controls="navLinks" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navLinks">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link on" id="nav0" href="#">Home</a></li>
+        <li class="nav-item"><a class="nav-link" id="nav1" href="#">Membership &amp; Facilities</a></li>
+        <li class="nav-item"><a class="nav-link" id="nav2" href="#">Programs &amp; Schedules</a></li>
+        <li class="nav-item"><a class="nav-link" id="nav3" href="#">Meet Our Pros</a></li>
+        <li class="nav-item"><a class="nav-link" id="nav4" href="#">Events</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ HOME ════════════════════════════════════════ -->
+<div class="page on" id="p-home">
+  <div class="home-hero">
+    <div class="hero-blob"></div>
+    <div class="hero-content">
+      <div class="hero-pill">Open to Public &middot; All Ages 4&ndash;90+</div>
+      <h1>Rochester's Home<br>for Tennis</h1>
+      <p>Whether you're picking up a racquet for the first time or competing at the varsity level &mdash; there's a program here for you.</p>
+    </div>
+  </div>
+  <div class="home-announce">&#127934; &nbsp; Fall Season Begins August 31 &mdash; Registration Opens August 10th &middot; Call (507) 288-4851</div>
+  <div class="container py-4 py-md-5">
+    <div class="row g-4">
+      <div class="col-12 col-md-4">
+        <div class="h-card">
+          <h3>Indoor Site</h3>
+          <p>Six Rebound-Ace courts, year-round play. Free racquet and ball rental for everyone. Full pro shop on premises.</p>
+          <p><strong>2700 Country Club Road SW &middot; (507) 288-4851</strong></p>
+          <a href="#" class="more">View Indoor &rarr;</a>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="h-card">
+          <h3>Outdoor Site</h3>
+          <p>14 refurbished courts at beautiful Kutzky Park. Clubhouse with snacks, beverages, and locker rooms.</p>
+          <p><strong>Kutzky Park &middot; (507) 281-6186</strong></p>
+          <a href="#" class="more">View Outdoor &rarr;</a>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="h-card">
+          <h3>Programs &amp; Schedules</h3>
+          <p>Quickstart for the littlest players, junior development, adult leagues, drills, and competitive tracks for aspiring tournament players.</p>
+          <a href="#" class="more">All Programs &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="container pb-4 pb-md-5">
+    <div class="sec-head"><span>&#128226;</span> What's New at RTC</div>
+    <div class="row g-3">
+      <div class="col-12 col-md-6"><div class="u-item"><h4>Racket Stringing</h4><ul><li>Rush Order (48 hrs): +$5 &middot; Express (24 hrs): +$10</li><li>Same Day (in by 2pm, done by 9pm): +$15</li><li>Labor only: $20 &middot; Natural Gut: $25 (+tax)</li></ul></div></div>
+      <div class="col-12 col-md-6"><div class="u-item"><h4>Members Daytime Play &mdash; $99/mo</h4><p>Play Monday&ndash;Friday 8am&ndash;4pm, up to 5 days a week. 1.5 hrs singles or 2 hrs doubles. No court fees, month-to-month. Starts October 1.</p></div></div>
+      <div class="col-12 col-md-6"><div class="u-item"><h4>Free Beginner Lessons &mdash; Starting October</h4><p>2nd Saturday monthly, 3:30&ndash;4:30 PM. Adults 18+, members and public welcome. Sign up at the front desk or call (507) 288-4851.</p></div></div>
+      <div class="col-12 col-md-6"><div class="u-item"><h4>Raise the Net at Kutzky Park &#127934;</h4><p>Help us resurface courts 12&ndash;14 and add new fencing around courts 9&ndash;14. Donations still being accepted!</p><a href="#">View Donor Form &rarr;</a></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ INDOOR ══════════════════════════════════════ -->
+<div class="page" id="p-indoor">
+  <div class="fac-hero">
+    <div class="fac-hero-text">
+      <h1>Indoor Site</h1>
+      <p>2700 Country Club Road SW, Rochester, MN 55902 &middot; (507) 288-4851</p>
+    </div>
+  </div>
+  <div class="row g-0 fac-photo-strip">
+    <div class="col-6 col-md-3"><img src="https://www.rochestertennis.com/rtc/img/Gallery.IndoorImage2.jpg" alt="Indoor courts &ndash; balcony view"></div>
+    <div class="col-6 col-md-3"><img src="https://www.rochestertennis.com/rtc/img/Gallery.ProShopImage1.jpg" alt="The Pro Shop"></div>
+    <div class="col-6 col-md-3"><img src="https://www.rochestertennis.com/rtc/img/Gallery.ProShopImage2.jpg" alt="Pro Shop &ndash; racquets and clothing"></div>
+    <div class="col-6 col-md-3"><img src="https://www.rochestertennis.com/rtc/img/Gallery.ProShopImage3.jpg" alt="Pro Shop &ndash; accessories"></div>
+  </div>
+  <div class="container py-4 py-md-5">
+    <div class="row g-4 align-items-start">
+      <div class="col-12 col-lg-8">
+        <div class="fac-announce"><strong>Fall Season Begins August 31, 2026</strong> &mdash; Registration for 2026&ndash;2027 classes begins August 10th. Call (507) 288-4851. <a href="#">Download the Indoor Brochure</a></div>
+        <div class="info-block"><h3>Facility</h3><ul class="info-list"><li>Six Indoor Rebound-Ace Courts</li><li>Full-service Pro Shop: stringing, rackets, clothing, accessories</li><li>FREE ball machine rental with paid court time (members) &middot; $5 public</li><li>Free racquet and ball rentals for all players</li><li>Reduced rates on league and USTA matches for members</li></ul></div>
+        <div class="info-block"><h3>Hours</h3><table class="hours-tbl"><thead><tr><th>Season</th><th>Hours</th></tr></thead><tbody><tr><td>June &ndash; July</td><td>Mon&ndash;Fri 9am&ndash;12pm &amp; 5&ndash;9pm (Mon&ndash;Thu) &middot; Closed Sat &amp; Sun</td></tr><tr><td>August</td><td>Mon&ndash;Fri 9am&ndash;12pm &amp; 5&ndash;9pm &middot; Closed Sat &amp; Sun</td></tr><tr><td>September &ndash; May</td><td>Daily 8:00am &ndash; 10:00pm</td></tr></tbody></table></div>
+        <div class="info-block"><h3>Court Time &amp; Fees</h3><ul class="info-list"><li>$24/hour (+tax) Monday&ndash;Friday 8am&ndash;4pm</li><li>$30/hour (+tax) Monday&ndash;Friday 4pm&ndash;10pm &amp; All Day Sat &amp; Sun</li><li>Non-members: additional $10 visit fee per person</li></ul></div>
+        <div class="info-block"><h3>Permanent Court Time</h3><ul class="info-list"><li>$24/hour for entire season (members only)</li><li>9/8/2026 &ndash; 5/15/2027 &middot; Billed November &amp; January</li></ul></div>
+        <div class="info-block"><h3>Sunday Family Day!</h3><ul class="info-list"><li>Family plays at member rates when in a club program</li><li>$30/hour or $15/half hour &middot; Rackets and balls at no charge</li></ul></div>
+      </div>
+      <div class="col-12 col-lg-4">
+        <div class="pricing-card sticky-top" style="--bs-sticky-top: 120px; top: 120px;">
+          <h3>Membership Rates</h3>
+          <div class="p-row"><span class="p-label">Individual</span><span class="p-val">$36<small>/mo</small></span></div>
+          <div class="p-row"><span class="p-label">Junior</span><span class="p-val">$26<small>/mo</small></span></div>
+          <div class="p-row"><span class="p-label">Family</span><span class="p-val">$54<small>/mo</small></span></div>
+          <div class="p-row"><span class="p-label">Senior</span><span class="p-val">$30<small>/mo</small></span></div>
+          <div class="p-row"><span class="p-label">Senior Family</span><span class="p-val">$44<small>/mo</small></span></div>
+          <p class="p-note">+$35 processing fee &middot; Annual prepay discount available &middot; $100 fee for cancellation before 1 year</p>
+          <hr class="p-divider">
+          <h3 class="pricing-subhead">Court Fees</h3>
+          <div class="p-row"><span class="p-label">Off-Peak (M&ndash;F 8&ndash;4)</span><span class="p-val p-val-lg">$24/hr</span></div>
+          <div class="p-row"><span class="p-label">Peak / Weekends</span><span class="p-val p-val-lg">$30/hr</span></div>
+          <div class="p-row"><span class="p-label">Non-Member Fee</span><span class="p-val p-val-lg">+$10</span></div>
+          <div class="p-row"><span class="p-label">Ball Machine (public)</span><span class="p-val p-val-lg">$5</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCHEDULE ════════════════════════════════════ -->
+<div class="page" id="p-schedule">
+  <div class="sched-header">
+    <h1>Junior Development &mdash; Indoor</h1>
+    <p>2026&ndash;2027 Season &middot; $144 per 9-week session &middot; Registration opens August 10th</p>
+    <div class="prog-tabs">
+      <span class="pt">Quickstart (4&ndash;6y)</span>
+      <span class="pt on">Junior Development</span>
+      <span class="pt">Advanced Players</span>
+      <a href="#" class="pt pt-end">Switch to Outdoor &nearr;</a>
+    </div>
+  </div>
+  <div class="container py-4 py-md-5">
+    <div class="level-desc"><strong>Beginners</strong> &mdash; Age 6+ or completed Quickstart. Forehand, backhand, serve, volley using orange balls. &nbsp;<strong>Advanced Beginner</strong> &mdash; Groundstrokes from baseline. All strokes focus. &nbsp;<strong>Intermediate</strong> &mdash; 50%+ serve rate. Half drill, half point play. &nbsp;<strong>Advanced</strong> &mdash; Stroke development and strategy.</div>
+    <div class="row g-2 mb-4">
+      <div class="col-6 col-md-3"><div class="s-card"><div class="s-num">Session 1</div><div class="s-dates">Aug 31&ndash;Oct 31, 2026</div><div class="s-note">skip Sept 7</div></div></div>
+      <div class="col-6 col-md-3"><div class="s-card"><div class="s-num">Session 2</div><div class="s-dates">Nov 2&ndash;Dec 19, 2026</div></div></div>
+      <div class="col-6 col-md-3"><div class="s-card"><div class="s-num">Session 3</div><div class="s-dates">Jan 25&ndash;Mar 27, 2027</div></div></div>
+      <div class="col-6 col-md-3"><div class="s-card"><div class="s-num">Session 4</div><div class="s-dates">Mar 29&ndash;May 29, 2027</div></div></div>
+    </div>
+    <div class="table-responsive">
+      <table class="sched-tbl">
+        <thead><tr><th class="col-day">Day</th><th>Beginner</th><th>Adv. Beginner</th><th>Intermediate</th><th>Advanced</th></tr></thead>
+        <tbody>
+          <tr><td class="day">Monday</td><td>4:00&ndash;5:00</td><td>5:00&ndash;6:00</td><td>4:00&ndash;5:00</td><td>5:00&ndash;6:00</td></tr>
+          <tr><td class="day">Tuesday</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00</td><td>6:00&ndash;7:00</td><td>6:00&ndash;7:00</td></tr>
+          <tr><td class="day">Wednesday</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00</td><td>6:00&ndash;7:00</td><td>6:00&ndash;7:00</td></tr>
+          <tr><td class="day">Thursday</td><td>5:00&ndash;6:00</td><td>5:00&ndash;6:00</td><td>6:00&ndash;7:00</td><td>6:00&ndash;7:00</td></tr>
+          <tr><td class="day">Friday</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00<br>6:00&ndash;7:00</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00<br>6:00&ndash;7:00</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00<br>6:00&ndash;7:00</td><td>4:00&ndash;5:00<br>5:00&ndash;6:00<br>6:00&ndash;7:00</td></tr>
+          <tr><td class="day">Saturday</td><td>9:00&ndash;10:00<br>10:00&ndash;11:00</td><td>9:00&ndash;10:00<br>10:00&ndash;11:00</td><td>9:00&ndash;10:00<br>10:00&ndash;11:00</td><td>10:00&ndash;11:00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sched-notes">
+      <h4>Please Take Note</h4>
+      <ul>
+        <li>Cost per 9-week session: <strong>$144</strong></li>
+        <li>Registration opens <strong>August 10th</strong> &middot; Call (507) 288-4851</li>
+        <li>Membership NOT required for Beginner through Advanced levels</li>
+        <li>Fees due at registration &middot; No make-up classes or held spots</li>
+        <li>Advanced Saturday Match Play (2:00&ndash;3:30 pm): <strong>$16 Member / $26 Non-Member</strong> &middot; Begins October 3</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PROS ════════════════════════════════════════ -->
+<div class="page" id="p-pros">
+  <div class="pros-hero">
+    <h1>Meet Our Pros</h1>
+    <p>One of the finest teaching staffs in Minnesota &mdash; professionals with national backgrounds providing instruction for all levels.</p>
+  </div>
+  <div class="pros-body">
+    <div class="container py-4 py-md-5">
+      <div class="row g-4">
+        <div class="col-12 col-sm-6 col-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/001%20t.butorac.jpg" alt="Tim Butorac"><div class="pro-info"><h3>Tim Butorac</h3><ul><li>Two summers &mdash; National Tennis School</li><li>24 yrs Head Coach, John Marshall HS</li><li>30 yrs &mdash; Director of Tennis, RTC</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+        <div class="col-12 col-sm-6 col-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/007%20j.heiden.jpg" alt="Josh Heiden"><div class="pro-info"><h3>Josh Heiden</h3><ul><li>Tennis and Life Camps, 1999&ndash;02</li><li>Rochester Tennis Connection, 2002&ndash;07</li><li>Happy Hollow Club, Omaha, 2007&ndash;11</li><li>Presently at RTC</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+        <div class="col-12 col-sm-6 col-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/k.Staniszewska.jpg" alt="Korni Staniszewska"><div class="pro-info"><h3>Korni Staniszewska</h3><ul><li>3&times; ITA Division II All-American (2016&ndash;18)</li><li>2019 ITA Central Region Senior POTY</li><li>ITA Scholar Athlete 2015&ndash;2019</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+        <div class="col-12 col-sm-6 col-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/008%20j.kauss.jpg" alt="John Kauss"><div class="pro-info"><h3>John Kauss</h3><ul><li>St. Paul Urban Tennis Center &mdash; 2 yrs</li><li>Woodale &amp; Whitebear Lake T&amp;L &mdash; 4 yrs</li><li>UWL Asst. Men's &amp; Women's Tennis Coach</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+        <div class="col-12 col-sm-6 col-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/012%20j.butorac.jpg" alt="Jeff Butorac"><div class="pro-info"><h3>Jeff Butorac</h3><ul><li>Teaching at RTC since 2002</li><li>Asst. Coach, UW&ndash;Eau Claire Women's</li><li>Burnsville HS Boys Asst. Coach</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+        <div class="col-12 col-sm-6 col-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/011%20e.grabowski.jpg" alt="Erich Grabowski"><div class="pro-info"><h3>Erich Grabowski</h3><ul><li>Coaching since 1971 &middot; 245&ndash;58&ndash;3 record</li><li>3 state team championships</li><li>20 individual state champions &middot; USPTA P1</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+        <div class="col-12 col-sm-6 col-md-4 offset-md-4"><div class="pro-card"><img class="pro-photo" src="https://www.rochestertennis.com/rtc/img/pros/014%20d.lee.jpg" alt="Dang Lee"><div class="pro-info"><h3>Dang Lee</h3><ul><li>3 yrs &mdash; St. Paul Urban Tennis</li><li>Coached various metro high schools</li></ul><a href="#">View Profile &rarr;</a></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EVENTS ══════════════════════════════════════ -->
+<div class="page" id="p-events">
+  <div class="events-hero">
+    <h1>Events &amp; Tournaments</h1>
+    <p>We'd love to see you at the courts &mdash; find an event that works for you and sign up today!</p>
+  </div>
+  <div class="container py-4 py-md-5">
+    <div class="row g-4">
+      <div class="col-12 col-md-6">
+        <div class="ev-card">
+          <div class="ev-head"><h3>Rochester City Championships</h3><span class="ev-badge">June 19&ndash;21</span></div>
+          <div class="ev-meta"><span><strong>Who:</strong> Juniors &amp; Adults</span><span><strong>Where:</strong> Outdoor Site</span></div>
+          <div class="ev-body"><ul><li>Friday Night: Parent/Child Round Robin Kick-off</li><li>Max 2 events per player &middot; Entry Deadline June 17</li></ul></div>
+          <div class="ev-footer"><span class="ev-cost">$40 singles &middot; $20 doubles /player</span><a href="#" class="ev-link">Entry Form &rarr;</a></div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="ev-card">
+          <div class="ev-head"><h3>July 4th Family Extravaganza</h3><span class="ev-badge">July 4th</span></div>
+          <div class="ev-meta"><span><strong>Who:</strong> Juniors &amp; Adults</span><span><strong>Where:</strong> Outdoor Site</span></div>
+          <div class="ev-body"><ul><li>Juniors: Advanced through Elite Big Dogs</li><li>Adults: All levels &middot; Rootbeer floats after! &#127866;</li></ul></div>
+          <div class="ev-footer"><span class="ev-tbd">Cost: TBD</span></div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="ev-card">
+          <div class="ev-head"><h3>Adult Doubles Tournament</h3><span class="ev-badge">July 11</span></div>
+          <div class="ev-meta"><span><strong>Who:</strong> Adults</span><span><strong>Where:</strong> Outdoor Site</span></div>
+          <div class="ev-body"><ul><li>Men's, Women's &amp; Mixed events</li><li>Guaranteed 2 matches &middot; Entry Deadline July 9</li></ul></div>
+          <div class="ev-footer"><span class="ev-cost">$30 per player/event</span><a href="#" class="ev-link">Entry Form &rarr;</a></div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="ev-card">
+          <div class="ev-head"><h3>Junior Ice Cream Tournament</h3><span class="ev-badge">July 25&ndash;26</span></div>
+          <div class="ev-meta"><span><strong>Who:</strong> Juniors (Adv&ndash;Elite)</span><span><strong>Where:</strong> Outdoor Site</span></div>
+          <div class="ev-body"><ul><li>Singles Saturday &middot; Doubles Sunday</li><li>Ice cream &#127846; provided to all players each day!</li></ul></div>
+          <div class="ev-footer"><span class="ev-tbd">Cost: TBD</span></div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="ev-card">
+          <div class="ev-head"><h3>Annual HS Team Challenge</h3><span class="ev-badge">August 8</span></div>
+          <div class="ev-meta"><span><strong>Who:</strong> High School Players</span><span><strong>Where:</strong> Outdoor Site</span></div>
+          <div class="ev-body"><ul><li>Round robin &middot; Competitive and social groups</li><li>Pizza and snacks following play! &#127829;</li></ul></div>
+          <div class="ev-footer"><span class="ev-tbd">Cost: TBD</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <img src="https://www.rochestertennis.com/rtc/img/logo.png" alt="RTC">
+  <p>Copyrighted &copy; 2026 &middot; <a href="#">About the RTC</a> &middot; <a href="https://www.possabilities.org/">PossAbilities</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const navPages = ['home','indoor','schedule','pros','events'];
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.pb').forEach(b => b.classList.remove('on'));
+  document.getElementById('p-' + id).classList.add('on');
+  if (btn) btn.classList.add('on');
+  navPages.forEach((n, i) => document.getElementById('nav' + i).classList.toggle('on', n === id));
+  // collapse mobile nav on page switch
+  const collapse = document.getElementById('navLinks');
+  if (collapse.classList.contains('show')) bootstrap.Collapse.getInstance(collapse)?.hide();
+  window.scrollTo({ top: var_proto_bar_h, behavior: 'smooth' });
+}
+const var_proto_bar_h = document.querySelector('.proto-bar')?.offsetHeight ?? 37;
+</script>
+</body>
+</html>

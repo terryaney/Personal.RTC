@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTC — Design Prototypes Overview</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Work Sans', sans-serif; background: #0a0f1e; color: #e8eaf0; min-height: 100vh; }
+header { padding: 60px 48px 40px; border-bottom: 1px solid #1e2a40; display: flex; align-items: center; gap: 24px; }
+header img { height: 52px; background: white; padding: 6px 10px; border-radius: 8px; }
+.header-text h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: white; letter-spacing: -.02em; }
+.header-text p { font-size: 14px; color: #6a7a9a; margin-top: 4px; }
+.grid { display: grid; grid-template-columns: minmax(280px, 520px); gap: 2px; padding: 48px; max-width: 1200px; }
+.proto-card { background: #111827; border: 1px solid #1e2a40; border-top: 4px solid; overflow: hidden; cursor: pointer; transition: transform .2s, box-shadow .2s; text-decoration: none; display: block; }
+.proto-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+.proto-preview { height: 200px; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 60px; font-weight: 800; }
+.proto-body { padding: 20px; }
+.proto-num { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.proto-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: white; margin-bottom: 6px; }
+.proto-desc { font-size: 13px; color: #6a7a9a; line-height: 1.6; font-weight: 300; margin-bottom: 16px; }
+.proto-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 10.5px; font-weight: 600; padding: 3px 10px; border-radius: 20px; letter-spacing: .04em; }
+.proto-link { display: block; margin-top: 18px; text-align: center; padding: 10px; font-size: 13px; font-weight: 600; text-decoration: none; letter-spacing: .04em; transition: opacity .15s; }
+.proto-link:hover { opacity: .85; }
+.photos-note, .tips-note { padding: 0 48px 60px; max-width: 1200px; }
+.photos-note h2, .tips-note h2 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: white; margin-bottom: 16px; padding-top: 32px; border-top: 1px solid #1e2a40; }
+.photo-item { background: #111827; border: 1px solid #1e2a40; border-left: 3px solid #e8521a; padding: 14px 18px; margin-bottom: 10px; border-radius: 0 4px 4px 0; }
+.photo-item strong { font-size: 13px; color: white; }
+.photo-item p { font-size: 12.5px; color: #6a7a9a; margin-top: 4px; line-height: 1.6; font-weight: 300; }
+.tip-item { background: #111827; border: 1px solid #1e2a40; border-left: 3px solid #3d8a3a; padding: 14px 18px; margin-bottom: 10px; border-radius: 0 4px 4px 0; }
+.tip-item strong { font-size: 13px; color: white; display: block; }
+.tip-item p { font-size: 12.5px; color: #6a7a9a; margin-top: 4px; line-height: 1.6; font-weight: 300; }
+footer { text-align: center; padding: 32px; color: #3a4a60; font-size: 12px; border-top: 1px solid #1e2a40; }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="https://www.rochestertennis.com/rtc/img/logo.png" alt="RTC Logo">
+  <div class="header-text">
+    <h1>RTC Design Prototypes</h1>
+    <p>Two directions to choose from (A and B), plus the earlier WIP for comparison</p>
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+  <a class="proto-card" href="prototype-3-court-lines.html" style="border-top-color: #032d91">
+    <div class="proto-preview" style="background:#2c7d1b; padding: 18px;"><div style="width:100%;height:100%;background:#032d91;border:2px solid #fff;position:relative"><div style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.7)"></div><div style="position:absolute;right:14%;top:18%;width:16px;height:16px;border-radius:50%;background:#d8f13a"></div></div></div>
+    <div class="proto-body">
+      <div class="proto-num" style="color:#6f8fe0">Direction A</div>
+      <div class="proto-name">Court Lines</div>
+      <div class="proto-desc">Bold and schedule-first. Chosen direction. The home hero is a faded club photo with a panel per site showing live reservation counts. Archivo in its wide and narrow widths, square corners, no shadows. Includes Home, Program schedule, Court availability (indoor 6 courts and outdoor 14 in tiers, with a staff booking dialog) and the component sheet.</div>
+      <div class="proto-tags">
+        <span class="tag" style="background:#e3eaf8;color:#032d91">Bootstrap 5.3 restyled</span>
+        <span class="tag" style="background:#1a1a2a;color:#8090c0">Archivo</span>
+      </div>
+    </div>
+    <div class="proto-link" style="background:#032d91;color:white">Open Direction A</div>
+  </a>
+  <a class="proto-card" href="prototype-4-clubhouse.html" style="border-top-color: #3bab23">
+    <div class="proto-preview" style="background:#f4f1ea;color:#032d91;font-family:Georgia,serif;font-weight:400;font-size:44px">Clubhouse</div>
+    <div class="proto-body">
+      <div class="proto-num" style="color:#3bab23">Direction B</div>
+      <div class="proto-name">Clubhouse</div>
+      <div class="proto-desc">Calmer, photo-led and editorial. A serif display face, a full-bleed mosaic of club photos, and a "This week at RTC" strip. Same four screens as A, so the two can be compared directly.</div>
+      <div class="proto-tags">
+        <span class="tag" style="background:#e4f3df;color:#2a7a18">Bootstrap 5.3 restyled</span>
+        <span class="tag" style="background:#1a1a2a;color:#8090c0">Serif + sans</span>
+      </div>
+    </div>
+    <div class="proto-link" style="background:#2a7a18;color:white">Open Direction B</div>
+  </a>
+  <a class="proto-card" href="prototype-2-dark.html" style="border-top-color: #3d8a3a">
+    <div class="proto-preview" style="background: linear-gradient(135deg,#2a6428,#3d8a3a); color: rgba(255,255,255,.15)">WIP</div>
+    <div class="proto-body">
+      <div class="proto-num" style="color:#3d8a3a">Earlier · for comparison</div>
+      <div class="proto-name">WIP</div>
+      <div class="proto-desc">Bootstrap 5.3 structure with custom visual styling. Self-contained, live image URLs, mobile-aware navbar/grid, and simplified markup for handoff.</div>
+      <div class="proto-tags">
+        <span class="tag" style="background:#e8f5e8;color:#2a6428">Bootstrap 5.3</span>
+        <span class="tag" style="background:#1a1a2a;color:#8090c0">Bebas Neue</span>
+        <span class="tag" style="background:#fff0cc;color:#8a5000">WIP</span>
+      </div>
+    </div>
+    <div class="proto-link" style="background:#3d8a3a;color:white">Open Prototype →</div>
+  </a>
+</div>
+
+<div class="photos-note">
+  <h2>📸 Photo Content Recommendations</h2>
+  <div class="photo-item" style="border-left-color:#3a8a3a"><strong>✓ Indoor Facility — Already Have</strong><p>Gallery.IndoorImage1.jpg (courts), Gallery.IndoorImage2.jpg (balcony/viewing area), Gallery.HomeImage2.jpg (building exterior with fall foliage). These are all used in the current WIP prototype.</p></div>
+  <div class="photo-item" style="border-left-color:#3a8a3a"><strong>✓ Pro Shop — Already Have</strong><p>Gallery.ProShopImage1-3.jpg — three solid pro shop interior shots including Nike/Babolat merchandise and clothing. These are wired into the Indoor Facility photo strip in WIP.</p></div>
+  <div class="photo-item" style="border-left-color:#3a8a3a"><strong>✓ Home/Outdoor Gallery — Already Have (7 images)</strong><p>Gallery.HomeImage1-7 include outdoor courts, facility shots, and events. HomeImage7.png (outdoor courts) is used in the home hero. The others are available for a rotating home gallery if added.</p></div>
+  <div class="photo-item" style="border-left-color:#c88020"><strong>⚠ Outdoor Courts — Dated</strong><p>Update.Summer.League.jpg is an older photo (film, timestamped 2001). Usable as vintage "nostalgia" but not as the primary outdoor photo. A modern shot of the 14 refurbished Kutzky Park courts would be a meaningful upgrade.</p></div>
+  <div class="photo-item"><strong>✗ Action Photography — Still Missing (Highest Impact)</strong><p>No one actually hitting a ball in any photo. Candid action shots of players during lessons, leagues, or matches — indoor or outdoor — would give every hero section something genuinely energetic. One good action shot would lift either direction.</p></div>
+  <div class="photo-item"><strong>✗ Event Recap Gallery — Still Missing</strong><p>No photos from any past tournament: City Championships, July 4th Extravaganza, HS Team Challenge, Ice Cream Tournament. Even 3–4 candids per event would make the Events page feel alive.</p></div>
+  <div class="photo-item"><strong>✗ Pro Teaching Action Shots — Still Missing</strong><p>No photos of the pros actually coaching. A junior clinic in progress, a lesson at the baseline, or a Big Dog group session would make the Programs and Pros pages much more compelling than credential lists alone.</p></div>
+  <div class="photo-item"><strong>✗ Group/Team Photo — Still Missing</strong><p>A single photo of all 7 pros together. Natural banner for the Pros page, easy to shoot at season start, high reuse value across the site.</p></div>
+</div>
+
+<div class="tips-note">
+  <h2>How To Refine With Frontend Design</h2>
+  <div class="tip-item"><strong>Start with fewer concepts.</strong><p>Ask for 2 directions first, not 5. Breadth reduces polish because design effort gets spread across too many surfaces.</p></div>
+  <div class="tip-item"><strong>Refine one flagship page before expanding.</strong><p>Do the home page first, pick the winner, then extend that direction to facilities, schedules, pros, and events.</p></div>
+  <div class="tip-item"><strong>Ask for explicit polish passes.</strong><p>State that the goal is polish-first and require at least two refinement passes before any expansion to other page types.</p></div>
+  <div class="tip-item"><strong>Provide reference sites with concrete notes.</strong><p>Two or three examples with comments on typography, spacing, density, color restraint, and motion are more useful than a generic "modern" request.</p></div>
+  <div class="tip-item"><strong>Set the quality bar in the prompt.</strong><p>Say something like "award-site modern, not brochure modern" or "premium club brand, not template aesthetic" to bias toward stronger craft.</p></div>
+  <div class="tip-item"><strong>Approve the visual direction before code.</strong><p>Ask for a short design direction statement first. That gives a checkpoint before time goes into implementing the wrong vibe.</p></div>
+  <div class="tip-item"><strong>Use Bootstrap for structure, not visual identity.</strong><p>Bootstrap 5.3 is useful for layout, navbar collapse, and responsive behavior. Keep the brand look in custom CSS variables and component classes.</p></div>
+</div>
+
+<footer>
+  RTC Design Prototype Handoff · Generated August 2026 · WIP prototype, photo guidance, and refinement notes are self-contained here
+</footer>
+
+</body>
+</html>
+

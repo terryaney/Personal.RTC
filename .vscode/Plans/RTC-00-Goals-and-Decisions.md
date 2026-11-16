@@ -1,0 +1,78 @@
+# RTC site refresh: goals and decisions
+
+Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, and 05 records approved code patterns.
+
+## Why
+The live site (rochestertennis.com/rtc) works and people find information on it quickly. But it looks dated, it's tied to Camelot.Old, and every content change goes through Terry: the club emails him, or edits `RTCData.xlsx`, which he exports to `rtcsettings.json`. The club wants a more current look, fresher photos, and quicker updates they can make themselves.
+
+## Goals
+1. **Look:** professional and distinctive. Built on Bootstrap, but it should look like neither a stock Bootstrap site nor AI output. It should stay as easy to scan as today's site. See [RTC-01](RTC-01-Design-Direction.md).
+2. **Platform:** get off Camelot.Old. A plain .NET Razor Pages app with as few dependencies as possible. See [RTC-02](RTC-02-Platform-Migration.md).
+3. **Self-service content:** non-technical staff update news, events, programs, prices and photos themselves, through plain forms. See [RTC-03](RTC-03-Staff-Login-and-Content-Admin.md).
+4. **Court reservations:** staff manage bookings for the indoor courts (6) and outdoor courts (14). The public sees availability. See [RTC-04](RTC-04-Court-Reservations.md).
+
+## Decisions
+| Topic | Decision |
+|---|---|
+| Hosting | The same IIS server, keeping the `/rtc` path base |
+| Repo | A new repo at `C:\BTR\OpenSource\RTC`. Plans live in its `.vscode\Plans` from Phase 1 on |
+| Camelot code | Nothing from Camelot.Old. `C:\BTR\Camelot\Core` (Domain, Infrastructure) may be used, through project references to start. Whenever a service, component or infrastructure piece is needed, check Core first and ask Terry before using it |
+| JSON for page scripts | Razor Pages named handlers (e.g. `OnGetGrid`, `OnPostSave`) returning JSON, in the page that uses them. No FastEndpoints. POST handlers get the built-in antiforgery check, with the token sent in a request header |
+| Runtime | .NET 10 LTS Razor Pages (.NET 8 support ends November 2026) |
+| Data | One SQLite database for both content and reservations. Tables in [RTC-07](RTC-07-Schema.md). No EF migrations until the schema freezes; until then the importer drops and recreates the database |
+| Content text | Markdown, typed in a plain textarea with a live preview (2026-11-16) |
+| Build order | Data first: schema and import, then staff sign-in and admin screens on the imported data, then the public pages, then reservations. See RTC-02 Phases and RTC-06 |
+| Code structure | Vertical slice architecture: Razor Pages grouped by feature, and each page uses `RtcDbContext` directly. No repositories or service layers over EF. See RTC-02 |
+| Content editing | Admin forms built into the site. The xlsx export is retired |
+| Staff login | An emailed 6-digit code. The staff list lives in appsettings |
+| Email sending | Behind an email service interface in DI, with a stub implementation until a provider is chosen. Choosing the provider is deferred |
+| Brand | Club Blue `#032D91` leads, green `#3BAB23` is the accent. Indoor is coded blue, outdoor green |
+| Reservations | The new tool becomes the system of record; bookings are phone or desk only today. Staff book, the public views |
+| Booking types | Reservation (anyone, member or not), Permanent Court Time (PCT), Class/Program, Private Lesson, plus recurring series |
+| Hide names | Each booking has a toggle, on by default (see RTC-04) |
+| Social | Start with photos the site hosts itself. Instagram or Facebook feeds come later |
+| MailChimp | Dropped (the subscribe form is already turned off on the live site) |
+| URLs | Clean new routes. No redirects from the old page URLs (2026-11-05). `/documents/*.pdf` paths stay the same |
+| Prototypes | Two directions (A: Court Lines, B: Clubhouse), each covering 3 screens plus a component sheet |
+| Rain plan | Staff tick the outdoor classes moving inside. Each one flags the class, shows the home banner, and opens a prefilled indoor booking that tries the same number of courts and warns when they don't fit (see RTC-04) |
+| Direction (2026-11-04) | **A: Court Lines**, borrowing from B: This week at RTC, the two-site layout with photos, What's New with a featured lead story, thumbnail photo strip, session timeline, site tabs and week date strip. See RTC-01 |
+| Client review (2026-11-05) | Home hero: **option 1, Photo**, with a per-site "See court availability" link that follows the 14-day rule. Open times style: **Timeline**. Courts page: **layout B**, with no Find a court panel. The other hero options, the time chips and Find a court are dropped (they stay in git history) |
+
+## How the code gets built (most important)
+Terry approves, and fully understands, every pattern before it goes into the product. Nothing is copied across the site until its first example has been reviewed and approved.
+- **Pattern first:** each new kind of work starts with **one** working example, for instance:
+  - one public page that reads from the database
+  - one admin form with its edit history
+  - the login flow
+  - one booking screen
+  - the importer for one table
+- **Review gate:** each example comes with a short walkthrough covering:
+  - the files it touched and why each one exists
+  - the data flow from request to database and back
+  - the conventions it sets (naming, folders, validation, error handling, logging)
+  - anything Terry might not recognise, explained in plain terms
+- **Stop and wait:** after an example, work stops until Terry approves it or asks for changes. Approval of one pattern doesn't cover the next one.
+- **Then apply:** once a pattern is approved, it's repeated for the remaining pages or features in the same way, with no new variations. Any deviation the work needs is raised as a question first, not decided silently.
+- **Record:** each approved pattern gets a short entry in `.vscode/Plans/RTC-05-Approved-Patterns.md`, with what it is, an example file and the decisions behind it. Later work follows that file.
+- **Small changes:** each one is reviewable on its own: one feature or pattern per commit, with no unrelated refactors bundled in.
+
+## Out of scope for version 1
+- Online payment and self-booking for the public or members. They keep calling the desk.
+- Pulling Instagram or Facebook posts onto the site.
+- Member accounts and logins. Only staff sign in.
+- Newsletter signup.
+
+## Open items
+- **Email provider (deferred):** a transactional service (Postmark, Resend or SendGrid) or the club mailbox's SMTP. Needs SPF and DKIM set up on rochestertennis.com either way. Until then a stub sender is registered in DI.
+- **Settled at the Phase 1 schema review (2026-11-16, RTC-07 decision log):** outdoor opens May 10 and books the full open hours in 30-minute slots; two ball machines (summer one per site, winter both indoors); `Member` and the fee split come after reservations go live; JD Evening and JD Saturday are variant rows of Junior Development.
+- **Outdoor court count:** the live Outdoor page says "11 new hard courts" but the home page says 14. Use 14, numbered 1–14 with no tiers.
+- **Closures:** handled by site hours exceptions and "Close now" (RTC-04), not a booking type. A court-level "Closed" booking type, for one court under repair, is still suggested.
+- **Who maintains the staff list:** Terry, by editing appsettings. A UI for it could come later.
+- **Security cleanup:** `Pages/Index.cshtml.cs` in the old repo has a MailChimp API key written into the code. Revoke it in MailChimp if the account still exists, because it stays in git history.
+
+## Prototypes
+In the new repo they live in `.vscode\Prototypes`, next to the plans. The paths below are relative to that folder's parent.
+- `Prototypes/index.html`: the landing page.
+- `Prototypes/prototype-3-court-lines.html`: Direction A, the chosen one, with hero option 1, the Timeline and layout B.
+- `Prototypes/prototype-4-clubhouse.html`: Direction B.
+- `Prototypes/prototype-2-dark.html`: the earlier WIP, kept for comparison.

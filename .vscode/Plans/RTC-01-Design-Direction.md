@@ -1,0 +1,110 @@
+# RTC design direction
+
+## What was wrong with prototype 2
+It looked like a template because every section was built the same way:
+- the same white card with a soft shadow, rounded corners and a hover lift
+- gradient hero washes and a decorative blob
+- emoji in headings, pill badges, and an arrow on every link
+- Bebas Neue paired with Barlow, the stock sports-site font pairing
+- an all-green palette, which drops the logo's Club Blue
+
+It also spread effort across five pages at once. As a result no single screen got enough attention to stand out.
+
+## Principles for both directions
+- **Bootstrap does the structure.** Use its grid, navbar, dropdowns, tables, forms, buttons, modals, carousel and tabs freely.
+- **The look comes from overrides.**
+  - Override Bootstrap's own variables (`--bs-*`, plus component variables like `--bs-btn-*` and `--bs-table-*`) in one stylesheet, which becomes `rtc.css` in the real app.
+  - Add `rtc-*` classes only where Bootstrap has nothing similar.
+  - The admin side stays close to stock Bootstrap.
+- **Brand:** navy body text, Club Blue `#032D91` leading, green `#3BAB23` as the accent. On white, green text uses the darker `#2A7A18` so it stays readable. Indoor is coded blue and outdoor green.
+- **Content first:** what's on, when, how much, and how to sign up. Phone numbers are tap-to-call. Dates and prices use tabular figures so columns line up.
+- **Avoid:**
+  - a card around every section
+  - drop shadows and hover lifts
+  - gradient blobs, emoji and pill badges everywhere
+  - an arrow on every link
+  - a cream "artisan" background
+  - centered hero text on a stock photo
+- **Accessibility:**
+  - Focus is always visible (3px green outline).
+  - Reduced-motion settings are respected.
+  - Contrast meets WCAG AA.
+  - Wide tables scroll inside their own wrapper with the first column fixed. The page itself never scrolls sideways at 375px.
+
+## Direction A: Court Lines (`prototype-3-court-lines.html`)
+- **Type:** Archivo throughout, using its width axis. Headings are expanded (118–125%), body text is normal width, and schedules and prices are semi-condensed (87.5%) with tabular figures.
+- **Signature element:** first drawn as a top-down hard court hero. The club chose the Photo hero instead (2026-11-05), so A's character now comes from the type, square corners, baseline rules and the court timeline and grid. The optic yellow stays as the headline accent.
+- **Shapes:** square corners except on controls, and no shadows. Section headings sit on a heavy "baseline" rule.
+- **Page treatment:**
+  - **Home** (superseded by the decision below): A program index uses a price list with dotted leaders, What's New is an editorial list, and a photo carousel has captions and a counter.
+  - **Schedule:** a level ladder lines up with the timetable columns. Today's row is highlighted and the day column stays put. A timeline shows each session in proportion, with breaks, and marks today.
+  - **Courts:** a grid of courts by half-hour with an Indoor/Outdoor switch. There's a staff booking dialog with a live "the public will see" preview and conflict checking.
+
+## Direction B: Clubhouse (`prototype-4-clubhouse.html`)
+- **Type:** a serif display face (e.g. Fraunces) paired with a plain sans (e.g. Public Sans), on a white page.
+- **Signature element:** a full-bleed mosaic of club photos, with a "This week at RTC" strip. It leans on the photos staff upload, which suits the goal of fresher pictures.
+- **Feel:** a softer rhythm and an editorial layout, with large pro portraits. Still blue-led.
+- **Screens:** the same four as A, so the two can be compared directly.
+
+## Components (styled once, reused everywhere)
+| Component | Built on | Used for |
+|---|---|---|
+| Announcement banner `.rtc-announce` | custom | Season start, registration, alerts |
+| Price list `.rtc-price-list` | custom | Membership dues, court fees, stringing, program prices |
+| Hours table `.table.rtc-hours` | Bootstrap table | Indoor and outdoor hours, with the current season marked |
+| Timetable `.table.rtc-timetable` | Bootstrap table | Every program schedule (any number of columns) |
+| Session timeline `.rtc-session-timeline` | custom | Program sessions across a season |
+| Callout `.rtc-callout` | custom | The "Please take note" notes, with a call-to-register button |
+| Update item `.rtc-update` | custom | One What's New entry |
+| Event row `.rtc-event` | custom | Events and tournaments |
+| Pro row `.rtc-pro` | custom | Teaching pros |
+| Court grid `.rtc-court-grid` | custom (CSS grid) | Court availability, public and staff |
+| Court timeline `.rtc-ctl` | custom | Open times per court on one shared ruler (public Open times) |
+| Availability grid `.rtc-avgrid` | custom (CSS grid) | The booking dialog's Court availability: courts as columns, half-hours as rows, open or not |
+| Icon button `.rtc-icon-btn` | custom | Delete, edit, print, close: no border until hover, always an `aria-label` and `title`. `--danger` variant is red |
+| Action link `.rtc-action` | custom | Small in-place actions (Remove, Keep it, Sign out): link behaviour, no underline at rest or on hover. Links to other pages stay underlined |
+| Buttons, tabs, dropdowns, forms, modal | Bootstrap, restyled | Everything else, including all of admin |
+
+## Decision (2026-11-04): Direction A, with pieces from B
+All of this is now built into `prototype-3-court-lines.html`, redrawn in A's style (Archivo, square corners, no shadows).
+- **Home**, in this order:
+  1. The hero, **option 1 · Photo** (chosen by the club, 2026-11-05). Its headline is "…where tennis and fun connect."
+     - **Left:** eyebrow, headline, lede, then **See court availability** and **Find a program** buttons.
+     - **Background:** a club photo faded well back behind the headline. The photo changes with the season (an outdoor shot in summer, an indoor one otherwise), and can be picked at random from a pool of photos for that season (schema in RTC-06).
+     - **Right:** a white panel per site. The site in season is listed first (Outdoor in summer, Indoor otherwise). Each panel has:
+       - a site tag (Indoor blue, Outdoor green, grey with "· closed" when closed) and the tap-to-call phone number on the same line
+       - today's status, e.g. "Open today 8:00am–10:00pm" or "Closed for the season · reopens May 16"
+       - for an open site, **availability lines** in two columns, **60-min reservations** and **90-min reservations**. Each lists the next three half-hour start times with how many reservations of that length could still be booked, e.g. "**2** available 4pm–5pm" and "**0** available 5pm–6:30pm". Zero rows are faded. On phones the word "available" is dropped so each line fits ("**2** 4pm–5pm"). These lines don't use the remembered play length. Each count is the same capacity count as the Courts page (RTC-04).
+       - a **See court availability** action link (`.rtc-action`, no underline) that opens that site's courts page, shown when the site has open hours in the next 14 days. Otherwise muted text reads "Courts available on May 2" (RTC-04)
+       - a detail line: the address and the current junior session
+     - All the hero text (status, availability, detail) comes from the site hours and sessions data (RTC-04), so nobody edits the hero by hand.
+     - The prototype keeps an Indoor season / Summer toggle under the hero (`?season=summer`) to show both states. Options 2–5 were dropped and are in git history.
+     - **Rain banner:** when outdoor classes are moved inside, an alert banner sits above the hero (RTC-04).
+  2. B's "This week at RTC" strip, built automatically from dated schedules, sessions and updates.
+  3. B's What's New: a **Featured** lead story with an optional big figure (e.g. "$99 per month"), plus two stacked columns.
+  4. Find a program.
+  5. B's two-site layout, each with its own photo, replacing the "net" split.
+  6. Club photos: a carousel with previous/next buttons on the photo's left and right edges, and a thumbnail strip.
+- **Programs**, in this order:
+  1. A's key-facts strip in two columns. A heavy rule under it is the only divider before Sessions.
+     - **Left:** Cost, Registration, Membership and Register by phone in a 2×2 grid of label and value. Each comes from its own data field.
+     - **Right:** **Also for juniors** (the same label style), listing the group's other programs as links with prices on a dotted leader, so the other schedules are seen first. On phones it drops below the grid.
+  2. Sessions: B's timeline (a ruler, thin bars and a today marker) and a session table.
+  3. Levels, with the weekly class times directly under them, so the columns line up.
+  4. **Please take note** (green callout, full width): only the program's own notes. It doesn't repeat cost, registration or membership.
+- **Court availability:**
+  - B's Indoor/Outdoor tabs, and B's 7-day strip with ‹ › to move a week at a time. Only the ‹ › buttons have heavy borders; the strip itself has a light 1px outline. The public can see today plus 7 days; staff can see any date.
+  - The "Open" legend item is gone.
+  - Built for phones (see RTC-04):
+    - No **Find a court** panel (layout B, chosen 2026-11-05). The date controls lead straight to the Open times / Full schedule switch.
+    - An **Open times** timeline per court (chosen 2026-11-05 over the time chips), which the public sees first on any screen. The full schedule grid stays one tap away, and is what signed-in staff see first.
+- **Components:** the Hide names switch now sits level with its label (B's alignment).
+- **Navbar:** the logo has the name beside it on two lines, "Rochester Tennis" in Club Blue and "Connection" in green. The menu folds into the hamburger below 1200px so the name and links never crowd each other.
+
+Next: a polish pass on Home and Programs, then show the club.
+
+## How to choose (done)
+1. Open both prototypes at desktop and phone widths, and look at the same screen side by side.
+2. Pick the direction to keep. Note anything from the other one worth borrowing, such as A's court hero with B's photo mosaic further down the page.
+3. Do one polish pass on the chosen direction's Home and Schedule screens.
+4. Lift its style block into `rtc.css` and build the remaining pages from the component sheet. No new visual patterns without a reason.

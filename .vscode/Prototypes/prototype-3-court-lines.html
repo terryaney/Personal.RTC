@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTC Court Lines</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* ==== rtc.css — everything in this block moves to the real app ==== */
+:root {
+  --rtc-navy: #0b1a3a;
+  --rtc-blue: #032d91;
+  --rtc-blue-ink: #021f66;
+  --rtc-blue-tint: #e3eaf8;
+  --rtc-green: #3bab23;
+  --rtc-green-ink: #2a7a18;
+  --rtc-green-tint: #e4f3df;
+  --rtc-optic: #d8f13a;
+  --rtc-sand: #f5ead2;
+  --rtc-ochre: #9a6512;
+  --rtc-mist: #f2f5fa;
+  --rtc-line: #d5dce8;
+  --rtc-muted: #4a5670;
+  --rtc-white: #fff;
+
+  --bs-body-font-family: 'Archivo', system-ui, sans-serif;
+  --bs-body-color: var(--rtc-navy);
+  --bs-body-bg: var(--rtc-white);
+  --bs-emphasis-color: var(--rtc-navy);
+  --bs-secondary-color: var(--rtc-muted);
+  --bs-primary: var(--rtc-blue);
+  --bs-primary-rgb: 3, 45, 145;
+  --bs-success: var(--rtc-green-ink);
+  --bs-success-rgb: 42, 122, 24;
+  --bs-link-color: var(--rtc-blue);
+  --bs-link-color-rgb: 3, 45, 145;
+  --bs-link-hover-color: var(--rtc-blue-ink);
+  --bs-link-hover-color-rgb: 2, 31, 102;
+  --bs-border-color: var(--rtc-line);
+  --bs-border-radius: 3px;
+  --bs-border-radius-sm: 2px;
+  --bs-border-radius-lg: 3px;
+  --bs-focus-ring-color: rgba(59, 171, 35, .55);
+}
+body { font-stretch: 100%; -webkit-font-smoothing: antialiased; }
+a { text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--rtc-green); outline-offset: 2px; box-shadow: none !important; }
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus { box-shadow: none; }
+.form-control:focus, .form-select:focus { outline: 3px solid var(--rtc-green); outline-offset: 0; border-color: var(--rtc-navy); }
+
+h1, h2, h3, .rtc-display { font-stretch: 118%; font-weight: 800; letter-spacing: -.015em; line-height: 1.02; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); }
+h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -.005em; }
+.rtc-num { font-stretch: 87.5%; font-variant-numeric: tabular-nums; }
+.rtc-label { font-stretch: 87.5%; font-weight: 650; font-size: .75rem; letter-spacing: .09em; text-transform: uppercase; color: var(--rtc-muted); }
+.rtc-lede { font-size: 1.125rem; line-height: 1.55; color: var(--rtc-muted); max-width: 46rem; }
+
+/* Bootstrap components, restyled through their own variables */
+.btn { --bs-btn-font-weight: 700; --bs-btn-padding-x: 1.1rem; --bs-btn-padding-y: .55rem; --bs-btn-border-width: 2px; font-stretch: 105%; }
+.btn-sm { --bs-btn-padding-y: .35rem; --bs-btn-padding-x: .8rem; --bs-btn-font-size: .85rem; }
+
+/* Icon button: no border until hover */
+.rtc-icon-btn { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid transparent; background: transparent; color: var(--rtc-navy); cursor: pointer; flex: none; }
+.rtc-icon-btn:hover { border-color: currentColor; }
+.rtc-icon-btn:active { background: var(--rtc-mist); }
+.rtc-icon-btn svg { width: 1.2rem; height: 1.2rem; display: block; }
+.rtc-icon-btn--danger { color: #a3241a; }
+.rtc-icon-btn--danger:active { background: #fdecea; }
+
+/* Action link: link behaviour, no underline on rest or hover */
+.rtc-action, .rtc-action:hover, .rtc-action:focus { color: var(--rtc-blue); font-weight: 650; text-decoration: none; cursor: pointer; background: none; border: 0; padding: 0; }
+.rtc-action--danger, .rtc-action--danger:hover, .rtc-action--danger:focus { color: #a3241a; }
+.btn-primary { --bs-btn-bg: var(--rtc-blue); --bs-btn-border-color: var(--rtc-blue); --bs-btn-hover-bg: var(--rtc-blue-ink); --bs-btn-hover-border-color: var(--rtc-blue-ink); --bs-btn-active-bg: var(--rtc-navy); --bs-btn-active-border-color: var(--rtc-navy); }
+.btn-outline-primary { --bs-btn-color: var(--rtc-blue); --bs-btn-border-color: var(--rtc-blue); --bs-btn-hover-bg: var(--rtc-blue); --bs-btn-hover-border-color: var(--rtc-blue); --bs-btn-active-bg: var(--rtc-blue-ink); }
+.btn-court { --bs-btn-bg: var(--rtc-white); --bs-btn-color: var(--rtc-blue); --bs-btn-border-color: var(--rtc-white); --bs-btn-hover-bg: var(--rtc-optic); --bs-btn-hover-border-color: var(--rtc-optic); --bs-btn-hover-color: var(--rtc-navy); --bs-btn-active-bg: var(--rtc-optic); }
+.btn-court-ghost { --bs-btn-color: var(--rtc-white); --bs-btn-border-color: rgba(255,255,255,.7); --bs-btn-hover-bg: rgba(255,255,255,.12); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #fff; }
+.btn-check:checked + .btn-outline-primary { background: var(--rtc-blue); color: #fff; }
+
+.table { --bs-table-color: var(--rtc-navy); --bs-table-border-color: var(--rtc-line); --bs-table-striped-bg: var(--rtc-mist); margin: 0; }
+.table > thead th { font-stretch: 87.5%; font-weight: 700; font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; color: var(--rtc-muted); border-bottom: 2px solid var(--rtc-navy); padding-bottom: .6rem; }
+
+.nav-tabs { --bs-nav-tabs-border-width: 0; --bs-nav-link-color: var(--rtc-muted); --bs-nav-link-hover-color: var(--rtc-navy); border-bottom: 1px solid var(--rtc-line); gap: 1.5rem; }
+.nav-tabs .nav-link { padding: .6rem 0; border: 0; border-bottom: 3px solid transparent; font-weight: 650; margin-bottom: -1px; }
+.nav-tabs .nav-link.active { color: var(--rtc-navy); background: none; border-bottom-color: var(--rtc-green); }
+
+.dropdown-menu { --bs-dropdown-border-radius: 0; --bs-dropdown-border-color: var(--rtc-navy); --bs-dropdown-box-shadow: none; --bs-dropdown-padding-y: .35rem; --bs-dropdown-link-color: var(--rtc-navy); --bs-dropdown-link-hover-bg: var(--rtc-mist); --bs-dropdown-link-active-bg: var(--rtc-blue); --bs-dropdown-item-padding-y: .5rem; --bs-dropdown-header-color: var(--rtc-muted); border-width: 1px 1px 3px; }
+.dropdown-header { font-stretch: 87.5%; font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+
+.form-label { font-weight: 650; font-size: .9rem; margin-bottom: .3rem; }
+.form-control, .form-select { border: 1.5px solid #9aa6bd; padding: .55rem .75rem; }
+.form-text { color: var(--rtc-muted); }
+.form-check-input { border: 1.5px solid #9aa6bd; }
+.form-check-input:checked { background-color: var(--rtc-green-ink); border-color: var(--rtc-green-ink); }
+.form-switch { padding-left: 3.1em; }
+.form-switch .form-check-input { width: 2.4em; height: 1.3em; margin-left: -3.1em; margin-top: .12em; }
+
+.modal { --bs-modal-border-radius: 3px; --bs-modal-box-shadow: none; --bs-modal-border-color: var(--rtc-navy); --bs-modal-header-border-color: var(--rtc-line); --bs-modal-footer-border-color: var(--rtc-line); }
+.modal-content { border-top: 6px solid var(--rtc-blue); }
+.modal-backdrop { --bs-backdrop-bg: #0b1a3a; --bs-backdrop-opacity: .6; }
+
+/* Utility strip + navbar */
+.rtc-util { background: var(--rtc-navy); color: #c9d3e6; font-size: .8rem; font-stretch: 92%; }
+.rtc-util a { color: #fff; text-decoration: none; font-variant-numeric: tabular-nums; }
+.rtc-util a:hover { text-decoration: underline; }
+.rtc-nav { background: #fff; border-bottom: 1px solid var(--rtc-line); --bs-navbar-padding-y: 0; --bs-navbar-color: var(--rtc-navy); --bs-navbar-hover-color: var(--rtc-blue); --bs-navbar-active-color: var(--rtc-blue); }
+.rtc-nav .navbar-brand { display: flex; align-items: center; gap: .6rem; }
+.rtc-nav .navbar-brand img { height: 46px; display: block; }
+.rtc-wordmark { display: flex; flex-direction: column; line-height: 1.02; font-stretch: 118%; font-weight: 800; font-size: 1.02rem; letter-spacing: -.005em; color: var(--rtc-blue); }
+.rtc-wordmark span + span { color: var(--rtc-green-ink); }
+@media (max-width: 575.98px) { .rtc-wordmark { font-size: .9rem; } .rtc-nav .navbar-brand img { height: 40px; } }.rtc-nav .nav-link { font-weight: 650; font-stretch: 105%; padding: 1.4rem .85rem !important; border-bottom: 3px solid transparent; }
+.rtc-nav .nav-link.active { border-bottom-color: var(--rtc-green); }
+.rtc-nav .nav-link.rtc-nav-cta { color: var(--rtc-blue); }
+.rtc-nav-cta .rtc-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--rtc-green); margin-right: .45rem; vertical-align: .08em; }
+@media (max-width: 1199.98px) {
+  .rtc-nav .nav-link { padding: .8rem 0 !important; border-bottom: 1px solid var(--rtc-line); }
+  .rtc-nav .nav-link.active { border-bottom-color: var(--rtc-line); box-shadow: inset 3px 0 0 var(--rtc-green); padding-left: .75rem !important; }
+  .rtc-nav .dropdown-menu { border: 0; padding-left: 1rem; }
+}
+
+/* Section header: a baseline rule the heading sits on */
+.rtc-section { padding: clamp(2.5rem, 5vw, 4.5rem) 0; }
+.rtc-section--mist { background: var(--rtc-mist); }
+.rtc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; border-top: 4px solid var(--rtc-navy); padding-top: .9rem; margin-bottom: 1.75rem; }
+.rtc-head h2 { margin: 0; }
+.rtc-head--plain { border-top: 0; padding-top: 0; }
+.rtc-page-head.rtc-page-head--facts { border-bottom: 0; }
+.rtc-page-head--facts .rtc-keyfacts { border-bottom: 4px solid var(--rtc-navy); }
+.rtc-head a { font-weight: 650; }
+
+/* Hero: headline accent, availability lines and site tags */
+.rtc-hl em { font-style: normal; color: var(--hl-accent, var(--rtc-optic)); }
+.rtc-av { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.25rem; font-variant-numeric: tabular-nums; font-size: .92rem; font-weight: 600; }
+.rtc-av.is-closed { display: block; }
+.rtc-av ul { list-style: none; margin: 0; padding: 0; }
+.rtc-av li { padding: .08rem 0; }
+.rtc-av .t { white-space: nowrap; }
+@media (max-width: 575.98px) { .rtc-av { gap: .5rem .75rem; } .rtc-av .w { display: none; } }
+.rtc-av-h { font-stretch: 87.5%; font-weight: 700; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; opacity: .75; margin-bottom: .2rem; }
+.rtc-av b { display: inline-block; min-width: 1.1em; font-size: 1.1rem; font-weight: 800; }
+.rtc-av li.is-none, .rtc-av.is-closed { opacity: .6; }
+.rtc-site-tag { display: inline-block; font-stretch: 87.5%; font-weight: 700; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; padding: .2rem .5rem; color: #fff; background: var(--rtc-blue); }
+.rtc-site-tag--outdoor { background: var(--rtc-green-ink); }
+.rtc-site-tag.is-closed { background: #6b7487; }
+
+/* Hero: a faint club photo behind the copy and a panel per site */
+.rtc-hero2 { color: #fff; padding: clamp(2.25rem, 5vw, 4rem) 0; background: linear-gradient(90deg, rgba(11, 26, 58, .93) 0%, rgba(11, 26, 58, .86) 55%, rgba(3, 45, 145, .78) 100%), var(--img) center / cover; }
+.rtc-hero2-in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem 3rem; align-items: center; }
+.rtc-hero2 .rtc-label { color: #b9c8ee; }
+.rtc-hero2 h1 { font-size: clamp(2.3rem, 4.8vw, 4rem); font-stretch: 125%; line-height: .98; color: #fff; margin: .7rem 0 1rem; }
+.rtc-hero2 p { color: #d6dff5; font-size: 1.05rem; max-width: 32rem; }
+.rtc-panel { background: #fff; color: var(--rtc-navy); padding: 1rem 1.15rem 1.1rem; border-top: 5px solid var(--rtc-blue); }
+.rtc-panel + .rtc-panel { margin-top: .75rem; }
+.rtc-panel--outdoor { border-top-color: var(--rtc-green); }
+.rtc-panel.is-closed { background: rgba(255, 255, 255, .9); border-top-color: #6b7487; padding-top: .75rem; padding-bottom: .8rem; }
+.rtc-panel-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; }
+.rtc-panel-status { font-weight: 750; font-stretch: 105%; font-size: 1.15rem; margin: .5rem 0 .55rem; font-variant-numeric: tabular-nums; }
+.rtc-panel.is-closed .rtc-panel-status { font-size: 1rem; margin: .35rem 0 .1rem; }
+.rtc-panel-detail { color: var(--rtc-muted); font-size: .9rem; }
+.rtc-panel-avail { margin: .1rem 0 .15rem; }
+.rtc-panel-avail .is-off { color: var(--rtc-muted); font-weight: 600; }
+.rtc-panel a.rtc-phone { font-weight: 750; font-variant-numeric: tabular-nums; text-decoration: none; color: var(--rtc-blue); }
+@media (max-width: 991.98px) { .rtc-hero2-in { grid-template-columns: 1fr; } }
+
+/* Announcement banner */
+.rtc-announce { background: var(--rtc-navy); color: #fff; }
+.rtc-announce .container { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; padding-top: .8rem; padding-bottom: .8rem; }
+.rtc-announce strong { font-stretch: 110%; }
+.rtc-announce .rtc-flag { width: .75rem; height: .75rem; background: var(--rtc-optic); flex: none; }
+.rtc-announce a { color: var(--rtc-optic); font-weight: 650; }
+
+/* This week at RTC (built from dated schedules, sessions and updates) */
+.rtc-week { background: var(--rtc-mist); border-bottom: 1px solid var(--rtc-line); padding: 1.75rem 0 2rem; }
+.rtc-week .rtc-head { margin-bottom: 1rem; }
+.rtc-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rtc-line); }
+.rtc-week-days > li { border-right: 1px solid var(--rtc-line); padding: .35rem .85rem .5rem; min-width: 0; }
+.rtc-week-days .d { display: flex; align-items: baseline; gap: .4rem; margin-bottom: .45rem; }
+.rtc-week-days .d b { font-stretch: 125%; font-weight: 800; font-size: 1.85rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.rtc-week-days .d span { font-stretch: 87.5%; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--rtc-muted); }
+.rtc-week-days .is-today { background: #fff; box-shadow: inset 0 4px 0 var(--rtc-green); }
+.rtc-week-days .is-today .d span::after { content: ' · today'; color: var(--rtc-green-ink); }
+.rtc-week-days p { font-size: .88rem; line-height: 1.35; margin: 0 0 .55rem; }
+.rtc-week-days p strong { display: block; font-weight: 700; font-stretch: 95%; }
+.rtc-week-days p small { color: var(--rtc-muted); font-size: .8rem; font-stretch: 87.5%; font-variant-numeric: tabular-nums; }
+@media (max-width: 991.98px) {
+  .rtc-week-days { grid-template-columns: 1fr; border-left: 0; border-top: 1px solid var(--rtc-line); }
+  .rtc-week-days > li { display: grid; grid-template-columns: 5rem 1fr; gap: .25rem 1rem; border-right: 0; border-bottom: 1px solid var(--rtc-line); padding: .75rem .5rem; }
+  .rtc-week-days .d { flex-direction: column; gap: 0; margin: 0; }
+  .rtc-week-days .is-today { box-shadow: inset 4px 0 0 var(--rtc-green); }
+}
+
+/* Two sites, side by side with a photo each */
+.rtc-site figure { margin: 0 0 1.1rem; overflow: hidden; }
+.rtc-site figure img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.rtc-site .rtc-site-rule { width: 3.5rem; border-top: 5px solid var(--rtc-blue); margin-bottom: .75rem; }
+.rtc-site--outdoor .rtc-site-rule { border-top-color: var(--rtc-green); }
+.rtc-site h3 { font-size: 1.6rem; font-stretch: 120%; margin: .5rem 0 .75rem; }
+.rtc-site .rtc-tag { display: inline-block; font-stretch: 87.5%; font-weight: 700; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; padding: .2rem .5rem; color: #fff; background: var(--rtc-blue); }
+.rtc-site--outdoor .rtc-tag { background: var(--rtc-green-ink); }
+.rtc-facts { display: grid; grid-template-columns: 7.5rem 1fr; margin: 1.25rem 0; border-top: 1px solid var(--rtc-line); }
+.rtc-facts dt, .rtc-facts dd { padding: .6rem 0; border-bottom: 1px solid var(--rtc-line); margin: 0; }
+.rtc-facts dt { font-stretch: 87.5%; font-weight: 600; font-size: .8rem; letter-spacing: .07em; text-transform: uppercase; color: var(--rtc-muted); padding-top: .75rem; }
+.rtc-site-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-weight: 650; }
+/* What's new: a featured lead story plus two stacked columns */
+.rtc-news { display: grid; grid-template-columns: 1.35fr 1fr 1fr; border-top: 4px solid var(--rtc-navy); }
+.rtc-news > * { padding: 1.4rem 1.5rem 1.4rem 0; }
+.rtc-news > * + * { padding-left: 1.5rem; border-left: 1px solid var(--rtc-line); }
+.rtc-news-stack > .rtc-update + .rtc-update { border-top: 1px solid var(--rtc-line); padding-top: 1.2rem; margin-top: 1.2rem; }
+@media (max-width: 991.98px) {
+  .rtc-news { grid-template-columns: 1fr; }
+  .rtc-news > * + * { padding-left: 0; border-left: 0; border-top: 1px solid var(--rtc-line); }
+}
+.rtc-update h3 { margin: .35rem 0 .5rem; font-size: 1.2rem; }
+.rtc-update p, .rtc-update ul { margin: 0 0 .45rem; color: #2a3755; }
+.rtc-update ul { padding-left: 1.1rem; }
+.rtc-update--lead { background: var(--rtc-blue-tint); padding-left: 1.5rem !important; }
+.rtc-update--lead h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); font-stretch: 120%; }
+.rtc-update--lead .rtc-figure { font-stretch: 125%; font-weight: 800; font-size: 3.4rem; line-height: 1; color: var(--rtc-blue); margin: .3rem 0 .6rem; font-variant-numeric: tabular-nums; }
+.rtc-update--lead .rtc-figure small { font-stretch: 100%; font-size: 1rem; font-weight: 600; color: var(--rtc-muted); }
+.rtc-feature-tag { display: inline-block; background: var(--rtc-blue); color: #fff; font-stretch: 87.5%; font-weight: 700; font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; padding: .2rem .5rem; margin-bottom: .6rem; }
+
+/* Price list (dotted leaders) */
+.rtc-price-list { list-style: none; padding: 0; margin: 0; }
+.rtc-price-list li { display: flex; align-items: baseline; gap: .5rem; padding: .45rem 0; }
+.rtc-price-list li::after { content: none; }
+.rtc-price-list .name { flex: none; }
+.rtc-price-list .lead { flex: 1; border-bottom: 2px dotted #aab4c8; transform: translateY(-.25em); min-width: 1rem; }
+.rtc-price-list .val { flex: none; font-stretch: 87.5%; font-variant-numeric: tabular-nums; font-weight: 750; font-size: 1.05rem; }
+.rtc-price-list .val small { font-weight: 500; color: var(--rtc-muted); font-size: .8rem; }
+.rtc-price-list a.name { font-weight: 600; }
+
+/* Program index */
+.rtc-prog-col h3 { font-size: 1.3rem; font-stretch: 120%; padding-bottom: .5rem; border-bottom: 2px solid var(--rtc-navy); margin-bottom: .25rem; }
+
+/* Carousel restyle */
+.rtc-photos { position: relative; }
+.rtc-photos .carousel-item img { width: 100%; aspect-ratio: 16 / 8; object-fit: cover; display: block; background: var(--rtc-mist); }
+.rtc-photo-ctrl { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 3rem; height: 3.5rem; border: 0; background: rgba(11, 26, 58, .78); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.rtc-photo-ctrl--prev { left: 0; }
+.rtc-photo-ctrl--next { right: 0; }
+.rtc-photo-ctrl:hover { background: var(--rtc-blue); }
+.rtc-photo-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; border-bottom: 1px solid var(--rtc-line); padding: .7rem 0; }
+.rtc-photo-bar .rtc-count { font-stretch: 87.5%; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--rtc-muted); font-size: .85rem; }
+.rtc-photo-bar strong { font-stretch: 105%; }
+.rtc-thumbs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: .6rem; }
+.rtc-thumbs button { padding: 0; border: 0; background: none; opacity: .5; position: relative; }
+.rtc-thumbs button img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.rtc-thumbs button.active { opacity: 1; box-shadow: inset 0 -4px 0 var(--rtc-green); }
+.rtc-thumbs button.active img { outline: 3px solid var(--rtc-navy); outline-offset: -3px; }
+.rtc-thumbs button:hover { opacity: .9; }
+
+/* Page header (inner pages) */
+.rtc-page-head { border-bottom: 1px solid var(--rtc-line); padding: clamp(1.75rem, 4vw, 3rem) 0 0; }
+.rtc-crumbs { font-size: .85rem; color: var(--rtc-muted); margin-bottom: .75rem; }
+.rtc-crumbs a { color: var(--rtc-muted); }
+.rtc-keyfacts { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); border-top: 1px solid var(--rtc-line); margin-top: 1.75rem; }
+.rtc-keyfacts-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.rtc-keyfacts-main > div { padding: .9rem 1rem .9rem 0; }
+.rtc-keyfacts-main > div:nth-child(even) { padding-left: 1rem; border-left: 1px solid var(--rtc-line); }
+.rtc-keyfacts-main > div:nth-child(n+3) { border-top: 1px solid var(--rtc-line); }
+.rtc-keyfacts strong { display: block; font-stretch: 105%; font-size: 1.05rem; margin-top: .15rem; }
+.rtc-keyfacts-also { padding: .9rem 0 .9rem 2rem; border-left: 1px solid var(--rtc-line); }
+.rtc-keyfacts-also .rtc-price-list { margin-top: .15rem; }
+.rtc-keyfacts-also .rtc-price-list li { padding: .25rem 0; }
+@media (max-width: 767.98px) { .rtc-keyfacts { grid-template-columns: minmax(0, 1fr); } .rtc-keyfacts-also { padding-left: 0; border-left: 0; border-top: 1px solid var(--rtc-line); } }
+
+/* Location switch (btn-group restyled as a segmented control) */
+.rtc-seg .btn { --bs-btn-padding-y: .4rem; --bs-btn-padding-x: 1rem; --bs-btn-border-width: 2px; }
+
+/* Level ladder: aligns with the timetable columns */
+.rtc-levels { display: grid; grid-template-columns: 8.5rem repeat(4, minmax(0, 1fr)); }
+.rtc-level { padding: 1rem 1rem 1.1rem 0; border-top: 4px solid var(--rtc-blue); margin-right: 1rem; }
+.rtc-level:nth-child(3) { border-top-color: #2347a8; }
+.rtc-level:nth-child(4) { border-top-color: #4166c0; }
+.rtc-level:nth-child(5) { border-top-color: #6a88d0; }
+.rtc-level .n { font-stretch: 87.5%; font-weight: 800; color: var(--rtc-blue); }
+.rtc-level h3 { margin: .2rem 0 .4rem; font-size: 1.05rem; }
+.rtc-level p { font-size: .88rem; color: var(--rtc-muted); margin: 0; line-height: 1.5; }
+.rtc-levels-label { padding-top: 1.15rem; }
+@media (max-width: 991.98px) { .rtc-levels { grid-template-columns: 1fr 1fr; gap: 0 1rem; } .rtc-levels-label { grid-column: 1 / -1; } .rtc-level { margin-right: 0; } }
+
+/* Timetable: sticky day column, scrolls inside itself on phones */
+.rtc-timetable-wrap { overflow-x: auto; overflow-y: hidden; border-bottom: 2px solid var(--rtc-navy); }
+.rtc-timetable { min-width: 640px; table-layout: fixed; }
+.rtc-timetable th:first-child, .rtc-timetable td:first-child { width: 8.5rem; position: sticky; left: 0; background: #fff; z-index: 1; }
+.rtc-timetable tbody th { font-stretch: 110%; font-weight: 750; vertical-align: top; padding-top: .75rem; }
+.rtc-timetable td { vertical-align: top; padding: .7rem .5rem; font-stretch: 87.5%; font-variant-numeric: tabular-nums; font-size: .98rem; }
+.rtc-timetable td span { display: block; white-space: nowrap; }
+.rtc-timetable td .ap { display: inline; color: var(--rtc-muted); font-size: .78rem; margin-left: .2rem; }
+.rtc-timetable td.empty { color: #b3bccd; }
+.rtc-timetable tr.is-today th, .rtc-timetable tr.is-today td, .rtc-sessions tr.is-now > * { background: var(--rtc-optic) !important; box-shadow: none; }
+.rtc-timetable tr.is-today th small, .rtc-sessions tr.is-now th small { display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; font-stretch: 87.5%; }
+
+/* Session timeline */
+.rtc-timeline { padding: 1.75rem 0 .25rem; }
+.rtc-timeline:not(:has(.rtc-tl-legend)) { padding-bottom: 2.1rem; }
+.rtc-tl-ruler { position: relative; height: 2.4rem; border-bottom: 2px solid var(--rtc-navy); }
+.rtc-tl-tick { position: absolute; bottom: -2px; height: .55rem; border-left: 1px solid var(--rtc-navy); }
+.rtc-tl-tick span { position: absolute; top: .75rem; left: 0; font-stretch: 87.5%; font-size: .74rem; color: var(--rtc-muted); transform: translateX(-50%); white-space: nowrap; }
+.rtc-tl-bar { position: absolute; bottom: .6rem; height: 8px; background: #a9bbe2; }
+.rtc-tl-bar.is-now { background: var(--rtc-blue); }
+.rtc-tl-name { position: absolute; bottom: 1.25rem; font-stretch: 87.5%; font-weight: 700; font-size: .8rem; white-space: nowrap; color: var(--rtc-muted); }
+.rtc-tl-name.is-now { color: var(--rtc-blue); }
+.rtc-tl-today { position: absolute; bottom: -.55rem; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 10px solid var(--rtc-green); transform: translateX(-7px); }
+.rtc-tl-legend { font-size: .8rem; color: var(--rtc-muted); margin-top: 2.1rem; font-stretch: 92%; }
+.rtc-tl-legend i { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid var(--rtc-green); margin-right: .35rem; }
+.rtc-sessions { margin-top: 1rem; }
+.rtc-sessions td { font-stretch: 92%; font-variant-numeric: tabular-nums; }
+.rtc-sessions th[scope=row] { font-weight: 700; white-space: nowrap; }
+@media (max-width: 575.98px) { .rtc-tl-name, .rtc-tl-tick:nth-child(even) span { display: none; } }
+
+/* Callout */
+.rtc-callout { border-left: 6px solid var(--rtc-green); background: var(--rtc-green-tint); padding: 1.25rem 1.5rem; }
+.rtc-callout h3 { margin: 0 0 .6rem; font-size: 1.1rem; }
+.rtc-callout ul { margin: 0; padding-left: 1.1rem; }
+.rtc-callout li { margin-bottom: .3rem; }
+.rtc-callout .rtc-callout-act { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; font-weight: 650; }
+
+/* Hours table */
+.rtc-hours th[scope=row] { font-weight: 700; width: 40%; }
+.rtc-hours tr.is-now th, .rtc-hours tr.is-now td { background: var(--rtc-blue-tint); }
+.rtc-hours .rtc-now-tag { font-stretch: 87.5%; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--rtc-blue); margin-left: .4rem; }
+
+/* Event row */
+.rtc-event { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 1rem 1.75rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rtc-line); align-items: start; }
+.rtc-event-date { border-top: 4px solid var(--rtc-green); padding-top: .4rem; }
+.rtc-event-date .m { font-stretch: 87.5%; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; color: var(--rtc-muted); }
+.rtc-event-date .d { font-stretch: 112%; font-weight: 800; font-size: 1.75rem; white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums; }
+.rtc-event h3 { margin: 0 0 .35rem; font-size: 1.2rem; }
+.rtc-event p { margin: 0; color: var(--rtc-muted); }
+.rtc-event .rtc-event-cost { font-stretch: 87.5%; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 575.98px) { .rtc-event { grid-template-columns: 4.5rem 1fr; } .rtc-event .rtc-event-cost { grid-column: 2; text-align: left; } }
+
+/* Pro row */
+.rtc-pro { display: grid; grid-template-columns: 6rem 1fr; gap: 1.25rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rtc-line); }
+.rtc-pro img { width: 6rem; height: 7rem; object-fit: cover; object-position: top; filter: saturate(.9); }
+.rtc-pro h3 { margin: 0 0 .15rem; font-size: 1.2rem; }
+.rtc-pro .role { color: var(--rtc-green-ink); font-weight: 650; font-size: .9rem; margin-bottom: .4rem; }
+.rtc-pro ul { margin: 0 0 .4rem; padding-left: 1rem; color: var(--rtc-muted); font-size: .92rem; }
+
+/* COURT GRID (availability) */
+.rtc-loc.nav-tabs { gap: 2rem; }
+.rtc-loc.nav-tabs .nav-link { font-stretch: 118%; font-weight: 800; font-size: 1.35rem; border-bottom-width: 4px; padding-bottom: .5rem; }
+.rtc-loc.nav-tabs .nav-link small { font-stretch: 87.5%; font-weight: 600; font-size: .8rem; color: var(--rtc-muted); margin-left: .3rem; }
+.rtc-loc .nav-link[data-loc=indoor].active { border-bottom-color: var(--rtc-blue); }
+.rtc-loc .nav-link[data-loc=outdoor].active { border-bottom-color: var(--rtc-green); }
+.rtc-weeknav { display: flex; align-items: stretch; gap: .4rem; margin-top: 1.25rem; max-width: 44rem; }
+.rtc-wk-step { flex: none; width: 2.6rem; border: 2px solid var(--rtc-navy); background: #fff; color: var(--rtc-navy); font-weight: 800; font-size: 1.3rem; }
+.rtc-wk-step:hover:not(:disabled) { background: var(--rtc-navy); color: #fff; }
+.rtc-wk-step:disabled { border-color: var(--rtc-line); color: #b3bccd; }
+.rtc-weekpick { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--rtc-line); }
+.rtc-weekpick button { background: #fff; border: 0; border-left: 1px solid var(--rtc-line); padding: .4rem .15rem .45rem; color: var(--rtc-navy); min-width: 0; }
+.rtc-weekpick button:first-child { border-left: 0; }
+.rtc-weekpick button span { display: block; font-stretch: 87.5%; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rtc-muted); }
+.rtc-weekpick button b { font-stretch: 118%; font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.rtc-weekpick button.is-today { box-shadow: inset 0 -4px 0 var(--rtc-green); }
+.rtc-weekpick button[aria-pressed=true] { background: var(--rtc-navy); color: #fff; }
+.rtc-weekpick button[aria-pressed=true] span { color: #c9d3e6; }
+.rtc-weekpick button:hover:not([aria-pressed=true]):not(:disabled) { background: var(--rtc-mist); }
+.rtc-weekpick button:disabled { color: #b3bccd; }
+.rtc-weekpick button:disabled span { color: #c8cfdb; }
+.rtc-week-label { font-stretch: 92%; font-size: .9rem; color: var(--rtc-muted); margin-top: .5rem; }
+
+/* Open times: a per-court list that needs no sideways scrolling */
+.rtc-view-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: .9rem; }
+.rtc-open-list { border-top: 2px solid var(--rtc-navy); }
+
+/* Court timeline: every court's open time on one shared ruler, from now (or opening) to close */
+.rtc-ctl { --lab: 5.5rem; --act: 0px; }
+.rtc-ctl-ruler { position: relative; margin: 0 var(--act) 0 var(--lab); height: 2rem; border-bottom: 2px solid var(--rtc-navy); }
+.rtc-ctl-tick { position: absolute; bottom: -2px; height: .45rem; border-left: 1px solid var(--rtc-navy); }
+.rtc-ctl-tick span { position: absolute; bottom: .65rem; left: 0; transform: translateX(-50%); font-stretch: 87.5%; font-size: .74rem; color: var(--rtc-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rtc-ctl-tick.is-start span { transform: none; }
+.rtc-ctl-tick.is-end span { transform: translateX(-100%); }
+.rtc-ctl-ruler.has-now { height: 3.1rem; }
+.rtc-ctl-tick.is-now { height: 1.9rem; border-left: 2px solid var(--rtc-green-ink); }
+.rtc-ctl-tick.is-now span { bottom: 1.65rem; left: -2px; color: var(--rtc-green-ink); font-weight: 700; }
+.rtc-ctl-body { position: relative; }
+.rtc-ctl-lines { position: absolute; top: 0; bottom: 0; left: var(--lab); right: var(--act); pointer-events: none; z-index: 1; }
+.rtc-ctl-lines i { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(11, 26, 58, .18); }
+.rtc-ctl-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr) var(--act); align-items: center; padding: .3rem 0; border-bottom: 1px solid var(--rtc-line); }
+.rtc-ctl-row > b { font-stretch: 110%; font-weight: 800; font-size: .95rem; }
+.rtc-ctl-track { position: relative; height: 1.6rem; background: repeating-linear-gradient(-45deg, #eef1f6 0 6px, #e2e7ef 6px 12px); }
+.rtc-ctl-open { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 .35rem; overflow: hidden; white-space: nowrap; font-stretch: 87.5%; font-weight: 700; font-size: .72rem; font-variant-numeric: tabular-nums; background: var(--rtc-green-ink); color: #fff; }
+.rtc-ctl-key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .8rem; color: var(--rtc-muted); margin-top: .6rem; }
+.rtc-ctl-key i { display: inline-block; width: 1.4rem; height: .75rem; vertical-align: -.05rem; margin-right: .35rem; background: var(--rtc-green-ink); }
+.rtc-ctl-key i.off { background: repeating-linear-gradient(-45deg, #eef1f6 0 4px, #d5dce8 4px 8px); }
+@media (max-width: 575.98px) { .rtc-ctl { --lab: 4.3rem; } .rtc-ctl-row > b { font-size: .85rem; } }
+.rtc-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .85rem; list-style: none; padding: 0; margin: 0; }
+.rtc-legend li { display: flex; align-items: center; gap: .4rem; }
+.rtc-legend i { width: 1rem; height: 1rem; display: inline-block; border-left: 4px solid; }
+.rtc-courts-wrap { overflow-x: auto; position: relative; border-top: 2px solid var(--rtc-navy); border-bottom: 2px solid var(--rtc-navy); }
+.rtc-court-grid { --slot: 30px; --head: 2.6rem; display: grid; position: relative; }
+.rtc-cg-head { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--rtc-navy); display: flex; align-items: center; justify-content: center; gap: .4rem; font-weight: 800; font-stretch: 110%; z-index: 2; }
+.rtc-cg-head small { font-stretch: 87.5%; font-weight: 600; color: var(--rtc-muted); }
+.rtc-cg-time { position: sticky; left: 0; background: #fff; z-index: 2; font-stretch: 87.5%; font-variant-numeric: tabular-nums; font-size: .78rem; color: var(--rtc-muted); padding: .15rem .5rem 0 0; text-align: right; border-right: 1px solid var(--rtc-navy); }
+.rtc-cg-time.is-hour { color: var(--rtc-navy); font-weight: 700; border-top: 1px solid var(--rtc-line); }
+.rtc-cg-cell { border-left: 1px solid var(--rtc-line); border-top: 1px dotted #e3e8f0; }
+.rtc-cg-cell.is-hour { border-top: 1px solid var(--rtc-line); }
+.is-staff .rtc-cg-cell { cursor: pointer; }
+.is-staff .rtc-cg-cell:hover { background: var(--rtc-green-tint); box-shadow: inset 0 0 0 2px var(--rtc-green); }
+.is-staff .rtc-cg-cell:hover::after { content: '+ Book'; font-size: .72rem; font-weight: 700; color: var(--rtc-green-ink); padding-left: .4rem; line-height: var(--slot); }
+.rtc-bk { margin: 2px 3px; padding: .3rem .5rem; border-left: 5px solid; font-size: .8rem; line-height: 1.25; overflow: hidden; z-index: 1; position: relative; }
+.rtc-bk b { display: block; font-weight: 700; font-stretch: 95%; overflow-wrap: anywhere; }
+.rtc-bk .t { font-stretch: 87.5%; font-variant-numeric: tabular-nums; color: var(--rtc-muted); }
+.rtc-bk .who { display: block; color: var(--rtc-navy); font-weight: 500; }
+.rtc-bk--member { background: var(--rtc-blue-tint); border-color: var(--rtc-blue); }
+.rtc-bk--pct { background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 6px, #d3ddf3 6px 12px); border-color: var(--rtc-navy); }
+.rtc-bk--class { background: var(--rtc-green-tint); border-color: var(--rtc-green-ink); }
+.rtc-bk--private { background: var(--rtc-sand); border-color: var(--rtc-ochre); }
+.rtc-bk--new { outline: 3px solid var(--rtc-optic); outline-offset: -3px; }
+.rtc-lg-member { border-color: var(--rtc-blue) !important; background: var(--rtc-blue-tint); }
+.rtc-lg-pct { border-color: var(--rtc-navy) !important; background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 3px, #c5d2ef 3px 6px); }
+.rtc-lg-class { border-color: var(--rtc-green-ink) !important; background: var(--rtc-green-tint); }
+.rtc-lg-private { border-color: var(--rtc-ochre) !important; background: var(--rtc-sand); }
+.rtc-cg-now { position: absolute; left: 4.5rem; right: 0; border-top: 2px solid var(--rtc-green); z-index: 3; pointer-events: none; top: calc(var(--head) + var(--now) * var(--slot)); }
+.rtc-cg-now span { position: absolute; left: -4.5rem; top: -.6rem; width: 4.3rem; text-align: right; font-size: .7rem; font-weight: 800; color: var(--rtc-green-ink); font-stretch: 87.5%; background: #fff; padding-right: .5rem; }
+.rtc-staff-bar { background: var(--rtc-navy); color: #fff; padding: .55rem 0; font-size: .9rem; }
+.rtc-staff-bar a { color: var(--rtc-optic); }
+.rtc-preview-line { background: var(--rtc-mist); border-left: 4px solid var(--rtc-blue); padding: .6rem .8rem; font-size: .9rem; }
+.rtc-conflict { border-left: 4px solid #b42318; background: #fdecea; padding: .6rem .8rem; font-size: .9rem; }
+
+/* Booking dialog: start, length, courts on one row */
+.rtc-bk-when { display: grid; grid-template-columns: 9rem minmax(14rem, 22rem); gap: 1rem; align-items: start; }
+.rtc-len .btn { --bs-btn-padding-x: .55rem; --bs-btn-padding-y: .55rem; --bs-btn-font-size: .9rem; flex: 1; }
+@media (max-width: 575.98px) { .rtc-bk-when { grid-template-columns: 1fr; } }
+.rtc-multi > .form-select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtc-multi > .form-select.is-empty { color: var(--rtc-muted); }
+.rtc-multi-menu { min-width: 15rem; padding: .35rem 0; max-height: 22rem; overflow-y: auto; }
+.rtc-multi-menu .dropdown-header { padding: .5rem .85rem .2rem; }
+.rtc-multi-none { padding: .4rem .85rem; font-weight: 700; color: #8a1c12; }
+.rtc-multi-opt { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .35rem .85rem; font-weight: 600; white-space: nowrap; background: none; border: 0; text-align: left; color: var(--rtc-navy); font-variant-numeric: tabular-nums; }
+.rtc-multi-opt:hover:not(:disabled) { background: var(--rtc-mist); }
+.rtc-multi-opt.is-on { background: var(--rtc-blue-tint); }
+.rtc-multi-opt small { font-weight: 500; color: var(--rtc-muted); }
+.rtc-multi-opt:disabled { color: #9aa3b5; }
+.rtc-multi-opt .box { width: 1rem; height: 1rem; border: 1.5px solid var(--rtc-navy); display: grid; place-items: center; font-size: .75rem; line-height: 1; flex: none; }
+.rtc-multi-opt .box.is-none { border-color: transparent; }
+.rtc-multi-opt.is-on .box:not(.is-none) { background: var(--rtc-blue); border-color: var(--rtc-blue); color: #fff; }
+.rtc-multi-opt:disabled .box:not(.is-none) { border-color: #c9cfdb; }
+.rtc-chain { display: grid; gap: .5rem; margin-top: .5rem; }
+.rtc-chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .65rem; padding: .6rem .75rem; background: var(--rtc-mist); border-left: 4px solid var(--rtc-green-ink); }
+.rtc-chain-row.is-then { border-left-color: var(--rtc-ochre); }
+.rtc-chain-row > b { font-weight: 750; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.rtc-chain-row > span { font-weight: 650; font-size: .92rem; }
+.rtc-chain-row .rtc-multi { min-width: 13rem; }
+.rtc-chain-x { color: #8a1c12; margin-left: auto; }
+@media (max-width: 575.98px) { .rtc-chain-row .rtc-multi { flex: 1 1 100%; } }
+.rtc-ball-col { display: flex; align-items: flex-end; }
+.rtc-ball-col .form-check { display: flex; align-items: center; gap: .5rem; min-height: calc(1.5em + .75rem + 2px); margin: 0; }
+.rtc-ball-col .form-check-input { margin-top: 0; }
+.rtc-avgrid-wrap { margin-top: 1rem; }
+.rtc-avgrid-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1rem; margin-bottom: .35rem; }
+.rtc-avgrid { display: grid; grid-template-columns: 4.2rem repeat(var(--n), minmax(0, 1fr)); column-gap: 3px; font-variant-numeric: tabular-nums; }
+.rtc-avgrid > b { text-align: center; font-size: .78rem; font-weight: 800; padding-bottom: .2rem; border-bottom: 2px solid var(--rtc-navy); }
+.rtc-avgrid > .t { font-stretch: 87.5%; font-size: .72rem; color: var(--rtc-muted); line-height: 1; padding-right: .4rem; text-align: right; transform: translateY(-.35rem); }
+.rtc-avgrid > .t.is-hour { color: var(--rtc-navy); font-weight: 700; }
+.rtc-avgrid > i { height: .9rem; background: repeating-linear-gradient(-45deg, #eef1f6 0 4px, #e2e7ef 4px 8px); }
+.rtc-avgrid > i.is-open { background: var(--rtc-green-ink); }
+.rtc-avgrid > i.is-hour { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.rtc-player .invalid-feedback { grid-column: 1 / -1; margin-top: -.25rem; }
+.rtc-confirm { border: 2px solid #a3241a; border-left-width: 6px; background: #fdf3f2; padding: .9rem 1rem; margin-bottom: 1rem; }
+.btn-danger { --bs-btn-bg: #a3241a; --bs-btn-border-color: #a3241a; --bs-btn-hover-bg: #7f1b13; --bs-btn-hover-border-color: #7f1b13; }
+.rtc-series-note { background: var(--rtc-mist); border-left: 4px solid var(--rtc-navy); padding: .6rem .8rem; margin-bottom: 1rem; font-size: .92rem; }
+.is-staff .rtc-bk { cursor: pointer; }
+.is-staff .rtc-bk:hover, .is-staff .rtc-bk:focus-visible { outline: 2px solid var(--rtc-navy); outline-offset: -2px; }
+.rtc-bk .rpt { font-size: .7rem; margin-left: .2rem; color: var(--rtc-muted); }
+.is-staff .rtc-bk { padding-right: 1.9rem; }
+.rtc-bk-del.rtc-icon-btn { position: absolute; top: 1px; right: 1px; width: 1.65rem; height: 1.65rem; border-width: 1.5px; }
+.rtc-bk-del.rtc-icon-btn svg { width: .95rem; height: .95rem; }
+.rtc-bk-del.rtc-icon-btn:hover { background: #fff; }
+.rtc-del-modal { border-top-color: #a3241a !important; }
+.rtc-suggest.is-none { background: #fdecea; border-left-color: #b42318; }
+.rtc-suggest { background: var(--rtc-green-tint); border-left: 4px solid var(--rtc-green-ink); padding: .6rem .75rem; margin: .6rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .92rem; }
+.rtc-suggest .btn { --bs-btn-padding-y: .25rem; --bs-btn-font-size: .85rem; margin-left: auto; }
+.rtc-player { display: grid; grid-template-columns: minmax(0, 1fr) 6.75rem 4.25rem; gap: .5rem .9rem; align-items: center; margin-bottom: .5rem; }
+.rtc-player .form-check { margin: 0; }
+.rtc-player .rtc-player-x { color: #8a1c12; --bs-btn-padding-x: .4rem; }
+@media (max-width: 575.98px) {
+  .rtc-player { grid-template-columns: 1fr auto; padding-bottom: .5rem; border-bottom: 1px solid var(--rtc-line); }
+  .rtc-player > input { grid-column: 1 / -1; }
+}
+
+/* Footer */
+.rtc-footer { background: var(--rtc-navy); color: #c9d3e6; padding: 3rem 0 1.5rem; margin-top: 0; font-size: .92rem; }
+.rtc-footer h3 { color: #fff; font-size: 1rem; margin-bottom: .6rem; }
+.rtc-footer a { color: #fff; }
+.rtc-footer address { margin: 0; line-height: 1.6; }
+.rtc-footer-bottom { border-top: 1px solid #26365c; margin-top: 2.25rem; padding-top: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: .82rem; }
+
+/* Component sheet */
+.rtc-kit-item { padding: 2rem 0; border-bottom: 1px solid var(--rtc-line); }
+.rtc-kit-name { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: .8rem; color: var(--rtc-muted); margin-bottom: 1rem; }
+.rtc-kit-name b { color: var(--rtc-blue); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ==== prototype-only chrome (not part of rtc.css) ==== */
+.proto-bar { background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .container-fluid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-note { border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .6rem .8rem; margin: 1rem 0; }
+.proto-note b { font-weight: 700; }
+.no-notes .proto-note, .no-notes .proto-heronav { display: none; }
+.proto-heronav { background: #1b1f27; color: #e6e9ef; font: 600 12px/1.3 system-ui, sans-serif; border-top: 3px dashed #8a6d00; padding: 8px 0 6px; }
+.proto-heronav-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.proto-heronav .lbl { color: var(--rtc-optic); }
+.proto-heronav .grp { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-right: 10px; }
+.proto-heronav button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-heronav button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-heronav-desc { margin: 6px 0 0; color: #aeb5c2; font-weight: 400; }
+.screen { display: none; }
+.screen.on { display: block; }
+.proto-toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--rtc-navy); color: #fff; padding: .6rem 1rem; font-size: .9rem; z-index: 1200; display: none; max-width: calc(100% - 2rem); }
+.proto-toast.on { display: block; }
+.rtc-nav { position: sticky; top: 0; z-index: 1000; }
+</style>
+</head>
+<body>
+
+<div class="proto-bar">
+  <div class="container-fluid">
+    <span class="lbl">Prototype A &middot; Court Lines</span>
+    <button type="button" data-go="home">Home</button>
+    <button type="button" data-go="schedule">Program schedule</button>
+    <button type="button" data-go="courts">Court availability</button>
+    <button type="button" data-go="components">Component sheet</button>
+    <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
+  </div>
+</div>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a> &nbsp;&middot;&nbsp; Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am&ndash;10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand-xl rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="#home" data-go="home"><img src="https://www.rochestertennis.com/rtc/img/logo.png" alt=""><span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span></a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="#home" data-go="home" data-nav="home">Home</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-nav="facilities">Facilities &amp; membership</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="#components" data-go="components" data-toast="Indoor site page isn't mocked this round. It's built from the components shown here.">Indoor site</a></li>
+            <li><a class="dropdown-item" href="#components" data-go="components" data-toast="Outdoor site page isn't mocked this round. It's built from the components shown here.">Outdoor site</a></li>
+            <li><a class="dropdown-item" href="#components" data-go="components" data-toast="Pro Shop page isn't mocked this round. It's built from the components shown here.">Pro Shop &amp; stringing</a></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-nav="schedule">Programs</a>
+          <ul class="dropdown-menu">
+            <li><h6 class="dropdown-header">Juniors</h6></li>
+            <li><a class="dropdown-item" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked. Every program uses the same layout.">Quickstart (ages 4&ndash;6)</a></li>
+            <li><a class="dropdown-item" href="#schedule" data-go="schedule">Junior Development</a></li>
+            <li><a class="dropdown-item" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked. Every program uses the same layout.">Advanced Player Development</a></li>
+            <li><h6 class="dropdown-header">Adults &amp; seniors</h6></li>
+            <li><a class="dropdown-item" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked. Every program uses the same layout.">Adult programs</a></li>
+            <li><a class="dropdown-item" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked. Every program uses the same layout.">Senior doubles</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="#components" data-go="components" data-toast="Private lessons page isn't mocked this round.">Private lessons</a></li>
+            <li><a class="dropdown-item" href="#components" data-go="components" data-toast="Parties page isn't mocked this round.">Parties &amp; birthdays</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="#components" data-go="components" data-toast="Pros page isn't mocked this round. See the pro row in the component sheet.">Our pros</a></li>
+        <li class="nav-item"><a class="nav-link" href="#components" data-go="components" data-toast="Events page isn't mocked this round. See the event row in the component sheet.">Events</a></li>
+        <li class="nav-item"><a class="nav-link rtc-nav-cta" href="#courts" data-go="courts" data-nav="courts"><span class="rtc-dot" aria-hidden="true"></span>Court availability</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section class="screen" id="s-home" aria-label="Home">
+  <div id="heroHost"></div>
+  <div class="proto-heronav" id="heroNav">
+    <div class="container">
+      <div class="proto-heronav-row">
+        <span class="lbl">Season</span>
+        <span class="grp" role="group" aria-label="Season">
+          <button type="button" data-season="indoor">Indoor season (Nov 4)</button>
+          <button type="button" data-season="summer">Summer (Jun 13)</button>
+        </span>
+      </div>
+      <p class="proto-heronav-desc" id="heroDesc"></p>
+    </div>
+  </div>
+
+  <div class="rtc-announce">
+    <div class="container">
+      <span class="rtc-flag" aria-hidden="true"></span>
+      <strong>Free adult beginner lessons</strong>
+      <span>1st Saturday of each month, 3:30&ndash;4:30pm. Members and public welcome.</span>
+      <a href="tel:+15072884851">Sign up: (507) 288-4851</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="proto-note"><b>Prototype note:</b> The club chose hero option 1 (Photo). Use the dark bar under the hero to switch Season and see summer. The availability counts read from the reservation grid. The page address remembers the season (e.g. <code>?season=summer</code>).</div>
+  </div>
+
+  <section class="rtc-week" aria-labelledby="weekTitle">
+    <div class="container">
+      <div class="rtc-head"><h2 id="weekTitle">This week at RTC</h2><span class="text-secondary">November 2&ndash;8 &middot; Indoor Site</span></div>
+      <ol class="rtc-week-days">
+        <li><div class="d"><b>2</b><span>Mon</span></div><div><p><strong>Junior Session 2 begins</strong><small>Runs through Dec 19</small></p></div></li>
+        <li><div class="d"><b>3</b><span>Tue</span></div><div><p><strong>Cardio Tennis</strong><small>12:00&ndash;1:00pm &middot; $14 members</small></p></div></li>
+        <li class="is-today"><div class="d"><b>4</b><span>Wed</span></div><div><p><strong>Senior Doubles</strong><small>9:00&ndash;11:00am</small></p><p><strong>League 2.5+</strong><small>7:00&ndash;8:30pm</small></p></div></li>
+        <li><div class="d"><b>5</b><span>Thu</span></div><div><p><strong>Live Ball Games</strong><small>9:30&ndash;11:00am &middot; all levels</small></p></div></li>
+        <li><div class="d"><b>6</b><span>Fri</span></div><div><p><strong>Cardio Tennis</strong><small>12:00&ndash;1:00pm</small></p></div></li>
+        <li><div class="d"><b>7</b><span>Sat</span></div><div><p><strong>Free adult beginner lesson</strong><small>3:30&ndash;4:30pm &middot; call to sign up</small></p></div></li>
+        <li><div class="d"><b>8</b><span>Sun</span></div><div><p><strong>Sunday family day</strong><small>$30/hr &middot; rackets &amp; balls free</small></p></div></li>
+      </ol>
+      <div class="proto-note"><b>Prototype note:</b> This week's list is built automatically from program schedules, sessions and updates that have dates. Staff never edit it separately.</div>
+    </div>
+  </section>
+
+  <section class="rtc-section">
+    <div class="container">
+      <div class="rtc-head"><h2>What&rsquo;s new</h2></div>
+      <div class="rtc-news">
+        <article class="rtc-update rtc-update--lead">
+          <span class="rtc-feature-tag">Featured</span>
+          <div class="rtc-label">Members &middot; starting October 1</div>
+          <h3>Daytime play package</h3>
+          <div class="rtc-figure">$99<small> per month</small></div>
+          <p>Members play 1.5 hours of singles or 2 hours of doubles, Monday through Friday from 8:00am to 4:00pm, up to five days a week, with no court fees.</p>
+          <p>Month to month, with no long-term commitment. Ask at the desk.</p>
+        </article>
+        <div class="rtc-news-stack">
+          <article class="rtc-update">
+            <div class="rtc-label">1st Saturday monthly</div>
+            <h3>Free adult beginner lessons</h3>
+            <p>From 3:30 to 4:30pm, for adults 18+ who are new to tennis or building on the basics. Open to members and the public. Call <a href="tel:+15072884851">507-288-4851</a>.</p>
+          </article>
+          <article class="rtc-update">
+            <div class="rtc-label">Kutzky Park</div>
+            <h3>Raise the Net</h3>
+            <p>Donations are still being accepted to finish resurfacing courts 12&ndash;14 and to install new fencing around courts 9&ndash;14. <a href="https://www.rochestertennis.com/rtc/documents/Raise_the_Net_Donor_Form.pdf" target="_blank" rel="noopener">Donor form (PDF)</a></p>
+          </article>
+        </div>
+        <div class="rtc-news-stack">
+          <article class="rtc-update">
+            <div class="rtc-label">Policy</div>
+            <h3>Court reservations</h3>
+            <p>The public can reserve 7 days ahead and pays the court fee when booking. Guest fees are paid at check-in. Cancel more than 24 hours ahead for a refund.</p>
+          </article>
+          <article class="rtc-update">
+            <div class="rtc-label">Pro Shop</div>
+            <h3>Racquet stringing</h3>
+            <ul><li>48-hour +$5, 24-hour +$10, same day +$15</li><li>Labor only $20, natural gut $25 (+tax)</li></ul>
+          </article>
+        </div>
+      </div>
+      <div class="proto-note"><b>Prototype note:</b> Staff tick "Featured" on one update to make it the lead story, with an optional big figure such as <i>$99 per month</i>. The rest fill the two columns, newest first. Each update is a title, a short label, plain text with bold and links, and optional show-from/until dates.</div>
+    </div>
+  </section>
+
+  <section class="rtc-section rtc-section--mist">
+    <div class="container">
+      <div class="rtc-head"><h2>Find a program</h2><span class="text-secondary">Indoor prices shown &middot; members pay less where noted</span></div>
+      <div class="row g-4 g-lg-5">
+        <div class="col-md-4 rtc-prog-col">
+          <h3>Juniors</h3>
+          <ul class="rtc-price-list">
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Quickstart, ages 4&ndash;6</a><span class="lead"></span><span class="val">$60 <small>/session</small></span></li>
+            <li><a class="name" href="#schedule" data-go="schedule">Junior Development</a><span class="lead"></span><span class="val">$144 <small>/9 wks</small></span></li>
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Advanced Player Dev.</a><span class="lead"></span><span class="val">$198 <small>/9 wks</small></span></li>
+          </ul>
+        </div>
+        <div class="col-md-4 rtc-prog-col">
+          <h3>Adults</h3>
+          <ul class="rtc-price-list">
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Group lessons</a><span class="lead"></span><span class="val">$85 <small>/session</small></span></li>
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Drill and play</a><span class="lead"></span><span class="val">$85 <small>/session</small></span></li>
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Instructional leagues</a><span class="lead"></span><span class="val">$20 <small>/time</small></span></li>
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Live ball &middot; Boot camp</a><span class="lead"></span><span class="val">$18 <small>/time</small></span></li>
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Cardio tennis</a><span class="lead"></span><span class="val">$14 <small>/time</small></span></li>
+          </ul>
+        </div>
+        <div class="col-md-4 rtc-prog-col">
+          <h3>Seniors &amp; more</h3>
+          <ul class="rtc-price-list">
+            <li><a class="name" href="#schedule" data-go="schedule" data-toast="Only Junior Development is mocked.">Senior doubles</a><span class="lead"></span><span class="val">$9 <small>/time</small></span></li>
+            <li><a class="name" href="#components" data-go="components" data-toast="Private lessons page isn't mocked.">Private lessons</a><span class="lead"></span><span class="val">$80 <small>/hr</small></span></li>
+            <li><a class="name" href="#components" data-go="components" data-toast="Parties page isn't mocked.">Birthday parties</a><span class="lead"></span><span class="val">$140 <small>+</small></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rtc-section">
+    <div class="container">
+      <div class="rtc-head"><h2>Two sites, one club</h2><a href="#components" data-go="components" data-toast="Facility pages aren't mocked this round.">Membership &amp; fees</a></div>
+      <div class="row g-4 g-lg-5">
+        <article class="col-md-6 rtc-site">
+          <figure><img src="https://www.rochestertennis.com/rtc/img/Facility.Indoor.jpg" alt="The Indoor Site building"></figure>
+          <div class="rtc-site-rule"></div>
+          <span class="rtc-tag">Indoor &middot; year round</span>
+          <h3>Indoor Site</h3>
+          <p>Six Rebound Ace courts, a full-service pro shop, and free racquet and ball rental for everyone.</p>
+          <dl class="rtc-facts">
+            <dt>Where</dt><dd>2700 Country Club Road SW, Rochester</dd>
+            <dt>Hours</dt><dd class="rtc-num">Daily 8:00am&ndash;10:00pm <span class="text-secondary">(Sept&ndash;May)</span></dd>
+            <dt>Court time</dt><dd class="rtc-num">$24/hr weekdays before 4pm &middot; $30/hr after</dd>
+            <dt>Phone</dt><dd><a class="rtc-num" href="tel:+15072884851">(507) 288-4851</a></dd>
+          </dl>
+          <div class="rtc-site-links"><a href="#components" data-go="components" data-toast="Indoor site page isn't mocked this round.">Indoor site</a><a href="#courts" data-go="courts">Court availability</a><a href="https://www.google.com/maps?q=2700+Country+Club+Road+SW+Rochester+MN" target="_blank" rel="noopener">Directions</a></div>
+        </article>
+        <article class="col-md-6 rtc-site rtc-site--outdoor">
+          <figure><img src="https://www.rochestertennis.com/rtc/img/Gallery.HomeImage7.png" alt="Aerial view of the outdoor courts at Kutzky Park"></figure>
+          <div class="rtc-site-rule"></div>
+          <span class="rtc-tag">Outdoor &middot; summer</span>
+          <h3>Outdoor Site</h3>
+          <p>Fourteen refurbished hard courts at Kutzky Park, with a clubhouse for snacks, drinks and locker rooms, and a picnic area.</p>
+          <dl class="rtc-facts">
+            <dt>Where</dt><dd>Kutzky Park, 13th Ave &amp; 2nd St NW</dd>
+            <dt>Season</dt><dd class="rtc-num">May 16 &ndash; Sept 15 &middot; Daily 8:00am&ndash;9:00pm</dd>
+            <dt>Guests</dt><dd class="rtc-num">Public welcome, $10 guest fee</dd>
+            <dt>Phone</dt><dd><a class="rtc-num" href="tel:+15072816186">(507) 281-6186</a></dd>
+          </dl>
+          <div class="rtc-site-links"><a href="#components" data-go="components" data-toast="Outdoor site page isn't mocked this round.">Outdoor site</a><a href="https://www.google.com/maps?q=13th+Ave+NW+%26+2nd+St+NW+Rochester+MN" target="_blank" rel="noopener">Directions</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="rtc-section rtc-section--mist">
+    <div class="container">
+      <div class="rtc-head"><h2>At the club</h2><span class="text-secondary">Photos posted by RTC staff</span></div>
+      <div id="clubPhotos" class="carousel slide rtc-photos" data-bs-ride="false">
+        <div class="carousel-inner" id="galleryInner"></div>
+        <button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#clubPhotos" data-bs-slide="prev" aria-label="Previous photo">&lsaquo;</button>
+        <button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#clubPhotos" data-bs-slide="next" aria-label="Next photo">&rsaquo;</button>
+      </div>
+      <div class="rtc-photo-bar"><strong id="photoCaption"></strong><span class="rtc-count" id="photoCount"></span></div>
+      <div class="rtc-thumbs" id="galThumbs" aria-label="Choose a photo"></div>
+      <div class="proto-note"><b>Prototype note:</b> Staff add photos from their phone on an "Add club photo" page: take the picture, add a caption, publish. The site resizes it. Pulling posts in from Instagram can come later.</div>
+    </div>
+  </section>
+</section>
+
+<!-- PROGRAM SCHEDULE -->
+<section class="screen" id="s-schedule" aria-label="Program schedule">
+  <header class="rtc-page-head rtc-page-head--facts">
+    <div class="container">
+      <nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="#home" data-go="home">Home</a> / Programs / Juniors</nav>
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+          <h1 class="mb-2">Junior Development</h1>
+          <p class="rtc-lede mb-0">Four levels, from first strokes with orange balls to match strategy, for ages 6 and up or anyone who has finished Quickstart.</p>
+        </div>
+        <div class="btn-group rtc-seg" role="group" aria-label="Location">
+          <input type="radio" class="btn-check" name="loc" id="locIndoor" value="indoor" checked>
+          <label class="btn btn-outline-primary" for="locIndoor">Indoor <span class="d-none d-sm-inline">&middot; Fall&ndash;Spring</span></label>
+          <input type="radio" class="btn-check" name="loc" id="locOutdoor" value="outdoor">
+          <label class="btn btn-outline-primary" for="locOutdoor">Outdoor <span class="d-none d-sm-inline">&middot; Summer</span></label>
+        </div>
+      </div>
+      <div class="rtc-keyfacts" id="keyfacts">
+        <div class="rtc-keyfacts-main">
+          <div><span class="rtc-label">Cost</span><strong class="rtc-num" data-k="cost">$144 per 9-week session</strong></div>
+          <div><span class="rtc-label">Registration</span><strong data-k="reg">Opens August 10</strong></div>
+          <div><span class="rtc-label">Membership</span><strong>Not required</strong></div>
+          <div><span class="rtc-label">Register by phone</span><strong><a class="rtc-num" href="tel:+15072884851" data-k="phone">(507) 288-4851</a></strong></div>
+        </div>
+        <div class="rtc-keyfacts-also">
+          <span class="rtc-label">Also for juniors</span>
+          <ul class="rtc-price-list">
+            <li><a class="name" href="#schedule" data-toast="Only Junior Development is mocked.">Quickstart, ages 4&ndash;6</a><span class="lead"></span><span class="val">$60</span></li>
+            <li><a class="name" href="#schedule" data-toast="Only Junior Development is mocked.">Advanced Player Dev.</a><span class="lead"></span><span class="val">$198</span></li>
+            <li><a class="name" href="#schedule" data-toast="Only Junior Development is mocked.">Saturday Afternoon Live</a><span class="lead"></span><span class="val">$16</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="rtc-section pt-4">
+    <div class="container">
+      <div class="rtc-head rtc-head--plain"><h2>Sessions</h2><span class="text-secondary" id="seasonLabel">2026&ndash;2027 indoor season</span></div>
+      <div id="timeline"></div>
+
+      <div class="rtc-head mt-5"><h2>Levels and weekly class times</h2></div>
+      <div class="rtc-levels">
+        <div class="rtc-levels-label"><span class="rtc-label">Levels</span></div>
+        <div class="rtc-level"><span class="n">1</span><h3>Beginner</h3><p>Finished Quickstart, or age 6+. Forehand, backhand, serve and volley with orange balls.</p></div>
+        <div class="rtc-level"><span class="n">2</span><h3>Advanced beginner</h3><p>Hits groundstrokes from the baseline. Knows the serve but misses a fair amount.</p></div>
+        <div class="rtc-level"><span class="n">3</span><h3>Intermediate</h3><p>Gets 50% of serves in. Half an hour of strokes, half an hour of points.</p></div>
+        <div class="rtc-level"><span class="n">4</span><h3>Advanced</h3><p>Stroke development, plus more strategy.</p></div>
+      </div>
+      <div id="panelIndoor">
+        <div class="rtc-timetable-wrap mt-2">
+          <table class="table rtc-timetable">
+            <caption class="visually-hidden">Indoor Junior Development weekly class times</caption>
+            <thead><tr><th scope="col">Day</th><th scope="col">Beginner</th><th scope="col">Adv. beginner</th><th scope="col">Intermediate</th><th scope="col">Advanced</th></tr></thead>
+            <tbody id="ttIndoor"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="panelOutdoor" hidden>
+        <div class="rtc-timetable-wrap mt-2">
+          <table class="table rtc-timetable">
+            <caption class="visually-hidden">Outdoor Junior Development weekly class times</caption>
+            <thead><tr><th scope="col">Day</th><th scope="col">Beginner</th><th scope="col">Adv. beginner</th><th scope="col">Intermediate</th><th scope="col">Advanced</th></tr></thead>
+            <tbody id="ttOutdoor"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rtc-callout mt-5" id="notes"></div>
+      <div class="proto-note"><b>Prototype note:</b> Page order is the key-facts strip, Sessions, Levels with weekly class times directly under them (so the columns line up), then Please take note at full width. The strip has two columns: Cost, Registration, Membership and Register by phone in a 2&times;2 grid on the left, each from its own data field, and the other junior programs with prices on the right, so they're seen first. The notes callout shows only the program's own notes, so nothing is repeated. Today's row is highlighted, and the timeline shows where we are in the season. On a phone the day column stays put while the table scrolls sideways. Staff edit the timetable in a grid that looks like this table, much like their spreadsheet.</div>
+    </div>
+  </section>
+</section>
+
+<!-- COURT AVAILABILITY -->
+<section class="screen" id="s-courts" aria-label="Court availability">
+  <div class="rtc-staff-bar" id="staffBar" hidden>
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span>Signed in as <strong>Front desk (frontdesk@rochestertennis.com)</strong>. Staff view shows all names.</span>
+      <span><a href="#" class="rtc-action" id="signOut" style="color: var(--rtc-optic)">Sign out</a></span>
+    </div>
+  </div>
+  <header class="rtc-page-head">
+    <div class="container">
+      <nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="#home" data-go="home">Home</a> / Court availability</nav>
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+          <h1 class="mb-2">Court availability</h1>
+          <p class="rtc-lede mb-0" id="courtLede"></p>
+        </div>
+        <div class="form-check form-switch mb-1">
+          <input class="form-check-input" type="checkbox" role="switch" id="staffToggle">
+          <label class="form-check-label" for="staffToggle">Prototype: view as signed-in staff</label>
+        </div>
+      </div>
+      <ul class="nav nav-tabs rtc-loc mt-4" role="tablist" id="courtLoc" aria-label="Site">
+        <li class="nav-item" role="presentation"><button class="nav-link active" type="button" role="tab" aria-selected="true" data-loc="indoor">Indoor <small>6 courts</small></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" aria-selected="false" data-loc="outdoor">Outdoor <small>14 courts</small></button></li>
+      </ul>
+      <div class="rtc-weeknav">
+        <button class="rtc-wk-step" type="button" id="weekPrev" aria-label="Previous week">&lsaquo;</button>
+        <div class="rtc-weekpick" id="weekPick" role="group" aria-label="Choose a day"></div>
+        <button class="rtc-wk-step" type="button" id="weekNext" aria-label="Next week">&rsaquo;</button>
+      </div>
+      <div class="rtc-week-label" id="dayLabel" aria-live="polite"></div>
+    </div>
+  </header>
+  <div class="container py-3">
+    <div class="rtc-view-bar">
+      <div class="btn-group rtc-seg" role="group" aria-label="View">
+        <input type="radio" class="btn-check" name="cView" id="vList" value="list"><label class="btn btn-outline-primary" for="vList">Open times</label>
+        <input type="radio" class="btn-check" name="cView" id="vGrid" value="grid"><label class="btn btn-outline-primary" for="vGrid">Full schedule</label>
+      </div>
+      <ul class="rtc-legend" aria-label="Legend" id="legend">
+        <li><i class="rtc-lg-member"></i>Reservation</li>
+        <li><i class="rtc-lg-pct"></i>Permanent court time</li>
+        <li><i class="rtc-lg-class"></i>Class / program</li>
+        <li><i class="rtc-lg-private"></i>Private lesson</li>
+      </ul>
+    </div>
+    <div class="rtc-open-list" id="openList"></div>
+    <div class="rtc-courts-wrap" id="courtsWrap">
+      <div class="rtc-court-grid" id="courtGrid" role="grid" aria-label="Court bookings by half hour"></div>
+    </div>
+    <div class="proto-note"><b>Prototype note:</b> This page is built for a quick check on a phone before calling. The public opens on <i>Open times</i>, which needs no sideways scrolling; signed-in staff open on the full schedule. The date controls lead straight to the Open times / Full schedule switch; Open times is the tool the public uses. It's a timeline, with every court on one ruler from now to closing (the hour marks space out as the day gets shorter).</div>
+    <div class="proto-note"><b>Prototype note:</b> Every booking has a "Hide names" switch that starts on. With it on, the public sees only <i>Reservation</i> or <i>Permanent court time</i>, the class name, or <i>Private lesson</i> plus the instructor if one was entered. The 12:00 booking on Court 1 has the switch turned off, so its names show publicly. Names are removed on the server, so hidden names never reach the public page. Turn on staff view, then click an open slot to book.</div>
+  </div>
+</section>
+
+<!-- COMPONENT SHEET -->
+<section class="screen" id="s-components" aria-label="Component sheet">
+  <header class="rtc-page-head">
+    <div class="container">
+      <h1 class="mb-2">Component sheet</h1>
+      <p class="rtc-lede pb-4">Every page on the site is built from these pieces: Bootstrap components restyled through their own variables, plus a few <code>rtc-*</code> components where Bootstrap has nothing similar. The content is real data from <code>rtcsettings.json</code>.</p>
+    </div>
+  </header>
+  <div class="container">
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-announce</b> &middot; announcement banner</div>
+      <div class="rtc-announce"><div class="container px-3"><span class="rtc-flag" aria-hidden="true"></span><strong>Fall season begins August 31, 2026</strong><span>Registration for indoor classes opens Monday, August 10.</span><a href="https://www.rochestertennis.com/rtc/documents/Indoor_Brochure.pdf" target="_blank" rel="noopener">Indoor brochure (PDF)</a></div></div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-price-list</b> &middot; dues and fees</div>
+      <div class="row g-4 g-md-5">
+        <div class="col-md-6">
+          <h3>Indoor membership <span class="text-secondary fw-normal">per month</span></h3>
+          <ul class="rtc-price-list">
+            <li><span class="name">Individual</span><span class="lead"></span><span class="val">$36</span></li>
+            <li><span class="name">Junior</span><span class="lead"></span><span class="val">$26</span></li>
+            <li><span class="name">Couple</span><span class="lead"></span><span class="val">$54</span></li>
+            <li><span class="name">Family</span><span class="lead"></span><span class="val">$58</span></li>
+            <li><span class="name">Senior, 65 and up</span><span class="lead"></span><span class="val">$30</span></li>
+            <li><span class="name">Senior couple</span><span class="lead"></span><span class="val">$44</span></li>
+          </ul>
+          <p class="small text-secondary mt-2 mb-0">$35 processing fee &middot; 5% off when you prepay the year &middot; $100 fee to cancel within the first year. Prices don't include sales tax.</p>
+        </div>
+        <div class="col-md-6">
+          <h3>Court time <span class="text-secondary fw-normal">members, +tax</span></h3>
+          <ul class="rtc-price-list">
+            <li><span class="name">Mon&ndash;Fri, 8am&ndash;4pm</span><span class="lead"></span><span class="val">$24 <small>/hr</small></span></li>
+            <li><span class="name">Mon&ndash;Fri after 4pm, weekends</span><span class="lead"></span><span class="val">$30 <small>/hr</small></span></li>
+            <li><span class="name">Permanent court time</span><span class="lead"></span><span class="val">$24 <small>/hr</small></span></li>
+            <li><span class="name">Sunday family day</span><span class="lead"></span><span class="val">$30 <small>/hr</small></span></li>
+            <li><span class="name">Non-member visit fee</span><span class="lead"></span><span class="val">$10 <small>/person</small></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.table.rtc-hours</b> &middot; hours of operation</div>
+      <div class="row"><div class="col-lg-7">
+        <table class="table rtc-hours">
+          <thead><tr><th scope="col">Indoor site</th><th scope="col">Hours</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">June &ndash; July</th><td class="rtc-num">9:00am&ndash;12:00pm Mon&ndash;Fri<br>5:00pm&ndash;9:00pm Mon&ndash;Thu<br><span class="text-secondary">Closed Sat &amp; Sun</span></td></tr>
+            <tr><th scope="row">August</th><td class="rtc-num">9:00am&ndash;12:00pm Mon&ndash;Fri<br>5:00pm&ndash;9:00pm Mon&ndash;Thu<br><span class="text-secondary">Closed Sat &amp; Sun</span></td></tr>
+            <tr class="is-now"><th scope="row">September &ndash; May <span class="rtc-now-tag">Now</span></th><td class="rtc-num">8:00am&ndash;10:00pm daily</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.table.rtc-timetable</b> &middot; schedule table (any program, any number of columns)</div>
+      <div class="row"><div class="col-lg-7">
+        <div class="rtc-timetable-wrap">
+          <table class="table rtc-timetable" style="min-width:0">
+            <thead><tr><th scope="col">Group lessons</th><th scope="col">Time</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Monday</th><td><span>6:00&ndash;7:00<span class="ap">pm</span></span></td></tr>
+              <tr><th scope="row">Tuesday</th><td><span>6:00&ndash;7:00<span class="ap">pm</span></span></td></tr>
+              <tr class="is-today"><th scope="row">Wednesday<small>Today</small></th><td><span>6:00&ndash;7:00<span class="ap">pm</span></span></td></tr>
+              <tr><th scope="row">Thursday</th><td><span>10:00&ndash;11:00<span class="ap">am</span></span></td></tr>
+              <tr><th scope="row">Saturday</th><td><span>8:00&ndash;9:00<span class="ap">am</span></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-session-timeline</b> &middot; sessions across a season (Adult group lessons, 7 sessions)</div>
+      <div id="timelineKit"></div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-callout</b> &middot; "please take note"</div>
+      <div class="row"><div class="col-lg-8">
+        <div class="rtc-callout">
+          <h3>Before you register</h3>
+          <ul>
+            <li>Rackets are available at no charge during class.</li>
+            <li>No group lessons on Labor Day (9/7) or Memorial Day (5/31).</li>
+          </ul>
+          <div class="rtc-callout-act"><a class="btn btn-primary" href="tel:+15072884851">Call to register</a><span class="rtc-num">(507) 288-4851</span></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-update</b> &middot; <b>.rtc-update--lead</b> &middot; What's new items (featured, and regular)</div>
+      <div class="rtc-news" style="grid-template-columns: 1.35fr 1fr">
+        <article class="rtc-update rtc-update--lead">
+          <span class="rtc-feature-tag">Featured</span>
+          <div class="rtc-label">Pro Shop &middot; through June 30</div>
+          <h3>June shoe sale</h3>
+          <div class="rtc-figure">20%<small> off</small></div>
+          <p>All in-stock tennis shoes during June.</p>
+        </article>
+        <article class="rtc-update">
+          <div class="rtc-label">Pro Shop &middot; through June 30</div>
+          <h3>June Pro Shop sale</h3>
+          <p>Take 20% off all in-stock tennis shoes during June.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-event</b> &middot; event row</div>
+      <div class="border-top">
+        <article class="rtc-event">
+          <div class="rtc-event-date"><div class="m">June</div><div class="d">19&ndash;21</div></div>
+          <div><h3>Rochester City Championships</h3><p>Juniors and adults &middot; <a href="#components">Outdoor Site</a>. Parent/child round robin kicks off Friday night. Up to 2 events per player, entries due June 17.</p></div>
+          <div class="rtc-event-cost">$40 singles<br>$20 doubles<br><a class="fw-semibold" href="https://www.rochestertennis.com/rtc/documents/Rochester_City_Tennis_Championships.pdf" target="_blank" rel="noopener">Entry form</a></div>
+        </article>
+        <article class="rtc-event">
+          <div class="rtc-event-date"><div class="m">July</div><div class="d">11</div></div>
+          <div><h3>Adult Doubles Tournament</h3><p>Adults &middot; <a href="#components">Outdoor Site</a>. Men's, women's and mixed, with two matches guaranteed. Entries due July 9.</p></div>
+          <div class="rtc-event-cost">$30 per player<br>per event<br><a class="fw-semibold" href="https://www.rochestertennis.com/rtc/documents/Adult_Doubles_Tournament.pdf" target="_blank" rel="noopener">Entry form</a></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-pro</b> &middot; pro row</div>
+      <div class="row g-0 g-md-5">
+        <div class="col-md-6">
+          <article class="rtc-pro">
+            <img src="https://www.rochestertennis.com/rtc/img/pros/001%20t.butorac.jpg" alt="Tim Butorac">
+            <div><h3>Tim Butorac</h3><div class="role">Director of Tennis</div><ul><li>30 years as Director of Tennis at RTC</li><li>24 years head coach, John Marshall HS</li></ul><a class="fw-semibold" href="#components">Full profile</a></div>
+          </article>
+        </div>
+        <div class="col-md-6">
+          <article class="rtc-pro">
+            <img src="https://www.rochestertennis.com/rtc/img/pros/k.Staniszewska.jpg" alt="Korni Staniszewska">
+            <div><h3>Korni Staniszewska</h3><div class="role">Teaching pro</div><ul><li>3&times; ITA Division II All-American</li><li>2019 ITA Central Region Senior Player of the Year</li></ul><a class="fw-semibold" href="#components">Full profile</a></div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.rtc-icon-btn</b> &middot; <b>.rtc-action</b> &middot; icon buttons (border on hover only) and action links (no underline, ever)</div>
+      <div class="d-flex flex-wrap align-items-center gap-4">
+        <span class="d-flex gap-1">
+          <button type="button" class="rtc-icon-btn rtc-icon-btn--danger" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+          <button type="button" class="rtc-icon-btn" aria-label="Edit" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>
+          <button type="button" class="rtc-icon-btn" aria-label="Print" title="Print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8"/><path d="M7 14h10v7H7z"/></svg></button>
+          <button type="button" class="rtc-icon-btn" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </span>
+        <span class="d-flex gap-4">
+          <button type="button" class="rtc-action">Keep it</button>
+          <a href="#components" class="rtc-action">Show history</a>
+          <button type="button" class="rtc-action rtc-action--danger">Remove</button>
+        </span>
+      </div>
+      <p class="small text-secondary mt-3 mb-0">Icon buttons always carry an <code>aria-label</code> and <code>title</code>. Action links are for small in-place actions (Remove, Keep it, Sign out); ordinary links to other pages stay underlined.</p>
+    </div>
+
+    <div class="rtc-kit-item">
+      <div class="rtc-kit-name"><b>.btn</b> &middot; <b>.nav-tabs</b> &middot; <b>.dropdown-menu</b> &middot; form controls (Bootstrap, restyled)</div>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-primary" type="button">Primary</button>
+        <button class="btn btn-outline-primary" type="button">Secondary</button>
+        <button class="btn btn-link fw-semibold" type="button">Text link</button>
+        <div class="dropdown">
+          <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Dropdown</button>
+          <ul class="dropdown-menu"><li><h6 class="dropdown-header">Juniors</h6></li><li><a class="dropdown-item" href="#components">Quickstart</a></li><li><a class="dropdown-item active" href="#components">Junior Development</a></li></ul>
+        </div>
+      </div>
+      <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#kt1" type="button" role="tab">Facility</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#kt2" type="button" role="tab">Membership</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#kt3" type="button" role="tab">Court fees</button></li>
+      </ul>
+      <div class="tab-content mb-4">
+        <div class="tab-pane show active" id="kt1" role="tabpanel">Six Rebound Ace courts, a full-service pro shop, and free racquet and ball rental.</div>
+        <div class="tab-pane" id="kt2" role="tabpanel">Membership includes reduced court fees and reservation privileges.</div>
+        <div class="tab-pane" id="kt3" role="tabpanel">$24/hr weekdays before 4pm, $30/hr after and on weekends.</div>
+      </div>
+      <div class="row g-3" style="max-width:42rem">
+        <div class="col-sm-6"><label class="form-label" for="kEmail">Staff email</label><input class="form-control" id="kEmail" type="email" placeholder="you@rochestertennis.com"><div class="form-text">We'll email you a 6-digit sign-in code.</div></div>
+        <div class="col-sm-6"><label class="form-label" for="kType">Booking type</label><select class="form-select" id="kType"><option>Reservation</option><option>Permanent court time</option><option>Class / program</option><option>Private lesson</option></select></div>
+        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="kHide" checked><label class="form-check-label" for="kHide">Hide names on the public schedule</label></div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer class="rtc-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3"><h3>Indoor Site</h3><address>2700 Country Club Road SW<br>Rochester, MN 55902<br><a href="tel:+15072884851">(507) 288-4851</a></address></div>
+      <div class="col-sm-6 col-lg-3"><h3>Outdoor Site</h3><address>Kutzky Park, 13th Ave &amp; 2nd St NW<br>Rochester, MN 55906<br><a href="tel:+15072816186">(507) 281-6186</a></address></div>
+      <div class="col-sm-6 col-lg-3"><h3>Questions</h3><p class="mb-0"><a href="mailto:manager@rochestertennis.com">manager@rochestertennis.com</a><br><a href="https://www.facebook.com/RochesterTennisConnectionRTC/" target="_blank" rel="noopener">Facebook</a> &middot; <a href="https://www.instagram.com/rochestertennisconnection/" target="_blank" rel="noopener">Instagram</a></p></div>
+      <div class="col-sm-6 col-lg-3"><h3>Brochures</h3><p class="mb-0"><a href="https://www.rochestertennis.com/rtc/documents/Indoor_Brochure.pdf" target="_blank" rel="noopener">Indoor (PDF)</a><br><a href="https://www.rochestertennis.com/rtc/documents/Outdoor_Brochure.pdf" target="_blank" rel="noopener">Summer (PDF)</a></p></div>
+    </div>
+    <div class="rtc-footer-bottom"><span>&copy; 2026 Rochester Tennis Connection</span><span><a href="#courts" data-go="courts" id="footSignIn">Staff sign in</a></span></div>
+  </div>
+</footer>
+
+<!-- Staff booking dialog -->
+<div class="modal fade" id="bookModal" tabindex="-1" aria-labelledby="bookTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="bookForm" novalidate>
+      <div class="modal-header gap-2">
+        <h2 class="modal-title fs-4 me-auto" id="bookTitle"><span id="bTitleTxt">New booking</span> <small class="text-secondary fw-normal fs-6" id="bDateLbl"></small></h2>
+        <button type="button" class="rtc-icon-btn rtc-icon-btn--danger" id="bDelete" aria-label="Delete this booking" title="Delete this booking" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+        <button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="rtc-confirm" id="bConfirm" role="alertdialog" aria-labelledby="bConfirmTitle" hidden>
+          <h3 class="h5 mb-2" id="bConfirmTitle">Delete this booking?</h3>
+          <p class="mb-2" id="bConfirmWhat"></p>
+          <div id="bConfirmSeries" class="mb-3" hidden>
+            <div class="form-check"><input class="form-check-input" type="radio" name="delScope" id="delOne" value="one" checked><label class="form-check-label" for="delOne">Just this one</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="delScope" id="delFollow" value="following"><label class="form-check-label" for="delFollow">This one and all that follow</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="delScope" id="delAll" value="all"><label class="form-check-label" for="delAll">Every future booking in the series</label></div>
+          </div>
+          <div class="d-flex flex-wrap gap-3 align-items-center">
+            <button type="button" class="btn btn-danger btn-sm" id="bConfirmYes">Delete</button>
+            <button type="button" class="rtc-action" id="bConfirmNo">Keep it</button>
+          </div>
+        </div>
+        <div class="rtc-series-note" id="bSeriesNote" hidden>
+          <span id="bSeriesTxt"></span>
+          <span class="d-flex flex-wrap gap-3 mt-1">
+            <span class="form-check mb-0"><input class="form-check-input" type="radio" name="editScope" id="edOne" value="one" checked><label class="form-check-label" for="edOne">Change just this one</label></span>
+            <span class="form-check mb-0"><input class="form-check-input" type="radio" name="editScope" id="edFollow" value="following"><label class="form-check-label" for="edFollow">Change this and all that follow</label></span>
+          </span>
+        </div>
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="rtc-bk-when">
+              <div><label class="form-label" for="bStart">Start</label><select class="form-select rtc-num" id="bStart"></select></div>
+              <div>
+                <span class="form-label d-block" id="bLenLbl">Length</span>
+                <div class="btn-group rtc-seg rtc-len d-flex" role="group" aria-labelledby="bLenLbl">
+                  <input type="radio" class="btn-check" name="bLen" id="bLen2" value="2" checked><label class="btn btn-outline-primary" for="bLen2">1 hr</label>
+                  <input type="radio" class="btn-check" name="bLen" id="bLen3" value="3"><label class="btn btn-outline-primary" for="bLen3">1&frac12; hr</label>
+                  <input type="radio" class="btn-check" name="bLen" id="bLen4" value="4"><label class="btn btn-outline-primary" for="bLen4">2 hr</label>
+                  <input type="radio" class="btn-check" name="bLen" id="bLenX" value="other"><label class="btn btn-outline-primary" for="bLenX">Other</label>
+                </div>
+                <div class="mt-2" id="bEndWrap" hidden><label class="form-label small mb-1" for="bEnd">End time</label><select class="form-select rtc-num" id="bEnd"></select></div>
+              </div>
+            </div>
+            <div id="bSuggest" aria-live="polite"></div>
+            <div class="rtc-chain" id="bChain"></div>
+            <div class="rtc-avgrid-wrap"><div class="rtc-avgrid-head"><span class="form-label mb-0">Court availability</span><span class="rtc-ctl-key mt-0"><span><i></i>Open</span><span><i class="off"></i>Not open</span></span></div><div id="bGrid"></div></div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="bType">Type</label>
+            <select class="form-select" id="bType"><option value="member" selected>Reservation</option><option value="pct">Permanent court time</option><option value="class">Class / program</option><option value="private">Private lesson</option></select>
+          </div>
+          <div class="col-sm-6 rtc-ball-col" data-for="member">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="bBall"><label class="form-check-label" for="bBall">Ball machine</label></div>
+          </div>
+          <div class="col-12" data-for="member private">
+            <span class="form-label d-block" id="bPlayersLbl">Players</span>
+            <div class="rtc-players" id="bPlayers" aria-labelledby="bPlayersLbl"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="bAddPlayer">Add player</button>
+            <datalist id="memberList"><option>Rachel Olson</option><option>Kiran Patel</option><option>Mark Fisher</option><option>Julia Moreno</option><option>Luke Brandt</option><option>Tran Nguyen</option><option>Dana Rivera</option><option>Karen Olson</option><option>Ed Walsh</option><option>Anna Lund</option></datalist>
+          </div>
+          <div class="col-sm-8" data-for="pct"><label class="form-label" for="bNames">Group or player names</label><input class="form-control" id="bNames" placeholder="e.g. Hanson group"></div>
+          <div class="col-sm-6" data-for="class"><label class="form-label" for="bProgram">Class or program name</label><input class="form-control" id="bProgram" list="programList" placeholder="e.g. Cardio Tennis"><datalist id="programList"><option>Junior Development</option><option>Advanced Player Development</option><option>Group Lessons</option><option>Drill and Play</option><option>Cardio Tennis</option><option>Live Ball Games</option><option>Senior Doubles</option></datalist></div>
+          <div class="col-sm-6" data-for="private"><label class="form-label" for="bInstructor">Instructor <span class="text-secondary fw-normal">(optional)</span></label><select class="form-select" id="bInstructor"><option value="">&mdash; none &mdash;</option><option>Tim Butorac</option><option>Josh Heiden</option><option>Korni Staniszewska</option><option>John Kauss</option><option>Jeff Butorac</option><option>Erich Grabowski</option><option>Dang Lee</option></select></div>
+          <div class="col-12" id="bHideWrap">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="bHide" checked><label class="form-check-label" for="bHide">Hide names on the public schedule</label></div>
+          </div>          <div class="col-12"><div class="rtc-preview-line" id="bPreview" aria-live="polite"></div></div>
+          <div class="col-sm-5" data-for="pct class private">
+            <label class="form-label" for="bRepeat">Repeat</label>
+            <select class="form-select" id="bRepeat"><option value="none">Does not repeat</option><option value="weekly">Every week on Wednesday</option></select>
+          </div>
+          <div class="col-sm-7" id="repeatUntilWrap" hidden><label class="form-label" for="bUntil">Until</label><input class="form-control" type="date" id="bUntil" value="2027-05-15"><div class="form-text" id="repeatCount"></div></div>
+          <div class="col-12"><label class="form-label" for="bNotes">Desk notes <span class="text-secondary fw-normal">(staff only)</span></label><input class="form-control" id="bNotes" placeholder="e.g. paid at booking"></div>
+          <div class="col-12"><div class="rtc-conflict" id="bConflict" role="alert" hidden></div></div>
+        </div>
+        <div class="proto-note mb-0"><b>Prototype note:</b> Player names suggest matches from a Member table as you type. "Member" starts ticked on each new player and never changes by itself. A ticked name that isn't in the member list is flagged and blocks saving, which catches typos. A suggestion shows as soon as start and length are set. Each court in the list shows how long it's free from that time. Only the first row allows several courts, and only courts free for the whole booking have tick boxes there. Picking a court that runs out early adds a "Then at" row by itself for the next court. "Remove" only shows when the row before could still cover the whole booking.</div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-link fw-semibold" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quick delete from the schedule grid -->
+<div class="modal fade" id="delModal" tabindex="-1" aria-labelledby="delTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rtc-del-modal">
+      <div class="modal-header gap-2">
+        <h2 class="modal-title fs-5 me-auto" id="delTitle">Delete this booking?</h2>
+        <button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2" id="delWhat"></p>
+        <div id="delSeries" hidden>
+          <p class="small text-secondary mb-2" id="delSeriesTxt"></p>
+          <div class="form-check"><input class="form-check-input" type="radio" name="delScope2" id="del2One" value="one" checked><label class="form-check-label" for="del2One">Just this one</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="delScope2" id="del2Follow" value="following"><label class="form-check-label" for="del2Follow">This one and all that follow</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="delScope2" id="del2All" value="all"><label class="form-check-label" for="del2All">Every future booking in the series</label></div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="rtc-action" data-bs-dismiss="modal">Keep it</button>
+        <button type="button" class="btn btn-danger" id="delYes">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="proto-toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------- screens ---------- */
+  const screens = ['home', 'schedule', 'courts', 'components'];
+  function go(id, push = true) {
+    if (!screens.includes(id)) id = 'home';
+    $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+    $$('.proto-bar [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    $$('.rtc-nav .nav-link').forEach(a => a.classList.remove('active'));
+    const navKey = id === 'components' ? null : id;
+    if (navKey) $$(`.rtc-nav [data-nav="${navKey}"]`).forEach(a => a.classList.add('active'));
+    if (push && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    const nav = $('#mainNav');
+    if (nav.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(nav).hide();
+    window.scrollTo(0, 0);
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3800);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-go], [data-toast]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.go) go(a.dataset.go);
+    if (a.dataset.toast) toast(a.dataset.toast);
+  });
+  window.addEventListener('hashchange', () => go(location.hash.slice(1), false));
+
+  $('#toggleNotes').addEventListener('click', e => {
+    const on = document.body.classList.toggle('no-notes');
+    e.currentTarget.classList.toggle('on', !on);
+    e.currentTarget.setAttribute('aria-pressed', String(!on));
+  });
+
+  /* ---------- club photos: carousel + thumbnails ---------- */
+  const IMG = 'https://www.rochestertennis.com/rtc/img/';
+  const photos = [
+    ['Gallery.HomeImage7.png', 'Outdoor Site, Kutzky Park', 'Aerial view of the outdoor courts'],
+    ['Gallery.HomeImage1.jpg', 'Indoor courts from the balcony', 'Indoor courts from above'],
+    ['Gallery.IndoorImage2.jpg', 'The viewing balcony', 'Balcony seating above the indoor courts'],
+    ['Gallery.HomeImage3.jpg', 'Indoor courts', 'Indoor courts'],
+    ['Gallery.HomeImage2.jpg', 'The Indoor Site in the fall', 'Indoor Site building'],
+    ['Gallery.ProShopImage2.jpg', 'Racquets and clothing in the Pro Shop', 'Pro Shop racquets'],
+    ['Gallery.ProShopImage3.jpg', 'Pro Shop accessories', 'Pro Shop accessories']
+  ];
+  $('#galleryInner').innerHTML = photos.map((p, i) => `<div class="carousel-item${i ? '' : ' active'}"><img src="${IMG + p[0]}" alt="${p[2]}"></div>`).join('');
+  $('#galThumbs').innerHTML = photos.map((p, i) => `<button type="button" data-bs-target="#clubPhotos" data-bs-slide-to="${i}" class="${i ? '' : 'active'}" aria-label="Photo ${i + 1}: ${p[1]}"${i ? '' : ' aria-current="true"'}><img src="${IMG + p[0]}" alt=""></button>`).join('');
+  const setCap = i => { $('#photoCaption').textContent = photos[i][1]; $('#photoCount').textContent = `${i + 1} of ${photos.length} · posted by RTC staff`; };
+  setCap(0);
+  $('#clubPhotos').addEventListener('slid.bs.carousel', e => {
+    setCap(e.to);
+    $$('#galThumbs button').forEach((b, i) => { b.classList.toggle('active', i === e.to); if (i === e.to) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  });
+
+  /* ---------- schedule ---------- */
+  const pm = t => t.map(x => `<span>${x}<span class="ap">pm</span></span>`).join('');
+  const am = t => t.map(x => `<span>${x}<span class="ap">am</span></span>`).join('');
+  const ttIndoor = [
+    ['Monday',    pm(['4:00–5:00']), pm(['4:00–5:00']), pm(['5:00–6:00']), pm(['5:00–6:00'])],
+    ['Tuesday',   pm(['4:00–5:00','5:00–6:00']), pm(['4:00–5:00','5:00–6:00']), pm(['6:00–7:00']), pm(['6:00–7:00'])],
+    ['Wednesday', pm(['4:00–5:00','5:00–6:00']), pm(['4:00–5:00','5:00–6:00']), pm(['6:00–7:00']), pm(['6:00–7:00'])],
+    ['Thursday',  pm(['5:00–6:00']), pm(['5:00–6:00']), pm(['6:00–7:00']), pm(['6:00–7:00'])],
+    ['Friday',    pm(['4:00–5:00','5:00–6:00','6:00–7:00']), pm(['4:00–5:00','5:00–6:00','6:00–7:00']), pm(['4:00–5:00','5:00–6:00','6:00–7:00']), pm(['4:00–5:00','5:00–6:00','6:00–7:00'])],
+    ['Saturday',  am(['9:00–10:00','10:00–11:00']), am(['9:00–10:00','10:00–11:00']), am(['9:00–10:00','10:00–11:00']), am(['10:00–11:00'])]
+  ];
+  const ttOutdoor = [
+    ['Mon–Thu<br><small class="text-secondary fw-normal">daytime</small>', am(['9:00–10:00']), am(['10:00–11:00']), am(['11:00–12:00']), `<span>12:00–1:00<span class="ap">pm</span></span>`],
+    ['Mon &amp; Wed<br><small class="text-secondary fw-normal">evening</small>', pm(['5:30–6:30']), pm(['6:30–7:30']), '', ''],
+    ['Tue &amp; Thu<br><small class="text-secondary fw-normal">evening</small>', '', '', pm(['5:30–6:30']), pm(['6:30–7:30'])],
+    ['Saturday<br><small class="text-secondary fw-normal">Jun 13–Aug 8</small>', am(['9:00–10:00']), am(['9:00–10:00']), am(['10:00–11:00']), am(['10:00–11:00'])]
+  ];
+  function renderTT(el, rows, todayName) {
+    el.innerHTML = rows.map(r => {
+      const today = r[0] === todayName;
+      return `<tr${today ? ' class="is-today"' : ''}><th scope="row">${r[0]}${today ? '<small>Today</small>' : ''}</th>` +
+        r.slice(1).map(c => c ? `<td>${c}</td>` : `<td class="empty" aria-label="No class">—</td>`).join('') + '</tr>';
+    }).join('');
+  }
+  renderTT($('#ttIndoor'), ttIndoor, 'Wednesday');
+  renderTT($('#ttOutdoor'), ttOutdoor, null);
+
+  const D = s => new Date(s + 'T00:00:00');
+  const TODAY = D('2026-11-04');
+  const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  function renderTimeline(el, season) {
+    const s0 = D(season.start), s1 = D(season.end), span = s1 - s0;
+    const pc = d => ((d - s0) / span * 100).toFixed(2);
+    let bars = '', names = '', rows = '', ticks = '';
+    const m = new Date(s0.getFullYear(), s0.getMonth() + (s0.getDate() > 1 ? 1 : 0), 1);
+    while (m <= s1) { ticks += `<span class="rtc-tl-tick" style="left:${pc(m)}%"><span>${m.toLocaleDateString('en-US', { month: 'short' })}</span></span>`; m.setMonth(m.getMonth() + 1); }
+    season.sessions.forEach(ses => {
+      const a0 = D(ses.ranges[0][0]), b1 = D(ses.ranges[ses.ranges.length - 1][1]);
+      const now = TODAY >= a0 && TODAY <= b1;
+      const dates = ses.ranges.map(([a, b]) => `${fmt(D(a))} – ${fmt(D(b))}`);
+      const tip = `${ses.name}:${dates.length > 1 ? '&#10;' : ' '}${dates.join('&#10;')}`;
+      ses.ranges.forEach(([a, b]) => { bars += `<span class="rtc-tl-bar${now ? ' is-now' : ''}" style="left:${pc(D(a))}%;width:calc(${pc(D(b)) - pc(D(a))}% - 2px)" title="${tip}"></span>`; });
+      names += `<span class="rtc-tl-name${now ? ' is-now' : ''}" style="left:${pc(a0)}%">${ses.short}</span>`;
+      rows += `<tr${now ? ' class="is-now"' : ''}><th scope="row">${ses.name}${now ? '<small>Now</small>' : ''}</th><td>${dates.join('<br>')}</td><td class="text-secondary">${ses.note || ''}</td></tr>`;
+    });
+    const inSeason = TODAY >= s0 && TODAY <= s1;
+    el.innerHTML = `<div class="rtc-timeline" role="img" aria-label="${season.sessions.length} sessions, ${fmt(s0)} to ${fmt(s1)}">
+      <div class="rtc-tl-ruler">${ticks}${bars}${names}${inSeason ? `<span class="rtc-tl-today" style="left:${pc(TODAY)}%"></span>` : ''}</div>
+      ${inSeason ? '<div class="rtc-tl-legend"><i></i>Today, November 4</div>' : ''}</div>
+      <div class="table-responsive"><table class="table rtc-sessions"><thead><tr><th scope="col">Session</th><th scope="col">Dates</th><th scope="col">Note</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  const seasons = {
+    indoor: { start: '2026-08-31', end: '2027-05-29', sessions: [
+      { name: 'Session 1', short: 'Session 1', ranges: [['2026-08-31', '2026-10-31']], note: 'Skips Sept 7' },
+      { name: 'Session 2', short: 'Session 2', ranges: [['2026-11-02', '2026-11-21'], ['2026-11-30', '2026-12-19'], ['2027-01-04', '2027-01-23']], note: 'Watch for special junior events' },
+      { name: 'Session 3', short: 'Session 3', ranges: [['2027-01-25', '2027-03-27']] },
+      { name: 'Session 4', short: 'Session 4', ranges: [['2027-03-29', '2027-05-29']] } ] },
+    outdoor: { start: '2026-06-08', end: '2026-08-20', sessions: [
+      { name: 'Session 1', short: 'S1', ranges: [['2026-06-08', '2026-06-18']] },
+      { name: 'Session 2', short: 'S2', ranges: [['2026-06-22', '2026-07-02']] },
+      { name: 'Session 3', short: 'S3', ranges: [['2026-07-06', '2026-07-16']] },
+      { name: 'Session 4', short: 'S4', ranges: [['2026-07-20', '2026-07-30']] },
+      { name: 'Session 5', short: 'S5', ranges: [['2026-08-03', '2026-08-13']] },
+      { name: 'Session 6', short: 'S6', ranges: [['2026-08-17', '2026-08-20']], note: '$53 for 1 week' } ] },
+    groupLessons: { start: '2026-08-31', end: '2027-05-22', sessions: [
+      { name: 'Session 1', short: 'S1', ranges: [['2026-08-31', '2026-10-03']], note: 'Skips Sept 7' },
+      { name: 'Session 2', short: 'S2', ranges: [['2026-10-05', '2026-11-07']] },
+      { name: 'Session 3', short: 'S3', ranges: [['2026-11-09', '2026-11-21'], ['2026-11-30', '2026-12-19']] },
+      { name: 'Session 4', short: 'S4', ranges: [['2027-01-04', '2027-02-06']] },
+      { name: 'Session 5', short: 'S5', ranges: [['2027-02-08', '2027-03-13']] },
+      { name: 'Session 6', short: 'S6', ranges: [['2027-03-15', '2027-04-17']] },
+      { name: 'Session 7', short: 'S7', ranges: [['2027-04-19', '2027-05-22']] } ] }
+  };
+  const notes = {
+    indoor: `<h3>Please take note</h3><ul>
+      <li>Fees are due when you register. We can't hold spots, and there are no make-up classes.</li>
+      <li>Advanced Saturday match play, 2:00–3:30pm: <span class="rtc-num">$16</span> members, <span class="rtc-num">$26</span> non-members. Begins October 3.</li></ul>`,
+    outdoor: `<h3>Please take note</h3><ul>
+      <li>Classes meet Mondays &amp; Wednesdays or Tuesdays &amp; Thursdays.</li>
+      <li>On rainy days, classes meet at the Indoor Site. Questions: <a href="tel:+15072816186">(507) 281-6186</a>.</li>
+      <li>All fees are due when you register.</li></ul>`
+  };
+  function setLoc(loc) {
+    $('#panelIndoor').hidden = loc !== 'indoor';
+    $('#panelOutdoor').hidden = loc !== 'outdoor';
+    $('[data-k="cost"]').textContent = loc === 'indoor' ? '$144 per 9-week session' : '$106 per 2-week session';
+    $('[data-k="reg"]').textContent = loc === 'indoor' ? 'Opens August 10' : 'Opens April 6';
+    $('#seasonLabel').textContent = loc === 'indoor' ? '2026–2027 indoor season' : 'Summer 2026';
+    renderTimeline($('#timeline'), seasons[loc]);
+    $('#notes').innerHTML = notes[loc];
+  }
+  $$('input[name="loc"]').forEach(r => r.addEventListener('change', () => setLoc(r.value)));
+  setLoc('indoor');
+  renderTimeline($('#timelineKit'), seasons.groupLessons);
+
+  /* ---------- courts ---------- */
+  const STEP = 30;
+  let START = 8 * 60, END = 22 * 60, ROWS = (END - START) / STEP;
+  const idx = t => { const [h, m] = t.split(':').map(Number); return (h * 60 + m - START) / STEP; };
+  const label = i => { const mins = START + i * STEP, h = Math.floor(mins / 60), m = mins % 60; const h12 = ((h + 11) % 12) + 1; return `${h12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
+  const indoorBookings = [
+    { c: [1,2,3], s: '9:00',  e: '11:00', type: 'class', program: 'Senior Doubles' },
+    { c: [4],     s: '8:00',  e: '9:30',  type: 'member', names: 'R. Olson, K. Patel', hide: true },
+    { c: [6],     s: '8:30',  e: '10:00', type: 'member', names: 'M. Fisher (daytime package)', hide: true },
+    { c: [4,5],   s: '10:30', e: '12:00', type: 'class', program: 'Instructional League 4.0+' },
+    { c: [1],     s: '12:00', e: '13:30', type: 'member', names: 'J. Moreno, L. Brandt', hide: false },
+    { c: [2],     s: '12:30', e: '13:30', type: 'private', names: 'A. Lund', instructor: 'Josh Heiden', hide: true },
+    { c: [6],     s: '14:00', e: '15:00', type: 'private', names: 'S. Carlson', instructor: '', hide: true },
+    { c: [3],     s: '15:00', e: '16:30', type: 'member', names: 'T. Nguyen, D. Rivera', hide: true },
+    { c: [4],     s: '17:30', e: '18:00', type: 'member', names: 'K. Olson', hide: true },
+    { c: [3],     s: '17:00', e: '17:30', type: 'private', names: 'B. Hall', instructor: 'Josh Heiden', hide: true },
+    { c: [1,2],   s: '16:00', e: '18:00', type: 'class', program: 'Junior Development' },
+    { c: [5,6],   s: '16:30', e: '18:00', type: 'class', program: 'APD Big Dogs' },
+    { c: [1,2],   s: '18:00', e: '19:00', type: 'class', program: 'JD Intermediate / Advanced' },
+    { c: [3],     s: '18:00', e: '19:00', type: 'class', program: 'Group Lessons' },
+    { c: [4],     s: '18:00', e: '19:00', type: 'class', program: 'Drill and Play' },
+    { c: [1,2],   s: '19:00', e: '20:30', type: 'class', program: 'Instructional League 2.5+' },
+    { c: [5],     s: '19:00', e: '20:30', type: 'pct', names: 'Hanson group', hide: true },
+    { c: [6],     s: '19:00', e: '20:30', type: 'pct', names: 'Wed night men’s doubles', hide: true },
+    { c: [3],     s: '20:30', e: '22:00', type: 'pct', names: 'K. Berg, P. Shah', hide: true },
+    { c: [4],     s: '20:30', e: '22:00', type: 'member', names: 'E. Walsh', hide: true }
+  ];
+  const outdoorBookings = [
+    { c: [1,2,3,4], s: '9:00',  e: '11:00', type: 'class', program: 'Junior Development (Saturday)' },
+    { c: [5],     s: '8:00',  e: '9:30',  type: 'member', names: 'G. Ruiz, H. Kim', hide: true },
+    { c: [6,7],   s: '9:00',  e: '10:30', type: 'member', names: 'Saturday 4.0 group', hide: true },
+    { c: [8],     s: '10:00', e: '11:00', type: 'private', names: 'B. Olsen', instructor: 'Korni Staniszewska', hide: true },
+    { c: [1,2],   s: '11:30', e: '13:00', type: 'member', names: 'C. Dahl, R. Haugen', hide: true },
+    { c: [9],     s: '11:00', e: '12:30', type: 'member', names: 'P. Larson', hide: true },
+    { c: [10],    s: '13:00', e: '14:30', type: 'member', names: 'The Eriksons', hide: false },
+    { c: [11],    s: '8:30',  e: '10:00', type: 'pct', names: 'Early birds', hide: true },
+    { c: [12,13,14], s: '10:00', e: '12:00', type: 'class', program: 'Adult Group Lessons' },
+    { c: [3,4],   s: '14:00', e: '16:00', type: 'member', names: 'J. Moreno, L. Brandt', hide: true },
+    { c: [12],    s: '16:00', e: '17:30', type: 'private', names: 'T. Lee', instructor: '', hide: true },
+    { c: [5,6],   s: '18:00', e: '19:30', type: 'pct', names: 'Saturday mixed', hide: true },
+    { c: [1,2,3,4,5,6,7,8], s: '19:30', e: '21:00', type: 'class', program: 'Club round robin' }
+  ];
+  const sites = {
+    indoor: { courts: 6, start: 8, end: 22, bookings: indoorBookings, date: '2026-11-04', colMin: '6.5rem',
+      lede: 'Six indoor courts, in half-hour slots. To book, call the desk at <a href="tel:+15072884851">(507) 288-4851</a>. The public can reserve up to 7 days ahead.' },
+    outdoor: { courts: 14, start: 8, end: 21, bookings: outdoorBookings, date: '2026-06-13', colMin: '4.6rem',
+      lede: 'Fourteen courts at Kutzky Park, May 16 to September 15. To book, call <a href="tel:+15072816186">(507) 281-6186</a>.' }
+  };
+  [[indoorBookings, 'Every Wednesday, Sep 9 – May 15'], [outdoorBookings, 'Every Saturday, Jun 13 – Aug 8']].forEach(([list, rule]) => list.forEach((b, k) => {
+    b.id = (list === indoorBookings ? 'i' : 'o') + k; b.grp = b.id;
+    if (b.type === 'class' || b.type === 'pct') b.series = rule;
+  }));
+  let site = sites.indoor, bookings = site.bookings, editGrp = null;
+  const typeName = { member: 'Reservation', pct: 'Permanent court time', class: 'Class / program', private: 'Private lesson' };
+  function publicText(b) {
+    if (b.type === 'class') return { title: b.program || 'Class' };
+    if (b.type === 'private') return { title: 'Private lesson', who: b.instructor ? 'with ' + b.instructor : (b.hide ? '' : b.names) };
+    const title = b.type === 'member' ? 'Reservation' : 'Permanent court time';
+    return { title, who: b.hide ? '' : b.names };
+  }
+  function staffText(b) {
+    const extra = [b.ball ? 'ball machine' : '', b.move || ''].filter(Boolean).map(x => ' · ' + x).join('');
+    if (b.type === 'class') return { title: b.program || 'Class', who: extra.slice(3) };
+    if (b.type === 'private') return { title: 'Private · ' + (b.instructor || 'no instructor'), who: b.names + extra };
+    return { title: typeName[b.type], who: b.names + (b.hide ? '' : ' · shown publicly') + extra };
+  }
+  let staff = false;
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+  function renderGrid() {
+    const g = $('#courtGrid');
+    const n = site.courts, hr = 1;
+    g.style.gridTemplateColumns = `4.5rem repeat(${n}, minmax(${site.colMin}, 1fr))`;
+    g.style.gridTemplateRows = `2.6rem repeat(${ROWS}, var(--slot))`;
+    g.style.minWidth = `calc(4.5rem + ${n} * ${site.colMin})`;
+    let h = `<div class="rtc-cg-head" style="grid-column:1;grid-row:1"></div>`;
+    for (let c = 1; c <= n; c++) h += `<div class="rtc-cg-head" style="grid-column:${c + 1};grid-row:${hr}" role="columnheader">${n > 6 ? `<small>Ct</small>${c}` : `Court ${c}`}</div>`;
+    for (let i = 0; i < ROWS; i++) {
+      const hour = i % 2 === 0, row = i + hr + 1;
+      h += `<div class="rtc-cg-time${hour ? ' is-hour' : ''}" style="grid-column:1;grid-row:${row}">${hour ? label(i) : ''}</div>`;
+      for (let c = 1; c <= n; c++) h += `<div class="rtc-cg-cell${hour ? ' is-hour' : ''}" style="grid-column:${c + 1};grid-row:${row}" data-c="${c}" data-i="${i}" ${staff ? `role="button" tabindex="0" aria-label="Book court ${c} at ${label(i)}"` : ''}></div>`;
+    }
+    bookings.forEach(b => {
+      const t = staff ? staffText(b) : publicText(b);
+      const sorted = [...b.c].sort((x, y) => x - y), runs = [];
+      sorted.forEach(c => { const r = runs[runs.length - 1]; if (r && r[1] === c - 1) r[1] = c; else runs.push([c, c]); });
+      const courts = b.c.length > 1 ? ` · Courts ${sorted.join(', ')}` : '';
+      const time = `${label(idx(b.s))}–${label(idx(b.e))}`;
+      runs.forEach(([c0, c1]) => {
+        const act = staff ? ` data-id="${b.id}" role="button" tabindex="0" aria-label="Edit booking: ${t.title}, ${time}"` : '';
+        const del = staff ? `<button type="button" class="rtc-icon-btn rtc-icon-btn--danger rtc-bk-del" data-del="${b.id}" aria-label="Delete booking: ${t.title}, ${time}" title="Delete">${TRASH}</button>` : '';
+        h += `<div class="rtc-bk rtc-bk--${b.type}${b.isNew ? ' rtc-bk--new' : ''}"${act} style="grid-column:${c0 + 1} / ${c1 + 2};grid-row:${idx(b.s) + hr + 1} / ${idx(b.e) + hr + 1}" title="${t.title}${t.who ? ' — ' + t.who : ''}, ${time}${staff && b.series ? ' · ' + b.series : ''}">
+        ${del}<b>${t.title}${staff && b.series ? '<span class="rpt" aria-hidden="true">↻</span>' : ''}</b><span class="t">${time}${courts}</span>${t.who ? `<span class="who">${t.who}</span>` : ''}</div>`;
+      });
+    });
+    if (isToday()) h += `<div class="rtc-cg-now" style="--now:${(NOW_MIN - START) / STEP}"><span>3:40pm</span></div>`;
+    g.innerHTML = h;
+  }
+
+  /* prototype clock: 3:40pm on each site's sample day */
+  const NOW_MIN = 15 * 60 + 40, DAY = 864e5;
+  let selDate = null, weekStart = null;
+  const isToday = () => !!selDate && selDate.getTime() === D(site.date).getTime();
+  const longDate = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const mondayOf = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  function freeMap() {
+    const f = Array.from({ length: site.courts + 1 }, () => Array(ROWS).fill(true));
+    bookings.forEach(b => { if (b.grp === editGrp) return; for (let i = idx(b.s); i < idx(b.e); i++) b.c.forEach(c => { f[c][i] = false; }); });
+    return f;
+  }
+
+  /* suggested courts: a single court if possible, else the chain with the fewest court changes */
+  function plan(f, s, d) {
+    const n = f.length - 1, singles = [];
+    for (let c = 1; c <= n; c++) { let ok = true; for (let i = s; i < s + d; i++) if (!f[c][i]) { ok = false; break; } if (ok) singles.push(c); }
+    if (singles.length) return { s, d, segs: [{ c: singles[0], a: s, b: s + d }], also: singles.slice(1) };
+    const INF = 1e9, back = [];
+    let row = Array(n + 1).fill(INF);
+    for (let c = 1; c <= n; c++) if (f[c][s]) row[c] = 0;
+    for (let i = s + 1; i < s + d; i++) {
+      let best = INF, bestC = 0;
+      for (let c = 1; c <= n; c++) if (row[c] < best) { best = row[c]; bestC = c; }
+      const nr = Array(n + 1).fill(INF), bk = Array(n + 1).fill(0);
+      for (let c = 1; c <= n; c++) {
+        if (!f[c][i]) continue;
+        if (row[c] <= best + 1) { nr[c] = row[c]; bk[c] = c; } else if (best < INF) { nr[c] = best + 1; bk[c] = bestC; }
+      }
+      back.push(bk); row = nr;
+    }
+    let c = 0, best = INF;
+    for (let k = 1; k <= n; k++) if (row[k] < best) { best = row[k]; c = k; }
+    if (best >= INF) return null;
+    const path = Array(d); path[d - 1] = c;
+    for (let k = back.length - 1; k >= 0; k--) { c = back[k][c]; path[k] = c; }
+    const segs = [];
+    path.forEach((ct, k) => { const last = segs[segs.length - 1]; if (last && last.c === ct) last.b = s + k + 1; else segs.push({ c: ct, a: s + k, b: s + k + 1 }); });
+    return { s, d, segs, also: [] };
+  }
+  /* how many groups could play d slots from s: courts free the whole time, then chains on what's left */
+  function capacity(f, s, d) {
+    const g = f.map(r => r.slice()), n = f.length - 1, whole = [], moves = [];
+    if (s + d > f[1].length) return { whole, moves, state: Array(n).fill(false) };
+    for (let c = 1; c <= n; c++) if (g[c].slice(s, s + d).every(Boolean)) { whole.push(c); g[c].fill(false, s, s + d); }
+    for (let p; moves.length < n && (p = plan(g, s, d));) { moves.push(p.segs); p.segs.forEach(x => g[x.c].fill(false, x.a, x.b)); }
+    const inMove = new Set(moves.flat().map(x => x.c));
+    return { whole, moves, state: Array.from({ length: n }, (_, k) => whole.includes(k + 1) ? 'whole' : inMove.has(k + 1) ? 'move' : false) };
+  }
+  /* court timeline: one ruler, a row per court, open time in green */
+  const compact = matchMedia('(max-width: 575.98px)');
+  const slotMin = i => START + i * STEP;
+  const hm = m => { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+  const span = (x, y) => `${hm(x)}–${hm(y)}`;
+  function timelineHTML({ a, b, f, now = false }) {
+    const hours = (b - a) / 60;
+    let step = hours <= 3 ? 30 : hours <= 7 ? 60 : hours <= 12 ? 120 : 180;
+    if (compact.matches) step *= 2;
+    const pct = m => ((m - a) / (b - a) * 100).toFixed(3), wid = (x, y) => ((y - x) / (b - a) * 100).toFixed(3);
+    const minLabel = compact.matches ? 30 : 12;
+    const ticks = [], gridAt = [];
+    if (now) ticks.push(`<span class="rtc-ctl-tick is-now is-start" style="left:0"><span>Now ${hm(a)}</span></span>`);
+    for (let m = Math.ceil(a / step) * step; m <= b; m += step) {
+      const p = +pct(m);
+      if (p > 0 && p < 100) gridAt.push(p);
+      ticks.push(`<span class="rtc-ctl-tick${p < 3 ? ' is-start' : p > 97 ? ' is-end' : ''}" style="left:${p}%"><span>${hm(m)}</span></span>`);
+    }
+    const lines = gridAt.map(p => `<i style="left:${p}%"></i>`).join('');
+    const s0 = Math.max(0, Math.floor((a - START) / STEP)), s1 = Math.min(ROWS, Math.ceil((b - START) / STEP));
+    let rows = '';
+    for (let c = 1; c <= site.courts; c++) {
+      const wins = [];
+      for (let i = s0; i < s1;) { if (f[c][i]) { let j = i; while (j < s1 && f[c][j]) j++; wins.push([Math.max(slotMin(i), a), Math.min(slotMin(j), b)]); i = j; } else i++; }
+      const bars = wins.filter(([x, y]) => y > x).map(([x, y]) => `<span class="rtc-ctl-open" style="left:${pct(x)}%;width:${wid(x, y)}%" title="Open ${span(x, y)}">${+wid(x, y) >= minLabel ? span(x, y) : +wid(x, y) >= minLabel / 2 ? hm(x) : ''}</span>`).join('');
+      const say = wins.length ? 'open ' + wins.map(([x, y]) => span(x, y)).join(', ') : 'no open time';
+      rows += `<div class="rtc-ctl-row"><b>Court ${c}</b><div class="rtc-ctl-track" role="img" aria-label="Court ${c}: ${say}">${bars}</div><span></span></div>`;
+    }
+    return `<div class="rtc-ctl"><div class="rtc-ctl-ruler${now ? ' has-now' : ''}" aria-hidden="true">${ticks.join('')}</div>
+      <div class="rtc-ctl-body"><div class="rtc-ctl-lines" aria-hidden="true">${lines}</div>${rows}</div>
+      <div class="rtc-ctl-key"><span><i></i>Open</span><span><i class="off"></i>Booked or closed</span></div></div>`;
+  }
+  function renderOpenList() {
+    const f = freeMap();
+    const a = isToday() ? Math.max(NOW_MIN, START) : START, b = END;
+    $('#openList').innerHTML = a >= b ? '<p class="mt-3">Closed for the rest of the day.</p>' : timelineHTML({ a, b, f, now: isToday() });
+  }
+  function renderAll() { renderGrid(); renderOpenList(); }
+  compact.addEventListener('change', renderOpenList);
+
+  function setView(v) {
+    $('#vList').checked = v === 'list'; $('#vGrid').checked = v === 'grid';
+    $('#openList').hidden = v !== 'list'; $('#courtsWrap').hidden = v !== 'grid'; $('#legend').hidden = v !== 'grid';
+  }
+  $$('input[name="cView"]').forEach(r => r.addEventListener('change', () => setView(r.value)));
+
+  /* week strip: the public sees today plus the next 7 days; staff can go anywhere */
+  function renderWeek() {
+    const today = D(site.date).getTime(), last = today + 7 * DAY;
+    $('#weekPick').innerHTML = Array.from({ length: 7 }, (_, k) => {
+      const d = new Date(weekStart); d.setDate(d.getDate() + k);
+      const t = d.getTime(), off = !staff && (t < today || t > last);
+      return `<button type="button" data-t="${t}" aria-pressed="${t === selDate.getTime()}" class="${t === today ? 'is-today' : ''}"${off ? ' disabled' : ''} aria-label="${longDate(d)}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><b>${d.getDate()}</b></button>`;
+    }).join('');
+    $('#weekPrev').disabled = !staff && weekStart.getTime() <= mondayOf(D(site.date)).getTime();
+    $('#weekNext').disabled = !staff && weekStart.getTime() + 7 * DAY > last;
+    $('#dayLabel').textContent = longDate(selDate) + (isToday() ? ' · today' : '');
+    $('#bRepeat option[value="weekly"]').textContent = 'Every week on ' + selDate.toLocaleDateString('en-US', { weekday: 'long' });
+  }
+  $('#weekPick').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    selDate = new Date(+b.dataset.t); renderWeek(); renderAll();
+    if (!isToday()) toast('The prototype shows the same sample bookings every day.');
+  });
+  $('#weekPrev').addEventListener('click', () => { weekStart.setDate(weekStart.getDate() - 7); renderWeek(); });
+  $('#weekNext').addEventListener('click', () => { weekStart.setDate(weekStart.getDate() + 7); renderWeek(); });
+
+  $('#staffToggle').addEventListener('change', e => {
+    staff = e.target.checked;
+    $('#s-courts').classList.toggle('is-staff', staff);
+    $('#staffBar').hidden = !staff;
+    setView(staff ? 'grid' : 'list');
+    renderWeek(); renderGrid();
+  });
+  $('#signOut').addEventListener('click', e => { e.preventDefault(); $('#staffToggle').checked = false; $('#staffToggle').dispatchEvent(new Event('change')); });
+
+  function setSite(key) {
+    site = sites[key]; bookings = site.bookings;
+    START = site.start * 60; END = site.end * 60; ROWS = (END - START) / STEP;
+    $$('#courtLoc .nav-link').forEach(b => { const on = b.dataset.loc === key; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+    $('#courtLede').innerHTML = site.lede;
+    selDate = D(site.date); weekStart = mondayOf(selDate);
+    renderWeek(); renderAll();
+    $('#courtsWrap').scrollLeft = 0;
+  }
+  $('#courtLoc').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (b) setSite(b.dataset.loc); });
+
+  /* booking dialog */
+  const modal = new bootstrap.Modal('#bookModal');
+  function opts(n, from = 0) { return Array.from({ length: n }, (_, k) => `<option value="${k + from}">${label(k + from)}</option>`).join(''); }
+  setSite('indoor');
+  setView('list');
+  const curType = () => $('#bType').value;
+  const toT = i => { const m = START + i * STEP; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const courtsText = v => !v.length ? 'Choose courts' : v.length === 1 ? `Court ${v[0]}` : `Courts ${v.join(', ')}`;
+  const busyAt = (c, a, b) => bookings.filter(x => x.grp !== editGrp && x.c.includes(c) && idx(x.s) < b && a < idx(x.e));
+
+  /* the booking's courts as a chain of rows: each row starts at a time and holds the courts played from then */
+  function windowOf() {
+    const si = +$('#bStart').value, v = $('input[name="bLen"]:checked').value;
+    const ei = v === 'other' ? +$('#bEnd').value : si + +v;
+    return [si, Math.min(Math.max(ei, si + 1), ROWS)];
+  }
+  let chain = [], chainWin = '';
+  const runFrom = (f, c, a) => { let j = a; while (j < ROWS && f[c][j]) j++; return j - a; };
+  const hrsText = n => n ? `${(n / 2).toFixed(1)} hrs free` : '0 hrs free';
+  const rowEnd = k => chain[k + 1]?.a ?? windowOf()[1];
+  const segments = () => chain.map((r, k) => ({ a: r.a, b: rowEnd(k), c: r.c }));
+  function pickCourt(k, c) {
+    const f = freeMap(), [, ei] = windowOf(), row = chain[k], full = runFrom(f, c, row.a) >= ei - row.a;
+    chain = chain.slice(0, k + 1);
+    if (full && k > 0) row.c = [c];
+    else if (full) {
+      const fullNow = row.c.filter(x => runFrom(f, x, row.a) >= ei - row.a);
+      row.c = fullNow.includes(c) ? fullNow.filter(x => x !== c) : [...fullNow, c].sort((x, y) => x - y);
+    } else {
+      row.c = [c];
+      chain.push({ a: row.a + runFrom(f, c, row.a), c: [] });
+    }
+  }
+  function resetChain(keep) {
+    const [si] = windowOf();
+    chain = [{ a: si, c: [] }];
+    const f = freeMap(), [, ei] = windowOf(), ok = keep.filter(c => runFrom(f, c, si) > 0);
+    if (ok.length === 1 || ok.every(c => runFrom(f, c, si) >= ei - si)) ok.forEach(c => pickCourt(0, c));
+  }
+  function chainHTML() {
+    const f = freeMap(), [, ei] = windowOf();
+    return chain.map((row, k) => {
+      const possible = !!plan(f, row.a, ei - row.a);
+      const items = Array.from({ length: site.courts }, (_, j) => {
+        const c = j + 1, run = runFrom(f, c, row.a), full = run >= ei - row.a, on = row.c.includes(c);
+        const next = row.a + run, ok = possible && run > 0 && (full || !!plan(f, next, ei - next)), multi = full && k === 0;
+        const mark = multi ? `<span class="box">${on ? '&#10003;' : ''}</span>` : '<span class="box is-none"></span>';
+        const shown = k > 0 ? Math.min(run, ei - row.a) : run;
+        return `<button type="button" class="rtc-multi-opt${on ? ' is-on' : ''}${multi ? ' is-full' : ''}" data-row="${k}" data-c="${c}"${ok ? '' : ' disabled'}>${mark}Court ${c} <small>(${hrsText(shown)})</small></button>`;
+      }).join('');
+      const none = possible ? '' : '<div class="rtc-multi-none">No reservation possible</div><hr class="dropdown-divider">';
+      const prev = chain[k - 1], canRemove = k > 0 && Array.from({ length: site.courts }, (_, j) => j + 1).some(c => runFrom(f, c, prev.a) >= ei - prev.a);
+      const btn = row.c.length ? (row.c.length === 1 ? `Court ${row.c[0]}` : `Courts ${row.c.join(', ')}`) : possible ? 'Choose courts' : 'No reservation possible';
+      return `<div class="rtc-chain-row${k ? ' is-then' : ''}">${k ? `<b>Then at ${label(row.a)},</b><span>move to</span>` : `<b>At ${label(row.a)},</b><span>use</span>`}
+        <div class="dropdown rtc-multi"><button class="form-select text-start rtc-num${row.c.length ? '' : ' is-empty'}" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="${k ? 'Courts from ' + label(row.a) : 'Courts'}">${btn}</button><div class="dropdown-menu rtc-multi-menu">${none}${items}</div></div>
+        ${canRemove ? `<button type="button" class="rtc-action rtc-action--danger rtc-chain-x" data-row="${k}">Remove</button>` : ''}</div>`;
+    }).join('');
+  }
+  $('#bChain').addEventListener('click', e => {
+    const o = e.target.closest('.rtc-multi-opt'), x = e.target.closest('.rtc-chain-x');
+    if (o && !o.disabled) {
+      const k = +o.dataset.row, keepOpen = o.classList.contains('is-full');
+      pickCourt(k, +o.dataset.c); syncForm();
+      // The clicked item was replaced on re-render, so Bootstrap's outside-click check would close a menu shown now.
+      if (keepOpen) setTimeout(() => bootstrap.Dropdown.getOrCreateInstance($$('#bChain .rtc-multi > button')[k]).show());
+    }
+    if (x) { const k = +x.dataset.row; chain = chain.slice(0, k); chain[k - 1].c = []; syncForm(); }
+  });
+
+  /* players: rows of name + Member; names suggest from the Member table */
+  const memberNames = new Set($$('#memberList option').map(o => o.value));
+  let pid = 0;
+  function addPlayer(name = '', member = true) {
+    const n = $$('#bPlayers .rtc-player').length + 1, id = 'pm' + (++pid);
+    const row = document.createElement('div'); row.className = 'rtc-player';
+    row.innerHTML = `<input class="form-control" list="memberList" placeholder="Player ${n} name" aria-label="Player ${n} name" aria-describedby="${id}f" value="${name}"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="${id}"${member ? ' checked' : ''}><label class="form-check-label" for="${id}">Member</label></div>${n > 1 ? `<button type="button" class="rtc-action rtc-action--danger rtc-player-x" aria-label="Remove player ${n}">Remove</button>` : '<span></span>'}<div class="invalid-feedback" id="${id}f">Not in the member list. Fix the spelling, or untick Member for a guest.</div>`;
+    $('#bPlayers').append(row);
+    return row;
+  }
+  $('#bAddPlayer').addEventListener('click', () => { $('input', addPlayer()).focus(); syncForm(); });
+  $('#bPlayers').addEventListener('click', e => { const x = e.target.closest('.rtc-player-x'); if (x) { x.closest('.rtc-player').remove(); syncForm(); } });
+  const badMember = r => { const n = $('input[list]', r).value.trim(); return $('[type=checkbox]', r).checked && !!n && !memberNames.has(n); };
+  const checkPlayer = r => $('input[list]', r).classList.toggle('is-invalid', badMember(r));
+  $('#bPlayers').addEventListener('change', e => { const r = e.target.closest('.rtc-player'); if (r) checkPlayer(r); });
+  $('#bPlayers').addEventListener('input', e => { const r = e.target.closest('.rtc-player'); if (r && !badMember(r)) $('input[list]', r).classList.remove('is-invalid'); });
+  const players = () => $$('#bPlayers .rtc-player').map(r => ({ name: $('input[list]', r).value.trim(), member: $('[type=checkbox]', r).checked })).filter(p => p.name);
+
+  /* the suggestion, and a courts-by-half-hour view of open time around the booking */
+  function renderAvail() {
+    const [si, ei] = windowOf(), f = freeMap(), p = plan(f, si, ei - si);
+    $('#bSuggest').innerHTML = !p ? `<div class="rtc-suggest is-none"><span><b>No reservation possible</b> ${label(si)}–${label(ei)}. Try another start time or length.</span></div>`
+      : `<div class="rtc-suggest"><span><b>Suggested:</b> ${p.segs.length > 1 ? p.segs.map(g => `Court ${g.c} ${label(g.a)}–${label(g.b)}`).join(' → ') : `Court ${p.segs[0].c}${p.also.length ? ` (or ${p.also.join(', ')})` : ''}, the whole time`}</span><button type="button" class="btn btn-outline-primary" data-apply='${JSON.stringify(p.segs)}'>Use this</button></div>`;
+    const a = Math.max(0, si - 2), b = Math.min(ROWS, ei + 2), n = site.courts;
+    let h = `<span></span>${Array.from({ length: n }, (_, j) => `<b>${j + 1}</b>`).join('')}`;
+    for (let i = a; i < b; i++) {
+      const hour = (START + i * STEP) % 60 === 0;
+      h += `<span class="t${hour ? ' is-hour' : ''}">${hour ? label(i) : ''}</span>` + Array.from({ length: n }, (_, j) =>
+        `<i class="${f[j + 1][i] ? 'is-open' : ''}${hour ? ' is-hour' : ''}"></i>`).join('');
+    }
+    $('#bGrid').innerHTML = `<div class="rtc-avgrid" style="--n:${n}" role="img" aria-label="Open courts ${label(a)} to ${label(b)}">${h}</div>`;
+  }
+  $('#bSuggest').addEventListener('click', e => {
+    const ap = e.target.closest('[data-apply]'); if (!ap) return;
+    chain = JSON.parse(ap.dataset.apply).map(g => ({ a: g.a, c: [g.c] }));
+    syncForm();
+  });
+
+  function syncForm() {
+    const t = curType();
+    $$('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(t));
+    $('#bHideWrap').hidden = t === 'class';
+    if (curEdit) $('#bRepeat').closest('[data-for]').hidden = true;
+    const si = +$('#bStart').value, endWant = +$('#bEnd').value;
+    $('#bEndWrap').hidden = $('input[name="bLen"]:checked').value !== 'other';
+    $('#bEnd').innerHTML = opts(ROWS - si, si + 1);
+    $('#bEnd').value = Math.min(Math.max(endWant || si + 2, si + 1), ROWS);
+    const win = windowOf().join('-');
+    if (win !== chainWin) { chainWin = win; resetChain(chain[0]?.c || []); }
+    $('#bChain').innerHTML = chainHTML();
+    const segs = segments();
+    const pl = players();
+    const names = t === 'pct' ? ($('#bNames').value || 'group name') : (pl.map(p => p.name).join(', ') || 'player names');
+    const p = publicText({ type: t, names, program: $('#bProgram').value || 'class name', instructor: $('#bInstructor').value, hide: $('#bHide').checked });
+    $('#bPreview').innerHTML = `<strong>The public will see:</strong> ${p.title}${p.who ? ' — ' + p.who : ''}<br><span class="text-secondary rtc-num">${segs.map(s => `${courtsText(s.c)} ${label(s.a)}–${label(s.b)}`).join(' → ')}</span>`;
+    if (t === 'member') $('#bRepeat').value = 'none';
+    $('#repeatUntilWrap').hidden = $('#bRepeat').value !== 'weekly';
+    if ($('#bRepeat').value === 'weekly') {
+      const weeks = Math.floor((D($('#bUntil').value) - TODAY) / (7 * 864e5)) + 1;
+      $('#repeatCount').textContent = weeks > 0 ? `Creates ${weeks} weekly bookings. Each one can be changed or cancelled on its own later.` : '';
+    }
+    renderAvail();
+    $('#bConflict').hidden = true;
+  }
+  $('#bookForm').addEventListener('input', syncForm);
+  $('#bookForm').addEventListener('change', syncForm);
+  /* edit / delete an existing booking */
+  let curEdit = null;
+  const groupOf = b => bookings.filter(x => x.grp === b.grp).sort((x, y) => idx(x.s) - idx(y.s));
+  function setEditUI() {
+    const e = !!curEdit, ser = e && !!curEdit.series;
+    $('#bTitleTxt').textContent = e ? 'Edit booking' : 'New booking';
+    $('#bDelete').hidden = !e;
+    $('#bConfirm').hidden = true;
+    $('#bSeriesNote').hidden = !ser;
+    if (ser) { $('#bSeriesTxt').innerHTML = `Part of a weekly series: <strong>${curEdit.series}</strong>.`; $('#edOne').checked = true; }
+    $('#bookForm button[type=submit]').textContent = e ? 'Save changes' : 'Save booking';
+  }
+  function openEdit(id) {
+    const b = bookings.find(x => x.id === id); if (!b) return;
+    const group = groupOf(b), si = idx(group[0].s), ei = idx(group[group.length - 1].e), len = ei - si;
+    openBook(group[0].c[0], si);
+    curEdit = b; editGrp = b.grp; setEditUI();
+    if ([2, 3, 4].includes(len)) $(`#bLen${len}`).checked = true;
+    else { $('#bLenX').checked = true; syncForm(); $('#bEnd').value = ei; }
+    syncForm();
+    chain = group.map(g => ({ a: idx(g.s), c: g.c.slice() }));
+    $('#bType').value = b.type;
+    $('#bPlayers').innerHTML = '';
+    const pl = b.players || (['member', 'private'].includes(b.type) ? (b.names || '').split(', ').filter(Boolean).map(n => ({ name: n, member: memberNames.has(n) })) : []);
+    pl.forEach(p => addPlayer(p.name, p.member));
+    if (!pl.length) addPlayer();
+    $('#bNames').value = b.type === 'pct' ? (b.names || '') : '';
+    $('#bProgram').value = b.type === 'class' ? (b.program || '') : '';
+    $('#bInstructor').value = b.instructor || '';
+    $('#bHide').checked = b.hide !== false;
+    $('#bBall').checked = !!b.ball;
+    $('#bNotes').value = b.notes || '';
+    syncForm();
+  }
+  const dropGroup = grp => { for (let k = bookings.length - 1; k >= 0; k--) if (bookings[k].grp === grp) bookings.splice(k, 1); };
+  const describe = b => { const g = groupOf(b), t = staffText(b); return `${t.title}${t.who ? ' (' + t.who + ')' : ''}, ${label(idx(g[0].s))}–${label(idx(g[g.length - 1].e))} on ${longDate(selDate)}.`; };
+  const delMsg = { one: 'Booking deleted.', following: 'Deleted this booking and every later one in the series. Earlier ones are kept.', all: 'Deleted every future booking in the series. Past ones are kept for reports.' };
+
+  /* quick delete from the grid: same rules, its own small dialog */
+  const delModal = new bootstrap.Modal('#delModal');
+  let delTarget = null;
+  function openDelete(id) {
+    delTarget = bookings.find(x => x.id === id); if (!delTarget) return;
+    $('#delWhat').textContent = describe(delTarget);
+    $('#delSeries').hidden = !delTarget.series;
+    $('#delSeriesTxt').textContent = delTarget.series ? `Part of a weekly series: ${delTarget.series}.` : '';
+    $('#del2One').checked = true;
+    delModal.show();
+  }
+  $('#delYes').addEventListener('click', () => {
+    if (!delTarget) return;
+    const scope = delTarget.series ? $('input[name="delScope2"]:checked').value : 'one';
+    dropGroup(delTarget.grp); delTarget = null;
+    delModal.hide(); renderAll(); toast(delMsg[scope]);
+  });
+  $('#delModal').addEventListener('shown.bs.modal', () => $('#delYes').focus());
+
+  $('#bDelete').addEventListener('click', () => {
+    if (!curEdit) return;
+    $('#bConfirmWhat').textContent = describe(curEdit);
+    $('#bConfirmSeries').hidden = !curEdit.series; $('#delOne').checked = true;
+    $('#bConfirm').hidden = false; $('#bConfirmYes').focus();
+  });
+  $('#bConfirmNo').addEventListener('click', () => { $('#bConfirm').hidden = true; $('#bDelete').focus(); });
+  $('#bConfirmYes').addEventListener('click', () => {
+    const scope = curEdit.series ? $('input[name="delScope"]:checked').value : 'one';
+    dropGroup(curEdit.grp);
+    modal.hide(); renderAll();
+    toast(delMsg[scope]);
+  });
+  $('#bookModal').addEventListener('hidden.bs.modal', () => { curEdit = null; editGrp = null; });
+
+  function openBook(c, i) {
+    curEdit = null; editGrp = null; setEditUI();
+    $('#bookForm').reset();
+    $('#bStart').innerHTML = opts(ROWS - 1);
+    $('#bStart').value = Math.min(i, ROWS - 2);
+    $('#bEnd').innerHTML = '';
+    chain = [{ a: 0, c: [c] }]; chainWin = '';
+    $('#bPlayers').innerHTML = ''; addPlayer();
+    $('#bDateLbl').textContent = longDate(selDate);
+    syncForm(); modal.show();
+  }
+  function gridAct(e) {
+    if (!staff) return false;
+    const del = e.target.closest('[data-del]');
+    if (del) { openDelete(del.dataset.del); return true; }
+    const bk = e.target.closest('.rtc-bk[data-id]');
+    if (bk) { openEdit(bk.dataset.id); return true; }
+    const cell = e.target.closest('.rtc-cg-cell');
+    if (cell) { openBook(+cell.dataset.c, +cell.dataset.i); return true; }
+    return false;
+  }
+  $('#courtGrid').addEventListener('click', gridAct);
+  $('#courtGrid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && gridAct(e)) e.preventDefault(); });
+  $('#bookForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const segs = segments(), err = m => { $('#bConflict').innerHTML = m; $('#bConflict').hidden = false; };
+    const [wsi, wei] = windowOf();
+    if (!plan(freeMap(), wsi, wei - wsi)) return err(`<strong>No reservation possible</strong> ${label(wsi)}–${label(wei)}. Try another start time or length.`);
+    const empty = segs.find(s => !s.c.length);
+    if (empty) return err(`Choose a court for ${label(empty.a)}–${label(empty.b)}.`);
+    if (segs[0].a !== wsi || segs[segs.length - 1].b !== wei) return err(`The courts chosen don't cover ${label(wsi)}–${label(wei)}. Choose courts again.`);
+    if (curType() === 'member' && !players().length) {
+      const first = $('#bPlayers .rtc-player input[list]') || $('input[list]', addPlayer());
+      first.focus();
+      return err('<strong>Add at least one player name</strong> to save a reservation.');
+    }
+    if (['member', 'private'].includes(curType())) {
+      const rows = $$('#bPlayers .rtc-player'), bad = rows.filter(badMember);
+      rows.forEach(checkPlayer);
+      if (bad.length) { $('input[list]', bad[0]).focus(); return err(`<strong>${$('input[list]', bad[0]).value.trim()}</strong> isn't in the member list. Fix the spelling, or untick Member if they're a guest.`); }
+    }
+    for (const s of segs) for (const c of s.c) {
+      const hit = busyAt(c, s.a, s.b)[0];
+      if (hit) {
+        const t = staffText(hit);
+        return err(`<strong>Court ${c} is already booked</strong> ${label(idx(hit.s))}–${label(idx(hit.e))}: ${t.title}${t.who ? ' (' + t.who + ')' : ''}. Court availability above shows what's free.`);
+      }
+    }
+    const t = curType(), pl = players();
+    const names = t === 'pct' ? ($('#bNames').value || 'Group') : (pl.map(p => p.name).join(', ') || 'Walk-in');
+    bookings.forEach(b => delete b.isNew);
+    const editing = curEdit, grp = editGrp || 'n' + Date.now(), weekly = !editing && t !== 'member' && $('#bRepeat').value === 'weekly';
+    const series = editing ? editing.series : weekly ? `Every ${selDate.toLocaleDateString('en-US', { weekday: 'long' })}, until ${D($('#bUntil').value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : '';
+    if (editing) dropGroup(editing.grp);
+    segs.forEach((s, k) => bookings.push({
+      id: grp + '-' + k, grp, series, notes: $('#bNotes').value,
+      c: s.c, s: toT(s.a), e: toT(s.b), type: t, names, players: pl,
+      program: $('#bProgram').value || 'Class', instructor: $('#bInstructor').value,
+      hide: t === 'class' ? true : $('#bHide').checked, ball: t === 'member' && $('#bBall').checked,
+      move: segs.length < 2 ? '' : k < segs.length - 1 ? `moves to ${courtsText(segs[k + 1].c)} at ${label(segs[k + 1].a)}` : `moved from ${courtsText(segs[k - 1].c)}`,
+      isNew: true
+    }));
+    modal.hide(); renderAll();
+    toast(editing ? (editing.series ? ($('input[name="editScope"]:checked').value === 'one' ? 'Changed this booking only. The rest of the series is unchanged.' : 'Changed this booking and every later one in the series.') : 'Booking updated.')
+      : weekly ? 'Booking saved as a weekly series. The prototype shows today only.' : 'Booking saved.');
+  });
+
+  /* ---------- home hero ---------- */
+  const EYEBROW = 'Rochester Tennis Connection &middot; Open to the public';
+  const H1 = '&hellip;where tennis <em>and fun</em> connect.';
+  const LEDE = 'Six indoor courts all year and fourteen outdoor courts every summer, with lessons, leagues and open play for ages 4 to 90.';
+  const hSlot = t => { const [h, m] = t.split(':').map(Number); return (h * 60 + m - 480) / 30; };
+  function fitAt(list, n, endHour) {
+    const rows = (endHour - 8) * 2, f = Array.from({ length: n + 1 }, () => Array(rows).fill(true));
+    list.forEach(b => { for (let i = hSlot(b.s); i < hSlot(b.e); i++) b.c.forEach(c => { f[c][i] = false; }); });
+    const s0 = Math.ceil((NOW_MIN - 480) / 30);
+    const avail = [2, 3].map(len => {
+      const list = [];
+      for (let s = s0; s < s0 + 3 && s + len <= rows; s++) {
+        const c = capacity(f, s, len);
+        list.push({ n: c.whole.length + c.moves.length, a: hm(480 + s * 30), b: hm(480 + (s + len) * 30) });
+      }
+      return { len, list };
+    });
+    return { open: true, avail };
+  }
+  function heroSites(season) {
+    const indoor = { key: 'indoor', name: 'Indoor Site', count: 6, tel: '+15072884851', phone: '(507) 288-4851' };
+    const outdoor = { key: 'outdoor', name: 'Outdoor Site', count: 14, tel: '+15072816186', phone: '(507) 281-6186' };
+    if (season === 'summer') {
+      Object.assign(outdoor, fitAt(outdoorBookings, 14, 21), { bookable: true, status: 'Open today 8:00am–9:00pm', detail: 'Kutzky Park · summer sessions Jun 8 – Aug 20',
+        hours: 'May 16 – Sept 15: daily 8am–9pm', juniors: 'Summer sessions Jun 8 – Aug 20' });
+      Object.assign(indoor, { open: null, bookable: true, status: 'Closed today · opens Monday 9:00am', detail: 'Summer hours: weekdays 9am–noon, Mon–Thu 5–9pm',
+        hours: 'Summer: weekdays 9am–noon, Mon–Thu 5–9pm', juniors: 'No sessions active' });
+      return [outdoor, indoor];
+    }
+    Object.assign(indoor, fitAt(indoorBookings, 6, 22), { bookable: true, status: 'Open today 8:00am–10:00pm', detail: 'Country Club Road · Junior Session 2 runs Nov 2 – Dec 19',
+      hours: 'Sept – May: daily 8am–10pm', juniors: 'Session 2 runs Nov 2 – Dec 19' });
+    Object.assign(outdoor, { open: null, bookable: false, availFrom: 'May 2', status: 'Closed for the season · reopens May 16', detail: 'Kutzky Park · season May 16 – Sept 15',
+      hours: 'May 16 – Sept 15: daily 8am–9pm', juniors: 'No sessions active' });
+    return [indoor, outdoor];
+  }
+  function avail(s) {
+    if (!s.open) return '<div class="rtc-av is-closed">No reservations today</div>';
+    return `<div class="rtc-av">${s.avail.map(({ len, list }) => `<div><div class="rtc-av-h">${len * 30}-min reservations</div><ul>${list.length
+      ? list.map(r => `<li${r.n ? '' : ' class="is-none"'}><b>${r.n}</b> <span class="w">available </span><span class="t">${r.a}–${r.b}</span></li>`).join('')
+      : '<li class="is-none">None left today</li>'}</ul></div>`).join('')}</div>`;
+  }
+  const heroImg = season => IMG + (season === 'summer' ? 'Gallery.HomeImage7.png' : 'Gallery.HomeImage1.jpg');
+  const siteTag = (s, txt) => `<span class="rtc-site-tag${s.key === 'outdoor' ? ' rtc-site-tag--outdoor' : ''}${s.open ? '' : ' is-closed'}">${txt}</span>`;
+  const hero = (sites, season) => `<section class="rtc-hero2" style="--img:url('${heroImg(season)}')"><div class="container rtc-hero2-in">
+      <div><div class="rtc-label">${EYEBROW}</div><h1 class="rtc-hl">${H1}</h1><p>${LEDE}</p>
+        <div class="d-flex flex-wrap gap-2 mt-3"><a class="btn btn-court" href="#courts" data-go="courts">See court availability</a><a class="btn btn-court-ghost" href="#schedule" data-go="schedule">Find a program</a></div></div>
+      <div>${sites.map(s => `<div class="rtc-panel rtc-panel--${s.key}${s.open ? '' : ' is-closed'}"><div class="rtc-panel-top">${siteTag(s, s.name + (s.open ? '' : ' &middot; closed'))}<a class="rtc-phone" href="tel:${s.tel}">${s.phone}</a></div>
+        <div class="rtc-panel-status">${s.status}</div>${s.open ? avail(s) : ''}
+        <div class="rtc-panel-avail${s.open ? ' mt-2' : ''}">${s.bookable ? `<a class="rtc-action" href="#courts" data-go="courts" data-site="${s.key}">See court availability</a>` : `<span class="is-off">Courts available on ${s.availFrom}</span>`}</div>
+        <div class="rtc-panel-detail">${s.detail}</div></div>`).join('')}</div></div></section>`;
+  const HERO_DESC = 'A club photo faded well back behind the headline, with a white panel per site. The photo changes with the season. The open site has two columns, 60-min and 90-min reservations, each listing how many are left for the next three start times.';
+  const qs = new URLSearchParams(location.search);
+  let heroSeason = qs.get('season') === 'summer' ? 'summer' : 'indoor';
+  function renderHero() {
+    $('#heroHost').innerHTML = hero(heroSites(heroSeason), heroSeason);
+    $$('#heroNav [data-season]').forEach(b => { const on = b.dataset.season === heroSeason; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $('#heroDesc').textContent = HERO_DESC + (heroSeason === 'summer' ? ' Summer: Outdoor is listed first.' : ' Indoor season: Indoor is listed first.');
+    try { const u = new URL(location.href); u.searchParams.delete('hero'); u.searchParams.set('season', heroSeason); history.replaceState(null, '', u); } catch (err) { /* file:// or sandboxed pages may refuse */ }
+  }
+  $('#heroHost').addEventListener('click', e => { const a = e.target.closest('[data-site]'); if (a) setSite(a.dataset.site); });
+  $('#heroNav').addEventListener('click', e => {
+    const b = e.target.closest('[data-season]'); if (!b) return;
+    heroSeason = b.dataset.season;
+    renderHero();
+  });
+  renderHero();
+
+  go(location.hash.slice(1) || 'home', false);
+})();
+</script>
+</body>
+</html>
