@@ -22,7 +22,10 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		await db.Database.EnsureCreatedAsync( cancellationToken );
 
 		var sites = SiteSeed.Seed( db, report );
+		CourtSeed.Seed( sites, db, report );
+		SiteImport.Import( source, sites, report );
 		MembershipDueImport.Import( source, sites, db, report );
+		PriceItemImport.Import( source, sites, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 

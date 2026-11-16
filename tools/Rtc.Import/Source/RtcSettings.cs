@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Rtc.Import.Source;
 
@@ -20,7 +21,33 @@ public sealed record RtcSettings
 
 public sealed record Facility
 {
+	public string? StartDate { get; init; }
+	public string? RegistrationStart { get; init; }
+	public string? RegistrationEnd { get; init; }
+	public string[] StringingPolicies { get; init; } = [];
 	public KeyValue[] MembershipDues { get; init; } = [];
+	public KeyValue[] StringingCosts { get; init; } = [];
+	public string? MembershipProcessingFee { get; init; }
+	public string? MembershipCancelFee { get; init; }
+	public string? MembershipPrepayDiscount { get; init; }
+	public string? MemberCourtCost { get; init; }
+	public string? PublicGuestFee { get; init; }
+	public string? PCTDates { get; init; }
+	public string? PCTCost { get; init; }
+	public string? FamilyDayCost { get; init; }
+	public string? WeekdayPlayPackageCost { get; init; }
+
+	[JsonPropertyName( "RushStringing(48hours)" )]
+	public string? RushStringing { get; init; }
+
+	[JsonPropertyName( "ExpressStringing(24hours)" )]
+	public string? ExpressStringing { get; init; }
+
+	[JsonPropertyName( "SameDayStringing(inbefore2pm,doneby9pm)" )]
+	public string? SameDayStringing { get; init; }
+
+	public string? LaborOnlyStringingCost { get; init; }
+	public string? LaborOnlyStringingCostForNaturalGut { get; init; }
 }
 
 public sealed record KeyValue( string Key, string Value );

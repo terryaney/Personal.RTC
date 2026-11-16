@@ -35,5 +35,21 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - `Sort` follows source order, starting at 1 per site.
 - Rerunning gives the same database.
 
+## 3. Importer: values in text, Site settings and seeds (approved 2026-11-16)
+**What:** Batch A of pattern 2: `Site` columns from the Indoor/Outdoor keys, `PriceItem` from the pro shop lists, and the `Court` seed. Adds the rules for values written inside text.
+
+**Example files:** `tools/Rtc.Import/Tables/SiteImport.cs`, `tools/Rtc.Import/Tables/PriceItemImport.cs`, `tools/Rtc.Import/Tables/CourtSeed.cs`, `tools/Rtc.Import/Parse.cs`
+
+**Decisions:**
+- The source files live in the repo at `.vscode/rtcsettings.json` and `.vscode/RTCData.xlsx`; `Import:SourcePath` points at the JSON.
+- **Dates:** `Parse.Dates` strips HTML and reads "August 31, 2026", "May 16th, 2026", "Monday, August 10th" and "9/8/2026", in the order they appear. A date with no year takes `CurrentYear` and is a **Guess**. A weekday written with the date must match it, or the value is **Not parsed**. Where a column takes one date from a sentence, the first date wins. Guesses are cleared by adding the year to the source text.
+- **Amounts in text:** small strict patterns (`Parse.HourlyRate`, `TimeRange`, `Percent`). An exact match is a plain row; anything else is **Not parsed** and the column stays null. Wording the page restates (e.g. "(+tax)", "All Day Saturday & Sunday") isn't stored.
+- **Composite values** use a strict shape in the table step: `MemberCourtCost` must be two `$N/hour … start-end` lines with the second starting when the first ends (that time is `PrimeStartsAt`); `PCTDates` must be `M/D/YYYY thru M/D/YYYY` plus an optional note.
+- **Notes from HTML:** `Parse.Note` gives plain text without one pair of wrapping parentheses, starting with a capital ("(any string except Gut)" → "Any string except Gut").
+- **Site settings report:** `Site` columns fill the seeded rows, so the step reports a "Site settings" table with one line per column: Site | Column | Source key | Source value | Stored. A key missing from a site is not reported.
+- **Repeated source values:** a source value that only repeats data stored elsewhere is not imported and is listed under **Moved**, naming the row that holds it (policy lines that repeat a price, `LaborOnly…` keys equal to the "Stringing ONLY" rows). If the repeated amounts differ, it's **Not parsed**.
+- **PriceItem:** groups are "Stringing services" (the policy lines, labels from the wording before ':', price from the matching loose key, note "Additional, per racquet"; a policy with no key becomes a text-only row) and "Stringing" (the cost table). `Sort` follows the old Pro Shop page.
+- **Seeds** with no source (`Court`) follow `SiteSeed`: a `XxxSeed.Seed` step reported with `sourceRows: null`. Courts are "Court N", active.
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.
