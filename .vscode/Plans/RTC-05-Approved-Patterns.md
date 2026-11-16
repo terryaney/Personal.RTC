@@ -51,5 +51,19 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **PriceItem:** groups are "Stringing services" (the policy lines, labels from the wording before ':', price from the matching loose key, note "Additional, per racquet"; a policy with no key becomes a text-only row) and "Stringing" (the cost table). `Sort` follows the old Pro Shop page.
 - **Seeds** with no source (`Court`) follow `SiteSeed`: a `XxxSeed.Seed` step reported with `sourceRows: null`. Courts are "Court N", active.
 
+## 4. Importer: seasons and hours (approved 2026-11-16)
+**What:** Batch B of pattern 2: `HoursOfOperation` into `SiteSeason` and `SeasonHours`.
+
+**Example files:** `tools/Rtc.Import/Tables/SiteSeasonImport.cs`, `tools/Rtc.Import/Tables/SeasonHoursImport.cs`, `Parse.MonthRange`, `Parse.Weekdays`
+
+**Decisions:**
+- Only the year the source describes is imported (2026–27); later years are copied forward in the admin.
+- **Season keys:** a fixed map in the step gives site, name, source keys and the seeded `BallMachineCount` (Indoor "Summer" 1, Indoor "Sept–May" 2, Outdoor "Summer" 1). A key with no mapping, or a mapped key missing from the source, is **Not parsed**.
+- **Season dates:** `Parse.MonthRange` reads "Month[ Nth][ - Month[ Nth]]". The season starts in `CurrentYear`, a bare month covers the whole month, and a range across New Year ends in the next year. Season keys repeat every year, so this is a plain row, not a Guess (pattern 3's Guess rule stays for dates in sentences).
+- **Merging:** several keys merge into one season only when their months follow on and their hours are identical; the later keys are listed under **Moved**. Otherwise **Not parsed**.
+- **Hours lines:** must be `h:mmam-h:mmpm, Days` (one row per weekday, `Parse.Weekdays` reads "Daily", "Monday-Friday", "Saturday & Sunday") or `Closed Days` (no rows, listed under **Moved**). A bad line, or a closed day that also has hours, is **Not parsed** and that season gets no hours.
+- `Weekday` is .NET `DayOfWeek` (stored 0 = Sunday); reports list Monday first.
+- A step whose rows the next step needs returns them, as `SiteSeed` does (`SiteSeasonImport` returns `ImportedSeason` records for `SeasonHoursImport`).
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.

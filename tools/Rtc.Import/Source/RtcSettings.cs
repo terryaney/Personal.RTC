@@ -24,6 +24,7 @@ public sealed record Facility
 	public string? StartDate { get; init; }
 	public string? RegistrationStart { get; init; }
 	public string? RegistrationEnd { get; init; }
+	public HoursBlock[] HoursOfOperation { get; init; } = [];
 	public string[] StringingPolicies { get; init; } = [];
 	public KeyValue[] MembershipDues { get; init; } = [];
 	public KeyValue[] StringingCosts { get; init; } = [];
@@ -51,3 +52,5 @@ public sealed record Facility
 }
 
 public sealed record KeyValue( string Key, string Value );
+
+public sealed record HoursBlock( string Key, string[] Values );

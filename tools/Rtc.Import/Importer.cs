@@ -24,6 +24,8 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var sites = SiteSeed.Seed( db, report );
 		CourtSeed.Seed( sites, db, report );
 		SiteImport.Import( source, sites, report );
+		var seasons = SiteSeasonImport.Import( source, sites, db, report );
+		SeasonHoursImport.Import( seasons, db, report );
 		MembershipDueImport.Import( source, sites, db, report );
 		PriceItemImport.Import( source, sites, db, report );
 

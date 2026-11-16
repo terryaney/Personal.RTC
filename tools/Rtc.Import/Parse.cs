@@ -64,6 +64,57 @@ public static partial class Parse
 		return dates;
 	}
 
+	/// <summary>
+	/// First and last date of "June - July", "August" or "May 10th- September 15th", starting in <paramref name="year"/>; a bare month covers the whole month and a range that
+	/// crosses New Year ends in the next year. Null when the text is anything else or a date doesn't exist.
+	/// </summary>
+	public static (DateOnly First, DateOnly Last)? MonthRange( string? text, int year )
+	{
+		var match = MonthRangePattern().Match( text ?? "" );
+		if ( !match.Success )
+		{
+			return null;
+		}
+
+		var firstMonth = MonthNumber( match.Groups[ "m1" ] );
+		var firstDay = match.Groups[ "d1" ].Success ? Int( match.Groups[ "d1" ] ) : 1;
+		var lastMonth = match.Groups[ "m2" ].Success ? MonthNumber( match.Groups[ "m2" ] ) : firstMonth;
+		var lastDayGroup = match.Groups[ "m2" ].Success ? match.Groups[ "d2" ] : match.Groups[ "d1" ];
+		var lastYear = lastMonth < firstMonth ? year + 1 : year;
+		var lastDay = lastDayGroup.Success ? Int( lastDayGroup ) : DateTime.DaysInMonth( lastYear, lastMonth );
+
+		if ( firstDay < 1 || firstDay > DateTime.DaysInMonth( year, firstMonth ) || lastDay < 1 || lastDay > DateTime.DaysInMonth( lastYear, lastMonth ) )
+		{
+			return null;
+		}
+
+		var first = new DateOnly( year, firstMonth, firstDay );
+		var last = new DateOnly( lastYear, lastMonth, lastDay );
+		return last < first ? null : ( first, last );
+	}
+
+	/// <summary>Days from "Daily", "Monday-Friday" or "Saturday & Sunday", Monday first; null when the text is anything else.</summary>
+	public static DayOfWeek[]? Weekdays( string? text )
+	{
+		var value = ( text ?? "" ).Trim();
+		if ( value.Equals( "Daily", StringComparison.OrdinalIgnoreCase ) )
+		{
+			return [ .. Enumerable.Range( 0, 7 ).Select( MondayFirst ) ];
+		}
+
+		var range = WeekdayRangePattern().Match( value );
+		if ( range.Success )
+		{
+			var start = MondayIndex( Enum.Parse<DayOfWeek>( range.Groups[ "from" ].Value, ignoreCase: true ) );
+			var end = MondayIndex( Enum.Parse<DayOfWeek>( range.Groups[ "to" ].Value, ignoreCase: true ) );
+			return [ .. Enumerable.Range( 0, ( end - start + 7 ) % 7 + 1 ).Select( i => MondayFirst( ( start + i ) % 7 ) ) ];
+		}
+
+		return WeekdayListPattern().IsMatch( value )
+			? [ .. value.Split( '&', ',' ).Select( d => Enum.Parse<DayOfWeek>( d.Trim(), ignoreCase: true ) ).Distinct().OrderBy( MondayIndex ) ]
+			: null;
+	}
+
 	/// <summary>The text split at each &lt;br&gt; tag.</summary>
 	public static string[] Lines( string? html ) => LineBreakPattern().Split( html ?? "" );
 
@@ -97,6 +148,24 @@ public static partial class Parse
 	}
 
 	private static int Int( Group group ) => int.Parse( group.Value, CultureInfo.InvariantCulture );
+
+	private static int MonthNumber( Group month ) => DateTime.ParseExact( month.Value, "MMMM", CultureInfo.InvariantCulture ).Month;
+
+	private static int MondayIndex( DayOfWeek day ) => ( (int)day + 6 ) % 7;
+
+	private static DayOfWeek MondayFirst( int index ) => (DayOfWeek)( ( index + 1 ) % 7 );
+
+	private const string MonthNames = "January|February|March|April|May|June|July|August|September|October|November|December";
+	private const string DayNames = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday";
+
+	[GeneratedRegex( @"^\s*(?<m1>" + MonthNames + @")(?:\s+(?<d1>\d{1,2})(?:st|nd|rd|th)?)?\s*(?:-\s*(?<m2>" + MonthNames + @")(?:\s+(?<d2>\d{1,2})(?:st|nd|rd|th)?)?)?\s*$" )]
+	private static partial Regex MonthRangePattern();
+
+	[GeneratedRegex( @"^(?<from>" + DayNames + @")\s*-\s*(?<to>" + DayNames + @")$", RegexOptions.IgnoreCase )]
+	private static partial Regex WeekdayRangePattern();
+
+	[GeneratedRegex( @"^(" + DayNames + @")(\s*[&,]\s*(" + DayNames + @"))*$", RegexOptions.IgnoreCase )]
+	private static partial Regex WeekdayListPattern();
 
 	[GeneratedRegex( @"^\s*\$?\s*(?<amount>\d{1,3}(,\d{3})*(\.\d{2})?|\d+(\.\d{2})?)\s*$" )]
 	private static partial Regex AmountPattern();
