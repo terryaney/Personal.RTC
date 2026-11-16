@@ -1,0 +1,1837 @@
+{
+	"RTCSettings": {
+		"CurrentYear": 2026,
+		"Updates": [
+			{
+				"Title": "Rochester City Championships",
+				"Start": "2026-05-31T00:00:00",
+				"End": "2026-06-18T00:00:00",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Who: Juniors and Adults",
+							"Date: June 19-20, 2026",
+							"Parent Child Doubles, JD Advanced thru Big Dogs, Adult Singles, Doubles and Mixed",
+							"Where: <a href=\"/Facilities/Outdoor\">Outdoor Site</a>"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Cost: $40/person singles, $20/person doubles"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Download <a href=\"/documents/Rochester_City_Tennis_Championships.pdf\" target=\"_blank\">Entry Form</a>."
+						]
+					}
+				]
+			},
+			{
+				"Title": "Adult Doubles Tournament",
+				"Start": "2026-05-31T00:00:00",
+				"End": "2026-07-10T00:00:00",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Who: Adults",
+							"Date: July 11, 2026",
+							"Mens, Womens, and Mixed events",
+							"Where: <a href=\"/Facilities/Outdoor\">Outdoor Site</a>"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Cost: $30/person per event, max of 2 events."
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Download <a href=\"/documents/Adult_Doubles_Tournament.pdf\" target=\"_blank\">Entry Form</a>."
+						]
+					}
+				]
+			},
+			{
+				"Title": "Ice Create Tourney",
+				"Start": "2024-01-01T00:00:00",
+				"End": "2024-07-01T00:00:00",
+				"Style": "panel-dashboard-pickleball",
+				"Content": [
+					{
+						"Key": "img",
+						"Values": [
+							"/img/Ice_Cream_Tourney.png?c=20240717"
+						]
+					}
+				]
+			},
+			{
+				"Title": "Racket Stringing",
+				"Content": [
+					{
+						"Key": "li",
+						"Values": [
+							"Rush Order Overnight Stringing (within 48 hours): additional $5 (+tax) per racquet",
+							"Express Stringing (within 24 hours): additional $10 (+tax) per racquet",
+							"Same Day Stringing (in by 2pm done by 9pm): additional $15 (+tax) per racquet",
+							"Provide your own string (labor only): only $20, Natural Gut $25 (+tax) per racquet",
+							"Stringing with two different strings…charge is for more expensive string choice."
+						]
+					}
+				]
+			},
+			{
+				"Title": "Court Reservations",
+				"Start": "2025-09-04T00:00:00",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Public players and Mayo Fellows Association Members can reserve courts 7 days in advance "
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"and will pay the court rental fee when making the reservation."
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Guest fees will be paid on check in at the desk to get court assignment."
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Refunds will be issued only if the reservation is canceled more than 24 hours in advance."
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Members accounts will be charged if court is not cancelled more than 24 hours in advance."
+						]
+					}
+				]
+			},
+			{
+				"Title": "June Pro Shop Sale",
+				"Start": "2024-06-01T00:00:00",
+				"End": "2024-07-01T00:00:00",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Take 20% off all \"in-stock\" tennis shoes during the month of June."
+						]
+					}
+				]
+			},
+			{
+				"Title": "Members Daytime Play Package",
+				"Start": "2025-09-19T00:00:00",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Members Daytime Play Package – Starting October 1"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"For just $99/month, RTC Members can play:"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"1.5 hours of singles OR 2 hours of doubles"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Monday through Friday, 8:00 AM – 4:00 PM"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Play up to 5 days a week with no court fees"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Choose month-to-month — no long-term commitment"
+						]
+					}
+				]
+			},
+			{
+				"Title": "Free Adult Beginner/Advanced Beginner Lessons",
+				"Start": "2025-09-19T00:00:00",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Starting in November"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Held the 1st Saturday of each month from 3:30 – 4:30 PM"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"For adults (18+) who are new to tennis or looking to build on the basics"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Open to both members and the public"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Includes drills and play-based instruction"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Sign up at the front desk or call 507-288-4851"
+						]
+					}
+				]
+			},
+			{
+				"Title": "Raise the Net at Kutzky Park",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Donations are still being accepted to finish resurfacing courts 12-14 and install new fencing around courts 9-14. For Donation opportunities please <a href=\"/documents/Raise_the_Net_Donor_Form.pdf\" target=\"_blank\">click here</a>."
+						]
+					}
+				]
+			}
+		],
+		"Indoor": {
+			"StartDate": "<b>Fall Season Begins August 31, 2026</b> - Registration for the 2026-2027 indoor classes begins Monday, August 10th, 2026!",
+			"RegistrationStart": "Monday, August 10th, 2026",
+			"HoursOfOperation": [
+				{
+					"Key": "June - July",
+					"Values": [
+						"9:00am-12:00pm, Monday-Friday",
+						"5:00pm-9:00pm, Monday-Thursday",
+						"Closed Saturday & Sunday"
+					]
+				},
+				{
+					"Key": "August",
+					"Values": [
+						"9:00am-12:00pm, Monday-Friday",
+						"5:00pm-9:00pm, Monday-Thursday",
+						"Closed Saturday & Sunday"
+					]
+				},
+				{
+					"Key": "September - May",
+					"Values": [
+						"8:00am-10:00pm, Daily"
+					]
+				}
+			],
+			"StringingPolicies": [
+				"Rush Order Overnight Stringing (within 48 hours): additional $5 (+tax) per racquet",
+				"Express Stringing (within 24 hours): additional $10 (+tax) per racquet",
+				"Same Day Stringing (in by 2pm done by 9pm): additional $15 (+tax) per racquet",
+				"Provide your own string (labor only): only $20, Natural Gut $25 (+tax) per racquet",
+				"Stringing with two different strings…charge is for more expensive string choice."
+			],
+			"MembershipDues": [
+				{
+					"Key": "Individual",
+					"Value": "$36"
+				},
+				{
+					"Key": "Junior",
+					"Value": "$26"
+				},
+				{
+					"Key": "Couple",
+					"Value": "$54"
+				},
+				{
+					"Key": "Family",
+					"Value": "$58"
+				},
+				{
+					"Key": "Senior 65 and up",
+					"Value": "$30"
+				},
+				{
+					"Key": "Senior Couple",
+					"Value": "$44"
+				}
+			],
+			"StringingCosts": [
+				{
+					"Key": "Grommet Sets",
+					"Value": "$15.00"
+				},
+				{
+					"Key": "New Grip",
+					"Value": "$9.50"
+				},
+				{
+					"Key": "Stringing ONLY",
+					"Value": "$20.00"
+				},
+				{
+					"Key": "Stringing ONLY Natural Gut",
+					"Value": "$25.00"
+				},
+				{
+					"Key": "Stringing w/purchase of new racquet<br/>(any string except Gut)",
+					"Value": "$15.00"
+				},
+				{
+					"Key": "Synthetic Gut",
+					"Value": "$30.00"
+				},
+				{
+					"Key": "Natural Gut",
+					"Value": "$75.00"
+				},
+				{
+					"Key": "Head Hawk",
+					"Value": "$35.00"
+				},
+				{
+					"Key": "Head Hawk Touch",
+					"Value": "$40.00"
+				},
+				{
+					"Key": "Head FXP",
+					"Value": "$40.00"
+				},
+				{
+					"Key": "Wilson Sensation",
+					"Value": "$33.00"
+				},
+				{
+					"Key": "Wilson NXT",
+					"Value": "$40.00"
+				},
+				{
+					"Key": "Wilson Luxilon all 3 types",
+					"Value": "$40.00"
+				},
+				{
+					"Key": "Wilson Revolve",
+					"Value": "$35.00"
+				},
+				{
+					"Key": "Babolat RPM Hurricane",
+					"Value": "$35.00"
+				},
+				{
+					"Key": "Babolat RPM Blast",
+					"Value": "$40.00"
+				},
+				{
+					"Key": "Babolat Natural Gut + Syn Gut Blend",
+					"Value": "$45.00"
+				},
+				{
+					"Key": "Gamma Live Wire",
+					"Value": "$35.00"
+				},
+				{
+					"Key": "Gamma TNT",
+					"Value": "$35.00"
+				},
+				{
+					"Key": "Yonex Pro Polytour",
+					"Value": "$40.00"
+				}
+			],
+			"MembershipProcessingFee": "$35",
+			"MembershipCancelFee": "$100",
+			"MembershipPrepayDiscount": "5%",
+			"MemberCourtCost": "$24/hour (+tax) Monday-Friday 8am-4pm<br/>$30/hour (+tax) Monday-Friday 4pm-10pm & All Day Saturday & Sunday",
+			"PublicGuestFee": "$10",
+			"PCTDates": "9/8/2026 thru 5/15/2027 <b>(Dec. 25-31 not included)</b>",
+			"PCTCost": "$24 / hour (+tax)",
+			"FamilyDayCost": "$30/hour or $15/half hour",
+			"WeekdayPlayPackageCost": "$99",
+			"RushStringing(48hours)": "$5",
+			"ExpressStringing(24hours)": "$10",
+			"SameDayStringing(inbefore2pm,doneby9pm)": "$15",
+			"LaborOnlyStringingCost": "$20",
+			"LaborOnlyStringingCostForNaturalGut": "$25"
+		},
+		"Outdoor": {
+			"StartDate": "<b>Season Begins May 16th, 2026</b>",
+			"RegistrationStart": "Monday, April 6th, 2026",
+			"RegistrationEnd": "August 16th, 2026",
+			"HoursOfOperation": [
+				{
+					"Key": "May 10th- September 15th",
+					"Values": [
+						"8:00am-9:00pm, Daily"
+					]
+				}
+			],
+			"MembershipDues": [
+				{
+					"Key": "Family",
+					"Value": "$165"
+				},
+				{
+					"Key": "Adult",
+					"Value": "$115"
+				},
+				{
+					"Key": "Senior",
+					"Value": "$90"
+				},
+				{
+					"Key": "Student",
+					"Value": "$65"
+				},
+				{
+					"Key": "Guest Fee",
+					"Value": "$10"
+				}
+			]
+		},
+		"Privates": {
+			"Summary": [
+				"Private and semi private lessons (2 people at once) are available with any of our teaching professionals. Private lessons are a great way to improve technique and strategy, or to help obtain that extra edge you've been looking for. Available for both youth and adults 30 minutes or a full hour!"
+			],
+			"Cost": [
+				"$80/hr or $40/30 minutes for Members",
+				"$90/hr or $45/30 minutes for Public"
+			]
+		},
+		"Parties": {
+			"Summary": [
+				"The Indoor and Outdoor sites offer excellent venues for your next party, whether it be birthday, business, or a gathering of friends. Both offer plenty of space for serving food and beverage as well as viewing your group as they play tennis.",
+				"Contact the site you wish to rent for information on cost. You may rent part or all of the facility.",
+				"We can help coordinate food, organize round robin play, and provide pros for instruction and games.",
+				"Non-tennis players will feel welcome as they can view tennis while eating and socializing!"
+			]
+		},
+		"Birthdays": {
+			"Summary": [
+				"One hour of court entertainment by staff (rackets provided).",
+				"Ages 5y and up - no tennis experience necessary.",
+				"Club space available for gift opening and treats after court time.",
+				"<b>Public is welcome to host birthday parties!</b>"
+			],
+			"Cost": [
+				"$140 for 1-8 children (1 instructor)",
+				"$180 for 9-15 children (2 instructors)",
+				"$200 for 16 or more children (3 instructors)"
+			]
+		},
+		"Programs": [
+			{
+				"ID": "Junior.Quickstart",
+				"Name": "Quickstart",
+				"Description": [
+					"4-6y. Classes are 45 minutes. Uses large foam balls or red large low compression balls.",
+					"<b>Quickstart I</b> - Players have never played tennis. Players are introduced to tennis: forehand, backhand and volley. Focus on developing hand-eye coordination.",
+					"<b>Quickstart II</b> - Have completed Quickstart I. Classes are 45 minutes. A continuation of instruction to tennis forehand, backhand, volley and hand-eye coordination introduced in QS1. Players can consistently make contact with tossed balls and can periodically hit tossed balls over the net."
+				],
+				"Indoor": {
+					"RegistrationDate": "August 10th",
+					"Cost": "Per Session: $60",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"8/31/2026 - 10/3/2026",
+								"(skip 9/7/2026)"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"10/5/2026 - 11/7/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"11/9/2026 - 11/21/2026",
+								"& 11/30/2026 - 12/19/2026"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"1/4/2027 - 2/6/2027"
+							]
+						},
+						{
+							"Key": "Session 5",
+							"Values": [
+								"2/8/2027 - 3/13/2027"
+							]
+						},
+						{
+							"Key": "Session 6",
+							"Values": [
+								"3/15/2027 - 4/17/2027"
+							]
+						},
+						{
+							"Key": "Session 7 ",
+							"Values": [
+								"4/19/2027 - 5/22/2027"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Class Information",
+							"Rows": [
+								[
+									"Class Information",
+									"Quickstart I",
+									"Quickstart II"
+								],
+								[
+									"Monday",
+									"5:30 - 6:15 pm",
+									"6:15 - 7:00 pm"
+								],
+								[
+									"Thursday",
+									"",
+									""
+								],
+								[
+									"Saturday",
+									"9:00 - 9:45 am",
+									"9:45 - 10:30 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Quick Start I (Ages 4-6) Beginning Tennis",
+						"Quick Start II (Ages 5-6) Completed Quick Start I",
+						"Junior Rackets are provided at no charge"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Cost": "Per Session: $52",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"6/8/2026 - 6/11/2026"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"6/15/2026 - 6/18/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"6/22/2026 - 6/25/2026"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"7/6/2026 - 7/9/2026"
+							]
+						},
+						{
+							"Key": "Session 5",
+							"Values": [
+								"7/13/2026 - 7/16/2026"
+							]
+						},
+						{
+							"Key": "Session 6",
+							"Values": [
+								"7/20/2026 - 7/23/2026"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Daytime Quick Start Classes (Ages 4-6)",
+							"Rows": [
+								[
+									"Daytime Quick Start Classes (Ages 4-6)",
+									"Quick Start I",
+									"Quick Start II"
+								],
+								[
+									"Monday - Thursday",
+									"9:00 - 9:45 am",
+									"9:45 - 10:30 am"
+								]
+							]
+						},
+						{
+							"ID": "Evening Quick Start Classes",
+							"Rows": [
+								[
+									"Evening Quick Start Classes",
+									"Quick Start I",
+									"Quick Start II"
+								],
+								[
+									"Monday - Thursday",
+									"5:30 - 6:15 pm",
+									"6:15 - 7:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Quick Start I (Ages 4-6) Beginning Tennis",
+						"Quick Start II (Ages 5-6) Completed Quick Start I",
+						"All fees must be paid at the time of registration and all classes will be held at RTC Indoor Facility"
+					]
+				}
+			},
+			{
+				"ID": "Junior.JD.Evening",
+				"Name": "Junior Development",
+				"Description": [
+					"<b>Beginners</b> - Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls.",
+					"<b>Advanced Beginner</b> - Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls.",
+					"<b>Intermediate</b> - Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play.",
+					"<b>Advanced</b> - Continues to work on stroke development and also introduces more strategy."
+				],
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Cost": "Per Session: $106",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"6/8/2026 - 7/2/2026"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"7/6/2026 -7/30/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"8/3/2026- 8/20/2026",
+								"$80 for 3 weeks"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Evening Classes",
+							"Rows": [
+								[
+									"Evening Classes",
+									"Beginner",
+									"Adv Beginner",
+									"Intermediate",
+									"Advanced"
+								],
+								[
+									"Monday",
+									"5:30 - 6:30 pm",
+									"6:30 - 7:30 pm",
+									"",
+									""
+								],
+								[
+									"Tuesday",
+									"",
+									"",
+									"5:30 - 6:30 pm",
+									"6:30 - 7:30 pm"
+								],
+								[
+									"Wednesday",
+									"5:30 - 6:30 pm",
+									"6:30 - 7:30 pm",
+									"",
+									""
+								],
+								[
+									"Thursday",
+									"",
+									"",
+									"5:30 - 6:30 pm",
+									"6:30 - 7:30 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Classes meet Mondays & Wednesdays or Tuesdays & Thursdays",
+						"Meet at Indoor site on rainy days - call 281-6186 with questions",
+						"All fees must be paid at the time of registration"
+					]
+				}
+			},
+			{
+				"ID": "Junior.JD",
+				"Name": "Junior Development",
+				"Description": [
+					"<b>Beginners</b> - Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls.",
+					"<b>Advanced Beginner</b> - Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls.",
+					"<b>Intermediate</b> - Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play.",
+					"<b>Advanced</b> - Continues to work on stroke development and also introduces more strategy."
+				],
+				"Indoor": {
+					"RegistrationDate": "August 10th",
+					"Cost": "Per 9 Week Session: $144",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"8/31/2026 - 10/31/2026",
+								"(skip 9/7/2026)"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"11/2/2026 - 11/21/2026",
+								"11/30/2026 - 12/19/2026",
+								"1/4/2027 - 1/23/2027",
+								"<br/><b>Watch for special junior events!</b>"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"1/25/2027 - 3/27/2027"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"3/29/2027 - 5/29/2027"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Class Information",
+							"Rows": [
+								[
+									"Class Information",
+									"Beginner",
+									"Adv Beginner",
+									"Intermediate",
+									"Advanced"
+								],
+								[
+									"Monday",
+									"4:00 - 5:00 pm",
+									"4:00 - 5:00 pm",
+									"5:00 - 6:00 pm",
+									"5:00 - 6:00 pm"
+								],
+								[
+									"Tuesday",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm",
+									"\n6:00 - 7:00 pm",
+									"\n6:00 - 7:00 pm"
+								],
+								[
+									"Wednesday",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm",
+									"\n6:00 - 7:00 pm",
+									"\n6:00 - 7:00 pm"
+								],
+								[
+									"Thursday",
+									"5:00 - 6:00 pm",
+									"5:00 - 6:00 pm",
+									"6:00 - 7:00 pm",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Friday",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm\n6:00 - 7:00 pm",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm\n6:00 - 7:00 pm",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm\n6:00 - 7:00 pm",
+									"4:00 - 5:00 pm\n5:00 - 6:00 pm\n6:00 - 7:00 pm"
+								],
+								[
+									"Saturday",
+									"9:00 - 10:00 am\n10:00 - 11:00 am",
+									"9:00 - 10:00 am\n10:00 - 11:00 am",
+									"9:00 - 10:00 am\n10:00 - 11:00 am",
+									"10:00 - 11:00 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Membership NOT required for Beginner through Advanced levels.",
+						"Fees due upon registration. We cannot hold spots for players. There are no make up classes.",
+						"Advanced Satruday Match Play - Saturdays (2:00-3:30pm), $16 Member/$26 Non-Member - Begins October 3"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Cost": "Per Session: $106",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"6/8/2026 - 6/18/2026"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"6/22/2026 - 7/2/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"7/6/2026 - 7/16/2026"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"7/20/2026 - 7/30/2026"
+							]
+						},
+						{
+							"Key": "Session 5",
+							"Values": [
+								"8/3/2026 - 8/13/2026"
+							]
+						},
+						{
+							"Key": "Session 6",
+							"Values": [
+								"8/17/2026 - 8/20/2026",
+								"$53 for 1 week"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Daytime Classes",
+							"Rows": [
+								[
+									"Daytime Classes",
+									"Beginner",
+									"Adv Beginner",
+									"Intermediate",
+									"Advanced"
+								],
+								[
+									"Monday - Thursday",
+									"9:00 - 10:00 am",
+									"10:00 - 11:00 am",
+									"11:00 - 12:00 noon",
+									"12:00 - 1:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Meet at Indoor site on rainy days - call 281-6186 with questions",
+						"All fees must be paid at the time of registration",
+						"No Classes Thursday  July 4th, 2023"
+					]
+				}
+			},
+			{
+				"ID": "Junior.JD.Saturday",
+				"Name": "Junior Development",
+				"Description": [
+					"<b>Beginners</b> - Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls.",
+					"<b>Advanced Beginner</b> - Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls.",
+					"<b>Intermediate</b> - Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play.",
+					"<b>Advanced</b> - Continues to work on stroke development and also introduces more strategy."
+				],
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Cost": "Per Session: $106",
+					"Sessions": [
+						{
+							"Key": "All Summer",
+							"Values": [
+								"6/13/2026 - 8/8/2026",
+								"(skip July 4th)"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Saturdays",
+							"Rows": [
+								[
+									"Saturdays",
+									"Beginner",
+									"Adv Beginner",
+									"Intermediate",
+									"Advanced"
+								],
+								[
+									"Saturday",
+									"9:00 - 10:00 am",
+									"9:00 - 10:00 am",
+									"10:00 - 11:00 am",
+									"10:00 - 11:00 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Meet at Indoor site on rainy days - call 281-6186 with questions",
+						"All fees must be paid at the time of registration"
+					]
+				}
+			},
+			{
+				"ID": "Junior.APD",
+				"Name": "Advanced Player Development",
+				"Description": [
+					"<b>Tournament Group</b> - Juniors that have committed to tennis and want to play high school tennis. Many of these juniors play JV tennis. Must have a membership.",
+					"<b>Excellence</b> - Juniors are either JV or varsity players. Membership required.",
+					"<b>Big Dog</b> - Varsity players"
+				],
+				"Indoor": {
+					"RegistrationDate": "August 10th",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"8/31/2026 - 10/31/2026",
+								"(skip 9/7/2026)"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"11/2/2026 - 11/21/2026",
+								"11/30/2026 - 12/19/2026",
+								"1/4/2027 - 1/23/2027",
+								"<br/><b>Watch for special junior events!</b>"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"1/25/2027 - 3/27/2027"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"3/29/2027 - 5/29/2027"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Class Information",
+							"Rows": [
+								[
+									"Class Information",
+									"Tourney Group",
+									"Excellence",
+									"Big Dogs"
+								],
+								[
+									"Monday",
+									"4:00 - 5:30 pm",
+									"4:00 - 5:30 pm",
+									""
+								],
+								[
+									"Tuesday",
+									"4:00 - 5:30 pm",
+									"",
+									""
+								],
+								[
+									"Wednesday",
+									"",
+									"",
+									"4:30 - 6:00 pm"
+								],
+								[
+									"Thursday",
+									"4:00 - 5:30 pm",
+									"5:30 - 7:00 pm",
+									""
+								],
+								[
+									"Friday",
+									"",
+									"",
+									"4:30 - 6:00 pm"
+								],
+								[
+									"Saturday",
+									"12:30 pm - 2:00 pm",
+									"11:00 am - 12:30 pm",
+									"11:00 am - 12:30 pm"
+								],
+								[
+									"Saturday Afternoon Live\nBegins: 10/3/2026\nPer Time Cost: $16/members, $26/public",
+									"2:00 - 3:30 pm",
+									"2:00 - 3:30 pm",
+									"2:00 - 3:30 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Junior membership required for all APD levels which include Tournament group, Excellence, and Big Dog ($26/month plus tax).",
+						"Free <b>same day</b> weekday court time before 4pm for Junior Members",
+						"$198 per 9-week session (attend once per week); $376 (attend twice per week)",
+						"Junior Members that commit to lessons <b><u>twice a week during a session</u></b> receive a <b><i>ONE FREE</i></b> 1/2 hour lesson.  The lesson must be scheduled by the student during the particular session.",
+						"Saturday Afternoon Live: Call week to week to register. Match play 2:00-3:30pm, $16/time (members), $26/time (public). PUNCH CARDS available for Members... purchase 5 times get ONE FREE! Begins October 3."
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Sessions": [
+						{
+							"Key": "All Summer",
+							"Values": [
+								"6/8/2026 - 8/21/2026"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Class Information",
+							"Rows": [
+								[
+									"Class Information",
+									"Tourney Group",
+									"Excellence",
+									"Big Dog",
+									"Elite Big Dog"
+								],
+								[
+									"Monday",
+									"4:00 - 5:30 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm"
+								],
+								[
+									"Tuesday",
+									"4:00 - 5:30 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm"
+								],
+								[
+									"Wednesday",
+									"4:00 - 5:30 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm"
+								],
+								[
+									"Thursday",
+									"4:00 - 5:30 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm",
+									"10:30 am - 12:00 pm"
+								],
+								[
+									"Friday <b>(Match Day)</b>",
+									"10:00 am - 12:00 pm",
+									"10:00 am - 12:00 pm",
+									"10:00 am - 12:00 pm",
+									"10:00 am - 12:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Cost is $275.00 for 15 classes. You must pay for the first <b>15</b> times at beginning of summer. (NO REFUNDS)",
+						"<span style=\"color: Red;\">BUY IN BULK: 30 classes - BUY ONE GET ONE HALF OFF - $410.</span>  (NO REFUNDS)  ",
+						"We encourage these juniors to participate in area tournaments and will give them a schedule at the start of the summer",
+						"Membership required. Meet at Indoor site on rainy days."
+					]
+				}
+			},
+			{
+				"ID": "Adult.InstructionalLeague",
+				"Name": "Instructional Leagues",
+				"Description": [
+					"These league provide a fun, competitive and instructional opportunities for adults wishing to play tennis regularly."
+				],
+				"Indoor": {
+					"Cost": "Per Time: $20/Member, $30/Public",
+					"Sessions": [
+						{
+							"Key": "All Season",
+							"Values": [
+								"9/8/2026 - 5/22/2027",
+								"No leagues: 11/23/2026 - 11/28/2026",
+								"No leagues: 12/21/2026 - 1/2/2027"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Daytime Instructional League",
+							"Rows": [
+								[
+									"Daytime Instructional League",
+									"USTA Level: 3.5+",
+									"USTA Level: 4.0+"
+								],
+								[
+									"Monday",
+									"9:00 - 10:30 am",
+									""
+								],
+								[
+									"Wednesday",
+									"",
+									"10:30 am - 12:00 noon"
+								]
+							]
+						},
+						{
+							"ID": "Evening Instructional League",
+							"Rows": [
+								[
+									"Evening Instructional League",
+									"USTA Level: 2.5+",
+									"USTA Level: 3.0+",
+									"USTA Level: 3.5+"
+								],
+								[
+									"Tuesday",
+									"",
+									"7:00 - 8:30 pm",
+									""
+								],
+								[
+									"Wednesday",
+									"7:00 - 8:30 pm",
+									"",
+									""
+								],
+								[
+									"Thursday",
+									"",
+									"",
+									"7:00 - 8:30 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Weekly drop in, call each week to register: (507) 288-4851",
+						"Instruction, strategy, and structured match play by staff pro"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "Prior to date of attendance.  Adult classes start Monday, June 1st",
+					"Cost": "Per Time: Member $20, Public $30",
+					"Schedules": [
+						{
+							"ID": "Program Information",
+							"Rows": [
+								[
+									"Program Information",
+									"3.5+",
+									"4.0 +"
+								],
+								[
+									"Monday",
+									"9:00 - 10:30 am",
+									""
+								],
+								[
+									"Wednesday",
+									"",
+									"9:00 - 10:30 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Play begins Monday, June 3rd.",
+						"Racquets available at no charge during class."
+					]
+				}
+			},
+			{
+				"ID": "Adult.GroupLessons",
+				"Name": "Group Lessons",
+				"Description": [
+					"Tennis programs that help beginning adults who wish to develop their tennis skills. One hour instruction."
+				],
+				"Indoor": {
+					"RegistrationDate": "August 10th",
+					"Cost": "Per Session: $85",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"8/31/2026 - 10/3/2026",
+								"(skip 9/7/2026)"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"10/5/2026 - 11/7/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"11/9/2026 - 11/21/2026",
+								"& 11/30/2026 - 12/19/2026"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"1/4/2027 - 2/6/2027"
+							]
+						},
+						{
+							"Key": "Session 5",
+							"Values": [
+								"2/8/2027 - 3/13/2027"
+							]
+						},
+						{
+							"Key": "Session 6",
+							"Values": [
+								"3/15/2027 - 4/17/2027"
+							]
+						},
+						{
+							"Key": "Session 7 ",
+							"Values": [
+								"4/19/2027 - 5/22/2027"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Monday",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Tuesday",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Wednesday",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Thursday",
+									"10:00 - 11:00 am"
+								],
+								[
+									"Saturday",
+									"8:00 - 9:00 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Rackets available at no charge during class",
+						"NO group lessons on Labor Day (9/7) & Memorial Day (5/31)"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Cost": "Per Session: $68",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"6/1/2026 - 6/26/2026"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"7/6/2026 - 7/31/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"8/3/2026 - 8/28/2026"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Program Information",
+							"Rows": [
+								[
+									"Program Information",
+									"Beginner"
+								],
+								[
+									"Monday Evening",
+									"6:30 - 7:30 pm"
+								],
+								[
+									"Wednesday Evening",
+									"6:30 - 7:30 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Racquets available at no charge during class.",
+						"No Classes June 30-July 5"
+					]
+				}
+			},
+			{
+				"ID": "Adult.DrillPlay",
+				"Name": "Drill and Play",
+				"Description": [
+					"Players that can serve but are still learning court position and scoring. 30min/instruction 30min/play"
+				],
+				"Indoor": {
+					"RegistrationDate": "August 10th",
+					"Cost": "Per Session: $85",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"8/31/2026 - 10/3/2026",
+								"(skip 9/7/2026)"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"10/5/2026 - 11/7/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"11/9/2026 - 11/21/2026",
+								"& 11/30/2026 - 12/19/2026"
+							]
+						},
+						{
+							"Key": "Session 4",
+							"Values": [
+								"1/4/2027 - 2/6/2027"
+							]
+						},
+						{
+							"Key": "Session 5",
+							"Values": [
+								"2/8/2027 - 3/13/2027"
+							]
+						},
+						{
+							"Key": "Session 6",
+							"Values": [
+								"3/15/2027 - 4/17/2027"
+							]
+						},
+						{
+							"Key": "Session 7",
+							"Values": [
+								"4/19/2027 - 5/22/2027"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Monday",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Tuesday",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Wednesday",
+									"6:00 - 7:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Rackets available at no charge during class",
+						"Receive Guest Fee Waiver Coupons - up to 3 per session"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "April 6th",
+					"Cost": "Per Session: $68",
+					"Sessions": [
+						{
+							"Key": "Session 1",
+							"Values": [
+								"6/1/2026 - 6/26/2026"
+							]
+						},
+						{
+							"Key": "Session 2",
+							"Values": [
+								"7/6/2026 - 7/31/2026"
+							]
+						},
+						{
+							"Key": "Session 3",
+							"Values": [
+								"8/3/2026 - 8/28/2026"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Program Information",
+							"Rows": [
+								[
+									"Program Information",
+									"Advanced Beginner"
+								],
+								[
+									"Tuesday Evening",
+									"6:30 - 7:30 pm"
+								],
+								[
+									"Wednesday Evening",
+									"6:30 - 7:30 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Racquets available at no charge during class."
+					]
+				}
+			},
+			{
+				"ID": "Adult.LiveBall",
+				"Name": "Live Ball Games",
+				"Description": [
+					"All levels are welcome to join our pro(s) for fun games like GVS, King/Queen of the court, etc."
+				],
+				"Indoor": {
+					"Cost": "Per Time: $18/members, $28/public",
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Thursday",
+									"9:30 - 11:00 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Drop in weekly.  Call each week to register: (507) 288-4851.",
+						"ALL LEVELS WELCOME for fun rally games (King of the Court, GVS, etc.) directed by a staff pro!"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "Before each class day - check in at the clubhouse desk",
+					"Cost": "Per Time: $18/members, $28/public",
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Tuesday",
+									"9:00 - 10:30 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Fun games that are led and instruction by a pro. Sign up or drop in."
+					]
+				}
+			},
+			{
+				"ID": "Adult.Cardio",
+				"Name": "Cardio-Tennis",
+				"Description": [
+					"Great fitness class using tennis drills."
+				],
+				"Indoor": {
+					"Cost": "Per Time: $14/members, $24/public",
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Tuesday",
+									"12:00 - 1:00 pm"
+								],
+								[
+									"Friday",
+									"12:00 - 1:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Call ahead to sign up: (507) 288-4851.",
+						"PUNCH CARDS available for Members to use throughout the Indoor season!"
+					]
+				},
+				"Outdoor": {
+					"RegistrationDate": "Before attending each class - check in at clubhouse desk",
+					"Cost": "Per Time: $14/members, $24/public",
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Monday",
+									"6:00 - 7:00 pm"
+								],
+								[
+									"Tuesday",
+									"12:00 - 1:00 pm"
+								]
+							]
+						}
+					]
+				}
+			},
+			{
+				"ID": "Adult.BootCamp",
+				"Name": "Boot Camp",
+				"Description": [
+					"Intense tennis workout, pro directed for one hour.  Free 1/2 hour of play afterwards."
+				],
+				"Indoor": {
+					"Cost": "Per Time: $18/members, $28/public",
+					"Schedules": [
+						{
+							"ID": "Program Information",
+							"Rows": [
+								[
+									"Program Information",
+									"USTA Level: 4.0"
+								],
+								[
+									"Monday (Daytime)",
+									"10:30 - 11:30 am"
+								],
+								[
+									"Monday (Evening)",
+									"8:00 - 9:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Free 1/2hr play afterwards"
+					]
+				}
+			},
+			{
+				"ID": "Adult.TGIThursday",
+				"Name": "TGI Thursday",
+				"Description": [
+					"Round Robin directed by staff."
+				],
+				"Outdoor": {
+					"RegistrationDate": "Before attending each class - check in at clubhouse desk",
+					"Cost": "Per Time: Members free, $10/public",
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Time"
+								],
+								[
+									"Thursday",
+									"6:30 - 8:00 pm"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Starts June 6th, 2024",
+						"3.0 and up",
+						"Call each week to sign up!"
+					]
+				}
+			},
+			{
+				"ID": "Senior.Doubles",
+				"Name": "Senior Doubles",
+				"Description": [
+					"We welcome all seniors (generally 55y & over!) to participate in a variety of fun organized tennis groups. We have many Indoor and Outdoor groups and you may play as a member or public person! Our seniors are a social group and enjoy each other as well as their tennis!"
+				],
+				"Indoor": {
+					"Cost": "$9.00 +tax/member; $19.00 +tax/public ",
+					"Sessions": [
+						{
+							"Key": "Starts Monday",
+							"Values": [
+								"9/15/2024"
+							]
+						}
+					],
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Senior Doubles"
+								],
+								[
+									"Monday",
+									"9:00 - 11:00 am"
+								],
+								[
+									"Wednesday",
+									"9:00 - 11:00 am"
+								],
+								[
+									"Friday",
+									"9:00 - 11:00 am"
+								]
+							]
+						}
+					],
+					"Notes": [
+						"Call RTC Indoor 2 days before playing to reserve your spot for senior tennis."
+					]
+				},
+				"Outdoor": {
+					"Schedules": [
+						{
+							"ID": "Day",
+							"Rows": [
+								[
+									"Day",
+									"Senior Doubles",
+									"Mixed Doubles"
+								],
+								[
+									"Monday",
+									"8:30 - 10:00 am",
+									""
+								],
+								[
+									"Tuesday",
+									"",
+									"9:00 - 10:30 am"
+								],
+								[
+									"Thursday",
+									"8:30 - 10:00 am",
+									""
+								]
+							]
+						}
+					]
+				}
+			}
+		],
+		"Events": [
+			{
+				"Title": "Rochester City Championships",
+				"Who": "Juniors and Adults",
+				"When": "June 19-21, 2026",
+				"Where": "/Facilities/Outdoor",
+				"EntryForm": "/documents/Rochester_City_Tennis_Championships.pdf",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Friday Night: Parent/Child Round Robin Kick off event",
+							"Maximum of 2 Events per player",
+							"Entry Deadline June 17",
+							"Cost: $40 per player per singles event, $20 per player per doubles event"
+						]
+					}
+				]
+			},
+			{
+				"Title": "July 4th Family Tennis Extravaganza",
+				"Who": "Juniors and Adults",
+				"When": "July 4th",
+				"Where": "/Facilities/Outdoor",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Juniors: Advanced through Elite Big Dogs"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Adults: All levels welcome"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Cost: TBD"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Rootbeer floats to follow matches."
+						]
+					}
+				]
+			},
+			{
+				"Title": "Adult Doubles Touranment",
+				"Who": "Adults",
+				"When": "July 11 2026",
+				"Where": "/Facilities/Outdoor",
+				"EntryForm": "/documents/Adult_Doubles_Tournament.pdf",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Mens, Womens, and Mixed events",
+							"Guaranteed two matches",
+							"Entry deadline July 9",
+							"Cost: $30 per player per event"
+						]
+					}
+				]
+			},
+			{
+				"Title": "Junior Ice Create Tournament",
+				"Who": "Juniors, Advanced-Elite Big Dogs",
+				"When": "July 25-26 2026",
+				"Where": "/Facilities/Outdoor",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Fun tournament for juniors Advanced through Elite Big Dogs! Singles on Saturday, doubles on Sunday. Ice cream provided to the players each day!!!"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Cost: TBD"
+						]
+					}
+				]
+			},
+			{
+				"Title": "Annual HS Team Challenge Tournament",
+				"Who": "High School Players",
+				"When": "August 8, 2026",
+				"Where": "/Facilities/Outdoor",
+				"Content": [
+					{
+						"Key": "p",
+						"Values": [
+							"Round robin play for high school tennis players. Pizza and snacks following play!"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Division: By Level, Competitive and social groups will be available"
+						]
+					},
+					{
+						"Key": "p",
+						"Values": [
+							"Cost: TBD"
+						]
+					}
+				]
+			}
+		]
+	}
+}
