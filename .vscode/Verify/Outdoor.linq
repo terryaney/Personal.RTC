@@ -23,6 +23,8 @@ new
 	Brochure = site.BrochureDocument is { } brochure ? $"{brochure.Title}: /documents/{brochure.FileName}" : "—"
 }.Dump( "Season start, registration, guest fee and brochure" );
 
+new { Address = Util.WithStyle( site.Address, "white-space: pre-wrap" ), site.Phone, site.MapUrl, HomePageSummary = site.Summary }.Dump( "Address block (Facility tab) and home page panel" );
+
 var hours = db.SeasonHours.AsNoTracking().Where( h => h.Season.SiteId == site.Id ).ToList();
 foreach ( var season in db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site.Id ).OrderBy( s => s.FirstDate ).ToList() )
 {

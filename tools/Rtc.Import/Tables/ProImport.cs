@@ -1,0 +1,245 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using Rtc.Import.Report;
+using Rtc.Web.Data;
+
+namespace Rtc.Import.Tables;
+
+public static partial class ProImport
+{
+	private sealed record Card( string Page, string Name, string Photo, string[] Highlights );
+
+	private sealed record Section( string Heading, string Content );
+
+	/// <summary>Typo fixes Terry approved (2026-11-16), keyed by pro page; applied to its index card and its page.</summary>
+	private static readonly Dictionary<string, (string Typo, string Fix)[]> typoFixes = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Butorac.Tim" ] = [ ( "1071-75", "1971-75" ) ],
+		[ "Heiden.Josh" ] = [ ( "thata", "that" ) ],
+		[ "Kauss.John" ] = [ ( "Healthcub", "Healthclub" ) ]
+	};
+
+	public static void Import( string pagesPath, RtcDbContext db, ImportReport report )
+	{
+		var folder = Path.Combine( pagesPath, "Pros" );
+		var pages = Directory.GetFiles( folder, "*.cshtml" )
+			.Select( f => Path.GetFileNameWithoutExtension( f ) )
+			.Where( p => p != "Index" )
+			.ToHashSet( StringComparer.OrdinalIgnoreCase );
+
+		var table = report.Table( "Pro", sourceRows: pages.Count, "Sort", "Slug", "Name", "Highlights", "Bio" );
+		var cards = CardPattern().Matches( File.ReadAllText( Path.Combine( folder, "Index.cshtml" ) ) )
+			.Select( m => new Card(
+				m.Groups[ "page" ].Value,
+				Parse.PlainText( m.Groups[ "name" ].Value ),
+				m.Groups[ "photo" ].Value,
+				[ .. ItemPattern().Matches( m.Groups[ "items" ].Value ).Select( i => i.Groups[ "text" ].Value ) ] ) )
+			.ToList();
+
+		foreach ( var page in pages.Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
+		{
+			table.NotParsed( $"Pros/{page}.cshtml", page, "No card on the Pros index page; not imported" );
+		}
+
+		foreach ( var page in typoFixes.Keys.Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
+		{
+			table.NotParsed( $"Pros/{page}.cshtml", page, "Has approved typo fixes but no pro" );
+		}
+
+		var sections = new List<(string Pro, Section Section)>();
+		var sort = 0;
+		foreach ( var card in cards )
+		{
+			var where = $"Pros/{card.Page}.cshtml";
+			if ( !pages.Contains( card.Page ) )
+			{
+				table.NotParsed( "Pros/Index.cshtml", card.Name, $"Its card links to {where}, which doesn't exist; not imported" );
+				continue;
+			}
+
+			var html = File.ReadAllText( Path.Combine( folder, $"{card.Page}.cshtml" ) );
+			var highlights = card.Highlights;
+			foreach ( var ( typo, fix ) in typoFixes.GetValueOrDefault( card.Page ) ?? [] )
+			{
+				var pattern = new Regex( $@"\b{Regex.Escape( typo )}\b" );
+				var count = pattern.Count( html ) + highlights.Sum( h => pattern.Count( h ) );
+				if ( count == 0 )
+				{
+					table.NotParsed( where, typo, "Approved typo fix matches nothing" );
+					continue;
+				}
+
+				html = pattern.Replace( html, fix );
+				highlights = [ .. highlights.Select( h => pattern.Replace( h, fix ) ) ];
+				table.Moved( where, typo, $"Fixed to \"{fix}\" ({count} on the page and its index card; Terry, 2026-11-16)" );
+			}
+
+			foreach ( Match comment in CommentPattern().Matches( html ) )
+			{
+				table.Moved( where, Parse.PlainText( comment.Groups[ "text" ].Value ), "Not imported: commented out on the old page" );
+			}
+			html = CommentPattern().Replace( html, "" );
+
+			var name = Parse.PlainText( HeadingPattern().Match( html ).Groups[ "name" ].Value );
+			if ( name != card.Name )
+			{
+				table.NotParsed( where, name, $"The page heading differs from its index card \"{card.Name}\"; not imported" );
+				continue;
+			}
+
+			var body = BodyPattern().Match( html );
+			if ( !body.Success || body.Groups[ "photo" ].Value != card.Photo )
+			{
+				table.NotParsed( where, card.Photo, "No photo block matching the index card before the profile; not imported" );
+				continue;
+			}
+
+			var bio = Bio( body.Groups[ "body" ].Value, where, table );
+			if ( bio is null )
+			{
+				continue;
+			}
+
+			foreach ( var section in bio.Value.Sections )
+			{
+				var earlier = sections.FirstOrDefault( s => s.Section == section );
+				if ( earlier.Pro is not null )
+				{
+					table.NotParsed( $"{where} \"{section.Heading}\"", section.Content, $"Word for word the same as {earlier.Pro}'s; kept in Bio" );
+				}
+				sections.Add( ( card.Name, section ) );
+			}
+
+			var row = new Pro
+			{
+				Slug = Slug( card.Page ),
+				Name = card.Name,
+				Highlights = string.Join( "\n", highlights.Select( h => $"- {Markdown( h, $"Pros/Index.cshtml \"{card.Name}\"", table )}" ) ),
+				Bio = bio.Value.Markdown,
+				Sort = ++sort,
+				Active = true
+			};
+			db.Pros.Add( row );
+			table.Row( row.Sort, row.Slug, row.Name, row.Highlights, row.Bio );
+		}
+	}
+
+	/// <returns>Null when part of the profile doesn't match a known block; the reason is reported.</returns>
+	private static (string Markdown, List<Section> Sections)? Bio( string html, string where, TableReport table )
+	{
+		var facts = new List<string>();
+		var blocks = new List<string>();
+		var sections = new List<Section>();
+		string? heading = null;
+		var content = new List<string>();
+		var position = 0;
+
+		foreach ( Match block in BlockPattern().Matches( html ) )
+		{
+			var between = html[ position..block.Index ];
+			position = block.Index + block.Length;
+			if ( !string.IsNullOrWhiteSpace( between ) )
+			{
+				table.NotParsed( where, between.Trim(), "Not a fact line, section heading, list, paragraph or quote; pro not imported" );
+				return null;
+			}
+
+			if ( block.Groups[ "fact" ].Success )
+			{
+				var fact = FactPattern().Match( Parse.PlainText( block.Groups[ "fact" ].Value ) );
+				if ( !fact.Success || heading is not null )
+				{
+					table.NotParsed( where, block.Value, "Expected \"Label: value\" before the first section; pro not imported" );
+					return null;
+				}
+				facts.Add( $"- **{fact.Groups[ "label" ].Value}:** {fact.Groups[ "value" ].Value}" );
+			}
+			else if ( block.Groups[ "heading" ].Success )
+			{
+				EndSection();
+				heading = Parse.PlainText( block.Groups[ "heading" ].Value ).TrimEnd( ':' );
+			}
+			else if ( heading is null && !block.Groups[ "br" ].Success )
+			{
+				table.NotParsed( where, block.Value, "Content before the first section heading; pro not imported" );
+				return null;
+			}
+			else if ( block.Groups[ "list" ].Success )
+			{
+				content.Add( string.Join( "\n", ItemPattern().Matches( block.Groups[ "list" ].Value ).Select( i => $"- {Markdown( i.Groups[ "text" ].Value, where, table )}" ) ) );
+			}
+			else if ( block.Groups[ "quote" ].Success )
+			{
+				content.Add( $"> {Markdown( block.Groups[ "quote" ].Value, where, table )}" );
+			}
+			else if ( block.Groups[ "para" ].Success )
+			{
+				content.Add( Markdown( block.Groups[ "para" ].Value, where, table ) );
+			}
+		}
+
+		if ( !string.IsNullOrWhiteSpace( html[ position.. ] ) )
+		{
+			table.NotParsed( where, html[ position.. ].Trim(), "Not a fact line, section heading, list, paragraph or quote; pro not imported" );
+			return null;
+		}
+
+		EndSection();
+
+		var markdown = new StringBuilder();
+		if ( facts.Count > 0 )
+		{
+			blocks.Insert( 0, string.Join( "\n", facts ) );
+		}
+		markdown.AppendJoin( "\n\n", blocks );
+		return ( markdown.ToString(), sections );
+
+		void EndSection()
+		{
+			if ( heading is null )
+			{
+				return;
+			}
+			var text = string.Join( "\n\n", content );
+			sections.Add( new Section( heading, text ) );
+			blocks.Add( $"### {heading}" );
+			blocks.AddRange( content );
+			content.Clear();
+		}
+	}
+
+	private static string Markdown( string html, string where, TableReport table )
+	{
+		var markdown = Parse.Markdown( html );
+		if ( markdown.Removed.Count > 0 )
+		{
+			table.Guess( where, html, $"Stored as \"{markdown.Text}\" ({string.Join( ", ", markdown.Removed )} removed)" );
+		}
+		return markdown.Text;
+	}
+
+	/// <summary>"Butorac.Tim" gives "tim-butorac".</summary>
+	private static string Slug( string page ) =>
+		string.Join( "-", page.Split( '.' ).Reverse() ).ToLowerInvariant();
+
+	[GeneratedRegex( @"<div class=""thumbnail"">\s*<img src=""~/img/pros/(?<photo>[^""]+)""[^>]*/>\s*<div class=""caption"">\s*<h3>(?<name>.*?)</h3>\s*<ul>(?<items>.*?)</ul>\s*<p class=""text-center""><a [^>]*asp-page=""/Pros/(?<page>[^""]+)"">", RegexOptions.Singleline )]
+	private static partial Regex CardPattern();
+
+	[GeneratedRegex( @"<li>(?<text>.*?)</li>", RegexOptions.Singleline )]
+	private static partial Regex ItemPattern();
+
+	[GeneratedRegex( @"<!--(?<text>.*?)-->", RegexOptions.Singleline )]
+	private static partial Regex CommentPattern();
+
+	[GeneratedRegex( @"<h1>(?<name>.*?)</h1>", RegexOptions.Singleline )]
+	private static partial Regex HeadingPattern();
+
+	[GeneratedRegex( @"<div class=""thumbnail pull-right"">\s*<img src=""~/img/pros/(?<photo>[^""]+)""[^>]*/>\s*</div>(?<body>.*)$", RegexOptions.Singleline )]
+	private static partial Regex BodyPattern();
+
+	[GeneratedRegex( @"<div>(?<fact>.*?)</div>|(?<br><br\s*/?>)|<p>\s*<b>(?<heading>[^<]*)</b>\s*</p>|<ul>(?<list>.*?)</ul>|<blockquote>\s*<p>(?<quote>.*?)</p>\s*</blockquote>|<p>(?<para>.*?)</p>", RegexOptions.Singleline )]
+	private static partial Regex BlockPattern();
+
+	[GeneratedRegex( @"^(?<label>[^:]+):\s*(?<value>.+)$" )]
+	private static partial Regex FactPattern();
+}

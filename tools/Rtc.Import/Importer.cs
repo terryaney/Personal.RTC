@@ -30,6 +30,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var sites = SiteSeed.Seed( db, report );
 		CourtSeed.Seed( sites, db, report );
 		SiteImport.Import( source, sites, report );
+		SiteDetailsImport.Import( importOptions.Value.PagesPath, sites, report );
 		var seasons = SiteSeasonImport.Import( source, sites, db, report );
 		SeasonHoursImport.Import( seasons, db, report );
 		MembershipDueImport.Import( source, sites, db, report );
@@ -42,6 +43,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		UpdateImport.Import( source, events, db, report );
 		var programFamilies = ProgramFamilySeed.Seed( db, report );
 		SiteProgramImport.Import( source, sites, programFamilies, db, report );
+		ProImport.Import( importOptions.Value.PagesPath, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 

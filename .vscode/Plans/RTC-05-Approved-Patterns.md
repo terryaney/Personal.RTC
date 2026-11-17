@@ -132,5 +132,31 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Notes:** one markdown list. A note with a past year or a date off its weekday stays in Notes and is **Not parsed**.
 - `Sort` follows source order per site; `ProgramFamily.Sort` follows the approved map.
 
+## 10. Importer: site details from old pages (approved 2026-11-16)
+**What:** Batch H of pattern 2: `Site.Address`, `Phone`, `MapUrl` and `Summary` from the old facility and home pages.
+
+**Example files:** `tools/Rtc.Import/Tables/SiteDetailsImport.cs`
+
+**Decisions:**
+- Old pages are read from `Import:PagesPath` (the old site's `Pages` folder), checked at startup (pattern 6).
+- **Strict page shapes:** the address block must be name, street, "City, ST ZIP", "P: (NNN) NNN-NNNN" and the map links; anything else is **Not parsed** and the columns stay empty. The name line is listed under **Moved**.
+- **Rebuilt links:** `MapUrl` is a current Google Maps search link for the stored address; the old map and dead bird's-eye links are listed under **Moved**.
+- **Self-links:** a link to the row's own page is removed, keeping its text, and listed under **Moved**.
+- **Doubts Terry raises** about a source value are kept in the step and listed under **Guesses** until the club confirms; a ZIP that differs from the old map link is a **Guess** too.
+- Reported like "Site settings": Site | Column | Source | Source value | Stored.
+
+## 11. Importer: pros from old pages (approved 2026-11-16)
+**What:** Batch H of pattern 2: the old `Pages/Pros` files into `Pro`.
+
+**Example files:** `tools/Rtc.Import/Tables/ProImport.cs`
+
+**Decisions:**
+- **Every page is accounted for:** each pro page needs a card on the Pros index page and the card's link needs a page; the page heading and photo must match the card. Otherwise **Not parsed**.
+- **Markup to markdown:** the profile is a sequence of known blocks: `<div>Label: value</div>` facts (a `- **Label:** value` list), `<p><b>Heading</b></p>` (a `###` heading, trailing colon dropped), `<ul>` lists, `<p>` paragraphs and `<blockquote>` quotes (`> …`). Anything else is **Not parsed** and the pro isn't imported. Inline text goes through `Parse.Markdown` (pattern 9).
+- HTML comments aren't imported; each is listed under **Moved**.
+- `Slug` is the page name reversed (`Butorac.Tim` → `tim-butorac`); `Highlights` are the index card's bullets; `Sort` follows the index page; `Role` and `PhotoPath` start empty.
+- **A section copied from another pro** (same heading and content) is kept and **Not parsed** until the club fixes it.
+- **Approved typo fixes:** an approved list keyed by page gives whole-word replacements applied to the page and its index card, each listed under **Moved**. A fix that matches nothing is **Not parsed**. Other typos stay as typed.
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.
