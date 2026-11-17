@@ -15,7 +15,7 @@ public static partial class EventImport
 		[ "Rochester City Championships" ] = new(
 			"Rochester City Championships",
 			"Rochester City Championships",
-			"Kicks off Friday night with a parent/child round robin. Players may enter up to two events." ),
+			"Kicks off Friday night with a parent/child round robin. Events: parent/child doubles, JD Advanced through Big Dogs, and adult singles, doubles and mixed. Players may enter up to two events." ),
 		[ "July 4th Family Tennis Extravaganza" ] = new(
 			"July 4th Family Tennis Extravaganza",
 			"July 4th Family Tennis Extravaganza",
@@ -28,7 +28,7 @@ public static partial class EventImport
 		[ "Adult Doubles Touranment" ] = new(
 			"Adult Doubles Tournament",
 			"Adult Doubles Tournament",
-			"Men's, women's and mixed doubles events. Every team is guaranteed two matches." ),
+			"Men's, women's and mixed doubles events; players may enter up to two. Every team is guaranteed two matches." ),
 		[ "Junior Ice Create Tournament" ] = new(
 			"Junior Ice Cream Tournament",
 			"Junior Ice Cream Tournament",
@@ -41,10 +41,12 @@ public static partial class EventImport
 
 	public static IEnumerable<string> ApprovedSeriesNames => approved.Values.Select( a => a.Series ).Distinct();
 
-	public static void Import(
+	/// <returns>The imported events by their approved title.</returns>
+	public static IReadOnlyDictionary<string, Event> Import(
 		RtcSettings source, SeededSites sites, IReadOnlyDictionary<string, Document> documents, IReadOnlyDictionary<string, EventSeries> series,
 		RtcDbContext db, ImportReport report )
 	{
+		var imported = new Dictionary<string, Event>();
 		var table = report.Table(
 			"Event",
 			sourceRows: source.Events.Length,
@@ -112,10 +114,13 @@ public static partial class EventImport
 			table.Moved( $"{where} Content", string.Join( "\n", bodyLines ), "Replaced by approved copy (RTC-07, 2026-11-16)" );
 
 			db.Events.Add( row );
+			imported.Add( row.Title, row );
 			table.Row(
 				row.Title, copy.Series, row.Who, Format( row.FirstDate ), Format( row.LastDate ), row.Site?.Code ?? row.LocationText,
 				row.EntryFormDocument?.FileName, Format( row.EntryDeadline ), row.CostText, row.Body );
 		}
+
+		return imported;
 	}
 
 	private static void SetWhere( Event row, SourceEvent item, SeededSites sites, string where, TableReport table )

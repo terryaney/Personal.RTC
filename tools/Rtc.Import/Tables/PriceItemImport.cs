@@ -146,10 +146,9 @@ public static partial class PriceItemImport
 
 		for ( var i = 0; i < source.Parties.Cost.Length; i++ )
 		{
-			table.NotParsed( $"Parties Cost[{i}]", source.Parties.Cost[ i ], "Parties has a placeholder price only; map this line before importing it" );
+			table.NotParsed( $"Parties Cost[{i}]", source.Parties.Cost[ i ], "Parties has an approved text-only row; map this line before importing it" );
 		}
-		Add( groups.Parties, PartiesPlaceholderLabel, "(no source price)", PartiesPlaceholderCents, null );
-		table.Guess( "Parties Cost", "(none)", $"\"{PartiesPlaceholderLabel}\" = {PartiesPlaceholderCents}: placeholder until the club confirms the price" );
+		Add( groups.Parties, PartiesRentalLabel, "(none; approved by Terry, 2026-11-16)", null, PartiesRentalNote );
 
 		for ( var i = 0; i < source.Birthdays.Cost.Length; i++ )
 		{
@@ -165,8 +164,8 @@ public static partial class PriceItemImport
 		}
 	}
 
-	private const string PartiesPlaceholderLabel = "Site rental";
-	private const int PartiesPlaceholderCents = 15000;
+	private const string PartiesRentalLabel = "Site rental";
+	private const string PartiesRentalNote = "Call for details";
 
 	[GeneratedRegex( @"^\s*\$(?<hour>\d+(\.\d{2})?)/hr or \$(?<half>\d+(\.\d{2})?)/30 minutes for (?<who>\S.*?)\s*$" )]
 	private static partial Regex LessonCostPattern();

@@ -75,7 +75,7 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Run order** where rows link to each other: `ServiceImport` returns `SeededServices`, `PriceGroupSeed` returns `SeededPriceGroups`, then `PriceItemImport` uses them.
 - **Approved copy:** when Terry approves rewritten text, the step stores it as a constant and lists the source text under **Moved** as "Replaced by approved copy (RTC-07, date)". The wording isn't otherwise changed on the way in.
 - **Cost lines to rows:** each source line must match a strict shape for its service (`$N/hr or $N/30 minutes for Who` gives two rows; `$N for who` gives one, label as typed). Anything else is **Not parsed**. A cost line added where no shape is mapped (Parties) is **Not parsed** until it's mapped.
-- **Placeholders:** a value with no source that Terry supplies until the club confirms it (Parties "Site rental" $150) is a constant in the step and listed under **Guesses**, so it's cleared before sign-off.
+- **Placeholders:** a value with no source that Terry supplies until the club confirms it is a constant in the step and listed under **Guesses**, so it's cleared before sign-off. A row Terry approves with no price (Parties "Site rental", note "Call for details") is a text-only row, not a Guess.
 - `Sort` starts at 1 per parent (per `PriceGroup` for `PriceItem`).
 - Token `Key` columns are left empty by the importer; staff set them when they need a value in text.
 
@@ -103,6 +103,18 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Dates that belong to a dated row:** a date with no year inside a row that has its own year (an entry deadline) takes that row's year, or the year before if it would fall after the row's date. That's a plain row, not a Guess.
 - **Labelled lines to columns:** strict line shapes ("Entry deadline …", "Cost: …") fill their own columns; the rest of the text is replaced by approved copy.
 - **Links from source paths:** a source link maps to a row only by an exact known path (`/Facilities/Outdoor` → Outdoor site, `/documents/{FileName}` → `Document`). Any other link is **Not parsed** and the column stays empty.
+
+## 8. Importer: updates (approved 2026-11-16)
+**What:** Batch F of pattern 2: `Updates` into `Update`, linked to `Event` where an update repeats one.
+
+**Example files:** `tools/Rtc.Import/Tables/UpdateImport.cs`
+
+**Decisions:**
+- **Every source row is accounted for:** each source update is in the approved list or the not-imported list (with a reason, under **Moved**); one in neither is **Not parsed**.
+- **Cards for other rows:** an update that repeats an event links by `EventId` and has no text of its own. Each source line is listed under **Moved**. A line that differs from the event is a **Guess** until Terry decides; once resolved, the step records how (e.g. "now in the event's approved text") and lists it under **Moved**.
+- **Turned off, not deleted:** content Terry wants kept but hidden is imported already expired (`ShowUntil` before go-live) with the reason under **Moved**.
+- `ShowFrom` / `ShowUntil` come from the source `Start` / `End`; `Sort` follows source order among the imported rows. `Label`, featured and banner fields start empty.
+- Stale lines in approved rewrites ("Starting October 1") are dropped.
 
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.
