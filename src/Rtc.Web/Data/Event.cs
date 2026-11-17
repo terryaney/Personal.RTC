@@ -4,7 +4,8 @@ public class Event
 {
 	public int Id { get; set; }
 	public required string Title { get; set; }
-	public string? Series { get; set; }
+	public int? SeriesId { get; set; }
+	public EventSeries? Series { get; set; }
 	public string? Who { get; set; }
 	public DateOnly? FirstDate { get; set; }
 	public DateOnly? LastDate { get; set; }

@@ -11,6 +11,7 @@ public sealed record RtcSettings
 	public ServiceBlock Privates { get; init; } = new();
 	public ServiceBlock Parties { get; init; } = new();
 	public ServiceBlock Birthdays { get; init; } = new();
+	public SourceEvent[] Events { get; init; } = [];
 
 	public static async Task<RtcSettings> LoadAsync( string path, CancellationToken cancellationToken )
 	{
@@ -57,6 +58,18 @@ public sealed record Facility
 public sealed record KeyValue( string Key, string Value );
 
 public sealed record HoursBlock( string Key, string[] Values );
+
+public sealed record SourceEvent
+{
+	public string Title { get; init; } = "";
+	public string? Who { get; init; }
+	public string? When { get; init; }
+	public string? Where { get; init; }
+	public string? EntryForm { get; init; }
+	public ContentBlock[] Content { get; init; } = [];
+}
+
+public sealed record ContentBlock( string Key, string[] Values );
 
 public sealed record ServiceBlock
 {

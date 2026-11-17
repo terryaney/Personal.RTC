@@ -230,6 +230,7 @@ erDiagram
   Site |o--o{ Photo : "site page"
   Event |o--o{ Photo : archive
   Event |o--o{ Update : "card for"
+  EventSeries |o--o{ Event : "same event, each year"
   Site {
     int Id PK
     string Code UK
@@ -270,10 +271,14 @@ erDiagram
     int EventId FK "null"
     int Sort
   }
+  EventSeries {
+    int Id PK
+    string Name UK
+  }
   Event {
     int Id PK
     string Title
-    string Series
+    int SeriesId FK "null"
     string Who
     date FirstDate
     date LastDate
@@ -347,7 +352,8 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Table | Notes |
 |---|---|
 | `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home announce strip (at most one). `EventId` gives an event a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped |
-| `Event` | Kept after it passes, so past events stay as an archive with no public page yet. `Series` groups the same event across years. Monthly items such as the free adult beginner lesson are entered as dated events; the admin gets "repeat monthly until" |
+| `EventSeries` | The same event across years (e.g. "Adult Doubles Tournament"), for the archive. Next year's event joins its series in the admin |
+| `Event` | Kept after it passes, so past events stay as an archive with no public page yet. `SeriesId` links it to its `EventSeries`. `CostText` stays free text: an event's cost is one-off and not reused elsewhere. Monthly items such as the free adult beginner lesson are entered as dated events; the admin gets "repeat monthly until" |
 | `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventId` (event archive) |
 | `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once |
@@ -387,7 +393,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 - **A timetable row carrying data:** "Saturday Afternoon Live\nBegins: 10/3/2026\nPer Time Cost: $16/members, $26/public".
 - **Senior Doubles indoor:** the session "Starts Monday" holds a bare 2024 date with no end.
 - **Empty blocks** (Boot Camp outdoor, TGI Thursday indoor, JD Evening/Saturday indoor) aren't imported.
-- **Typos kept as typed:** "Touranment", "Ice Create", "Satruday", "form the baseline".
+- **Typos kept as typed:** "Satruday", "form the baseline". ("Touranment" and "Ice Create" are fixed by approved event titles.)
 
 ## How the workbook is organised
 - One sheet per program, each with Outdoor and Indoor blocks of the same five parts: Registration Date, Cost, Sessions, Schedules, Notes. Staff already think "the outdoor block of this program", which is why `SiteProgram` is one row per site.
@@ -430,3 +436,4 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | The three service texts are approved rewrites, not the source wording |
 | 2026-11-16 | Files are stored as `media/{yyyy}/{FileName}` (not a GUID), with a numeric suffix on a clash. `/documents/{FileName}` finds the `Document` row and serves its `FilePath` |
 | 2026-11-16 | Raise the Net is retired: its donor form, and any update or event about it, aren't imported |
+| 2026-11-16 | `Event.Series` text becomes the `EventSeries` table (`Event.SeriesId`). Event text and the two misspelled titles are approved rewrites. An entry deadline with no year takes its event's year |

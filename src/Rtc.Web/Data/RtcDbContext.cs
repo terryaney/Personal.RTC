@@ -19,6 +19,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<Photo> Photos => Set<Photo>();
 	public DbSet<Document> Documents => Set<Document>();
 	public DbSet<Update> Updates => Set<Update>();
+	public DbSet<EventSeries> EventSeries => Set<EventSeries>();
 	public DbSet<Event> Events => Set<Event>();
 	public DbSet<Pro> Pros => Set<Pro>();
 	public DbSet<PageText> PageTexts => Set<PageText>();
@@ -37,6 +38,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Document>().HasIndex( d => d.FileName ).IsUnique();
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.Page, p.BlockKey } ).IsUnique();
+		modelBuilder.Entity<EventSeries>().HasIndex( s => s.Name ).IsUnique();
 		modelBuilder.Entity<PriceGroup>().HasIndex( g => new { g.SiteId, g.Key } ).IsUnique();
 		modelBuilder.Entity<PriceItem>().HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique();
 		modelBuilder.Entity<MembershipDue>().HasIndex( d => new { d.SiteId, d.Key } ).IsUnique();

@@ -91,5 +91,18 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - Every file needs an approved title in the step's list; a file with none, or a title with no file, is **Not parsed**. Files Terry has retired are listed under **Moved** as "Not imported" with the reason.
 - Links to a file are set by the step that imports the file, through navigation properties (`Site.BrochureDocument`), and listed under **Moved**. The step returns the documents by `FileName` for later steps (entry forms on `Event`).
 
+## 7. Importer: events and series (approved 2026-11-16)
+**What:** Batch E of pattern 2: `Events` into `Event`, with `EventSeries` and links to `Document` and `Site`.
+
+**Example files:** `tools/Rtc.Import/Tables/EventImport.cs`, `tools/Rtc.Import/Tables/EventSeriesSeed.cs`, `Parse.DayRange`
+
+**Decisions:**
+- **Approved copy keyed by source:** the step's approved list is keyed by the source title and holds the approved title, series and text. A source row with no entry, or an entry with no source row, is **Not parsed**. A changed title and the replaced text are listed under **Moved**.
+- **A seed built from approved copy** (`EventSeriesSeed`) reads the names from the import step's list, so the two can't disagree.
+- **Day ranges:** `Parse.DayRange` reads "Month D[-D][,] [YYYY]" with an optional ordinal suffix. A missing year is a **Guess** (pattern 3).
+- **Dates that belong to a dated row:** a date with no year inside a row that has its own year (an entry deadline) takes that row's year, or the year before if it would fall after the row's date. That's a plain row, not a Guess.
+- **Labelled lines to columns:** strict line shapes ("Entry deadline …", "Cost: …") fill their own columns; the rest of the text is replaced by approved copy.
+- **Links from source paths:** a source link maps to a row only by an exact known path (`/Facilities/Outdoor` → Outdoor site, `/documents/{FileName}` → `Document`). Any other link is **Not parsed** and the column stays empty.
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.

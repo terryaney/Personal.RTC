@@ -93,6 +93,30 @@ public static partial class Parse
 		return last < first ? null : ( first, last );
 	}
 
+	/// <summary>
+	/// First and last date of "June 19-21, 2026", "July 11 2026" or "July 4th"; a missing year takes <paramref name="defaultYear"/> and sets YearGuessed.
+	/// Null when the text is anything else or a date doesn't exist.
+	/// </summary>
+	public static (DateOnly First, DateOnly Last, bool YearGuessed)? DayRange( string? text, int defaultYear )
+	{
+		var match = DayRangePattern().Match( PlainText( text ) );
+		if ( !match.Success )
+		{
+			return null;
+		}
+
+		var yearGuessed = !match.Groups[ "year" ].Success;
+		var year = yearGuessed ? defaultYear : Int( match.Groups[ "year" ] );
+		var month = MonthNumber( match.Groups[ "month" ] );
+		var firstDay = Int( match.Groups[ "d1" ] );
+		var lastDay = match.Groups[ "d2" ].Success ? Int( match.Groups[ "d2" ] ) : firstDay;
+		var days = DateTime.DaysInMonth( year, month );
+
+		return firstDay < 1 || lastDay < firstDay || lastDay > days
+			? null
+			: ( new DateOnly( year, month, firstDay ), new DateOnly( year, month, lastDay ), yearGuessed );
+	}
+
 	/// <summary>Days from "Daily", "Monday-Friday" or "Saturday & Sunday", Monday first; null when the text is anything else.</summary>
 	public static DayOfWeek[]? Weekdays( string? text )
 	{
@@ -160,6 +184,9 @@ public static partial class Parse
 
 	[GeneratedRegex( @"^\s*(?<m1>" + MonthNames + @")(?:\s+(?<d1>\d{1,2})(?:st|nd|rd|th)?)?\s*(?:-\s*(?<m2>" + MonthNames + @")(?:\s+(?<d2>\d{1,2})(?:st|nd|rd|th)?)?)?\s*$" )]
 	private static partial Regex MonthRangePattern();
+
+	[GeneratedRegex( @"^(?<month>" + MonthNames + @")\s+(?<d1>\d{1,2})(?:st|nd|rd|th)?(?:\s*-\s*(?<d2>\d{1,2})(?:st|nd|rd|th)?)?(?:,?\s*(?<year>\d{4}))?$" )]
+	private static partial Regex DayRangePattern();
 
 	[GeneratedRegex( @"^(?<from>" + DayNames + @")\s*-\s*(?<to>" + DayNames + @")$", RegexOptions.IgnoreCase )]
 	private static partial Regex WeekdayRangePattern();

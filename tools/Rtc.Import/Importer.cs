@@ -36,7 +36,9 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var services = ServiceImport.Import( source, sites, db, report );
 		var priceGroups = PriceGroupSeed.Seed( sites, services, db, report );
 		PriceItemImport.Import( source, priceGroups, db, report );
-		DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
+		var documents = DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
+		var eventSeries = EventSeriesSeed.Seed( db, report );
+		EventImport.Import( source, sites, documents, eventSeries, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 
