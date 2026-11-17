@@ -16,7 +16,13 @@ public static partial class ProImport
 	{
 		[ "Butorac.Tim" ] = [ ( "1071-75", "1971-75" ) ],
 		[ "Heiden.Josh" ] = [ ( "thata", "that" ) ],
-		[ "Kauss.John" ] = [ ( "Healthcub", "Healthclub" ) ]
+		[ "Kauss.John" ] = [ ( "Healthcub", "Healthclub" ), ( "Whitebear Lake", "White Bear Lake" ) ]
+	};
+
+	/// <summary>Bullets Terry approved joining to the bullet before them (2026-11-16), keyed by pro page; the value is how the continued bullet starts.</summary>
+	private static readonly Dictionary<string, string[]> joinedBullets = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Grabowski.Erich" ] = [ "Coach of the year in 2000" ]
 	};
 
 	public static void Import( string pagesPath, RtcDbContext db, ImportReport report )
@@ -41,9 +47,9 @@ public static partial class ProImport
 			table.NotParsed( $"Pros/{page}.cshtml", page, "No card on the Pros index page; not imported" );
 		}
 
-		foreach ( var page in typoFixes.Keys.Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
+		foreach ( var page in typoFixes.Keys.Concat( joinedBullets.Keys ).Distinct( StringComparer.OrdinalIgnoreCase ).Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
 		{
-			table.NotParsed( $"Pros/{page}.cshtml", page, "Has approved typo fixes but no pro" );
+			table.NotParsed( $"Pros/{page}.cshtml", page, "Has approved fixes but no pro" );
 		}
 
 		var sections = new List<(string Pro, Section Section)>();
@@ -72,6 +78,22 @@ public static partial class ProImport
 				html = pattern.Replace( html, fix );
 				highlights = [ .. highlights.Select( h => pattern.Replace( h, fix ) ) ];
 				table.Moved( where, typo, $"Fixed to \"{fix}\" ({count} on the page and its index card; Terry, 2026-11-16)" );
+			}
+
+			foreach ( var start in joinedBullets.GetValueOrDefault( card.Page ) ?? [] )
+			{
+				var pattern = new Regex( $@"<li>(?<first>(?:(?!</li>).)*)</li>\s*<li>(?<rest>{Regex.Escape( start )}(?:(?!</li>).)*)</li>", RegexOptions.Singleline );
+				if ( pattern.Matches( html ) is not [ var split ] )
+				{
+					table.NotParsed( where, start, "Approved bullet join doesn't match exactly one pair of bullets" );
+					continue;
+				}
+
+				var first = split.Groups[ "first" ].Value;
+				var joined = $"{first.TrimEnd()} {split.Groups[ "rest" ].Value.TrimStart()}";
+				html = html.Replace( split.Value, $"<li>{joined}</li>" );
+				highlights = [ .. highlights.Select( h => h == first ? joined : h ) ];
+				table.Moved( where, split.Groups[ "rest" ].Value, "Joined to the bullet before it, on the page and its index card (Terry, 2026-11-16)" );
 			}
 
 			foreach ( Match comment in CommentPattern().Matches( html ) )

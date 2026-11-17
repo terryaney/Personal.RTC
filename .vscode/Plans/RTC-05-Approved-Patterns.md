@@ -157,6 +157,7 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - `Slug` is the page name reversed (`Butorac.Tim` → `tim-butorac`); `Highlights` are the index card's bullets; `Sort` follows the index page; `Role` and `PhotoPath` start empty.
 - **A section copied from another pro** (same heading and content) is kept and **Not parsed** until the club fixes it.
 - **Approved typo fixes:** an approved list keyed by page gives whole-word replacements applied to the page and its index card, each listed under **Moved**. A fix that matches nothing is **Not parsed**. Other typos stay as typed.
+- **Approved bullet joins:** a bullet that continues the one before it (named by how it starts) is joined to it on the page and its index card, listed under **Moved**; a join that doesn't match exactly one pair is **Not parsed**.
 
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.
