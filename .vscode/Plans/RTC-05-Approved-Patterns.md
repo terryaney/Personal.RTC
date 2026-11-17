@@ -48,7 +48,7 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Notes from HTML:** `Parse.Note` gives plain text without one pair of wrapping parentheses, starting with a capital ("(any string except Gut)" → "Any string except Gut").
 - **Site settings report:** `Site` columns fill the seeded rows, so the step reports a "Site settings" table with one line per column: Site | Column | Source key | Source value | Stored. A key missing from a site is not reported.
 - **Repeated source values:** a source value that only repeats data stored elsewhere is not imported and is listed under **Moved**, naming the row that holds it (policy lines that repeat a price, `LaborOnly…` keys equal to the "Stringing ONLY" rows). If the repeated amounts differ, it's **Not parsed**.
-- **PriceItem:** groups are "Stringing services" and "Strings". Services are, in this order: the five service rows of the cost table (Grommet Sets, New Grip, Stringing ONLY, Stringing ONLY Natural Gut, Stringing w/purchase…; a missing one is **Not parsed**), then the policy lines (labels from the wording before ':', price from the matching loose key, note "Additional, per racquet"; a policy with no key becomes a text-only row). "Strings" is the rest of the cost table in source order.
+- **PriceItem:** groups are "Stringing Services" and "Strings" (`PriceGroup` rows since pattern 5). Services are, in this order: the five service rows of the cost table (Grommet Sets, New Grip, Stringing ONLY, Stringing ONLY Natural Gut, Stringing w/purchase…; a missing one is **Not parsed**), then the policy lines (labels from the wording before ':', price from the matching loose key, note "Additional, per racquet"; a policy with no key becomes a text-only row). "Strings" is the rest of the cost table in source order.
 - **Seeds** with no source (`Court`) follow `SiteSeed`: a `XxxSeed.Seed` step reported with `sourceRows: null`. Courts are "Court N", active.
 
 ## 4. Importer: seasons and hours (approved 2026-11-16)
@@ -64,6 +64,20 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Hours lines:** must be `h:mmam-h:mmpm, Days` (one row per weekday, `Parse.Weekdays` reads "Daily", "Monday-Friday", "Saturday & Sunday") or `Closed Days` (no rows, listed under **Moved**). A bad line, or a closed day that also has hours, is **Not parsed** and that season gets no hours.
 - `Weekday` is .NET `DayOfWeek` (stored 0 = Sunday); reports list Monday first.
 - A step whose rows the next step needs returns them, as `SiteSeed` does (`SiteSeasonImport` returns `ImportedSeason` records for `SeasonHoursImport`).
+
+## 5. Importer: services, price groups and approved copy (approved 2026-11-16)
+**What:** Batch C of pattern 2: Privates, Parties and Birthdays into `Service`, their cost lines into `PriceItem`, and `PriceGroup` linking every price table to its page.
+
+**Example files:** `tools/Rtc.Import/Tables/ServiceImport.cs`, `tools/Rtc.Import/Tables/PriceGroupSeed.cs`, `tools/Rtc.Import/Tables/PriceItemImport.cs`
+
+**Decisions:**
+- **Links are foreign keys** (RTC-07 conventions). A group of rows sharing a text value becomes its own table; the importer links rows through navigation properties (`PriceGroup = groups.Strings`, `Service = services.Privates`).
+- **Run order** where rows link to each other: `ServiceImport` returns `SeededServices`, `PriceGroupSeed` returns `SeededPriceGroups`, then `PriceItemImport` uses them.
+- **Approved copy:** when Terry approves rewritten text, the step stores it as a constant and lists the source text under **Moved** as "Replaced by approved copy (RTC-07, date)". The wording isn't otherwise changed on the way in.
+- **Cost lines to rows:** each source line must match a strict shape for its service (`$N/hr or $N/30 minutes for Who` gives two rows; `$N for who` gives one, label as typed). Anything else is **Not parsed**. A cost line added where no shape is mapped (Parties) is **Not parsed** until it's mapped.
+- **Placeholders:** a value with no source that Terry supplies until the club confirms it (Parties "Site rental" $150) is a constant in the step and listed under **Guesses**, so it's cleared before sign-off.
+- `Sort` starts at 1 per parent (per `PriceGroup` for `PriceItem`).
+- Token `Key` columns are left empty by the importer; staff set them when they need a value in text.
 
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.

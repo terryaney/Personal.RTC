@@ -7,17 +7,14 @@ namespace Rtc.Import.Tables;
 
 public static partial class PriceItemImport
 {
-	private const string ServicesGroup = "Stringing Services";
-	private const string StringsGroup = "Strings";
 	private const string ServiceNote = "Additional, per racquet";
 
 	private static readonly string[] serviceCosts =
 		[ "Grommet Sets", "New Grip", "Stringing ONLY", "Stringing ONLY Natural Gut", "Stringing w/purchase of new racquet" ];
 
-	public static void Import( RtcSettings source, SeededSites sites, RtcDbContext db, ImportReport report )
+	public static void Import( RtcSettings source, SeededPriceGroups groups, RtcDbContext db, ImportReport report )
 	{
 		var indoor = source.Indoor;
-		var site = sites.Indoor;
 
 		var services = new[]
 		{
@@ -35,18 +32,19 @@ public static partial class PriceItemImport
 		var table = report.Table(
 			"PriceItem",
 			sourceRows: indoor.StringingPolicies.Length + indoor.StringingCosts.Length
-				+ services.Count( s => s.Value is not null ) + laborOnly.Count( l => l.Value is not null ),
-			"Site", "Sort", "Group", "Label", "Source value", "PriceCents", "Note" );
+				+ services.Count( s => s.Value is not null ) + laborOnly.Count( l => l.Value is not null )
+				+ source.Privates.Cost.Length + source.Parties.Cost.Length + source.Birthdays.Cost.Length,
+			"Site", "PriceGroup", "Sort", "Label", "Source value", "PriceCents", "Note" );
 
-		var sort = 0;
-		void Add( string group, string label, string sourceValue, int? cents, string? note )
+		var sorts = new Dictionary<PriceGroup, int>();
+		void Add( PriceGroup group, string label, string sourceValue, int? cents, string? note )
 		{
-			sort++;
-			db.PriceItems.Add( new PriceItem { Site = site, Group = group, Label = label, PriceCents = cents, Note = note, Sort = sort } );
-			table.Row( "Indoor", sort, group, label, sourceValue, cents, note );
+			var sort = sorts[ group ] = sorts.GetValueOrDefault( group ) + 1;
+			db.PriceItems.Add( new PriceItem { PriceGroup = group, Label = label, PriceCents = cents, Note = note, Sort = sort } );
+			table.Row( "Indoor", group.Name, sort, label, sourceValue, cents, note );
 		}
 
-		var costs = new List<(string Group, string Label, string Value, int Cents, string? Note)>();
+		var costs = new List<(PriceGroup Group, string Label, string Value, int Cents, string? Note)>();
 		foreach ( var item in indoor.StringingCosts )
 		{
 			var where = $"Indoor StringingCosts \"{item.Key}\"";
@@ -60,16 +58,16 @@ public static partial class PriceItemImport
 			}
 
 			var label = Parse.PlainText( lines[ 0 ] );
-			var group = serviceCosts.Contains( label, StringComparer.OrdinalIgnoreCase ) ? ServicesGroup : StringsGroup;
+			var group = serviceCosts.Contains( label, StringComparer.OrdinalIgnoreCase ) ? groups.StringingServices : groups.Strings;
 			costs.Add( ( group, label, item.Value, cents.Value, lines.Length == 2 ? Parse.Note( lines[ 1 ] ) : null ) );
 		}
 
 		foreach ( var missing in serviceCosts.Where( s => !costs.Any( c => c.Label.Equals( s, StringComparison.OrdinalIgnoreCase ) ) ) )
 		{
-			table.NotParsed( "Indoor StringingCosts", missing, $"Expected this row for {ServicesGroup}; not found" );
+			table.NotParsed( "Indoor StringingCosts", missing, $"Expected this row for {groups.StringingServices.Name}; not found" );
 		}
 
-		foreach ( var cost in costs.Where( c => c.Group == ServicesGroup ) )
+		foreach ( var cost in costs.Where( c => c.Group == groups.StringingServices ) )
 		{
 			Add( cost.Group, cost.Label, cost.Value, cost.Cents, cost.Note );
 		}
@@ -92,7 +90,7 @@ public static partial class PriceItemImport
 
 				var label = Parse.PlainText( policy[ ..colon ] );
 				table.Moved( where, policy, $"Dropped: the wording before ':' is the Label of PriceItem \"{label}\", its price is {service.Key}" );
-				Add( ServicesGroup, label, service.Value!, cents, ServiceNote );
+				Add( groups.StringingServices, label, service.Value!, cents, ServiceNote );
 			}
 			else if ( policy.StartsWith( laborOnlyPolicy, StringComparison.OrdinalIgnoreCase ) )
 			{
@@ -107,11 +105,11 @@ public static partial class PriceItemImport
 			}
 			else
 			{
-				Add( ServicesGroup, Parse.PlainText( policy ), policy, null, null );
+				Add( groups.StringingServices, Parse.PlainText( policy ), policy, null, null );
 			}
 		}
 
-		foreach ( var cost in costs.Where( c => c.Group == StringsGroup ) )
+		foreach ( var cost in costs.Where( c => c.Group == groups.Strings ) )
 		{
 			Add( cost.Group, cost.Label, cost.Value, cost.Cents, cost.Note );
 		}
@@ -128,9 +126,53 @@ public static partial class PriceItemImport
 				continue;
 			}
 
-			table.Moved( where, loose.Value!, $"Not imported: same price as PriceItem \"{match.Label}\" ({match.Group})" );
+			table.Moved( where, loose.Value!, $"Not imported: same price as PriceItem \"{match.Label}\" ({match.Group.Name})" );
+		}
+
+		for ( var i = 0; i < source.Privates.Cost.Length; i++ )
+		{
+			var line = source.Privates.Cost[ i ];
+			var match = LessonCostPattern().Match( line );
+			if ( !match.Success )
+			{
+				table.NotParsed( $"Privates Cost[{i}]", line, "Not \"$N/hr or $N/30 minutes for Who\"; not imported" );
+				continue;
+			}
+
+			var who = match.Groups[ "who" ].Value;
+			Add( groups.PrivateLessons, $"{who}, 1 hour", line, Parse.Cents( match.Groups[ "hour" ].Value ), null );
+			Add( groups.PrivateLessons, $"{who}, 30 minutes", line, Parse.Cents( match.Groups[ "half" ].Value ), null );
+		}
+
+		for ( var i = 0; i < source.Parties.Cost.Length; i++ )
+		{
+			table.NotParsed( $"Parties Cost[{i}]", source.Parties.Cost[ i ], "Parties has a placeholder price only; map this line before importing it" );
+		}
+		Add( groups.Parties, PartiesPlaceholderLabel, "(no source price)", PartiesPlaceholderCents, null );
+		table.Guess( "Parties Cost", "(none)", $"\"{PartiesPlaceholderLabel}\" = {PartiesPlaceholderCents}: placeholder until the club confirms the price" );
+
+		for ( var i = 0; i < source.Birthdays.Cost.Length; i++ )
+		{
+			var line = source.Birthdays.Cost[ i ];
+			var match = PartyCostPattern().Match( line );
+			if ( !match.Success )
+			{
+				table.NotParsed( $"Birthdays Cost[{i}]", line, "Not \"$N for who\"; not imported" );
+				continue;
+			}
+
+			Add( groups.BirthdayParties, match.Groups[ "label" ].Value, line, Parse.Cents( match.Groups[ "amount" ].Value ), null );
 		}
 	}
+
+	private const string PartiesPlaceholderLabel = "Site rental";
+	private const int PartiesPlaceholderCents = 15000;
+
+	[GeneratedRegex( @"^\s*\$(?<hour>\d+(\.\d{2})?)/hr or \$(?<half>\d+(\.\d{2})?)/30 minutes for (?<who>\S.*?)\s*$" )]
+	private static partial Regex LessonCostPattern();
+
+	[GeneratedRegex( @"^\s*\$(?<amount>\d+(\.\d{2})?) for (?<label>\S.*?)\s*$" )]
+	private static partial Regex PartyCostPattern();
 
 	private static bool SameAmounts( string text, int[] cents ) =>
 		AmountInTextPattern().Matches( text ).Select( m => Parse.Cents( m.Value ) ).Order().SequenceEqual( cents.Cast<int?>().Order() );

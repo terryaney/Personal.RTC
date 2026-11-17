@@ -27,7 +27,9 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var seasons = SiteSeasonImport.Import( source, sites, db, report );
 		SeasonHoursImport.Import( seasons, db, report );
 		MembershipDueImport.Import( source, sites, db, report );
-		PriceItemImport.Import( source, sites, db, report );
+		var services = ServiceImport.Import( source, sites, db, report );
+		var priceGroups = PriceGroupSeed.Seed( sites, services, db, report );
+		PriceItemImport.Import( source, priceGroups, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 

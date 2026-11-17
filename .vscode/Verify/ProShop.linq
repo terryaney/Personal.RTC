@@ -10,10 +10,12 @@ var db = new RtcDbContext( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite
 
 string Money( int? cents ) => cents is null ? "" : cents % 100 == 0 ? $"${cents / 100}" : $"${cents / 100m:0.00}";
 
-var items = db.PriceItems.AsNoTracking().Include( p => p.Site ).OrderBy( p => p.Site.Code ).ThenBy( p => p.Sort ).ToList();
+var groups = db.PriceGroups.AsNoTracking().Include( g => g.Site ).Where( g => g.ServiceId == null ).OrderBy( g => g.Site.Code ).ThenBy( g => g.Sort ).ToList();
+var items = db.PriceItems.AsNoTracking().Where( p => p.PriceGroup.ServiceId == null ).ToList();
 
-foreach ( var group in items.GroupBy( p => new { Site = p.Site.Name, p.Group } ) )
+foreach ( var group in groups )
 {
-	group.Select( p => new { p.Label, Price = Money( p.PriceCents ), p.Note } )
-		.Dump( $"{group.Key.Site}: {group.Key.Group}" );
+	items.Where( p => p.PriceGroupId == group.Id ).OrderBy( p => p.Sort )
+		.Select( p => new { p.Label, Price = Money( p.PriceCents ), p.Note } )
+		.Dump( $"{group.Site.Name}: {group.Name}" );
 }

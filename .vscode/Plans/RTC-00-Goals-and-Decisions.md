@@ -21,6 +21,7 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Runtime | .NET 10 LTS Razor Pages (.NET 8 support ends November 2026) |
 | Data | One SQLite database for both content and reservations. Tables in [RTC-07](RTC-07-Schema.md). No EF migrations until the schema freezes; until then the importer drops and recreates the database |
 | Content text | Markdown, typed in a plain textarea with a live preview (2026-11-16) |
+| Values in text | Staff text can carry value tokens (prices, dates, times) filled from the database, with preview and save validation. Built in Phase 2 before any public page (RTC-07, 2026-11-16) |
 | Build order | Data first: schema and import, then staff sign-in and admin screens on the imported data, then the public pages, then reservations. See RTC-02 Phases and RTC-06 |
 | Code structure | Vertical slice architecture: Razor Pages grouped by feature, and each page uses `RtcDbContext` directly. No repositories or service layers over EF. See RTC-02 |
 | Content editing | Admin forms built into the site. The xlsx export is retired |

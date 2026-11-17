@@ -8,6 +8,9 @@ public sealed record RtcSettings
 	public int CurrentYear { get; init; }
 	public required Facility Indoor { get; init; }
 	public required Facility Outdoor { get; init; }
+	public ServiceBlock Privates { get; init; } = new();
+	public ServiceBlock Parties { get; init; } = new();
+	public ServiceBlock Birthdays { get; init; } = new();
 
 	public static async Task<RtcSettings> LoadAsync( string path, CancellationToken cancellationToken )
 	{
@@ -54,3 +57,9 @@ public sealed record Facility
 public sealed record KeyValue( string Key, string Value );
 
 public sealed record HoursBlock( string Key, string[] Values );
+
+public sealed record ServiceBlock
+{
+	public string[] Summary { get; init; } = [];
+	public string[] Cost { get; init; } = [];
+}

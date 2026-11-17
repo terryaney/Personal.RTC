@@ -8,9 +8,6 @@ public class Service
 	public required string Code { get; set; }
 	public required string Title { get; set; }
 	public string? Body { get; set; }
-	public int? ListPriceCents { get; set; }
-	public string? ListPriceUnit { get; set; }
-	public string? ListGroup { get; set; }
 	public int Sort { get; set; }
 	public bool Active { get; set; }
 }

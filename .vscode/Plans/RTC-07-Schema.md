@@ -7,6 +7,7 @@ This document is the source of truth for tables. Where RTC-02, RTC-04 or RTC-06 
 ## Conventions
 - **Names:** PascalCase, singular (`Site`, `SiteSeason`, `PriceItem`). No underscores.
 - **Keys:** `int` identity `Id` on every table. Codes and slugs are unique where a URL or the importer uses them.
+- **Links are foreign keys**, never matching text, so a typo or a rename can't break them. Grouping rows by a shared text value counts as a link: it gets its own table (e.g. `PriceGroup`).
 - **Money:** whole cents in an `int` (`PriceCents`). Display text is generated from it, so a price is typed once.
 - **Dates and times:** `DateOnly` and `TimeOnly`, local time (America/Chicago).
 - **Text staff write:** markdown, in columns with no suffix (`Body`, `Lede`, `Bio`). Edited in a plain textarea with a live preview, no toolbar. Rendered with Markdig, raw HTML off, links limited to http, https, tel and mailto; PDF and external links open in a new tab.
@@ -150,7 +151,9 @@ erDiagram
 erDiagram
   Site ||--o{ SiteProgram : runs
   Site ||--o{ MembershipDue : charges
-  Site ||--o{ PriceItem : lists
+  Site ||--o{ PriceGroup : lists
+  PriceGroup ||--o{ PriceItem : holds
+  Service |o--o{ PriceGroup : "its prices"
   Site ||--o{ Service : offers
   Site {
     int Id PK
@@ -184,15 +187,24 @@ erDiagram
     int Id PK
     int SiteId FK
     string Label
+    string Key "token name, unique per site"
     int PriceCents
     string Period "Month or Season"
     int Sort
   }
-  PriceItem {
+  PriceGroup {
     int Id PK
     int SiteId FK
-    string Group
+    string Name
+    string Key "token name, unique per site"
+    int ServiceId FK "null = Pro Shop"
+    int Sort
+  }
+  PriceItem {
+    int Id PK
+    int PriceGroupId FK
     string Label
+    string Key "token name, unique per group"
     int PriceCents "null = text-only line"
     string Note
     int Sort
@@ -203,9 +215,6 @@ erDiagram
     string Code "privates, parties, birthdays"
     string Title
     string Body "markdown"
-    int ListPriceCents
-    string ListPriceUnit
-    string ListGroup
     int Sort
     bool Active
   }
@@ -328,8 +337,9 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `MembershipDue` | Indoor six dues per month, Outdoor four per season. Outdoor's "Guest Fee" row moves to `Site.GuestFeeCents`. **The first table the importer builds** (RTC-06 step 3) |
-| `PriceItem` | Rows in a price table: today the Pro Shop page's stringing costs (20), the five loose stringing prices, and the one policy line that isn't a price ("two different strings…", `PriceCents` null). The four policy lines that repeat prices in words are dropped. Imported into Indoor |
-| `Service` | A whole page: Private Lessons, Parties, Birthdays. Title, markdown body (paragraphs, then the cost bullets) and a list price for Find a program. Imported into Indoor |
+| `PriceGroup` | One price table on a page: the Pro Shop's "Stringing Services" and "Strings" (`ServiceId` null), and one per service ("Private Lessons", "Parties", "Birthday Parties", `ServiceId` set). `Key` is an optional token name. Seeded on Indoor |
+| `PriceItem` | A row in a price group. The one stringing policy line that isn't a price is a text-only row (`PriceCents` null); policy lines that repeat prices are dropped. `Key` is an optional token name. `Sort` starts at 1 per group |
+| `Service` | A whole page: Private Lessons, Parties, Birthdays. Title and markdown text; its prices are the `PriceGroup` rows pointing at it. Not listed in Find a program. Imported into Indoor |
 
 Pages built from these tables show every row grouped by site, with no hard-coded site. With only Indoor rows they look like today.
 
@@ -356,7 +366,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Home announce strip | `Update.ShowAsBanner` |
 | This week at RTC | Computed: timetable rows inside active sessions, session starts, events, closures |
 | What's new and its featured figure | `Update` |
-| Find a program | `SiteProgram.ListName`, `PriceCents`, `PriceUnit`; `Service.ListPrice…` |
+| Find a program | `SiteProgram.ListName`, `PriceCents`, `PriceUnit` (member price, site in season) |
 | Two sites, one club | `Site` (photo, address, phone, court rate, guest fee), `SiteSeason` (hours) |
 | At the club carousel | `Photo.ShowOnHome` |
 | Program key facts and "Also for…" | `SiteProgram` |
@@ -412,4 +422,9 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | Timetable cells wrap their time ranges (`cells: [{ times: [...] }]`) because EF can't map a list of lists to JSON |
 | 2026-11-16 | The members daytime play package isn't offered now but may return: keep `WeekdayPlayPackageCents` ($99), and make sure nothing shows it at go-live (its What's New update included). How it's switched off is settled when `Update` is imported |
 | 2026-11-16 | Pro Shop prices are two groups, "Stringing services" and "Strings", each shown as a table of item and price (not a bullet list) |
-| 2026-11-16 | Page copy: a sentence that carries a price, date or time stays in the Razor page with the value from the database, so it's typed once. Other copy staff may change is `PageText` |
+| 2026-11-16 | Page copy: a sentence that carries a price, date or time stays in the Razor page with the value from the database, so it's typed once. Other copy staff may change is `PageText`. *Superseded the same day by value tokens (next row)* |
+| 2026-11-16 | Value tokens: staff text (`PageText`, `Service.Body`, …) can carry tokens the page fills from the database, with a preview and a save that rejects unknown tokens. Built as the `PageText` pattern in Phase 2, before any public page. Site settings have fixed token names in code; `PriceGroup.Key` (unique per site), `PriceItem.Key` (unique per group) and `MembershipDue.Key` (unique per site) are optional names staff set when they want a row in text. Syntax settled in that pattern |
+| 2026-11-16 | Services aren't in Find a program; `Service` loses `ListPriceCents`, `ListPriceUnit` and `ListGroup`. Service prices are a `PriceGroup` linked by `ServiceId`, shown as tables. Parties' $150 site rental is a placeholder until the club confirms |
+| 2026-11-16 | Links are foreign keys, never matching text. `PriceItem.Group` text becomes the `PriceGroup` table. `SiteProgram.Code` (pairs a program's site rows by text) is revisited when programs are imported |
+| 2026-11-16 | Find a program shows each program's member price at the site in season (Outdoor during its season, Indoor otherwise; a one-site program shows that site), with a faded "* member prices shown" note. Terry reviews how it looks when the page is built |
+| 2026-11-16 | The three service texts are approved rewrites, not the source wording |

@@ -45,8 +45,8 @@ Provisional. The pages are settled once the schema is approved and `RTCData.xlsx
 | `/admin/events` | Events | Dates, who, where, cost, entry-form upload |
 | `/admin/programs` | Programs and schedules | Description and levels; per location: cost, registration, membership, sessions with date ranges, and a timetable grid editor (add or remove rows and columns, type in cells, like their spreadsheet) |
 | `/admin/facilities` | Dues, fees, start-date text | Grouped like the Indoor and Outdoor pages. Hours are edited in `/admin/hours` (RTC-04) |
-| `/admin/prices` | Pro shop and other price lists | Stringing prices and policies, grouped, with drag to reorder |
-| `/admin/lessons` | Private lessons, parties, birthdays | Summary and cost lines |
+| `/admin/prices` | Pro shop and other price lists | One page: each price group is a section with its rows. "Add group" and "Add item" (inside a group) on the same page; rename a group in place; drag to reorder groups and rows |
+| `/admin/lessons` | Private lessons, parties, birthdays | One page per service: its text, with its price groups and rows below in the same layout as `/admin/prices` |
 | `/admin/page-text` | Editable copy blocks | The facility, home and about page text, one block at a time with preview |
 | `/admin/pros` | Pros | Photo, role, highlights, bio, active, order |
 | `/admin/photos` | Club photos | Upload, caption, show on home, order |
