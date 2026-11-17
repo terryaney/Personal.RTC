@@ -5,4 +5,5 @@ public sealed class ImportOptions
 	public const string SectionName = "Import";
 
 	public string SourcePath { get; set; } = "";
+	public string DocumentsPath { get; set; } = "";
 }

@@ -12,15 +12,16 @@ string Money( int? cents ) => cents is null ? "—" : cents % 100 == 0 ? $"${cen
 string Date( DateOnly? date ) => date?.ToString( "dddd, MMMM d, yyyy" ) ?? "—";
 string Time( TimeOnly? time ) => time?.ToString( "h:mmtt" ).ToLowerInvariant() ?? "—";
 
-var site = db.Sites.AsNoTracking().Single( s => s.Code == "outdoor" );
+var site = db.Sites.AsNoTracking().Include( s => s.BrochureDocument ).Single( s => s.Code == "outdoor" );
 
 new
 {
 	ProgramsStart = Date( site.ProgramsStart ),
 	RegistrationOpens = Date( site.RegistrationOpens ),
 	RegistrationCloses = Date( site.RegistrationCloses ),
-	GuestFee = Money( site.GuestFeeCents )
-}.Dump( "Season start, registration and guest fee" );
+	GuestFee = Money( site.GuestFeeCents ),
+	Brochure = site.BrochureDocument is { } brochure ? $"{brochure.Title}: /documents/{brochure.FileName}" : "—"
+}.Dump( "Season start, registration, guest fee and brochure" );
 
 var hours = db.SeasonHours.AsNoTracking().Where( h => h.Season.SiteId == site.Id ).ToList();
 foreach ( var season in db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site.Id ).OrderBy( s => s.FirstDate ).ToList() )

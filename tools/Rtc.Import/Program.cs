@@ -13,6 +13,7 @@ builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddOptions<ImportOptions>()
 	.Bind( builder.Configuration.GetSection( ImportOptions.SectionName ) )
 	.Validate( o => File.Exists( o.SourcePath ), "Import:SourcePath must point to rtcsettings.json." )
+	.Validate( o => Directory.Exists( o.DocumentsPath ), "Import:DocumentsPath must point to the old site's wwwroot\\documents folder." )
 	.ValidateOnStart();
 builder.Services.AddScoped<Importer>();
 

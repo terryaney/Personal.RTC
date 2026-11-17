@@ -56,7 +56,7 @@ Provisional. The pages are settled once the schema is approved and `RTCData.xlsx
 ## Media
 - Uploads are checked by content sniffing: JPEG, PNG, WebP or PDF only, 15 MB maximum.
 - Images are resized with SkiaSharp to a 2000px maximum plus a 600px thumbnail, and EXIF data (including GPS) is stripped.
-- Files are stored as `media/{yyyy}/{guid}.{ext}` and served with long cache headers.
+- Files are stored as `media/{yyyy}/{FileName}`, with a `-2`, `-3`… suffix when the name is already used that year, so each stored file never changes and images can be served with long cache headers. `/documents/{FileName}` always serves the current file, so it gets a short cache.
 - Replacing a document keeps its public URL (`/documents/Indoor_Brochure.pdf`), so printed and shared links keep working.
 - **To settle in the schema review (RTC-06):** whether photos can be grouped to an event, so past events keep their photos and information, and which pages or carousels each photo may show on. The data supports an event archive from the start; a public page for past events comes later.
 

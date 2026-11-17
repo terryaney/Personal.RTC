@@ -21,6 +21,12 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		await db.Database.EnsureDeletedAsync( cancellationToken );
 		await db.Database.EnsureCreatedAsync( cancellationToken );
 
+		var mediaPath = Path.Combine( dataPath, "media" );
+		if ( Directory.Exists( mediaPath ) )
+		{
+			Directory.Delete( mediaPath, recursive: true );
+		}
+
 		var sites = SiteSeed.Seed( db, report );
 		CourtSeed.Seed( sites, db, report );
 		SiteImport.Import( source, sites, report );
@@ -30,6 +36,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var services = ServiceImport.Import( source, sites, db, report );
 		var priceGroups = PriceGroupSeed.Seed( sites, services, db, report );
 		PriceItemImport.Import( source, priceGroups, db, report );
+		DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 

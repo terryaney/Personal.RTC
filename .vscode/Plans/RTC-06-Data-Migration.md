@@ -28,7 +28,7 @@ Phase 1 in [RTC-02](RTC-02-Platform-Migration.md#phases), before any admin or pu
 | `Pages/Pros/*.cshtml` (7) | Hand-written bios | `Pro` | Entered by hand or scraped once |
 | `Pages/Facilities/*.cshtml`, `Index`, `About` | Page copy around config values | `PageText`, `Site.Summary`, `Site.Tagline` | Copied by hand once, as markdown. Only blocks staff need to change |
 | `wwwroot/img` (29) | Gallery, facility and pro photos | `Photo`, `Site.PhotoPath`, `Pro.PhotoPath` | Resized through the same upload code as staff photos. Old image URLs aren't kept |
-| `wwwroot/documents` (15) | Brochures and entry forms | `Document` | Same file names, so `/documents/*.pdf` URLs don't change |
+| `wwwroot/documents` (15) | Brochures and entry forms | `Document` | 14 imported (Raise the Net is retired) to `media/{yyyy}/{FileName}`, yyyy from the file's date. Same file names, so `/documents/*.pdf` URLs don't change. Approved titles. The two brochures link to `Site.BrochureDocument` |
 | `Models/AdModel.cs` | Title, URL, file | Not carried over | Check it isn't used on a live page before dropping |
 
 ### Programs

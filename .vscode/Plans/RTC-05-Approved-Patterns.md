@@ -79,5 +79,17 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - `Sort` starts at 1 per parent (per `PriceGroup` for `PriceItem`).
 - Token `Key` columns are left empty by the importer; staff set them when they need a value in text.
 
+## 6. Importer: files (approved 2026-11-16)
+**What:** Batch D of pattern 2: the old `wwwroot/documents` PDFs into `Document`, copied into the data folder.
+
+**Example files:** `tools/Rtc.Import/Tables/DocumentImport.cs`, `tools/Rtc.Import/Importer.cs`
+
+**Decisions:**
+- Source folders are settings like `Import:SourcePath` (`Import:DocumentsPath`), checked at startup.
+- Each run deletes `{Rtc:DataPath}/media` and copies the files again, the same way it drops `rtc.db`.
+- Files go to `media/{yyyy}/{FileName}` (RTC-07 conventions), yyyy from the source file's date; `FilePath` is stored relative to `Rtc:DataPath` with forward slashes.
+- Every file needs an approved title in the step's list; a file with none, or a title with no file, is **Not parsed**. Files Terry has retired are listed under **Moved** as "Not imported" with the reason.
+- Links to a file are set by the step that imports the file, through navigation properties (`Site.BrochureDocument`), and listed under **Moved**. The step returns the documents by `FileName` for later steps (entry forms on `Event`).
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.

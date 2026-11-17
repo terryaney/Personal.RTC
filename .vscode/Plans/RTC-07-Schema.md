@@ -12,7 +12,7 @@ This document is the source of truth for tables. Where RTC-02, RTC-04 or RTC-06 
 - **Dates and times:** `DateOnly` and `TimeOnly`, local time (America/Chicago).
 - **Text staff write:** markdown, in columns with no suffix (`Body`, `Lede`, `Bio`). Edited in a plain textarea with a live preview, no toolbar. Rendered with Markdig, raw HTML off, links limited to http, https, tel and mailto; PDF and external links open in a new tab.
 - **JSON columns:** only for structured data the site computes with: a program's `Levels`, `Sessions` and `Timetables`. Mapped to C# records with EF Core's `ToJson()`.
-- **Files:** stored under `Rtc:DataPath/media/{yyyy}/{guid}.{ext}`; the row keeps `FilePath` (and `ThumbPath` for images). No separate media table.
+- **Files:** stored under `Rtc:DataPath/media/{yyyy}/{FileName}` so they're readable on disk; a name already used that year gets a `-2`, `-3`… suffix, so a replaced file keeps its old version for Restore. The row keeps `FilePath` relative to `Rtc:DataPath` (and `ThumbPath` for images). No separate media table.
 - **Content rows:** `Active` (hide without deleting), `Sort`, `UpdatedBy`, `UpdatedAt`. Every admin save writes `ContentHistory` first (RTC-03).
 - **Sites:** two rows, Indoor and Outdoor. Every site-owned table has `SiteId`, and the admin has an Indoor/Outdoor switch that scopes every page.
 - **No migrations until the schema is frozen** (go-live or UAT). Until then the importer drops and recreates the database on every run. The first EF migration is created at the freeze.
@@ -428,3 +428,5 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | Links are foreign keys, never matching text. `PriceItem.Group` text becomes the `PriceGroup` table. `SiteProgram.Code` (pairs a program's site rows by text) is revisited when programs are imported |
 | 2026-11-16 | Find a program shows each program's member price at the site in season (Outdoor during its season, Indoor otherwise; a one-site program shows that site), with a faded "* member prices shown" note. Terry reviews how it looks when the page is built |
 | 2026-11-16 | The three service texts are approved rewrites, not the source wording |
+| 2026-11-16 | Files are stored as `media/{yyyy}/{FileName}` (not a GUID), with a numeric suffix on a clash. `/documents/{FileName}` finds the `Document` row and serves its `FilePath` |
+| 2026-11-16 | Raise the Net is retired: its donor form, and any update or event about it, aren't imported |

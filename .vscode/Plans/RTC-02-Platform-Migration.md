@@ -74,7 +74,7 @@ The source-to-table mapping and the review report are in [RTC-06](RTC-06-Data-Mi
 | `/pros`, `/pros/{slug}` | `/Pros/Index`, `/Pros/{Last}.{First}` |
 | `/events` | `/Events/Index` |
 | `/courts`, `/courts/outdoor` | (new) |
-| `/documents/{file}.pdf` | unchanged (served from `media/documents`) |
+| `/documents/{file}.pdf` | unchanged (finds the `Document` row by file name and serves its file from `media/`) |
 
 Old page URLs aren't redirected (decided 2026-11-05); they return the site's 404 page, which links to Home. Only `/documents/*.pdf` keeps its old paths, because printed and shared brochure links point there.
 
