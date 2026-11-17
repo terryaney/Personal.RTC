@@ -139,6 +139,83 @@ public static partial class Parse
 			: null;
 	}
 
+	/// <summary>
+	/// Start and end of "5:30 - 6:15 pm", "11:00 - 12:00 noon" or "10:30 am - 12:00 pm"; a start without am/pm takes the end's unless that puts it after the end, then am.
+	/// Null when the text is anything else or the start isn't before the end.
+	/// </summary>
+	public static (TimeOnly Start, TimeOnly End)? ClockRange( string? text )
+	{
+		var match = ClockRangePattern().Match( text ?? "" );
+		if ( !match.Success )
+		{
+			return null;
+		}
+
+		var endHalf = match.Groups[ "endHalf" ].Value.ToLowerInvariant();
+		var noon = endHalf == "noon";
+		var end = Clock( match.Groups[ "end" ].Value, noon ? "pm" : endHalf );
+		if ( end is null || ( noon && end != new TimeOnly( 12, 0 ) ) )
+		{
+			return null;
+		}
+
+		var startText = match.Groups[ "start" ].Value;
+		var start = match.Groups[ "startHalf" ].Success
+			? Clock( startText, match.Groups[ "startHalf" ].Value.ToLowerInvariant() )
+			: Clock( startText, noon ? "pm" : endHalf ) is { } sameHalf && sameHalf <= end ? sameHalf : Clock( startText, "am" );
+
+		return start is not null && start < end ? ( start.Value, end.Value ) : null;
+	}
+
+	/// <summary>Days from a label that starts with a weekday or weekday range ("Monday - Thursday", "Tuesday Evening", "Friday (Match Day)"), Monday first; null when it doesn't.</summary>
+	public static DayOfWeek[]? LeadingWeekdays( string? label )
+	{
+		var match = LeadingWeekdaysPattern().Match( label ?? "" );
+		return match.Success ? Weekdays( match.Groups[ "days" ].Value ) : null;
+	}
+
+	/// <summary>The date in "9/8/2026"; null when the text is anything else or the date doesn't exist.</summary>
+	public static DateOnly? SlashDate( string? text ) =>
+		DateOnly.TryParseExact( ( text ?? "" ).Trim(), "M/d/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date ) ? date : null;
+
+	/// <summary>Markdown from source HTML: &lt;b&gt; becomes **bold** and &lt;br&gt; a line break. Any other tag is removed and named in Removed.</summary>
+	public static MarkdownText Markdown( string? html )
+	{
+		var removed = new List<string>();
+		var text = TagPattern().Replace( html ?? "", tag => KeepForMarkdown( tag.Value ) ? tag.Value : Remove( tag.Value ) );
+		text = BoldPattern().Replace( text, "**${text}**" );
+		text = LineBreakPattern().Replace( text, "\n" );
+		text = TagPattern().Replace( text, tag => Remove( tag.Value ) );
+
+		var lines = WebUtility.HtmlDecode( text ).Split( '\n' ).Select( line => SpacesPattern().Replace( line, " " ).Trim() );
+		return new MarkdownText( string.Join( "\n", lines ).Trim( '\n' ), removed );
+
+		string Remove( string tag )
+		{
+			var name = $"<{TagNamePattern().Match( tag ).Groups[ "name" ].Value.ToLowerInvariant()}>";
+			if ( !removed.Contains( name ) )
+			{
+				removed.Add( name );
+			}
+			return "";
+		}
+	}
+
+	private static bool KeepForMarkdown( string tag ) =>
+		TagNamePattern().Match( tag ).Groups[ "name" ].Value.ToLowerInvariant() is "b" or "br";
+
+	private static TimeOnly? Clock( string text, string half )
+	{
+		var parts = text.Split( ':' );
+		var hour = int.Parse( parts[ 0 ], CultureInfo.InvariantCulture );
+		var minute = parts.Length > 1 ? int.Parse( parts[ 1 ], CultureInfo.InvariantCulture ) : 0;
+		if ( hour is < 1 or > 12 || minute > 59 )
+		{
+			return null;
+		}
+		return new TimeOnly( hour % 12 + ( half == "pm" ? 12 : 0 ), minute );
+	}
+
 	/// <summary>The text split at each &lt;br&gt; tag.</summary>
 	public static string[] Lines( string? html ) => LineBreakPattern().Split( html ?? "" );
 
@@ -212,6 +289,21 @@ public static partial class Parse
 	[GeneratedRegex( @"\b(?<nMonth>\d{1,2})/(?<nDay>\d{1,2})/(?<nYear>\d{4})\b|(?:(?<weekday>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?\b(?<month>January|February|March|April|May|June|July|August|September|October|November|December)\s+(?<day>\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*(?<year>\d{4})\b)?" )]
 	private static partial Regex DatePattern();
 
+	[GeneratedRegex( @"^\s*(?<start>\d{1,2}(?::\d{2})?)\s*(?<startHalf>am|pm)?\s*-\s*(?<end>\d{1,2}(?::\d{2})?)\s*(?<endHalf>am|pm|noon)\s*$", RegexOptions.IgnoreCase )]
+	private static partial Regex ClockRangePattern();
+
+	[GeneratedRegex( @"^\s*(?<days>(?:" + DayNames + @")(?:\s*-\s*(?:" + DayNames + @"))?)\b", RegexOptions.IgnoreCase )]
+	private static partial Regex LeadingWeekdaysPattern();
+
+	[GeneratedRegex( @"<b>\s*(?<text>.*?)\s*</b>", RegexOptions.IgnoreCase | RegexOptions.Singleline )]
+	private static partial Regex BoldPattern();
+
+	[GeneratedRegex( @"^</?\s*(?<name>[a-zA-Z0-9]+)" )]
+	private static partial Regex TagNamePattern();
+
+	[GeneratedRegex( @"[^\S\n]+" )]
+	private static partial Regex SpacesPattern();
+
 	[GeneratedRegex( @"<br\s*/?>", RegexOptions.IgnoreCase )]
 	private static partial Regex LineBreakPattern();
 
@@ -223,3 +315,6 @@ public static partial class Parse
 }
 
 public readonly record struct TextDate( DateOnly Date, bool YearGuessed );
+
+/// <param name="Removed">Tags dropped because markdown has no equivalent, e.g. "&lt;u&gt;"; empty when nothing was lost.</param>
+public sealed record MarkdownText( string Text, IReadOnlyList<string> Removed );

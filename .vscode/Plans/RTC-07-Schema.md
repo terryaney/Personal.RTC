@@ -150,6 +150,7 @@ erDiagram
 ```mermaid
 erDiagram
   Site ||--o{ SiteProgram : runs
+  ProgramFamily ||--|{ SiteProgram : "pairs site rows"
   Site ||--o{ MembershipDue : charges
   Site ||--o{ PriceGroup : lists
   PriceGroup ||--o{ PriceItem : holds
@@ -159,12 +160,17 @@ erDiagram
     int Id PK
     string Code UK
   }
+  ProgramFamily {
+    int Id PK
+    string Code UK
+    string Group "Junior, Adult, Senior"
+    int Sort
+  }
   SiteProgram {
     int Id PK
     int SiteId FK
-    string Code "same on both sites"
+    int ProgramFamilyId FK
     string Variant "null, Evening, Saturday"
-    string Group "Junior, Adult, Senior"
     string Name
     string ListName "Find a program"
     string Lede "markdown"
@@ -330,7 +336,8 @@ erDiagram
 ### Programs
 | Table | Notes |
 |---|---|
-| `SiteProgram` | **One row per program per site, with everything staff edit for it.** Each workbook sheet becomes up to two rows (Outdoor, Indoor); `Junior_JD_Evening` and `Junior_JD_Saturday` become outdoor rows with `Code` = JD's and `Variant` = Evening or Saturday. Rows that share a `Code` are paired for the public page's Indoor/Outdoor toggle. Unique on (`SiteId`, `Code`, `Variant`). `CostText` is the key-facts wording; `PriceCents` + `PriceUnit` drive Find a program and "Also for…" ("$144 /9 wks"). Name, lede and levels are typed per row; a "copy from the other site" action can come later |
+| `ProgramFamily` | One program across sites: its `Code` (the URL slug, e.g. `junior-jd`), `Group` (enum Junior, Adult, Senior) and `Sort`. Seeded by the importer from its approved list |
+| `SiteProgram` | **One row per program per site, with everything staff edit for it.** Each workbook sheet becomes up to two rows (Outdoor, Indoor); `Junior_JD_Evening` and `Junior_JD_Saturday` become outdoor rows in JD's `ProgramFamily` with `Variant` = Evening or Saturday. Rows in the same family are paired for the public page's Indoor/Outdoor toggle. Unique on (`SiteId`, `ProgramFamilyId`, `Variant`). `CostText` is the key-facts wording; `PriceCents` + `PriceUnit` drive Find a program and "Also for…" ("$144 /9 wks"). Name, lede and levels are typed per row; a "copy from the other site" action can come later |
 
 **`Levels` JSON:** `[{ key, name, description }]`, parsed from the `<b>Name</b> - text` cells. `description` is markdown.
 
@@ -438,3 +445,5 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | Raise the Net is retired: its donor form, and any update or event about it, aren't imported |
 | 2026-11-16 | Updates: the two that repeat events become cards linked by `EventId` with no text (the event's details show; differences are flagged). Stale 2024 updates and "Racket Stringing" aren't imported. The play package update is imported already expired (ShowUntil 2026-11-15). The free adult lessons stay an update until the admin can repeat events monthly. Kept texts are approved rewrites |
 | 2026-11-16 | `Event.Series` text becomes the `EventSeries` table (`Event.SeriesId`). Event text and the two misspelled titles are approved rewrites. An entry deadline with no year takes its event's year |
+| 2026-11-16 | `SiteProgram.Code` and `Group` move to a `ProgramFamily` parent (`SiteProgram.ProgramFamilyId`); `Group` is an enum. Codes come from an approved map of source IDs |
+| 2026-11-16 | Programs import: `PriceCents` is the member price (Find a program picks the site in season at display time); only `<b>` and `<br>` become markdown, other tags are removed and flagged. APD's prices are placeholders from its notes (Indoor $198 per 9 Week Session, Outdoor $275 per 15 Classes) until the club confirms. Instructional League's "Adult classes start Monday, June 1st" and APD Indoor's "Saturday Afternoon Live" timetable row aren't imported. Stale notes stay in Notes, flagged |

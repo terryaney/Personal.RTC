@@ -7,9 +7,9 @@ public class SiteProgram
 	public int Id { get; set; }
 	public int SiteId { get; set; }
 	public Site Site { get; set; } = null!;
-	public required string Code { get; set; }
+	public int ProgramFamilyId { get; set; }
+	public ProgramFamily ProgramFamily { get; set; } = null!;
 	public string? Variant { get; set; }
-	public required string Group { get; set; }
 	public required string Name { get; set; }
 	public string? ListName { get; set; }
 	public string? Lede { get; set; }

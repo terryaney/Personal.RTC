@@ -116,5 +116,21 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - `ShowFrom` / `ShowUntil` come from the source `Start` / `End`; `Sort` follows source order among the imported rows. `Label`, featured and banner fields start empty.
 - Stale lines in approved rewrites ("Starting October 1") are dropped.
 
+## 9. Importer: programs, markdown and JSON columns (approved 2026-11-16)
+**What:** Batch G of pattern 2: `Programs` into `ProgramFamily` and `SiteProgram`, with the `Levels`, `Sessions` and `Timetables` JSON.
+
+**Example files:** `tools/Rtc.Import/Tables/SiteProgramImport.cs`, `tools/Rtc.Import/Tables/ProgramFamilySeed.cs`, `Parse.Markdown`, `Parse.ClockRange`, `Parse.LeadingWeekdays`
+
+**Decisions:**
+- **Rows paired by text get a parent:** `ProgramFamily` (Code, Group enum, Sort) replaces `SiteProgram.Code` and `Group`. An approved map gives each source ID its family code, group and variant; an ID with no entry is **Not parsed**. The seed reads the map (pattern 7).
+- **Every approval is checked:** an entry in any of the step's approved maps that matches no source value is **Not parsed**.
+- **HTML to markdown:** `Parse.Markdown` turns `<b>` into `**…**` and `<br>` into a line break, and decodes entities. Any other tag is removed and the value listed as a **Guess** with the stored text. Text that isn't markdown (timetable row labels) is plain text, listed under **Moved** when a tag was dropped.
+- **List price:** `PriceCents` is the member price from strict cost shapes (`Per X: $N`, `$N/member, $M/public`, `Member $N, Public $M`, `Members free, $M/public` → 0); `PriceUnit` is the text after "Per". Any other cost is **Not parsed**, with `CostText` kept as typed. A program with no cost can get a placeholder price under **Guesses** (pattern 5).
+- **Text to columns by exact match:** a note whose exact text is in the approved map fills `Membership`/`MembershipNote` and leaves Notes (a part can stay); a repeated due is checked against its `MembershipDue` (pattern 3). A registration value that is only a date fills `RegistrationDate` (no year is a **Guess**); other text fills `RegistrationText`; text with a date in it needs an approved split.
+- **Sessions:** `M/D/YYYY - M/D/YYYY` (optionally after `&`) are ranges; `(skip …)` and `No leagues: …` are skips that must fall inside a range; a skip with no year takes the session's year. Other text is the note, unless it holds a date, which is **Not parsed** with the session left out.
+- **Timetables:** the first header cell is the title as typed; columns link to levels by name or an approved alias, and a miss on a program with levels is **Not parsed**. Row days come from a leading weekday or range. Times read "h:mm - h:mm am/pm", the start taking the end's am/pm unless that puts it after the end; blank lines are dropped. Rows Terry drops are in an approved map, under **Moved**.
+- **Notes:** one markdown list. A note with a past year or a date off its weekday stays in Notes and is **Not parsed**.
+- `Sort` follows source order per site; `ProgramFamily.Sort` follows the approved map.
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.

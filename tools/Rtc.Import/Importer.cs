@@ -40,6 +40,8 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var eventSeries = EventSeriesSeed.Seed( db, report );
 		var events = EventImport.Import( source, sites, documents, eventSeries, db, report );
 		UpdateImport.Import( source, events, db, report );
+		var programFamilies = ProgramFamilySeed.Seed( db, report );
+		SiteProgramImport.Import( source, sites, programFamilies, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 

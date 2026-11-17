@@ -11,6 +11,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<SeasonHours> SeasonHours => Set<SeasonHours>();
 	public DbSet<SiteException> SiteExceptions => Set<SiteException>();
 	public DbSet<Court> Courts => Set<Court>();
+	public DbSet<ProgramFamily> ProgramFamilies => Set<ProgramFamily>();
 	public DbSet<SiteProgram> SitePrograms => Set<SiteProgram>();
 	public DbSet<MembershipDue> MembershipDues => Set<MembershipDue>();
 	public DbSet<PriceGroup> PriceGroups => Set<PriceGroup>();
@@ -28,6 +29,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
 	{
 		configurationBuilder.Properties<SiteExceptionKind>().HaveConversion<string>();
+		configurationBuilder.Properties<ProgramGroup>().HaveConversion<string>();
 		configurationBuilder.Properties<ProgramMembership>().HaveConversion<string>();
 		configurationBuilder.Properties<MembershipPeriod>().HaveConversion<string>();
 	}
@@ -39,13 +41,14 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.Page, p.BlockKey } ).IsUnique();
 		modelBuilder.Entity<EventSeries>().HasIndex( s => s.Name ).IsUnique();
+		modelBuilder.Entity<ProgramFamily>().HasIndex( f => f.Code ).IsUnique();
 		modelBuilder.Entity<PriceGroup>().HasIndex( g => new { g.SiteId, g.Key } ).IsUnique();
 		modelBuilder.Entity<PriceItem>().HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique();
 		modelBuilder.Entity<MembershipDue>().HasIndex( d => new { d.SiteId, d.Key } ).IsUnique();
 
 		modelBuilder.Entity<SiteProgram>( b =>
 		{
-			b.HasIndex( p => new { p.SiteId, p.Code, p.Variant } ).IsUnique();
+			b.HasIndex( p => new { p.SiteId, p.ProgramFamilyId, p.Variant } ).IsUnique();
 			b.ComplexCollection( p => p.Levels, j => j.ToJson() );
 			b.ComplexCollection( p => p.Sessions, j => j.ToJson() );
 			b.ComplexCollection( p => p.Timetables, j => j.ToJson() );

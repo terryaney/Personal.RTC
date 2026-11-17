@@ -1,0 +1,596 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Rtc.Import.Report;
+using Rtc.Import.Source;
+using Rtc.Web.Data;
+
+namespace Rtc.Import.Tables;
+
+public static partial class SiteProgramImport
+{
+	private sealed record Family( string Code, ProgramGroup Group, string? Variant = null );
+
+	private static readonly Dictionary<string, Family> families = new()
+	{
+		[ "Junior.Quickstart" ] = new( "junior-quickstart", ProgramGroup.Junior ),
+		[ "Junior.JD.Evening" ] = new( "junior-jd", ProgramGroup.Junior, "Evening" ),
+		[ "Junior.JD" ] = new( "junior-jd", ProgramGroup.Junior ),
+		[ "Junior.JD.Saturday" ] = new( "junior-jd", ProgramGroup.Junior, "Saturday" ),
+		[ "Junior.APD" ] = new( "junior-apd", ProgramGroup.Junior ),
+		[ "Adult.InstructionalLeague" ] = new( "adult-instructional-league", ProgramGroup.Adult ),
+		[ "Adult.GroupLessons" ] = new( "adult-group-lessons", ProgramGroup.Adult ),
+		[ "Adult.DrillPlay" ] = new( "adult-drill-play", ProgramGroup.Adult ),
+		[ "Adult.LiveBall" ] = new( "adult-live-ball", ProgramGroup.Adult ),
+		[ "Adult.Cardio" ] = new( "adult-cardio", ProgramGroup.Adult ),
+		[ "Adult.BootCamp" ] = new( "adult-boot-camp", ProgramGroup.Adult ),
+		[ "Adult.TGIThursday" ] = new( "adult-tgi-thursday", ProgramGroup.Adult ),
+		[ "Senior.Doubles" ] = new( "senior-doubles", ProgramGroup.Senior )
+	};
+
+	/// <summary>Timetable column header → the level name it stands for.</summary>
+	private static readonly Dictionary<string, string> levelAliases = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Quick Start I" ] = "Quickstart I",
+		[ "Quick Start II" ] = "Quickstart II",
+		[ "Beginner" ] = "Beginners",
+		[ "Adv Beginner" ] = "Advanced Beginner",
+		[ "Tourney Group" ] = "Tournament Group",
+		[ "Big Dogs" ] = "Big Dog"
+	};
+
+	private sealed record Placeholder( int Cents, string Unit, string FromNote );
+
+	/// <summary>Keyed by source ID and site code; prices Terry supplied until the club confirms them (2026-11-16).</summary>
+	private static readonly Dictionary<(string Id, string Site), Placeholder> pricePlaceholders = new()
+	{
+		[ ( "Junior.APD", "indoor" ) ] = new( 19800, "9 Week Session", "$198 per 9-week session (attend once per week); $376 (attend twice per week)" ),
+		[ ( "Junior.APD", "outdoor" ) ] = new( 27500, "15 Classes", "Cost is $275.00 for 15 classes. You must pay for the first <b>15</b> times at beginning of summer. (NO REFUNDS)" )
+	};
+
+	/// <param name="KeepInNotes">The part of the note that stays in Notes.</param>
+	/// <param name="RepeatsDue">The source text that repeats a `MembershipDue` row, with that row's Indoor label.</param>
+	private sealed record MembershipMove( ProgramMembership Membership, string? Note = null, string? KeepInNotes = null, (string Text, string DueLabel, int Cents)? RepeatsDue = null );
+
+	private static readonly Dictionary<string, MembershipMove> membershipNotes = new()
+	{
+		[ "Membership NOT required for Beginner through Advanced levels." ] = new( ProgramMembership.NotRequired ),
+		[ "Junior membership required for all APD levels which include Tournament group, Excellence, and Big Dog ($26/month plus tax)." ] =
+			new( ProgramMembership.Required, Note: "Junior membership", RepeatsDue: ( "($26/month plus tax)", "Junior", 2600 ) ),
+		[ "Membership required. Meet at Indoor site on rainy days." ] = new( ProgramMembership.Required, KeepInNotes: "Meet at Indoor site on rainy days." )
+	};
+
+	private static readonly Dictionary<string, (string Text, string Dropped, string Reason)> registrationSplits = new()
+	{
+		[ "Prior to date of attendance.  Adult classes start Monday, June 1st" ] = ( "Prior to date of attendance.", "Adult classes start Monday, June 1st", "Terry, 2026-11-16" )
+	};
+
+	/// <summary>Keyed by source ID, site code and the first line of the row label.</summary>
+	private static readonly Dictionary<(string Id, string Site, string Label), string> droppedRows = new()
+	{
+		[ ( "Junior.APD", "indoor", "Saturday Afternoon Live" ) ] = "the APD and JD notes already describe it (Terry, 2026-11-16)"
+	};
+
+	public static IEnumerable<(string Code, ProgramGroup Group)> ApprovedFamilies => families.Values.Select( f => ( f.Code, f.Group ) ).Distinct();
+
+	public static void Import(
+		RtcSettings source, SeededSites sites, IReadOnlyDictionary<string, ProgramFamily> programFamilies, RtcDbContext db, ImportReport report )
+	{
+		var table = report.Table(
+			"SiteProgram",
+			sourceRows: source.Programs.Sum( p => ( p.Indoor is null ? 0 : 1 ) + ( p.Outdoor is null ? 0 : 1 ) ),
+			"Site", "Sort", "Family", "Variant", "Name", "Lede", "CostText", "PriceCents", "PriceUnit", "Registration", "Membership", "Levels", "Sessions", "Timetables", "Notes" );
+
+		var context = new Context( source, table );
+
+		foreach ( var missing in families.Keys.Where( k => !source.Programs.Any( p => p.ID == k ) ) )
+		{
+			table.NotParsed( "Programs", missing, "Has an approved code but no source program" );
+		}
+
+		var levels = new Dictionary<string, (List<ProgramLevel> Levels, string? Lede)>();
+		foreach ( var program in source.Programs )
+		{
+			if ( !families.ContainsKey( program.ID ) )
+			{
+				table.NotParsed( $"Program \"{program.ID}\"", program.ID, "No approved code; not imported" );
+				continue;
+			}
+			levels.Add( program.ID, Levels( program, context ) );
+		}
+
+		foreach ( var ( site, name ) in new[] { ( sites.Indoor, "Indoor" ), ( sites.Outdoor, "Outdoor" ) } )
+		{
+			var sort = 0;
+			foreach ( var program in source.Programs.Where( p => levels.ContainsKey( p.ID ) ) )
+			{
+				var block = site == sites.Indoor ? program.Indoor : program.Outdoor;
+				if ( block is null )
+				{
+					continue;
+				}
+
+				var family = families[ program.ID ];
+				var where = $"{program.ID} {name}";
+				var ( programLevels, lede ) = levels[ program.ID ];
+
+				var row = new SiteProgram
+				{
+					Site = site,
+					ProgramFamily = programFamilies[ family.Code ],
+					Variant = family.Variant,
+					Name = program.Name,
+					Lede = lede,
+					Levels = programLevels,
+					Sort = ++sort,
+					Active = true
+				};
+
+				SetCost( row, program.ID, site.Code, block, where, context );
+				SetRegistration( row, block, where, context );
+				SetMembershipAndNotes( row, block, where, context );
+				row.Sessions = Sessions( block, where, context );
+				row.Timetables = Timetables( program.ID, site.Code, block, programLevels, where, context );
+
+				db.SitePrograms.Add( row );
+				table.Row(
+					name, row.Sort, family.Code, row.Variant, row.Name, row.Lede, row.CostText, row.PriceCents, row.PriceUnit,
+					row.RegistrationDate is { } date ? Format( date ) : row.RegistrationText,
+					row.Membership is null ? "" : $"{row.Membership}{( row.MembershipNote is null ? "" : $" ({row.MembershipNote})" )}",
+					string.Join( ", ", row.Levels.Select( l => l.Name ) ),
+					string.Join( "\n", row.Sessions.Select( Describe ) ),
+					string.Join( "\n", row.Timetables.Select( Describe ) ),
+					row.Notes );
+			}
+		}
+
+		foreach ( var unused in context.UnusedApprovals() )
+		{
+			table.NotParsed( "Programs", unused, "Approved in the step but matches no source value" );
+		}
+	}
+
+	private static (List<ProgramLevel> Levels, string? Lede) Levels( SourceProgram program, Context context )
+	{
+		var levels = new List<ProgramLevel>();
+		var lede = new List<string>();
+
+		foreach ( var cell in program.Description )
+		{
+			var where = $"{program.ID} Description";
+			var match = LevelPattern().Match( cell );
+			if ( !match.Success )
+			{
+				lede.Add( context.Markdown( cell, where ) );
+				continue;
+			}
+
+			var name = Parse.PlainText( match.Groups[ "name" ].Value );
+			var key = KeyPattern().Replace( name.ToLowerInvariant(), "-" ).Trim( '-' );
+			if ( levels.Any( l => l.Key == key ) )
+			{
+				context.Table.NotParsed( where, cell, $"A second level with key \"{key}\"; level left out" );
+				continue;
+			}
+
+			levels.Add( new ProgramLevel { Key = key, Name = name, Description = context.Markdown( match.Groups[ "text" ].Value, where ) } );
+		}
+
+		return ( levels, lede.Count == 0 ? null : string.Join( "\n\n", lede ) );
+	}
+
+	private static void SetCost( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, Context context )
+	{
+		if ( pricePlaceholders.TryGetValue( ( id, siteCode ), out var placeholder ) )
+		{
+			context.Use( $"price {id} {siteCode}" );
+			if ( block.Cost is not null )
+			{
+				context.Table.NotParsed( $"{where} Cost", block.Cost, "Has a source cost and a placeholder price; placeholder not used" );
+			}
+			else
+			{
+				row.PriceCents = placeholder.Cents;
+				row.PriceUnit = placeholder.Unit;
+				context.Table.Guess( $"{where} Notes", placeholder.FromNote, $"PriceCents = {placeholder.Cents}, PriceUnit = \"{placeholder.Unit}\": placeholder until the club confirms (Terry, 2026-11-16)" );
+				return;
+			}
+		}
+
+		if ( block.Cost is null )
+		{
+			return;
+		}
+
+		row.CostText = Parse.PlainText( block.Cost );
+		var match = new[] { CostOnePricePattern(), CostSlashPattern(), CostWordsPattern(), CostMembersFreePattern() }
+			.Select( p => p.Match( row.CostText ) )
+			.FirstOrDefault( m => m.Success );
+
+		if ( match is null )
+		{
+			context.Table.NotParsed( $"{where} Cost", block.Cost, "Not a known cost shape; PriceCents and PriceUnit left empty" );
+			return;
+		}
+
+		row.PriceCents = match.Groups[ "member" ].Success ? Parse.Cents( match.Groups[ "member" ].Value ) : 0;
+		row.PriceUnit = match.Groups[ "unit" ].Value.Trim();
+	}
+
+	private static void SetRegistration( SiteProgram row, ProgramBlock block, string where, Context context )
+	{
+		var value = block.RegistrationDate;
+		if ( string.IsNullOrWhiteSpace( value ) )
+		{
+			return;
+		}
+
+		where = $"{where} RegistrationDate";
+		if ( registrationSplits.TryGetValue( value, out var split ) )
+		{
+			context.Use( $"registration {value}" );
+			row.RegistrationText = split.Text;
+			context.Table.Moved( where, split.Dropped, $"Not imported: {split.Reason}" );
+			return;
+		}
+
+		if ( Parse.DayRange( value, context.Source.CurrentYear ) is { } day && day.First == day.Last )
+		{
+			row.RegistrationDate = day.First;
+			if ( day.YearGuessed )
+			{
+				context.Table.Guess( where, value, $"RegistrationDate = {Format( day.First )} (no year in the text; used {context.Source.CurrentYear})" );
+			}
+			return;
+		}
+
+		if ( Parse.Dates( value, context.Source.CurrentYear ) is not [] )
+		{
+			context.Table.NotParsed( where, value, "Text with a date in it; registration left empty" );
+			return;
+		}
+
+		row.RegistrationText = Parse.PlainText( value );
+	}
+
+	private static void SetMembershipAndNotes( SiteProgram row, ProgramBlock block, string where, Context context )
+	{
+		where = $"{where} Notes";
+		var notes = new List<string>();
+
+		foreach ( var note in block.Notes )
+		{
+			var text = note;
+			if ( membershipNotes.TryGetValue( note, out var move ) )
+			{
+				context.Use( $"membership {note}" );
+				row.Membership = move.Membership;
+				row.MembershipNote = move.Note;
+				context.Table.Moved( where, note, $"Membership = {move.Membership}{( move.Note is null ? "" : $", MembershipNote = \"{move.Note}\"" )}" );
+
+				if ( move.RepeatsDue is { } due )
+				{
+					var source = context.Source.Indoor.MembershipDues.FirstOrDefault( d => d.Key == due.DueLabel );
+					if ( source is null || Parse.Cents( source.Value ) != due.Cents )
+					{
+						context.Table.NotParsed( where, due.Text, $"Differs from MembershipDue Indoor \"{due.DueLabel}\" ({source?.Value ?? "missing"})" );
+					}
+					else
+					{
+						context.Table.Moved( where, due.Text, $"Not imported: repeats MembershipDue Indoor \"{due.DueLabel}\"" );
+					}
+				}
+
+				if ( move.KeepInNotes is null )
+				{
+					continue;
+				}
+				text = move.KeepInNotes;
+			}
+
+			var dates = Parse.Dates( text, context.Source.CurrentYear );
+			if ( dates is null )
+			{
+				context.Table.NotParsed( where, text, "A date that doesn't exist or doesn't fall on its weekday; kept in Notes" );
+			}
+			else if ( dates.Any( d => !d.YearGuessed && d.Date.Year < context.Source.CurrentYear ) )
+			{
+				context.Table.NotParsed( where, text, "A date in a past year; kept in Notes" );
+			}
+
+			notes.Add( $"- {context.Markdown( text, where )}" );
+		}
+
+		row.Notes = notes.Count == 0 ? null : string.Join( "\n", notes );
+	}
+
+	private static List<ProgramSession> Sessions( ProgramBlock block, string where, Context context )
+	{
+		var sessions = new List<ProgramSession>();
+
+		foreach ( var session in block.Sessions )
+		{
+			var name = session.Key.Trim();
+			var sessionWhere = $"{where} Sessions \"{name}\"";
+			var ranges = new List<DateRange>();
+			var others = new List<string>();
+			var failed = false;
+
+			foreach ( var value in session.Values.Select( v => v.Trim() ) )
+			{
+				if ( RangePattern().Match( value ) is not { Success: true } range )
+				{
+					others.Add( value );
+				}
+				else if ( SlashRange( range ) is { } parsed )
+				{
+					ranges.Add( parsed );
+				}
+				else
+				{
+					context.Table.NotParsed( sessionWhere, value, "A range that ends before it starts or has a date that doesn't exist; session not imported" );
+					failed = true;
+				}
+			}
+
+			if ( failed )
+			{
+				continue;
+			}
+
+			if ( ranges.Count == 0 )
+			{
+				context.Table.NotParsed( sessionWhere, string.Join( "\n", session.Values ), "No date range; session not imported" );
+				continue;
+			}
+
+			var skips = new List<DateRange>();
+			var notes = new List<string>();
+
+			foreach ( var value in others )
+			{
+				if ( TrySkip( value, ranges, out var skip ) )
+				{
+					if ( skip is null )
+					{
+						context.Table.NotParsed( sessionWhere, value, "A skip outside the session's ranges, or a date that doesn't exist; session not imported" );
+						failed = true;
+					}
+					else
+					{
+						skips.Add( skip );
+					}
+				}
+				else if ( SlashDateAnywherePattern().IsMatch( value ) || Parse.Dates( value, ranges[ 0 ].First.Year ) is not [] )
+				{
+					context.Table.NotParsed( sessionWhere, value, "A date that isn't a range or a skip; session not imported" );
+					failed = true;
+				}
+				else
+				{
+					notes.Add( context.Markdown( value, sessionWhere ) );
+				}
+			}
+
+			if ( !failed )
+			{
+				sessions.Add( new ProgramSession { Name = name, Ranges = ranges, Skips = skips, Note = notes.Count == 0 ? null : string.Join( "\n", notes ) } );
+			}
+		}
+
+		return sessions;
+	}
+
+	/// <returns>False when the value isn't a skip; <paramref name="skip"/> is null when it is one that doesn't parse or falls outside the session.</returns>
+	private static bool TrySkip( string value, List<DateRange> ranges, out DateRange? skip )
+	{
+		skip = null;
+		DateRange? range;
+		if ( SkipDayPattern().Match( value ) is { Success: true } day )
+		{
+			var text = day.Groups[ "date" ].Value;
+			var date = Parse.SlashDate( text ) ?? WithSessionYear( text, ranges );
+			range = date is null ? null : new DateRange { First = date.Value, Last = date.Value };
+		}
+		else if ( NoLeaguesPattern().Match( value ) is { Success: true } noLeagues )
+		{
+			range = SlashRange( noLeagues );
+		}
+		else
+		{
+			return false;
+		}
+
+		if ( range is not null && ranges.Any( r => r.First <= range.First && range.Last <= r.Last ) )
+		{
+			skip = range;
+		}
+		return true;
+	}
+
+	/// <summary>A date with no year takes the year that puts it inside the session (pattern 7's rule for dates inside a dated row).</summary>
+	private static DateOnly? WithSessionYear( string text, List<DateRange> ranges )
+	{
+		foreach ( var year in ranges.SelectMany( r => new[] { r.First.Year, r.Last.Year } ).Distinct() )
+		{
+			if ( Parse.DayRange( text, year ) is { YearGuessed: true } day && day.First == day.Last && ranges.Any( r => r.First <= day.First && day.First <= r.Last ) )
+			{
+				return day.First;
+			}
+		}
+		return null;
+	}
+
+	private static DateRange? SlashRange( Match match )
+	{
+		var first = Parse.SlashDate( match.Groups[ "first" ].Value );
+		var last = Parse.SlashDate( match.Groups[ "last" ].Value );
+		return first is null || last is null || last < first ? null : new DateRange { First = first.Value, Last = last.Value };
+	}
+
+	private static List<Timetable> Timetables( string id, string siteCode, ProgramBlock block, List<ProgramLevel> levels, string where, Context context )
+	{
+		var timetables = new List<Timetable>();
+
+		foreach ( var schedule in block.Schedules )
+		{
+			if ( schedule.Rows is not [ var header, .. ] || header.Length < 2 )
+			{
+				context.Table.NotParsed( $"{where} Schedules \"{schedule.ID}\"", schedule.ID, "No header row with columns; timetable not imported" );
+				continue;
+			}
+
+			var title = Parse.PlainText( header[ 0 ] );
+			var tableWhere = $"{where} \"{title}\"";
+			var columns = header.Skip( 1 ).Select( cell =>
+			{
+				var label = Parse.PlainText( cell );
+				var levelName = levelAliases.TryGetValue( label, out var alias ) ? alias : label;
+				var key = levels.FirstOrDefault( l => l.Name.Equals( levelName, StringComparison.OrdinalIgnoreCase ) )?.Key;
+				if ( key is null && levels.Count > 0 )
+				{
+					context.Table.NotParsed( $"{tableWhere} column", label, "Matches no level of this program; column not linked" );
+				}
+				return new TimetableColumn { Label = label, LevelKey = key };
+			} ).ToList();
+
+			var rows = new List<TimetableRow>();
+			foreach ( var cells in schedule.Rows.Skip( 1 ) )
+			{
+				var labelLines = cells[ 0 ].Split( '\n' );
+				var firstLine = Parse.PlainText( labelLines[ 0 ] );
+				var rowWhere = $"{tableWhere} row \"{firstLine}\"";
+
+				if ( droppedRows.TryGetValue( ( id, siteCode, firstLine ), out var reason ) )
+				{
+					context.Use( $"row {id} {siteCode} {firstLine}" );
+					context.Table.Moved( rowWhere, string.Join( " | ", cells ), $"Not imported: {reason}" );
+					continue;
+				}
+
+				if ( labelLines.Length > 1 )
+				{
+					context.Table.NotParsed( rowWhere, cells[ 0 ], "The label carries more than a name; row not imported" );
+					continue;
+				}
+
+				var label = Parse.PlainText( cells[ 0 ] );
+				if ( label != cells[ 0 ].Trim() )
+				{
+					context.Table.Moved( rowWhere, cells[ 0 ], $"Label stored as plain text \"{label}\"" );
+				}
+
+				var days = Parse.LeadingWeekdays( label );
+				if ( days is null )
+				{
+					context.Table.NotParsed( rowWhere, label, "Doesn't start with a weekday or weekday range; row not imported" );
+					continue;
+				}
+
+				if ( cells.Length - 1 != columns.Count )
+				{
+					context.Table.NotParsed( rowWhere, string.Join( " | ", cells ), $"{cells.Length - 1} cells for {columns.Count} columns; row not imported" );
+					continue;
+				}
+
+				var row = new TimetableRow { Label = label, Days = [ .. days ] };
+				foreach ( var cell in cells.Skip( 1 ) )
+				{
+					var times = new List<TimeRange>();
+					foreach ( var line in cell.Split( '\n' ).Where( l => !string.IsNullOrWhiteSpace( l ) ) )
+					{
+						if ( Parse.ClockRange( line ) is { } time )
+						{
+							times.Add( new TimeRange { Start = time.Start, End = time.End } );
+						}
+						else
+						{
+							context.Table.NotParsed( rowWhere, line, "Not \"h:mm - h:mm am/pm\"; time left out" );
+						}
+					}
+					row.Cells.Add( new TimetableCell { Times = times } );
+				}
+				rows.Add( row );
+			}
+
+			timetables.Add( new Timetable { Title = title, Columns = columns, Rows = rows } );
+		}
+
+		return timetables;
+	}
+
+	private static string Describe( ProgramSession session ) =>
+		$"{session.Name}: {string.Join( " & ", session.Ranges.Select( Describe ) )}"
+		+ ( session.Skips.Count == 0 ? "" : $", skip {string.Join( " & ", session.Skips.Select( Describe ) )}" )
+		+ ( session.Note is null ? "" : $" ({session.Note.Replace( "\n", " " )})" );
+
+	private static string Describe( DateRange range ) =>
+		range.First == range.Last ? Format( range.First ) : $"{Format( range.First )}–{Format( range.Last )}";
+
+	private static string Describe( Timetable timetable ) =>
+		$"{timetable.Title}: {string.Join( ", ", timetable.Columns.Select( c => c.LevelKey is null ? c.Label : $"{c.Label} → {c.LevelKey}" ) )}; "
+		+ string.Join( "; ", timetable.Rows.Select( r =>
+			$"{r.Label} [{string.Join( ",", r.Days.Select( d => d.ToString()[ ..3 ] ) )}] "
+			+ string.Join( " / ", r.Cells.Select( c => c.Times.Count == 0 ? "–" : string.Join( " + ", c.Times.Select( t => $"{Time( t.Start )}-{Time( t.End )}" ) ) ) ) ) );
+
+	private static string Time( TimeOnly time ) => time.ToString( "H:mm", CultureInfo.InvariantCulture );
+
+	private static string Format( DateOnly date ) => date.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture );
+
+	private sealed class Context( RtcSettings source, TableReport table )
+	{
+		private readonly HashSet<string> used = [];
+
+		public RtcSettings Source => source;
+		public TableReport Table => table;
+
+		public void Use( string approval ) => used.Add( approval );
+
+		public IEnumerable<string> UnusedApprovals() =>
+			pricePlaceholders.Keys.Select( k => $"price {k.Id} {k.Site}" )
+				.Concat( membershipNotes.Keys.Select( k => $"membership {k}" ) )
+				.Concat( registrationSplits.Keys.Select( k => $"registration {k}" ) )
+				.Concat( droppedRows.Keys.Select( k => $"row {k.Id} {k.Site} {k.Label}" ) )
+				.Where( k => !used.Contains( k ) );
+
+		/// <summary>Markdown from source HTML; a tag markdown can't keep is removed and listed as a Guess.</summary>
+		public string Markdown( string html, string where )
+		{
+			var markdown = Parse.Markdown( html );
+			if ( markdown.Removed.Count > 0 )
+			{
+				table.Guess( where, html, $"Stored as \"{markdown.Text}\" ({string.Join( ", ", markdown.Removed )} removed)" );
+			}
+			return markdown.Text;
+		}
+	}
+
+	[GeneratedRegex( @"^\s*<b>(?<name>[^<]+)</b>\s*-\s*(?<text>.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline )]
+	private static partial Regex LevelPattern();
+
+	[GeneratedRegex( @"[^a-z0-9]+" )]
+	private static partial Regex KeyPattern();
+
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*\$(?<member>\d+(?:\.\d{2})?)$", RegexOptions.IgnoreCase )]
+	private static partial Regex CostOnePricePattern();
+
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*\$(?<member>\d+(?:\.\d{2})?)\s*/\s*members?\s*,\s*\$\d+(?:\.\d{2})?\s*/\s*public$", RegexOptions.IgnoreCase )]
+	private static partial Regex CostSlashPattern();
+
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*Members?\s+\$(?<member>\d+(?:\.\d{2})?)\s*,\s*Public\s+\$\d+(?:\.\d{2})?$", RegexOptions.IgnoreCase )]
+	private static partial Regex CostWordsPattern();
+
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*Members?\s+free\s*,\s*\$\d+(?:\.\d{2})?\s*/\s*public$", RegexOptions.IgnoreCase )]
+	private static partial Regex CostMembersFreePattern();
+
+	[GeneratedRegex( @"^&?\s*(?<first>\d{1,2}/\d{1,2}/\d{4})\s*-\s*(?<last>\d{1,2}/\d{1,2}/\d{4})$" )]
+	private static partial Regex RangePattern();
+
+	[GeneratedRegex( @"^\(\s*skip\s+(?<date>[^)]+?)\s*\)$", RegexOptions.IgnoreCase )]
+	private static partial Regex SkipDayPattern();
+
+	[GeneratedRegex( @"^No leagues:\s*(?<first>\d{1,2}/\d{1,2}/\d{4})\s*-\s*(?<last>\d{1,2}/\d{1,2}/\d{4})$", RegexOptions.IgnoreCase )]
+	private static partial Regex NoLeaguesPattern();
+
+	[GeneratedRegex( @"\d{1,2}/\d{1,2}/\d{2,4}" )]
+	private static partial Regex SlashDateAnywherePattern();
+}

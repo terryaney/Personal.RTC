@@ -32,8 +32,8 @@ Phase 1 in [RTC-02](RTC-02-Platform-Migration.md#phases), before any admin or pu
 | `Models/AdModel.cs` | Title, URL, file | Not carried over | Check it isn't used on a live page before dropping |
 
 ### Programs
-- **One row per site:** each program's Outdoor and Indoor blocks become separate `SiteProgram` rows sharing a `Code`. Empty blocks aren't imported.
-- **Variants:** `Junior.JD.Evening` and `Junior.JD.Saturday` become outdoor rows with JD's `Code` and `Variant` = Evening or Saturday.
+- **One row per site:** each program's Outdoor and Indoor blocks become separate `SiteProgram` rows in one `ProgramFamily`. Empty blocks aren't imported.
+- **Variants:** `Junior.JD.Evening` and `Junior.JD.Saturday` become outdoor rows in JD's family with `Variant` = Evening or Saturday.
 - **Levels:** parsed from `<b>Name</b> - text` cells into the `Levels` JSON; plain cells become `Lede`.
 - **Cost:** kept as `CostText`; the first amount and its unit ("Per Session", "Per Time", "Per 9 Week Session") fill `PriceCents` and `PriceUnit`, flagged.
 - **Registration:** "August 10th" becomes `RegistrationDate` with the season's year, flagged. Wording like "Before each class" goes into `RegistrationText`.
