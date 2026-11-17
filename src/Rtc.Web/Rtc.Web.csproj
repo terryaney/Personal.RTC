@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="SkiaSharp" Version="4.156.1" />
   </ItemGroup>
 
 </Project>

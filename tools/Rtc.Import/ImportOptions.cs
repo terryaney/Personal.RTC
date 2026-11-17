@@ -7,4 +7,5 @@ public sealed class ImportOptions
 	public string SourcePath { get; set; } = "";
 	public string DocumentsPath { get; set; } = "";
 	public string PagesPath { get; set; } = "";
+	public string ImagesPath { get; set; } = "";
 }

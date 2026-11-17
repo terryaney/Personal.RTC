@@ -25,8 +25,10 @@ public static partial class ProImport
 		[ "Grabowski.Erich" ] = [ "Coach of the year in 2000" ]
 	};
 
-	public static void Import( string pagesPath, RtcDbContext db, ImportReport report )
+	/// <returns>The imported pros by their photo's file name in the old img/pros folder.</returns>
+	public static IReadOnlyDictionary<string, Pro> Import( string pagesPath, RtcDbContext db, ImportReport report )
 	{
+		var byPhoto = new Dictionary<string, Pro>( StringComparer.OrdinalIgnoreCase );
 		var folder = Path.Combine( pagesPath, "Pros" );
 		var pages = Directory.GetFiles( folder, "*.cshtml" )
 			.Select( f => Path.GetFileNameWithoutExtension( f ) )
@@ -142,8 +144,11 @@ public static partial class ProImport
 				Active = true
 			};
 			db.Pros.Add( row );
+			byPhoto.Add( card.Photo, row );
 			table.Row( row.Sort, row.Slug, row.Name, row.Highlights, row.Bio );
 		}
+
+		return byPhoto;
 	}
 
 	/// <returns>Null when part of the profile doesn't match a known block; the reason is reported.</returns>
