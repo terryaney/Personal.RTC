@@ -1,6 +1,6 @@
 # RTC site refresh: goals and decisions
 
-Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, and 05 records approved code patterns.
+Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, and 08 lists what's waiting on Terry.
 
 ## Why
 The live site (rochestertennis.com/rtc) works and people find information on it quickly. But it looks dated, it's tied to Camelot.Old, and every content change goes through Terry: the club emails him, or edits `RTCData.xlsx`, which he exports to `rtcsettings.json`. The club wants a more current look, fresher photos, and quicker updates they can make themselves.
