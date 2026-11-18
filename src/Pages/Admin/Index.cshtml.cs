@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+
 namespace Rtc.Web.Pages.Admin;
 
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
@@ -30,7 +31,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				s.Name,
 				Last = db.ContentHistory
 					.Where( h => h.SiteId == s.Id )
-
 					.OrderByDescending( h => h.ChangedAt )
 					.Select( h => new { h.ChangedAt, h.ChangedBy } )
 					.FirstOrDefault()

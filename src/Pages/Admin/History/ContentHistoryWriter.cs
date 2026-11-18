@@ -24,7 +24,8 @@ public static class ContentHistoryWriter
 
 		Add( db, entry, pageTitle, itemName, action, changedBy, changedAt,
 			changed.ToDictionary( p => p.Metadata.Name, p => p.OriginalValue ),
-			changed.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue ) );
+			changed.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue )
+		);
 
 		return true;
 	}
@@ -38,7 +39,7 @@ public static class ContentHistoryWriter
 			[],
 			entry.Properties
 				.Where( p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsForeignKey() && !IsEmpty( p.CurrentValue ) )
-				.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue ) 
+				.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue )
 		);
 	}
 
@@ -56,6 +57,7 @@ public static class ContentHistoryWriter
 		Dictionary<string, object?> before, Dictionary<string, object?> after )
 	{
 		var id = (int)entry.Property( "Id" ).CurrentValue!;
+
 		db.ContentHistory.Add( new ContentHistory
 		{
 			TableName = entry.Metadata.GetTableName()!,
@@ -76,6 +78,7 @@ public static class ContentHistoryWriter
 	{
 		var values = new Dictionary<string, object?>();
 		using var document = JsonDocument.Parse( json );
+
 		foreach ( var property in entityType.GetProperties().Where( p => !p.IsPrimaryKey() ) )
 		{
 			if ( document.RootElement.TryGetProperty( property.Name, out var value ) )
@@ -83,6 +86,7 @@ public static class ContentHistoryWriter
 				values[ property.Name ] = value.Deserialize( property.ClrType );
 			}
 		}
+
 		return values;
 	}
 

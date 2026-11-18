@@ -84,10 +84,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public async Task<IActionResult> OnGetAsync()
 	{
-		if ( await LoadAsync() is not { } rate )
-		{
-			return Id is null ? Page() : NotFound();
-		}
+		if ( await LoadAsync() is not { } rate ) return Id is null ? Page() : NotFound();
 
 		Input = new RateInput
 		{
@@ -101,63 +98,69 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 			AvailableFrom = rate.AvailableFrom,
 			AvailableUntil = rate.AvailableUntil
 		};
+
 		return Page();
 	}
 
 	public async Task<IActionResult> OnPostAsync()
 	{
 		var rate = await LoadAsync();
-		if ( Id is not null && rate is null )
-		{
-			return NotFound();
-		}
+
+		if ( Id is not null && rate is null ) return NotFound();
 
 		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
 		var name = Input.Name.Trim();
 		var key = Text( Input.Key );
 		var others = db.CourtRates.Where( r => r.SiteId == siteId && !r.IsDeleted && r.Id != Id );
+
 		if ( name.Length > 0 && await others.AnyAsync( r => r.Name == name ) )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Name )}", RateInput.NameRule );
 		}
+
 		if ( key is not null && await others.AnyAsync( r => r.Key == key ) )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", RateInput.KeyRule );
 		}
+
 		if ( HasAvailability && Input.AvailableFrom > Input.AvailableUntil )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.AvailableUntil )}", RateInput.UntilRule );
 		}
+
 		if ( HasWindows )
 		{
 			for ( var i = 0; i < Input.Windows.Count; i++ )
 			{
 				var window = Input.Windows[ i ];
 				var prefix = $"{nameof( Input )}.{nameof( Input.Windows )}[{i}]";
+
 				if ( window.Days.Count == 0 )
 				{
 					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.Days )}", WindowInput.DaysRule );
 				}
+
 				if ( window.From is { } from && window.Until is { } until && until <= from )
 				{
 					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.Until )}", WindowInput.UntilRule );
 				}
+
 				if ( window.From is null )
 				{
 					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.From )}", "Enter a time." );
 				}
+
 				if ( window.Until is null )
 				{
 					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.Until )}", WindowInput.UntilRule );
 				}
 			}
 		}
-		if ( !ModelState.IsValid )
-		{
-			return Page();
-		}
+
+		if ( !ModelState.IsValid ) return Page();
 
 		var adding = rate is null;
+
 		if ( rate is null )
 		{
 			var lastSort = await db.CourtRates.Where( r => r.SiteId == siteId ).MaxAsync( r => (int?)r.Sort ) ?? 0;
@@ -168,19 +171,23 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		rate.Name = name;
 		rate.Key = key;
 		rate.Description = Text( Input.Description );
+
 		if ( HasHourly )
 		{
 			rate.HourlyCents = Cents( Input.Hourly );
 		}
+
 		if ( HasWindows )
 		{
 			rate.Windows = [ .. Input.Windows.Select( w => new RateWindow( FlagsOf( w.Days ), w.From!.Value, w.Until!.Value ) ) ];
 		}
+
 		if ( IsPromotion )
 		{
 			rate.PurchaseCents = Cents( Input.Purchase );
 			rate.PriceNote = Text( Input.PriceNote );
 		}
+
 		if ( HasAvailability )
 		{
 			rate.AvailableFrom = Input.AvailableFrom;
@@ -188,6 +195,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		}
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
@@ -202,19 +210,19 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = adding ? $"Added {rate.Name}." : $"Saved {rate.Name}.";
+
 		return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
 	}
 
 	private async Task<CourtRate?> LoadAsync()
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
-		if ( Id is null )
-		{
-			return null;
-		}
+
+		if ( Id is null ) return null;
 
 		var rate = await db.CourtRates.SingleOrDefaultAsync( r => r.Id == Id && r.Site.Code == SiteCode && !r.IsDeleted );
 		Kind = rate?.Kind ?? CourtRateKind.Promotion;
+
 		return rate;
 	}
 

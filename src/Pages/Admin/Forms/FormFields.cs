@@ -14,24 +14,21 @@ public static class FormFields
 
 		var metadata = root;
 		var order = new List<string>();
+
 		foreach ( var part in key.Split( '.' ) )
 		{
 			var bracket = part.IndexOf( '[' );
 			var property = metadata.Properties[ bracket < 0 ? part : part[ ..bracket ] ];
-			if ( property is null )
-			{
-				return null;
-			}
+
+			if ( property is null ) return null;
 
 			order.Add( metadata.Properties.ToList().IndexOf( property ).ToString( "D3" ) );
 			metadata = property;
 
 			if ( bracket >= 0 )
 			{
-				if ( metadata.ElementMetadata is null )
-				{
-					return null;
-				}
+				if ( metadata.ElementMetadata is null ) return null;
+
 				order.Add( part[ ( bracket + 1 ).. ].TrimEnd( ']' ).PadLeft( 5, '0' ) );
 				metadata = metadata.ElementMetadata;
 			}

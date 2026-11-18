@@ -35,14 +35,13 @@ public sealed class SignInCodes( IMemoryCache cache )
 			entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours( 1 );
 			return new Counter();
 		} )!;
-		if ( Interlocked.Increment( ref sent.Count ) > MaxCodesPerHour )
-		{
-			return null;
-		}
+
+		if ( Interlocked.Increment( ref sent.Count ) > MaxCodesPerHour ) return null;
 
 		var code = RandomNumberGenerator.GetInt32( 0, 1_000_000 ).ToString( "D6", CultureInfo.InvariantCulture );
 		var salt = RandomNumberGenerator.GetBytes( 16 );
 		cache.Set( $"signin-code:{address}", new Pending( salt, Hash( salt, code ) ), codeLife );
+
 		return code;
 	}
 
@@ -50,10 +49,8 @@ public sealed class SignInCodes( IMemoryCache cache )
 	public CodeCheck Check( string email, string code )
 	{
 		var key = $"signin-code:{Normalize( email )}";
-		if ( !cache.TryGetValue<Pending>( key, out var pending ) || pending is null )
-		{
-			return CodeCheck.Expired;
-		}
+
+		if ( !cache.TryGetValue<Pending>( key, out var pending ) || pending is null ) return CodeCheck.Expired;
 
 		if ( CryptographicOperations.FixedTimeEquals( pending.Hash, Hash( pending.Salt, code.Trim() ) ) )
 		{
@@ -66,6 +63,7 @@ public sealed class SignInCodes( IMemoryCache cache )
 			cache.Remove( key );
 			return CodeCheck.Expired;
 		}
+
 		return CodeCheck.Wrong;
 	}
 

@@ -17,7 +17,8 @@ public static class RtcServiceCollectionExtensions
 			.ValidateOnStart();
 
 		services.AddDbContext<RtcDbContext>( ( sp, options ) =>
-			options.UseSqlite( RtcDbContext.ConnectionString( sp.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath ) ) );
+			options.UseSqlite( RtcDbContext.ConnectionString( sp.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath ) )
+		);
 
 		return services;
 	}
@@ -28,6 +29,7 @@ public static class RtcServiceCollectionExtensions
 		var dataProtection = services.AddDataProtection()
 			.SetApplicationName( "Rtc" )
 			.PersistKeysToFileSystem( new DirectoryInfo( Path.Combine( configuration[ $"{RtcOptions.SectionName}:DataPath" ] ?? "", "keys" ) ) );
+
 		if ( OperatingSystem.IsWindows() )
 		{
 			dataProtection.ProtectKeysWithDpapi( protectToLocalMachine: true );
@@ -56,11 +58,15 @@ public static class RtcServiceCollectionExtensions
 		services.AddRateLimiter( options =>
 		{
 			options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-			options.AddPolicy( LoginModel.RateLimitPolicy, http => HttpMethods.IsPost( http.Request.Method )
-				? RateLimitPartition.GetFixedWindowLimiter(
-					http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-					_ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours( 1 ) } )
-				: RateLimitPartition.GetNoLimiter( "" ) );
+			
+			options.AddPolicy( LoginModel.RateLimitPolicy, http =>
+				HttpMethods.IsPost( http.Request.Method )
+					? RateLimitPartition.GetFixedWindowLimiter(
+						http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+						_ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours( 1 ) }
+					)
+					: RateLimitPartition.GetNoLimiter( "" )
+			);
 		} );
 
 		services.AddMemoryCache();

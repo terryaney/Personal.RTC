@@ -57,7 +57,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.Property( r => r.Windows ).HasConversion(
 				windows => JsonSerializer.Serialize( windows, (JsonSerializerOptions?)null ),
 				json => JsonSerializer.Deserialize<List<RateWindow>>( json, (JsonSerializerOptions?)null ) ?? new List<RateWindow>(),
-				new ValueComparer<List<RateWindow>>( ( x, y ) => x!.SequenceEqual( y! ), w => w.Aggregate( 0, ( hash, x ) => HashCode.Combine( hash, x ) ), w => w.ToList() ) );
+				new ValueComparer<List<RateWindow>>( ( x, y ) => x!.SequenceEqual( y! ), w => w.Aggregate( 0, ( hash, x ) => HashCode.Combine( hash, x ) ), w => w.ToList() )
+			);
 		} );
 
 		modelBuilder.Entity<SiteProgram>( b =>

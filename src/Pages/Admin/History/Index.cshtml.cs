@@ -44,9 +44,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			var section = SiteSections.Find( Back );
 			var title = section?.Title;
 			var children = section?.ChildTables ?? [];
+
 			rows = db.ContentHistory.Where( h =>
 				( h.TableName == nameof( Site ) && h.RowId == site.Id && ( title == null || h.PageTitle == title ) )
-				|| ( children.Contains( h.TableName ) && h.SiteId == site.Id ) );
+				|| ( children.Contains( h.TableName ) && h.SiteId == site.Id )
+			);
 		}
 		else if ( ContentHistoryWriter.FindTable( db, Table ) is not null && RowId is not null )
 		{
@@ -72,11 +74,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				var property = current.Property( column );
 				var afterValue = after.GetValueOrDefault( column );
 				var same = property.Metadata.GetValueComparer().Equals( property.CurrentValue, afterValue );
+
 				return new Change(
 					column,
 					before.TryGetValue( column, out var beforeValue ) ? Show( column, beforeValue ) : "—",
 					Show( column, afterValue ),
-					same ? null : Show( column, property.CurrentValue ) );
+					same ? null : Show( column, property.CurrentValue )
+				);
 			} ).ToList();
 
 			var canRestore = h.Action != HistoryAction.Added
@@ -116,6 +120,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		}
 
 		var values = new RouteValueDictionary { [ AdminSite.RouteKey ] = AdminSite.FromRoute( HttpContext ), [ "table" ] = Table, [ "back" ] = Back };
+
 		if ( RowId is not null )
 		{
 			values[ "rowId" ] = RowId;

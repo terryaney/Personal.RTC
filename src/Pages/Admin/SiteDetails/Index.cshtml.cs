@@ -46,7 +46,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		[Rule( ClosesRule ), Display( Name = "Registration Closes" )]
 		public DateOnly? RegistrationCloses { get; set; }
-
 	}
 
 	[BindProperty]
@@ -81,14 +80,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.RegistrationCloses )}", SiteDetailsInput.ClosesRule );
 		}
+
 		if ( Input.BrochureDocumentId is { } documentId && !Documents.Any( d => d.Value == documentId.ToString() ) )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.BrochureDocumentId )}", SiteDetailsInput.BrochureRule );
 		}
-		if ( !ModelState.IsValid )
-		{
-			return Page();
-		}
+
+		if ( !ModelState.IsValid ) return Page();
 
 		site.Name = Input.Name.Trim();
 		site.Phone = Text( Input.Phone );
@@ -109,6 +107,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = $"Saved the {site.Name} details.";
+
 		return RedirectToPage();
 	}
 
@@ -117,10 +116,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var code = AdminSite.FromRoute( HttpContext );
 		var site = await db.Sites.SingleAsync( s => s.Code == code );
 		SiteCode = site.Code;
+
 		Documents = await db.Documents.AsNoTracking()
 			.OrderBy( d => d.Title )
 			.Select( d => new SelectListItem( d.Title, d.Id.ToString() ) )
 			.ToListAsync();
+
 		return site;
 	}
 }

@@ -29,19 +29,21 @@ public sealed record RateWindow( RateDays Days, TimeOnly From, TimeOnly Until )
 	public override string ToString()
 	{
 		var runs = new List<string>();
+
 		for ( var i = 0; i < Week.Length; i++ )
 		{
-			if ( !Days.HasFlag( Week[ i ].Day ) )
-			{
-				continue;
-			}
+			if ( !Days.HasFlag( Week[ i ].Day ) ) continue;
+
 			var start = i;
+
 			while ( i + 1 < Week.Length && Days.HasFlag( Week[ i + 1 ].Day ) )
 			{
 				i++;
 			}
+
 			runs.Add( i - start >= 2 ? $"{Week[ start ].Name}–{Week[ i ].Name}" : i > start ? $"{Week[ start ].Name}, {Week[ i ].Name}" : Week[ i ].Name );
 		}
+
 		return $"{string.Join( ", ", runs )} {From:h:mm tt}–{Until:h:mm tt}";
 	}
 }

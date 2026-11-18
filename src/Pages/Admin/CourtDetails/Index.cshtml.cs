@@ -17,7 +17,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public sealed class SettingsInput
 	{
-
 		[Range( 1, 60 ), Rule( "Enter a whole number from 1 to 60." ), Display( Name = "Public Booking Window" )]
 		public int BookingWindowDays { get; set; }
 	}
@@ -38,10 +37,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public async Task<IActionResult> OnPostAsync()
 	{
 		var site = await LoadAsync();
-		if ( !ModelState.IsValid )
-		{
-			return Page();
-		}
+
+		if ( !ModelState.IsValid ) return Page();
 
 		site.BookingWindowDays = Input.BookingWindowDays;
 
@@ -54,6 +51,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = $"Saved the {site.Name} court details.";
+
 		return RedirectToPage();
 	}
 
@@ -63,17 +61,18 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var rates = await db.CourtRates.Where( r => r.Site.Code == code && !r.IsDeleted ).OrderBy( r => r.Sort ).ThenBy( r => r.Id ).ToListAsync();
 		var index = rates.FindIndex( r => r.Id == id );
 		var other = index + ( up ? -1 : 1 );
-		if ( index < 0 || other < 0 || other >= rates.Count )
-		{
-			return RedirectToPage();
-		}
+
+		if ( index < 0 || other < 0 || other >= rates.Count ) return RedirectToPage();
 
 		( rates[ index ], rates[ other ] ) = ( rates[ other ], rates[ index ] );
+
 		for ( var i = 0; i < rates.Count; i++ )
 		{
 			rates[ i ].Sort = i + 1;
 		}
+
 		await db.SaveChangesAsync();
+
 		return RedirectToPage();
 	}
 
@@ -81,16 +80,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		var code = AdminSite.FromRoute( HttpContext );
 		var rate = await db.CourtRates.SingleOrDefaultAsync( r => r.Id == id && r.Site.Code == code && !r.IsDeleted && r.Kind == CourtRateKind.Promotion );
-		if ( rate is null )
-		{
-			return NotFound();
-		}
+
+		if ( rate is null ) return NotFound();
 
 		rate.IsDeleted = true;
 		ContentHistoryWriter.AddChanges( db, rate, Title, rate.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = $"Deleted {rate.Name}. View History can restore it.";
+
 		return RedirectToPage();
 	}
 
@@ -105,13 +103,19 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted )
 			.OrderBy( r => r.Sort ).ThenBy( r => r.Id )
 			.ToListAsync();
-		Rates = [ .. rates.Select( r => new RateRow(
-			r.Id,
-			r.Name,
-			r.Kind != CourtRateKind.Promotion,
-			r.Kind == CourtRateKind.Custom ? "Set on each booking" : r.HourlyCents is { } hourly ? $"{Money( hourly )}/hr" : "Not set",
-			Purchase( r ),
-			Availability( r, today ) ) ) ];
+
+		Rates =
+		[
+			.. rates.Select( r => new RateRow(
+				r.Id,
+				r.Name,
+				r.Kind != CourtRateKind.Promotion,
+				r.Kind == CourtRateKind.Custom ? "Set on each booking" : r.HourlyCents is { } hourly ? $"{Money( hourly )}/hr" : "Not set",
+				Purchase( r ),
+				Availability( r, today )
+			) )
+		];
+
 		return site;
 	}
 

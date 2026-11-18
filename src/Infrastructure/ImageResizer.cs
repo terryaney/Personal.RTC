@@ -32,10 +32,10 @@ public static class ImageResizer
 			Math.Max( 1, (int)Math.Round( upright.Width * scale ) ),
 			Math.Max( 1, (int)Math.Round( upright.Height * scale ) ),
 			upright.ColorType,
-			upright.AlphaType );
+			upright.AlphaType
+		);
 
-		using var resized = upright.Resize( info, new SKSamplingOptions( SKCubicResampler.Mitchell ) )
-			?? throw new InvalidDataException( "The image couldn't be resized." );
+		using var resized = upright.Resize( info, new SKSamplingOptions( SKCubicResampler.Mitchell ) ) ?? throw new InvalidDataException( "The image couldn't be resized." );
 		using var image = SKImage.FromBitmap( resized );
 		using var data = image.Encode( format, 85 );
 
@@ -66,9 +66,11 @@ public static class ImageResizer
 
 		var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
 		var result = new SKBitmap( new SKImageInfo( swap ? h : w, swap ? w : h, bitmap.ColorType, bitmap.AlphaType ) );
+
 		using var canvas = new SKCanvas( result );
 		canvas.SetMatrix( matrix );
 		canvas.DrawBitmap( bitmap, 0, 0, SKSamplingOptions.Default );
+
 		return result;
 	}
 }

@@ -53,6 +53,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public async Task<IActionResult> OnPostAsync()
 	{
 		var site = await LoadAsync();
+
 		if ( !HasMembershipFees )
 		{
 			foreach ( var field in new[] { nameof( Input.ProcessingFee ), nameof( Input.CancelFee ), nameof( Input.PrepayDiscountPercent ) } )
@@ -60,10 +61,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				ModelState.Remove( $"{nameof( Input )}.{field}" );
 			}
 		}
-		if ( !ModelState.IsValid )
-		{
-			return Page();
-		}
+
+		if ( !ModelState.IsValid ) return Page();
 
 		if ( HasMembershipFees )
 		{
@@ -71,6 +70,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			site.MembershipCancelFeeCents = Cents( Input.CancelFee );
 			site.PrepayDiscountPercent = Input.PrepayDiscountPercent;
 		}
+
 		site.GuestFeeCents = Cents( Input.GuestFee );
 
 		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
@@ -82,6 +82,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = $"Saved the {site.Name} membership.";
+
 		return RedirectToPage();
 	}
 
@@ -90,6 +91,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var code = AdminSite.FromRoute( HttpContext );
 		var site = await db.Sites.SingleAsync( s => s.Code == code );
 		SiteCode = site.Code;
+
 		return site;
 	}
 }

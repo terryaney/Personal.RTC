@@ -29,6 +29,7 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Sig
 	public async Task<IActionResult> OnPostSendAsync( CancellationToken cancellationToken )
 	{
 		Email = Email?.Trim() ?? "";
+
 		if ( Email.Length == 0 || !new EmailAddressAttribute().IsValid( Email ) )
 		{
 			ModelState.AddModelError( nameof( Email ), "Enter your email address." );
@@ -36,6 +37,7 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Sig
 		}
 
 		var staff = StaffPrincipal.Find( options.CurrentValue, Email );
+
 		if ( staff is null )
 		{
 			LogNotOnStaffList( Email );
@@ -50,10 +52,12 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Sig
 				staff.Email,
 				$"Your RTC sign-in code: {code}",
 				$"Your sign-in code is {code}. It works for 10 minutes.\n\nIf you didn't ask for it, you can ignore this email.",
-				cancellationToken );
+				cancellationToken
+			);
 		}
 
 		CodeSent = true;
+
 		return Page();
 	}
 
@@ -78,15 +82,14 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Sig
 
 		await HttpContext.SignInAsync( StaffPrincipal.Create( staff ), new AuthenticationProperties { IsPersistent = true } );
 		LogSignedIn( staff.Email );
+
 		return LocalRedirect( Landing( staff.Role ) );
 	}
 
 	private string Landing( StaffRole? role = null )
 	{
-		if ( Url.IsLocalUrl( ReturnUrl ) )
-		{
-			return ReturnUrl;
-		}
+		if ( Url.IsLocalUrl( ReturnUrl ) ) return ReturnUrl;
+
 		return ( role ?? ( User.IsInRole( nameof( StaffRole.Admin ) ) ? StaffRole.Admin : StaffRole.Staff ) ) == StaffRole.Admin ? "~/admin" : "~/";
 	}
 

@@ -12,12 +12,12 @@ public static class FormErrors
 	public static IReadOnlyList<Error> List( ViewContext view )
 	{
 		var modelState = view.ViewData.ModelState;
-		if ( modelState.IsValid || view.ViewData.Model is not { } model )
-		{
-			return [];
-		}
 
-		var root = view.HttpContext.RequestServices.GetRequiredService<IModelMetadataProvider>().GetMetadataForType( model.GetType() );
+		if ( modelState.IsValid || view.ViewData.Model is not { } model ) return [];
+
+		var root = view.HttpContext.RequestServices
+			.GetRequiredService<IModelMetadataProvider>()
+			.GetMetadataForType( model.GetType() );
 
 		return
 		[
@@ -27,8 +27,9 @@ public static class FormErrors
 				.OrderBy( e => e.Field?.Order ?? "", StringComparer.Ordinal )
 				.SelectMany( e => e.Entry.Errors.Select( error => new Error(
 					TagBuilder.CreateSanitizedId( e.Key, "_" ),
-					( e.Field is null ? null : FormFields.SummaryLabel( e.Field.Metadata ) ),
-					error.ErrorMessage ) ) )
+					e.Field is null ? null : FormFields.SummaryLabel( e.Field.Metadata ),
+					error.ErrorMessage
+				) ) )
 		];
 	}
 }
