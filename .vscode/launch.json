@@ -8,8 +8,8 @@
       "request": "launch",
       "logging": { "moduleLoad": false },
       "preLaunchTask": "debug Rtc.Web",
-      "program": "${workspaceFolder}/src/Rtc.Web/bin/Debug/net10.0/Rtc.Web.dll",
-      "cwd": "${workspaceFolder}/src/Rtc.Web",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src",
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "ASPNETCORE_URLS": "http://localhost:5064"
@@ -29,8 +29,8 @@
       "request": "launch",
       "logging": { "moduleLoad": false },
       "preLaunchTask": "debug Rtc.Web",
-      "program": "${workspaceFolder}/src/Rtc.Web/bin/Debug/net10.0/Rtc.Web.dll",
-      "cwd": "${workspaceFolder}/src/Rtc.Web",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src",
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "ASPNETCORE_URLS": "http://localhost:5064"

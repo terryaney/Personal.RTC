@@ -1,0 +1,71 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema",
+	"title": "ASP.NET Core appsettings.json extended with the RTC site's settings.",
+	"allOf": [
+		{ "$ref": "https://json.schemastore.org/appsettings.json" },
+		{
+			"type": "object",
+			"properties": {
+				"Rtc": {
+					"type": "object",
+					"description": "RTC site settings (RtcOptions).",
+					"additionalProperties": false,
+					"properties": {
+						"DataPath": {
+							"type": "string",
+							"description": "Folder holding rtc.db, media/, keys/ and logs/. Kept outside the deploy folder. Required: startup fails when empty."
+						},
+						"Staff": {
+							"type": "array",
+							"description": "Everyone who can sign in. Reloaded when appsettings changes, so adding someone needs no redeploy.",
+							"items": {
+								"type": "object",
+								"additionalProperties": false,
+								"required": [ "Email", "Name", "Role" ],
+								"properties": {
+									"Email": {
+										"type": "string",
+										"format": "email",
+										"description": "The address the sign-in code is emailed to."
+									},
+									"Name": {
+										"type": "string",
+										"description": "Shown in the admin top bar."
+									},
+									"Role": {
+										"type": "string",
+										"enum": [ "Staff", "Admin" ],
+										"description": "Admin edits content and manages reservations. Staff manages reservations only."
+									}
+								}
+							}
+						}
+					}
+				},
+				"Import": {
+					"type": "object",
+					"description": "Rtc.Import only: where the old site's sources are read from.",
+					"additionalProperties": false,
+					"properties": {
+						"SourcePath": {
+							"type": "string",
+							"description": "The rtcsettings.json file."
+						},
+						"DocumentsPath": {
+							"type": "string",
+							"description": "The old site's wwwroot\\documents folder."
+						},
+						"PagesPath": {
+							"type": "string",
+							"description": "The old site's Pages folder."
+						},
+						"ImagesPath": {
+							"type": "string",
+							"description": "The old site's wwwroot\\img folder."
+						}
+					}
+				}
+			}
+		}
+	]
+}

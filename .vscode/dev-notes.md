@@ -13,7 +13,7 @@ The importer always starts from nothing. It deletes `rtc.db` and `media/`, recre
 3. Read the report: `C:\BTR.Databases\RTC\import-report.md`.
 
 Notes:
-- The data folder is `Rtc:DataPath` in `tools/Rtc.Import/appsettings.json` and `src/Rtc.Web/appsettings.Development.json`, currently `C:\BTR.Databases\RTC`. The two settings must match.
+- The data folder is `Rtc:DataPath` in `tools/Rtc.Import/appsettings.json` and `src/appsettings.Development.json`, currently `C:\BTR.Databases\RTC`. The two settings must match.
 - The sources are `Import:*` in `tools/Rtc.Import/appsettings.json`: `.vscode\rtcsettings.json` and the old site's Pages, documents and img folders.
 - `keys/` in the data folder is left alone, so you stay signed in.
 - Admin edits and History rows are lost on every reset. There are no migrations until the schema freezes.

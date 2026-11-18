@@ -4,7 +4,7 @@
     {
       "name": "rtc-web",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": [ "run", "--project", "src/Rtc.Web", "--launch-profile", "http", "--no-build", "--", "--urls", "http://localhost:5065" ],
+      "runtimeArgs": [ "run", "--project", "src", "--launch-profile", "http", "--no-build", "--", "--urls", "http://localhost:5065" ],
       "port": 5065
     }
   ]

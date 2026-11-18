@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rtc.Import;
-using Rtc.Web.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder( new HostApplicationBuilderSettings
 {
