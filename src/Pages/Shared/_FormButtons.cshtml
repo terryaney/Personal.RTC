@@ -1,0 +1,8 @@
+@{
+	var cancelUrl = ViewData[ "CancelUrl" ] as string ?? Url.Page( "/Admin/Index" );
+}
+<div class="d-flex gap-2">
+	<button type="submit" class="btn btn-primary">Save</button>
+	<a href="@cancelUrl" class="btn btn-outline-secondary">Cancel</a>
+</div>
+<partial name="_FormErrors" />

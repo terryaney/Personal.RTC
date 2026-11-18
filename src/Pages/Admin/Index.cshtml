@@ -71,7 +71,7 @@
 					{
 						<tr>
 							<td>@site.Name</td>
-							<td>
+							<td data-label="Last Updated">
 								@if ( site.LastChangedAt is { } changedAt )
 								{
 									@changedAt.ToString( "MMM d, yyyy h:mm tt" )<span class="small text-body-secondary"> · @site.LastChangedBy</span>
@@ -81,7 +81,7 @@
 									<span class="text-body-secondary">Not changed since the import</span>
 								}
 							</td>
-							<td class="text-end"><a asp-page="/Admin/SiteDetails/Index" asp-route-site="@site.Code" class="btn btn-sm btn-outline-primary">Manage</a></td>
+							<td class="admin-cell-actions text-end"><a asp-page="/Admin/SiteDetails/Index" asp-route-site="@site.Code" class="btn btn-sm btn-outline-primary">Manage</a></td>
 						</tr>
 					}
 				</tbody>

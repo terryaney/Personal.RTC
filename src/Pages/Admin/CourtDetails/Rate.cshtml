@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.CourtDetails.RateModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/CourtDetails/Index", new { site = Model.SiteCode } );
 }
 
 @section SubNavActions {
@@ -100,9 +101,5 @@
 		</div>
 	}
 
-	<div class="d-flex gap-2">
-		<button type="submit" class="btn btn-primary">Save</button>
-		<a asp-page="/Admin/CourtDetails/Index" asp-route-site="@Model.SiteCode" class="btn btn-outline-secondary">Cancel</a>
-	</div>
-	<partial name="_FormErrors" />
+	<partial name="_FormButtons" />
 </form>

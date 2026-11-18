@@ -25,10 +25,10 @@
 				var rate = Model.Rates[ i ];
 				<tr>
 					<td>@rate.Name @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</td>
-					<td>@rate.PerHour</td>
-					<td>@( rate.Purchase ?? "" )</td>
-					<td>@rate.Availability</td>
-					<td class="text-end text-nowrap">
+					<td data-label="Per Hour">@rate.PerHour</td>
+					<td data-label="Purchase">@( rate.Purchase ?? "" )</td>
+					<td data-label="Availability">@rate.Availability</td>
+					<td class="admin-cell-actions text-end text-nowrap">
 						<form method="post" asp-page-handler="Move" class="d-inline">
 							<input type="hidden" name="id" value="@rate.Id" />
 							<button type="submit" name="up" value="true" class="btn btn-sm btn-outline-secondary" disabled="@( i == 0 )" aria-label="Move @rate.Name up" title="Move up">&uarr;</button>
@@ -64,6 +64,5 @@
 		</div>
 	</div>
 
-	<button type="submit" class="btn btn-primary">Save</button>
-	<partial name="_FormErrors" />
+	<partial name="_FormButtons" />
 </form>
