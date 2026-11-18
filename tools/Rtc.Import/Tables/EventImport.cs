@@ -19,7 +19,7 @@ public static partial class EventImport
 			"July 4th Family Tennis Extravaganza",
 			"July 4th Family Tennis Extravaganza",
 			"""
-			- Juniors: Advanced through Elite Big Dogs
+			- Juniors: Advanced through Big Dogs
 			- Adults: all levels welcome
 
 			Root beer floats after the matches.
@@ -31,7 +31,7 @@ public static partial class EventImport
 		[ "Junior Ice Create Tournament" ] = new(
 			"Junior Ice Cream Tournament",
 			"Junior Ice Cream Tournament",
-			"A fun tournament for juniors, Advanced through Elite Big Dogs: singles on Saturday, doubles on Sunday. Ice cream for the players both days!" ),
+			"A fun tournament for juniors, Advanced through Big Dogs: singles on Saturday, doubles on Sunday. Ice cream for the players both days!" ),
 		[ "Annual HS Team Challenge Tournament" ] = new(
 			"Annual HS Team Challenge Tournament",
 			"Annual HS Team Challenge Tournament",

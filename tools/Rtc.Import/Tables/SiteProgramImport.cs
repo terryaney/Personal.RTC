@@ -48,7 +48,7 @@ public static partial class SiteProgramImport
 		[ ( "Senior.Doubles", "indoor" ) ] = new( 900, "Visit", "$9.00 +tax/member; $19.00 +tax/public " )
 	};
 
-	/// <summary>Keyed by source ID, site code and session name; sessions Terry supplied until the club confirms them (2026-11-16).</summary>
+	/// <summary>Keyed by source ID, site code and session name; sessions Terry supplied (2026-11-16), accepted 2026-11-18 and listed in RTC-09.</summary>
 	private static readonly Dictionary<(string Id, string Site, string Session), (ProgramSession Session, string Reason)> sessionPlaceholders = new()
 	{
 		[ ( "Senior.Doubles", "indoor", "Starts Monday" ) ] = (
@@ -342,7 +342,7 @@ public static partial class SiteProgramImport
 			{
 				context.Use( $"session {id} {siteCode} {name}" );
 				sessions.Add( placeholder.Session );
-				context.Table.Guess( sessionWhere, string.Join( "\n", session.Values ), $"Stored as {Describe( placeholder.Session )}: placeholder until the club confirms; {placeholder.Reason} (Terry, 2026-11-16)" );
+				context.Table.Moved( sessionWhere, string.Join( "\n", session.Values ), $"Stored as {Describe( placeholder.Session )}: {placeholder.Reason} (Terry, 2026-11-18; listed in RTC-09 for the club to confirm)" );
 				continue;
 			}
 
