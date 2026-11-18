@@ -88,7 +88,7 @@ Whole-site closures use site hours exceptions (below). A **Closed** booking type
 | `Member` | ID, first name, last name, email, phone, membership type (Individual, Junior, Couple, Family, Senior, Senior couple), `HasDaytimePackage`, active, notes. *After reservations go live (2026-11-16); until then `BookingPlayer.MemberId` isn't used* |
 
 ### Rules
-- **Conflicts:** a booking can't overlap another active booking on the same court. This is checked on the server in a single transaction, and a unique index on (court, slot) rows is a backstop.
+- **Conflicts:** a booking can't overlap another active booking on the same court. This is checked on the server in a single transaction, and a unique index on (court, slot) rows is a backstop. So when two staff book the same court at once, the first save wins and the second is rejected with the clash named (2026-11-18). Other booking edits follow admin content: the last save wins.
 - **Series:** saving a weekly series writes one `BookingSeries` row (the rule) and one `Booking` row per date, each pointing back to it with `SeriesId`. The last date is required, so every date can be written when the series is saved; there are no open-ended series.
   - Each date is its own row, so it's checked for conflicts on its own. Any date that clashes is listed for staff to skip or move, and isn't silently dropped.
   - **Edit one date:** change that row and set `IsException`. The rest of the series is untouched.
@@ -130,6 +130,7 @@ Prototyped in `prototype-3-court-lines.html`: turn on staff view, then click an 
   - **Private lesson:** instructor, Players, Hide names, Repeat.
 - **Players:** the **Add player** button adds a row with a name, a **Member** switch (the same toggle style as Hide names and Ball machine), a **Rate** dropdown and Remove. The first player row has no Remove.
   - **Rate** lists the site's rates that aren't deleted, in their admin order: Court Time, Prime-Time, No Charge, Custom, then promotions available on the booking's date (PCT isn't offered, see PCT above). It defaults to whichever of Court Time and Prime-Time has a time window covering the booking's start. Picking **Custom** shows a per-hour amount box on that player's row. Staff can change the rate per player (2026-11-17).
+    - **What windows do (2026-11-18, Claude's proposal for Terry to confirm in RTC-08):** a rate's When rows only choose the default. They never hide a rate from the picker or block a save. If windows overlap (Court Time set to every day, open to close), the first rate in admin order whose window covers the start is the default. If no window covers it (or no rate has When rows), the default is Court Time. Staff help for Court Details will explain this (RTC-03).
   - **Deleting a rate** (Court Details): the confirm dialog adds a warning naming how many bookings from today on (not cancelled) have a player on that rate, e.g. "3 upcoming bookings use this rate. They keep it; new bookings can't pick it." Built with the booking tables (2026-11-17).
   - Member starts **ticked** on every new row and never changes by itself.
   - Typing suggests names from the Member table.
@@ -139,7 +140,8 @@ Prototyped in `prototype-3-court-lines.html`: turn on staff view, then click an 
 
 ## Members and fee split (after reservations go live)
 A `Member` table would let staff pick players by name instead of retyping them, and let reports work out who owes what.
-- **Fee per player (2026-11-17):** the player's `RateCents` × hours × courts ÷ players. Each player's rate is picked on the booking (Court Time $24/hr, Prime-Time $30/hr, No Charge $0, Custom at the amount typed, or a promotion; a punch card is $0 for that booking). The rate applies to the whole booking; it isn't split at 4pm (**the club to confirm** at sign-off). Packages and punch cards aren't tracked: the Fees report and its export show each player's rate, so staff can count them.
+- **Fee per player (2026-11-17):** the player's `RateCents` × hours × courts ÷ players. Each player's rate is picked on the booking (Court Time $24/hr, Prime-Time $30/hr, No Charge $0, Custom at the amount typed, or a promotion; a punch card is $0 for that booking). The rate applies to the whole booking; it isn't split at 4pm (**the club to confirm**, RTC-10).
+- **Bookings that cross a rate boundary (2026-11-18):** never split automatically from the When rows, so staff don't do hour arithmetic on rate screens. When the booking pages are built, prototype a manual option for the club: a **Split** button on the player's rate that shows two rates with a 30-minute time picker for where the second starts. Packages and punch cards aren't tracked: the Fees report and its export show each player's rate, so staff can count them.
 - **Split:** the court is shared equally, then each share is priced at that player's rate. Non-members also owe the $10 guest fee. Ball machine: free for members with paid court time, $5 public.
 - **To present to the club at its sign-off (2026-11-16):** what version 1 does, so the club can say whether it needs splits or handles them outside the system. Who keeps the member list (or whether bookings stay free-text names) is decided at the same time (RTC-00). Open questions:
   - Do daytime-package members pay no court fee between 8am and 4pm on weekdays?

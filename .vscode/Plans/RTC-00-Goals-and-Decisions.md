@@ -1,6 +1,6 @@
 # RTC site refresh: goals and decisions
 
-Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, and 08 lists what's waiting on Terry.
+Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, 08 lists what's waiting on Terry, 09 is Terry's growing list of imported data to confirm, and 10 is the short question list for the club.
 
 ## Why
 The live site (rochestertennis.com/rtc) works and people find information on it quickly. But it looks dated, it's tied to Camelot.Old, and every content change goes through Terry: the club emails him, or edits `RTCData.xlsx`, which he exports to `rtcsettings.json`. The club wants a more current look, fresher photos, and quicker updates they can make themselves.
@@ -38,10 +38,15 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Rain plan | Staff tick the outdoor classes moving inside. Each one flags the class, shows the home banner, and opens a prefilled indoor booking that tries the same number of courts and warns when they don't fit (see RTC-04) |
 | Direction (2026-11-04) | **A: Court Lines**, borrowing from B: This week at RTC, the two-site layout with photos, What's New with a featured lead story, thumbnail photo strip, session timeline, site tabs and week date strip. See RTC-01 |
 | Client review (2026-11-05) | Home hero: **option 1, Photo**, with a per-site "See court availability" link that follows the 14-day rule. Open times style: **Timeline**. Courts page: **layout B**, with no Find a court panel. The other hero options, the time chips and Find a court are dropped (they stay in git history) |
-| New page designs (2026-11-16) | The three prototype screens (Home, Programs, Court availability) are the approved designs. Every other public page (events, pros, lessons, parties, pro shop, facility pages, about…) first goes to the **impeccable** design skill for one or two prototype styles in the Court Lines theme, and Terry picks one before the page is built |
+| New page designs (2026-11-16) | The three prototype screens (Home, Programs, Court availability) are the approved designs. Every other public page (events, pros, lessons, parties, pro shop, facility pages, about…) first goes to the **kat-frontend-design** skill (2026-11-18, replacing impeccable, which isn't installed) for one or two prototype styles in the Court Lines theme, and Terry picks one before the page is built |
+| Front end (2026-11-18) | Bootstrap for layout and components wherever it has one, on the public site and admin; custom CSS only for overrides or a shared component Bootstrap lacks. Vanilla JavaScript only: no jQuery, ever. LibMan stays (still Microsoft's documented tool for this; no npm or build step) |
+| Branches (2026-11-18) | Work stays on `main` until the site is in production and branching has a clear need. Claude doesn't create or switch branches without asking |
+| Next pattern (2026-11-18) | Finish the plain admin forms first (dues, price lists), then the markdown and `PageText` pattern. Terry left the order to Claude |
+| Club review (2026-11-18) | The club isn't asked data questions until the public site is in beta and Terry has reviewed it. Anything unsure from the import goes on [RTC-09](RTC-09-Data-To-Confirm.md), Terry's reference list, which keeps growing without blocking work. The club gets one short document, [RTC-10](RTC-10-Club-Questions.md), and confirms the site page by page |
 | Phase 2 start (2026-11-16) | Staff sign-in first, then one or two top-level admin pages, built for review. Sign-in is an unlisted `/login`; `/admin` redirects there. Nothing on the public site links to it |
 | Staff sign-in link (2026-11-17) | Keep the Court Lines prototype's footer link "Staff sign in" on the public site, pointing to `/login`. This replaces "nothing links to `/login`" in the row above |
-| Club sign-off (2026-11-16) | The club signs off once every page renders in the new format, most admin pages work and court reservations work. At that sign-off the club chooses the email provider, says whether the member list is kept here or bookings take free-text names, and reviews the fee split (RTC-04) |
+| Club sign-off (2026-11-16) | The club signs off once every page renders in the new format, most admin pages work and court reservations work. At that sign-off the club says whether the member list is kept here or bookings take free-text names, and reviews the fee split (RTC-04). Its questions are in RTC-10 |
+| Email provider (2026-11-18) | The **last step before production** (RTC-02 Phase 5), not a sign-off question until then. Terry may buy an Azure email service for the club. Not raised again before that step |
 
 ## How the code gets built (most important)
 Terry approves, and fully understands, every pattern before it goes into the product. Nothing is copied across the site until its first example has been reviewed and approved.
@@ -75,7 +80,7 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 - Newsletter signup.
 
 ## Open items
-- **Email provider (deferred to the club sign-off):** a transactional service (Postmark, Resend or SendGrid) or the club mailbox's SMTP. Needs SPF and DKIM set up on rochestertennis.com either way. Until then a stub sender is registered in DI.
+- **Email provider (the last step before production, 2026-11-18):** e.g. an Azure email service Terry buys for the club, a transactional service, or the club mailbox's SMTP. Needs SPF and DKIM on rochestertennis.com either way. Until then a stub sender is registered in DI.
 - **Settled at the Phase 1 schema review (2026-11-16, RTC-07 decision log):** outdoor opens May 10 and books the full open hours in 30-minute slots; two ball machines (summer one per site, winter both indoors); `Member` and the fee split come after reservations go live; JD Evening and JD Saturday are variant rows of Junior Development.
 - **Outdoor court count:** the live Outdoor page says "11 new hard courts" but the home page says 14. Use 14, numbered 1–14 with no tiers.
 - **Closures:** handled by site hours exceptions and "Close now" (RTC-04), not a booking type. A court-level "Closed" booking type, for one court under repair, is in the first implementation (confirmed 2026-11-16).

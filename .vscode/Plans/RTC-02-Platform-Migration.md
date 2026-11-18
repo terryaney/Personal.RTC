@@ -14,7 +14,7 @@
   - `Markdig`, to render the markdown staff enter (raw HTML off)
   - `SkiaSharp`, to resize uploaded images (MIT licensed)
   - an email package only once a provider is chosen (deferred)
-- **Front end:** Bootstrap 5.3 served locally through LibMan, plus `rtc.css` from the chosen prototype. No build step, no SPA, and no jQuery.
+- **Front end:** Bootstrap 5.3 served locally through LibMan (a repo-local dotnet tool; the minified files are committed, so there's no restore step), plus `rtc.css` from the chosen prototype. Bootstrap's components first, custom CSS only for overrides. No build step, no SPA, and no jQuery ever (2026-11-18).
 - **Logging:** the built-in `ILogger` writing to the console and a rolling file. Logging follows the repo standards (`LoggerMessage`, Debug by default).
 - **Hosting:** in-process on the existing IIS server, under the `/rtc` application with `UsePathBase("/rtc")` where needed. The server needs the .NET 10 Hosting Bundle installed.
 
@@ -24,22 +24,24 @@ The code is organised by feature, not by layer.
 - **Data access:** a PageModel injects `RtcDbContext` and queries or saves directly. There are no repositories, no generic services and no interfaces over EF.
 - **Shared logic:** when two features need the same logic (for example the court capacity count, used by Home and Courts), it goes in one plain class in the feature that owns it, and the other feature calls it. Nothing moves to a shared layer up front.
 - **`Infrastructure/`** holds only cross-cutting pieces that aren't a feature: email sending, image resizing, markdown rendering. Check Core for an existing piece first, and ask before using it.
+- The full rules (namespaces, naming, code layout) are RTC-05 pattern 16 (approved 2026-11-18).
 
 ```
 RTC/
   .vscode/Plans/      these plans
   .vscode/Prototypes/ the prototypes the plans refer to
-  src/Rtc.Web/
+  src/                the web app (Rtc.Web.csproj), directly in src since 2026-11-18
     Pages/
       Home/  Programs/  Courts/  Pros/  Events/  Sites/     public features
       Account/                                              emailed-code login
-      Admin/Updates/  Admin/Programs/  Admin/Hours/  ...    content admin, one folder per feature
+      Admin/SiteDetails/  Admin/CourtDetails/  ...          content admin, one folder per area
       Staff/Bookings/  Staff/Rain/                          reservations
-      Shared/                                               _Layout and partials used by several features
-    Data/             RtcDbContext, entities (migrations once the schema freezes)
-    Infrastructure/   email service (stub until a provider is chosen), image resizing, markdown
-    wwwroot/          css/rtc.css, lib/bootstrap, documents/ (seed only)
-  tools/Rtc.Import/   one-time importer: rtcsettings.json + Pros pages -> SQLite
+      Shared/                                               layouts and partials used by several features
+    Configuration/    RtcOptions, rtc-schema.json (appsettings schema)
+    Data/             RtcDbContext; Models/ one file per entity (migrations once the schema freezes)
+    Infrastructure/   service registration, email (stub until a provider is chosen), image resizing, markdown
+    wwwroot/          css/, js/, lib/bootstrap (LibMan)
+  tools/Rtc.Import/   one-time importer: rtcsettings.json + old pages -> SQLite
 ```
 
 ## Data (one SQLite file)
@@ -84,10 +86,11 @@ Every phase follows the pattern-first rule in [RTC-00](RTC-00-Goals-and-Decision
 The data comes first, then the screens staff use to edit it, then the public pages that show it. That way the schema is proven against real content before any page depends on it, and Terry sees the admin screens with real data before the public side is finished.
 
 1. **Data:** create the repo with the solution skeleton and `RtcDbContext`. Settle the schema against today's content, then build the importer and review its report ([RTC-06](RTC-06-Data-Migration.md)). No pages yet.
-2. **Staff sign-in and admin:** emailed-code login, the admin forms for every content table, uploads and edit history ([RTC-03](RTC-03-Staff-Login-and-Content-Admin.md)), all working on the imported data. Admin uses its own plain layout on stock Bootstrap. The email provider is deferred: a stub email service is registered in DI, and in Development sign-in codes go to the log.
+2. **Staff sign-in and admin:** emailed-code login, the admin forms for every content table, uploads and edit history ([RTC-03](RTC-03-Staff-Login-and-Content-Admin.md)), all working on the imported data. Admin uses its own plain layout on stock Bootstrap. The email provider is deferred to Phase 5: a stub email service is registered in DI, and with a debugger attached sign-in codes go to the Debug Console.
 3. **Public pages:** the layout and `rtc.css` lifted from the prototype, and every public page reading from the database to match today's content.
 4. **Reservations:** courts, bookings, series, site hours, the rain plan, and the public and staff grids ([RTC-04](RTC-04-Court-Reservations.md)).
 5. **Cutover:**
+   - Choose and set up the email provider (SPF, DKIM), the last step before production (2026-11-18).
    - Install the Hosting Bundle on the server.
    - Deploy to a staging site on the same server.
    - The club checks the content.

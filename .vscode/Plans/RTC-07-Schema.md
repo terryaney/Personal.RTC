@@ -410,7 +410,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Facility page season banner | `Site.ProgramsStart`, `RegistrationOpens`, `BrochureDocumentId` |
 
 ## Source data the importer flags
-All answered by the club on 2026-11-16 (decision log) except the Senior Doubles indoor end date, which stays flagged.
+All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor end date was accepted on 2026-11-18 and is on RTC-09.
 - **Dates with no year:** "Monday, April 6th", "August 10th", "July 4th". The importer uses the season's year (2026, or 2027 for indoor sessions after December).
 - **Stale notes:** "No Classes Thursday July 4th, 2023", "Starts June 6th, 2024", "Play begins Monday, June 3rd".
 - **Price only in notes:** APD outdoor has no Cost; "$275.00 for 15 classes" and "$198 per 9-week session" are in Notes.
@@ -483,3 +483,7 @@ All answered by the club on 2026-11-16 (decision log) except the Senior Doubles 
 | 2026-11-17 | Court rates, second pass (Terry): `Active`, `PurchasePeriod` and `Punches` are dropped. A promotion is offered between optional `AvailableFrom`/`AvailableUntil`; `PriceNote` is free text after the purchase price ("per month", "for 10 visits"). `Windows` (days, from, until) replaces `Site.PrimeStartsAt`. Built-ins `NoCharge` and `Custom` (price typed on the booking) are added. Rates are soft-deleted (`IsDeleted`), with Name and Key unique among the rest. History: `ContentHistory` gains `SiteId`, `ItemName` and `Action` (replacing `IsRestore`); a parent page's history includes its child rows (Court Details shows every rate's adds, edits and deletes), and every parent/child page follows this |
 | 2026-11-17 | Rates are per site: Outdoor has only Court Time, No Charge and Custom Rate; Prime-Time, PCT and the promotions are Indoor's. The importer reports a PCT cost or prime-time line at a site without those rates as Not parsed (Terry) |
 | 2026-11-17 | The PCT season moves from `Site` (`PctFirstDate`, `PctLastDate`, `PctNote`) to Indoor's PCT rate: `AvailableFrom`/`AvailableUntil` hold the season and `Description` the note ("Dec. 25-31 not included"). The editor's Availability section shows for PCT and promotions, with the same label (Terry) |
+| 2026-11-18 | With Elite Big Dog dropped, the approved text of "July 4th Family Tennis Extravaganza" and "Junior Ice Cream Tournament" reads "Advanced through Big Dogs" (Terry) |
+| 2026-11-18 | A program page builds its Cost line from `PriceCents` + `PriceUnit` (APD has no `CostText`). Revisited when the program admin is built, if the schema can't say what staff need (e.g. APD's $376 twice-a-week price) (Terry) |
+| 2026-11-18 | Senior Doubles Indoor's season (9/14/2026–5/29/2027) is accepted and no longer flagged; it's on RTC-09 for the club to confirm. Import signed off (RTC-06 step 5) (Terry) |
+| 2026-11-18 | The import is signed off with no flags. Unconfirmed values live on RTC-09, Terry's reference list for the page-by-page review, not in the report's flags (Terry) |

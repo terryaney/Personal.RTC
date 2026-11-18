@@ -3,9 +3,9 @@
 Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code gets built"). Later work follows these exactly; anything that needs to differ is asked about first.
 
 ## 1. Solution skeleton and data model (approved 2026-11-16)
-**What:** `Rtc.slnx` with `src/Rtc.Web` (.NET 10 Razor Pages) and `tools/Rtc.Import` (console). `RtcDbContext` holds every Phase 1 table from RTC-07.
+**What:** the web app (.NET 10 Razor Pages) and `tools/Rtc.Import` (console). `RtcDbContext` holds every Phase 1 table from RTC-07. Folders as pattern 16 has them since 2026-11-18 (no `.slnx`; the web project sits directly in `src/`; entities in `Data/Models/`).
 
-**Example files:** `src/Rtc.Web/Program.cs`, `src/Rtc.Web/Infrastructure/RtcServiceCollectionExtensions.cs`, `src/Rtc.Web/Data/RtcDbContext.cs`, `src/Rtc.Web/Data/MembershipDue.cs`
+**Example files:** `src/Program.cs`, `src/Infrastructure/RtcServiceCollectionExtensions.cs`, `src/Data/RtcDbContext.cs`, `src/Data/Models/MembershipDue.cs`
 
 **Decisions:**
 - No data layer. `Data/` holds only `RtcDbContext` and one file per entity; pages inject the context and query it directly.
@@ -162,15 +162,100 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 ## 12. Image resizing and photos (approved 2026-11-16)
 **What:** Batch I of pattern 2: the old `wwwroot/img` files into `Photo`, `Site.PhotoPath` and `Pro.PhotoPath`, through the one image writer staff uploads will use.
 
-**Example files:** `src/Rtc.Web/Infrastructure/Images/ImageResizer.cs`, `tools/Rtc.Import/Tables/PhotoImport.cs`
+**Example files:** `src/Infrastructure/ImageResizer.cs`, `tools/Rtc.Import/Tables/PhotoImport.cs`
 
 **Decisions:**
-- **One image writer:** `ImageResizer.Save( input, targetPath, maxSize )` (SkiaSharp, in `Infrastructure/Images`; Camelot Core has no image code). JPEG, PNG and WebP only, anything else throws `InvalidDataException`. The EXIF orientation is applied to the pixels, the image is re-encoded in its own format at quality 85 (no metadata, so no GPS), and the longest side is capped at `FullSize` (2000) or `ThumbSize` (600). Smaller images keep their size.
+- **One image writer:** `ImageResizer.Save( input, targetPath, maxSize )` (SkiaSharp, in `Infrastructure/`; Camelot Core has no image code). JPEG, PNG and WebP only, anything else throws `InvalidDataException`. The EXIF orientation is applied to the pixels, the image is re-encoded in its own format at quality 85 (no metadata, so no GPS), and the longest side is capped at `FullSize` (2000) or `ThumbSize` (600). Smaller images keep their size.
 - **Stored names:** `media/{yyyy}/{name}` and `media/{yyyy}/thumbs/{name}`, yyyy from the file's date (pattern 6). Spaces become `-` and the extension is lowercased.
 - **Every file is accounted for:** carousel slides are read from the old pages (home → `ShowOnHome`, Indoor page → `SiteId`, Pro Shop → library), with the caption as typed; fixed maps place site and pro photos and list the files not imported, with a reason, under **Moved**. A file in no list, or a listed file that's missing, is **Not parsed**.
 - **Library photos:** a photo with no placement in RTC-07 is imported with no placement and the reason under **Moved** (the Pro Shop carousel and the Birthday Parties image, revisited once those pages exist).
 - `Sort` follows slide order per placement. `TakenOn` and the hero pool start empty.
 - A step that needs rows from an earlier step gets them returned by that step (`ProImport` returns pros by photo file name, pattern 4).
 
+### Importer extensions for the club's answers (approved 2026-11-18; extends patterns 5, 9, 10, 11)
+- **Club-confirmed values** are constants in the step, listed under **Moved** with "(club, date)", not as Guesses (APD prices, Senior Doubles $9 per Visit, Outdoor ZIP 55901).
+- **Values Terry accepts without the club** are listed under **Moved** with "(Terry, date)" and added to [RTC-09](RTC-09-Data-To-Confirm.md), the list the club confirms page by page. They're not flags (Senior Doubles Indoor's season, 2026-11-18).
+- **Approved drops** (a timetable column, a note, a pro's section) are listed under **Moved** as "Not imported" with the reason. An approval that matches nothing is **Not parsed**.
+- **Year and date fixes go in the source** (`rtcsettings.json`; Terry updated `RTCData.xlsx` to match).
+- **Formatting:** `Parse.Markdown` turns `<i>` into `*…*`, `<u>` into `[…](underline)` and a colour span into `[…](color:red)` (RTC-07, 2026-11-16).
+
+## 13. Staff sign-in (approved 2026-11-18)
+**What:** an emailed 6-digit code at `/login`, a 30-day cookie, and the `Admin` policy on `/admin`.
+
+**Example files:** `src/Pages/Account/Login.cshtml(.cs)`, `SignInCodes.cs`, `StaffPrincipal.cs`, `Logout.cshtml(.cs)`, `src/Infrastructure/RtcServiceCollectionExtensions.cs` (`AddRtcSignIn`)
+
+**Decisions:**
+- Step 1 takes the email and always answers "If … is registered, we sent it a 6-digit code". Step 2 takes the code. A correct code returns to the page that asked for sign-in, otherwise `/admin` (Admin) or `/` (Staff).
+- Codes are kept in `IMemoryCache` as salted HMAC hashes: 10 minutes, 5 tries, 5 codes per address per hour. A recycle loses pending codes.
+- `StaffPrincipal.ValidateAsync` checks the cookie against `Rtc:Staff` **on every request**: someone taken off the list is signed out at once; a changed name or role is picked up.
+- Cookie `rtc.staff`: 30-day sliding expiry, `SameSite=Lax`. The wrong role gets a bare 403 (no page until the public layout and its 404 exist).
+- 20 sign-in POSTs per IP per hour (429 after). `/logout` is POST only.
+- Data Protection keys live in `{DataPath}/keys`, DPAPI-protected on Windows, so staff stay signed in across recycles.
+- `LogEmailSender` (until a provider is chosen) writes the email, code included, to the Debug Console only with a debugger attached; the log never holds a code.
+
+## 14. Admin form with edit history (approved 2026-11-18)
+**What:** the dashboard, site pages with a sub-nav, one form per page with server-side rules, per-save history with Restore.
+
+**Example files:** `src/Pages/Admin/Index.cshtml(.cs)`, `src/Pages/Admin/SiteDetails/Index.cshtml(.cs)`, `src/Pages/Admin/Forms/*`, `src/Pages/Admin/History/*`, `src/Pages/Shared/_AdminLayout.cshtml`, `_FormButtons.cshtml`, `_FormErrors.cshtml`, `src/wwwroot/css/admin.css`, `src/wwwroot/js/admin.js`
+
+**Decisions:**
+- **Site in the URL:** `/admin/{site:adminsite}/{section}` (`indoor`, `outdoor`; anything else 404). The section is the sub-nav title in kebab case. No Indoor/Outdoor switch; the dashboard's **Manage** picks the site. Club-wide pages get a **Club** row and `/admin/club/…` with the first one.
+- **Dashboard:** What's New live today, ending in 7 days and scheduled (club date, `ClubTime`), then the site-area table: Site Area, Last updated (the latest save on any of the site's rows, and who), **Manage**.
+- **Bars:** one sticky header. The top bar has the dashboard icon, "RTC Staff: {site}", the staff name and Sign out. The sub-nav lists the site's sections (`SiteSections`) with the page's action on the right (`@section SubNavActions`: **View History**, **Return to Edits**). Below `md` the name and Sign out are replaced by the `…` menu (below), which also holds the site's sections, and the sub-nav shows the current section's name and its action (2026-11-18). No title heading under the bars; editors keep a hidden `<h1>`.
+- **Menus (2026-11-18, modelled on KAT Command Center):** anything that reveals a menu is a Bootstrap dropdown (`data-bs-toggle="dropdown"`, so Bootstrap handles keyboard, Escape and outside clicks) opened by a `…` button, never Bootstrap's navbar hamburger or collapse. The button is `btn admin-more-btn`: white dots on Club Blue with a light border, green on hover and while open. The panel is `dropdown-menu dropdown-menu-end admin-menu`: rounded, shadowed, items with a 1rem icon then the label, `dropdown-header` section titles, dividers; the current page has a green check. Icons are `<symbol>`s in the layout's sprite (`#admin-i-…`). Section headers, sub-menus, icons, filter inputs and pickers inside menus follow KCC (`C:\BTR\Camelot\Extensibility\KAT.Command.Center\src\Client`: `kcc.components.scss` `kcc-head-menu`/`kcc-ctx-menu`, `Typescript/picker.ts`) as they're needed; only the simple version exists now.
+- **Save and Cancel:** every admin form ends with `<partial name="_FormButtons" />`: **Save**, **Cancel**, then the error alert. Cancel goes to the page's parent: a child editor sets `ViewData["CancelUrl"]` (a rate goes back to Court Details); a top-level page goes to the dashboard. With unsaved changes, Cancel asks first like any other link (2026-11-18).
+- **Input class:** a page binds a nested `…Input` class, never the entity, and copies fields across itself (no mapper).
+- **Fields:** money in dollars with `$` (stored as cents); no `type="number"`: text boxes with `inputmode`, Bootstrap prefixes and suffixes, `data-number="money|percent|whole"` filtering keystrokes, suffixed boxes right-aligned, numbers read US-style. Dates use the date picker, times a 30-minute picker. Blank text is null; line breaks are `\n`.
+- **Validation:** server only, no jQuery. One `[Rule("…")]` message per Input property, stating a valid value; `RuleMessagesFilter` swaps any error on that field for it. Cross-field rules use the same message. A bad field has a red border and a "!" before its message. `_FormErrors` under Save lists "Label: message" in form order, linked to each field; after a failed save the page opens at that alert. Labels don't repeat the page or section; `[SummaryLabel]` gives the error list a fuller name where two labels match.
+- **Unsaved changes:** `data-guard` forms ask in a Bootstrap dialog before any link or Sign out ("Stay on this page" / "Leave without saving"); a form shown with errors counts as unsaved.
+- **Confirm:** `data-confirm` (plus `-title`, `-button`) asks first in a Bootstrap dialog.
+- **Saving:** `ContentHistoryWriter.AddChanges` adds a `ContentHistory` row with only the changed fields, before and after, or the page says "Nothing changed." Then redirect with `TempData["Message"]` (green) or `TempData["Error"]` (red). **Last save wins**; there's no edit-conflict warning.
+- **History:** lists the saves made on the page you came from (and its child rows). Each card: "{Page or item} modified on {date} · {who}", Field / Before / After, "Changed since; now …". **Restore this Change** puts back that save's Before values only, confirms first naming each field, is its own card, and hides when nothing would change.
+- **Wording:** labels and headings capitalize every word except articles. Tab title: "{header} · {site} · RTC Staff".
+- **Tables:** `admin-table-card` + `admin-table` (admin CSS only). Sorting when asked for.
+- **Tables on phones (2026-11-18, modelled on KCC's Releases page):** below `md` each row becomes a block inside the same card, CSS only: the first cell is the row's title, full width and bold; the other cells sit two to a line, each with a small muted label above its value from the cell's `data-label` (so every cell but the first and the actions has one); an empty cell is hidden; the `admin-cell-actions` cell becomes a row of buttons along the bottom. The header row is visually hidden. Public-site tables keep RTC-01's rule (scroll inside their wrapper, first column fixed) unless a page decides otherwise.
+
+## 15. Court rates and the list editor (approved 2026-11-18)
+**What:** a list of child rows on a parent page (rates on Court Details), each with its own edit page, plus a list inside a form (a rate's times).
+
+**Example files:** `src/Data/Models/CourtRate.cs`, `src/Pages/Admin/CourtDetails/Index.cshtml(.cs)`, `Rate.cshtml(.cs)`, `_WindowRow.cshtml`, `tools/Rtc.Import/Tables/CourtRateSeed.cs`
+
+**Decisions:**
+- **List:** an admin table with ↑ ↓ to reorder (the order the booking picker and public pages use), **Edit**, and **Delete** with a confirm. Built-in rows show a "Built in" badge and no Delete. Below the list: the parent's own fields.
+- **Soft delete:** rows bookings or pages may point at get `IsDeleted`; they leave the list and pickers, and History can restore them. Name and Key stay unique among rows that aren't deleted (filtered unique indexes); a restore that would clash is refused with a red message. Once bookings exist, the delete confirm says how many upcoming bookings use the row.
+- **Fields by kind:** the editor shows sections by the row's built-in `Kind`, which staff can't change (`HasHourly`, `HasWindows`, `IsPromotion`, `HasAvailability` on the PageModel). No Kind-specific fields on other kinds are saved.
+- **List inside a form:** Add and Remove buttons with no reload; `admin.js` renumbers the rows so they bind as `Input.Windows[i]`.
+- **Parent and child history:** the parent's View History shows its own saves plus every child added, changed, deleted or restored, headed by the child's name (`ContentHistory.ItemName`, `SiteId`). A child's View History shows just that row. An "added" card has no Restore. Reordering isn't recorded.
+- **Availability:** Always, From …, Until …, Expired, from optional `AvailableFrom`/`AvailableUntil`.
+
+## 16. Code structure and style (approved 2026-11-18)
+**What:** where files go, how they're named and how C# is laid out. Applies to every new file.
+
+**Folders (the web project is directly in `src/`, no `.slnx`):**
+- **`Pages/` feature folders:** a folder holds its pages, PageModels and the partials or helper classes only it uses. `Account/` (sign-in). `Admin/` (dashboard) with one folder per area (`SiteDetails/`, `Membership/`, `CourtDetails/`, `History/`). Admin-wide helpers stay in `Admin/`: `Forms/`, `AdminSite.cs`, `SiteSections.cs`. `Shared/` holds layouts and partials used by several features.
+- **`Configuration/`:** `RtcOptions` and `rtc-schema.json`, the JSON schema every `appsettings*.json` names in `$schema` (the importer's too). Namespace `Rtc.Web.Configuration`.
+- **`Data/`:** `RtcDbContext`; entities in `Data/Models/`, still namespace `Rtc.Web.Data`. An enum or small record lives in its entity's file.
+- **`Infrastructure/`:** only what isn't a feature (service registration, `ClubTime`, email, `ImageResizer`, later markdown). One namespace, `Rtc.Web.Infrastructure`; a sub-folder only groups several files of one piece (`Email/`).
+- **`GlobalUsings.cs`** in each project holds the project's common namespaces (`Rtc.Web.Configuration`, `.Data`, `.Infrastructure`).
+- **Static files:** `wwwroot/css/admin.css` and `wwwroot/js/admin.js` for admin; the public site gets its own pair. Bootstrap through LibMan into `wwwroot/lib` (minified files committed, no restore step).
+- **Importer:** one step per table in `tools/Rtc.Import/Tables/`, `{Table}Import` or `{Table}Seed`.
+
+**Naming:** an admin route ends in its sub-nav title in kebab case, and its PageModel has `public const string Title`. A form binds one nested `…Input` class with its rule messages as constants. One public class per file; small types used only by their owner nest inside it.
+
+**Front end:** Bootstrap for layout and components wherever it has one; custom CSS only for overrides, or a shared component Bootstrap lacks. Vanilla JavaScript only, never jQuery; helpers are added as needed.
+
+**C# layout (Terry's examples in commit "Code Review Preferences"):**
+- A guard whose block would be only `return …`, `throw …` or `continue` is one line: `if ( changed.Count == 0 ) return false;`. So is a `?? throw …` on an assignment: it stays on the assignment's line.
+- A call, array or initializer split across lines ends with its closing `)`, `]` or `}` on its own line, lined up with the start of the line that opened it:
+  ```csharp
+  Add( db, entry, pageTitle, itemName, action, changedBy, changedAt,
+  	changed.ToDictionary( p => p.Metadata.Name, p => p.OriginalValue ),
+  	changed.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue )
+  );
+  ```
+  A lambda or initializer that is the last argument may close with `} );`.
+- A blank line between the steps of a method: after the variables a step needs, around each `if` / loop block, before the final `return`.
+- A long fluent chain puts each call on its own line.
+
 ## Developer setup
-- F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.
+- F5 in VS Code: **Rtc.Web with Chrome** or **with Edge** (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`, opens `/admin`) and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

@@ -1,0 +1,57 @@
+# RTC: imported data to confirm
+
+Started 2026-11-18. Terry's reference list of everything in the database that isn't 100% certain: a value Terry or Claude chose, an interpretation of the old text, or copy the club hasn't seen. It's for Terry's own pass before the club sees the site, then for the club's page-by-page review (RTC-10). It never blocks work and only grows; a row is struck through when it's confirmed.
+
+Claude adds a row whenever a step stores something on judgement. Facts the club confirmed on 2026-11-16 (addresses, ZIP, APD and Senior Doubles prices, outdoor season, ball machines) aren't listed.
+
+Grouped by the public page where the value will show. "Fix in" is the admin page that edits it (built or planned).
+
+## Home and What's New
+| What | Stored | Why it's unsure | Fix in |
+|---|---|---|---|
+| Members Daytime Play Package update | Imported already expired (shows until 2026-11-15) | Terry's call (not offered now); the club may want it back | What's New |
+| Free Adult Beginner lessons update | Approved rewrite; stays an update, not monthly events | Club hasn't seen the wording | What's New |
+| Court Reservations update | Approved rewrite of the five policy lines | Club hasn't seen the wording | What's New |
+
+## Events
+| What | Stored | Why it's unsure | Fix in |
+|---|---|---|---|
+| Rochester City Championships dates | June 19–21, 2026 (the event) | The old update said June 19–20; the event's dates win | Events |
+| Event text (all five) | Approved rewrites, e.g. "Advanced through Big Dogs" | Club hasn't seen the wording | Events |
+| Two event titles | "Adult Doubles Tournament", "Junior Ice Cream Tournament" | Typos fixed by Terry | Events |
+
+## Programs
+| What | Stored | Why it's unsure | Fix in |
+|---|---|---|---|
+| Senior Doubles Indoor season | 9/14/2026 – 5/29/2027 | Start from Terry; end copied from the other indoor programs | Programs |
+| APD Indoor price | $198 per 9 Week Session (list price) | Club confirmed, but the $376 twice-a-week price isn't stored anywhere, so the built Cost line won't show it | Programs (schema check when built) |
+| APD Outdoor price | $275 per 15 Classes | Same: the $410 for 30 price isn't stored | Programs |
+| APD Indoor "Saturday Afternoon Live" row | Not imported | Terry's call (the notes already describe it) | Programs |
+| Instructional League "Adult classes start Monday, June 1st" | Not imported | Terry's call | Programs |
+| JD Outdoor "No Classes Thursday July 4th" note | Not imported | Terry's call (July 4, 2026 is a Saturday) | Programs |
+| "form the baseline" (Advanced Beginner level, three programs) | As typed | Typo kept for the club to fix | Programs |
+| "Advanced Satruday Match Play" timetable row | As typed | Typo kept for the club to fix | Programs |
+
+## Pros
+| What | Stored | Why it's unsure | Fix in |
+|---|---|---|---|
+| Erich Grabowski's Playing Experience | Not imported | It copied Jeff Butorac's; Erich may supply his own | Pros |
+| Tim Butorac "1071-75" | "1971-75" | Typo fix guessed by Terry | Pros |
+| Josh Heiden, John Kauss typos | "that", "Healthclub", "White Bear Lake" | Fixed by Terry | Pros |
+| Pro roles | Empty | No source | Pros |
+
+## Indoor and Outdoor pages, courts
+| What | Stored | Why it's unsure | Fix in |
+|---|---|---|---|
+| Prime-Time on weekends | Sat–Sun 8:00 AM – 10:00 PM | The old text said "All Day Saturday & Sunday"; taken as Court Time's start to Prime-Time's end | Court Details |
+| Court Time window | Mon–Fri 8:00 AM – 4:00 PM | From the old "$24/hour 8am-4pm" line | Court Details |
+| Weekday Play Package rate | $0/hr after $99 per month, available until 2026-11-16 (Expired) | Not offered now; kept for if it returns | Court Details |
+| Outdoor Court Time price | Not set | The old site has no outdoor court fee | Court Details |
+| Public Booking Window | 7 days at both sites | From the old reservation text; Outdoor assumed the same | Court Details |
+| Site summaries | From the old home page panels | Wording as typed; links to the site's own page removed | Site Details (with the markdown pattern) |
+
+## Pro Shop and parties
+| What | Stored | Why it's unsure | Fix in |
+|---|---|---|---|
+| Pro Shop carousel photos (3) and the Birthday Parties photo | In the photo library, no placement | Placement decided when those pages exist | Photos |
+| Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Lessons |

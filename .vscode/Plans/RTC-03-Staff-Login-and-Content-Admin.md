@@ -20,8 +20,11 @@
 4. The user enters the code and gets a cookie sign-in with a 30-day sliding expiry and a `Role` claim. "Sign out" ends it.
 5. The built-in rate limiter caps requests: 5 per address and 20 per IP per hour.
 6. If the app pool recycles, any pending codes are lost and the user requests a new one. That's acceptable for a club site.
+7. A signed-in user without the page's role gets a bare 403 with no page, until the public layout (and its 404 page) exists (2026-11-18).
 
-The email service is an interface in DI. **The provider is deferred** (2026-11-05) until the club's sign-off (RTC-00, 2026-11-16). Until it's chosen, a stub implementation is registered. With a debugger attached it writes the email, code included, to the Debug Console; otherwise it only logs that an email wasn't sent (2026-11-17). The real implementation, when chosen, is one of:
+Approved as RTC-05 pattern 13 (2026-11-18).
+
+The email service is an interface in DI. **The provider is chosen in the last step before production** (RTC-00, 2026-11-18). Until it's chosen, a stub implementation is registered. With a debugger attached it writes the email, code included, to the Debug Console; otherwise it only logs that an email wasn't sent (2026-11-17). The real implementation, when chosen, is one of:
 - SMTP with the club mailbox or any SMTP relay
 - an HTTP service: Postmark, Resend or SendGrid
 
@@ -41,7 +44,11 @@ Either way, the sending domain needs SPF and DKIM set up. Staff can't sign in on
 - **No number inputs (2026-11-17):** never `type="number"`. Numbers are text boxes with `inputmode` for the phone keypad, units as Bootstrap prefixes or suffixes (`$`, `%`, `days`; a suffixed box is right-aligned). `data-number` (money, percent, whole) blocks characters that don't fit as you type; the server checks again and reads numbers US-style.
 - **Labels (2026-11-17):** a label doesn't repeat its page or section name. Where two fields on a page share a label, `[SummaryLabel]` gives the error list a fuller name.
 - **History is per save (2026-11-17):** each save records only the fields it changed, before and after, and the page it was made on (`ContentHistory.PageTitle`). History lists that page's saves; **Restore this Change** puts back one save's Before values and nothing else, warning when a field has changed again since.
-- **Lists of rows (2026-11-17, pending approval):** a list page shows the rows in an admin table with ↑ ↓ to reorder, Edit and Delete (with a confirm), and an Add button above; each row opens its own edit page. Rows that bookings or pages may point at are soft-deleted, so they leave the list but stay in the database. When other rows use the one being deleted, the confirm dialog says how many (e.g. a rate's upcoming bookings). A list inside a form (a rate's times) uses Add and Remove buttons on the page, with no reload.
+- **Narrow screens (2026-11-18):** below Bootstrap's `md` width the sub-nav's section links, the staff name and Sign out move into a `…` menu in the top bar (a styled Bootstrap dropdown like KAT Command Center's, not a hamburger); the sub-nav keeps the current section's name and its action button. Admin tables turn into stacked cards (RTC-05 pattern 14).
+- **Cancel (2026-11-18):** every form has **Cancel** next to Save. It goes back to the page's parent (a rate to Court Details), or to the dashboard from a top-level page.
+- **Two people editing (2026-11-18):** the last save wins, with no conflict warning. Bookings are different: an overlapping booking is rejected when saved, so the first one wins (RTC-04).
+- **Staff help (later, 2026-11-18):** each admin page will get a help page describing how its settings affect the site in different scenarios (e.g. what overlapping rate times do). Written once the admin pages settle.
+- **Lists of rows (2026-11-17, approved 2026-11-18 as RTC-05 pattern 15):** a list page shows the rows in an admin table with ↑ ↓ to reorder, Edit and Delete (with a confirm), and an Add button above; each row opens its own edit page. Rows that bookings or pages may point at are soft-deleted, so they leave the list but stay in the database. When other rows use the one being deleted, the confirm dialog says how many (e.g. a rate's upcoming bookings). A list inside a form (a rate's times) uses Add and Remove buttons on the page, with no reload.
 - **Tables (2026-11-17):** admin listings use `admin-table-card` + `admin-table` (admin CSS only): a rounded card, bold column headers and soft row lines. Column sorting is added when asked for. History shows each saved version as its own card.
 
 ## Admin pages
@@ -55,7 +62,7 @@ Provisional. The pages are settled once the schema is approved and `RTCData.xlsx
 | `/admin/updates` | What's New | Title, label, text, optional image, show from/until, drag to reorder |
 | `/admin/events` | Events | Dates, who, where, cost, entry-form upload |
 | `/admin/programs` | Programs and schedules | Description and levels; per location: cost, registration, membership, sessions with date ranges, and a timetable grid editor (add or remove rows and columns, type in cells, like their spreadsheet) |
-| `/admin/{site}/site-details`, `/membership`, `/court-details` | Site details, membership fees and dues, court rates | Built (2026-11-17). Court Details lists the site's `CourtRate` rows (add, edit, reorder, retire; `/court-details/rates/{id}`) and the reservation settings. Hours are edited in `/admin/hours` (RTC-04) |
+| `/admin/{site}/site-details`, `/membership`, `/court-details` | Site details, membership fees and dues, court rates | Built (2026-11-17), approved 2026-11-18 (RTC-05 patterns 14, 15). Guest Fee stays on Membership and Public Booking Window in Court Details' Reservations section (2026-11-18). Court Details lists the site's `CourtRate` rows (add, edit, reorder, retire; `/court-details/rates/{id}`) and the reservation settings. Hours are edited in `/admin/hours` (RTC-04) |
 | `/admin/prices` | Pro shop and other price lists | One page: each price group is a section with its rows. "Add group" and "Add item" (inside a group) on the same page; rename a group in place; drag to reorder groups and rows |
 | `/admin/lessons` | Private lessons, parties, birthdays | One page per service: its text, with its price groups and rows below in the same layout as `/admin/prices` |
 | `/admin/page-text` | Editable copy blocks | The facility, home and about page text, one block at a time with preview |

@@ -63,6 +63,8 @@ It also spread effort across five pages at once. As a result no single screen go
 | Availability grid `.rtc-avgrid` | custom (CSS grid) | The booking dialog's Court availability: courts as columns, half-hours as rows, open or not |
 | Icon button `.rtc-icon-btn` | custom | Delete, edit, print, close: no border until hover, always an `aria-label` and `title`. `--danger` variant is red |
 | Action link `.rtc-action` | custom | Small in-place actions (Remove, Keep it, Sign out): link behaviour, no underline at rest or on hover. Links to other pages stay underlined |
+| Menu `…` button and panel (`admin-more-btn`, `admin-menu` in admin) | Bootstrap dropdown, restyled | Every menu that opens from a button: no navbar hamburger or collapse (2026-11-18). Modelled on KAT Command Center's menus; its section headers, sub-menus, filter inputs and pickers (`KAT.Command.Center/src/Client`, `picker.ts`) are the direction when menus or pickers need more. The public site gets its own colours from the same pattern |
+| Table as cards on phones (`admin-table` in admin) | CSS on a normal table | Below `md`, rows become blocks with the first cell as title and labelled values (`data-label`) two to a line (2026-11-18, RTC-05 pattern 14) |
 | Buttons, tabs, dropdowns, forms, modal | Bootstrap, restyled | Everything else, including all of admin |
 
 ## Decision (2026-11-04): Direction A, with pieces from B
