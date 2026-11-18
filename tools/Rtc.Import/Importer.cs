@@ -29,7 +29,8 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 
 		var sites = SiteSeed.Seed( db, report );
 		CourtSeed.Seed( sites, db, report );
-		SiteImport.Import( source, sites, report );
+		var rates = CourtRateSeed.Seed( sites, db, report );
+		SiteImport.Import( source, sites, rates, db, report );
 		SiteDetailsImport.Import( importOptions.Value.PagesPath, sites, report );
 		var seasons = SiteSeasonImport.Import( source, sites, db, report );
 		SeasonHoursImport.Import( seasons, db, report );

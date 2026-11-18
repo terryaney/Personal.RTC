@@ -47,23 +47,33 @@ new
 	CancelFee = Money( site.MembershipCancelFeeCents )
 }.Dump( "Dues footnotes" );
 
+var rates = db.CourtRates.AsNoTracking().Where( r => r.SiteId == site.Id && !r.IsDeleted ).OrderBy( r => r.Sort ).ToList();
+CourtRate Rate( CourtRateKind kind ) => rates.Single( r => r.Kind == kind );
+
 new
 {
-	Daytime = $"{Money( site.CourtRateCents )}/hour Monday–Friday until {Time( site.PrimeStartsAt )}",
-	Prime = $"{Money( site.CourtRatePrimeCents )}/hour Monday–Friday from {Time( site.PrimeStartsAt )}, and weekends",
+	Daytime = $"{Money( Rate( CourtRateKind.Standard ).HourlyCents )}/hour {string.Join( "; ", Rate( CourtRateKind.Standard ).Windows )}",
+	Prime = $"{Money( Rate( CourtRateKind.Prime ).HourlyCents )}/hour {string.Join( "; ", Rate( CourtRateKind.Prime ).Windows )}",
 	NonMemberGuestFee = Money( site.GuestFeeCents )
 }.Dump( "Court time" );
 
 new
 {
-	Rate = $"{Money( site.PctRateCents )}/hour",
-	Dates = $"{Date( site.PctFirstDate )} thru {Date( site.PctLastDate )}",
-	Note = site.PctNote
+	Rate = $"{Money( Rate( CourtRateKind.Pct ).HourlyCents )}/hour",
+	Dates = $"{Date( Rate( CourtRateKind.Pct ).AvailableFrom )} thru {Date( Rate( CourtRateKind.Pct ).AvailableUntil )}",
+	Note = Rate( CourtRateKind.Pct ).Description
 }.Dump( "Permanent Court Time (PCT)" );
 
-new { CourtTimeRates = site.FamilyDayText }.Dump( "Sunday is Family Day" );
-
-new { WeekdayPlayPackage = Money( site.WeekdayPlayPackageCents ) }.Dump( "Not shown on the old Indoor page" );
+rates.Where( r => r.Kind == CourtRateKind.Promotion )
+	.Select( r => new
+	{
+		r.Name,
+		r.Key,
+		PerHour = $"{Money( r.HourlyCents )}/hour or {Money( r.HourlyCents / 2 )}/half hour",
+		Purchase = r.PurchaseCents is null ? "" : $"{Money( r.PurchaseCents )} {r.PriceNote}",
+		Available = $"{r.AvailableFrom:yyyy-MM-dd} – {r.AvailableUntil:yyyy-MM-dd}"
+	} )
+	.Dump( "Promotions (old page: \"Sunday is Family Day\"; Weekday Play Package wasn't shown)" );
 
 db.Courts.AsNoTracking().Where( c => c.SiteId == site.Id ).OrderBy( c => c.Number ).AsEnumerable()
 	.Select( c => $"{c.Name}{( c.Active ? "" : " (inactive)" )}" )

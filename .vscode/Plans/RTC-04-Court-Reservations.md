@@ -53,7 +53,7 @@ Outdoor classes, programs and private lessons sometimes move to the Indoor Site 
   - The open times and the hero's counts treat that court as open.
   - **Billing:** the Fees and Ball machine reports skip a booking flagged `MovedInside`, because its indoor booking is billed instead. The Use report counts its outdoor courts as open. The Bookings report still lists it, marked "Moved inside".
 - **Home banner:** turns on automatically while any Class/Program booking that day is flagged, and sits above the hero in the alert style. Private lessons aren't listed; the pro tells the student.
-  - It lists each class and time, e.g. "Rain: today's outdoor classes are at the Indoor Site, 2100 Country Club Rd: Junior Development 9:00am, Tiny Tots 10:30am".
+  - It lists each class and time, e.g. "Rain: today's outdoor classes are at the Indoor Site, 2700 Country Club Rd: Junior Development 9:00am, Tiny Tots 10:30am".
   - It names the Indoor desk phone, and it switches itself off at the end of the day.
   - Staff can edit the wording before it shows.
 - **Undo:** **Move back outside** on the same screen clears the flags and the banner. It lists the linked indoor bookings, ticked, and cancels them on confirm.
@@ -70,12 +70,13 @@ Each booking and each series has a **Hide names** toggle, on by default.
 
 The public grid is built from a **projection** (`PublicBookingView`) that never includes names when Hide names is on. Hidden names never reach the public page's HTML or JSON, so it isn't just CSS hiding them.
 
-Whole-site closures use site hours exceptions (below). Suggested addition, to confirm: a **Closed** booking type for a single court under repair. It would show "Closed" plus an optional reason.
+Whole-site closures use site hours exceptions (below). A **Closed** booking type covers a single court under repair, showing "Closed" plus an optional reason (confirmed for the first implementation, 2026-11-16).
 
 ## Data
 | Table | Columns |
 |---|---|
-| `Site` | See [RTC-07](RTC-07-Schema.md): name, phone, booking window (days ahead), court rates and other settings. Slots are 30 minutes at both sites |
+| `Site` | See [RTC-07](RTC-07-Schema.md): name, phone, booking window (days ahead) and other settings. Slots are 30 minutes at both sites |
+| `CourtRate` | See RTC-07: Court Time, Prime-Time, PCT, No Charge, Custom and the club's promotions (Family Day, packages, punch cards), each with an hourly price per court and the times it applies |
 | `SiteSeason` | ID, site, name, first date, last date, `BallMachineCount`, note |
 | `SeasonHours` | Season, weekday, open time, close time (several rows per weekday allowed) |
 | `SiteException` | ID, site, first date, last date, kind (Closed / Special hours / Extra opening), open and close time (nullable = whole day), reason, `ShowBanner`, banner text, created by and when |
@@ -83,7 +84,7 @@ Whole-site closures use site hours exceptions (below). Suggested addition, to co
 | `BookingSeries` | ID, site, weekdays, start time, end time, first date, last date (required), type, `GroupName`, `ProgramName`, `Instructor`, `HideNames`, notes, created by and when. Not used for Reservation bookings |
 | `Booking` | ID, site, date, start, end (local time), type, `GroupName` (PCT free text), `ProgramName`, `Instructor`, `HideNames` (default true), `BallMachine` (Reservation only, for billing), `MovedInside` with set by and when (outdoor Class/Program and Private Lesson only), `RainFromBookingId` (nullable; on the indoor booking made for a rained-out booking), notes, series ID (nullable), `IsException`, created and updated by and when, cancelled at |
 | `BookingSegment` | Booking, start, end, court. One row per court per stretch of time. A plain booking on Courts 1 and 2 has two rows. A booking that moves from Court 4 to Court 3 at 4:30 has one row for Court 4 (4:00–4:30) and one for Court 3 (4:30–5:00). Conflicts are checked on these rows |
-| `BookingPlayer` | Booking, sort order, `MemberId` (nullable), `Name` (as typed, kept even when linked), `IsMember`. Used by Reservation and Private Lesson bookings |
+| `BookingPlayer` | Booking, sort order, `MemberId` (nullable), `Name` (as typed, kept even when linked), `IsMember`, `CourtRateId` (the rate this player pays) and `RateCents` (its hourly price when booked). Used by Reservation and Private Lesson bookings |
 | `Member` | ID, first name, last name, email, phone, membership type (Individual, Junior, Couple, Family, Senior, Senior couple), `HasDaytimePackage`, active, notes. *After reservations go live (2026-11-16); until then `BookingPlayer.MemberId` isn't used* |
 
 ### Rules
@@ -124,10 +125,12 @@ Prototyped in `prototype-3-court-lines.html`: turn on staff view, then click an 
 - **Court availability** (always shown, no toggle): a small grid with courts as columns and half-hours as rows, from an hour before the booking to an hour after. Each cell is open (green) or not open (hatched). It doesn't outline the booking or label what's booked.
 - **Type** (a dropdown, defaulting to Reservation), with the Ball machine switch beside it in the same row, vertically centred on the dropdown (Reservation only). Then fields by type:
   - **Reservation:** Players (see below), Hide names, **Ball machine** toggle. No Repeat. (This was called "Member"; anyone can reserve, so the type is "Reservation".)
-  - **PCT:** group or player names as free text, Hide names, Repeat.
+  - **PCT:** group or player names as free text, Hide names, Repeat. No players or rates: a PCT group buys its court time for the whole season up front, so the club doesn't track who plays or charge per booking (2026-11-17).
   - **Class / program:** program name, Repeat. Hide names doesn't apply.
   - **Private lesson:** instructor, Players, Hide names, Repeat.
-- **Players:** the **Add player** button adds a row with a name, a **Member** switch (the same toggle style as Hide names and Ball machine) and Remove. The first player row has no Remove.
+- **Players:** the **Add player** button adds a row with a name, a **Member** switch (the same toggle style as Hide names and Ball machine), a **Rate** dropdown and Remove. The first player row has no Remove.
+  - **Rate** lists the site's rates that aren't deleted, in their admin order: Court Time, Prime-Time, No Charge, Custom, then promotions available on the booking's date (PCT isn't offered, see PCT above). It defaults to whichever of Court Time and Prime-Time has a time window covering the booking's start. Picking **Custom** shows a per-hour amount box on that player's row. Staff can change the rate per player (2026-11-17).
+  - **Deleting a rate** (Court Details): the confirm dialog adds a warning naming how many bookings from today on (not cancelled) have a player on that rate, e.g. "3 upcoming bookings use this rate. They keep it; new bookings can't pick it." Built with the booking tables (2026-11-17).
   - Member starts **ticked** on every new row and never changes by itself.
   - Typing suggests names from the Member table.
   - If Member is ticked, the name must match the member list exactly. Otherwise the row is flagged ("Not in the member list. Fix the spelling, or untick Member for a guest") and saving is blocked. This catches typos.
@@ -136,12 +139,12 @@ Prototyped in `prototype-3-court-lines.html`: turn on staff view, then click an 
 
 ## Members and fee split (after reservations go live)
 A `Member` table would let staff pick players by name instead of retyping them, and let reports work out who owes what.
-- **Fee per booking:** court rate × hours × courts. The rate comes from the `Site` row: $24/hr Mon–Fri 8am–4pm, $30/hr after 4pm and weekends, PCT $24/hr. A booking that crosses 4pm is split at 4pm.
-- **Split:** shared equally among players. Each player gets a % share and an amount. Non-members also owe the $10 guest fee. Ball machine: free for members with paid court time, $5 public.
-- **To decide with Terry at the Phase 1 schema review:**
+- **Fee per player (2026-11-17):** the player's `RateCents` × hours × courts ÷ players. Each player's rate is picked on the booking (Court Time $24/hr, Prime-Time $30/hr, No Charge $0, Custom at the amount typed, or a promotion; a punch card is $0 for that booking). The rate applies to the whole booking; it isn't split at 4pm (**the club to confirm** at sign-off). Packages and punch cards aren't tracked: the Fees report and its export show each player's rate, so staff can count them.
+- **Split:** the court is shared equally, then each share is priced at that player's rate. Non-members also owe the $10 guest fee. Ball machine: free for members with paid court time, $5 public.
+- **To present to the club at its sign-off (2026-11-16):** what version 1 does, so the club can say whether it needs splits or handles them outside the system. Who keeps the member list (or whether bookings stay free-text names) is decided at the same time (RTC-00). Open questions:
   - Do daytime-package members pay no court fee between 8am and 4pm on weekdays?
   - Is the split always equal, or can staff override it?
-  - Do PCT and Class bookings appear on fee reports at all?
+  - Do Class bookings appear on fee reports at all? (PCT doesn't: it's paid for the season up front.)
   - Is a member's own account charged automatically, or is this report only for the desk to collect?
   - Who keeps the Member list up to date: staff in admin, or an import from the club's membership system?
 

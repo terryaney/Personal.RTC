@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Rtc.Web.Data;
 
@@ -11,6 +13,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<SeasonHours> SeasonHours => Set<SeasonHours>();
 	public DbSet<SiteException> SiteExceptions => Set<SiteException>();
 	public DbSet<Court> Courts => Set<Court>();
+	public DbSet<CourtRate> CourtRates => Set<CourtRate>();
 	public DbSet<ProgramFamily> ProgramFamilies => Set<ProgramFamily>();
 	public DbSet<SiteProgram> SitePrograms => Set<SiteProgram>();
 	public DbSet<MembershipDue> MembershipDues => Set<MembershipDue>();
@@ -32,6 +35,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<ProgramGroup>().HaveConversion<string>();
 		configurationBuilder.Properties<ProgramMembership>().HaveConversion<string>();
 		configurationBuilder.Properties<MembershipPeriod>().HaveConversion<string>();
+		configurationBuilder.Properties<CourtRateKind>().HaveConversion<string>();
+		configurationBuilder.Properties<HistoryAction>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -45,6 +50,15 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<PriceGroup>().HasIndex( g => new { g.SiteId, g.Key } ).IsUnique();
 		modelBuilder.Entity<PriceItem>().HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique();
 		modelBuilder.Entity<MembershipDue>().HasIndex( d => new { d.SiteId, d.Key } ).IsUnique();
+		modelBuilder.Entity<CourtRate>( b =>
+		{
+			b.HasIndex( r => new { r.SiteId, r.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( r => new { r.SiteId, r.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.Property( r => r.Windows ).HasConversion(
+				windows => JsonSerializer.Serialize( windows, (JsonSerializerOptions?)null ),
+				json => JsonSerializer.Deserialize<List<RateWindow>>( json, (JsonSerializerOptions?)null ) ?? new List<RateWindow>(),
+				new ValueComparer<List<RateWindow>>( ( x, y ) => x!.SequenceEqual( y! ), w => w.Aggregate( 0, ( hash, x ) => HashCode.Combine( hash, x ) ), w => w.ToList() ) );
+		} );
 
 		modelBuilder.Entity<SiteProgram>( b =>
 		{

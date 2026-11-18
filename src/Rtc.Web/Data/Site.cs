@@ -18,16 +18,7 @@ public class Site
 	public Document? BrochureDocument { get; set; }
 	public int BookingWindowDays { get; set; }
 	public int? GuestFeeCents { get; set; }
-	public int? CourtRateCents { get; set; }
-	public int? CourtRatePrimeCents { get; set; }
-	public TimeOnly? PrimeStartsAt { get; set; }
-	public int? PctRateCents { get; set; }
-	public DateOnly? PctFirstDate { get; set; }
-	public DateOnly? PctLastDate { get; set; }
-	public string? PctNote { get; set; }
 	public int? MembershipProcessingFeeCents { get; set; }
 	public int? MembershipCancelFeeCents { get; set; }
 	public decimal? PrepayDiscountPercent { get; set; }
-	public string? FamilyDayText { get; set; }
-	public int? WeekdayPlayPackageCents { get; set; }
 }

@@ -1,6 +1,10 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Rtc.Web.Data;
+using Rtc.Web.Pages.Account;
 
 namespace Rtc.Web.Infrastructure;
 
@@ -15,6 +19,53 @@ public static class RtcServiceCollectionExtensions
 
 		services.AddDbContext<RtcDbContext>( ( sp, options ) =>
 			options.UseSqlite( RtcDbContext.ConnectionString( sp.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath ) ) );
+
+		return services;
+	}
+
+	public static IServiceCollection AddRtcSignIn( this IServiceCollection services, IConfiguration configuration )
+	{
+		// Keys outside the deploy folder, or every app pool recycle signs staff out.
+		var dataProtection = services.AddDataProtection()
+			.SetApplicationName( "Rtc" )
+			.PersistKeysToFileSystem( new DirectoryInfo( Path.Combine( configuration[ $"{RtcOptions.SectionName}:DataPath" ] ?? "", "keys" ) ) );
+		if ( OperatingSystem.IsWindows() )
+		{
+			dataProtection.ProtectKeysWithDpapi( protectToLocalMachine: true );
+		}
+
+		services.AddAuthentication( CookieAuthenticationDefaults.AuthenticationScheme )
+			.AddCookie( options =>
+			{
+				options.LoginPath = "/login";
+				options.LogoutPath = "/logout";
+				options.Cookie.Name = "rtc.staff";
+				options.Cookie.SameSite = SameSiteMode.Lax;
+				options.ExpireTimeSpan = TimeSpan.FromDays( 30 );
+				options.SlidingExpiration = true;
+				options.Events.OnValidatePrincipal = StaffPrincipal.ValidateAsync;
+				options.Events.OnRedirectToAccessDenied = context =>
+				{
+					context.Response.StatusCode = StatusCodes.Status403Forbidden;
+					return Task.CompletedTask;
+				};
+			} );
+
+		services.AddAuthorizationBuilder()
+			.AddPolicy( nameof( StaffRole.Admin ), policy => policy.RequireRole( nameof( StaffRole.Admin ) ) );
+
+		services.AddRateLimiter( options =>
+		{
+			options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+			options.AddPolicy( LoginModel.RateLimitPolicy, http => HttpMethods.IsPost( http.Request.Method )
+				? RateLimitPartition.GetFixedWindowLimiter(
+					http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+					_ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours( 1 ) } )
+				: RateLimitPartition.GetNoLimiter( "" ) );
+		} );
+
+		services.AddMemoryCache();
+		services.AddSingleton<SignInCodes>();
 
 		return services;
 	}

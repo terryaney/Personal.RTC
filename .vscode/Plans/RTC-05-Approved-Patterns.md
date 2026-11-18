@@ -159,5 +159,18 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - **Approved typo fixes:** an approved list keyed by page gives whole-word replacements applied to the page and its index card, each listed under **Moved**. A fix that matches nothing is **Not parsed**. Other typos stay as typed.
 - **Approved bullet joins:** a bullet that continues the one before it (named by how it starts) is joined to it on the page and its index card, listed under **Moved**; a join that doesn't match exactly one pair is **Not parsed**.
 
+## 12. Image resizing and photos (approved 2026-11-16)
+**What:** Batch I of pattern 2: the old `wwwroot/img` files into `Photo`, `Site.PhotoPath` and `Pro.PhotoPath`, through the one image writer staff uploads will use.
+
+**Example files:** `src/Rtc.Web/Infrastructure/Images/ImageResizer.cs`, `tools/Rtc.Import/Tables/PhotoImport.cs`
+
+**Decisions:**
+- **One image writer:** `ImageResizer.Save( input, targetPath, maxSize )` (SkiaSharp, in `Infrastructure/Images`; Camelot Core has no image code). JPEG, PNG and WebP only, anything else throws `InvalidDataException`. The EXIF orientation is applied to the pixels, the image is re-encoded in its own format at quality 85 (no metadata, so no GPS), and the longest side is capped at `FullSize` (2000) or `ThumbSize` (600). Smaller images keep their size.
+- **Stored names:** `media/{yyyy}/{name}` and `media/{yyyy}/thumbs/{name}`, yyyy from the file's date (pattern 6). Spaces become `-` and the extension is lowercased.
+- **Every file is accounted for:** carousel slides are read from the old pages (home → `ShowOnHome`, Indoor page → `SiteId`, Pro Shop → library), with the caption as typed; fixed maps place site and pro photos and list the files not imported, with a reason, under **Moved**. A file in no list, or a listed file that's missing, is **Not parsed**.
+- **Library photos:** a photo with no placement in RTC-07 is imported with no placement and the reason under **Moved** (the Pro Shop carousel and the Birthday Parties image, revisited once those pages exist).
+- `Sort` follows slide order per placement. `TakenOn` and the hero pool start empty.
+- A step that needs rows from an earlier step gets them returned by that step (`ProImport` returns pros by photo file name, pattern 4).
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web** (builds, starts on `http://localhost:5064`, opens the browser) and **Rtc.Import** (builds, runs the import). Both use the `build` task in `.vscode/tasks.json`.

@@ -1,0 +1,123 @@
+@using Microsoft.EntityFrameworkCore
+@using Rtc.Web.Data
+@using Rtc.Web.Pages.Admin
+@inject RtcDbContext Db
+@{
+	var isAdmin = User.IsInRole( "Admin" );
+	var site = AdminSite.FromRoute( Context );
+	var siteName = site is null ? null : await Db.Sites.Where( s => s.Code == site ).Select( s => s.Name ).SingleAsync();
+	var page = ViewContext.RouteData.Values[ "page" ] as string;
+	var historyOf = page == "/Admin/History/Index" ? Context.Request.Query[ "back" ].ToString() : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="noindex, nofollow" />
+	<title>@ViewData[ "Title" ]@( siteName is null ? "" : $" · {siteName}" ) · RTC Staff</title>
+	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body>
+	<header class="sticky-top mb-4">
+		<nav class="navbar navbar-expand-md admin-topbar" data-bs-theme="dark" aria-label="Staff">
+			<div class="container">
+				<div class="d-flex align-items-center gap-2">
+					@if ( isAdmin )
+					{
+						<a asp-page="/Admin/Index" class="admin-dash-link lh-1 p-1" title="Dashboard" aria-label="Dashboard">
+							<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+								<rect x="1" y="1" width="6" height="6" rx="1.5" /><rect x="9" y="1" width="6" height="6" rx="1.5" />
+								<rect x="1" y="9" width="6" height="6" rx="1.5" /><rect x="9" y="9" width="6" height="6" rx="1.5" />
+							</svg>
+						</a>
+					}
+					<span class="navbar-brand mb-0">RTC Staff@( siteName is null ? "" : $": {siteName}" )</span>
+				</div>
+				@if ( User.Identity?.IsAuthenticated == true )
+				{
+					<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#staff-nav" aria-controls="staff-nav" aria-expanded="false" aria-label="Menu">
+						<span class="navbar-toggler-icon"></span>
+					</button>
+					<div class="collapse navbar-collapse" id="staff-nav">
+						<form method="post" asp-page="/Account/Logout" class="d-flex align-items-center gap-2 ms-auto my-2 my-md-0">
+							<span class="navbar-text">@User.Identity.Name</span>
+							<button type="submit" class="btn btn-sm btn-court">Sign out</button>
+						</form>
+					</div>
+				}
+			</div>
+		</nav>
+		@if ( isAdmin && site is not null )
+		{
+			<nav class="bg-body border-bottom" aria-label="@siteName sections">
+				<div class="container d-flex align-items-center gap-3">
+					<ul class="nav nav-underline flex-nowrap overflow-x-auto">
+						@foreach ( var item in SiteSections.All )
+						{
+							var folder = item.Page[ ..( item.Page.LastIndexOf( '/' ) + 1 ) ];
+							var active = page?.StartsWith( folder, StringComparison.Ordinal ) == true || historyOf == item.Page;
+							<li class="nav-item">
+								<a class="nav-link @( active ? "active" : "" )" aria-current="@( active ? "page" : null )" asp-page="@item.Page" asp-route-site="@site">@item.Title</a>
+							</li>
+						}
+					</ul>
+					@if ( IsSectionDefined( "SubNavActions" ) )
+					{
+						<div class="ms-auto flex-shrink-0 py-1">@await RenderSectionAsync( "SubNavActions" )</div>
+					}
+				</div>
+			</nav>
+		}
+	</header>
+
+	<main class="container pb-5">
+		@if ( TempData[ "Message" ] is string message )
+		{
+			<div class="alert alert-success" role="status">@message</div>
+		}
+		@if ( TempData[ "Error" ] is string error )
+		{
+			<div class="alert alert-danger" role="alert">@error</div>
+		}
+		@RenderBody()
+	</main>
+
+	<div class="modal fade" id="leave-modal" tabindex="-1" aria-labelledby="leave-modal-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 class="modal-title fs-5" id="leave-modal-title">Leave Without Saving?</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">You have changes on this page that aren't saved. If you leave, they'll be lost.</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Stay on this page</button>
+					<button type="button" class="btn btn-outline-danger" data-leave>Leave without saving</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 class="modal-title fs-5" id="confirm-modal-title" data-confirm-title></h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body" data-confirm-body></div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="button" class="btn btn-primary" data-confirm-ok></button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+	<script src="~/js/admin.js" asp-append-version="true"></script>
+	@await RenderSectionAsync( "Scripts", required: false )
+</body>
+</html>

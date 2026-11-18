@@ -178,11 +178,17 @@ public static partial class Parse
 	public static DateOnly? SlashDate( string? text ) =>
 		DateOnly.TryParseExact( ( text ?? "" ).Trim(), "M/d/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date ) ? date : null;
 
-	/// <summary>Markdown from source HTML: &lt;b&gt; becomes **bold** and &lt;br&gt; a line break. Any other tag is removed and named in Removed.</summary>
+	/// <summary>
+	/// Markdown from source HTML: &lt;b&gt; becomes **bold**, &lt;i&gt; *italics*, &lt;br&gt; a line break, &lt;u&gt; [text](underline) and a colour span [text](color:red).
+	/// Any other tag is removed and named in Removed.
+	/// </summary>
 	public static MarkdownText Markdown( string? html )
 	{
 		var removed = new List<string>();
-		var text = TagPattern().Replace( html ?? "", tag => KeepForMarkdown( tag.Value ) ? tag.Value : Remove( tag.Value ) );
+		var text = ColorSpanPattern().Replace( html ?? "", m => $"[{m.Groups[ "text" ].Value}](color:{m.Groups[ "color" ].Value.ToLowerInvariant()})" );
+		text = UnderlinePattern().Replace( text, "[${text}](underline)" );
+		text = ItalicPattern().Replace( text, "*${text}*" );
+		text = TagPattern().Replace( text, tag => KeepForMarkdown( tag.Value ) ? tag.Value : Remove( tag.Value ) );
 		text = BoldPattern().Replace( text, "**${text}**" );
 		text = LineBreakPattern().Replace( text, "\n" );
 		text = TagPattern().Replace( text, tag => Remove( tag.Value ) );
@@ -297,6 +303,15 @@ public static partial class Parse
 
 	[GeneratedRegex( @"<b>\s*(?<text>.*?)\s*</b>", RegexOptions.IgnoreCase | RegexOptions.Singleline )]
 	private static partial Regex BoldPattern();
+
+	[GeneratedRegex( @"<(?<tag>i|em)>\s*(?<text>.*?)\s*</\k<tag>>", RegexOptions.IgnoreCase | RegexOptions.Singleline )]
+	private static partial Regex ItalicPattern();
+
+	[GeneratedRegex( @"<u>\s*(?<text>.*?)\s*</u>", RegexOptions.IgnoreCase | RegexOptions.Singleline )]
+	private static partial Regex UnderlinePattern();
+
+	[GeneratedRegex( @"<span\s+style=""\s*color:\s*(?<color>#[0-9a-fA-F]{3,6}|[a-zA-Z]+)\s*;?\s*"">\s*(?<text>.*?)\s*</span>", RegexOptions.IgnoreCase | RegexOptions.Singleline )]
+	private static partial Regex ColorSpanPattern();
 
 	[GeneratedRegex( @"^</?\s*(?<name>[a-zA-Z0-9]+)" )]
 	private static partial Regex TagNamePattern();

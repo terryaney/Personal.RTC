@@ -1,0 +1,64 @@
+@page "/admin/{site:adminsite}/history/{table}/{rowId:int?}"
+@model Rtc.Web.Pages.Admin.History.IndexModel
+@{
+	ViewData[ "Title" ] = "Edit History";
+}
+
+@section SubNavActions {
+	@if ( Model.BackUrl is not null )
+	{
+		<a href="@Model.BackUrl" class="btn btn-sm btn-outline-secondary">Return to Edits</a>
+	}
+}
+
+<h1 class="h3 mb-3">Edit History</h1>
+<p class="text-body-secondary">Each card is one save and the fields it changed. Restore this Change puts back that save's Before values only; the restore is recorded here too, so it can be undone.</p>
+
+@if ( Model.Versions.Count == 0 )
+{
+	<p>No changes saved yet.</p>
+}
+
+@foreach ( var version in Model.Versions )
+{
+	var changedSince = version.Changes.Where( c => c.Now is not null ).ToList();
+	var confirm = "Puts back " + string.Join( ", ", version.Changes.Select( c => $"{c.Column} to {c.Before}" ) ) + "."
+		+ ( changedSince.Count == 0 ? "" : $" {string.Join( ", ", changedSince.Select( c => c.Column ) )} changed again since this save; the later value is replaced." );
+	<section class="card mb-3">
+		<div class="card-header d-flex flex-wrap align-items-center gap-2">
+			<h2 class="h6 mb-0">@version.Title <span class="fw-normal">@version.Action.ToString().ToLowerInvariant() on @version.ChangedAt.ToString( "MMM d, yyyy h:mm tt" )</span> <span class="fw-normal text-body-secondary">· @version.ChangedBy</span></h2>
+			@if ( version.CanRestore )
+			{
+				<form method="post" asp-page-handler="Restore" class="ms-auto"
+					  data-confirm="@confirm" data-confirm-title="Restore This Change?" data-confirm-button="Restore">
+					<input type="hidden" name="historyId" value="@version.Id" />
+					<input type="hidden" asp-for="Back" />
+					<button type="submit" class="btn btn-sm btn-outline-primary">Restore this Change</button>
+				</form>
+			}
+		</div>
+		<div class="card-body">
+			<div class="admin-table-card">
+				<table class="admin-table">
+					<thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+					<tbody>
+						@foreach ( var change in version.Changes )
+						{
+							<tr>
+								<td>@change.Column</td>
+								<td>@change.Before</td>
+								<td>
+									@change.After
+									@if ( change.Now is not null )
+									{
+										<div class="small text-warning-emphasis">Changed since; now @change.Now</div>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+}

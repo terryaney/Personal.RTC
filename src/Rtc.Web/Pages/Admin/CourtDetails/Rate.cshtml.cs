@@ -1,0 +1,229 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Data;
+using Rtc.Web.Infrastructure;
+using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Admin.History;
+using static Rtc.Web.Pages.Admin.Forms.FormValues;
+
+namespace Rtc.Web.Pages.Admin.CourtDetails;
+
+public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
+{
+	public sealed class WindowInput
+	{
+		public const string DaysRule = "Pick at least one day.";
+		public const string UntilRule = "Enter a time after From.";
+
+		[Rule( DaysRule ), SummaryLabel( "When: Days" )]
+		public List<DayOfWeek> Days { get; set; } = [];
+
+		[Rule( "Enter a time." ), SummaryLabel( "When: From" )]
+		public TimeOnly? From { get; set; }
+
+		[Rule( UntilRule ), SummaryLabel( "When: Until" )]
+		public TimeOnly? Until { get; set; }
+	}
+
+	public sealed class RateInput
+	{
+		private const string Money = "Enter an amount from $0 to $10,000, or leave it blank.";
+		private const string Date = "Enter a date, or leave it blank.";
+		public const string NameRule = "Enter 1 to 100 characters, not used by another rate here.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like family-day), not used by another rate here, or leave it blank.";
+		public const string UntilRule = "Enter a date on or after From, or leave it blank.";
+
+		[Required, StringLength( 100 ), Rule( NameRule )]
+		public string Name { get; set; } = "";
+
+		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Token Key" )]
+		public string? Key { get; set; }
+
+		[StringLength( 2000 ), Rule( "Use 2,000 characters or fewer." )]
+		public string? Description { get; set; }
+
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Per Hour" )]
+		public decimal? Hourly { get; set; }
+
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Purchase Price" )]
+		public decimal? Purchase { get; set; }
+
+		[StringLength( 50 ), Rule( "Use 50 characters or fewer." ), Display( Name = "Price Note" )]
+		public string? PriceNote { get; set; }
+
+		public List<WindowInput> Windows { get; set; } = [];
+
+		[Rule( Date ), Display( Name = "From" ), SummaryLabel( "Availability: From" )]
+		public DateOnly? AvailableFrom { get; set; }
+
+		[Rule( UntilRule ), Display( Name = "Until" ), SummaryLabel( "Availability: Until" )]
+		public DateOnly? AvailableUntil { get; set; }
+	}
+
+	[BindProperty( SupportsGet = true )]
+	public int? Id { get; set; }
+
+	[BindProperty]
+	public RateInput Input { get; set; } = new();
+
+	public string SiteCode { get; private set; } = "";
+
+	public CourtRateKind Kind { get; private set; } = CourtRateKind.Promotion;
+
+	public bool HasHourly => Kind is not ( CourtRateKind.NoCharge or CourtRateKind.Custom );
+
+	public bool HasWindows => Kind is CourtRateKind.Standard or CourtRateKind.Prime or CourtRateKind.Promotion;
+
+	public bool IsPromotion => Kind == CourtRateKind.Promotion;
+
+	/// <summary>A promotion's offer dates, or the PCT season.</summary>
+	public bool HasAvailability => Kind is CourtRateKind.Promotion or CourtRateKind.Pct;
+
+	public string Heading => Id is null ? "Add Rate" : "Edit Rate";
+
+	public async Task<IActionResult> OnGetAsync()
+	{
+		if ( await LoadAsync() is not { } rate )
+		{
+			return Id is null ? Page() : NotFound();
+		}
+
+		Input = new RateInput
+		{
+			Name = rate.Name,
+			Key = rate.Key,
+			Description = rate.Description,
+			Hourly = Dollars( rate.HourlyCents ),
+			Purchase = Dollars( rate.PurchaseCents ),
+			PriceNote = rate.PriceNote,
+			Windows = [ .. rate.Windows.Select( w => new WindowInput { Days = DaysOf( w.Days ), From = w.From, Until = w.Until } ) ],
+			AvailableFrom = rate.AvailableFrom,
+			AvailableUntil = rate.AvailableUntil
+		};
+		return Page();
+	}
+
+	public async Task<IActionResult> OnPostAsync()
+	{
+		var rate = await LoadAsync();
+		if ( Id is not null && rate is null )
+		{
+			return NotFound();
+		}
+
+		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
+		var name = Input.Name.Trim();
+		var key = Text( Input.Key );
+		var others = db.CourtRates.Where( r => r.SiteId == siteId && !r.IsDeleted && r.Id != Id );
+		if ( name.Length > 0 && await others.AnyAsync( r => r.Name == name ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Name )}", RateInput.NameRule );
+		}
+		if ( key is not null && await others.AnyAsync( r => r.Key == key ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", RateInput.KeyRule );
+		}
+		if ( HasAvailability && Input.AvailableFrom > Input.AvailableUntil )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.AvailableUntil )}", RateInput.UntilRule );
+		}
+		if ( HasWindows )
+		{
+			for ( var i = 0; i < Input.Windows.Count; i++ )
+			{
+				var window = Input.Windows[ i ];
+				var prefix = $"{nameof( Input )}.{nameof( Input.Windows )}[{i}]";
+				if ( window.Days.Count == 0 )
+				{
+					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.Days )}", WindowInput.DaysRule );
+				}
+				if ( window.From is { } from && window.Until is { } until && until <= from )
+				{
+					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.Until )}", WindowInput.UntilRule );
+				}
+				if ( window.From is null )
+				{
+					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.From )}", "Enter a time." );
+				}
+				if ( window.Until is null )
+				{
+					ModelState.AddModelError( $"{prefix}.{nameof( WindowInput.Until )}", WindowInput.UntilRule );
+				}
+			}
+		}
+		if ( !ModelState.IsValid )
+		{
+			return Page();
+		}
+
+		var adding = rate is null;
+		if ( rate is null )
+		{
+			var lastSort = await db.CourtRates.Where( r => r.SiteId == siteId ).MaxAsync( r => (int?)r.Sort ) ?? 0;
+			rate = new CourtRate { SiteId = siteId, Kind = CourtRateKind.Promotion, Name = "", Sort = lastSort + 1 };
+			db.CourtRates.Add( rate );
+		}
+
+		rate.Name = name;
+		rate.Key = key;
+		rate.Description = Text( Input.Description );
+		if ( HasHourly )
+		{
+			rate.HourlyCents = Cents( Input.Hourly );
+		}
+		if ( HasWindows )
+		{
+			rate.Windows = [ .. Input.Windows.Select( w => new RateWindow( FlagsOf( w.Days ), w.From!.Value, w.Until!.Value ) ) ];
+		}
+		if ( IsPromotion )
+		{
+			rate.PurchaseCents = Cents( Input.Purchase );
+			rate.PriceNote = Text( Input.PriceNote );
+		}
+		if ( HasAvailability )
+		{
+			rate.AvailableFrom = Input.AvailableFrom;
+			rate.AvailableUntil = Input.AvailableUntil;
+		}
+
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		if ( adding )
+		{
+			await db.SaveChangesAsync();
+			ContentHistoryWriter.AddCreated( db, rate, IndexModel.Title, rate.Name, changedBy, ClubTime.Now( time ) );
+		}
+		else if ( !ContentHistoryWriter.AddChanges( db, rate, IndexModel.Title, rate.Name, changedBy, ClubTime.Now( time ) ) )
+		{
+			TempData[ "Message" ] = "Nothing changed.";
+			return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
+		}
+
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = adding ? $"Added {rate.Name}." : $"Saved {rate.Name}.";
+		return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
+	}
+
+	private async Task<CourtRate?> LoadAsync()
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		if ( Id is null )
+		{
+			return null;
+		}
+
+		var rate = await db.CourtRates.SingleOrDefaultAsync( r => r.Id == Id && r.Site.Code == SiteCode && !r.IsDeleted );
+		Kind = rate?.Kind ?? CourtRateKind.Promotion;
+		return rate;
+	}
+
+	private static List<DayOfWeek> DaysOf( RateDays days ) =>
+		[ .. Enum.GetValues<DayOfWeek>().Where( d => days.HasFlag( FlagOf( d ) ) ).OrderBy( d => ( (int)d + 6 ) % 7 ) ];
+
+	private static RateDays FlagsOf( IEnumerable<DayOfWeek> days ) => days.Aggregate( RateDays.None, ( all, d ) => all | FlagOf( d ) );
+
+	private static RateDays FlagOf( DayOfWeek day ) => (RateDays)( 1 << ( ( (int)day + 6 ) % 7 ) );
+}

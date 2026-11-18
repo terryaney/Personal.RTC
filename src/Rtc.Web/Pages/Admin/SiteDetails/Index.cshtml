@@ -1,0 +1,71 @@
+@page "/admin/{site:adminsite}/site-details"
+@model Rtc.Web.Pages.Admin.SiteDetails.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+
+@section SubNavActions {
+	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/SiteDetails/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+}
+
+<h1 class="visually-hidden">@IndexModel.Title</h1>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<h2 class="h5 border-bottom pb-2">Information</h2>
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Name" class="form-label"></label>
+			<input asp-for="Input.Name" class="form-control" />
+			<span asp-validation-for="Input.Name"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Phone" class="form-label"></label>
+			<input asp-for="Input.Phone" type="tel" class="form-control" />
+			<span asp-validation-for="Input.Phone"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Tagline" class="form-label"></label>
+			<input asp-for="Input.Tagline" class="form-control" />
+			<span asp-validation-for="Input.Tagline"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.BrochureDocumentId" class="form-label"></label>
+			<select asp-for="Input.BrochureDocumentId" asp-items="Model.Documents" class="form-select">
+				<option value="">(none)</option>
+			</select>
+			<span asp-validation-for="Input.BrochureDocumentId"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Address" class="form-label"></label>
+			<textarea asp-for="Input.Address" class="form-control" rows="2"></textarea>
+			<span asp-validation-for="Input.Address"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.MapUrl" class="form-label"></label>
+			<input asp-for="Input.MapUrl" type="text" inputmode="url" class="form-control" />
+			<span asp-validation-for="Input.MapUrl"></span>
+		</div>
+	</div>
+
+	<h2 class="h5 border-bottom pb-2">Program Details</h2>
+	<div class="row g-3 mb-4">
+		<div class="col-sm-6 col-lg-4">
+			<label asp-for="Input.ProgramsStart" class="form-label"></label>
+			<input asp-for="Input.ProgramsStart" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.ProgramsStart"></span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<label asp-for="Input.RegistrationOpens" class="form-label"></label>
+			<input asp-for="Input.RegistrationOpens" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.RegistrationOpens"></span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<label asp-for="Input.RegistrationCloses" class="form-label"></label>
+			<input asp-for="Input.RegistrationCloses" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.RegistrationCloses"></span>
+		</div>
+	</div>
+
+	<button type="submit" class="btn btn-primary">Save</button>
+	<partial name="_FormErrors" />
+</form>

@@ -1,0 +1,43 @@
+@page "/login"
+@model Rtc.Web.Pages.Account.LoginModel
+@{
+	ViewData[ "Title" ] = "Sign in";
+}
+
+<div class="row justify-content-center">
+	<div class="col-sm-10 col-md-7 col-lg-5">
+		<h1 class="h3 mb-4">Staff sign-in</h1>
+
+		@if ( !Model.CodeSent )
+		{
+			<form method="post" asp-page-handler="Send" novalidate>
+				<input type="hidden" asp-for="ReturnUrl" />
+				<div class="mb-3">
+					<label asp-for="Email" class="form-label">Email</label>
+					<input asp-for="Email" type="email" class="form-control" autocomplete="email" autofocus required
+						   aria-invalid="@( ViewData.ModelState[ nameof( Model.Email ) ]?.Errors.Count > 0 ? "true" : null )" />
+					<span asp-validation-for="Email" class="text-danger small"></span>
+				</div>
+				<button type="submit" class="btn btn-primary">Email me a code</button>
+			</form>
+		}
+		else
+		{
+			<div class="alert alert-info" role="status">
+				If @Model.Email is registered, we sent it a 6-digit code. It works for 10 minutes.
+			</div>
+			<form method="post" asp-page-handler="Verify" novalidate>
+				<input type="hidden" asp-for="ReturnUrl" />
+				<input type="hidden" asp-for="Email" />
+				<div class="mb-3">
+					<label asp-for="Code" class="form-label">Code</label>
+					<input asp-for="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus required
+						   aria-invalid="@( ViewData.ModelState[ nameof( Model.Code ) ]?.Errors.Count > 0 ? "true" : null )" />
+					<span asp-validation-for="Code" class="text-danger small"></span>
+				</div>
+				<button type="submit" class="btn btn-primary">Sign in</button>
+				<a asp-page="/Account/Login" asp-route-returnUrl="@Model.ReturnUrl" class="btn btn-link">Send a new code</a>
+			</form>
+		}
+	</div>
+</div>

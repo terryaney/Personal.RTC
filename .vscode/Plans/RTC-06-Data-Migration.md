@@ -7,7 +7,7 @@ Phase 1 in [RTC-02](RTC-02-Platform-Migration.md#phases), before any admin or pu
 1. **Inventory** (done): `rtcsettings.json`, `RTCData.xlsx`, `Models/Configuration/SiteConfiguration.cs`, the `Pages/` files, `wwwroot/img` and `wwwroot/documents`.
 2. **Schema review** (done, waiting for final review): the tables are in [RTC-07](RTC-07-Schema.md), which also records every decision. Nothing is coded until Terry approves it.
 3. **Importer, pattern first:** `tools/Rtc.Import` imports **one** table first (`MembershipDue`, the simplest), with its review report. Terry approves the pattern, then the rest follow in the same way.
-4. **Import report:** every run writes `import-report.md` listing each row imported, each value it couldn't parse, and each guess it made. Terry reviews it and fixes the source or the mapping, then reruns.
+4. **Import report:** every run writes `import-report.md` listing each row imported, each value it couldn't parse, and each guess it made. Terry reviews it and fixes the source or the mapping, then reruns. *Status 2026-11-16: every table imported, the club's answers applied, one flag left (Senior Doubles Indoor's end date).*
 5. **Sign-off:** the database is the source of truth from here. `RTCData.xlsx` and `rtcsettings.json` stay read-only until cutover.
 
 **Reruns:** until the schema freezes there are no EF migrations. Each run drops the database, recreates it from the model and imports again. Reservations don't exist yet, so nothing is lost. The first migration is created at the freeze (RTC-07).

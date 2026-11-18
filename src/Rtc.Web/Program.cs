@@ -1,14 +1,32 @@
+using System.Globalization;
 using Rtc.Web.Infrastructure;
 using Rtc.Web.Infrastructure.Email;
+using Rtc.Web.Pages.Admin;
+using Rtc.Web.Pages.Admin.Forms;
+
+// Money is typed and parsed US-style ("1,250.00") whatever the host's regional settings.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo( "en-US" );
 
 var builder = WebApplication.CreateBuilder( args );
 
 builder.Services.AddRtcData( builder.Configuration );
+builder.Services.AddRtcSignIn( builder.Configuration );
 builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
-builder.Services.AddRazorPages();
+builder.Services.AddSingleton( TimeProvider.System );
+builder.Services.Configure<RouteOptions>( options => options.SetParameterPolicy<AdminSite.RouteConstraint>( AdminSite.ConstraintName ) );
+builder.Services.AddRazorPages( options =>
+{
+	options.Conventions.AuthorizeFolder( "/Admin", nameof( StaffRole.Admin ) );
+	options.Conventions.AddFolderApplicationModelConvention( "/Admin", model => model.Filters.Add( new RuleMessagesFilter() ) );
+} );
 
 var app = builder.Build();
 
-app.MapRazorPages();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapStaticAssets();
+app.MapRazorPages().WithStaticAssets();
 
 app.Run();

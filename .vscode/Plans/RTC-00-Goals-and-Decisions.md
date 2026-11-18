@@ -38,6 +38,10 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Rain plan | Staff tick the outdoor classes moving inside. Each one flags the class, shows the home banner, and opens a prefilled indoor booking that tries the same number of courts and warns when they don't fit (see RTC-04) |
 | Direction (2026-11-04) | **A: Court Lines**, borrowing from B: This week at RTC, the two-site layout with photos, What's New with a featured lead story, thumbnail photo strip, session timeline, site tabs and week date strip. See RTC-01 |
 | Client review (2026-11-05) | Home hero: **option 1, Photo**, with a per-site "See court availability" link that follows the 14-day rule. Open times style: **Timeline**. Courts page: **layout B**, with no Find a court panel. The other hero options, the time chips and Find a court are dropped (they stay in git history) |
+| New page designs (2026-11-16) | The three prototype screens (Home, Programs, Court availability) are the approved designs. Every other public page (events, pros, lessons, parties, pro shop, facility pages, about…) first goes to the **impeccable** design skill for one or two prototype styles in the Court Lines theme, and Terry picks one before the page is built |
+| Phase 2 start (2026-11-16) | Staff sign-in first, then one or two top-level admin pages, built for review. Sign-in is an unlisted `/login`; `/admin` redirects there. Nothing on the public site links to it |
+| Staff sign-in link (2026-11-17) | Keep the Court Lines prototype's footer link "Staff sign in" on the public site, pointing to `/login`. This replaces "nothing links to `/login`" in the row above |
+| Club sign-off (2026-11-16) | The club signs off once every page renders in the new format, most admin pages work and court reservations work. At that sign-off the club chooses the email provider, says whether the member list is kept here or bookings take free-text names, and reviews the fee split (RTC-04) |
 
 ## How the code gets built (most important)
 Terry approves, and fully understands, every pattern before it goes into the product. Nothing is copied across the site until its first example has been reviewed and approved.
@@ -57,6 +61,13 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 - **Record:** each approved pattern gets a short entry in `.vscode/Plans/RTC-05-Approved-Patterns.md`, with what it is, an example file and the decisions behind it. Later work follows that file.
 - **Small changes:** each one is reviewable on its own: one feature or pattern per commit, with no unrelated refactors bundled in.
 
+## Review cycle (until go-live)
+[RTC-08](RTC-08-Terry-Checklist.md) is the only list of what's waiting on Terry, so nothing has to be dug out of a chat.
+- Terry writes answers and review notes into RTC-08.
+- At the start of the next session, Claude moves every answer into the decision log where it belongs: RTC-07 for schema and data, this file for project-wide decisions, RTC-03 or RTC-04 for their areas, RTC-05 for an approved pattern.
+- RTC-08 is then cleared and filled with what's needed next: patterns to approve, questions, and decisions Claude made on its own to keep work moving. Each item says where its answer will be recorded.
+- Work that isn't blocked carries on. A decision Claude has to make to keep going is made, logged in RTC-08 and listed for review.
+
 ## Out of scope for version 1
 - Online payment and self-booking for the public or members. They keep calling the desk.
 - Pulling Instagram or Facebook posts onto the site.
@@ -64,12 +75,12 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 - Newsletter signup.
 
 ## Open items
-- **Email provider (deferred):** a transactional service (Postmark, Resend or SendGrid) or the club mailbox's SMTP. Needs SPF and DKIM set up on rochestertennis.com either way. Until then a stub sender is registered in DI.
+- **Email provider (deferred to the club sign-off):** a transactional service (Postmark, Resend or SendGrid) or the club mailbox's SMTP. Needs SPF and DKIM set up on rochestertennis.com either way. Until then a stub sender is registered in DI.
 - **Settled at the Phase 1 schema review (2026-11-16, RTC-07 decision log):** outdoor opens May 10 and books the full open hours in 30-minute slots; two ball machines (summer one per site, winter both indoors); `Member` and the fee split come after reservations go live; JD Evening and JD Saturday are variant rows of Junior Development.
 - **Outdoor court count:** the live Outdoor page says "11 new hard courts" but the home page says 14. Use 14, numbered 1–14 with no tiers.
-- **Closures:** handled by site hours exceptions and "Close now" (RTC-04), not a booking type. A court-level "Closed" booking type, for one court under repair, is still suggested.
+- **Closures:** handled by site hours exceptions and "Close now" (RTC-04), not a booking type. A court-level "Closed" booking type, for one court under repair, is in the first implementation (confirmed 2026-11-16).
 - **Who maintains the staff list:** Terry, by editing appsettings. A UI for it could come later.
-- **Security cleanup:** `Pages/Index.cshtml.cs` in the old repo has a MailChimp API key written into the code. Revoke it in MailChimp if the account still exists, because it stays in git history.
+- **Security cleanup (done 2026-11-16):** the MailChimp API key written into the old repo's `Pages/Index.cshtml.cs` is revoked.
 
 ## Prototypes
 In the new repo they live in `.vscode\Prototypes`, next to the plans. The paths below are relative to that folder's parent.

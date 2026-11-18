@@ -2,7 +2,8 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Rtc.Web",
+      "name": "Rtc.Web with Chrome",
+      "presentation": { "order": 1 },
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
@@ -13,13 +14,36 @@
         "ASPNETCORE_URLS": "http://localhost:5064"
       },
       "serverReadyAction": {
-        "action": "openExternally",
-        "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+        "action": "debugWithChrome",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/admin",
+        "killOnServerStop": true
+      },
+      "stopAtEntry": false
+    },
+    {
+      "name": "Rtc.Web with Edge",
+      "presentation": { "order": 2 },
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/Rtc.Web/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src/Rtc.Web",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5064"
+      },
+      "serverReadyAction": {
+        "action": "debugWithEdge",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/admin",
+        "killOnServerStop": true
       },
       "stopAtEntry": false
     },
     {
       "name": "Rtc.Import",
+      "presentation": { "order": 3 },
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",

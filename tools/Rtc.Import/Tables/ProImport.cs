@@ -25,6 +25,12 @@ public static partial class ProImport
 		[ "Grabowski.Erich" ] = [ "Coach of the year in 2000" ]
 	};
 
+	/// <summary>Sections the club asked to remove (2026-11-16), keyed by pro page; the value is the section heading.</summary>
+	private static readonly Dictionary<string, string[]> removedSections = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Grabowski.Erich" ] = [ "Playing Experience" ]
+	};
+
 	/// <returns>The imported pros by their photo's file name in the old img/pros folder.</returns>
 	public static IReadOnlyDictionary<string, Pro> Import( string pagesPath, RtcDbContext db, ImportReport report )
 	{
@@ -49,7 +55,7 @@ public static partial class ProImport
 			table.NotParsed( $"Pros/{page}.cshtml", page, "No card on the Pros index page; not imported" );
 		}
 
-		foreach ( var page in typoFixes.Keys.Concat( joinedBullets.Keys ).Distinct( StringComparer.OrdinalIgnoreCase ).Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
+		foreach ( var page in typoFixes.Keys.Concat( joinedBullets.Keys ).Concat( removedSections.Keys ).Distinct( StringComparer.OrdinalIgnoreCase ).Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
 		{
 			table.NotParsed( $"Pros/{page}.cshtml", page, "Has approved fixes but no pro" );
 		}
@@ -118,10 +124,16 @@ public static partial class ProImport
 				continue;
 			}
 
-			var bio = Bio( body.Groups[ "body" ].Value, where, table );
+			var remove = ( removedSections.GetValueOrDefault( card.Page ) ?? [] ).ToHashSet();
+			var bio = Bio( body.Groups[ "body" ].Value, remove, where, table );
 			if ( bio is null )
 			{
 				continue;
+			}
+
+			foreach ( var heading in remove )
+			{
+				table.NotParsed( where, heading, "Approved section removal matches no section heading" );
 			}
 
 			foreach ( var section in bio.Value.Sections )
@@ -151,8 +163,9 @@ public static partial class ProImport
 		return byPhoto;
 	}
 
+	/// <param name="remove">Headings of sections to leave out; each one found is taken out of the set.</param>
 	/// <returns>Null when part of the profile doesn't match a known block; the reason is reported.</returns>
-	private static (string Markdown, List<Section> Sections)? Bio( string html, string where, TableReport table )
+	private static (string Markdown, List<Section> Sections)? Bio( string html, HashSet<string> remove, string where, TableReport table )
 	{
 		var facts = new List<string>();
 		var blocks = new List<string>();
@@ -228,6 +241,12 @@ public static partial class ProImport
 				return;
 			}
 			var text = string.Join( "\n\n", content );
+			if ( remove.Remove( heading ) )
+			{
+				table.Moved( $"{where} \"{heading}\"", text, "Not imported: removed until the club supplies it (club, 2026-11-16)" );
+				content.Clear();
+				return;
+			}
 			sections.Add( new Section( heading, text ) );
 			blocks.Add( $"### {heading}" );
 			blocks.AddRange( content );

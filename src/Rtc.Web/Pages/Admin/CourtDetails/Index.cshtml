@@ -1,0 +1,69 @@
+@page "/admin/{site:adminsite}/court-details"
+@model Rtc.Web.Pages.Admin.CourtDetails.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+
+@section SubNavActions {
+	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/CourtDetails/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+}
+
+<h1 class="visually-hidden">@IndexModel.Title</h1>
+
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
+	<h2 class="h5 mb-0">Rates</h2>
+	<a asp-page="/Admin/CourtDetails/Rate" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary ms-auto">Add Rate</a>
+</div>
+<div class="admin-table-card mb-4">
+	<table class="admin-table">
+		<thead>
+			<tr><th scope="col">Rate</th><th scope="col">Per Hour</th><th scope="col">Purchase</th><th scope="col">Availability</th><th scope="col" class="text-end">Actions</th></tr>
+		</thead>
+		<tbody>
+			@for ( var i = 0; i < Model.Rates.Count; i++ )
+			{
+				var rate = Model.Rates[ i ];
+				<tr>
+					<td>@rate.Name @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</td>
+					<td>@rate.PerHour</td>
+					<td>@( rate.Purchase ?? "" )</td>
+					<td>@rate.Availability</td>
+					<td class="text-end text-nowrap">
+						<form method="post" asp-page-handler="Move" class="d-inline">
+							<input type="hidden" name="id" value="@rate.Id" />
+							<button type="submit" name="up" value="true" class="btn btn-sm btn-outline-secondary" disabled="@( i == 0 )" aria-label="Move @rate.Name up" title="Move up">&uarr;</button>
+							<button type="submit" name="up" value="false" class="btn btn-sm btn-outline-secondary" disabled="@( i == Model.Rates.Count - 1 )" aria-label="Move @rate.Name down" title="Move down">&darr;</button>
+						</form>
+						<a asp-page="/Admin/CourtDetails/Rate" asp-route-site="@Model.SiteCode" asp-route-id="@rate.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+						@if ( !rate.BuiltIn )
+						{
+							<form method="post" asp-page-handler="Delete" class="d-inline"
+								  data-confirm="@rate.Name will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it."
+								  data-confirm-title="Delete This Rate?" data-confirm-button="Delete">
+								<input type="hidden" name="id" value="@rate.Id" />
+								<button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+							</form>
+						}
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+</div>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<h2 class="h5 border-bottom pb-2">Reservations</h2>
+	<div class="row g-3 mb-4">
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.BookingWindowDays" class="form-label"></label>
+			<div class="input-group">
+				<input asp-for="Input.BookingWindowDays" type="text" inputmode="numeric" data-number="whole" class="form-control" />
+				<span class="input-group-text">days</span>
+			</div>
+			<span asp-validation-for="Input.BookingWindowDays"></span>
+		</div>
+	</div>
+
+	<button type="submit" class="btn btn-primary">Save</button>
+	<partial name="_FormErrors" />
+</form>

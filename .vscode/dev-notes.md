@@ -1,0 +1,30 @@
+# RTC dev notes
+
+## Reset the database and import the data
+The importer always starts from nothing. It deletes `rtc.db` and `media/`, recreates the schema from the model, then imports everything.
+
+1. Stop Rtc.Web first, or Windows may refuse to delete the open `rtc.db`.
+2. Run the importer, either way:
+   - F5 the **Rtc.Import** launch configuration.
+   - From the repo root:
+     ```powershell
+     dotnet run --project tools/Rtc.Import
+     ```
+3. Read the report: `C:\BTR.Databases\RTC\import-report.md`.
+
+Notes:
+- The data folder is `Rtc:DataPath` in `tools/Rtc.Import/appsettings.json` and `src/Rtc.Web/appsettings.Development.json`, currently `C:\BTR.Databases\RTC`. The two settings must match.
+- The sources are `Import:*` in `tools/Rtc.Import/appsettings.json`: `.vscode\rtcsettings.json` and the old site's Pages, documents and img folders.
+- `keys/` in the data folder is left alone, so you stay signed in.
+- Admin edits and History rows are lost on every reset. There are no migrations until the schema freezes.
+
+## Don't delete `rtc.db` by hand
+Rtc.Web doesn't create the database, so without `rtc.db` it has nothing to open. Run the importer instead.
+
+## Running the site
+- F5 **Rtc.Web with Chrome** (or **with Edge**). It runs on port 5064 and opens `/admin` in a new browser window. Stopping the debugger closes that window.
+- Claude's browser preview uses port 5065 (`.claude/launch.json`), so the two never fight over 5064. If F5 says "address already in use", something else still holds 5064.
+
+## Signing in locally
+- Open `/admin` (`/login` is unlisted). Staff are listed in `Rtc:Staff` in `appsettings.Development.json`.
+- With the debugger attached (F5), the sign-in email and its code are written to the Debug Console. Without a debugger, the code isn't shown anywhere.

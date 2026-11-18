@@ -38,13 +38,36 @@ public static partial class SiteProgramImport
 		[ "Big Dogs" ] = "Big Dog"
 	};
 
-	private sealed record Placeholder( int Cents, string Unit, string FromNote );
+	/// <param name="From">The source text the price comes from.</param>
+	private sealed record ApprovedPrice( int Cents, string Unit, string From );
 
-	/// <summary>Keyed by source ID and site code; prices Terry supplied until the club confirms them (2026-11-16).</summary>
-	private static readonly Dictionary<(string Id, string Site), Placeholder> pricePlaceholders = new()
+	/// <summary>Keyed by source ID and site code; list prices the club confirmed (2026-11-16) where no cost shape gives one.</summary>
+	private static readonly Dictionary<(string Id, string Site), ApprovedPrice> approvedPrices = new()
 	{
 		[ ( "Junior.APD", "indoor" ) ] = new( 19800, "9 Week Session", "$198 per 9-week session (attend once per week); $376 (attend twice per week)" ),
-		[ ( "Junior.APD", "outdoor" ) ] = new( 27500, "15 Classes", "Cost is $275.00 for 15 classes. You must pay for the first <b>15</b> times at beginning of summer. (NO REFUNDS)" )
+		[ ( "Junior.APD", "outdoor" ) ] = new( 27500, "15 Classes", "Cost is $275.00 for 15 classes. You must pay for the first <b>15</b> times at beginning of summer. (NO REFUNDS)" ),
+		[ ( "Senior.Doubles", "indoor" ) ] = new( 900, "Visit", "$9.00 +tax/member; $19.00 +tax/public " )
+	};
+
+	/// <summary>Keyed by source ID, site code and session name; sessions Terry supplied until the club confirms them (2026-11-16).</summary>
+	private static readonly Dictionary<(string Id, string Site, string Session), (ProgramSession Session, string Reason)> sessionPlaceholders = new()
+	{
+		[ ( "Senior.Doubles", "indoor", "Starts Monday" ) ] = (
+			new ProgramSession { Name = "All Season", Ranges = [ new DateRange { First = new( 2026, 9, 14 ), Last = new( 2027, 5, 29 ) } ] },
+			"start from Terry, end from the other indoor programs' last session" )
+	};
+
+	/// <summary>Keyed by source ID, site code and column header.</summary>
+	private static readonly Dictionary<(string Id, string Site, string Column), string> droppedColumns = new()
+	{
+		[ ( "Junior.APD", "outdoor", "Elite Big Dog" ) ] = "the club dropped the Elite Big Dog program (2026-11-16)"
+	};
+
+	/// <summary>Keyed by source ID, site code and the note as typed.</summary>
+	private static readonly Dictionary<(string Id, string Site, string Note), string> droppedNotes = new()
+	{
+		[ ( "Junior.JD", "outdoor", "No Classes Thursday  July 4th, 2023" ) ] =
+			"July 4, 2026 is a Saturday, JD runs Monday–Thursday and its sessions already skip that week (club asked for this year's date, 2026-11-16)"
 	};
 
 	/// <param name="KeepInNotes">The part of the note that stays in Notes.</param>
@@ -127,8 +150,8 @@ public static partial class SiteProgramImport
 
 				SetCost( row, program.ID, site.Code, block, where, context );
 				SetRegistration( row, block, where, context );
-				SetMembershipAndNotes( row, block, where, context );
-				row.Sessions = Sessions( block, where, context );
+				SetMembershipAndNotes( row, program.ID, site.Code, block, where, context );
+				row.Sessions = Sessions( program.ID, site.Code, block, where, context );
 				row.Timetables = Timetables( program.ID, site.Code, block, programLevels, where, context );
 
 				db.SitePrograms.Add( row );
@@ -180,28 +203,25 @@ public static partial class SiteProgramImport
 
 	private static void SetCost( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, Context context )
 	{
-		if ( pricePlaceholders.TryGetValue( ( id, siteCode ), out var placeholder ) )
+		if ( block.Cost is not null )
 		{
-			context.Use( $"price {id} {siteCode}" );
-			if ( block.Cost is not null )
-			{
-				context.Table.NotParsed( $"{where} Cost", block.Cost, "Has a source cost and a placeholder price; placeholder not used" );
-			}
-			else
-			{
-				row.PriceCents = placeholder.Cents;
-				row.PriceUnit = placeholder.Unit;
-				context.Table.Guess( $"{where} Notes", placeholder.FromNote, $"PriceCents = {placeholder.Cents}, PriceUnit = \"{placeholder.Unit}\": placeholder until the club confirms (Terry, 2026-11-16)" );
-				return;
-			}
+			row.CostText = Parse.PlainText( block.Cost );
 		}
 
-		if ( block.Cost is null )
+		if ( approvedPrices.TryGetValue( ( id, siteCode ), out var approved ) )
+		{
+			context.Use( $"price {id} {siteCode}" );
+			row.PriceCents = approved.Cents;
+			row.PriceUnit = approved.Unit;
+			context.Table.Moved( $"{where} {( block.Cost is null ? "Notes" : "Cost" )}", approved.From, $"PriceCents = {approved.Cents}, PriceUnit = \"{approved.Unit}\" (club, 2026-11-16)" );
+			return;
+		}
+
+		if ( block.Cost is null || row.CostText is null )
 		{
 			return;
 		}
 
-		row.CostText = Parse.PlainText( block.Cost );
 		var match = new[] { CostOnePricePattern(), CostSlashPattern(), CostWordsPattern(), CostMembersFreePattern() }
 			.Select( p => p.Match( row.CostText ) )
 			.FirstOrDefault( m => m.Success );
@@ -252,13 +272,20 @@ public static partial class SiteProgramImport
 		row.RegistrationText = Parse.PlainText( value );
 	}
 
-	private static void SetMembershipAndNotes( SiteProgram row, ProgramBlock block, string where, Context context )
+	private static void SetMembershipAndNotes( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, Context context )
 	{
 		where = $"{where} Notes";
 		var notes = new List<string>();
 
 		foreach ( var note in block.Notes )
 		{
+			if ( droppedNotes.TryGetValue( ( id, siteCode, note ), out var dropReason ) )
+			{
+				context.Use( $"note {id} {siteCode} {note}" );
+				context.Table.Moved( where, note, $"Not imported: {dropReason}" );
+				continue;
+			}
+
 			var text = note;
 			if ( membershipNotes.TryGetValue( note, out var move ) )
 			{
@@ -303,7 +330,7 @@ public static partial class SiteProgramImport
 		row.Notes = notes.Count == 0 ? null : string.Join( "\n", notes );
 	}
 
-	private static List<ProgramSession> Sessions( ProgramBlock block, string where, Context context )
+	private static List<ProgramSession> Sessions( string id, string siteCode, ProgramBlock block, string where, Context context )
 	{
 		var sessions = new List<ProgramSession>();
 
@@ -311,6 +338,15 @@ public static partial class SiteProgramImport
 		{
 			var name = session.Key.Trim();
 			var sessionWhere = $"{where} Sessions \"{name}\"";
+
+			if ( sessionPlaceholders.TryGetValue( ( id, siteCode, name ), out var placeholder ) )
+			{
+				context.Use( $"session {id} {siteCode} {name}" );
+				sessions.Add( placeholder.Session );
+				context.Table.Guess( sessionWhere, string.Join( "\n", session.Values ), $"Stored as {Describe( placeholder.Session )}: placeholder until the club confirms; {placeholder.Reason} (Terry, 2026-11-16)" );
+				continue;
+			}
+
 			var ranges = new List<DateRange>();
 			var others = new List<string>();
 			var failed = false;
@@ -441,6 +477,21 @@ public static partial class SiteProgramImport
 
 			var title = Parse.PlainText( header[ 0 ] );
 			var tableWhere = $"{where} \"{title}\"";
+
+			var dropped = new HashSet<int>();
+			for ( var i = 1; i < header.Length; i++ )
+			{
+				var label = Parse.PlainText( header[ i ] );
+				if ( droppedColumns.TryGetValue( ( id, siteCode, label ), out var columnReason ) )
+				{
+					context.Use( $"column {id} {siteCode} {label}" );
+					dropped.Add( i );
+					context.Table.Moved( $"{tableWhere} column", string.Join( " | ", schedule.Rows.Select( r => i < r.Length ? r[ i ] : "" ) ), $"Not imported: {columnReason}" );
+				}
+			}
+			var rowsKept = schedule.Rows.Select( r => r.Where( ( _, i ) => !dropped.Contains( i ) ).ToArray() ).ToList();
+			header = rowsKept[ 0 ];
+
 			var columns = header.Skip( 1 ).Select( cell =>
 			{
 				var label = Parse.PlainText( cell );
@@ -454,7 +505,7 @@ public static partial class SiteProgramImport
 			} ).ToList();
 
 			var rows = new List<TimetableRow>();
-			foreach ( var cells in schedule.Rows.Skip( 1 ) )
+			foreach ( var cells in rowsKept.Skip( 1 ) )
 			{
 				var labelLines = cells[ 0 ].Split( '\n' );
 				var firstLine = Parse.PlainText( labelLines[ 0 ] );
@@ -546,10 +597,13 @@ public static partial class SiteProgramImport
 		public void Use( string approval ) => used.Add( approval );
 
 		public IEnumerable<string> UnusedApprovals() =>
-			pricePlaceholders.Keys.Select( k => $"price {k.Id} {k.Site}" )
+			approvedPrices.Keys.Select( k => $"price {k.Id} {k.Site}" )
 				.Concat( membershipNotes.Keys.Select( k => $"membership {k}" ) )
 				.Concat( registrationSplits.Keys.Select( k => $"registration {k}" ) )
 				.Concat( droppedRows.Keys.Select( k => $"row {k.Id} {k.Site} {k.Label}" ) )
+				.Concat( sessionPlaceholders.Keys.Select( k => $"session {k.Id} {k.Site} {k.Session}" ) )
+				.Concat( droppedColumns.Keys.Select( k => $"column {k.Id} {k.Site} {k.Column}" ) )
+				.Concat( droppedNotes.Keys.Select( k => $"note {k.Id} {k.Site} {k.Note}" ) )
 				.Where( k => !used.Contains( k ) );
 
 		/// <summary>Markdown from source HTML; a tag markdown can't keep is removed and listed as a Guess.</summary>

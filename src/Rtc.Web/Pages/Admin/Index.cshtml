@@ -1,0 +1,91 @@
+@page "/admin"
+@model Rtc.Web.Pages.Admin.IndexModel
+@{
+	ViewData[ "Title" ] = "Dashboard";
+}
+
+<h1 class="h3 mb-1">Dashboard</h1>
+<p class="text-body-secondary mb-4">@Model.Today.ToString( "dddd, MMMM d, yyyy" )</p>
+
+<div class="row g-4">
+	<section class="col-lg-6" aria-labelledby="live-now">
+		<h2 id="live-now" class="h5 border-bottom pb-2">Live On What's New</h2>
+		@if ( Model.LiveNow.Count == 0 )
+		{
+			<p class="text-body-secondary">Nothing is showing.</p>
+		}
+		else
+		{
+			<ul class="list-unstyled mb-0">
+				@foreach ( var update in Model.LiveNow )
+				{
+					<li class="py-1">
+						@update.Title
+						<span class="small text-body-secondary">· @( update.ShowUntil is { } until ? $"until {until:MMM d}" : "no end date" )</span>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+
+	<section class="col-lg-6" aria-labelledby="ending">
+		<h2 id="ending" class="h5 border-bottom pb-2">Ending This Week</h2>
+		@if ( Model.EndingThisWeek.Count == 0 )
+		{
+			<p class="text-body-secondary">Nothing ends in the next 7 days.</p>
+		}
+		else
+		{
+			<ul class="list-unstyled mb-0">
+				@foreach ( var update in Model.EndingThisWeek )
+				{
+					<li class="py-1">@update.Title <span class="small text-body-secondary">· last day @update.ShowUntil?.ToString( "ddd, MMM d" )</span></li>
+				}
+			</ul>
+		}
+
+		<h2 class="h5 border-bottom pb-2 mt-4">Scheduled</h2>
+		@if ( Model.Scheduled.Count == 0 )
+		{
+			<p class="text-body-secondary">Nothing is waiting to start.</p>
+		}
+		else
+		{
+			<ul class="list-unstyled mb-0">
+				@foreach ( var update in Model.Scheduled )
+				{
+					<li class="py-1">@update.Title <span class="small text-body-secondary">· starts @update.ShowFrom?.ToString( "ddd, MMM d" )</span></li>
+				}
+			</ul>
+		}
+	</section>
+
+	<section class="col-12" aria-label="Site areas">
+		<div class="admin-table-card">
+			<table class="admin-table">
+				<thead>
+					<tr><th scope="col">Site Area</th><th scope="col">Last Updated</th><th scope="col" class="text-end">Actions</th></tr>
+				</thead>
+				<tbody>
+					@foreach ( var site in Model.Sites )
+					{
+						<tr>
+							<td>@site.Name</td>
+							<td>
+								@if ( site.LastChangedAt is { } changedAt )
+								{
+									@changedAt.ToString( "MMM d, yyyy h:mm tt" )<span class="small text-body-secondary"> · @site.LastChangedBy</span>
+								}
+								else
+								{
+									<span class="text-body-secondary">Not changed since the import</span>
+								}
+							</td>
+							<td class="text-end"><a asp-page="/Admin/SiteDetails/Index" asp-route-site="@site.Code" class="btn btn-sm btn-outline-primary">Manage</a></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</section>
+</div>

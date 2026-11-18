@@ -1,0 +1,22 @@
+@using Rtc.Web.Pages.Admin.Forms
+@{
+	var errors = FormErrors.List( ViewContext );
+}
+@if ( errors.Count > 0 )
+{
+	<div class="alert alert-danger mt-3 mb-0 py-2" role="alert" data-form-errors>
+		<p class="fw-semibold mb-1">Please review the @( errors.Count == 1 ? "1 issue" : $"{errors.Count} issues" ) and try again.</p>
+		<ul class="mb-0 ps-3">
+			@foreach ( var error in errors )
+			{
+				<li>
+					@if ( error.Label is not null )
+					{
+						<a href="#@error.FieldId" class="alert-link">@error.Label</a><text>: </text>
+					}
+					@error.Message
+				</li>
+			}
+		</ul>
+	</div>
+}

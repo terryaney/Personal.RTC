@@ -1,0 +1,108 @@
+@page "/admin/{site:adminsite}/court-details/rates/{id:int?}"
+@model Rtc.Web.Pages.Admin.CourtDetails.RateModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+}
+
+@section SubNavActions {
+	@if ( Model.Id is not null )
+	{
+		<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="CourtRate" asp-route-rowId="@Model.Id" asp-route-back="/Admin/CourtDetails/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+	}
+}
+
+<h1 class="h3 mb-3">@Model.Heading</h1>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Name" class="form-label"></label>
+			<input asp-for="Input.Name" class="form-control" />
+			<span asp-validation-for="Input.Name"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Key" class="form-label"></label>
+			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
+			<span asp-validation-for="Input.Key"></span>
+		</div>
+		<div class="col-12">
+			<label asp-for="Input.Description" class="form-label"></label>
+			<textarea asp-for="Input.Description" class="form-control" rows="4"></textarea>
+			<span asp-validation-for="Input.Description"></span>
+		</div>
+	</div>
+
+	@if ( Model.HasHourly || Model.IsPromotion )
+	{
+		<h2 class="h5 border-bottom pb-2">Prices</h2>
+		<div class="row g-3 mb-4">
+			@if ( Model.HasHourly )
+			{
+				<div class="col-sm-6 col-lg-3">
+					<label asp-for="Input.Hourly" class="form-label"></label>
+					<div class="input-group">
+						<span class="input-group-text">$</span>
+						<input asp-for="Input.Hourly" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
+					</div>
+					<span asp-validation-for="Input.Hourly"></span>
+				</div>
+			}
+			@if ( Model.IsPromotion )
+			{
+				<div class="col-sm-6 col-lg-3">
+					<label asp-for="Input.Purchase" class="form-label"></label>
+					<div class="input-group">
+						<span class="input-group-text">$</span>
+						<input asp-for="Input.Purchase" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
+					</div>
+					<span asp-validation-for="Input.Purchase"></span>
+				</div>
+				<div class="col-sm-12 col-lg-6">
+					<label asp-for="Input.PriceNote" class="form-label"></label>
+					<input asp-for="Input.PriceNote" class="form-control" placeholder="e.g. per month, per season, for 10 visits" />
+					<span asp-validation-for="Input.PriceNote"></span>
+				</div>
+			}
+		</div>
+	}
+
+	@if ( Model.HasWindows )
+	{
+		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
+			<h2 class="h5 mb-0">When</h2>
+			<button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-add-row="windows">Add Time</button>
+		</div>
+		<div id="windows" class="mb-4" data-rows>
+			@for ( var i = 0; i < Model.Input.Windows.Count; i++ )
+			{
+				<partial name="_WindowRow" model="( i.ToString(), Model.Input.Windows[ i ] )" />
+			}
+			<template>
+				<partial name="_WindowRow" model='( "__i__", new Rtc.Web.Pages.Admin.CourtDetails.RateModel.WindowInput() )' />
+			</template>
+		</div>
+	}
+
+	@if ( Model.HasAvailability )
+	{
+		<h2 class="h5 border-bottom pb-2">Availability</h2>
+		<div class="row g-3 mb-4">
+			<div class="col-sm-6 col-lg-3">
+				<label asp-for="Input.AvailableFrom" class="form-label"></label>
+				<input asp-for="Input.AvailableFrom" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+				<span asp-validation-for="Input.AvailableFrom"></span>
+			</div>
+			<div class="col-sm-6 col-lg-3">
+				<label asp-for="Input.AvailableUntil" class="form-label"></label>
+				<input asp-for="Input.AvailableUntil" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+				<span asp-validation-for="Input.AvailableUntil"></span>
+			</div>
+		</div>
+	}
+
+	<div class="d-flex gap-2">
+		<button type="submit" class="btn btn-primary">Save</button>
+		<a asp-page="/Admin/CourtDetails/Index" asp-route-site="@Model.SiteCode" class="btn btn-outline-secondary">Cancel</a>
+	</div>
+	<partial name="_FormErrors" />
+</form>

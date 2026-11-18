@@ -10,11 +10,11 @@ This document is the source of truth for tables. Where RTC-02, RTC-04 or RTC-06 
 - **Links are foreign keys**, never matching text, so a typo or a rename can't break them. Grouping rows by a shared text value counts as a link: it gets its own table (e.g. `PriceGroup`).
 - **Money:** whole cents in an `int` (`PriceCents`). Display text is generated from it, so a price is typed once.
 - **Dates and times:** `DateOnly` and `TimeOnly`, local time (America/Chicago).
-- **Text staff write:** markdown, in columns with no suffix (`Body`, `Lede`, `Bio`). Edited in a plain textarea with a live preview, no toolbar. Rendered with Markdig, raw HTML off, links limited to http, https, tel and mailto; PDF and external links open in a new tab.
+- **Text staff write:** markdown, in columns with no suffix (`Body`, `Lede`, `Bio`). Edited in a plain textarea with a live preview, no toolbar. Rendered with Markdig, raw HTML off, links limited to http, https, tel and mailto; PDF and external links open in a new tab. Underline, colour and value tokens use link-shaped commands, `[text](underline; color: red)` and `[key](value)` (decision log, 2026-11-16).
 - **JSON columns:** only for structured data the site computes with: a program's `Levels`, `Sessions` and `Timetables`. Mapped to C# records with EF Core's `ToJson()`.
 - **Files:** stored under `Rtc:DataPath/media/{yyyy}/{FileName}` so they're readable on disk; a name already used that year gets a `-2`, `-3`… suffix, so a replaced file keeps its old version for Restore. The row keeps `FilePath` relative to `Rtc:DataPath` (and `ThumbPath` for images). No separate media table.
 - **Content rows:** `Active` (hide without deleting), `Sort`, `UpdatedBy`, `UpdatedAt`. Every admin save writes `ContentHistory` first (RTC-03).
-- **Sites:** two rows, Indoor and Outdoor. Every site-owned table has `SiteId`, and the admin has an Indoor/Outdoor switch that scopes every page.
+- **Sites:** two rows, Indoor and Outdoor. Every site-owned table has `SiteId`, and every site admin page has the site in its URL (`/admin/indoor/…`, 2026-11-17).
 - **No migrations until the schema is frozen** (go-live or UAT). Until then the importer drops and recreates the database on every run. The first EF migration is created at the freeze.
 
 ## Diagrams
@@ -33,6 +33,8 @@ erDiagram
   Booking ||--|{ BookingSegment : "court per stretch"
   Court ||--o{ BookingSegment : "booked by"
   Booking ||--o{ BookingPlayer : players
+  Site ||--o{ CourtRate : prices
+  CourtRate ||--o{ BookingPlayer : "charged at"
   Booking |o--o| Booking : "rain from"
   Site {
     int Id PK
@@ -50,18 +52,25 @@ erDiagram
     int BrochureDocumentId FK
     int BookingWindowDays
     int GuestFeeCents
-    int CourtRateCents
-    int CourtRatePrimeCents
-    time PrimeStartsAt
-    int PctRateCents
-    date PctFirstDate
-    date PctLastDate
-    string PctNote
     int MembershipProcessingFeeCents
     int MembershipCancelFeeCents
     decimal PrepayDiscountPercent
-    string FamilyDayText
-    int WeekdayPlayPackageCents
+  }
+  CourtRate {
+    int Id PK
+    int SiteId FK
+    string Kind "Standard, Prime, Pct, NoCharge, Custom, Promotion"
+    string Name
+    string Key "unique per site"
+    string Description "markdown"
+    int HourlyCents "per court hour; 0 = covered; Custom: set per booking"
+    int PurchaseCents "what you buy, if anything"
+    string PriceNote "per month, for 10 visits"
+    string Windows "JSON: days, from, until"
+    date AvailableFrom
+    date AvailableUntil
+    bool IsDeleted
+    int Sort
   }
   SiteSeason {
     int Id PK
@@ -142,6 +151,8 @@ erDiagram
     int BookingId FK
     string Name
     bool IsMember
+    int CourtRateId FK
+    int RateCents "HourlyCents when booked"
     int Sort
   }
 ```
@@ -316,7 +327,12 @@ erDiagram
     int Id PK
     string TableName
     int RowId
-    string SnapshotJson
+    int SiteId
+    string PageTitle
+    string ItemName
+    string Action "Modified, Restored, Added, Deleted"
+    string BeforeJson
+    string AfterJson
     string ChangedBy
     datetime ChangedAt
   }
@@ -327,8 +343,9 @@ erDiagram
 ### Sites and hours
 | Table | Notes |
 |---|---|
-| `Site` | Replaces RTC-02's `Facility` and RTC-04's `Site`, and holds what was the club settings: court rates, the 4pm prime-time cut-off, PCT dates and rate, guest fee, membership fees, family day text and the daytime play package. Today's settings all come from the Indoor sheet, so Outdoor leaves them empty except its guest fee ($10). `ProgramsStart` is when classes start (the "Start Date" cell), not when the site opens; the end comes from the last session. `BookingWindowDays` is how far ahead the public can see (7). There's no slot length column: 30 minutes everywhere |
+| `Site` | Replaces RTC-02's `Facility` and RTC-04's `Site`, and holds what was the club settings: guest fee and membership fees. Court rates, and when each applies, are `CourtRate` rows (2026-11-17). Today's settings all come from the Indoor sheet, so Outdoor leaves them empty except its guest fee ($10). `ProgramsStart` is when classes start (the "Start Date" cell), not when the site opens; the end comes from the last session. `BookingWindowDays` is how far ahead the public can see (7). There's no slot length column: 30 minutes everywhere |
 | `SiteSeason` | Dated per year and copied forward. From today's data, per year: Indoor "Summer" (Jun–Aug) and "Sept–May"; Outdoor one season, May 10 – Sept 15. `BallMachineCount` lives here so it follows the season: Indoor summer 1, Indoor Sept–May 2, Outdoor 1 |
+| `CourtRate` | Every rate a player can be charged for court time at a site; each site has its own rows. Built in, can't be deleted: `Standard` (Court Time), `NoCharge` ($0) and `Custom` (staff type the hourly price on the booking) at both sites; `Prime` (Prime-Time) and `Pct` (the season price shown on the site, with the PCT season as its Availability and its note as its Description; PCT bookings aren't charged per booking) at Indoor only. `Promotion` rows are what the club invents: Sunday Is Family Day ($30/hr), Weekday Play Package ($0/hr after $99 per month), punch cards ($0/hr after "$150 for 10 visits"). `Windows` says when a rate applies (e.g. Prime-Time Mon–Fri 4–10pm, Sat–Sun 8am–10pm); a booking defaults to the Court Time or Prime-Time rate whose window covers its start. `AvailableFrom`/`AvailableUntil` (both optional) say when a promotion is offered. Deleting sets `IsDeleted`: the rate leaves the admin list and booking picker, bookings keep pointing at it, and Name and Key stay unique among rates that aren't deleted. Nothing tracks who bought a package or punch card. Imported: Indoor's Court Time $24 (Mon–Fri 8am–4pm), Prime-Time $30 (Mon–Fri 4–10pm, Sat–Sun 8am–10pm), PCT $24, Family Day $30; Weekday Play Package expired (until 2026-11-16) |
 | `SeasonHours` | One or more open/close ranges per weekday. A day with no rows is closed. Outdoor bookings run the full open hours in 30-minute slots |
 | `SiteException` | On the site, not the season: an exception is a date at a site, and an extra opening before the season starts has no season to belong to |
 | `Court` | Seeded: Indoor 1–6, Outdoor 1–14. No tiers |
@@ -365,7 +382,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once |
 | `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`Page`, `BlockKey`) |
-| `ContentHistory` | A snapshot before every admin save, for Restore |
+| `ContentHistory` | One row per admin save: the fields it changed, before (`BeforeJson`) and after (`AfterJson`), for Restore this Change. `PageTitle` names the page, `ItemName` the child row (e.g. a rate), `Action` is Modified, Restored, Added or Deleted, and `SiteId` lets a page's history include its child rows |
 
 ### Reservations (built in Phase 4)
 `BookingSeries`, `Booking`, `BookingSegment` and `BookingPlayer` as RTC-04 describes and the diagram shows. `Member` and the fee split come after reservations go live; until then `BookingPlayer` keeps the typed name and a member tick box. These tables aren't created in Phase 1.
@@ -393,6 +410,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Facility page season banner | `Site.ProgramsStart`, `RegistrationOpens`, `BrochureDocumentId` |
 
 ## Source data the importer flags
+All answered by the club on 2026-11-16 (decision log) except the Senior Doubles indoor end date, which stays flagged.
 - **Dates with no year:** "Monday, April 6th", "August 10th", "July 4th". The importer uses the season's year (2026, or 2027 for indoor sessions after December).
 - **Stale notes:** "No Classes Thursday July 4th, 2023", "Starts June 6th, 2024", "Play begins Monday, June 3rd".
 - **Price only in notes:** APD outdoor has no Cost; "$275.00 for 15 classes" and "$198 per 9-week session" are in Notes.
@@ -449,4 +467,19 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | 2026-11-16 | Programs import: `PriceCents` is the member price (Find a program picks the site in season at display time); only `<b>` and `<br>` become markdown, other tags are removed and flagged. APD's prices are placeholders from its notes (Indoor $198 per 9 Week Session, Outdoor $275 per 15 Classes) until the club confirms. Instructional League's "Adult classes start Monday, June 1st" and APD Indoor's "Saturday Afternoon Live" timetable row aren't imported. Stale notes stay in Notes, flagged |
 | 2026-11-16 | Pros are parsed from the old `Pages/Pros` files: Slug first-last, Highlights from the index cards, Bio as markdown (facts as a bold-label list, sections as `###` headings, sayings as quotes). Role has no source and starts empty; photos come with the Photo import. Erich Grabowski's Playing Experience, identical to Jeff Butorac's, is imported and flagged |
 | 2026-11-16 | `Site.Address`, `Phone` and `Summary` come from the old facility pages' address blocks and home page panels. `MapUrl` is a current Google Maps search link for the address; the old map and bird's-eye links aren't kept. Indoor's 2700 Country Club Road (RTC-04 says 2100) and Outdoor's ZIP 55906 (its map link says 55901) are flagged until the club confirms |
+| 2026-11-16 | Photo pattern approved (RTC-05 pattern 12). The Pro Shop carousel and the Birthday Parties image stay in the library with no placement; how they're placed is revisited once the Pro Shop and Parties pages exist |
+| 2026-11-16 | Club answers: Indoor is 2700 Country Club Road SW, Rochester MN 55902 (RTC-04's 2100 was wrong); Outdoor's ZIP is 55901. Indoor fall registration opens August 10, 2026 and outdoor summer registration opened April 6, 2026 (years added to the source). Instructional League play begins Monday, June 1, 2026; TGI Thursday starts June 4, 2026 (source fixed) |
+| 2026-11-16 | Club prices: APD Indoor is 9-week sessions, $198 once a week or $376 twice a week (list price $198 per 9 Week Session); APD Outdoor is $275 per 15 classes, or $410 for 30 (list price $275 per 15 Classes); Senior Doubles Indoor is $9 +tax member, $19 +tax public per visit (list price $9 per Visit) |
+| 2026-11-16 | Senior Doubles Indoor starts Monday, September 14, 2026; the end (May 29, 2027, from the other indoor programs) is a placeholder and stays flagged until the club confirms |
+| 2026-11-16 | APD's "Elite Big Dog" program is dropped: its outdoor timetable column isn't imported. JD Outdoor's "No Classes Thursday July 4th" note isn't imported, because July 4, 2026 is a Saturday and JD's sessions already skip that week. Erich Grabowski's Playing Experience (a copy of Jeff Butorac's) isn't imported until the club supplies his own |
+| 2026-11-16 | Text formatting: staff text is markdown (`**bold**`, `*italics*`; `__text__` is bold in markdown, not italics). What markdown can't say uses a link-shaped command: `[text](underline)`, `[text](color: red)`, with commands separated by `;`, each `key` or `key: value` (space after the colon optional). Commands so far: `color` (CSS colour name or hex), `underline`, `bold`, `italics`. The importer turns `<u>`, `<i>` and colour spans into this form, so APD's underline and red "BUY IN BULK" line are kept |
+| 2026-11-16 | Value tokens use the same shape: `[key](value)` replaces the bracket text with the value from the database, and can sit inside other commands (`[Courts are [indoor.court-rate](value) an hour](bold)`). Token names and the renderer are settled in the `PageText` pattern (Phase 2) |
 | 2026-11-16 | Photos: the old carousels become `Photo` rows (home → `ShowOnHome`, Indoor page → `SiteId`; Pro Shop and the Parties image go to the library with no placement, since nothing places them). `Facility.*` images fill `Site.PhotoPath`, pro photos `Pro.PhotoPath`. Every image is resized by `Infrastructure/Images/ImageResizer` (SkiaSharp; 2000px, 600px thumbs in `media/{yyyy}/thumbs/`, upright, no EXIF). Logos, icons, COVID notices, ads, old update graphics and former pros' photos aren't imported. The hero pool and `TakenOn` start empty |
+| 2026-11-17 | Family Day is one money column, `Site.FamilyDayRateCents` (per hour), replacing `FamilyDayText`. The half-hour price is shown as half of it, as in the source ("$30/hour or $15/half hour"). The importer stores the hourly rate and reports the source as Not parsed if the half-hour price isn't exactly half. If the club ever prices by quantity, use `PriceItem` rows rather than more columns (Terry) |
+| 2026-11-17 | `ContentHistory.PageTitle` records the admin page a save was made on ("Site Details", "Court Details", or "… (Restore)"), because the `Site` row is now edited on three pages. The admin's Indoor/Outdoor switch is replaced by the site in the URL; the dashboard's Manage picks the site (Terry) |
+| 2026-11-17 | History is per page: `SnapshotJson` holds only the columns of the page that saved (each page lists its `Columns`), History lists only that page's rows, and Restore sets only those columns. `IsRestore` marks a snapshot written by a restore (Terry) |
+| 2026-11-17 | Superseding the row above: history is per save, not per page state. `BeforeJson`/`AfterJson` replace `SnapshotJson` and hold only the fields a save changed. Restore this Change sets one save's Before values and nothing else; a field edited again since is flagged on the card and in the confirm dialog (Terry) |
+| 2026-11-17 | Court rates move from `Site` columns to `CourtRate` rows, so the club can add promotions, packages and punch cards without a schema change. `Kind`: `Standard`, `Prime`, `Pct` (built in, one each per site) and `Promotion` (everything else; a package or punch card is a promotion with a purchase price). The rate is picked **per player** on a booking (`BookingPlayer.CourtRateId`), defaulting to Prime-Time on a weekday from `PrimeStartsAt` and at weekends, Court Time otherwise. One rate covers the whole booking, with no 4pm split (club to confirm). PCT bookings carry no rate: PCT is bought for the whole season up front, and its row is the price shown on the site. The player's share is `RateCents` × hours × courts ÷ players, with `RateCents` copied when booked so a later price change doesn't rewrite past reports. A punch card covers one booking ($0). Punches and package holders aren't tracked (Terry). Supersedes the 2026-11-16 Weekday Play Package row and the 2026-11-17 Family Day column row; rates appear in staff text through value tokens (`Key`), named in the PageText pattern |
+| 2026-11-17 | Court rates, second pass (Terry): `Active`, `PurchasePeriod` and `Punches` are dropped. A promotion is offered between optional `AvailableFrom`/`AvailableUntil`; `PriceNote` is free text after the purchase price ("per month", "for 10 visits"). `Windows` (days, from, until) replaces `Site.PrimeStartsAt`. Built-ins `NoCharge` and `Custom` (price typed on the booking) are added. Rates are soft-deleted (`IsDeleted`), with Name and Key unique among the rest. History: `ContentHistory` gains `SiteId`, `ItemName` and `Action` (replacing `IsRestore`); a parent page's history includes its child rows (Court Details shows every rate's adds, edits and deletes), and every parent/child page follows this |
+| 2026-11-17 | Rates are per site: Outdoor has only Court Time, No Charge and Custom Rate; Prime-Time, PCT and the promotions are Indoor's. The importer reports a PCT cost or prime-time line at a site without those rates as Not parsed (Terry) |
+| 2026-11-17 | The PCT season moves from `Site` (`PctFirstDate`, `PctLastDate`, `PctNote`) to Indoor's PCT rate: `AvailableFrom`/`AvailableUntil` hold the season and `Description` the note ("Dec. 25-31 not included"). The editor's Availability section shows for PCT and promotions, with the same label (Terry) |

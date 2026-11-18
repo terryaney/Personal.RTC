@@ -14,14 +14,14 @@
 - The list is reloaded on change, so adding someone means an appsettings edit, with no redeploy.
 
 ## Login with an emailed code
-1. The user goes to `/staff/sign-in` and enters their email.
+1. The user goes to `/login` and enters their email. The public footer has a small "Staff sign in" link to it, as in the Court Lines prototype (2026-11-17, replacing the earlier "unlisted" rule), and any staff or admin page sends a signed-out user there.
 2. If the email is on the list, the site generates a 6-digit code, stores only its hash in `IMemoryCache` (10-minute life, 5 attempts), and sends it through the email service.
 3. The page always says "If that address is registered, we sent a code", so it never reveals who is on the list.
 4. The user enters the code and gets a cookie sign-in with a 30-day sliding expiry and a `Role` claim. "Sign out" ends it.
 5. The built-in rate limiter caps requests: 5 per address and 20 per IP per hour.
 6. If the app pool recycles, any pending codes are lost and the user requests a new one. That's acceptable for a club site.
 
-The email service is an interface in DI. **The provider is deferred** (2026-11-05). Until it's chosen, a stub implementation is registered, and in Development it writes the code to the log. The real implementation, when chosen, is one of:
+The email service is an interface in DI. **The provider is deferred** (2026-11-05) until the club's sign-off (RTC-00, 2026-11-16). Until it's chosen, a stub implementation is registered. With a debugger attached it writes the email, code included, to the Debug Console; otherwise it only logs that an email wasn't sent (2026-11-17). The real implementation, when chosen, is one of:
 - SMTP with the club mailbox or any SMTP relay
 - an HTTP service: Postmark, Resend or SendGrid
 
@@ -29,22 +29,33 @@ Either way, the sending domain needs SPF and DKIM set up. Staff can't sign in on
 
 ## Admin rules
 - **One plain form per content type.** No raw HTML and no JSON. Text boxes take markdown in a plain textarea with a live preview and no toolbar; the samples already in each field show staff how. Raw HTML is ignored when rendering.
-- **Site switch:** an Indoor/Outdoor switch at the top scopes every admin page, so staff work on one site at a time.
+- **Sites (2026-11-17):** the site is part of every site page's URL (`/admin/indoor/site-details`), and the last segment is the sub-nav title in kebab case, so a link or bookmark always opens the same site. There's no Indoor/Outdoor switch. The `/admin` dashboard has a table of site areas (Site Area, Last updated, **Manage**). A site page's sticky top bar reads "RTC Staff: {site name}" (e.g. "Indoor Site"), with a dashboard icon on its left. A sticky sub-nav lists that site's sections, with the page's action on the right (**View History**, or **Return to Edits** on the "Edit History" page). Pages have no title heading of their own under the two bars.
+- **Club-wide content (2026-11-17):** What's New, events, pros, photos and documents get a **Club** row in the dashboard's site-area table. Manage opens `/admin/club/…` with its own sub-nav, so every area works the same way. The row is added with the first club-wide page.
+- **Unsaved changes (2026-11-17):** leaving a form with unsaved changes by any link, or by Sign out, asks first in a Bootstrap dialog: "Stay on this page" or "Leave without saving". A form shown again with errors counts as unsaved. Back, reload and closing the tab get the browser's own prompt.
+- **Validation (2026-11-17):** each field has one rule message that says what a valid value is ("Enter a whole number from 1 to 60."), shown for any problem with it: blank, wrong format or out of range. The message doesn't repeat the label. A bad field gets a red border and a "!" icon before its message. A full-width red alert under Save says "Please review the N issues and try again." and lists each as "Label: message", linked to the field. After a failed save the page opens at Save and that alert.
 - **Show from / until** dates on updates and events, so things appear and disappear on their own. The list shows each item's state: *Scheduled*, *Live* or *Expired*.
 - **Preview before publish:** the form shows the public component (update item, event row and so on) as you type.
-- **Undo:** every save writes a `ContentHistory` row first. "History" on any item lists earlier versions with Restore.
+- **Undo:** every save writes a `ContentHistory` row of what it changed. "View History" lists the saves, each with **Restore this Change**, which asks for confirmation first.
+- **Wording (2026-11-17):** labels and headers capitalize every word except articles. The browser tab title is "{page header} · {site} · RTC Staff".
 - **Phone-friendly.** Admin pages are stock Bootstrap and work on a phone at the desk.
+- **No number inputs (2026-11-17):** never `type="number"`. Numbers are text boxes with `inputmode` for the phone keypad, units as Bootstrap prefixes or suffixes (`$`, `%`, `days`; a suffixed box is right-aligned). `data-number` (money, percent, whole) blocks characters that don't fit as you type; the server checks again and reads numbers US-style.
+- **Labels (2026-11-17):** a label doesn't repeat its page or section name. Where two fields on a page share a label, `[SummaryLabel]` gives the error list a fuller name.
+- **History is per save (2026-11-17):** each save records only the fields it changed, before and after, and the page it was made on (`ContentHistory.PageTitle`). History lists that page's saves; **Restore this Change** puts back one save's Before values and nothing else, warning when a field has changed again since.
+- **Lists of rows (2026-11-17, pending approval):** a list page shows the rows in an admin table with ↑ ↓ to reorder, Edit and Delete (with a confirm), and an Add button above; each row opens its own edit page. Rows that bookings or pages may point at are soft-deleted, so they leave the list but stay in the database. When other rows use the one being deleted, the confirm dialog says how many (e.g. a rate's upcoming bookings). A list inside a form (a rate's times) uses Add and Remove buttons on the page, with no reload.
+- **Tables (2026-11-17):** admin listings use `admin-table-card` + `admin-table` (admin CSS only): a rounded card, bold column headers and soft row lines. Column sorting is added when asked for. History shows each saved version as its own card.
 
 ## Admin pages
+Built for review (2026-11-16, re-organised 2026-11-17): `/admin` (dashboard with the site-area table); the `Site` columns on `/admin/{site}/site-details`, `/admin/{site}/membership` and `/admin/{site}/court-details` (dues, the markdown summary and the photo come with later patterns) and `/admin/{site}/history/{table}/{id}` with Restore. The table below predates the site segment: site content sits under `/admin/{site}/`. Club-wide pages sit under `/admin/club/` (see Admin rules).
+
 Provisional. The pages are settled once the schema is approved and `RTCData.xlsx` has been reviewed (RTC-06), before Phase 2 goes far. Some may combine, e.g. one Facilities page for dues, prices, hours and schedules.
 
 | Page | Edits | Notes |
 |---|---|---|
-| `/admin` | Dashboard | What's live now, what expires this week, quick links |
+| `/admin` | Dashboard | What's live now, what expires this week, what's scheduled, and the site-area table (Last updated, Manage) |
 | `/admin/updates` | What's New | Title, label, text, optional image, show from/until, drag to reorder |
 | `/admin/events` | Events | Dates, who, where, cost, entry-form upload |
 | `/admin/programs` | Programs and schedules | Description and levels; per location: cost, registration, membership, sessions with date ranges, and a timetable grid editor (add or remove rows and columns, type in cells, like their spreadsheet) |
-| `/admin/facilities` | Dues, fees, start-date text | Grouped like the Indoor and Outdoor pages. Hours are edited in `/admin/hours` (RTC-04) |
+| `/admin/{site}/site-details`, `/membership`, `/court-details` | Site details, membership fees and dues, court rates | Built (2026-11-17). Court Details lists the site's `CourtRate` rows (add, edit, reorder, retire; `/court-details/rates/{id}`) and the reservation settings. Hours are edited in `/admin/hours` (RTC-04) |
 | `/admin/prices` | Pro shop and other price lists | One page: each price group is a section with its rows. "Add group" and "Add item" (inside a group) on the same page; rename a group in place; drag to reorder groups and rows |
 | `/admin/lessons` | Private lessons, parties, birthdays | One page per service: its text, with its price groups and rows below in the same layout as `/admin/prices` |
 | `/admin/page-text` | Editable copy blocks | The facility, home and about page text, one block at a time with preview |

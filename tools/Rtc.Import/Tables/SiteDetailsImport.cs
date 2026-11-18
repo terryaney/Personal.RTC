@@ -6,10 +6,10 @@ namespace Rtc.Import.Tables;
 
 public static partial class SiteDetailsImport
 {
-	/// <summary>Address doubts Terry flagged until the club confirms (2026-11-16), keyed by site code.</summary>
-	private static readonly Dictionary<string, string> addressDoubts = new()
+	/// <summary>ZIP codes the club confirmed (2026-11-16), keyed by site code: the page's ZIP and the one stored instead.</summary>
+	private static readonly Dictionary<string, (string Page, string Stored)> zipFixes = new()
 	{
-		[ "indoor" ] = "RTC-04's rain banner example says \"2100 Country Club Rd\""
+		[ "outdoor" ] = ( "55906", "55901" )
 	};
 
 	public static void Import( string pagesPath, SeededSites sites, ImportReport report )
@@ -49,6 +49,18 @@ public static partial class SiteDetailsImport
 
 		table.Moved( where, name, "Not imported: Site.Name holds the site's name" );
 
+		if ( zipFixes.TryGetValue( site.Code, out var zipFix ) )
+		{
+			if ( ZipPattern().Match( city ).Groups[ "zip" ].Value != zipFix.Page )
+			{
+				table.NotParsed( where, city, $"Approved ZIP fix expects {zipFix.Page}; address, phone and map left empty" );
+				return;
+			}
+			var fixedCity = ZipPattern().Replace( city, zipFix.Stored );
+			table.Moved( where, city, $"Stored as \"{fixedCity}\" (club, 2026-11-16)" );
+			city = fixedCity;
+		}
+
 		site.Address = $"{street}\n{city}";
 		site.Phone = phone.Groups[ "phone" ].Value;
 		site.MapUrl = $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString( $"{street}, {city}" )}";
@@ -70,11 +82,6 @@ public static partial class SiteDetailsImport
 			{
 				table.Guess( where, city, $"ZIP {zip} kept as the page says; its map link says {linkZip.Groups[ "zip" ].Value} (Terry, 2026-11-16)" );
 			}
-		}
-
-		if ( addressDoubts.TryGetValue( site.Code, out var doubt ) )
-		{
-			table.Guess( where, street, $"Kept as the page says; {doubt} (Terry, 2026-11-16)" );
 		}
 	}
 
