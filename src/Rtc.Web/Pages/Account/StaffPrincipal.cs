@@ -2,8 +2,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
-using Rtc.Web.Infrastructure;
-
 namespace Rtc.Web.Pages.Account;
 
 public static class StaffPrincipal

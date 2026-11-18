@@ -1,12 +1,96 @@
 {
   "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "buildType",
+      "type": "pickString",
+      "description": "Select the build configuration",
+      "options": [
+        "Debug",
+        "Release"
+      ]
+    }
+  ],
   "tasks": [
     {
-      "label": "build",
+      "label": "build Rtc.Web",
+      "isBuildCommand": true,
       "type": "process",
       "command": "dotnet",
-      "args": [ "build", "${workspaceFolder}/Rtc.slnx", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary" ],
+      "args": [
+        "build",
+        "${workspaceFolder}/src/Rtc.Web/Rtc.Web.csproj",
+        "-c",
+        "${input:buildType}",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
       "group": { "kind": "build", "isDefault": true },
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "showReuseMessage": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build Rtc.Import",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/tools/Rtc.Import/Rtc.Import.csproj",
+        "-c",
+        "${input:buildType}",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
+      "group": "build",
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "showReuseMessage": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "debug Rtc.Web",
+      "hide": true,
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/Rtc.Web/Rtc.Web.csproj",
+        "-c",
+        "Debug",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "showReuseMessage": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "debug Rtc.Import",
+      "hide": true,
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/tools/Rtc.Import/Rtc.Import.csproj",
+        "-c",
+        "Debug",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "showReuseMessage": false
+      },
       "problemMatcher": "$msCompile"
     }
   ]

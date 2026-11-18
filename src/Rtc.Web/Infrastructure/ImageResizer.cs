@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Rtc.Web.Infrastructure.Images;
+namespace Rtc.Web.Infrastructure;
 
 /// <param name="Width">Stored width in pixels.</param>
 /// <param name="Height">Stored height in pixels.</param>

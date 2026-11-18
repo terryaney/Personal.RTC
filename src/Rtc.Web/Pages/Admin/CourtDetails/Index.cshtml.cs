@@ -4,8 +4,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Data;
-using Rtc.Web.Infrastructure;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
 

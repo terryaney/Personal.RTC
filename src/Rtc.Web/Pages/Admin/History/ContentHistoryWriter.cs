@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rtc.Web.Data;
 
 namespace Rtc.Web.Pages.Admin.History;
 
@@ -15,18 +14,18 @@ public static class ContentHistoryWriter
 	public static bool AddChanges( RtcDbContext db, object row, string pageTitle, string? itemName, string changedBy, DateTime changedAt, HistoryAction action = HistoryAction.Modified )
 	{
 		db.ChangeTracker.DetectChanges();
+
 		var entry = db.Entry( row );
 		var changed = entry.Properties
 			.Where( p => p.IsModified && !p.Metadata.GetValueComparer().Equals( p.OriginalValue, p.CurrentValue ) )
 			.ToList();
-		if ( changed.Count == 0 )
-		{
-			return false;
-		}
+
+		if ( changed.Count == 0 ) return false;
 
 		Add( db, entry, pageTitle, itemName, action, changedBy, changedAt,
 			changed.ToDictionary( p => p.Metadata.Name, p => p.OriginalValue ),
 			changed.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue ) );
+
 		return true;
 	}
 
@@ -34,11 +33,13 @@ public static class ContentHistoryWriter
 	public static void AddCreated( RtcDbContext db, object row, string pageTitle, string? itemName, string changedBy, DateTime changedAt )
 	{
 		var entry = db.Entry( row );
+
 		Add( db, entry, pageTitle, itemName, HistoryAction.Added, changedBy, changedAt,
 			[],
 			entry.Properties
 				.Where( p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsForeignKey() && !IsEmpty( p.CurrentValue ) )
-				.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue ) );
+				.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue ) 
+		);
 	}
 
 	private static bool IsEmpty( object? value ) => value switch

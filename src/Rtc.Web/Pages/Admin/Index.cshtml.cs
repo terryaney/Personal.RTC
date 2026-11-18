@@ -1,8 +1,5 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Data;
-using Rtc.Web.Infrastructure;
-
 namespace Rtc.Web.Pages.Admin;
 
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel

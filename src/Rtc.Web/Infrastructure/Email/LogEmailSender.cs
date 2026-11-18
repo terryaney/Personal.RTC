@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Rtc.Web.Infrastructure.Email;
+namespace Rtc.Web.Infrastructure;
 
 public sealed partial class LogEmailSender( ILogger<LogEmailSender> logger ) : IEmailSender
 {

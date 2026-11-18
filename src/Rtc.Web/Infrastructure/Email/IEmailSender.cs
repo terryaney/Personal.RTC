@@ -1,4 +1,4 @@
-namespace Rtc.Web.Infrastructure.Email;
+namespace Rtc.Web.Infrastructure;
 
 public interface IEmailSender
 {

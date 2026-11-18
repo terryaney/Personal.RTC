@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Rtc.Web.Data;
 using Rtc.Web.Pages.Account;
 
 namespace Rtc.Web.Infrastructure;

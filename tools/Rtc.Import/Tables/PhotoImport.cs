@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Rtc.Import.Report;
-using Rtc.Web.Data;
-using Rtc.Web.Infrastructure.Images;
 
 namespace Rtc.Import.Tables;
 

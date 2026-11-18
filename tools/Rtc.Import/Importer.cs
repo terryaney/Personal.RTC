@@ -2,8 +2,7 @@ using Microsoft.Extensions.Options;
 using Rtc.Import.Report;
 using Rtc.Import.Source;
 using Rtc.Import.Tables;
-using Rtc.Web.Data;
-using Rtc.Web.Infrastructure;
+using Rtc.Web.Configuration;
 
 namespace Rtc.Import;
 

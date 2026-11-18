@@ -10,10 +10,7 @@ public static class FormFields
 	/// <summary>Finds the property behind a ModelState key such as <c>Input.CourtRate</c> or <c>Input.Rows[2].Name</c>; null for a form-level key.</summary>
 	public static Field? Find( ModelMetadata root, string key )
 	{
-		if ( key.Length == 0 )
-		{
-			return null;
-		}
+		if ( key.Length == 0 ) return null;
 
 		var metadata = root;
 		var order = new List<string>();

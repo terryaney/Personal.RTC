@@ -5,8 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Rtc.Web.Data;
-using Rtc.Web.Infrastructure;
 
 namespace Rtc.Web.Pages.Admin.History;
 
@@ -39,6 +37,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		var site = await LoadSiteAsync();
 		IQueryable<ContentHistory> rows;
+
 		if ( Table == nameof( Site ) && RowId is null )
 		{
 			// The Site row is edited on several pages, so each page's history shows its own saves plus its child rows (e.g. Court Details' rates).
@@ -60,15 +59,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var history = await rows.AsNoTracking().OrderByDescending( h => h.ChangedAt ).ThenByDescending( h => h.Id ).ToListAsync();
 		var versions = new List<Version>();
+
 		foreach ( var h in history )
 		{
-			if ( await FindEntryAsync( h ) is not { } current )
-			{
-				continue;
-			}
+			if ( await FindEntryAsync( h ) is not { } current ) continue;
 
 			var before = ContentHistoryWriter.Read( current.Metadata, h.BeforeJson );
 			var after = ContentHistoryWriter.Read( current.Metadata, h.AfterJson );
+
 			var changes = after.Keys.Union( before.Keys ).Select( column =>
 			{
 				var property = current.Property( column );
@@ -80,11 +78,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 					Show( column, afterValue ),
 					same ? null : Show( column, property.CurrentValue ) );
 			} ).ToList();
+
 			var canRestore = h.Action != HistoryAction.Added
 				&& before.Any( b => !current.Property( b.Key ).Metadata.GetValueComparer().Equals( b.Value, current.Property( b.Key ).CurrentValue ) );
+
 			versions.Add( new Version( h.Id, h.ItemName ?? h.PageTitle, h.Action, h.ChangedAt, h.ChangedBy, changes, canRestore ) );
 		}
+
 		Versions = versions;
+
 		return Page();
 	}
 
@@ -92,10 +94,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		var site = await LoadSiteAsync();
 		var snapshot = await db.ContentHistory.AsNoTracking().SingleOrDefaultAsync( h => h.Id == historyId && h.SiteId == site.Id );
-		if ( snapshot is null || snapshot.Action == HistoryAction.Added || await FindEntryAsync( snapshot ) is not { } entry )
-		{
-			return NotFound();
-		}
+
+		if ( snapshot is null || snapshot.Action == HistoryAction.Added || await FindEntryAsync( snapshot ) is not { } entry ) return NotFound();
 
 		foreach ( var ( column, value ) in ContentHistoryWriter.Read( entry.Metadata, snapshot.BeforeJson ) )
 		{
@@ -120,6 +120,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		{
 			values[ "rowId" ] = RowId;
 		}
+
 		return RedirectToPage( values );
 	}
 
@@ -127,8 +128,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		var code = AdminSite.FromRoute( HttpContext );
 		var site = await db.Sites.SingleAsync( s => s.Code == code );
+
 		SiteName = site.Name;
 		BackUrl = Back is null ? null : Url.Page( Back, new { site = code } );
+
 		return site;
 	}
 

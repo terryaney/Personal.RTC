@@ -1,4 +1,4 @@
-namespace Rtc.Web.Infrastructure;
+namespace Rtc.Web.Configuration;
 
 public sealed class RtcOptions
 {

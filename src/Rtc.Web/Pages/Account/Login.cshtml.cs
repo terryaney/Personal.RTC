@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
-using Rtc.Web.Infrastructure;
-using Rtc.Web.Infrastructure.Email;
 
 namespace Rtc.Web.Pages.Account;
 

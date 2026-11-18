@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Rtc.Web/Rtc.Web.csproj" />
-  </Folder>
-  <Folder Name="/tools/">
-    <Project Path="tools/Rtc.Import/Rtc.Import.csproj" />
-  </Folder>
-</Solution>
