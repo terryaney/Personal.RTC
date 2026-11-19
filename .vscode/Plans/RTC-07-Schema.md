@@ -204,9 +204,10 @@ erDiagram
     int Id PK
     int SiteId FK
     string Label
-    string Key "token name, unique per site"
+    string Key "token name, unique per site (not deleted)"
     int PriceCents
     string Period "Month or Season"
+    bool IsDeleted
     int Sort
   }
   PriceGroup {
@@ -487,3 +488,5 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-18 | A program page builds its Cost line from `PriceCents` + `PriceUnit` (APD has no `CostText`). Revisited when the program admin is built, if the schema can't say what staff need (e.g. APD's $376 twice-a-week price) (Terry) |
 | 2026-11-18 | Senior Doubles Indoor's season (9/14/2026–5/29/2027) is accepted and no longer flagged; it's on RTC-09 for the club to confirm. Import signed off (RTC-06 step 5) (Terry) |
 | 2026-11-18 | The import is signed off with no flags. Unconfirmed values live on RTC-09, Terry's reference list for the page-by-page review, not in the report's flags (Terry) |
+| 2026-11-18 | `MembershipDue` gains `IsDeleted`: dues are soft-deleted like court rates (RTC-05 pattern 15), since staff text can name them by `Key`. `Label` and `Key` are unique among a site's dues that aren't deleted. Edited on the Membership page (Claude, pattern 15 applied; Terry to review) |
+| 2026-11-18 | Soft delete is kept for dues and for every list row staff can delete: History only restores rows that still exist, so a hard-deleted row couldn't be undone. Real deletes with a re-insert on Restore were rejected (Terry) |

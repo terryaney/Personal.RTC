@@ -11,7 +11,7 @@ namespace Rtc.Web.Pages.Admin.History;
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	/// <summary>One field a save changed; <paramref name="Now"/> is set only when the field has changed again since.</summary>
-	public sealed record Change( string Column, string Before, string After, string? Now );
+	public sealed record Change( string Label, string Before, string After, string? Now );
 
 	/// <summary>One save; <paramref name="CanRestore"/> is false for an add, or when every field already has its Before value.</summary>
 	public sealed record Version( int Id, string Title, HistoryAction Action, DateTime ChangedAt, string ChangedBy, IReadOnlyList<Change> Changes, bool CanRestore );
@@ -76,7 +76,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				var same = property.Metadata.GetValueComparer().Equals( property.CurrentValue, afterValue );
 
 				return new Change(
-					column,
+					HistoryLabels.For( h.TableName, column ),
 					before.TryGetValue( column, out var beforeValue ) ? Show( column, beforeValue ) : "—",
 					Show( column, afterValue ),
 					same ? null : Show( column, property.CurrentValue )
@@ -115,7 +115,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			}
 			catch ( DbUpdateException )
 			{
-				TempData[ "Error" ] = "Couldn't restore that change: another rate here already uses the same name or token key.";
+				TempData[ "Error" ] = "Couldn't restore that change: another item here already uses the same name or data value key.";
 			}
 		}
 

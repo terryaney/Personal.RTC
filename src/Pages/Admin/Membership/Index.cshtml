@@ -11,6 +11,7 @@
 <h1 class="visually-hidden">@IndexModel.Title</h1>
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<h2 class="h5 border-bottom pb-2">Fees</h2>
 	<div class="row g-3 mb-4">
 		@if ( Model.HasMembershipFees )
 		{
@@ -49,8 +50,48 @@
 		</div>
 	</div>
 
-	<h2 class="h5 border-bottom pb-2">Membership Dues</h2>
-	<div class="alert alert-warning mb-4" role="status">Coming soon: editing the membership dues list.</div>
-
 	<partial name="_FormButtons" />
 </form>
+
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
+	<h2 class="h5 mb-0">Membership Dues</h2>
+	<a asp-page="/Admin/Membership/Due" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary ms-auto">Add Due</a>
+</div>
+@if ( Model.Dues.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No dues yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Membership</th><th scope="col">Price</th><th scope="col" class="text-end">Actions</th></tr>
+			</thead>
+			<tbody>
+				@for ( var i = 0; i < Model.Dues.Count; i++ )
+				{
+					var due = Model.Dues[ i ];
+					<tr>
+						<td>@due.Label</td>
+						<td data-label="Price">@due.Price</td>
+						<td class="admin-cell-actions text-end text-nowrap">
+							<form method="post" asp-page-handler="Move" class="d-inline">
+								<input type="hidden" name="id" value="@due.Id" />
+								<button type="submit" name="up" value="true" class="btn btn-sm btn-outline-secondary" disabled="@( i == 0 )" aria-label="Move @due.Label up" title="Move up">&uarr;</button>
+								<button type="submit" name="up" value="false" class="btn btn-sm btn-outline-secondary" disabled="@( i == Model.Dues.Count - 1 )" aria-label="Move @due.Label down" title="Move down">&darr;</button>
+							</form>
+							<a asp-page="/Admin/Membership/Due" asp-route-site="@Model.SiteCode" asp-route-id="@due.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+							<form method="post" asp-page-handler="Delete" class="d-inline"
+								  data-confirm="@due.Label will no longer be listed. View History can restore it."
+								  data-confirm-title="Delete This Due?" data-confirm-button="Delete">
+								<input type="hidden" name="id" value="@due.Id" />
+								<button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+							</form>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

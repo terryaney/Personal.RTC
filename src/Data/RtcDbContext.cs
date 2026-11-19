@@ -49,7 +49,12 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<ProgramFamily>().HasIndex( f => f.Code ).IsUnique();
 		modelBuilder.Entity<PriceGroup>().HasIndex( g => new { g.SiteId, g.Key } ).IsUnique();
 		modelBuilder.Entity<PriceItem>().HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique();
-		modelBuilder.Entity<MembershipDue>().HasIndex( d => new { d.SiteId, d.Key } ).IsUnique();
+		modelBuilder.Entity<MembershipDue>( b =>
+		{
+			b.HasIndex( d => new { d.SiteId, d.Label } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( d => new { d.SiteId, d.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+		} );
+
 		modelBuilder.Entity<CourtRate>( b =>
 		{
 			b.HasIndex( r => new { r.SiteId, r.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );

@@ -9,7 +9,7 @@ public static class SiteSections
 	public static readonly IReadOnlyList<Section> All =
 	[
 		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [] ),
-		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [] ),
+		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ] ),
 		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ] )
 	];
 

@@ -15,6 +15,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public sealed record RateRow( int Id, string Name, bool BuiltIn, string PerHour, string? Purchase, string Availability );
 
+	[EditsTable( nameof( Site ) )]
 	public sealed class SettingsInput
 	{
 		[Range( 1, 60 ), Rule( "Enter a whole number from 1 to 60." ), Display( Name = "Public Booking Window" )]

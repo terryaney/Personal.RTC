@@ -14,6 +14,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Site Details";
 
+	[EditsTable( nameof( Site ) )]
 	public sealed class SiteDetailsInput
 	{
 		private const string Date = "Enter a date, or leave it blank.";

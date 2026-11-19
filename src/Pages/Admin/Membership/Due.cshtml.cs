@@ -1,0 +1,123 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Admin.History;
+using static Rtc.Web.Pages.Admin.Forms.FormValues;
+
+namespace Rtc.Web.Pages.Admin.Membership;
+
+public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
+{
+	[EditsTable( nameof( MembershipDue ) )]
+	public sealed class DueInput
+	{
+		public const string LabelRule = "Enter 1 to 100 characters, not used by another due here.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like junior), not used by another due here, or leave it blank.";
+
+		[Required, StringLength( 100 ), Rule( LabelRule ), Display( Name = "Membership" )]
+		public string Label { get; set; } = "";
+
+		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
+		public string? Key { get; set; }
+
+		[Required, Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000." ), Display( Name = "Price" ), EditsColumn( nameof( MembershipDue.PriceCents ) )]
+		public decimal? Price { get; set; }
+
+		[Required, Rule( "Pick per month or per season." ), Display( Name = "Charged" )]
+		public MembershipPeriod? Period { get; set; }
+	}
+
+	[BindProperty( SupportsGet = true )]
+	public int? Id { get; set; }
+
+	[BindProperty]
+	public DueInput Input { get; set; } = new();
+
+	public string SiteCode { get; private set; } = "";
+
+	public string Heading => Id is null ? "Add Membership Due" : "Edit Membership Due";
+
+	public async Task<IActionResult> OnGetAsync()
+	{
+		if ( await LoadAsync() is not { } due ) return Id is null ? Page() : NotFound();
+
+		Input = new DueInput
+		{
+			Label = due.Label,
+			Key = due.Key,
+			Price = Dollars( due.PriceCents ),
+			Period = due.Period
+		};
+
+		return Page();
+	}
+
+	public async Task<IActionResult> OnPostAsync()
+	{
+		var due = await LoadAsync();
+
+		if ( Id is not null && due is null ) return NotFound();
+
+		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
+		var label = Input.Label?.Trim() ?? "";
+		var key = Text( Input.Key );
+		var others = db.MembershipDues.Where( d => d.SiteId == siteId && !d.IsDeleted && d.Id != Id );
+
+		if ( label.Length > 0 && await others.AnyAsync( d => d.Label == label ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Label )}", DueInput.LabelRule );
+		}
+
+		if ( key is not null && await others.AnyAsync( d => d.Key == key ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", DueInput.KeyRule );
+		}
+
+		if ( !ModelState.IsValid ) return Page();
+
+		var adding = due is null;
+
+		if ( due is null )
+		{
+			var lastSort = await db.MembershipDues.Where( d => d.SiteId == siteId ).MaxAsync( d => (int?)d.Sort ) ?? 0;
+			due = new MembershipDue { SiteId = siteId, Label = "", Sort = lastSort + 1 };
+			db.MembershipDues.Add( due );
+		}
+
+		due.Label = label;
+		due.Key = key;
+		due.PriceCents = Cents( Input.Price )!.Value;
+		due.Period = Input.Period!.Value;
+
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+
+		if ( adding )
+		{
+			await db.SaveChangesAsync();
+			ContentHistoryWriter.AddCreated( db, due, IndexModel.Title, due.Label, changedBy, ClubTime.Now( time ) );
+		}
+		else if ( !ContentHistoryWriter.AddChanges( db, due, IndexModel.Title, due.Label, changedBy, ClubTime.Now( time ) ) )
+		{
+			TempData[ "Message" ] = "Nothing changed.";
+			return RedirectToPage( "/Admin/Membership/Index", new { site = SiteCode } );
+		}
+
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = adding ? $"Added {due.Label}." : $"Saved {due.Label}.";
+
+		return RedirectToPage( "/Admin/Membership/Index", new { site = SiteCode } );
+	}
+
+	private async Task<MembershipDue?> LoadAsync()
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+
+		if ( Id is null ) return null;
+
+		return await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == Id && d.Site.Code == SiteCode && !d.IsDeleted );
+	}
+}

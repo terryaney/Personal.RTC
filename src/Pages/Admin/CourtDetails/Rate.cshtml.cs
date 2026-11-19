@@ -26,6 +26,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		public TimeOnly? Until { get; set; }
 	}
 
+	[EditsTable( nameof( CourtRate ) )]
 	public sealed class RateInput
 	{
 		private const string Money = "Enter an amount from $0 to $10,000, or leave it blank.";
@@ -37,21 +38,22 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[Required, StringLength( 100 ), Rule( NameRule )]
 		public string Name { get; set; } = "";
 
-		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Token Key" )]
+		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
 		[StringLength( 2000 ), Rule( "Use 2,000 characters or fewer." )]
 		public string? Description { get; set; }
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Per Hour" )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Per Hour" ), EditsColumn( nameof( CourtRate.HourlyCents ) )]
 		public decimal? Hourly { get; set; }
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Purchase Price" )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Purchase Price" ), EditsColumn( nameof( CourtRate.PurchaseCents ) )]
 		public decimal? Purchase { get; set; }
 
 		[StringLength( 50 ), Rule( "Use 50 characters or fewer." ), Display( Name = "Price Note" )]
 		public string? PriceNote { get; set; }
 
+		[Display( Name = "When" )]
 		public List<WindowInput> Windows { get; set; } = [];
 
 		[Rule( Date ), Display( Name = "From" ), SummaryLabel( "Availability: From" )]
@@ -109,7 +111,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( Id is not null && rate is null ) return NotFound();
 
 		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
-		var name = Input.Name.Trim();
+		var name = Input.Name?.Trim() ?? "";
 		var key = Text( Input.Key );
 		var others = db.CourtRates.Where( r => r.SiteId == siteId && !r.IsDeleted && r.Id != Id );
 

@@ -22,8 +22,8 @@
 @foreach ( var version in Model.Versions )
 {
 	var changedSince = version.Changes.Where( c => c.Now is not null ).ToList();
-	var confirm = "Puts back " + string.Join( ", ", version.Changes.Select( c => $"{c.Column} to {c.Before}" ) ) + "."
-		+ ( changedSince.Count == 0 ? "" : $" {string.Join( ", ", changedSince.Select( c => c.Column ) )} changed again since this save; the later value is replaced." );
+	var confirm = "Puts back " + string.Join( ", ", version.Changes.Select( c => $"{c.Label} to {c.Before}" ) ) + "."
+		+ ( changedSince.Count == 0 ? "" : $" {string.Join( ", ", changedSince.Select( c => c.Label ) )} changed again since this save; the later value is replaced." );
 	<section class="card mb-3">
 		<div class="card-header d-flex flex-wrap align-items-center gap-2">
 			<h2 class="h6 mb-0">@version.Title <span class="fw-normal">@version.Action.ToString().ToLowerInvariant() on @version.ChangedAt.ToString( "MMM d, yyyy h:mm tt" )</span> <span class="fw-normal text-body-secondary">· @version.ChangedBy</span></h2>
@@ -45,7 +45,7 @@
 						@foreach ( var change in version.Changes )
 						{
 							<tr>
-								<td>@change.Column</td>
+								<td>@change.Label</td>
 								<td data-label="Before">@change.Before</td>
 								<td data-label="After">
 									@change.After

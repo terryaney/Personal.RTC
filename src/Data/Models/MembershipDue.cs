@@ -8,9 +8,11 @@ public class MembershipDue
 	public int SiteId { get; set; }
 	public Site Site { get; set; } = null!;
 	public required string Label { get; set; }
-	/// <summary>Optional short name for value tokens in staff text; unique within the site when set.</summary>
+	/// <summary>Optional short name for value tokens in staff text; unique within the site's dues that aren't deleted.</summary>
 	public string? Key { get; set; }
 	public int PriceCents { get; set; }
 	public MembershipPeriod Period { get; set; }
+	/// <summary>Hidden from the admin list and public pages; History can restore it.</summary>
+	public bool IsDeleted { get; set; }
 	public int Sort { get; set; }
 }

@@ -21,6 +21,9 @@ Notes:
 ## Don't delete `rtc.db` by hand
 Rtc.Web doesn't create the database, so without `rtc.db` it has nothing to open. Run the importer instead.
 
+## Claude and your F5 (2026-11-18, until Terry removes it)
+When Claude needs to build or re-import and your F5 has `bin` or `rtc.db` locked, Claude stops the Rtc.Web debug process itself and says so.
+
 ## Running the site
 - F5 **Rtc.Web with Chrome** (or **with Edge**). It runs on port 5064 and opens `/admin` in a new browser window. Stopping the debugger closes that window.
 - Claude's browser preview uses port 5065 (`.claude/launch.json`), so the two never fight over 5064. If F5 says "address already in use", something else still holds 5064.
