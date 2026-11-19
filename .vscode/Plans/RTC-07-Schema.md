@@ -213,18 +213,20 @@ erDiagram
   PriceGroup {
     int Id PK
     int SiteId FK
-    string Name
-    string Key "token name, unique per site"
+    string Name "unique per site (not deleted)"
+    string Key "token name, unique per site (not deleted)"
     int ServiceId FK "null = Pro Shop"
+    bool IsDeleted
     int Sort
   }
   PriceItem {
     int Id PK
     int PriceGroupId FK
-    string Label
-    string Key "token name, unique per group"
+    string Label "unique per group (not deleted)"
+    string Key "token name, unique per group (not deleted)"
     int PriceCents "null = text-only line"
     string Note
+    bool IsDeleted
     int Sort
   }
   Service {
@@ -492,3 +494,5 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-18 | Soft delete is kept for dues and for every list row staff can delete: History only restores rows that still exist, so a hard-deleted row couldn't be undone. Real deletes with a re-insert on Restore were rejected (Terry) |
 | 2026-11-18 | `PriceGroup` and `PriceItem` gain `IsDeleted` (pattern 15); deleting a group soft-deletes its items, and History restores them. Approved with the price-list prototype (Terry) |
 | 2026-11-18 | Token names for list rows combine the keys with dots, then a fixed field name in code: `{site}.{group}.{item}.{field}`, e.g. `indoor.strings.head-fxp.price` (fields `label`, `price`, `note` for a price item). Each `Key` stays a simple name: a group's unique per site, an item's unique within its group. Dots because keys contain dashes. The site prefix stays, so a page's text can name the other site's values (Terry, same day). Dues and rates follow the same shape with their own field names. The rest of the syntax is still settled in the `PageText` pattern (Terry) |
+| 2026-11-18 | Deleting a price group flags only the group, replacing "deleting a group soft-deletes its items": the items keep their own `IsDeleted` and leave with their group, so restoring the group's "deleted" card brings back the items that were showing; one deleted earlier stays deleted. Pages read items only through a group that isn't deleted (Terry, with the Pro Shop pages) |
+| 2026-11-18 | `PriceGroup.Name` is unique per site among groups that aren't deleted (Pro Shop and service groups together); `PriceItem.Label` is unique per group among items that aren't deleted (Terry, with the Pro Shop pages) |

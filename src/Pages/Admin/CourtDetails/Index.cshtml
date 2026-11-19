@@ -35,29 +35,32 @@
 		<thead>
 			<tr><th scope="col">Rate</th><th scope="col">Per Hour</th><th scope="col">Purchase</th><th scope="col">Availability</th><th scope="col" class="text-end">Actions</th></tr>
 		</thead>
-		<tbody>
-			@for ( var i = 0; i < Model.Rates.Count; i++ )
+		<tbody data-sort-url="@Url.Page( "/Admin/CourtDetails/Index", "Sort", new { site = Model.SiteCode } )">
+			@foreach ( var rate in Model.Rates )
 			{
-				var rate = Model.Rates[ i ];
-				<tr>
-					<td>@rate.Name @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</td>
+				<tr data-id="@rate.Id" data-name="@rate.Name">
+					<td>
+						<div class="admin-cell-sort">
+							<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @rate.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+							<span>@rate.Name @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</span>
+						</div>
+					</td>
 					<td data-label="Per Hour">@rate.PerHour</td>
 					<td data-label="Purchase">@( rate.Purchase ?? "" )</td>
 					<td data-label="Availability">@rate.Availability</td>
 					<td class="admin-cell-actions text-end text-nowrap">
-						<form method="post" asp-page-handler="Move" class="d-inline">
-							<input type="hidden" name="id" value="@rate.Id" />
-							<button type="submit" name="up" value="true" class="btn btn-sm btn-outline-secondary" disabled="@( i == 0 )" aria-label="Move @rate.Name up" title="Move up">&uarr;</button>
-							<button type="submit" name="up" value="false" class="btn btn-sm btn-outline-secondary" disabled="@( i == Model.Rates.Count - 1 )" aria-label="Move @rate.Name down" title="Move down">&darr;</button>
-						</form>
-						<a asp-page="/Admin/CourtDetails/Rate" asp-route-site="@Model.SiteCode" asp-route-id="@rate.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+						<a asp-page="/Admin/CourtDetails/Rate" asp-route-site="@Model.SiteCode" asp-route-id="@rate.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @rate.Name" title="Edit @rate.Name">
+							<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
+						</a>
 						@if ( !rate.BuiltIn )
 						{
 							<form method="post" asp-page-handler="Delete" class="d-inline"
 								  data-confirm="@rate.Name will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it."
-								  data-confirm-title="Delete This Rate?" data-confirm-button="Delete">
+								  data-confirm-title="Delete This Rate?" data-confirm-button="Delete" data-confirm-tone="danger">
 								<input type="hidden" name="id" value="@rate.Id" />
-								<button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @rate.Name" title="Delete @rate.Name">
+									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
+								</button>
 							</form>
 						}
 					</td>

@@ -1,0 +1,47 @@
+@page "/admin/{site:adminsite}/pro-shop/groups/{groupId:int}/items/{id:int?}"
+@model Rtc.Web.Pages.Admin.ProShop.ItemModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode, id = Model.GroupId } );
+}
+
+@section SubNavActions {
+	@if ( Model.Id is not null )
+	{
+		<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="PriceItem" asp-route-rowId="@Model.Id" asp-route-back="/Admin/ProShop/Group" asp-route-backId="@Model.GroupId" class="btn btn-sm btn-outline-secondary">View History</a>
+	}
+}
+
+<h1 class="h3 mb-3">@Model.Heading</h1>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Label" class="form-label"></label>
+			<input asp-for="Input.Label" class="form-control" />
+			<span asp-validation-for="Input.Label"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Key" class="form-label"></label>
+			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
+			<span asp-validation-for="Input.Key"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.Price" class="form-label"></label>
+			<div class="input-group">
+				<span class="input-group-text">$</span>
+				<input asp-for="Input.Price" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
+			</div>
+			<div class="form-text">Blank for a line with no price.</div>
+			<span asp-validation-for="Input.Price"></span>
+		</div>
+		<div class="col-sm-6 col-lg-9">
+			<label asp-for="Input.Note" class="form-label"></label>
+			<input asp-for="Input.Note" class="form-control" />
+			<div class="form-text">Shown under the item, e.g. "Additional, per racquet".</div>
+			<span asp-validation-for="Input.Note"></span>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>

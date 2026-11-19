@@ -68,25 +68,28 @@ else
 			<thead>
 				<tr><th scope="col">Membership</th><th scope="col">Price</th><th scope="col" class="text-end">Actions</th></tr>
 			</thead>
-			<tbody>
-				@for ( var i = 0; i < Model.Dues.Count; i++ )
+			<tbody data-sort-url="@Url.Page( "/Admin/Membership/Index", "Sort", new { site = Model.SiteCode } )">
+				@foreach ( var due in Model.Dues )
 				{
-					var due = Model.Dues[ i ];
-					<tr>
-						<td>@due.Label</td>
+					<tr data-id="@due.Id" data-name="@due.Label">
+						<td>
+							<div class="admin-cell-sort">
+								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @due.Label" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+								<span>@due.Label</span>
+							</div>
+						</td>
 						<td data-label="Price">@due.Price</td>
 						<td class="admin-cell-actions text-end text-nowrap">
-							<form method="post" asp-page-handler="Move" class="d-inline">
-								<input type="hidden" name="id" value="@due.Id" />
-								<button type="submit" name="up" value="true" class="btn btn-sm btn-outline-secondary" disabled="@( i == 0 )" aria-label="Move @due.Label up" title="Move up">&uarr;</button>
-								<button type="submit" name="up" value="false" class="btn btn-sm btn-outline-secondary" disabled="@( i == Model.Dues.Count - 1 )" aria-label="Move @due.Label down" title="Move down">&darr;</button>
-							</form>
-							<a asp-page="/Admin/Membership/Due" asp-route-site="@Model.SiteCode" asp-route-id="@due.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+							<a asp-page="/Admin/Membership/Due" asp-route-site="@Model.SiteCode" asp-route-id="@due.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @due.Label" title="Edit @due.Label">
+								<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
+							</a>
 							<form method="post" asp-page-handler="Delete" class="d-inline"
 								  data-confirm="@due.Label will no longer be listed. View History can restore it."
-								  data-confirm-title="Delete This Due?" data-confirm-button="Delete">
+								  data-confirm-title="Delete This Due?" data-confirm-button="Delete" data-confirm-tone="danger">
 								<input type="hidden" name="id" value="@due.Id" />
-								<button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @due.Label" title="Delete @due.Label">
+									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
+								</button>
 							</form>
 						</td>
 					</tr>

@@ -1,0 +1,139 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Admin.History;
+using static Rtc.Web.Pages.Admin.Forms.FormValues;
+
+namespace Rtc.Web.Pages.Admin.ProShop;
+
+public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
+{
+	[EditsTable( nameof( PriceItem ) )]
+	public sealed class ItemInput
+	{
+		public const string LabelRule = "Enter 1 to 100 characters, not used by another item in this group.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like head-fxp), not used by another item in this group, or leave it blank.";
+
+		[Required, StringLength( 100 ), Rule( LabelRule ), Display( Name = "Item" )]
+		public string Label { get; set; } = "";
+
+		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
+		public string? Key { get; set; }
+
+		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank for a line with no price." ), Display( Name = "Price" ), EditsColumn( nameof( PriceItem.PriceCents ) )]
+		public decimal? Price { get; set; }
+
+		[StringLength( 200 ), Rule( "Enter up to 200 characters, or leave it blank." ), Display( Name = "Note" )]
+		public string? Note { get; set; }
+	}
+
+	[BindProperty( SupportsGet = true )]
+	public int GroupId { get; set; }
+
+	[BindProperty( SupportsGet = true )]
+	public int? Id { get; set; }
+
+	[BindProperty]
+	public ItemInput Input { get; set; } = new();
+
+	public string SiteCode { get; private set; } = "";
+
+	public string GroupName { get; private set; } = "";
+
+	public string Heading => $"{( Id is null ? "Add" : "Edit" )} {GroupName} Item";
+
+	public async Task<IActionResult> OnGetAsync()
+	{
+		if ( await LoadAsync() is not { } loaded ) return NotFound();
+
+		if ( loaded.Item is { } item )
+		{
+			Input = new ItemInput
+			{
+				Label = item.Label,
+				Key = item.Key,
+				Price = Dollars( item.PriceCents ),
+				Note = item.Note
+			};
+		}
+
+		return Page();
+	}
+
+	public async Task<IActionResult> OnPostAsync()
+	{
+		if ( await LoadAsync() is not ( var group, var item ) ) return NotFound();
+
+		var label = Input.Label?.Trim() ?? "";
+		var key = Text( Input.Key );
+		var others = db.PriceItems.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted && i.Id != Id );
+
+		if ( label.Length > 0 && await others.AnyAsync( i => i.Label == label ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Label )}", ItemInput.LabelRule );
+		}
+
+		if ( key is not null && await others.AnyAsync( i => i.Key == key ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", ItemInput.KeyRule );
+		}
+
+		if ( !ModelState.IsValid ) return Page();
+
+		var adding = item is null;
+
+		if ( item is null )
+		{
+			var lastSort = await db.PriceItems.Where( i => i.PriceGroupId == group.Id ).MaxAsync( i => (int?)i.Sort ) ?? 0;
+			item = new PriceItem { PriceGroup = group, Label = "", Sort = lastSort + 1 };
+			db.PriceItems.Add( item );
+		}
+
+		item.Label = label;
+		item.Key = key;
+		item.PriceCents = Cents( Input.Price );
+		item.Note = Text( Input.Note );
+
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+
+		if ( adding )
+		{
+			await db.SaveChangesAsync();
+			ContentHistoryWriter.AddCreated( db, item, IndexModel.Title, item.Label, changedBy, ClubTime.Now( time ) );
+		}
+		else if ( !ContentHistoryWriter.AddChanges( db, item, IndexModel.Title, item.Label, changedBy, ClubTime.Now( time ) ) )
+		{
+			TempData[ "Message" ] = "Nothing changed.";
+			return RedirectToGroup();
+		}
+
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = adding ? $"Added {item.Label}." : $"Saved {item.Label}.";
+
+		return RedirectToGroup();
+	}
+
+	/// <returns>The tracked group and item in the route (item null when adding); null when either isn't found.</returns>
+	private async Task<( PriceGroup Group, PriceItem? Item )?> LoadAsync()
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+
+		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == GroupId && g.Site.Code == SiteCode && g.ServiceId == null && !g.IsDeleted );
+
+		if ( group is null ) return null;
+
+		GroupName = group.Name;
+
+		if ( Id is null ) return ( group, null );
+
+		var item = await db.PriceItems.SingleOrDefaultAsync( i => i.Id == Id && i.PriceGroupId == group.Id && !i.IsDeleted );
+
+		return item is null ? null : ( group, item );
+	}
+
+	private RedirectToPageResult RedirectToGroup() => RedirectToPage( "/Admin/ProShop/Group", new { site = SiteCode, id = GroupId } );
+}

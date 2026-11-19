@@ -62,7 +62,7 @@ public static class ContentHistoryWriter
 		{
 			TableName = entry.Metadata.GetTableName()!,
 			RowId = id,
-			SiteId = entry.Entity is Site ? id : entry.Metadata.FindProperty( nameof( CourtRate.SiteId ) ) is { } siteId ? (int?)entry.Property( siteId.Name ).CurrentValue : null,
+			SiteId = entry.Entity is Site ? id : SiteIdOf( entry ),
 			PageTitle = pageTitle,
 			ItemName = itemName,
 			Action = action,
@@ -71,6 +71,18 @@ public static class ContentHistoryWriter
 			ChangedBy = changedBy,
 			ChangedAt = changedAt
 		} );
+	}
+
+	/// <returns>The row's own <c>SiteId</c>, else its loaded parent's (a <see cref="PriceItem"/>'s group); null for club-wide rows.</returns>
+	private static int? SiteIdOf( EntityEntry entry )
+	{
+		if ( entry.Metadata.FindProperty( nameof( CourtRate.SiteId ) ) is not null ) return (int?)entry.Property( nameof( CourtRate.SiteId ) ).CurrentValue;
+
+		var parent = entry.References
+			.Select( r => r.TargetEntry )
+			.FirstOrDefault( t => t?.Metadata.FindProperty( nameof( CourtRate.SiteId ) ) is not null );
+
+		return parent is null ? null : (int?)parent.Property( nameof( CourtRate.SiteId ) ).CurrentValue;
 	}
 
 	/// <returns>The stored values by property name, typed for the entity; columns no longer on the entity are left out.</returns>

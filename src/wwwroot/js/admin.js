@@ -219,6 +219,10 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 		modalElement.querySelector( "[data-confirm-title]" ).textContent = form.dataset.confirmTitle ?? "Are You Sure?";
 		modalElement.querySelector( "[data-confirm-body]" ).textContent = form.dataset.confirm;
 		ok.textContent = form.dataset.confirmButton ?? "OK";
+		const danger = form.dataset.confirmTone === "danger";
+		modalElement.classList.toggle( "admin-modal-danger", danger );
+		ok.classList.toggle( "btn-danger", danger );
+		ok.classList.toggle( "btn-primary", !danger );
 		pending = form;
 		modal.show();
 	} );
@@ -226,6 +230,173 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 	ok.addEventListener( "click", () => {
 		modal.hide();
 		pending?.submit();
+	} );
+} )();
+
+// A tbody with data-sort-url reorders by dragging a row's [data-drag] grip, or Alt+↑ / Alt+↓ on it (modelled on KCC Settings).
+// Each move posts every row's data-id in the new order; if that fails the page reloads, showing the saved order and the server's message.
+( () => {
+	const announcer = document.createElement( "div" );
+	announcer.className = "visually-hidden";
+	announcer.setAttribute( "aria-live", "polite" );
+	document.body.append( announcer );
+
+	const rowsOf = body => [ ...body.children ].filter( row => row.matches( "tr[data-id]" ) );
+
+	const save = async ( body, row ) => {
+		const rows = rowsOf( body );
+		announcer.textContent = `${row.dataset.name} moved to position ${rows.indexOf( row ) + 1} of ${rows.length}.`;
+		row.classList.add( "admin-is-arrived" );
+		row.addEventListener( "animationend", () => row.classList.remove( "admin-is-arrived" ), { once: true } );
+		row.querySelector( "[data-drag]" ).focus( { preventScroll: true } );
+
+		const saved = await fetch( body.dataset.sortUrl, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				RequestVerificationToken: document.querySelector( "input[name=__RequestVerificationToken]" )?.value ?? ""
+			},
+			body: JSON.stringify( rows.map( r => Number( r.dataset.id ) ) )
+		} ).then( response => response.ok, () => false );
+
+		if ( !saved ) {
+			location.reload();
+		}
+	};
+
+	// The row floats under the pointer while a placeholder shows where it will land; the order changes only on release.
+	const drag = ( grip, event ) => {
+		const body = grip.closest( "tbody" );
+		const moved = grip.closest( "tr" );
+		const from = rowsOf( body ).indexOf( moved );
+		const others = () => rowsOf( body ).filter( row => row !== moved );
+		event.preventDefault();
+
+		const rect = moved.getBoundingClientRect();
+		const offset = event.clientY - rect.top;
+		const isTableRow = getComputedStyle( moved ).display === "table-row";
+		const widths = [ ...moved.children ].map( cell => cell.getBoundingClientRect().width );
+
+		const placeholder = document.createElement( "tr" );
+		placeholder.className = "admin-drag-placeholder";
+		placeholder.innerHTML = `<td colspan="${moved.children.length}"></td>`;
+		placeholder.firstChild.style.height = `${rect.height}px`;
+		moved.before( placeholder );
+
+		moved.classList.add( "admin-is-dragging" );
+		Object.assign( moved.style, { width: `${rect.width}px`, left: `${rect.left}px`, top: `${rect.top}px` } );
+		// A fixed table row loses its column widths, so its cells keep the ones they had.
+		if ( isTableRow ) {
+			moved.style.display = "table";
+			[ ...moved.children ].forEach( ( cell, i ) => { cell.style.width = `${widths[ i ]}px`; } );
+		}
+		document.body.classList.add( "admin-dragging" );
+		grip.setPointerCapture( event.pointerId );
+
+		let y = event.clientY;
+		const place = () => {
+			moved.style.top = `${y - offset}px`;
+			const next = others().find( row => {
+				const box = row.getBoundingClientRect();
+				return y < box.top + box.height / 2;
+			} );
+			if ( !next ) {
+				( others().at( -1 ) ?? moved ).after( placeholder );
+			}
+			else if ( placeholder.nextElementSibling !== next ) {
+				next.before( placeholder );
+			}
+		};
+
+		let frame = 0;
+		const autoScroll = () => {
+			const top = document.querySelector( "header" ).getBoundingClientRect().bottom + 24;
+			const bottom = innerHeight - 24;
+			const speed = y < top ? -Math.min( 18, ( top - y ) / 3 + 3 ) : y > bottom ? Math.min( 18, ( y - bottom ) / 3 + 3 ) : 0;
+			if ( speed ) {
+				window.scrollBy( { top: speed, behavior: "instant" } );
+				place();
+			}
+			frame = requestAnimationFrame( autoScroll );
+		};
+		frame = requestAnimationFrame( autoScroll );
+
+		const pointerMove = e => {
+			y = e.clientY;
+			place();
+		};
+
+		const finish = commit => {
+			cancelAnimationFrame( frame );
+			grip.removeEventListener( "pointermove", pointerMove );
+			grip.removeEventListener( "pointerup", up );
+			grip.removeEventListener( "pointercancel", cancel );
+			grip.removeEventListener( "keydown", escape );
+			if ( grip.hasPointerCapture( event.pointerId ) ) {
+				grip.releasePointerCapture( event.pointerId );
+			}
+
+			if ( commit ) {
+				placeholder.before( moved );
+			}
+			placeholder.remove();
+			moved.classList.remove( "admin-is-dragging" );
+			for ( const property of [ "top", "left", "width", "display" ] ) {
+				moved.style.removeProperty( property );
+			}
+			[ ...moved.children ].forEach( cell => cell.style.removeProperty( "width" ) );
+			document.body.classList.remove( "admin-dragging" );
+
+			if ( rowsOf( body ).indexOf( moved ) !== from ) {
+				save( body, moved );
+			}
+			else {
+				grip.focus( { preventScroll: true } );
+			}
+		};
+
+		const up = () => finish( true );
+		const cancel = () => finish( false );
+		const escape = e => {
+			if ( e.key === "Escape" ) {
+				e.preventDefault();
+				finish( false );
+			}
+		};
+
+		grip.addEventListener( "pointermove", pointerMove );
+		grip.addEventListener( "pointerup", up );
+		grip.addEventListener( "pointercancel", cancel );
+		grip.addEventListener( "keydown", escape );
+	};
+
+	document.addEventListener( "pointerdown", e => {
+		const grip = e.target.closest( "[data-sort-url] [data-drag]" );
+		if ( grip && e.button === 0 ) {
+			drag( grip, e );
+		}
+	} );
+
+	document.addEventListener( "keydown", e => {
+		const grip = e.target.closest?.( "[data-sort-url] [data-drag]" );
+		if ( !grip || !e.altKey || ( e.key !== "ArrowUp" && e.key !== "ArrowDown" ) ) {
+			return;
+		}
+		e.preventDefault();
+		const body = grip.closest( "tbody" );
+		const row = grip.closest( "tr" );
+		const rows = rowsOf( body );
+		const neighbour = rows[ rows.indexOf( row ) + ( e.key === "ArrowUp" ? -1 : 1 ) ];
+		if ( !neighbour ) {
+			return;
+		}
+		if ( e.key === "ArrowUp" ) {
+			neighbour.before( row );
+		}
+		else {
+			neighbour.after( row );
+		}
+		save( body, row );
 	} );
 } )();
 

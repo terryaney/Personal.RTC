@@ -47,8 +47,18 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.Page, p.BlockKey } ).IsUnique();
 		modelBuilder.Entity<EventSeries>().HasIndex( s => s.Name ).IsUnique();
 		modelBuilder.Entity<ProgramFamily>().HasIndex( f => f.Code ).IsUnique();
-		modelBuilder.Entity<PriceGroup>().HasIndex( g => new { g.SiteId, g.Key } ).IsUnique();
-		modelBuilder.Entity<PriceItem>().HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique();
+		modelBuilder.Entity<PriceGroup>( b =>
+		{
+			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( g => new { g.SiteId, g.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+		} );
+
+		modelBuilder.Entity<PriceItem>( b =>
+		{
+			b.HasIndex( p => new { p.PriceGroupId, p.Label } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+		} );
+
 		modelBuilder.Entity<MembershipDue>( b =>
 		{
 			b.HasIndex( d => new { d.SiteId, d.Label } ).IsUnique().HasFilter( "IsDeleted = 0" );

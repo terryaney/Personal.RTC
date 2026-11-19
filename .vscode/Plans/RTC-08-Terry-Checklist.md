@@ -1,13 +1,13 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-18 (seventh pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
+Refreshed 2026-11-18 (ninth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
 
-**Last review's answers were recorded in:** RTC-07 (token names keep the site prefix: `{site}.{group}.{item}.{field}`). The price-list prototype commit is in as `f5a62fc`.
+**Last review's answers were recorded in:** RTC-05 (patterns 15 and 17 approved, danger-toned delete confirms in pattern 14), RTC-07 (deleting a group flags only the group; group names and item labels unique), RTC-03 (`/admin/prices` row: built and approved, Outdoor gets Pro Shop, reordering not recorded in History).
 
 Nothing is waiting on you right now.
 
 ## Next from Claude (nothing to answer yet)
-- **Build the Pro Shop pages** from the approved prototype (`.vscode/Prototypes/admin-price-lists.html`, RTC-03 `/admin/prices` row), for review as one pattern: `PriceGroup`/`PriceItem` `IsDeleted` and a re-import, the Pro Shop table, group and item pages, the grip (a reorder JSON handler with the antiforgery header) and the row buttons in `admin.css`/`admin.js`, with Membership Dues and Court Rates switched to the grip and the new buttons in the same change (→ RTC-05 pattern 15 update, new pattern for drag).
+- **The markdown and `PageText` pattern** (RTC-00, "Next pattern"), starting with value tokens (`{site}.{group}.{item}.{field}`, RTC-07), so Data Value Keys on dues, rates, price groups and items can be used in text. Built as one example for review (→ RTC-05 new pattern).
 
 ## Later (not blocking)
 - Staff help pages, one per admin page, once the admin pages settle (RTC-03).

@@ -27,6 +27,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	[BindProperty( SupportsGet = true )]
 	public string? Back { get; set; }
 
+	/// <summary>The <c>id</c> route value of the <see cref="Back"/> page, for an editor of one row (a price group).</summary>
+	[BindProperty( SupportsGet = true )]
+	public int? BackId { get; set; }
+
 	public string SiteName { get; private set; } = "";
 
 	public string? BackUrl { get; private set; }
@@ -49,6 +53,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				( h.TableName == nameof( Site ) && h.RowId == site.Id && ( title == null || h.PageTitle == title ) )
 				|| ( children.Contains( h.TableName ) && h.SiteId == site.Id )
 			);
+		}
+		else if ( Table == nameof( PriceGroup ) && RowId is not null )
+		{
+			var itemIds = db.PriceItems.Where( i => i.PriceGroupId == RowId ).Select( i => i.Id );
+
+			rows = db.ContentHistory.Where( h => h.SiteId == site.Id && (
+				( h.TableName == nameof( PriceGroup ) && h.RowId == RowId )
+				|| ( h.TableName == nameof( PriceItem ) && itemIds.Contains( h.RowId ) )
+			) );
 		}
 		else if ( ContentHistoryWriter.FindTable( db, Table ) is not null && RowId is not null )
 		{
@@ -101,6 +114,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( snapshot is null || snapshot.Action == HistoryAction.Added || await FindEntryAsync( snapshot ) is not { } entry ) return NotFound();
 
+		// The restore's history row takes its site from a parent row when the row has no SiteId (a PriceItem's group).
+		foreach ( var reference in entry.References )
+		{
+			await reference.LoadAsync();
+		}
+
 		foreach ( var ( column, value ) in ContentHistoryWriter.Read( entry.Metadata, snapshot.BeforeJson ) )
 		{
 			entry.Property( column ).CurrentValue = value;
@@ -119,7 +138,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			}
 		}
 
-		var values = new RouteValueDictionary { [ AdminSite.RouteKey ] = AdminSite.FromRoute( HttpContext ), [ "table" ] = Table, [ "back" ] = Back };
+		var values = new RouteValueDictionary { [ AdminSite.RouteKey ] = AdminSite.FromRoute( HttpContext ), [ "table" ] = Table, [ "back" ] = Back, [ "backId" ] = BackId };
 
 		if ( RowId is not null )
 		{
@@ -135,7 +154,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var site = await db.Sites.SingleAsync( s => s.Code == code );
 
 		SiteName = site.Name;
-		BackUrl = Back is null ? null : Url.Page( Back, new { site = code } );
+		BackUrl = Back is null ? null : Url.Page( Back, new { site = code, id = BackId } );
 
 		return site;
 	}

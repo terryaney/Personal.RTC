@@ -10,7 +10,8 @@ public static class SiteSections
 	[
 		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [] ),
 		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ] ),
-		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ] )
+		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ] ),
+		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ] )
 	];
 
 	public static Section? Find( string? page ) => All.FirstOrDefault( s => s.Page == page );

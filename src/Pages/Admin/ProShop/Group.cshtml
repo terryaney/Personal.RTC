@@ -1,0 +1,96 @@
+@page "/admin/{site:adminsite}/pro-shop/groups/{id:int?}"
+@model Rtc.Web.Pages.Admin.ProShop.GroupModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/ProShop/Index", new { site = Model.SiteCode } );
+}
+
+@section SubNavActions {
+	@if ( Model.Id is not null )
+	{
+		<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="PriceGroup" asp-route-rowId="@Model.Id" asp-route-back="/Admin/ProShop/Group" asp-route-backId="@Model.Id" class="btn btn-sm btn-outline-secondary">View History</a>
+	}
+}
+
+<h1 class="h3 mb-3">@Model.Heading</h1>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<h2 class="h5 border-bottom pb-2">Group</h2>
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Name" class="form-label"></label>
+			<input asp-for="Input.Name" class="form-control" />
+			<span asp-validation-for="Input.Name"></span>
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Key" class="form-label"></label>
+			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
+			<span asp-validation-for="Input.Key"></span>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>
+
+@if ( Model.Id is null )
+{
+	<p class="text-body-secondary mt-4">Save the group, then add its items.</p>
+}
+else
+{
+	<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
+		<h2 class="h5 mb-0">Items</h2>
+		<a asp-page="/Admin/ProShop/Item" asp-route-site="@Model.SiteCode" asp-route-groupId="@Model.Id" class="btn btn-sm btn-primary ms-auto">Add Item</a>
+	</div>
+	@if ( Model.Items.Count == 0 )
+	{
+		<p class="text-body-secondary mb-4">No items yet.</p>
+	}
+	else
+	{
+		<div class="admin-table-card mb-4">
+			<table class="admin-table">
+				<thead>
+					<tr><th scope="col">Item</th><th scope="col" style="width: 7rem">Price</th><th scope="col" style="width: 28%">Note</th><th scope="col" class="text-end">Actions</th></tr>
+				</thead>
+				<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Group", "SortItems", new { site = Model.SiteCode, id = Model.Id } )">
+					@foreach ( var item in Model.Items )
+					{
+						<tr data-id="@item.Id" data-name="@item.Label">
+							<td>
+								<div class="admin-cell-sort">
+									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @item.Label" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+									<span>@item.Label</span>
+								</div>
+							</td>
+							<td data-label="Price" class="text-nowrap">
+								@if ( item.Price is null )
+								{
+									<span class="text-body-secondary">No price</span>
+								}
+								else
+								{
+									@item.Price
+								}
+							</td>
+							<td data-label="Note">@item.Note</td>
+							<td class="admin-cell-actions text-end text-nowrap">
+								<a asp-page="/Admin/ProShop/Item" asp-route-site="@Model.SiteCode" asp-route-groupId="@Model.Id" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @item.Label" title="Edit @item.Label">
+									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
+								</a>
+								<form method="post" asp-page-handler="DeleteItem" class="d-inline"
+									  data-confirm="@item.Label will no longer be listed. View History can restore it."
+									  data-confirm-title="Delete This Item?" data-confirm-button="Delete" data-confirm-tone="danger">
+									<input type="hidden" name="itemId" value="@item.Id" />
+									<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @item.Label" title="Delete @item.Label">
+										<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
+									</button>
+								</form>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}

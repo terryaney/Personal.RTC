@@ -56,25 +56,20 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToPage();
 	}
 
-	public async Task<IActionResult> OnPostMoveAsync( int id, bool up )
+	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )
 	{
 		var code = AdminSite.FromRoute( HttpContext );
-		var rates = await db.CourtRates.Where( r => r.Site.Code == code && !r.IsDeleted ).OrderBy( r => r.Sort ).ThenBy( r => r.Id ).ToListAsync();
-		var index = rates.FindIndex( r => r.Id == id );
-		var other = index + ( up ? -1 : 1 );
+		var rates = await db.CourtRates.Where( r => r.Site.Code == code && !r.IsDeleted ).ToListAsync();
 
-		if ( index < 0 || other < 0 || other >= rates.Count ) return RedirectToPage();
-
-		( rates[ index ], rates[ other ] ) = ( rates[ other ], rates[ index ] );
-
-		for ( var i = 0; i < rates.Count; i++ )
+		if ( !RowOrder.Apply( rates, ids, r => r.Id, ( r, sort ) => r.Sort = sort ) )
 		{
-			rates[ i ].Sort = i + 1;
+			TempData[ "Error" ] = RowOrder.StaleMessage;
+			return new ConflictResult();
 		}
 
 		await db.SaveChangesAsync();
 
-		return RedirectToPage();
+		return new NoContentResult();
 	}
 
 	public async Task<IActionResult> OnPostDeleteAsync( int id )

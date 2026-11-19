@@ -33,6 +33,7 @@
 					  data-confirm="@confirm" data-confirm-title="Restore This Change?" data-confirm-button="Restore">
 					<input type="hidden" name="historyId" value="@version.Id" />
 					<input type="hidden" asp-for="Back" />
+					<input type="hidden" asp-for="BackId" />
 					<button type="submit" class="btn btn-sm btn-outline-primary">Restore this Change</button>
 				</form>
 			}
