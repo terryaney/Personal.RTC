@@ -19,7 +19,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		private const string Date = "Enter a date, or leave it blank.";
 		public const string ClosesRule = "Enter a date on or after Registration Opens, or leave it blank.";
-		public const string BrochureRule = "Pick a brochure from the list, or (none).";
+		public const string BrochureRule = "Pick a brochure from the list, or None.";
 
 		[Required, StringLength( 100 ), Rule( "Enter 1 to 100 characters." )]
 		public string Name { get; set; } = "";

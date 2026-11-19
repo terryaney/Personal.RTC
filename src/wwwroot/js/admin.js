@@ -62,6 +62,145 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 } )();
 
 ( () => {
+	const printable = e => e.key.length === 1 && e.key !== " " && !e.altKey && !e.ctrlKey && !e.metaKey;
+	let count = 0;
+
+	const build = select => {
+		const host = document.createElement( "div" );
+		host.className = "dropdown admin-picker";
+		host.innerHTML = '<button type="button" class="form-select admin-picker-toggle" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false"><span></span></button>'
+			+ '<div class="dropdown-menu admin-menu admin-picker-menu" role="listbox"></div>';
+		const toggle = host.firstElementChild;
+		const text = toggle.firstElementChild;
+		const menu = host.lastElementChild;
+		const optional = select.dataset.picker === "optional";
+
+		for ( const option of select.options ) {
+			if ( option.value === "" && !optional ) {
+				continue;
+			}
+			const item = document.createElement( "button" );
+			item.type = "button";
+			item.className = "dropdown-item";
+			item.tabIndex = -1;
+			item.disabled = option.disabled;
+			item.dataset.value = option.value;
+			item.setAttribute( "role", "option" );
+			item.innerHTML = '<svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-check" /></svg>';
+			item.append( option.text );
+			menu.append( item );
+			if ( option.value === "" && select.options.length > 1 ) {
+				menu.insertAdjacentHTML( "beforeend", '<hr class="dropdown-divider" aria-hidden="true">' );
+			}
+		}
+
+		// The id moves to the button so the label and the error list's links reach it.
+		toggle.id = select.id || `admin-picker-${++count}`;
+		select.removeAttribute( "id" );
+		const label = document.querySelector( `label[for="${toggle.id}"]` );
+		if ( label ) {
+			label.id ||= `${toggle.id}-label`;
+			toggle.setAttribute( "aria-labelledby", `${label.id} ${toggle.id}` );
+			menu.setAttribute( "aria-labelledby", label.id );
+			label.addEventListener( "click", e => {
+				e.preventDefault();
+				toggle.focus();
+			} );
+		}
+		if ( select.classList.contains( "input-validation-error" ) ) {
+			toggle.classList.add( "input-validation-error" );
+			toggle.setAttribute( "aria-invalid", "true" );
+		}
+		toggle.disabled = select.disabled;
+
+		select.after( host );
+		select.hidden = true;
+		const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle );
+		const items = () => [ ...menu.querySelectorAll( "[role=option]:not(:disabled)" ) ];
+
+		const sync = () => {
+			const chosen = select.selectedOptions[ 0 ];
+			text.textContent = chosen?.text ?? "";
+			toggle.classList.toggle( "admin-picker-empty", !chosen || chosen.value === "" );
+			menu.querySelectorAll( "[role=option]" ).forEach( item => item.setAttribute( "aria-selected", item.dataset.value === select.value ) );
+		};
+
+		const choose = value => {
+			if ( select.value !== value ) {
+				select.value = value;
+				select.dispatchEvent( new Event( "change", { bubbles: true } ) );
+				sync();
+			}
+		};
+
+		let typed = "";
+		let typedAt = 0;
+		// Like a native select: a run of keys matches a prefix, one key repeated cycles its matches.
+		const typeAhead = ( key, open ) => {
+			const now = Date.now();
+			typed = now - typedAt > 500 ? key.toLowerCase() : typed + key.toLowerCase();
+			typedAt = now;
+
+			const list = items();
+			const cycling = [ ...typed ].every( letter => letter === typed[ 0 ] );
+			const prefix = cycling ? typed[ 0 ] : typed;
+			const current = list.indexOf( open ? document.activeElement : menu.querySelector( "[aria-selected=true]" ) );
+			const start = cycling ? current + 1 : Math.max( current, 0 );
+
+			for ( let step = 0; step < list.length; step++ ) {
+				const item = list[ ( start + step ) % list.length ];
+				if ( item.textContent.trim().toLowerCase().startsWith( prefix ) ) {
+					open ? item.focus() : choose( item.dataset.value );
+					return;
+				}
+			}
+		};
+
+		// Stopped here so Bootstrap's document handler doesn't open the menu on its first item.
+		toggle.addEventListener( "keydown", e => {
+			if ( e.key === "ArrowDown" || e.key === "ArrowUp" ) {
+				e.preventDefault();
+				e.stopPropagation();
+				dropdown.show();
+			}
+			else if ( printable( e ) ) {
+				e.preventDefault();
+				typeAhead( e.key, false );
+			}
+		} );
+
+		toggle.addEventListener( "shown.bs.dropdown", () => {
+			( menu.querySelector( "[aria-selected=true]:not(:disabled)" ) ?? items()[ 0 ] )?.focus();
+		} );
+
+		menu.addEventListener( "keydown", e => {
+			if ( printable( e ) ) {
+				e.preventDefault();
+				typeAhead( e.key, true );
+			}
+			else if ( e.key === "Home" || e.key === "End" ) {
+				e.preventDefault();
+				items().at( e.key === "Home" ? 0 : -1 )?.focus();
+			}
+		} );
+
+		menu.addEventListener( "click", e => {
+			const item = e.target.closest( "[role=option]" );
+			if ( !item ) {
+				return;
+			}
+			choose( item.dataset.value );
+			dropdown.hide();
+			toggle.focus();
+		} );
+
+		sync();
+	};
+
+	document.querySelectorAll( "select[data-picker]" ).forEach( build );
+} )();
+
+( () => {
 	const modalElement = document.getElementById( "confirm-modal" );
 	if ( !modalElement ) {
 		return;

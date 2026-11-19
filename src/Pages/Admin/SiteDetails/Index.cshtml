@@ -30,8 +30,8 @@
 		</div>
 		<div class="col-md-6">
 			<label asp-for="Input.BrochureDocumentId" class="form-label"></label>
-			<select asp-for="Input.BrochureDocumentId" asp-items="Model.Documents" class="form-select">
-				<option value="">(none)</option>
+			<select asp-for="Input.BrochureDocumentId" asp-items="Model.Documents" class="form-select" data-picker="optional">
+				<option value="">None</option>
 			</select>
 			<span asp-validation-for="Input.BrochureDocumentId"></span>
 		</div>
