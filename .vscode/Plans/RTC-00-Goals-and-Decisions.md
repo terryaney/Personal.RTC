@@ -1,6 +1,6 @@
 # RTC site refresh: goals and decisions
 
-Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, 08 lists what's waiting on Terry, 09 is Terry's growing list of imported data to confirm, and 10 is the short question list for the club.
+Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, 08 lists what's waiting on Terry, 09 is Terry's growing list of imported data to confirm, 10 is the short question list for the club, 11 keeps dropped features that may come back, and 12 is the brochure drafts for annual updates.
 
 ## Why
 The live site (rochestertennis.com/rtc) works and people find information on it quickly. But it looks dated, it's tied to Camelot.Old, and every content change goes through Terry: the club emails him, or edits `RTCData.xlsx`, which he exports to `rtcsettings.json`. The club wants a more current look, fresher photos, and quicker updates they can make themselves.
@@ -46,6 +46,7 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Phase 2 start (2026-11-16) | Staff sign-in first, then one or two top-level admin pages, built for review. Sign-in is an unlisted `/login`; `/admin` redirects there. Nothing on the public site links to it |
 | Staff sign-in link (2026-11-17) | Keep the Court Lines prototype's footer link "Staff sign in" on the public site, pointing to `/login`. This replaces "nothing links to `/login`" in the row above |
 | Club sign-off (2026-11-16) | The club signs off once every page renders in the new format, most admin pages work and court reservations work. At that sign-off the club says whether the member list is kept here or bookings take free-text names, and reviews the fee split (RTC-04). Its questions are in RTC-10 |
+| Annual updates (2026-11-19) | Brochure edits go to a per-site draft (a copy of the database) that staff preview and publish in one step, so live never mixes last year's and this year's prices. No maintenance mode and no separate approver; preview is for signed-in staff only. Built after the public pages, before cutover. See [RTC-12](RTC-12-Brochure-Drafts.md) |
 | Email provider (2026-11-18) | The **last step before production** (RTC-02 Phase 5), not a sign-off question until then. Terry may buy an Azure email service for the club. Not raised again before that step |
 
 ## How the code gets built (most important)

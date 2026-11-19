@@ -32,6 +32,13 @@ Birthday Parties:
 - Club space for opening gifts and treats after court time
 ```
 
+## Brochure draft extras
+**Deferred 2026-11-19 (Terry).** Brochure drafts ([RTC-12](RTC-12-Brochure-Drafts.md)) publish only when staff click Publish, and only signed-in staff can preview.
+
+**Bring back when** the club wants either:
+- **Scheduled publish:** a "goes live on" date on the draft, with a background check that publishes it on that date.
+- **Shareable preview link:** an unguessable link, e.g. for board members, that shows the draft without signing in and expires.
+
 ## Page Text blocks
 **Hidden 2026-11-19 (Terry).** The facility, home and about copy is a refresh of the old site and rarely changes, so it goes in the Razor pages. The Page Text pages, editor, renderer and History text cards stay in the code (RTC-05 pattern 18), but `PageBlocks.All` is empty, so no site shows the Page Text section and its URLs return 404.
 

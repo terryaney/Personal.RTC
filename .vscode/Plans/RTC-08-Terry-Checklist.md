@@ -13,6 +13,7 @@ Nothing right now. The next items come back here for review as they're built (be
 3. **Pattern 19, one working example:** `SiteValues` helpers and the MSBuild key scan, shown on one admin-visible use until a public page exists, then a walkthrough for your approval before it's repeated.
 
 ## Later (not blocking)
+- **Brochure drafts** ([RTC-12](RTC-12-Brochure-Drafts.md)): one working example and a walkthrough once the public pages exist, before cutover.
 - **Public pages** get kat-frontend-design prototypes first (RTC-00); the Indoor page takes the Court Time copy and the service pages their approved copy from RTC-11, through pattern 19's helpers.
 - `Update.Body`, `Event.Body`, the program text (`Lede`, `Notes`, `Description`) and `Pro.Bio` use the staff text editor as their admin pages are built; each is marked `[Markdown]` and adds its column to the token-use scan.
 - Staff help pages, one per admin page, once the admin pages settle (RTC-03).
