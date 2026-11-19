@@ -10,7 +10,23 @@
 
 <h1 class="visually-hidden">@IndexModel.Title</h1>
 
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<h2 class="h5 border-bottom pb-2">Reservations</h2>
+	<div class="row g-3 mb-4">
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.BookingWindowDays" class="form-label"></label>
+			<div class="input-group">
+				<input asp-for="Input.BookingWindowDays" type="text" inputmode="numeric" data-number="whole" class="form-control" />
+				<span class="input-group-text">days</span>
+			</div>
+			<span asp-validation-for="Input.BookingWindowDays"></span>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>
+
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
 	<h2 class="h5 mb-0">Rates</h2>
 	<a asp-page="/Admin/CourtDetails/Rate" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary ms-auto">Add Rate</a>
 </div>
@@ -50,19 +66,3 @@
 		</tbody>
 	</table>
 </div>
-
-<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
-	<h2 class="h5 border-bottom pb-2">Reservations</h2>
-	<div class="row g-3 mb-4">
-		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.BookingWindowDays" class="form-label"></label>
-			<div class="input-group">
-				<input asp-for="Input.BookingWindowDays" type="text" inputmode="numeric" data-number="whole" class="form-control" />
-				<span class="input-group-text">days</span>
-			</div>
-			<span asp-validation-for="Input.BookingWindowDays"></span>
-		</div>
-	</div>
-
-	<partial name="_FormButtons" />
-</form>
