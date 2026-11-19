@@ -15,7 +15,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public sealed class ItemInput
 	{
 		public const string LabelRule = "Enter 1 to 100 characters, not used by another item in this group.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like head-fxp), not used by another item in this group, or leave it blank. A key page text uses can't change.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like head-fxp), not used by another item in this group, or leave it blank. A key that's in use can't change.";
 
 		[Required, StringLength( 100 ), Rule( LabelRule ), Display( Name = "Item" )]
 		public string Label { get; set; } = "";
@@ -43,8 +43,8 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public string GroupName { get; private set; } = "";
 
-	/// <summary>The page texts that use the item's saved key; while there are any, the key can't change.</summary>
-	public IReadOnlyList<string> KeyUsedIn { get; private set; } = [];
+	/// <summary>The page texts and code that use the item's saved key; while there are any, the key can't change.</summary>
+	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
 	public string Heading => $"{( Id is null ? "Add" : "Edit" )} {GroupName} Item";
 

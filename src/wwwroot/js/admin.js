@@ -548,3 +548,22 @@ document.addEventListener( "click", event => {
 		}
 	} );
 } )();
+
+( () => {
+	const toggles = [ ...document.querySelectorAll( "[data-bs-toggle='popover']" ) ];
+	toggles.forEach( toggle => bootstrap.Popover.getOrCreateInstance( toggle ) );
+
+	const hideOthers = target => toggles.forEach( toggle => {
+		const popover = bootstrap.Popover.getInstance( toggle );
+		if ( !toggle.contains( target ) && !popover?.tip?.contains( target ) ) {
+			popover?.hide();
+		}
+	} );
+
+	document.addEventListener( "click", e => hideOthers( e.target ) );
+	document.addEventListener( "keydown", e => {
+		if ( e.key === "Escape" ) {
+			hideOthers( null );
+		}
+	} );
+} )();

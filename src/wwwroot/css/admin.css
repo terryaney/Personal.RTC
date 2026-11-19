@@ -313,6 +313,20 @@ body.admin-dragging {
 	white-space: pre-wrap;
 }
 
+.admin-collapse-head {
+	padding: 0;
+}
+
+.admin-collapse-head .admin-history-toggle {
+	width: 100%;
+	padding: var(--bs-card-cap-padding-y) var(--bs-card-cap-padding-x);
+}
+
+.admin-collapse-head:has([aria-expanded="false"]) {
+	border-bottom: 0;
+	border-radius: var(--bs-card-inner-border-radius);
+}
+
 .admin-history-toggle {
 	display: flex;
 	align-items: center;
@@ -351,6 +365,89 @@ body.admin-dragging {
 
 .admin-history-preview > :last-child {
 	margin-bottom: 0;
+}
+
+.admin-chip {
+	--admin-chip-tone: var(--rtc-blue);
+	display: inline-flex;
+	align-items: center;
+	color: var(--admin-chip-tone);
+	font-weight: 500;
+	background: color-mix(in srgb, var(--admin-chip-tone) 10%, var(--bs-body-bg));
+	border: 1px solid color-mix(in srgb, var(--admin-chip-tone) 40%, transparent);
+}
+
+[data-bs-theme="dark"] .admin-chip {
+	--admin-chip-tone: var(--bs-primary-text-emphasis);
+}
+
+.admin-chip-action {
+	appearance: none;
+	cursor: pointer;
+}
+
+.admin-chip-action:is(:hover, :focus-visible) {
+	border-color: var(--admin-chip-tone);
+	background: color-mix(in srgb, var(--admin-chip-tone) 18%, var(--bs-body-bg));
+}
+
+/* Under the sticky header (1020), so it scrolls behind it; a popover inside a modal would need its own. */
+.popover {
+	--bs-popover-zindex: 1019;
+}
+
+.popover:has(> .popover-header)[data-popper-placement^="bottom"] > .popover-arrow::after {
+	border-bottom-color: var(--bs-popover-header-bg);
+}
+
+.admin-popover-md {
+	--bs-popover-max-width: 26rem;
+}
+
+.admin-code,
+.admin-table-card,
+.admin-values {
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--bs-body-color) 30%, transparent) transparent;
+}
+
+.admin-code-frame {
+	padding: 0 .25rem .25rem;
+	background: var(--bs-tertiary-bg);
+	border-radius: 0 0 var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius);
+}
+
+.admin-code {
+	margin: 0;
+	padding: .5rem 0 .25rem;
+	font-size: .8125rem;
+	tab-size: 4;
+}
+
+.admin-code > code {
+	display: inline-block;
+	min-width: 100%;
+}
+
+.admin-code-line {
+	display: block;
+	padding-right: 1rem;
+	white-space: pre;
+}
+
+.admin-code-hit {
+	background: color-mix(in srgb, var(--rtc-optic) 30%, transparent);
+}
+
+.admin-code-number {
+	display: inline-block;
+	width: 4ch;
+	margin-right: 1rem;
+	padding-right: .5rem;
+	color: var(--bs-secondary-color);
+	text-align: right;
+	user-select: none;
+	border-right: 1px solid var(--bs-border-color);
 }
 
 .admin-text-editor {

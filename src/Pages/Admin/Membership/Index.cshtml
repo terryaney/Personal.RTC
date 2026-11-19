@@ -84,7 +84,7 @@ else
 								<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
 							</a>
 							<form method="post" asp-page-handler="Delete" class="d-inline"
-								  data-confirm="@due.Label will no longer be listed. View History can restore it."
+								  data-confirm="@( $"{due.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( due.UsedIn )}" )"
 								  data-confirm-title="Delete This Due?" data-confirm-button="Delete" data-confirm-tone="danger">
 								<input type="hidden" name="id" value="@due.Id" />
 								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @due.Label" title="Delete @due.Label">

@@ -1,0 +1,46 @@
+@using System.Text.Encodings.Web
+@model DataKeyUsage
+@{
+	static string CodeHtml( DataValues.CodeBlock block ) =>
+		string.Concat( block.Code.Select( ( line, i ) =>
+			$"<span class=\"admin-code-line{( block.Lines.Contains( block.FirstLine + i ) ? " admin-code-hit" : "" )}\"><span class=\"admin-code-number\">{block.FirstLine + i}</span>{HtmlEncoder.Default.Encode( line )}</span>"
+		) );
+}
+
+<h2 class="h5 border-bottom pb-2 mt-5">@Model.PageTitle Data Key Usage</h2>
+@if ( Model.Cards.Count == 0 )
+{
+	<p class="text-body-secondary">No page text or code uses this page's values yet.</p>
+}
+else
+{
+	<p class="text-body-secondary">Where this page's values show. Open a card to see how each uses them.</p>
+	@for ( var i = 0; i < Model.Cards.Count; i++ )
+	{
+		var card = Model.Cards[ i ];
+		var bodyId = $"usage-{i}";
+		<section class="card mb-2">
+			<div class="card-header admin-collapse-head">
+				<h3 class="h6 mb-0">
+					<button type="button" class="admin-history-toggle" data-bs-toggle="collapse" data-bs-target="#@bodyId" aria-expanded="false" aria-controls="@bodyId" title="@card.Location.Code?.File">
+						<svg class="admin-history-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg>
+						<span>@card.Location.Title</span>
+					</button>
+				</h3>
+			</div>
+			<div id="@bodyId" class="collapse">
+				@if ( card.Location.Code is { } code )
+				{
+					<div class="admin-code-frame"><pre class="admin-code"><code>@Html.Raw( CodeHtml( code ) )</code></pre></div>
+				}
+				else
+				{
+					<div class="card-body admin-history-preview">
+						<div class="alert alert-info py-2 small">Note: Tokens are filled with today's values.</div>
+						@Html.Raw( card.Html )
+					</div>
+				}
+			</div>
+		</section>
+	}
+}

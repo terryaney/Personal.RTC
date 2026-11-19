@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin;
 
 namespace Rtc.Web.Infrastructure;
 
@@ -7,14 +8,33 @@ namespace Rtc.Web.Infrastructure;
 public static class DataValues
 {
 	/// <summary>The list names a price group's Data Value Key can't take.</summary>
-	public static readonly IReadOnlyList<string> ReservedGroupKeys = [ "dues", "rates", "site" ];
+	public static readonly IReadOnlyList<string> ReservedGroupKeys = [ "dues", "rates", "site", AdminSite.Indoor, AdminSite.Outdoor ];
+
+	public enum ValueKind { Text, Money, Percent, Date, Number }
 
 	/// <param name="Group">The heading it's listed under, e.g. "Indoor Rates".</param>
 	/// <param name="Text">What the text shows; null when blank right now.</param>
-	public sealed record Value( string Name, string Group, string Label, string? Text );
+	/// <param name="Raw">For code: decimal dollars (Money), decimal (Percent), DateOnly, int (Number) or the text; null when blank.</param>
+	public sealed record Value( string Name, string Group, string Label, string? Text, ValueKind Kind, object? Raw );
 
-	/// <param name="Where">The text that uses it, e.g. "Indoor › Court Time".</param>
-	public sealed record Use( string Name, string Where );
+	/// <param name="Kind">"Page Text", "Razor Page" or "Code".</param>
+	/// <param name="Name">The text's block ("Indoor › Court Time") or the file's name.</param>
+	/// <param name="Detail">Where in it, e.g. "Line 4"; null for a page text.</param>
+	/// <param name="Markdown">The page text's saved body; null for code.</param>
+	public sealed record UseLocation( string Id, string Kind, string Name, string? Detail, string? Markdown, CodeBlock? Code )
+	{
+		/// <summary>The card header, e.g. "Page Text · Indoor › Court Time" or "Razor Page · _CourtTime.cshtml · Line 4".</summary>
+		public string Title => Detail is null ? $"{Kind} · {Name}" : $"{Kind} · {Name} · {Detail}";
+	}
+
+	/// <param name="File">Relative to the project.</param>
+	/// <param name="Lines">The line numbers in the block that use a value.</param>
+	/// <param name="Code">The block's lines as written, from <paramref name="FirstLine"/>.</param>
+	public sealed record CodeBlock( string File, int FirstLine, IReadOnlyList<int> Lines, IReadOnlyList<string> Code );
+
+	public sealed record Use( string Name, UseLocation Location );
+
+	private static readonly UseLocation[] codeLocations = [ .. CodeValueUses.Blocks.Select( CodeLocation ) ];
 
 	/// <summary>Every value in both sites, in the order the editor lists them.</summary>
 	public static async Task<IReadOnlyList<Value>> LoadAsync( RtcDbContext db )
@@ -27,56 +47,66 @@ public static class DataValues
 		var items = await db.PriceItems.AsNoTracking().Where( i => !i.IsDeleted && i.Key != null && groupIds.Contains( i.PriceGroupId ) ).OrderBy( i => i.Sort ).ToListAsync();
 		var values = new List<Value>();
 
+		void AddText( string name, string group, string label, string? text ) => values.Add( new( name, group, label, text, ValueKind.Text, text ) );
+		void AddMoney( string name, string group, string label, int? cents ) => values.Add( new( name, group, label, Money( cents ), ValueKind.Money, cents / 100m ) );
+		void AddDate( string name, string group, string label, DateOnly? date ) => values.Add( new( name, group, label, Date( date ), ValueKind.Date, date ) );
+
 		foreach ( var site in sites )
 		{
 			var place = SiteLabel( site.Code );
 			var heading = $"{place} Site";
+			var prefix = $"{site.Code}.site.";
 
-			void Add( string name, string label, string? text ) => values.Add( new( $"{site.Code}.site.{name}", heading, label, text ) );
-
-			Add( "guest-fee", "Guest Fee", Money( site.GuestFeeCents ) );
-			Add( "ball-machine-fee", "Ball Machine Fee", Money( site.BallMachineFeeCents ) );
-			Add( "processing-fee", "Processing Fee", Money( site.MembershipProcessingFeeCents ) );
-			Add( "cancel-fee", "Cancellation Fee", Money( site.MembershipCancelFeeCents ) );
-			Add( "prepay-discount", "Prepay Discount", site.PrepayDiscountPercent is { } percent ? $"{percent.ToString( "0.##", CultureInfo.InvariantCulture )}%" : null );
-			Add( "programs-start", "Programs Start", Date( site.ProgramsStart ) );
-			Add( "registration-opens", "Registration Opens", Date( site.RegistrationOpens ) );
-			Add( "registration-closes", "Registration Closes", Date( site.RegistrationCloses ) );
-			Add( "booking-window", "Public Booking Window", site.BookingWindowDays == 1 ? "1 day" : $"{site.BookingWindowDays} days" );
-			Add( "phone", "Phone", site.Phone );
+			AddMoney( $"{prefix}guest-fee", heading, "Guest Fee", site.GuestFeeCents );
+			AddMoney( $"{prefix}ball-machine-fee", heading, "Ball Machine Fee", site.BallMachineFeeCents );
+			AddMoney( $"{prefix}processing-fee", heading, "Processing Fee", site.MembershipProcessingFeeCents );
+			AddMoney( $"{prefix}cancel-fee", heading, "Cancellation Fee", site.MembershipCancelFeeCents );
+			values.Add( new( $"{prefix}prepay-discount", heading, "Prepay Discount",
+				site.PrepayDiscountPercent is { } percent ? $"{percent.ToString( "0.##", CultureInfo.InvariantCulture )}%" : null,
+				ValueKind.Percent, site.PrepayDiscountPercent
+			) );
+			AddDate( $"{prefix}programs-start", heading, "Programs Start", site.ProgramsStart );
+			AddDate( $"{prefix}registration-opens", heading, "Registration Opens", site.RegistrationOpens );
+			AddDate( $"{prefix}registration-closes", heading, "Registration Closes", site.RegistrationCloses );
+			values.Add( new( $"{prefix}booking-window", heading, "Public Booking Window",
+				site.BookingWindowDays == 1 ? "1 day" : $"{site.BookingWindowDays} days",
+				ValueKind.Number, site.BookingWindowDays
+			) );
+			AddText( $"{prefix}phone", heading, "Phone", site.Phone );
 
 			foreach ( var due in dues.Where( d => d.SiteId == site.Id ) )
 			{
 				var name = $"{site.Code}.dues.{due.Key}";
-				values.Add( new( $"{name}.label", $"{place} Dues", $"{due.Label} · Membership", due.Label ) );
-				values.Add( new( $"{name}.price", $"{place} Dues", $"{due.Label} · Price", Money( due.PriceCents ) ) );
-				values.Add( new( $"{name}.period", $"{place} Dues", $"{due.Label} · Charged", due.Period == MembershipPeriod.Month ? "per month" : "per season" ) );
+				var group = $"{place} Dues";
+				AddText( $"{name}.label", group, $"{due.Label} · Membership", due.Label );
+				AddMoney( $"{name}.price", group, $"{due.Label} · Price", due.PriceCents );
+				AddText( $"{name}.period", group, $"{due.Label} · Charged", due.Period == MembershipPeriod.Month ? "per month" : "per season" );
 			}
 
 			foreach ( var rate in rates.Where( r => r.SiteId == site.Id ) )
 			{
 				var name = $"{site.Code}.rates.{rate.Key}";
 				var group = $"{place} Rates";
-				values.Add( new( $"{name}.name", group, $"{rate.Name} · Name", rate.Name ) );
-				values.Add( new( $"{name}.hourly", group, $"{rate.Name} · Per Hour", Money( rate.HourlyCents ) ) );
-				values.Add( new( $"{name}.purchase", group, $"{rate.Name} · Purchase", Money( rate.PurchaseCents ) ) );
-				values.Add( new( $"{name}.price-note", group, $"{rate.Name} · Price Note", rate.PriceNote ) );
-				values.Add( new( $"{name}.times", group, $"{rate.Name} · Times", rate.Windows.Count == 0 ? null : string.Join( "; ", rate.Windows ) ) );
-				values.Add( new( $"{name}.from", group, $"{rate.Name} · Available From", Date( rate.AvailableFrom ) ) );
-				values.Add( new( $"{name}.until", group, $"{rate.Name} · Available Until", Date( rate.AvailableUntil ) ) );
+				AddText( $"{name}.name", group, $"{rate.Name} · Name", rate.Name );
+				AddMoney( $"{name}.hourly", group, $"{rate.Name} · Per Hour", rate.HourlyCents );
+				AddMoney( $"{name}.purchase", group, $"{rate.Name} · Purchase", rate.PurchaseCents );
+				AddText( $"{name}.price-note", group, $"{rate.Name} · Price Note", rate.PriceNote );
+				AddText( $"{name}.times", group, $"{rate.Name} · Times", rate.Windows.Count == 0 ? null : string.Join( "; ", rate.Windows ) );
+				AddDate( $"{name}.from", group, $"{rate.Name} · Available From", rate.AvailableFrom );
+				AddDate( $"{name}.until", group, $"{rate.Name} · Available Until", rate.AvailableUntil );
 			}
 
 			foreach ( var priceGroup in groups.Where( g => g.SiteId == site.Id ) )
 			{
 				var name = $"{site.Code}.{priceGroup.Key}";
 				var group = $"{place} › {priceGroup.Name}";
-				values.Add( new( $"{name}.name", group, "Group Name", priceGroup.Name ) );
+				AddText( $"{name}.name", group, "Group Name", priceGroup.Name );
 
 				foreach ( var item in items.Where( i => i.PriceGroupId == priceGroup.Id ) )
 				{
-					values.Add( new( $"{name}.{item.Key}.label", group, $"{item.Label} · Item", item.Label ) );
-					values.Add( new( $"{name}.{item.Key}.price", group, $"{item.Label} · Price", Money( item.PriceCents ) ) );
-					values.Add( new( $"{name}.{item.Key}.note", group, $"{item.Label} · Note", item.Note ) );
+					AddText( $"{name}.{item.Key}.label", group, $"{item.Label} · Item", item.Label );
+					AddMoney( $"{name}.{item.Key}.price", group, $"{item.Label} · Price", item.PriceCents );
+					AddText( $"{name}.{item.Key}.note", group, $"{item.Label} · Note", item.Note );
 				}
 			}
 		}
@@ -87,25 +117,58 @@ public static class DataValues
 	public static Dictionary<string, string?> ByName( IEnumerable<Value> values ) =>
 		values.ToDictionary( v => v.Name, v => v.Text, StringComparer.OrdinalIgnoreCase );
 
-	/// <summary>Every token used in a saved text, with the text's name.</summary>
+	/// <summary>Every token used in a saved text, with the text's name, and every name site code uses (from the build's scan).</summary>
 	public static async Task<IReadOnlyList<Use>> LoadUsesAsync( RtcDbContext db )
 	{
 		var texts = await db.PageTexts.AsNoTracking()
 			.Where( t => t.Body != "" )
 			.Select( t => new { t.Page, t.BlockKey, t.Body, SiteCode = t.Site == null ? null : t.Site.Code } )
 			.ToListAsync();
+		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();
+
+		IEnumerable<string> FullNames( string name ) =>
+			siteCodes.Any( code => name.StartsWith( $"{code}.", StringComparison.OrdinalIgnoreCase ) ) ? [ name ] : siteCodes.Select( code => $"{code}.{name}" );
 
 		return
 		[
-			.. texts.SelectMany( t => StaffText.TokenNames( t.Body ).Distinct().Select( name => new Use( name,
-				$"{( t.SiteCode is null ? "Club" : SiteLabel( t.SiteCode ) )} › {PageBlocks.Find( t.Page, t.BlockKey )?.Title ?? t.BlockKey}"
-			) ) )
+			.. texts.SelectMany( t =>
+			{
+				var location = new UseLocation(
+					$"text:{t.SiteCode}:{t.Page}:{t.BlockKey}",
+					"Page Text",
+					$"{( t.SiteCode is null ? "Club" : SiteLabel( t.SiteCode ) )} › {PageBlocks.Find( t.Page, t.BlockKey )?.Title ?? t.BlockKey}",
+					null,
+					t.Body,
+					null
+				);
+
+				return StaffText.TokenNames( t.Body ).Distinct().Select( name => new Use( name, location ) );
+			} ),
+			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) )
 		];
 	}
 
-	/// <returns>The texts using any token under <paramref name="prefix"/>, each named once; empty when the prefix is null.</returns>
-	public static IReadOnlyList<string> UsedUnder( IEnumerable<Use> uses, string? prefix ) =>
-		prefix is null ? [] : [ .. uses.Where( u => u.Name.StartsWith( prefix, StringComparison.OrdinalIgnoreCase ) ).Select( u => u.Where ).Distinct().Order() ];
+	/// <returns>What the usage dialog says under the locations using a Data Value Key, which then can't change.</returns>
+	public static string KeyLockedNote( IReadOnlyList<UseLocation> where ) =>
+		"The key can't change while these use it." + ( where.Any( w => w.Code is not null ) ? " Ask Terry about the code uses." : "" );
+
+	/// <returns>The locations using any token under <paramref name="prefix"/>, each once; empty when the prefix is null.</returns>
+	public static IReadOnlyList<UseLocation> UsedUnder( IEnumerable<Use> uses, string? prefix ) =>
+		prefix is null ? [] : UsedIn( uses, [ prefix ] );
+
+	/// <param name="names">Full names; one ending in a dot matches every name under it.</param>
+	/// <returns>The locations using any of <paramref name="names"/>, each once: page texts, then code in file and line order.</returns>
+	public static IReadOnlyList<UseLocation> UsedIn( IEnumerable<Use> uses, IReadOnlyCollection<string> names ) =>
+	[
+		.. uses
+			.Where( u => names.Any( n => n.EndsWith( '.' ) ? u.Name.StartsWith( n, StringComparison.OrdinalIgnoreCase ) : u.Name.Equals( n, StringComparison.OrdinalIgnoreCase ) ) )
+			.Select( u => u.Location )
+			.DistinctBy( l => l.Id )
+			.OrderBy( l => l.Code is not null )
+			.ThenBy( l => l.Code?.File, StringComparer.Ordinal )
+			.ThenBy( l => l.Code?.FirstLine )
+			.ThenBy( l => l.Title, StringComparer.Ordinal )
+	];
 
 	/// <summary>Call before changing the row's Key, so the prefix is the one saved texts use.</summary>
 	/// <returns>The start every token of <paramref name="row"/> shares (e.g. <c>indoor.dues.family.</c>); null when it has no tokens.</returns>
@@ -129,11 +192,24 @@ public static class DataValues
 		}
 	}
 
-	/// <returns>The sentence a delete confirm adds for a row page text uses, with a leading space; empty when unused.</returns>
-	public static string DeleteWarning( IReadOnlyList<string> where ) =>
+	/// <returns>The sentence a delete confirm adds for a row that's in use, with a leading space; empty when unused.</returns>
+	public static string DeleteWarning( IReadOnlyList<UseLocation> where ) =>
 		where.Count == 0 ? ""
-		: where.Count == 1 ? $" It's used in 1 text: {where[ 0 ]}. It'll show nothing in its place until it's restored."
-		: $" It's used in {where.Count} texts: {string.Join( ", ", where )}. They'll show nothing in its place until it's restored.";
+		: where.Count == 1 ? $" It's used in 1 location: {where[ 0 ].Title}. It'll show nothing in its place until it's restored."
+		: $" It's used in {where.Count} locations: {string.Join( ", ", where.Select( w => w.Title ) )}. They'll show nothing in its place until it's restored.";
+
+	/// <returns>Why History can't restore a change to a Data Value Key that <paramref name="where"/> uses.</returns>
+	public static string KeyRestoreRefused( IReadOnlyList<UseLocation> where ) =>
+		$"Couldn't restore that change: its Data Value Key is used in {string.Join( ", ", where.Select( w => w.Title ) )}. "
+		+ ( where.Any( w => w.Code is not null ) ? "Ask Terry to change the code first." : "Remove it from that text first." );
+
+	private static UseLocation CodeLocation( (string File, int FirstLine, int[] Lines, string Code) block, int index )
+	{
+		var kind = block.File.EndsWith( ".cshtml", StringComparison.Ordinal ) || block.File.EndsWith( ".cshtml.cs", StringComparison.Ordinal ) ? "Razor Page" : "Code";
+		var lines = block.Lines.Length == 1 ? $"Line {block.Lines[ 0 ]}" : $"Lines {block.Lines[ 0 ]}–{block.Lines[ ^1 ]}";
+
+		return new( $"code:{index}", kind, Path.GetFileName( block.File ), lines, null, new( block.File, block.FirstLine, block.Lines, block.Code.Split( '\n' ) ) );
+	}
 
 	private static string SiteLabel( string code ) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase( code );
 

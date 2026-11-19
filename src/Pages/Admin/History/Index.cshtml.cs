@@ -36,6 +36,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	[BindProperty( SupportsGet = true )]
 	public int? BackId { get; set; }
 
+	public const int CardsPerPage = 25;
+
+	/// <summary>1 for the newest cards; each later page is older.</summary>
+	[BindProperty( SupportsGet = true, Name = "p" )]
+	public int PageNumber { get; set; } = 1;
+
+	public bool HasOlder { get; private set; }
+
 	public string SiteName { get; private set; } = "";
 
 	public string? BackUrl { get; private set; }
@@ -77,7 +85,19 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			return NotFound();
 		}
 
-		var history = await rows.AsNoTracking().OrderByDescending( h => h.ChangedAt ).ThenByDescending( h => h.Id ).ToListAsync();
+		if ( PageNumber < 1 ) return NotFound();
+
+		var history = await rows.AsNoTracking()
+			.OrderByDescending( h => h.ChangedAt ).ThenByDescending( h => h.Id )
+			.Skip( ( PageNumber - 1 ) * CardsPerPage )
+			.Take( CardsPerPage + 1 )
+			.ToListAsync();
+
+		if ( PageNumber > 1 && history.Count == 0 ) return NotFound();
+
+		HasOlder = history.Count > CardsPerPage;
+		history = history[ ..Math.Min( history.Count, CardsPerPage ) ];
+
 		var versions = new List<Version>();
 		IReadOnlyDictionary<string, string?>? values = null;
 
@@ -145,7 +165,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( before.TryGetValue( nameof( PriceGroup.Key ), out var key ) && !Equals( key, entry.Property( nameof( PriceGroup.Key ) ).CurrentValue )
 			&& DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, entry.Entity ) ) is { Count: > 0 } usedIn )
 		{
-			TempData[ "Error" ] = $"Couldn't restore that change: its Data Value Key is used in {string.Join( ", ", usedIn )}. Remove it from that text first.";
+			TempData[ "Error" ] = DataValues.KeyRestoreRefused( usedIn );
 			return RedirectToHistory();
 		}
 
@@ -170,7 +190,22 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToHistory();
 	}
 
-	private RedirectToPageResult RedirectToHistory()
+	/// <returns>This history's URL showing page <paramref name="pageNumber"/>.</returns>
+	public string? PageUrl( int pageNumber )
+	{
+		var values = RouteValues();
+
+		if ( pageNumber > 1 )
+		{
+			values[ "p" ] = pageNumber;
+		}
+
+		return Url.Page( "/Admin/History/Index", values );
+	}
+
+	private RedirectToPageResult RedirectToHistory() => RedirectToPage( RouteValues() );
+
+	private RouteValueDictionary RouteValues()
 	{
 		var values = new RouteValueDictionary { [ AdminSite.RouteKey ] = AdminSite.FromRoute( HttpContext ), [ "table" ] = Table, [ "back" ] = Back, [ "backId" ] = BackId };
 
@@ -179,7 +214,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			values[ "rowId" ] = RowId;
 		}
 
-		return RedirectToPage( values );
+		return values;
 	}
 
 	private async Task<Site> LoadSiteAsync()

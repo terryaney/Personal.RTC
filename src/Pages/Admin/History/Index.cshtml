@@ -59,9 +59,9 @@
 		+ ( changedSince.Count == 0 ? "" : $" {string.Join( ", ", changedSince.Select( c => c.Label ) )} changed again since this save; the later value is replaced." );
 	var bodyId = $"history-{version.Id}";
 	<section class="card mb-3">
-		<div class="card-header d-flex flex-wrap align-items-center gap-2">
+		<div class="card-header admin-collapse-head">
 			<h2 class="h6 mb-0">
-				<button type="button" class="admin-history-toggle" data-bs-toggle="collapse" data-bs-target="#@bodyId" aria-expanded="true" aria-controls="@bodyId">
+				<button type="button" class="admin-history-toggle" data-bs-toggle="collapse" data-bs-target="#@bodyId" aria-expanded="false" aria-controls="@bodyId">
 					<svg class="admin-history-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg>
 					@if ( version.IsText )
 					{
@@ -70,18 +70,8 @@
 					<span>@version.Title <span class="fw-normal">@version.Action.ToString().ToLowerInvariant() on @version.ChangedAt.ToString( "MMM d, yyyy h:mm tt" )</span> <span class="fw-normal text-body-secondary">· @version.ChangedBy</span></span>
 				</button>
 			</h2>
-			@if ( version.CanRestore )
-			{
-				<form method="post" asp-page-handler="Restore" class="ms-auto"
-					  data-confirm="@confirm" data-confirm-title="Restore This Change?" data-confirm-button="Restore">
-					<input type="hidden" name="historyId" value="@version.Id" />
-					<input type="hidden" asp-for="Back" />
-					<input type="hidden" asp-for="BackId" />
-					<button type="submit" class="btn btn-sm btn-outline-primary">Restore this Change</button>
-				</form>
-			}
 		</div>
-		<div id="@bodyId" class="collapse show">
+		<div id="@bodyId" class="collapse">
 			<div class="card-body">
 				@if ( fields.Count > 0 )
 				{
@@ -118,7 +108,36 @@
 						<div class="col-lg-6">@{ TextCard( "After", change.Text!.After, change.Text.AfterHtml, change.Now is not null ); }</div>
 					</div>
 				}
+				@if ( version.CanRestore )
+				{
+					<form method="post" asp-page-handler="Restore" class="d-flex justify-content-end mt-3"
+						  data-confirm="@confirm" data-confirm-title="Restore This Change?" data-confirm-button="Restore">
+						<input type="hidden" name="historyId" value="@version.Id" />
+						<input type="hidden" asp-for="Back" />
+						<input type="hidden" asp-for="BackId" />
+						<button type="submit" class="btn btn-sm btn-outline-primary">Restore this Change</button>
+					</form>
+				}
 			</div>
 		</div>
 	</section>
+}
+
+@if ( Model.PageNumber > 1 || Model.HasOlder )
+{
+	<nav class="row align-items-center mt-4" aria-label="History pages">
+		<div class="col">
+			@if ( Model.PageNumber > 1 )
+			{
+				<a href="@Model.PageUrl( Model.PageNumber - 1 )" class="btn btn-sm btn-outline-primary">‹ Previous</a>
+			}
+		</div>
+		<div class="col-auto small text-body-secondary">Page @Model.PageNumber</div>
+		<div class="col text-end">
+			@if ( Model.HasOlder )
+			{
+				<a href="@Model.PageUrl( Model.PageNumber + 1 )" class="btn btn-sm btn-outline-primary">Next ›</a>
+			}
+		</div>
+	</nav>
 }

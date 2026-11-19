@@ -14,7 +14,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Membership";
 
-	public sealed record DueRow( int Id, string Label, string Price );
+	/// <param name="UsedIn">The page texts and code that use the due's values.</param>
+	public sealed record DueRow( int Id, string Label, string Price, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	[EditsTable( nameof( Site ) )]
 	public sealed class MembershipInput
@@ -134,8 +135,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( d => d.SiteId == site.Id && !d.IsDeleted )
 			.OrderBy( d => d.Sort ).ThenBy( d => d.Id )
 			.ToListAsync();
+		var uses = await DataValues.LoadUsesAsync( db );
 
-		Dues = [ .. dues.Select( d => new DueRow( d.Id, d.Label, $"{Money( d.PriceCents )} per {d.Period.ToString().ToLowerInvariant()}" ) ) ];
+		Dues =
+		[
+			.. dues.Select( d => new DueRow(
+				d.Id, d.Label, $"{Money( d.PriceCents )} per {d.Period.ToString().ToLowerInvariant()}",
+				DataValues.UsedUnder( uses, d.Key is null ? null : $"{site.Code}.dues.{d.Key}." )
+			) )
+		];
 
 		return site;
 	}

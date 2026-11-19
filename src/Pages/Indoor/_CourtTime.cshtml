@@ -1,0 +1,11 @@
+@inject SiteValues Values
+@{
+	const string courtTime = """
+		- [indoor.rates.court-time.hourly](value)/hour [indoor.rates.court-time.times](value)\
+		  [indoor.rates.prime-time.hourly](value)/hour [indoor.rates.prime-time.times](value)
+		- Non-members pay an additional [indoor.site.guest-fee](value) visit fee per person
+		- [**FREE**](color:red) ball machine rental with paid court time for members, [indoor.site.ball-machine-fee](value) for public. Easy to use and great for practicing strokes
+		- Subject to sales tax and may be charged to account
+		""";
+}
+@Values.Render( courtTime )

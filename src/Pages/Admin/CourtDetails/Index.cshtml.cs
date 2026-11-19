@@ -13,7 +13,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Court Details";
 
-	public sealed record RateRow( int Id, string Name, bool BuiltIn, string PerHour, string? Purchase, string Availability );
+	/// <param name="UsedIn">The page texts and code that use the rate's values.</param>
+	public sealed record RateRow( int Id, string Name, bool BuiltIn, string PerHour, string? Purchase, string Availability, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	[EditsTable( nameof( Site ) )]
 	public sealed class SettingsInput
@@ -31,6 +32,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public string SiteCode { get; private set; } = "";
 
 	public IReadOnlyList<RateRow> Rates { get; private set; } = [];
+
+	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
 	public async Task OnGetAsync()
 	{
@@ -103,6 +106,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted )
 			.OrderBy( r => r.Sort ).ThenBy( r => r.Id )
 			.ToListAsync();
+		var uses = await DataValues.LoadUsesAsync( db );
 
 		Rates =
 		[
@@ -112,9 +116,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				r.Kind != CourtRateKind.Promotion,
 				r.Kind == CourtRateKind.Custom ? "Set on each booking" : r.HourlyCents is { } hourly ? $"{Money( hourly )}/hr" : "Not set",
 				Purchase( r ),
-				Availability( r, today )
+				Availability( r, today ),
+				DataValues.UsedUnder( uses, r.Key is null ? null : $"{site.Code}.rates.{r.Key}." )
 			) )
 		];
+
+		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
+			[ $"{site.Code}.site.booking-window", $"{site.Code}.site.ball-machine-fee", $"{site.Code}.rates." ],
+			Request.PathBase
+		);
 
 		return site;
 	}

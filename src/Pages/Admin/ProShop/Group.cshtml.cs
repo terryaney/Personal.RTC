@@ -12,14 +12,14 @@ namespace Rtc.Web.Pages.Admin.ProShop;
 
 public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	/// <param name="UsedIn">The page texts that use the item's values.</param>
-	public sealed record ItemRow( int Id, string Label, string? Price, string? Note, IReadOnlyList<string> UsedIn );
+	/// <param name="UsedIn">The page texts and code that use the item's values.</param>
+	public sealed record ItemRow( int Id, string Label, string? Price, string? Note, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	[EditsTable( nameof( PriceGroup ) )]
 	public sealed class GroupInput
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another group here.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like strings), other than dues, rates or site, not used by another group here, or leave it blank. A key page text uses can't change.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like strings), other than dues, rates, site, indoor or outdoor, not used by another group here, or leave it blank. A key that's in use can't change.";
 
 		[Required, StringLength( 100 ), Rule( NameRule ), Display( Name = "Name" )]
 		public string Name { get; set; } = "";
@@ -41,8 +41,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public IReadOnlyList<ItemRow> Items { get; private set; } = [];
 
-	/// <summary>The page texts that use the group's saved key; while there are any, the key can't change.</summary>
-	public IReadOnlyList<string> KeyUsedIn { get; private set; } = [];
+	/// <summary>The page texts and code that use the group's saved key; while there are any, the key can't change.</summary>
+	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
 	public string Heading => SavedName is null ? "Add Price Group" : $"{SavedName} Price Group";
 

@@ -15,7 +15,7 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public sealed class DueInput
 	{
 		public const string LabelRule = "Enter 1 to 100 characters, not used by another due here.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like junior), not used by another due here, or leave it blank.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like junior), not used by another due here, or leave it blank. A key that's in use can't change.";
 
 		[Required, StringLength( 100 ), Rule( LabelRule ), Display( Name = "Membership" )]
 		public string Label { get; set; } = "";
@@ -37,6 +37,9 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public DueInput Input { get; set; } = new();
 
 	public string SiteCode { get; private set; } = "";
+
+	/// <summary>The page texts and code that use the due's saved key; while there are any, the key can't change.</summary>
+	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
 	public string Heading => Id is null ? "Add Membership Due" : "Edit Membership Due";
 
@@ -71,7 +74,7 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Label )}", DueInput.LabelRule );
 		}
 
-		if ( key is not null && await others.AnyAsync( d => d.Key == key ) )
+		if ( key is not null && await others.AnyAsync( d => d.Key == key ) || due is not null && KeyUsedIn.Count > 0 && key != due.Key )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", DueInput.KeyRule );
 		}
@@ -118,6 +121,12 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( Id is null ) return null;
 
-		return await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == Id && d.Site.Code == SiteCode && !d.IsDeleted );
+		var due = await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == Id && d.Site.Code == SiteCode && !d.IsDeleted );
+
+		if ( due is null ) return null;
+
+		KeyUsedIn = DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, due ) );
+
+		return due;
 	}
 }

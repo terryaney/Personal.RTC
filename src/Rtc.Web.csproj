@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);IDE0130</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
@@ -15,5 +16,7 @@
   <ItemGroup>
     <Content Update="Configuration\rtc-schema.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
+
+  <Import Project="Infrastructure\StaffText\DataValueUses.targets" />
 
 </Project>

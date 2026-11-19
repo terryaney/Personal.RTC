@@ -32,7 +32,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		private const string Money = "Enter an amount from $0 to $10,000, or leave it blank.";
 		private const string Date = "Enter a date, or leave it blank.";
 		public const string NameRule = "Enter 1 to 100 characters, not used by another rate here.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like family-day), not used by another rate here, or leave it blank.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like family-day), not used by another rate here, or leave it blank. A key that's in use can't change.";
 		public const string UntilRule = "Enter a date on or after From, or leave it blank.";
 
 		[Required, StringLength( 100 ), Rule( NameRule )]
@@ -72,6 +72,9 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public string SiteCode { get; private set; } = "";
 
 	public CourtRateKind Kind { get; private set; } = CourtRateKind.Promotion;
+
+	/// <summary>The page texts and code that use the rate's saved key; while there are any, the key can't change.</summary>
+	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
 	public bool HasHourly => Kind is not ( CourtRateKind.NoCharge or CourtRateKind.Custom );
 
@@ -120,7 +123,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Name )}", RateInput.NameRule );
 		}
 
-		if ( key is not null && await others.AnyAsync( r => r.Key == key ) )
+		if ( key is not null && await others.AnyAsync( r => r.Key == key ) || rate is not null && KeyUsedIn.Count > 0 && key != rate.Key )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", RateInput.KeyRule );
 		}
@@ -224,6 +227,10 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var rate = await db.CourtRates.SingleOrDefaultAsync( r => r.Id == Id && r.Site.Code == SiteCode && !r.IsDeleted );
 		Kind = rate?.Kind ?? CourtRateKind.Promotion;
+
+		if ( rate is null ) return null;
+
+		KeyUsedIn = DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, rate ) );
 
 		return rate;
 	}

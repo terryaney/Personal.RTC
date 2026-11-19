@@ -11,8 +11,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public const string Title = "Pro Shop";
 
 	/// <summary>A price group; <paramref name="LastChangedAt"/> is the latest save on the group or its items, null when none since the import.</summary>
-	/// <param name="UsedIn">The page texts that use the group's or its items' values.</param>
-	public sealed record GroupRow( int Id, string Name, int ItemCount, DateTime? LastChangedAt, string? LastChangedBy, IReadOnlyList<string> UsedIn );
+	/// <param name="UsedIn">The page texts and code that use the group's or its items' values.</param>
+	public sealed record GroupRow( int Id, string Name, int ItemCount, DateTime? LastChangedAt, string? LastChangedBy, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	public string SiteCode { get; private set; } = "";
 

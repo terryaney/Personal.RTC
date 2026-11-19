@@ -22,12 +22,11 @@
 			<span asp-validation-for="Input.Label"></span>
 		</div>
 		<div class="col-md-6">
-			<label asp-for="Input.Key" class="form-label"></label>
+			<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+				<label asp-for="Input.Key" class="form-label mb-0"></label>
+				<partial name="_UsageChip" model="Model.KeyUsedIn" />
+			</div>
 			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
-			@if ( Model.KeyUsedIn.Count > 0 )
-			{
-				<div class="form-text">Used in @string.Join( ", ", Model.KeyUsedIn ). It can't change while page text uses it.</div>
-			}
 			<span asp-validation-for="Input.Key"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">

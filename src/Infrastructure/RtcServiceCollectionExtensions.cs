@@ -16,9 +16,13 @@ public static class RtcServiceCollectionExtensions
 			.Validate( o => !string.IsNullOrWhiteSpace( o.DataPath ), "Rtc:DataPath is required." )
 			.ValidateOnStart();
 
-		services.AddDbContext<RtcDbContext>( ( sp, options ) =>
-			options.UseSqlite( RtcDbContext.ConnectionString( sp.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath ) )
+		services.AddSingleton<SiteValuesCache>();
+		services.AddDbContext<RtcDbContext>( ( sp, options ) => options
+			.UseSqlite( RtcDbContext.ConnectionString( sp.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath ) )
+			.AddInterceptors( sp.GetRequiredService<SiteValuesCache>() )
 		);
+		services.AddHttpContextAccessor();
+		services.AddScoped<SiteValues>();
 
 		return services;
 	}

@@ -64,7 +64,7 @@
 						@if ( !rate.BuiltIn )
 						{
 							<form method="post" asp-page-handler="Delete" class="d-inline"
-								  data-confirm="@rate.Name will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it."
+								  data-confirm="@( $"{rate.Name} will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it.{DataValues.DeleteWarning( rate.UsedIn )}" )"
 								  data-confirm-title="Delete This Rate?" data-confirm-button="Delete" data-confirm-tone="danger">
 								<input type="hidden" name="id" value="@rate.Id" />
 								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @rate.Name" title="Delete @rate.Name">
@@ -78,3 +78,5 @@
 		</tbody>
 	</table>
 </div>
+
+<partial name="_DataKeyUsage" model="Model.Usage" />

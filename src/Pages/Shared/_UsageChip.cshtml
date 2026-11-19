@@ -1,0 +1,41 @@
+@model IReadOnlyList<DataValues.UseLocation>
+@if ( Model.Count > 0 )
+{
+	<button type="button" class="badge rounded-pill admin-chip admin-chip-action" data-bs-toggle="modal" data-bs-target="#usage-modal">
+		Used in @Model.Count @( Model.Count == 1 ? "Location" : "Locations" )
+	</button>
+
+	<div class="modal fade" id="usage-modal" tabindex="-1" aria-labelledby="usage-modal-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered modal-lg">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 class="modal-title fs-5" id="usage-modal-title">Where This Key Is Used</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+					<div class="admin-table-card mb-3">
+						<table class="admin-table">
+							<thead>
+								<tr><th scope="col">Type</th><th scope="col">Location</th><th scope="col">Detail</th></tr>
+							</thead>
+							<tbody>
+								@foreach ( var location in Model )
+								{
+									<tr>
+										<td>@location.Kind</td>
+										<td data-label="Location" title="@location.Code?.File">@location.Name</td>
+										<td data-label="Detail">@location.Detail</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+					<p class="text-body-secondary mb-0">@DataValues.KeyLockedNote( Model )</p>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+				</div>
+			</div>
+		</div>
+	</div>
+}
