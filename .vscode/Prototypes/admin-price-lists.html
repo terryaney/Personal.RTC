@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pro Shop Price Lists · Prototype</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/admin.css">
+<style>
+/* Prototype page around the frame */
+html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
+.proto-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--rtc-blue); }
+.proto-frame { overflow: hidden; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; box-shadow: 0 1px 3px rgba(11, 26, 58, .08); }
+.is-phone .proto-frame { width: 377px; max-width: 100%; margin-inline: auto; }
+.proto-bar { display: flex; align-items: center; gap: .75rem; padding: .375rem .75rem; background: var(--bs-secondary-bg); border-bottom: 1px solid var(--bs-border-color); font: .75rem/1.3 var(--bs-font-monospace); color: var(--bs-secondary-color); }
+.proto-bar .proto-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proto-dots { display: flex; gap: .3rem; }
+.proto-dots i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--bs-border-color); }
+.proto-frame iframe { display: block; width: 100%; height: calc(100vh - 4rem); min-height: 560px; border: 0; }
+.is-phone .proto-frame iframe { height: 760px; min-height: 0; }
+.proto-notes li + li { margin-top: .25rem; }
+
+/* Would move to admin.css: row buttons that keep their outline but show only an icon below md */
+.admin-btn-flex svg { width: 1rem; height: 1rem; }
+@media (max-width: 767.98px) {
+	.btn.admin-btn-flex { display: inline-grid; place-items: center; width: 2.25rem; height: 2rem; padding: 0; }
+}
+
+/* Would move to admin.css: drag to reorder, modelled on KCC Settings */
+.btn.admin-drag-handle {
+	--bs-btn-padding-x: 0;
+	--bs-btn-padding-y: 0;
+	--bs-btn-color: var(--bs-secondary-color);
+	--bs-btn-bg: transparent;
+	--bs-btn-border-color: transparent;
+	--bs-btn-hover-color: var(--rtc-blue);
+	--bs-btn-hover-bg: transparent;
+	--bs-btn-hover-border-color: transparent;
+	--bs-btn-active-bg: transparent;
+	--bs-btn-active-border-color: transparent;
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 1.25rem;
+	height: 1.5rem;
+	margin-inline-start: -.375rem;
+	cursor: grab;
+	touch-action: none;
+}
+.btn.admin-drag-handle:active { cursor: grabbing; }
+.admin-drag-handle svg { width: 1rem; height: 1rem; }
+.admin-cell-sort { display: flex; align-items: flex-start; gap: .375rem; }
+.admin-is-dragging { position: fixed; z-index: 1030; margin: 0; background-color: var(--bs-body-bg); box-shadow: 0 8px 24px rgb(0 0 0 / 22%); pointer-events: none; opacity: .96; }
+.admin-table > tbody > tr.admin-is-dragging > td { background-color: var(--bs-body-bg); }
+tr.admin-drag-placeholder > td { padding: 0 !important; border: 1px dashed var(--rtc-blue) !important; border-radius: .375rem; background-color: rgba(3, 45, 145, .05) !important; }
+body.admin-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.admin-table > tbody > tr.admin-is-arrived > td { animation: admin-arrive 1.4s cubic-bezier(.16, 1, .3, 1); }
+@keyframes admin-arrive { from { background-color: rgba(59, 171, 35, .22); } }
+@media (prefers-reduced-motion: reduce) { .admin-table > tbody > tr.admin-is-arrived > td { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+( () => {
+	const params = new URLSearchParams( location.search );
+	const app = document.getElementById( "app" );
+	const esc = s => String( s ?? "" ).replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } )[ c ] );
+
+	// localStorage can be blocked on file:// pages; window.name survives navigation inside the frame.
+	const memo = () => { try { return JSON.parse( window.name ) || {}; } catch { return {}; } };
+	const store = {
+		get: k => { try { return localStorage.getItem( k ); } catch { return memo()[ k ] ?? null; } },
+		set: ( k, v ) => { try { localStorage.setItem( k, v ); } catch { const m = memo(); m[ k ] = v; window.name = JSON.stringify( m ); } },
+		del: k => { try { localStorage.removeItem( k ); } catch { const m = memo(); delete m[ k ]; window.name = JSON.stringify( m ); } }
+	};
+	const KEY = "rtc-proto-price-lists-v3";
+
+	if ( params.get( "frame" ) !== "1" ) {
+		outer();
+		return;
+	}
+
+	/* ---------- data ---------- */
+
+	const seed = () => {
+		let id = 0;
+		const rows = list => list.map( ( [ label, cents, note ] ) => ( { id: ++id, label, key: null, cents, note: note ?? null } ) );
+		const services = rows( [
+			[ "Grommet Sets", 1500 ],
+			[ "New Grip", 950 ],
+			[ "Stringing ONLY", 2000 ],
+			[ "Stringing ONLY Natural Gut", 2500 ],
+			[ "Stringing w/purchase of new racquet", 1500, "Any string except Gut" ],
+			[ "Rush Order Overnight Stringing (within 48 hours)", 500, "Additional, per racquet" ],
+			[ "Express Stringing (within 24 hours)", 1000, "Additional, per racquet" ],
+			[ "Same Day Stringing (in by 2pm done by 9pm)", 1500, "Additional, per racquet" ],
+			[ "Stringing with two different strings…charge is for more expensive string choice.", null ]
+		] );
+		const strings = rows( [
+			[ "Synthetic Gut", 3000 ], [ "Natural Gut", 7500 ], [ "Head Hawk", 3500 ], [ "Head Hawk Touch", 4000 ],
+			[ "Head FXP", 4000 ], [ "Wilson Sensation", 3300 ], [ "Wilson NXT", 4000 ], [ "Wilson Luxilon all 3 types", 4000 ],
+			[ "Wilson Revolve", 3500 ], [ "Babolat RPM Hurricane", 3500 ], [ "Babolat RPM Blast", 4000 ],
+			[ "Babolat Natural Gut + Syn Gut Blend", 4500 ], [ "Gamma Live Wire", 3500 ], [ "Gamma TNT", 3500 ], [ "Yonex Pro Polytour", 4000 ]
+		] );
+		return {
+			nextId: id + 1,
+			groups: [
+				{ id: 1, name: "Stringing Services", key: null, changedAt: null, items: services },
+				{ id: 2, name: "Strings", key: null, changedAt: null, items: strings }
+			]
+		};
+	};
+
+	let state;
+	try { state = JSON.parse( store.get( KEY ) ); } catch { state = null; }
+	if ( !state?.groups ) state = seed();
+	const persist = () => store.set( KEY, JSON.stringify( state ) );
+	const flash = {
+		set: m => store.set( `${KEY}-flash`, m ),
+		take: () => { const m = store.get( `${KEY}-flash` ); if ( m ) store.del( `${KEY}-flash` ); return m; }
+	};
+	const STAFF = "manager@rochestertennis.com";
+	const touch = g => { g.changedAt = new Date().toISOString(); g.changedBy = STAFF; };
+
+	const url = ( view, extra = {} ) => "?" + new URLSearchParams( { frame: "1", ...( view === "list" ? {} : { view } ), ...extra } );
+	const groupOf = id => state.groups.find( g => g.id === id );
+	const money = c => "$" + ( c / 100 ).toLocaleString( "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 } );
+	const when = iso => {
+		const d = new Date( iso );
+		const date = d.toLocaleDateString( "en-US", { month: "short", day: "numeric", year: "numeric" } );
+		const time = d.toLocaleTimeString( "en-US", { hour: "numeric", minute: "2-digit" } );
+		return `${date} ${time}`;
+	};
+	const parseMoney = s => {
+		if ( s === "" ) return { cents: null };
+		if ( !/^\d[\d,]*(\.\d{0,2})?$|^\.\d{1,2}$/.test( s ) ) return { bad: true };
+		const v = Number( s.replace( /,/g, "" ) );
+		return v >= 0 && v <= 10000 ? { cents: Math.round( v * 100 ) } : { bad: true };
+	};
+	const plural = ( n, word ) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+	const RULES = {
+		Label: "Enter 1 to 100 characters, not used by another item in this group.",
+		ItemKey: "Use lowercase letters, numbers and dashes (like head-fxp), not used by another item in this group, or leave it blank.",
+		Price: "Enter an amount from $0 to $10,000, or leave it blank for a line with no price.",
+		Note: "Enter up to 200 characters, or leave it blank.",
+		Name: "Enter 1 to 100 characters, not used by another group here.",
+		GroupKey: "Use lowercase letters, numbers and dashes (like strings), not used by another group here, or leave it blank."
+	};
+	const KEY_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+	/* ---------- form posts (GET round trips standing in for POST + redirect) ---------- */
+
+	let formState = null;
+	const text = name => ( params.get( name ) ?? "" ).trim();
+
+	const saveGroup = id => {
+		const g = id ? groupOf( id ) : null;
+		if ( id && !g ) return url( "list" );
+		const values = { name: text( "Name" ), key: text( "Key" ) };
+		const others = state.groups.filter( x => x !== g );
+		const errors = {};
+		if ( !values.name || values.name.length > 100 || others.some( x => x.name === values.name ) ) errors.Name = RULES.Name;
+		if ( values.key && ( values.key.length > 50 || !KEY_RE.test( values.key ) || others.some( x => x.key === values.key ) ) ) errors.Key = RULES.GroupKey;
+		if ( Object.keys( errors ).length ) { formState = { values, errors }; return null; }
+
+		if ( !g ) {
+			const added = { id: state.nextId++, name: values.name, key: values.key || null, items: [] };
+			touch( added );
+			state.groups.push( added );
+			persist();
+			flash.set( `Added ${added.name}. Add its items below.` );
+			return url( "group", { id: added.id } );
+		}
+
+		if ( g.name === values.name && ( g.key ?? "" ) === values.key ) flash.set( "Nothing changed." );
+		else {
+			g.name = values.name;
+			g.key = values.key || null;
+			touch( g );
+			flash.set( `Saved ${g.name}.` );
+		}
+		persist();
+		return url( "group", { id: g.id } );
+	};
+
+	const saveItem = ( group, id ) => {
+		const item = id ? group.items.find( x => x.id === id ) : null;
+		if ( id && !item ) return url( "group", { id: group.id } );
+		const values = { label: text( "Label" ), key: text( "Key" ), price: text( "Price" ), note: text( "Note" ) };
+		const price = parseMoney( values.price );
+		const others = group.items.filter( x => x !== item );
+		const errors = {};
+		if ( !values.label || values.label.length > 100 || others.some( x => x.label === values.label ) ) errors.Label = RULES.Label;
+		if ( values.key && ( values.key.length > 50 || !KEY_RE.test( values.key ) || others.some( x => x.key === values.key ) ) ) errors.Key = RULES.ItemKey;
+		if ( price.bad ) errors.Price = RULES.Price;
+		if ( values.note.length > 200 ) errors.Note = RULES.Note;
+		if ( Object.keys( errors ).length ) { formState = { values, errors }; return null; }
+
+		const fields = { label: values.label, key: values.key || null, cents: price.cents, note: values.note || null };
+		if ( !item ) {
+			group.items.push( { id: state.nextId++, ...fields } );
+			touch( group );
+			flash.set( `Added ${fields.label}.` );
+		}
+		else if ( item.label === fields.label && item.key === fields.key && item.cents === fields.cents && item.note === fields.note ) flash.set( "Nothing changed." );
+		else {
+			Object.assign( item, fields );
+			touch( group );
+			flash.set( `Saved ${item.label}.` );
+		}
+		persist();
+		return url( "group", { id: group.id } );
+	};
+
+	const perform = act => {
+		const id = +params.get( "id" ) || null;
+		const view = params.get( "view" );
+
+		if ( act === "delete-group" ) {
+			const g = groupOf( id );
+			if ( g ) {
+				state.groups = state.groups.filter( x => x !== g );
+				flash.set( g.items.length ? `Deleted the ${g.name} group and its ${plural( g.items.length, "item" )}. View History can restore them.` : `Deleted the ${g.name} group. View History can restore it.` );
+				persist();
+			}
+			return url( "list" );
+		}
+
+		const group = groupOf( +params.get( "group" ) );
+		if ( !group ) return url( "list" );
+
+		if ( act === "delete-item" ) {
+			const index = group.items.findIndex( x => x.id === id );
+			if ( index >= 0 ) {
+				const [ item ] = group.items.splice( index, 1 );
+				touch( group );
+				persist();
+				flash.set( `Deleted ${item.label}. View History can restore it.` );
+			}
+			return url( "group", { id: group.id } );
+		}
+
+		if ( act === "save" && view === "item" ) return saveItem( group, id );
+		return url( "list" );
+	};
+
+	const act = params.get( "do" );
+	if ( act ) {
+		const to = act === "save" && params.get( "view" ) === "group" ? saveGroup( +params.get( "id" ) || null ) : perform( act );
+		if ( to ) {
+			location.replace( to );
+			return;
+		}
+	}
+
+	/* ---------- markup ---------- */
+
+	const hidden = obj => Object.entries( obj ).map( ( [ k, v ] ) => `<input type="hidden" name="${k}" value="${esc( v )}">` ).join( "" );
+	const icon = name => `<svg aria-hidden="true"><use href="#admin-i-${name}" /></svg>`;
+
+	// Text from md up; below md the same outline button shows only its icon.
+	const linkButton = ( href, textLabel, iconName, label ) => `<a href="${href}" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="${esc( label )}" title="${esc( label )}"><svg class="d-md-none" aria-hidden="true"><use href="#admin-i-${iconName}" /></svg><span class="d-none d-md-inline">${textLabel}</span></a>`;
+
+	const deleteButton = ( fields, label, title, body ) => `<form method="get" class="d-inline" data-confirm="${esc( body )}" data-confirm-title="${title}" data-confirm-button="Delete">`
+		+ `${hidden( { frame: "1", ...fields } )}<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="${esc( label )}" title="${esc( label )}"><svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span></button></form>`;
+
+	const grip = name => `<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move ${esc( name )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "grip" )}</button>`;
+	const sortCell = name => `<td><div class="admin-cell-sort">${grip( name )}<span>${esc( name )}</span></div></td>`;
+
+	const listHeading = ( title, button ) => `<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
+		<h2 class="h5 mb-0">${title}</h2>${button}
+	</div>`;
+
+	const groupsTable = () => {
+		if ( !state.groups.length ) return '<p class="text-body-secondary">No price groups yet.</p>';
+		const rows = state.groups.map( g => `<tr data-id="${g.id}">${sortCell( g.name )}`
+			+ `<td data-label="Items">${g.items.length}</td>`
+			+ `<td data-label="Last Updated">${g.changedAt ? `${when( g.changedAt )}<span class="small text-body-secondary"> · ${esc( g.changedBy )}</span>` : '<span class="text-body-secondary">Not changed since the import</span>'}</td>`
+			+ `<td class="admin-cell-actions text-end text-nowrap">${linkButton( url( "group", { id: g.id } ), "Manage", "pencil", `Manage ${g.name}` )} `
+			+ deleteButton( { do: "delete-group", id: g.id }, `Delete ${g.name}`, "Delete This Group?",
+				g.items.length ? `The entire ${g.name} group and its ${plural( g.items.length, "item" )} will no longer be listed. View History can restore them.` : `The ${g.name} group will no longer be listed. View History can restore it.` )
+			+ "</td></tr>" ).join( "" );
+		return `<div class="admin-table-card mb-4"><table class="admin-table">
+			<thead><tr><th scope="col">Price Group</th><th scope="col">Items</th><th scope="col">Last Updated</th><th scope="col" class="text-end">Actions</th></tr></thead>
+			<tbody data-sort="groups">${rows}</tbody></table></div>`;
+	};
+
+	const itemsTable = g => {
+		if ( !g.items.length ) return '<p class="text-body-secondary">No items yet.</p>';
+		const rows = g.items.map( x => `<tr data-id="${x.id}">${sortCell( x.label )}`
+			+ `<td data-label="Price" class="text-nowrap">${x.cents == null ? '<span class="text-body-secondary">No price</span>' : money( x.cents )}</td>`
+			+ `<td data-label="Note">${esc( x.note ?? "" )}</td>`
+			+ `<td class="admin-cell-actions text-end text-nowrap">${linkButton( url( "item", { group: g.id, id: x.id } ), "Edit", "pencil", `Edit ${x.label}` )} `
+			+ deleteButton( { do: "delete-item", group: g.id, id: x.id }, `Delete ${x.label}`, "Delete This Item?", `${x.label} will no longer be listed. View History can restore it.` )
+			+ "</td></tr>" ).join( "" );
+		return `<div class="admin-table-card mb-4"><table class="admin-table">
+			<thead><tr><th scope="col">Item</th><th scope="col" style="width: 7rem">Price</th><th scope="col" style="width: 28%">Note</th><th scope="col" class="text-end">Actions</th></tr></thead>
+			<tbody data-sort="items" data-group="${g.id}">${rows}</tbody></table></div>`;
+	};
+
+	const field = ( name, label, control, errors, cls, help = "" ) => `<div class="${cls}"><label for="Input_${name}" class="form-label">${label}</label>${control}${help}`
+		+ ( errors[ name ] ? `<span class="field-validation-error">${esc( errors[ name ] )}</span>` : "" ) + "</div>";
+	const bad = ( errors, name ) => errors[ name ] ? ' input-validation-error" aria-invalid="true' : "";
+
+	const errorList = ( errors, labels ) => {
+		const keys = Object.keys( labels ).filter( k => errors[ k ] );
+		if ( !keys.length ) return "";
+		return `<div class="alert alert-danger mt-3 mb-0 py-2" role="alert" data-form-errors><p class="fw-semibold mb-1">Please review the ${keys.length === 1 ? "1 issue" : `${keys.length} issues`} and try again.</p>`
+			+ `<ul class="mb-0 ps-3">${keys.map( k => `<li><a href="#Input_${k}" class="alert-link">${labels[ k ]}</a>: ${esc( errors[ k ] )}</li>` ).join( "" )}</ul></div>`;
+	};
+
+	const formButtons = ( cancelUrl, extra ) => `<div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a href="${cancelUrl}" class="btn btn-outline-secondary">Cancel</a></div>${extra}`;
+	const historyLink = extra => `<a href="${url( "history", extra )}" class="btn btn-sm btn-outline-secondary">View History</a>`;
+	const notFound = () => ( { title: "Not Found", body: '<p class="text-body-secondary">That row no longer exists.</p>' } );
+	const announcer = '<div class="visually-hidden" aria-live="polite" data-announce></div>';
+
+	const proShopPage = () => ( {
+		title: "Pro Shop",
+		actions: historyLink( {} ),
+		body: `<h1 class="visually-hidden">Pro Shop</h1>
+			${listHeading( "Price Groups", `<a href="${url( "group" )}" class="btn btn-sm btn-primary ms-auto">Add Group</a>` )}
+			<div data-sortable>${groupsTable()}</div>${announcer}`
+	} );
+
+	const groupPage = () => {
+		const id = +params.get( "id" ) || null;
+		const g = id ? groupOf( id ) : null;
+		if ( id && !g ) return notFound();
+		const v = formState?.values ?? { name: g?.name ?? "", key: g?.key ?? "" };
+		const errors = formState?.errors ?? {};
+		const heading = g ? `${g.name} Price Group` : "Add Price Group";
+		return {
+			title: heading,
+			actions: g ? historyLink( { table: "PriceGroup", id } ) : "",
+			body: `<h1 class="h3 mb-3">${esc( heading )}</h1>
+			<form method="get" novalidate data-guard="${formState ? "dirty" : "clean"}">
+				${hidden( { frame: "1", view: "group", do: "save", ...( id ? { id } : {} ) } )}
+				<h2 class="h5 border-bottom pb-2">Group</h2>
+				<div class="row g-3 mb-4">
+					${field( "Name", "Name", `<input id="Input_Name" name="Name" class="form-control${bad( errors, "Name" )}" value="${esc( v.name )}">`, errors, "col-md-6" )}
+					${field( "Key", "Data Value Key", `<input id="Input_Key" name="Key" class="form-control${bad( errors, "Key" )}" value="${esc( v.key )}" autocapitalize="off" spellcheck="false">`, errors, "col-md-6" )}
+				</div>
+				${formButtons( url( "list" ), errorList( errors, { Name: "Name", Key: "Data Value Key" } ) )}
+			</form>
+			${g ? `<div class="mt-5">${listHeading( "Items", `<a href="${url( "item", { group: g.id } )}" class="btn btn-sm btn-primary ms-auto">Add Item</a>` )}</div>
+				<div data-sortable>${itemsTable( g )}</div>${announcer}`
+				: '<p class="text-body-secondary mt-4">Save the group, then add its items.</p>'}`
+		};
+	};
+
+	const itemPage = () => {
+		const group = groupOf( +params.get( "group" ) );
+		const id = +params.get( "id" ) || null;
+		const item = id ? group?.items.find( x => x.id === id ) : null;
+		if ( !group || ( id && !item ) ) return notFound();
+		const v = formState?.values ?? ( item
+			? { label: item.label, key: item.key ?? "", price: item.cents == null ? "" : ( item.cents / 100 ).toFixed( 2 ), note: item.note ?? "" }
+			: { label: "", key: "", price: "", note: "" } );
+		const errors = formState?.errors ?? {};
+		const heading = `${item ? "Edit" : "Add"} ${group.name} Item`;
+		return {
+			title: heading,
+			actions: item ? historyLink( { table: "PriceItem", id } ) : "",
+			body: `<h1 class="h3 mb-3">${esc( heading )}</h1>
+			<form method="get" novalidate data-guard="${formState ? "dirty" : "clean"}">
+				${hidden( { frame: "1", view: "item", do: "save", group: group.id, ...( id ? { id } : {} ) } )}
+				<div class="row g-3 mb-4">
+					${field( "Label", "Item", `<input id="Input_Label" name="Label" class="form-control${bad( errors, "Label" )}" value="${esc( v.label )}">`, errors, "col-md-6" )}
+					${field( "Key", "Data Value Key", `<input id="Input_Key" name="Key" class="form-control${bad( errors, "Key" )}" value="${esc( v.key )}" autocapitalize="off" spellcheck="false">`, errors, "col-md-6" )}
+					${field( "Price", "Price", `<div class="input-group"><span class="input-group-text">$</span><input id="Input_Price" name="Price" type="text" inputmode="decimal" data-number="money" class="form-control${bad( errors, "Price" )}" value="${esc( v.price )}"></div>`, errors, "col-sm-6 col-lg-3", '<div class="form-text">Blank for a line with no price.</div>' )}
+					${field( "Note", "Note", `<input id="Input_Note" name="Note" class="form-control${bad( errors, "Note" )}" value="${esc( v.note )}">`, errors, "col-sm-6 col-lg-9", '<div class="form-text">Shown under the item, e.g. "Additional, per racquet".</div>' )}
+				</div>
+				${formButtons( url( "group", { id: group.id } ), errorList( errors, { Label: "Item", Key: "Data Value Key", Price: "Price", Note: "Note" } ) )}
+			</form>`
+		};
+	};
+
+	const historyStub = () => ( {
+		title: "Edit History",
+		actions: `<a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary">Return to Edits</a>`,
+		body: `<h1 class="visually-hidden">Edit History</h1>
+		<div class="alert alert-secondary">History isn't part of this prototype. It works as on Court Details: a group's history shows its own saves plus every item added, changed or deleted, each with Restore. Reordering isn't recorded, as today.</div>`
+	} );
+
+	const SECTIONS = [ "Site Details", "Membership", "Court Details", "Pro Shop" ];
+
+	const layout = ( page, message ) => `
+	<header class="sticky-top mb-4">
+		<svg class="d-none" aria-hidden="true">
+			<symbol id="admin-i-more" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12.5" cy="8" r="1.3" /></symbol>
+			<symbol id="admin-i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3L13 4.5" /></symbol>
+			<symbol id="admin-i-signout" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.75H3.75a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1H6M10.5 11l3-3-3-3M13.25 8H6.5" /></symbol>
+			<symbol id="admin-i-grip" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="3.8" r="1.1" /><circle cx="10" cy="3.8" r="1.1" /><circle cx="6" cy="8" r="1.1" /><circle cx="10" cy="8" r="1.1" /><circle cx="6" cy="12.2" r="1.1" /><circle cx="10" cy="12.2" r="1.1" /></symbol>
+			<symbol id="admin-i-pencil" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.25 2.5 13.5 4.75 5.25 13H3v-2.25z" /><path d="m9.75 4 2.25 2.25" /></symbol>
+			<symbol id="admin-i-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 8.6a1 1 0 0 0 1 .9h4.3a1 1 0 0 0 1-.9l.6-8.6M6.75 6.75v4.5M9.25 6.75v4.5" /></symbol>
+		</svg>
+		<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff">
+			<div class="container">
+				<div class="d-flex align-items-center gap-2">
+					<a href="#" class="admin-dash-link lh-1 p-1" title="Dashboard" aria-label="Dashboard">
+						<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.5" /><rect x="9" y="1" width="6" height="6" rx="1.5" /><rect x="1" y="9" width="6" height="6" rx="1.5" /><rect x="9" y="9" width="6" height="6" rx="1.5" /></svg>
+					</a>
+					<span class="navbar-brand mb-0">RTC Staff: Indoor Site</span>
+				</div>
+				<div class="d-none d-md-flex align-items-center gap-2 ms-auto">
+					<span class="navbar-text">${STAFF}</span>
+					<button type="button" class="btn btn-sm btn-court">Sign out</button>
+				</div>
+				<div class="dropdown d-md-none ms-auto">
+					<button type="button" class="btn admin-more-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="Menu" title="Menu">${icon( "more" )}</button>
+					<div class="dropdown-menu dropdown-menu-end admin-menu">
+						<div class="dropdown-header">Indoor Site</div>
+						${SECTIONS.map( s => `<a class="dropdown-item" ${s === "Pro Shop" ? `aria-current="page" href="${url( "list" )}"` : 'href="#"'}><svg class="admin-menu-ico" aria-hidden="true">${s === "Pro Shop" ? '<use href="#admin-i-check" />' : ""}</svg>${s}</a>` ).join( "" )}
+						<div class="dropdown-divider"></div>
+						<div class="dropdown-header">${STAFF}</div>
+						<button type="button" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-signout" /></svg>Sign out</button>
+					</div>
+				</div>
+			</div>
+		</nav>
+		<nav class="bg-body border-bottom" aria-label="Indoor Site sections">
+			<div class="container d-flex align-items-center gap-3">
+				<ul class="nav nav-underline flex-nowrap d-none d-md-flex">
+					${SECTIONS.map( s => `<li class="nav-item"><a class="nav-link${s === "Pro Shop" ? ' active" aria-current="page' : ""}" href="${s === "Pro Shop" ? url( "list" ) : "#"}">${s}</a></li>` ).join( "" )}
+				</ul>
+				<span class="d-md-none fw-semibold py-2">Pro Shop</span>
+				${page.actions ? `<div class="ms-auto flex-shrink-0 py-1">${page.actions}</div>` : ""}
+			</div>
+		</nav>
+	</header>
+	<main class="container pb-5">
+		${message ? `<div class="alert alert-success" role="status">${esc( message )}</div>` : ""}
+		${page.body}
+	</main>
+	<div class="modal fade" id="leave-modal" tabindex="-1" aria-labelledby="leave-modal-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+			<div class="modal-header"><h2 class="modal-title fs-5" id="leave-modal-title">Leave Without Saving?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+			<div class="modal-body">You have changes on this page that aren't saved. If you leave, they'll be lost.</div>
+			<div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Stay on this page</button><button type="button" class="btn btn-outline-danger" data-leave>Leave without saving</button></div>
+		</div></div>
+	</div>
+	<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+			<div class="modal-header"><h2 class="modal-title fs-5" id="confirm-modal-title" data-confirm-title></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+			<div class="modal-body" data-confirm-body></div>
+			<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-confirm-ok></button></div>
+		</div></div>
+	</div>`;
+
+	/* ---------- render ---------- */
+
+	const view = params.get( "view" ) ?? "list";
+	const page = view === "item" ? itemPage()
+		: view === "group" ? groupPage()
+		: view === "history" ? historyStub()
+		: proShopPage();
+
+	app.innerHTML = layout( page, flash.take() );
+	document.title = `${page.title} · Indoor Site · RTC Staff`;
+
+	const base = "/rtc/admin/indoor/pro-shop";
+	const id = params.get( "id" );
+	const path = view === "item" ? `${base}/groups/${params.get( "group" )}/items${id ? `/${id}` : ""}`
+		: view === "group" ? `${base}/groups${id ? `/${id}` : ""}`
+		: view === "history" ? `/rtc/admin/indoor/history/${params.get( "table" ) ?? "Site"}${id ? `/${id}` : ""}`
+		: base;
+	try { parent.postMessage( { proto: "price-lists", path }, "*" ); } catch { /* opened on its own */ }
+
+	if ( document.querySelector( "[data-sortable]" ) ) initDrag();
+
+	/* ---------- drag to reorder (KCC Settings' approach) ---------- */
+
+	function initDrag() {
+		const host = document.querySelector( "[data-sortable]" );
+		const announce = document.querySelector( "[data-announce]" );
+		const rowsOf = body => body.dataset.sort === "groups" ? state.groups : groupOf( +body.dataset.group ).items;
+		const nameOf = row => row.name ?? row.label;
+
+		// Saved at once; the real page posts the new order to a JSON handler on the same page.
+		const moveRow = ( body, rowId, to ) => {
+			const rows = rowsOf( body );
+			const from = rows.findIndex( r => r.id === rowId );
+			if ( from < 0 || to < 0 || to >= rows.length || from === to ) return false;
+			const [ moved ] = rows.splice( from, 1 );
+			rows.splice( to, 0, moved );
+			persist();
+			host.innerHTML = body.dataset.sort === "groups" ? groupsTable() : itemsTable( groupOf( +body.dataset.group ) );
+			announce.textContent = `${nameOf( moved )} moved to position ${to + 1} of ${rows.length}.`;
+			return true;
+		};
+
+		const arrived = rowId => {
+			const row = host.querySelector( `tr[data-id="${rowId}"]` );
+			if ( !row ) return;
+			row.classList.add( "admin-is-arrived" );
+			row.addEventListener( "animationend", () => row.classList.remove( "admin-is-arrived" ), { once: true } );
+			row.querySelector( "[data-drag]" ).focus( { preventScroll: true } );
+		};
+
+		// The row floats under the pointer while a placeholder shows where it will land; the order changes only on release.
+		const start = ( grip, event ) => {
+			const body = grip.closest( "tbody" );
+			const moved = grip.closest( "tr" );
+			const rowId = +moved.dataset.id;
+			const others = () => [ ...body.children ].filter( c => c !== moved && c.matches( "tr[data-id]" ) );
+			event.preventDefault();
+
+			const rect = moved.getBoundingClientRect();
+			const offset = event.clientY - rect.top;
+			const startAt = moved.nextSibling;
+			const isTableRow = getComputedStyle( moved ).display === "table-row";
+			const widths = [ ...moved.children ].map( c => c.getBoundingClientRect().width );
+
+			const placeholder = document.createElement( "tr" );
+			placeholder.className = "admin-drag-placeholder";
+			placeholder.innerHTML = `<td colspan="${moved.children.length}"></td>`;
+			placeholder.firstChild.style.height = rect.height + "px";
+			moved.before( placeholder );
+
+			moved.classList.add( "admin-is-dragging" );
+			Object.assign( moved.style, { width: rect.width + "px", left: rect.left + "px", top: rect.top + "px" } );
+			if ( isTableRow ) {
+				moved.style.display = "table";
+				[ ...moved.children ].forEach( ( c, i ) => { c.style.width = widths[ i ] + "px"; } );
+			}
+			document.body.classList.add( "admin-dragging" );
+			grip.setPointerCapture( event.pointerId );
+
+			let y = event.clientY;
+			const place = () => {
+				moved.style.top = ( y - offset ) + "px";
+				const next = others().find( c => { const box = c.getBoundingClientRect(); return y < box.top + box.height / 2; } );
+				if ( next ) { if ( placeholder.nextElementSibling !== next ) next.before( placeholder ); }
+				else body.append( placeholder );
+			};
+
+			let frame = 0;
+			const autoScroll = () => {
+				const top = document.querySelector( "header" ).getBoundingClientRect().bottom + 24;
+				const bottom = innerHeight - 24;
+				const speed = y < top ? -Math.min( 18, ( top - y ) / 3 + 3 ) : y > bottom ? Math.min( 18, ( y - bottom ) / 3 + 3 ) : 0;
+				if ( speed ) {
+					window.scrollBy( { top: speed, behavior: "instant" } );
+					place();
+				}
+				frame = requestAnimationFrame( autoScroll );
+			};
+			frame = requestAnimationFrame( autoScroll );
+
+			const pointerMove = e => { y = e.clientY; place(); };
+
+			const finish = commit => {
+				cancelAnimationFrame( frame );
+				grip.removeEventListener( "pointermove", pointerMove );
+				grip.removeEventListener( "pointerup", up );
+				grip.removeEventListener( "pointercancel", cancel );
+				grip.removeEventListener( "keydown", escape );
+				if ( grip.hasPointerCapture( event.pointerId ) ) grip.releasePointerCapture( event.pointerId );
+
+				const target = [ ...body.children ].filter( c => c === placeholder || others().includes( c ) ).indexOf( placeholder );
+				placeholder.remove();
+				moved.classList.remove( "admin-is-dragging" );
+				for ( const p of [ "top", "left", "width", "display" ] ) moved.style.removeProperty( p );
+				[ ...moved.children ].forEach( c => c.style.removeProperty( "width" ) );
+				body.insertBefore( moved, startAt );
+				document.body.classList.remove( "admin-dragging" );
+
+				if ( commit && moveRow( body, rowId, target ) ) arrived( rowId );
+				else grip.focus( { preventScroll: true } );
+			};
+
+			const up = () => finish( true );
+			const cancel = () => finish( false );
+			const escape = e => {
+				if ( e.key !== "Escape" ) return;
+				e.preventDefault();
+				finish( false );
+			};
+
+			grip.addEventListener( "pointermove", pointerMove );
+			grip.addEventListener( "pointerup", up );
+			grip.addEventListener( "pointercancel", cancel );
+			grip.addEventListener( "keydown", escape );
+		};
+
+		host.addEventListener( "pointerdown", e => {
+			const grip = e.target.closest( "[data-drag]" );
+			if ( grip && e.button === 0 ) start( grip, e );
+		} );
+
+		host.addEventListener( "keydown", e => {
+			const grip = e.target.closest( "[data-drag]" );
+			if ( !grip || !e.altKey || ( e.key !== "ArrowUp" && e.key !== "ArrowDown" ) ) return;
+			e.preventDefault();
+			const body = grip.closest( "tbody" );
+			const rowId = +grip.closest( "tr" ).dataset.id;
+			const at = rowsOf( body ).findIndex( r => r.id === rowId );
+			if ( moveRow( body, rowId, at + ( e.key === "ArrowUp" ? -1 : 1 ) ) ) arrived( rowId );
+		} );
+	}
+
+	/* ---------- page around the frame ---------- */
+
+	function outer() {
+		document.documentElement.dataset.mode = "outer";
+		const PREFS = "rtc-proto-price-lists-view";
+		let phone = false;
+		try { phone = !!JSON.parse( localStorage.getItem( PREFS ) )?.phone; } catch { /* default */ }
+
+		app.innerHTML = `<div class="container py-4" style="max-width: 1400px">
+			<header class="d-flex flex-wrap align-items-end gap-3 mb-3">
+				<div class="me-auto" style="max-width: 48rem">
+					<p class="proto-eyebrow mb-1">RTC admin prototype · Indoor · Pro Shop</p>
+					<h1 class="h3 mb-1">Pro Shop Price Lists</h1>
+					<p class="text-body-secondary mb-0">Pro Shop lists its price groups like the dashboard lists sites. Manage opens a group: its fields first, then its items, the way Court Details works. Drag the grip to set any order. Everything works: add, edit, delete and reorder.</p>
+				</div>
+				<div class="d-flex flex-wrap gap-2">
+					<div class="btn-group btn-group-sm" role="group" aria-label="Width">
+						<input type="radio" class="btn-check" name="width" id="width-desktop" value="desktop"${phone ? "" : " checked"}><label class="btn btn-outline-primary" for="width-desktop">Full width</label>
+						<input type="radio" class="btn-check" name="width" id="width-phone" value="phone"${phone ? " checked" : ""}><label class="btn btn-outline-primary" for="width-phone">Phone</label>
+					</div>
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-reset>Reset Data</button>
+				</div>
+			</header>
+			<div class="proto-stage${phone ? " is-phone" : ""}">
+				<div class="proto-frame">
+					<div class="proto-bar"><span class="proto-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="proto-url" data-url>/rtc/admin/indoor/pro-shop</span><span data-width></span></div>
+					<iframe title="Pro Shop admin page" src="?frame=1"></iframe>
+				</div>
+			</div>
+			<section class="mt-4 pt-3 border-top small">
+				<h2 class="h6">Notes</h2>
+				<ul class="proto-notes text-body-secondary mb-2">
+					<li><strong>Drag:</strong> the grip moves a group in the Price Groups table, or an item within its group. Escape cancels a drag; from the keyboard, focus a grip and press Alt+↑ or Alt+↓. Each drop saves at once and isn't recorded in History.</li>
+					<li><strong>Row buttons:</strong> Manage, Edit and Delete are text from tablet width up; on phones the same outline buttons show a pencil or a trash can.</li>
+					<li><strong>Add Group:</strong> the new group's page asks for its fields only; after Save it opens as Manage, ready for items.</li>
+					<li><strong>Items stay in their group:</strong> the item page has no Group picker, and its heading names the group ("Edit Strings Item").</li>
+				</ul>
+				<p class="text-body-secondary mb-0">Changes are kept in this browser; Reset Data puts the imported list back.</p>
+			</section>
+		</div>`;
+
+		const stage = app.querySelector( ".proto-stage" );
+		app.addEventListener( "change", e => {
+			if ( e.target.name !== "width" ) return;
+			phone = e.target.value === "phone";
+			stage.classList.toggle( "is-phone", phone );
+			try { localStorage.setItem( PREFS, JSON.stringify( { phone } ) ); } catch { /* per-viewer convenience only */ }
+		} );
+
+		const watch = iframe => new ResizeObserver( () => {
+			app.querySelector( "[data-width]" ).textContent = `${Math.round( iframe.clientWidth )}px`;
+		} ).observe( iframe );
+		watch( app.querySelector( "iframe" ) );
+
+		app.querySelector( "[data-reset]" ).addEventListener( "click", () => {
+			store.del( KEY );
+			store.del( `${KEY}-flash` );
+			const old = app.querySelector( "iframe" );
+			const fresh = old.cloneNode();
+			fresh.src = "?frame=1";
+			old.replaceWith( fresh );
+			watch( fresh );
+		} );
+
+		window.addEventListener( "message", e => {
+			if ( e.data?.proto === "price-lists" ) app.querySelector( "[data-url]" ).textContent = e.data.path;
+		} );
+	}
+} )();
+</script>
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="../../src/wwwroot/js/admin.js"></script>
+</body>
+</html>

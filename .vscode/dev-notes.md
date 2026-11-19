@@ -27,6 +27,7 @@ When Claude needs to build or re-import and your F5 has `bin` or `rtc.db` locked
 ## Running the site
 - F5 **Rtc.Web with Chrome** (or **with Edge**). It runs on port 5064 and opens `/admin` in a new browser window. Stopping the debugger closes that window.
 - Claude's browser preview uses port 5065 (`.claude/launch.json`), so the two never fight over 5064. If F5 says "address already in use", something else still holds 5064.
+- Prototypes open by double-clicking them. Claude's browser can't load their relative CSS from `file://`, so it serves the repo with the `prototypes` configuration (Python, port 5070).
 
 ## Signing in locally
 - Open `/admin` (`/login` is unlisted). Staff are listed in `Rtc:Staff` in `appsettings.Development.json`.

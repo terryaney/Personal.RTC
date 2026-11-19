@@ -93,3 +93,4 @@ In the new repo they live in `.vscode\Prototypes`, next to the plans. The paths 
 - `Prototypes/prototype-3-court-lines.html`: Direction A, the chosen one, with hero option 1, the Timeline and layout B.
 - `Prototypes/prototype-4-clubhouse.html`: Direction B.
 - `Prototypes/prototype-2-dark.html`: the earlier WIP, kept for comparison.
+- `Prototypes/admin-price-lists.html`: the Pro Shop price-list admin pages (groups table, group page with its items, item page, drag to reorder), on the real admin CSS and script (2026-11-18).

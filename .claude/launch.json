@@ -6,6 +6,12 @@
       "runtimeExecutable": "dotnet",
       "runtimeArgs": [ "run", "--project", "src", "--launch-profile", "http", "--no-build", "--", "--urls", "http://localhost:5065" ],
       "port": 5065
+    },
+    {
+      "name": "prototypes",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [ "-m", "http.server", "5070", "--bind", "127.0.0.1" ],
+      "port": 5070
     }
   ]
 }
