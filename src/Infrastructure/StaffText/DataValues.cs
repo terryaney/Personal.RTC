@@ -148,6 +148,8 @@ public static class DataValues
 		];
 	}
 
+	public const string ValueUsedNote = "Changing it changes what these show.";
+
 	/// <returns>What the usage dialog says under the locations using a Data Value Key, which then can't change.</returns>
 	public static string KeyLockedNote( IReadOnlyList<UseLocation> where ) =>
 		"The key can't change while these use it." + ( where.Any( w => w.Code is not null ) ? " Ask Terry about the code uses." : "" );

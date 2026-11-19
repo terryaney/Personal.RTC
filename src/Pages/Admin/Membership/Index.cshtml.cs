@@ -42,6 +42,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public IReadOnlyList<DueRow> Dues { get; private set; } = [];
 
+	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+
 	/// <summary>Only Indoor charges processing and cancellation fees and offers a prepay discount; Outdoor has just its guest fee.</summary>
 	public bool HasMembershipFees => SiteCode == AdminSite.Indoor;
 
@@ -144,6 +146,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				DataValues.UsedUnder( uses, d.Key is null ? null : $"{site.Code}.dues.{d.Key}." )
 			) )
 		];
+
+		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
+			[
+				$"{site.Code}.site.processing-fee", $"{site.Code}.site.cancel-fee", $"{site.Code}.site.prepay-discount",
+				$"{site.Code}.site.guest-fee", $"{site.Code}.dues."
+			],
+			Request.PathBase
+		);
 
 		return site;
 	}

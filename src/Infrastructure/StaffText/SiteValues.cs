@@ -25,6 +25,9 @@ public sealed class SiteValues( RtcDbContext db, SiteValuesCache cache, IHttpCon
 	/// <returns>Dollars; null when blank.</returns>
 	public decimal? Money( string name ) => (decimal?)Find( name, DataValues.ValueKind.Money )?.Raw;
 
+	/// <returns>The percent as a number (10 for 10%); null when blank.</returns>
+	public decimal? Percent( string name ) => (decimal?)Find( name, DataValues.ValueKind.Percent )?.Raw;
+
 	public DateOnly? Date( string name ) => (DateOnly?)Find( name, DataValues.ValueKind.Date )?.Raw;
 
 	public int? Number( string name ) => (int?)Find( name, DataValues.ValueKind.Number )?.Raw;

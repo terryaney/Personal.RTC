@@ -76,6 +76,12 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>The page texts and code that use the rate's saved key; while there are any, the key can't change.</summary>
 	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
+	private IReadOnlyList<DataValues.Use> uses = [];
+	private string? valuePrefix;
+
+	/// <param name="field">The value's last name part, e.g. "hourly".</param>
+	public UsageChip Usage( string field ) => UsageChip.Value( field, uses, valuePrefix is null ? null : valuePrefix + field );
+
 	public bool HasHourly => Kind is not ( CourtRateKind.NoCharge or CourtRateKind.Custom );
 
 	public bool HasWindows => Kind is CourtRateKind.Standard or CourtRateKind.Prime or CourtRateKind.Promotion;
@@ -230,7 +236,9 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( rate is null ) return null;
 
-		KeyUsedIn = DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, rate ) );
+		uses = await DataValues.LoadUsesAsync( db );
+		valuePrefix = await DataValues.PrefixAsync( db, rate );
+		KeyUsedIn = DataValues.UsedUnder( uses, valuePrefix );
 
 		return rate;
 	}

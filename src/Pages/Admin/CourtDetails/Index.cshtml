@@ -14,7 +14,10 @@
 	<h2 class="h5 border-bottom pb-2">Reservations</h2>
 	<div class="row g-3 mb-4">
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.BookingWindowDays" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.BookingWindowDays" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "booking-window" )' />
+			</div>
 			<div class="input-group">
 				<input asp-for="Input.BookingWindowDays" type="text" inputmode="numeric" data-number="whole" class="form-control" />
 				<span class="input-group-text">days</span>
@@ -22,7 +25,10 @@
 			<span asp-validation-for="Input.BookingWindowDays"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.BallMachineFee" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.BallMachineFee" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "ball-machine-fee" )' />
+			</div>
 			<div class="input-group">
 				<span class="input-group-text">$</span>
 				<input asp-for="Input.BallMachineFee" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />

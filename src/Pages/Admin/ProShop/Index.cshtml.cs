@@ -18,6 +18,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public IReadOnlyList<GroupRow> Groups { get; private set; } = [];
 
+	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+
 	public async Task OnGetAsync()
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
@@ -49,6 +51,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				DataValues.UsedUnder( uses, g.Key is null ? null : $"{SiteCode}.{g.Key}." )
 			) )
 		];
+
+		Usage = await DataKeyUsage.LoadAsync( db, uses, Title, [ .. groups.Where( g => g.Key is not null ).Select( g => $"{SiteCode}.{g.Key}." ) ], Request.PathBase );
 	}
 
 	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )

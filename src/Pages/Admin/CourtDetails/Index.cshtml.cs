@@ -35,6 +35,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
+	private IReadOnlyList<DataValues.Use> uses = [];
+
+	/// <param name="field">The site value's last name part, e.g. "ball-machine-fee".</param>
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, $"{SiteCode}.site.{field}" );
+
 	public async Task OnGetAsync()
 	{
 		var site = await LoadAsync();
@@ -106,7 +111,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted )
 			.OrderBy( r => r.Sort ).ThenBy( r => r.Id )
 			.ToListAsync();
-		var uses = await DataValues.LoadUsesAsync( db );
+		uses = await DataValues.LoadUsesAsync( db );
 
 		Rates =
 		[

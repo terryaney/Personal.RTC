@@ -17,14 +17,17 @@
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">
-			<label asp-for="Input.Name" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.Name" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.Usage( "name" )' />
+			</div>
 			<input asp-for="Input.Name" class="form-control" />
 			<span asp-validation-for="Input.Name"></span>
 		</div>
 		<div class="col-md-6">
-			<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-				<label asp-for="Input.Key" class="form-label mb-0"></label>
-				<partial name="_UsageChip" model="Model.KeyUsedIn" />
+			<div class="admin-label-row">
+				<label asp-for="Input.Key" class="form-label"></label>
+				<partial name="_UsageChip" model="UsageChip.Key( Model.KeyUsedIn )" />
 			</div>
 			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
 			<span asp-validation-for="Input.Key"></span>
@@ -43,7 +46,10 @@
 			@if ( Model.HasHourly )
 			{
 				<div class="col-sm-6 col-lg-3">
-					<label asp-for="Input.Hourly" class="form-label"></label>
+					<div class="admin-label-row">
+						<label asp-for="Input.Hourly" class="form-label"></label>
+						<partial name="_UsageChip" model='Model.Usage( "hourly" )' />
+					</div>
 					<div class="input-group">
 						<span class="input-group-text">$</span>
 						<input asp-for="Input.Hourly" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
@@ -54,7 +60,10 @@
 			@if ( Model.IsPromotion )
 			{
 				<div class="col-sm-6 col-lg-3">
-					<label asp-for="Input.Purchase" class="form-label"></label>
+					<div class="admin-label-row">
+						<label asp-for="Input.Purchase" class="form-label"></label>
+						<partial name="_UsageChip" model='Model.Usage( "purchase" )' />
+					</div>
 					<div class="input-group">
 						<span class="input-group-text">$</span>
 						<input asp-for="Input.Purchase" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
@@ -62,7 +71,10 @@
 					<span asp-validation-for="Input.Purchase"></span>
 				</div>
 				<div class="col-sm-12 col-lg-6">
-					<label asp-for="Input.PriceNote" class="form-label"></label>
+					<div class="admin-label-row">
+						<label asp-for="Input.PriceNote" class="form-label"></label>
+						<partial name="_UsageChip" model='Model.Usage( "price-note" )' />
+					</div>
 					<input asp-for="Input.PriceNote" class="form-control" placeholder="e.g. per month, per season, for 10 visits" />
 					<span asp-validation-for="Input.PriceNote"></span>
 				</div>
@@ -74,6 +86,7 @@
 	{
 		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
 			<h2 class="h5 mb-0">When</h2>
+		<partial name="_UsageChip" model='Model.Usage( "times" )' />
 			<button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-add-row="windows">Add Time</button>
 		</div>
 		<div id="windows" class="mb-4" data-rows>
@@ -92,12 +105,18 @@
 		<h2 class="h5 border-bottom pb-2">Availability</h2>
 		<div class="row g-3 mb-4">
 			<div class="col-sm-6 col-lg-3">
-				<label asp-for="Input.AvailableFrom" class="form-label"></label>
+				<div class="admin-label-row">
+					<label asp-for="Input.AvailableFrom" class="form-label"></label>
+					<partial name="_UsageChip" model='Model.Usage( "from" )' />
+				</div>
 				<input asp-for="Input.AvailableFrom" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
 				<span asp-validation-for="Input.AvailableFrom"></span>
 			</div>
 			<div class="col-sm-6 col-lg-3">
-				<label asp-for="Input.AvailableUntil" class="form-label"></label>
+				<div class="admin-label-row">
+					<label asp-for="Input.AvailableUntil" class="form-label"></label>
+					<partial name="_UsageChip" model='Model.Usage( "until" )' />
+				</div>
 				<input asp-for="Input.AvailableUntil" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
 				<span asp-validation-for="Input.AvailableUntil"></span>
 			</div>

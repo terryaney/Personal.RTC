@@ -14,7 +14,7 @@
       <Code Type="Fragment" Language="cs"><![CDATA[
         const int around = 2;
         var name = @"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+";
-        var helper = new Regex( @"\bValues\.(?:Text|Money|Date|Number)\(\s*""(?<name>" + name + @")""\s*\)" );
+        var helper = new Regex( @"\bValues\.(?:Text|Money|Percent|Date|Number)\(\s*""(?<name>" + name + @")""\s*\)" );
         var token = new Regex( @"(?<!\\)\[(?<name>" + name + @")\]\(\s*value\s*\)", RegexOptions.IgnoreCase );
         var root = ProjectDir.TrimEnd( '\\', '/' ) + Path.DirectorySeparatorChar;
         var files = new SortedDictionary<string, string>( StringComparer.Ordinal );

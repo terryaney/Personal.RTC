@@ -367,6 +367,18 @@ body.admin-dragging {
 	margin-bottom: 0;
 }
 
+.admin-label-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem;
+	margin-bottom: .5rem;
+}
+
+.admin-label-row > .form-label {
+	margin-bottom: 0;
+}
+
 .admin-chip {
 	--admin-chip-tone: var(--rtc-blue);
 	display: inline-flex;

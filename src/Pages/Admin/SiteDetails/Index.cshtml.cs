@@ -56,6 +56,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public IReadOnlyList<SelectListItem> Documents { get; private set; } = [];
 
+	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+
 	public async Task OnGetAsync()
 	{
 		var site = await LoadAsync();
@@ -122,6 +124,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.OrderBy( d => d.Title )
 			.Select( d => new SelectListItem( d.Title, d.Id.ToString() ) )
 			.ToListAsync();
+
+		Usage = await DataKeyUsage.LoadAsync( db, await DataValues.LoadUsesAsync( db ), Title,
+			[ $"{code}.site.phone", $"{code}.site.programs-start", $"{code}.site.registration-opens", $"{code}.site.registration-closes" ],
+			Request.PathBase
+		);
 
 		return site;
 	}
