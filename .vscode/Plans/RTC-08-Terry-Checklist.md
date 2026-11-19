@@ -1,17 +1,13 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-18 (sixth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
+Refreshed 2026-11-18 (seventh pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
 
-**This session's answers (given in chat) were recorded in:** RTC-03 (the approved price-list pages in the `/admin/prices` row; grip reordering and the text-or-icon row buttons under Admin rules, for every list), RTC-07 (`IsDeleted` on `PriceGroup` and `PriceItem`; token names `{site}.{group}.{item}.{field}`). The earlier Court Details commit is in as `1cff320`.
+**Last review's answers were recorded in:** RTC-07 (token names keep the site prefix: `{site}.{group}.{item}.{field}`). The price-list prototype commit is in as `f5a62fc`.
 
-## 1. Token names: the site prefix
-Claude recorded `{site}.{group}.{item}.{field}` (e.g. `indoor.strings.head-fxp.price`), keeping the `indoor.` prefix from RTC-07's 2026-11-16 example, since staff text on a site page could name the other site's values. Drop the prefix and let a page's own site be implied? (→ RTC-07) →
-
-## 2. Commit waiting for your OK
-Not committed yet, one commit: "Prototypes: Pro Shop price lists", with the prototype, these plan updates and the `prototypes` preview server in `.claude/launch.json` (Claude's browser serves the repo on port 5070 to show prototypes). →
+Nothing is waiting on you right now.
 
 ## Next from Claude (nothing to answer yet)
-- **Build the Pro Shop pages** from the approved prototype, for review as one pattern: `PriceGroup`/`PriceItem` `IsDeleted` and a re-import, the Pro Shop table, group and item pages, the grip (a reorder JSON handler with the antiforgery header) and the row buttons in `admin.css`/`admin.js`, with Membership Dues and Court Rates switched to the grip and the new buttons in the same change (→ RTC-05 pattern 15 update, new pattern for drag).
+- **Build the Pro Shop pages** from the approved prototype (`.vscode/Prototypes/admin-price-lists.html`, RTC-03 `/admin/prices` row), for review as one pattern: `PriceGroup`/`PriceItem` `IsDeleted` and a re-import, the Pro Shop table, group and item pages, the grip (a reorder JSON handler with the antiforgery header) and the row buttons in `admin.css`/`admin.js`, with Membership Dues and Court Rates switched to the grip and the new buttons in the same change (→ RTC-05 pattern 15 update, new pattern for drag).
 
 ## Later (not blocking)
 - Staff help pages, one per admin page, once the admin pages settle (RTC-03).
