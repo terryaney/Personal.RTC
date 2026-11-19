@@ -11,7 +11,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public const string Title = "Pro Shop";
 
 	/// <summary>A price group; <paramref name="LastChangedAt"/> is the latest save on the group or its items, null when none since the import.</summary>
-	public sealed record GroupRow( int Id, string Name, int ItemCount, DateTime? LastChangedAt, string? LastChangedBy );
+	/// <param name="UsedIn">The page texts that use the group's or its items' values.</param>
+	public sealed record GroupRow( int Id, string Name, int ItemCount, DateTime? LastChangedAt, string? LastChangedBy, IReadOnlyList<string> UsedIn );
 
 	public string SiteCode { get; private set; } = "";
 
@@ -21,13 +22,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
 
-		Groups = await ProShopGroups( SiteCode )
+		var uses = await DataValues.LoadUsesAsync( db );
+		var groups = await ProShopGroups( SiteCode )
 			.AsNoTracking()
 			.OrderBy( g => g.Sort ).ThenBy( g => g.Id )
 			.Select( g => new
 			{
 				g.Id,
 				g.Name,
+				g.Key,
 				ItemCount = db.PriceItems.Count( i => i.PriceGroupId == g.Id && !i.IsDeleted ),
 				Last = db.ContentHistory
 					.Where( h => ( h.TableName == nameof( PriceGroup ) && h.RowId == g.Id )
@@ -36,8 +39,16 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 					.Select( h => new { h.ChangedAt, h.ChangedBy } )
 					.FirstOrDefault()
 			} )
-			.Select( g => new GroupRow( g.Id, g.Name, g.ItemCount, g.Last == null ? null : g.Last.ChangedAt, g.Last == null ? null : g.Last.ChangedBy ) )
+			.Select( g => new { g.Id, g.Name, g.Key, g.ItemCount, LastChangedAt = g.Last == null ? (DateTime?)null : g.Last.ChangedAt, LastChangedBy = g.Last == null ? null : g.Last.ChangedBy } )
 			.ToListAsync();
+
+		Groups =
+		[
+			.. groups.Select( g => new GroupRow(
+				g.Id, g.Name, g.ItemCount, g.LastChangedAt, g.LastChangedBy,
+				DataValues.UsedUnder( uses, g.Key is null ? null : $"{SiteCode}.{g.Key}." )
+			) )
+		];
 	}
 
 	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )

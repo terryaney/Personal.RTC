@@ -11,10 +11,15 @@ namespace Rtc.Web.Pages.Admin.History;
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	/// <summary>One field a save changed; <paramref name="Now"/> is set only when the field has changed again since.</summary>
-	public sealed record Change( string Label, string Before, string After, string? Now );
+	/// <param name="Text">For staff text, the Before and After markdown with their previews; null for other fields.</param>
+	public sealed record Change( string Label, string Before, string After, string? Now, TextChange? Text );
+
+	/// <summary>Staff text before and after a save; an empty markdown string means the text was empty.</summary>
+	public sealed record TextChange( string Before, string BeforeHtml, string After, string AfterHtml );
 
 	/// <summary>One save; <paramref name="CanRestore"/> is false for an add, or when every field already has its Before value.</summary>
-	public sealed record Version( int Id, string Title, HistoryAction Action, DateTime ChangedAt, string ChangedBy, IReadOnlyList<Change> Changes, bool CanRestore );
+	/// <param name="IsText">True when every field the save changed is staff text.</param>
+	public sealed record Version( int Id, string Title, HistoryAction Action, DateTime ChangedAt, string ChangedBy, IReadOnlyList<Change> Changes, bool CanRestore, bool IsText );
 
 	[BindProperty( SupportsGet = true )]
 	public string Table { get; set; } = "";
@@ -74,6 +79,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var history = await rows.AsNoTracking().OrderByDescending( h => h.ChangedAt ).ThenByDescending( h => h.Id ).ToListAsync();
 		var versions = new List<Version>();
+		IReadOnlyDictionary<string, string?>? values = null;
 
 		foreach ( var h in history )
 		{
@@ -81,25 +87,39 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 			var before = ContentHistoryWriter.Read( current.Metadata, h.BeforeJson );
 			var after = ContentHistoryWriter.Read( current.Metadata, h.AfterJson );
+			var changes = new List<Change>();
 
-			var changes = after.Keys.Union( before.Keys ).Select( column =>
+			foreach ( var column in after.Keys.Union( before.Keys ) )
 			{
 				var property = current.Property( column );
 				var afterValue = after.GetValueOrDefault( column );
 				var same = property.Metadata.GetValueComparer().Equals( property.CurrentValue, afterValue );
+				before.TryGetValue( column, out var beforeValue );
+				TextChange? text = null;
 
-				return new Change(
+				if ( HistoryLabels.IsMarkdown( h.TableName, column ) )
+				{
+					values ??= DataValues.ByName( await DataValues.LoadAsync( db ) );
+					var beforeText = beforeValue as string ?? "";
+					var afterText = afterValue as string ?? "";
+					text = new TextChange( beforeText, Preview( beforeText, values ), afterText, Preview( afterText, values ) );
+				}
+
+				changes.Add( new Change(
 					HistoryLabels.For( h.TableName, column ),
-					before.TryGetValue( column, out var beforeValue ) ? Show( column, beforeValue ) : "—",
+					before.ContainsKey( column ) ? Show( column, beforeValue ) : "—",
 					Show( column, afterValue ),
-					same ? null : Show( column, property.CurrentValue )
-				);
-			} ).ToList();
+					same ? null : Show( column, property.CurrentValue ),
+					text
+				) );
+			}
 
 			var canRestore = h.Action != HistoryAction.Added
 				&& before.Any( b => !current.Property( b.Key ).Metadata.GetValueComparer().Equals( b.Value, current.Property( b.Key ).CurrentValue ) );
+			var isText = changes.Count > 0 && changes.All( c => c.Text is not null );
+			var title = isText && h.ItemName is not null ? $"{h.PageTitle}: {h.ItemName}" : h.ItemName ?? h.PageTitle;
 
-			versions.Add( new Version( h.Id, h.ItemName ?? h.PageTitle, h.Action, h.ChangedAt, h.ChangedBy, changes, canRestore ) );
+			versions.Add( new Version( h.Id, title, h.Action, h.ChangedAt, h.ChangedBy, changes, canRestore, isText ) );
 		}
 
 		Versions = versions;
@@ -120,7 +140,16 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			await reference.LoadAsync();
 		}
 
-		foreach ( var ( column, value ) in ContentHistoryWriter.Read( entry.Metadata, snapshot.BeforeJson ) )
+		var before = ContentHistoryWriter.Read( entry.Metadata, snapshot.BeforeJson );
+
+		if ( before.TryGetValue( nameof( PriceGroup.Key ), out var key ) && !Equals( key, entry.Property( nameof( PriceGroup.Key ) ).CurrentValue )
+			&& DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, entry.Entity ) ) is { Count: > 0 } usedIn )
+		{
+			TempData[ "Error" ] = $"Couldn't restore that change: its Data Value Key is used in {string.Join( ", ", usedIn )}. Remove it from that text first.";
+			return RedirectToHistory();
+		}
+
+		foreach ( var ( column, value ) in before )
 		{
 			entry.Property( column ).CurrentValue = value;
 		}
@@ -138,6 +167,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			}
 		}
 
+		return RedirectToHistory();
+	}
+
+	private RedirectToPageResult RedirectToHistory()
+	{
 		var values = new RouteValueDictionary { [ AdminSite.RouteKey ] = AdminSite.FromRoute( HttpContext ), [ "table" ] = Table, [ "back" ] = Back, [ "backId" ] = BackId };
 
 		if ( RowId is not null )
@@ -161,6 +195,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	private async Task<EntityEntry?> FindEntryAsync( ContentHistory h ) =>
 		ContentHistoryWriter.FindTable( db, h.TableName ) is { } type && await db.FindAsync( type.ClrType, h.RowId ) is { } entity ? db.Entry( entity ) : null;
+
+	private string Preview( string markdown, IReadOnlyDictionary<string, string?> values ) =>
+		markdown.Length == 0 ? "" : StaffText.Render( markdown, values, preview: true, Request.PathBase ).Html;
 
 	private static string Show( string column, object? value ) => value switch
 	{

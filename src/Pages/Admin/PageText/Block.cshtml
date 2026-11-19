@@ -1,0 +1,98 @@
+@page "/admin/{site:adminsite}/page-text/{id:int}"
+@model Rtc.Web.Pages.Admin.PageText.BlockModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/PageText/Index", new { site = Model.SiteCode } );
+}
+
+@section SubNavActions {
+	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="PageText" asp-route-rowId="@Model.Id" asp-route-back="/Admin/PageText/Block" asp-route-backId="@Model.Id" class="btn btn-sm btn-outline-secondary">View History</a>
+}
+
+<h1 class="h3 mb-1">@Model.Heading</h1>
+<p class="text-body-secondary mb-3">Shown on: @Model.Block.ShownOn. Leave it empty to hide the block.</p>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
+	  data-staff-text="@Url.Page( "/Admin/PageText/Block", "Preview", new { site = Model.SiteCode, id = Model.Id } )">
+	<div class="admin-text-editor mb-4">
+		<div class="admin-text-input">
+			<label asp-for="Input.Body" class="form-label"></label>
+			<textarea asp-for="Input.Body" class="form-control" rows="14" data-staff-text-input></textarea>
+			<span asp-validation-for="Input.Body"></span>
+		</div>
+
+		<div class="admin-text-preview">
+			<div class="form-label" id="preview-label">Preview</div>
+			<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-staff-text-preview>@Html.Raw( Model.Preview.Html )</div>
+			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+				@foreach ( var problem in Model.Preview.Problems )
+				{
+					<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+				}
+			</ul>
+		</div>
+
+		<div class="admin-text-help">
+			<details class="mb-3">
+				<summary class="fw-semibold">Formatting</summary>
+				<div class="admin-table-card mt-2">
+					<table class="admin-table small">
+						<thead><tr><th scope="col">Type</th><th scope="col">Shows</th></tr></thead>
+						<tbody>
+							<tr><td><code>**Bold**</code> or <code>[Bold](bold)</code></td><td data-label="Shows"><strong>Bold</strong></td></tr>
+							<tr><td><code>*Italics*</code> or <code>[Italics](italics)</code></td><td data-label="Shows"><em>Italics</em></td></tr>
+							<tr><td><code>[Underlined](underline)</code></td><td data-label="Shows"><span style="text-decoration: underline">Underlined</span></td></tr>
+							<tr><td><code>[In red](color: red)</code></td><td data-label="Shows"><span style="color: red">In red</span></td></tr>
+							<tr><td><code>[Both](bold; color: #032d91)</code></td><td data-label="Shows"><strong><span style="color: #032d91">Both</span></strong></td></tr>
+							<tr><td><code>- A list item</code>, one per line</td><td data-label="Shows">• A list item</td></tr>
+							<tr><td>A line ending in <code>\</code>, the next line starting with two spaces</td><td data-label="Shows">A second line in the same list item, lined up under the first</td></tr>
+							<tr><td>A blank line between lines</td><td data-label="Shows">A new paragraph</td></tr>
+							<tr><td><code>[Indoor Brochure](/documents/Indoor_Brochure.pdf)</code></td><td data-label="Shows">A link; PDFs and other sites open in a new tab</td></tr>
+							<tr><td><code>[Call us](tel:5072884851)</code>, <code>[Email](mailto:…)</code></td><td data-label="Shows">A phone or email link</td></tr>
+							<tr><td><code>[indoor.site.guest-fee](value)</code></td><td data-label="Shows">A data value, filled in from the admin pages; use Insert below</td></tr>
+						</tbody>
+					</table>
+				</div>
+			</details>
+
+			<details open>
+				<summary class="fw-semibold">Data Values</summary>
+				<p class="form-text mt-1 mb-2">Insert puts the value's name in the text at the cursor; the page shows the value as it is when someone views it. A due, rate, price group or item is listed once it has a Data Value Key (a price item needs its group's key too).</p>
+				<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter, e.g. guest or prime" aria-label="Filter data values" data-values-filter />
+				<div class="admin-values" data-values>
+					@foreach ( var group in Model.Values.GroupBy( v => v.Group ) )
+					{
+						<section data-values-group>
+							<h3 class="admin-values-heading">@group.Key</h3>
+							<ul class="list-unstyled mb-0">
+								@foreach ( var value in group )
+								{
+									<li class="admin-value" data-values-row>
+										<div class="admin-value-text">
+											<div class="small fw-semibold">@value.Label</div>
+											<code class="small">@value.Name</code>
+										</div>
+										<div class="admin-value-now small">
+											@if ( value.Text is null )
+											{
+												<span class="text-body-secondary fst-italic">(blank now)</span>
+											}
+											else
+											{
+												@value.Text
+											}
+										</div>
+										<button type="button" class="btn btn-sm btn-outline-primary" data-insert="@value.Name" aria-label="Insert @value.Name" title="Insert @value.Name">Insert</button>
+									</li>
+								}
+							</ul>
+						</section>
+					}
+					<p class="text-body-secondary small m-2" data-values-none hidden>No data values match.</p>
+				</div>
+			</details>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>

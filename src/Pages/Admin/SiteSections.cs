@@ -11,8 +11,13 @@ public static class SiteSections
 		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [] ),
 		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ] ),
 		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ] ),
-		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ] )
+		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ] ),
+		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
+
+	/// <summary>The sub-nav for a site: Page Text only when <see cref="PageBlocks"/> has blocks for it.</summary>
+	public static IEnumerable<Section> ForSite( string siteCode ) =>
+		All.Where( s => s.Page != "/Admin/PageText/Index" || PageBlocks.ForSite( siteCode ).Any() );
 
 	public static Section? Find( string? page ) => All.FirstOrDefault( s => s.Page == page );
 

@@ -40,6 +40,11 @@ public static partial class SiteImport
 			}
 			// Outdoor's guest fee is set from its MembershipDues row, so a missing PublicGuestFee must not clear it.
 			site.GuestFeeCents = cells.Cents( "GuestFeeCents", "PublicGuestFee", facility.PublicGuestFee ) ?? site.GuestFeeCents;
+			if ( site == sites.Indoor )
+			{
+				site.BallMachineFeeCents = IndoorBallMachineFeeCents;
+				table.Moved( "Old Facilities/Indoor page, Court Time", "$5 for public", "BallMachineFeeCents $5.00; no source key, typed on the old page (Terry, 2026-11-18; on RTC-09)" );
+			}
 			if ( block.Rates.Pct is { } pct )
 			{
 				pct.HourlyCents = cells.HourlyRate( "Permanent Court Time (CourtRate)", "PCTCost", facility.PCTCost );
@@ -70,6 +75,8 @@ public static partial class SiteImport
 	}
 
 	private static readonly DateOnly NotOfferedSince = new( 2026, 11, 16 );
+
+	private const int IndoorBallMachineFeeCents = 500;
 
 	private static int SourceKeyCount( Facility f ) =>
 		new[]

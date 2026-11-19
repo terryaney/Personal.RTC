@@ -20,6 +20,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		[Range( 1, 60 ), Rule( "Enter a whole number from 1 to 60." ), Display( Name = "Public Booking Window" )]
 		public int BookingWindowDays { get; set; }
+
+		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank." ), Display( Name = "Ball Machine Fee" ), EditsColumn( nameof( Site.BallMachineFeeCents ) )]
+		public decimal? BallMachineFee { get; set; }
 	}
 
 	[BindProperty]
@@ -32,7 +35,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public async Task OnGetAsync()
 	{
 		var site = await LoadAsync();
-		Input = new SettingsInput { BookingWindowDays = site.BookingWindowDays };
+		Input = new SettingsInput { BookingWindowDays = site.BookingWindowDays, BallMachineFee = FormValues.Dollars( site.BallMachineFeeCents ) };
 	}
 
 	public async Task<IActionResult> OnPostAsync()
@@ -42,6 +45,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( !ModelState.IsValid ) return Page();
 
 		site.BookingWindowDays = Input.BookingWindowDays;
+		site.BallMachineFeeCents = FormValues.Cents( Input.BallMachineFee );
 
 		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
 		{

@@ -15,7 +15,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public sealed class ItemInput
 	{
 		public const string LabelRule = "Enter 1 to 100 characters, not used by another item in this group.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like head-fxp), not used by another item in this group, or leave it blank.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like head-fxp), not used by another item in this group, or leave it blank. A key page text uses can't change.";
 
 		[Required, StringLength( 100 ), Rule( LabelRule ), Display( Name = "Item" )]
 		public string Label { get; set; } = "";
@@ -42,6 +42,9 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public string SiteCode { get; private set; } = "";
 
 	public string GroupName { get; private set; } = "";
+
+	/// <summary>The page texts that use the item's saved key; while there are any, the key can't change.</summary>
+	public IReadOnlyList<string> KeyUsedIn { get; private set; } = [];
 
 	public string Heading => $"{( Id is null ? "Add" : "Edit" )} {GroupName} Item";
 
@@ -76,7 +79,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Label )}", ItemInput.LabelRule );
 		}
 
-		if ( key is not null && await others.AnyAsync( i => i.Key == key ) )
+		if ( key is not null && await others.AnyAsync( i => i.Key == key ) || item is not null && KeyUsedIn.Count > 0 && key != item.Key )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", ItemInput.KeyRule );
 		}
@@ -132,7 +135,11 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var item = await db.PriceItems.SingleOrDefaultAsync( i => i.Id == Id && i.PriceGroupId == group.Id && !i.IsDeleted );
 
-		return item is null ? null : ( group, item );
+		if ( item is null ) return null;
+
+		KeyUsedIn = DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, item ) );
+
+		return ( group, item );
 	}
 
 	private RedirectToPageResult RedirectToGroup() => RedirectToPage( "/Admin/ProShop/Group", new { site = SiteCode, id = GroupId } );

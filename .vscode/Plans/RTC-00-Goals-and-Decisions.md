@@ -67,7 +67,7 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 - **Small changes:** each one is reviewable on its own: one feature or pattern per commit, with no unrelated refactors bundled in.
 
 ## Review cycle (until go-live)
-[RTC-08](RTC-08-Terry-Checklist.md) is the only list of what's waiting on Terry, so nothing has to be dug out of a chat.
+[RTC-08](RTC-08-Terry-Checklist.md) is the only list of what's waiting on Terry, so nothing has to be dug out of a chat. Features dropped or hidden that may come back are kept in [RTC-11](RTC-11-Future-Considerations.md), with any copy they held.
 - Terry writes answers and review notes into RTC-08.
 - At the start of the next session, Claude moves every answer into the decision log where it belongs: RTC-07 for schema and data, this file for project-wide decisions, RTC-03 or RTC-04 for their areas, RTC-05 for an approved pattern.
 - RTC-08 is then cleared and filled with what's needed next: patterns to approve, questions, and decisions Claude made on its own to keep work moving. Each item says where its answer will be recorded.

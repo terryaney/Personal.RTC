@@ -25,6 +25,10 @@
 		<div class="col-md-6">
 			<label asp-for="Input.Key" class="form-label"></label>
 			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
+			@if ( Model.KeyUsedIn.Count > 0 )
+			{
+				<div class="form-text">Used in @string.Join( ", ", Model.KeyUsedIn ). It can't change while page text uses it.</div>
+			}
 			<span asp-validation-for="Input.Key"></span>
 		</div>
 	</div>
@@ -79,7 +83,7 @@ else
 									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
 								</a>
 								<form method="post" asp-page-handler="DeleteItem" class="d-inline"
-									  data-confirm="@item.Label will no longer be listed. View History can restore it."
+									  data-confirm="@( $"{item.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( item.UsedIn )}" )"
 									  data-confirm-title="Delete This Item?" data-confirm-button="Delete" data-confirm-tone="danger">
 									<input type="hidden" name="itemId" value="@item.Id" />
 									<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @item.Label" title="Delete @item.Label">

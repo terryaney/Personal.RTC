@@ -18,6 +18,8 @@ public class Site
 	public Document? BrochureDocument { get; set; }
 	public int BookingWindowDays { get; set; }
 	public int? GuestFeeCents { get; set; }
+	/// <summary>The public's ball machine fee per booking; members with paid court time don't pay it.</summary>
+	public int? BallMachineFeeCents { get; set; }
 	public int? MembershipProcessingFeeCents { get; set; }
 	public int? MembershipCancelFeeCents { get; set; }
 	public decimal? PrepayDiscountPercent { get; set; }

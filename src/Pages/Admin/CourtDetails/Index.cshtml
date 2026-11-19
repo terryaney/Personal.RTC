@@ -21,6 +21,15 @@
 			</div>
 			<span asp-validation-for="Input.BookingWindowDays"></span>
 		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.BallMachineFee" class="form-label"></label>
+			<div class="input-group">
+				<span class="input-group-text">$</span>
+				<input asp-for="Input.BallMachineFee" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
+			</div>
+			<div class="form-text">Per booking, for the public. Free for members with paid court time.</div>
+			<span asp-validation-for="Input.BallMachineFee"></span>
+		</div>
 	</div>
 
 	<partial name="_FormButtons" />

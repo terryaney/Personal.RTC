@@ -48,10 +48,12 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 | Weekday Play Package rate | $0/hr after $99 per month, available until 2026-11-16 (Expired) | Not offered now; kept for if it returns | Court Details |
 | Outdoor Court Time price | Not set | The old site has no outdoor court fee | Court Details |
 | Public Booking Window | 7 days at both sites | From the old reservation text; Outdoor assumed the same | Court Details |
+| Ball machine fee | Indoor $5 per booking for the public; Outdoor not set | Only typed on the old Indoor page; Outdoor's fee unknown | Court Details |
+| Indoor Court Time text | The old page's four lines as markdown, with the prices and times now filled from the rates, guest fee and ball machine fee | Wording as typed; the club hasn't seen it with the values filled in | Indoor page code (copy in RTC-11) |
 | Site summaries | From the old home page panels | Wording as typed; links to the site's own page removed | Site Details (with the markdown pattern) |
 
 ## Pro Shop and parties
 | What | Stored | Why it's unsure | Fix in |
 |---|---|---|---|
 | Pro Shop carousel photos (3) and the Birthday Parties photo | In the photo library, no placement | Placement decided when those pages exist | Photos |
-| Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Lessons |
+| Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Service page code (copy in RTC-11) |

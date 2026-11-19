@@ -7,7 +7,7 @@ namespace Rtc.Web.Pages.Admin.History;
 /// <summary>History's name for a column: the current label of the form field that edits it, so a renamed label shows on old saves too.</summary>
 public static class HistoryLabels
 {
-	private static readonly Lazy<Dictionary<( string Table, string Column ), string>> labels = new( Build );
+	private static readonly Lazy<( Dictionary<( string Table, string Column ), string> Labels, HashSet<( string Table, string Column )> Markdown )> columns = new( Build );
 
 	private static readonly Dictionary<string, string> sharedColumns = new()
 	{
@@ -17,11 +17,14 @@ public static class HistoryLabels
 
 	/// <returns>The field's label, or the column's code name when no form edits it.</returns>
 	public static string For( string table, string column ) =>
-		labels.Value.GetValueOrDefault( ( table, column ) ) ?? sharedColumns.GetValueOrDefault( column ) ?? column;
+		columns.Value.Labels.GetValueOrDefault( ( table, column ) ) ?? sharedColumns.GetValueOrDefault( column ) ?? column;
 
-	private static Dictionary<( string Table, string Column ), string> Build()
+	public static bool IsMarkdown( string table, string column ) => columns.Value.Markdown.Contains( ( table, column ) );
+
+	private static ( Dictionary<( string Table, string Column ), string> Labels, HashSet<( string Table, string Column )> Markdown ) Build()
 	{
-		var result = new Dictionary<( string Table, string Column ), string>();
+		var labels = new Dictionary<( string Table, string Column ), string>();
+		var markdown = new HashSet<( string Table, string Column )>();
 
 		foreach ( var type in typeof( HistoryLabels ).Assembly.GetTypes() )
 		{
@@ -34,10 +37,15 @@ public static class HistoryLabels
 					?? property.GetCustomAttribute<DisplayAttribute>()?.Name
 					?? property.Name;
 
-				result[ ( edits.Table, column ) ] = label;
+				labels[ ( edits.Table, column ) ] = label;
+
+				if ( property.GetCustomAttribute<MarkdownAttribute>() is not null )
+				{
+					markdown.Add( ( edits.Table, column ) );
+				}
 			}
 		}
 
-		return result;
+		return ( labels, markdown );
 	}
 }

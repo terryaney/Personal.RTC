@@ -12,13 +12,14 @@ namespace Rtc.Web.Pages.Admin.ProShop;
 
 public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	public sealed record ItemRow( int Id, string Label, string? Price, string? Note );
+	/// <param name="UsedIn">The page texts that use the item's values.</param>
+	public sealed record ItemRow( int Id, string Label, string? Price, string? Note, IReadOnlyList<string> UsedIn );
 
 	[EditsTable( nameof( PriceGroup ) )]
 	public sealed class GroupInput
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another group here.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like strings), not used by another group here, or leave it blank.";
+		public const string KeyRule = "Use lowercase letters, numbers and dashes (like strings), other than dues, rates or site, not used by another group here, or leave it blank. A key page text uses can't change.";
 
 		[Required, StringLength( 100 ), Rule( NameRule ), Display( Name = "Name" )]
 		public string Name { get; set; } = "";
@@ -39,6 +40,9 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public string? SavedName { get; private set; }
 
 	public IReadOnlyList<ItemRow> Items { get; private set; } = [];
+
+	/// <summary>The page texts that use the group's saved key; while there are any, the key can't change.</summary>
+	public IReadOnlyList<string> KeyUsedIn { get; private set; } = [];
 
 	public string Heading => SavedName is null ? "Add Price Group" : $"{SavedName} Price Group";
 
@@ -67,7 +71,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Name )}", GroupInput.NameRule );
 		}
 
-		if ( key is not null && await others.AnyAsync( g => g.Key == key ) )
+		if ( key is not null && ( DataValues.ReservedGroupKeys.Contains( key ) || await others.AnyAsync( g => g.Key == key ) )
+			|| group is not null && KeyUsedIn.Count > 0 && key != group.Key )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", GroupInput.KeyRule );
 		}
@@ -157,8 +162,16 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted )
 			.OrderBy( i => i.Sort ).ThenBy( i => i.Id )
 			.ToListAsync();
+		var uses = await DataValues.LoadUsesAsync( db );
 
-		Items = [ .. items.Select( i => new ItemRow( i.Id, i.Label, i.PriceCents is { } cents ? Money( cents ) : null, i.Note ) ) ];
+		KeyUsedIn = DataValues.UsedUnder( uses, await DataValues.PrefixAsync( db, group ) );
+		Items =
+		[
+			.. items.Select( i => new ItemRow(
+				i.Id, i.Label, i.PriceCents is { } cents ? Money( cents ) : null, i.Note,
+				DataValues.UsedUnder( uses, group.Key is null || i.Key is null ? null : $"{SiteCode}.{group.Key}.{i.Key}." )
+			) )
+		];
 
 		return group;
 	}

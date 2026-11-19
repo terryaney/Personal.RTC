@@ -45,6 +45,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		SiteProgramImport.Import( source, sites, programFamilies, db, report );
 		var prosByPhoto = ProImport.Import( importOptions.Value.PagesPath, db, report );
 		PhotoImport.Import( importOptions.Value.ImagesPath, importOptions.Value.PagesPath, dataPath, sites, prosByPhoto, db, report );
+		PageTextSeed.Seed( sites, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 

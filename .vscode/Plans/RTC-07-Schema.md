@@ -52,6 +52,7 @@ erDiagram
     int BrochureDocumentId FK
     int BookingWindowDays
     int GuestFeeCents
+    int BallMachineFeeCents
     int MembershipProcessingFeeCents
     int MembershipCancelFeeCents
     decimal PrepayDiscountPercent
@@ -234,7 +235,6 @@ erDiagram
     int SiteId FK
     string Code "privates, parties, birthdays"
     string Title
-    string Body "markdown"
     int Sort
     bool Active
   }
@@ -322,6 +322,7 @@ erDiagram
   }
   PageText {
     int Id PK
+    int SiteId FK "null = club-wide"
     string Page
     string BlockKey
     string Body "markdown"
@@ -371,7 +372,7 @@ erDiagram
 | `MembershipDue` | Indoor six dues per month, Outdoor four per season. Outdoor's "Guest Fee" row moves to `Site.GuestFeeCents`. **The first table the importer builds** (RTC-06 step 3) |
 | `PriceGroup` | One price table on a page: the Pro Shop's "Stringing Services" and "Strings" (`ServiceId` null), and one per service ("Private Lessons", "Parties", "Birthday Parties", `ServiceId` set). `Key` is an optional token name. Seeded on Indoor |
 | `PriceItem` | A row in a price group. The one stringing policy line that isn't a price is a text-only row (`PriceCents` null); policy lines that repeat prices are dropped. `Key` is an optional token name. `Sort` starts at 1 per group |
-| `Service` | A whole page: Private Lessons, Parties, Birthdays. Title and markdown text; its prices are the `PriceGroup` rows pointing at it. Not listed in Find a program. Imported into Indoor |
+| `Service` | A whole page: Private Lessons, Parties, Birthdays. Title only; the wording is in the page's code (RTC-11) and its prices are the `PriceGroup` rows pointing at it. Not listed in Find a program. Imported into Indoor |
 
 Pages built from these tables show every row grouped by site, with no hard-coded site. With only Indoor rows they look like today.
 
@@ -384,7 +385,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventId` (event archive) |
 | `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once |
-| `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`Page`, `BlockKey`) |
+| `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`SiteId`, `Page`, `BlockKey`); `SiteId` is null for club-wide blocks. Blocks are listed in code (`PageBlocks`) and seeded by the importer. None are listed today (2026-11-19), so the table is empty |
 | `ContentHistory` | One row per admin save: the fields it changed, before (`BeforeJson`) and after (`AfterJson`), for Restore this Change. `PageTitle` names the page, `ItemName` the child row (e.g. a rate), `Action` is Modified, Restored, Added or Deleted, and `SiteId` lets a page's history include its child rows |
 
 ### Reservations (built in Phase 4)
@@ -496,3 +497,11 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-18 | Token names for list rows combine the keys with dots, then a fixed field name in code: `{site}.{group}.{item}.{field}`, e.g. `indoor.strings.head-fxp.price` (fields `label`, `price`, `note` for a price item). Each `Key` stays a simple name: a group's unique per site, an item's unique within its group. Dots because keys contain dashes. The site prefix stays, so a page's text can name the other site's values (Terry, same day). Dues and rates follow the same shape with their own field names. The rest of the syntax is still settled in the `PageText` pattern (Terry) |
 | 2026-11-18 | Deleting a price group flags only the group, replacing "deleting a group soft-deletes its items": the items keep their own `IsDeleted` and leave with their group, so restoring the group's "deleted" card brings back the items that were showing; one deleted earlier stays deleted. Pages read items only through a group that isn't deleted (Terry, with the Pro Shop pages) |
 | 2026-11-18 | `PriceGroup.Name` is unique per site among groups that aren't deleted (Pro Shop and service groups together); `PriceItem.Label` is unique per group among items that aren't deleted (Terry, with the Pro Shop pages) |
+| 2026-11-18 | Value token names are `{site}.{list}.{row}.{field}`. Price items keep `indoor.{group}.{item}.{field}`; dues, rates and site settings use a fixed list name in the group's place (`indoor.dues.family.price`, `indoor.rates.prime-time.hourly`, `indoor.site.guest-fee`), so a group's Data Value Key can't be `dues`, `rates` or `site`. A group alone is `indoor.{group}.name`. Names match ignoring case (Terry) |
+| 2026-11-18 | Token fields: price item `label`, `price`, `note`; due `label`, `price`, `period`; rate `name`, `hourly`, `purchase`, `price-note`, `times`, `from`, `until`; site `guest-fee`, `processing-fee`, `cancel-fee`, `prepay-discount`, `programs-start`, `registration-opens`, `registration-closes`, `booking-window`, `phone`. One format per field: money drops `.00` ("$24", "$24.50"), percent "10%", dates "August 31, 2026", booking window "7 days"; another format is a new field name when a text needs it (Terry) |
+| 2026-11-18 | A token whose row was deleted after the text was saved shows nothing on the public page, not its name. Deleting a row whose tokens are used warns in the confirm, naming the texts; changing or clearing a used Data Value Key is refused, and so is a History restore that would do it (Terry) |
+| 2026-11-18 | `PageText` gains `SiteId` (null for club-wide blocks), unique on (`SiteId`, `Page`, `BlockKey`). Blocks are fixed in code, each named by the public page that shows it, and seeded by the importer; staff edit only the text. An empty block isn't shown (Terry) |
+| 2026-11-18 | A token whose value is blank right now (a cleared note, a text-only item's price) isn't an error: the preview marks it grey as "(blank now)" and lists it as a reminder, Save goes through, and the public page shows nothing there. Only an unknown name, an unknown command or a bad link blocks Save (Terry, revising the proposal) |
+| 2026-11-18 | `Site.BallMachineFeeCents`: the public ball machine fee per booking (free for members with paid court time), edited in Court Details' Reservations section, token `indoor.site.ball-machine-fee`. The importer stores Indoor's $5 from the old Indoor page's Court Time list; it's on RTC-09. RTC-04's reports total it (Terry) |
+| 2026-11-19 | `Service.Body` is dropped: the service pages' wording goes in their Razor code, with the approved copy kept in RTC-11; staff edit only the services' prices. Could come back (RTC-11). |
+| 2026-11-19 | Page copy (facility, home, about) goes in the Razor pages, not `PageText`. `PageBlocks.All` is empty, so the Page Text section is hidden; Court Time's copy is kept in RTC-11 for the Indoor page. The feature stays in code for blocks added later (RTC-11). |

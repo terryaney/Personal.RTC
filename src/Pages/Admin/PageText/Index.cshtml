@@ -1,0 +1,59 @@
+@page "/admin/{site:adminsite}/page-text"
+@model Rtc.Web.Pages.Admin.PageText.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+
+@section SubNavActions {
+	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/PageText/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+}
+
+<h1 class="visually-hidden">@IndexModel.Title</h1>
+
+<div class="border-bottom pb-2 mb-3">
+	<h2 class="h5 mb-0">Text Blocks</h2>
+</div>
+@if ( Model.Blocks.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">This site's pages have no text blocks yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Block</th><th scope="col">Shown On</th><th scope="col">Last Updated</th><th scope="col" class="text-end">Actions</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var block in Model.Blocks )
+				{
+					<tr>
+						<td>
+							@block.Title
+							@if ( block.IsEmpty )
+							{
+								<span class="badge text-bg-light border ms-1">Empty, not shown</span>
+							}
+						</td>
+						<td data-label="Shown On">@block.ShownOn</td>
+						<td data-label="Last Updated">
+							@if ( block.LastChangedAt is { } changedAt )
+							{
+								@changedAt.ToString( "MMM d, yyyy h:mm tt" )<span class="small text-body-secondary"> · @block.LastChangedBy</span>
+							}
+							else
+							{
+								<span class="text-body-secondary">Not changed since the import</span>
+							}
+						</td>
+						<td class="admin-cell-actions text-end text-nowrap">
+							<a asp-page="/Admin/PageText/Block" asp-route-site="@Model.SiteCode" asp-route-id="@block.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @block.Title" title="Edit @block.Title">
+								<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
+							</a>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

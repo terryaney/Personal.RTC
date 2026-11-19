@@ -7,7 +7,6 @@ public class Service
 	public Site Site { get; set; } = null!;
 	public required string Code { get; set; }
 	public required string Title { get; set; }
-	public string? Body { get; set; }
 	public int Sort { get; set; }
 	public bool Active { get; set; }
 }
