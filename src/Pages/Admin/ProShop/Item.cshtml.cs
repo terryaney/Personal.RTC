@@ -46,6 +46,12 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>The page texts and code that use the item's saved key; while there are any, the key can't change.</summary>
 	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
+	private IReadOnlyList<DataValues.Use> uses = [];
+	private string? valuePrefix;
+
+	/// <param name="field">The value's last name part, e.g. "price".</param>
+	public UsageChip Usage( string field ) => UsageChip.Value( field, uses, valuePrefix is null ? null : valuePrefix + field );
+
 	public string Heading => $"{( Id is null ? "Add" : "Edit" )} {GroupName} Item";
 
 	public async Task<IActionResult> OnGetAsync()
@@ -137,7 +143,9 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( item is null ) return null;
 
-		KeyUsedIn = DataValues.UsedUnder( await DataValues.LoadUsesAsync( db ), await DataValues.PrefixAsync( db, item ) );
+		uses = await DataValues.LoadUsesAsync( db );
+		valuePrefix = await DataValues.PrefixAsync( db, item );
+		KeyUsedIn = DataValues.UsedUnder( uses, valuePrefix );
 
 		return ( group, item );
 	}

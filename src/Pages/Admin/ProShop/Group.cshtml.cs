@@ -44,6 +44,12 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>The page texts and code that use the group's saved key; while there are any, the key can't change.</summary>
 	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
+	private IReadOnlyList<DataValues.Use> uses = [];
+	private string? valuePrefix;
+
+	/// <param name="field">The value's last name part, e.g. "name".</param>
+	public UsageChip Usage( string field ) => UsageChip.Value( field, uses, valuePrefix is null ? null : valuePrefix + field );
+
 	public string Heading => SavedName is null ? "Add Price Group" : $"{SavedName} Price Group";
 
 	public async Task<IActionResult> OnGetAsync()
@@ -162,9 +168,10 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted )
 			.OrderBy( i => i.Sort ).ThenBy( i => i.Id )
 			.ToListAsync();
-		var uses = await DataValues.LoadUsesAsync( db );
+		uses = await DataValues.LoadUsesAsync( db );
 
-		KeyUsedIn = DataValues.UsedUnder( uses, await DataValues.PrefixAsync( db, group ) );
+		valuePrefix = await DataValues.PrefixAsync( db, group );
+		KeyUsedIn = DataValues.UsedUnder( uses, valuePrefix );
 		Items =
 		[
 			.. items.Select( i => new ItemRow(

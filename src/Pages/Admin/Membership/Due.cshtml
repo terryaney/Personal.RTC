@@ -17,7 +17,10 @@
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">
-			<label asp-for="Input.Label" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.Label" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.Usage( "label" )' />
+			</div>
 			<input asp-for="Input.Label" class="form-control" />
 			<span asp-validation-for="Input.Label"></span>
 		</div>
@@ -30,7 +33,10 @@
 			<span asp-validation-for="Input.Key"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.Price" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.Price" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.Usage( "price" )' />
+			</div>
 			<div class="input-group">
 				<span class="input-group-text">$</span>
 				<input asp-for="Input.Price" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
@@ -38,7 +44,10 @@
 			<span asp-validation-for="Input.Price"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.Period" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.Period" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.Usage( "period" )' />
+			</div>
 			<select asp-for="Input.Period" class="form-select" data-picker>
 				<option value="">Pick one</option>
 				<option value="@MembershipPeriod.Month">Per Month</option>

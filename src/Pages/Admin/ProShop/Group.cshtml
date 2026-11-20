@@ -18,7 +18,10 @@
 	<h2 class="h5 border-bottom pb-2">Group</h2>
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">
-			<label asp-for="Input.Name" class="form-label"></label>
+			<div class="admin-label-row">
+				<label asp-for="Input.Name" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.Usage( "name" )' />
+			</div>
 			<input asp-for="Input.Name" class="form-control" />
 			<span asp-validation-for="Input.Name"></span>
 		</div>

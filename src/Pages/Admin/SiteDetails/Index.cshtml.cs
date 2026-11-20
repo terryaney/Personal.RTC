@@ -58,6 +58,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
+	private IReadOnlyList<DataValues.Use> uses = [];
+
+	/// <param name="field">The site value's last name part, e.g. "guest-fee".</param>
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, $"{SiteCode}.site.{field}" );
+
 	public async Task OnGetAsync()
 	{
 		var site = await LoadAsync();
@@ -125,7 +130,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Select( d => new SelectListItem( d.Title, d.Id.ToString() ) )
 			.ToListAsync();
 
-		Usage = await DataKeyUsage.LoadAsync( db, await DataValues.LoadUsesAsync( db ), Title,
+		uses = await DataValues.LoadUsesAsync( db );
+		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
 			[ $"{code}.site.phone", $"{code}.site.programs-start", $"{code}.site.registration-opens", $"{code}.site.registration-closes" ],
 			Request.PathBase
 		);

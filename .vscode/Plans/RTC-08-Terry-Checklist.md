@@ -1,18 +1,14 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-19 (seventeenth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
+Refreshed 2026-11-19 (eighteenth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
 
-**Last review's answers were recorded in:** RTC-05 pattern 14 "Bars" (banner stays blue), pattern 18 (value chips), pattern 19 (multi-line titles, where a site-less name gets its site, loading and cache approved, `Values.Percent` added). Nothing below is committed yet.
+**Last review's answers were recorded in:** RTC-05 pattern 18 (value chips approved and added to every editor), pattern 19 (usage sections, `Values.Percent`). Everything is committed.
 
 ## Waiting on you
-1. **Value chips, first example (RTC-05 pattern 18).** Indoor › Court Details: Ball Machine Fee shows "Used in 1 Location"; Edit Court Time: Per Hour and When show it too, opening "Where This Value Is Used". Approve and Claude adds them to Site Details, Membership, the due editor and the Pro Shop editors. →
-2. **Usage section on Site Details, Membership and Pro Shop (RTC-05 pattern 19, as approved).** Membership lists the Court Time card (it uses the guest fee); Site Details and Pro Shop show the empty line for now. →
-3. **`Values.Percent` (RTC-05 pattern 19).** Prepay Discount is a number in the database (10); `Values.Text` gives the token's format ("10%"), and `Values.Percent( "site.prepay-discount" )` now gives 10. →
+1. **Picking one rate time (RTC-05 pattern 18).** `[indoor.rates.prime-time.times](value)` shows all of a rate's times joined ("Mon–Fri 4:00 PM–10:00 PM; Sat 8:00 AM–12:00 PM"); nothing picks out one. Options in chat, 2026-11-19: leave it, a token per day (`.times.sat`), or a token per time by position (`.times.1`). →
 
 ## Next from Claude (after your review)
-1. Commit the value chips, usage sections and `Values.Percent`.
-2. Value chips on the remaining editors.
-3. Then the next admin editors on pattern 18 (updates, events, programs), unless you pick another order.
+1. The next admin editors on pattern 18 (updates, events, programs), unless you pick another order.
 
 ## Later (not blocking)
 - **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).

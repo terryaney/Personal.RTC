@@ -44,6 +44,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
+	private IReadOnlyList<DataValues.Use> uses = [];
+
+	/// <param name="field">The site value's last name part, e.g. "guest-fee".</param>
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, $"{SiteCode}.site.{field}" );
+
 	/// <summary>Only Indoor charges processing and cancellation fees and offers a prepay discount; Outdoor has just its guest fee.</summary>
 	public bool HasMembershipFees => SiteCode == AdminSite.Indoor;
 
@@ -137,7 +142,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( d => d.SiteId == site.Id && !d.IsDeleted )
 			.OrderBy( d => d.Sort ).ThenBy( d => d.Id )
 			.ToListAsync();
-		var uses = await DataValues.LoadUsesAsync( db );
+		uses = await DataValues.LoadUsesAsync( db );
 
 		Dues =
 		[
