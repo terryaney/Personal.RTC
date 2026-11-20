@@ -2,10 +2,10 @@
 
 Refreshed 2026-11-19 (eighteenth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle").
 
-**Last review's answers were recorded in:** RTC-05 pattern 18 (value chips approved and added to every editor), pattern 19 (usage sections, `Values.Percent`). Everything is committed.
+**Last review's answers were recorded in:** RTC-05 pattern 18 (value chips approved and added to every editor; rate times by day, `.days` and `.days-full`), pattern 19 (usage sections, `Values.Percent`). Everything is committed.
 
 ## Waiting on you
-1. **Picking one rate time (RTC-05 pattern 18).** `[indoor.rates.prime-time.times](value)` shows all of a rate's times joined ("Mon–Fri 4:00 PM–10:00 PM; Sat 8:00 AM–12:00 PM"); nothing picks out one. Options in chat, 2026-11-19: leave it, a token per day (`.times.sat`), or a token per time by position (`.times.1`). →
+Nothing right now.
 
 ## Next from Claude (after your review)
 1. The next admin editors on pattern 18 (updates, events, programs), unless you pick another order.

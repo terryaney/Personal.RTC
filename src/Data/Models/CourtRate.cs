@@ -19,32 +19,42 @@ public enum RateDays
 /// <summary>When a rate applies: these days, from <see cref="From"/> until <see cref="Until"/> club time.</summary>
 public sealed record RateWindow( RateDays Days, TimeOnly From, TimeOnly Until )
 {
-	private static readonly (RateDays Day, string Name)[] Week =
+	/// <summary>Monday first, each with its short name.</summary>
+	public static readonly IReadOnlyList<(RateDays Day, string Name)> Week =
 	[
 		( RateDays.Monday, "Mon" ), ( RateDays.Tuesday, "Tue" ), ( RateDays.Wednesday, "Wed" ), ( RateDays.Thursday, "Thu" ),
 		( RateDays.Friday, "Fri" ), ( RateDays.Saturday, "Sat" ), ( RateDays.Sunday, "Sun" )
 	];
 
+	/// <returns>e.g. "4:00 PM–10:00 PM".</returns>
+	public string Hours() => $"{From:h:mm tt}–{Until:h:mm tt}";
+
 	/// <returns>e.g. "Mon–Fri 4:00 PM–10:00 PM" or "Fri, Sun 5:00 PM–9:00 PM".</returns>
-	public override string ToString()
+	public override string ToString() => $"{DayList( Days )} {Hours()}";
+
+	/// <param name="full">"Monday–Friday, Sunday" instead.</param>
+	/// <returns>e.g. "Mon–Fri, Sun": three or more days in a row as a range.</returns>
+	public static string DayList( RateDays days, bool full = false )
 	{
+		string Name( int i ) => full ? Week[ i ].Day.ToString() : Week[ i ].Name;
+
 		var runs = new List<string>();
 
-		for ( var i = 0; i < Week.Length; i++ )
+		for ( var i = 0; i < Week.Count; i++ )
 		{
-			if ( !Days.HasFlag( Week[ i ].Day ) ) continue;
+			if ( !days.HasFlag( Week[ i ].Day ) ) continue;
 
 			var start = i;
 
-			while ( i + 1 < Week.Length && Days.HasFlag( Week[ i + 1 ].Day ) )
+			while ( i + 1 < Week.Count && days.HasFlag( Week[ i + 1 ].Day ) )
 			{
 				i++;
 			}
 
-			runs.Add( i - start >= 2 ? $"{Week[ start ].Name}–{Week[ i ].Name}" : i > start ? $"{Week[ start ].Name}, {Week[ i ].Name}" : Week[ i ].Name );
+			runs.Add( i - start >= 2 ? $"{Name( start )}–{Name( i )}" : i > start ? $"{Name( start )}, {Name( i )}" : Name( i ) );
 		}
 
-		return $"{string.Join( ", ", runs )} {From:h:mm tt}–{Until:h:mm tt}";
+		return string.Join( ", ", runs );
 	}
 }
 

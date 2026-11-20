@@ -47,8 +47,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	private IReadOnlyList<DataValues.Use> uses = [];
 	private string? valuePrefix;
 
-	/// <param name="field">The value's last name part, e.g. "name".</param>
-	public UsageChip Usage( string field ) => UsageChip.Value( field, uses, valuePrefix is null ? null : valuePrefix + field );
+	/// <param name="fields">The value's last name parts, e.g. "name".</param>
+	public UsageChip Usage( params string[] fields ) => UsageChip.Value( fields[ 0 ], uses, valuePrefix is null ? [] : [ .. fields.Select( f => valuePrefix + f ) ] );
 
 	public string Heading => SavedName is null ? "Add Price Group" : $"{SavedName} Price Group";
 

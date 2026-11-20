@@ -92,6 +92,16 @@ public static class DataValues
 				AddMoney( $"{name}.purchase", group, $"{rate.Name} · Purchase", rate.PurchaseCents );
 				AddText( $"{name}.price-note", group, $"{rate.Name} · Price Note", rate.PriceNote );
 				AddText( $"{name}.times", group, $"{rate.Name} · Times", rate.Windows.Count == 0 ? null : string.Join( "; ", rate.Windows ) );
+
+				foreach ( var ( day, dayName ) in RateWindow.Week )
+				{
+					var hours = rate.Windows.Where( w => w.Days.HasFlag( day ) ).Select( w => w.Hours() ).ToList();
+					AddText( $"{name}.times.{dayName.ToLowerInvariant()}", group, $"{rate.Name} · Times on {dayName}", hours.Count == 0 ? null : string.Join( "; ", hours ) );
+				}
+
+				var days = rate.Windows.Aggregate( RateDays.None, ( all, w ) => all | w.Days );
+				AddText( $"{name}.days", group, $"{rate.Name} · Days", days == RateDays.None ? null : RateWindow.DayList( days ) );
+				AddText( $"{name}.days-full", group, $"{rate.Name} · Days, Full Names", days == RateDays.None ? null : RateWindow.DayList( days, full: true ) );
 				AddDate( $"{name}.from", group, $"{rate.Name} · Available From", rate.AvailableFrom );
 				AddDate( $"{name}.until", group, $"{rate.Name} · Available Until", rate.AvailableUntil );
 			}

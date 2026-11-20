@@ -86,7 +86,7 @@
 	{
 		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
 			<h2 class="h5 mb-0">When</h2>
-		<partial name="_UsageChip" model='Model.Usage( "times" )' />
+		<partial name="_UsageChip" model='Model.Usage( "times", "times.", "days", "days-full" )' />
 			<button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-add-row="windows">Add Time</button>
 		</div>
 		<div id="windows" class="mb-4" data-rows>

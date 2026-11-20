@@ -38,7 +38,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	private IReadOnlyList<DataValues.Use> uses = [];
 
 	/// <param name="field">The site value's last name part, e.g. "ball-machine-fee".</param>
-	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, $"{SiteCode}.site.{field}" );
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, [ $"{SiteCode}.site.{field}" ] );
 
 	public async Task OnGetAsync()
 	{

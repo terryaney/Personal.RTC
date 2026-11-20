@@ -7,7 +7,7 @@ public sealed record UsageChip( string Id, IReadOnlyList<DataValues.UseLocation>
 {
 	public static UsageChip Key( IReadOnlyList<DataValues.UseLocation> where ) => new( "key", where, true );
 
-	/// <param name="name">The value's full name; null when its row has no key, so nothing can use it.</param>
-	public static UsageChip Value( string id, IEnumerable<DataValues.Use> uses, string? name ) =>
-		new( id, name is null ? [] : DataValues.UsedIn( uses, [ name ] ), false );
+	/// <param name="names">The field's full value names (one ending in a dot covers every name under it); empty when its row has no key, so nothing can use it.</param>
+	public static UsageChip Value( string id, IEnumerable<DataValues.Use> uses, IReadOnlyCollection<string> names ) =>
+		new( id, names.Count == 0 ? [] : DataValues.UsedIn( uses, names ), false );
 }
