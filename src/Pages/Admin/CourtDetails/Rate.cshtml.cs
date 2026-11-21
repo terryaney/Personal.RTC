@@ -76,6 +76,9 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>The page texts and code that use the rate's saved key; while there are any, the key can't change.</summary>
 	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
+	/// <summary>The side panel's Usage pane: every location using the row's key or values; null for a new row.</summary>
+	public DataKeyUsage? PanelUsage { get; private set; }
+
 	private IReadOnlyList<DataValues.Use> uses = [];
 	private string? valuePrefix;
 
@@ -216,7 +219,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		}
 		else if ( !ContentHistoryWriter.AddChanges( db, rate, IndexModel.Title, rate.Name, changedBy, ClubTime.Now( time ) ) )
 		{
-			TempData[ "Message" ] = "Nothing changed.";
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
 		}
 
@@ -241,6 +244,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		uses = await DataValues.LoadUsesAsync( db );
 		valuePrefix = await DataValues.PrefixAsync( db, rate );
 		KeyUsedIn = DataValues.UsedUnder( uses, valuePrefix );
+		PanelUsage = valuePrefix is null ? null : await DataKeyUsage.LoadAsync( db, uses, rate.Name, [ valuePrefix ], Request.PathBase );
 
 		return rate;
 	}

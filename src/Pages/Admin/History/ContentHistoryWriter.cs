@@ -8,6 +8,9 @@ namespace Rtc.Web.Pages.Admin.History;
 /// <summary>Records what each admin save changed on a row, and reads it back for Restore.</summary>
 public static class ContentHistoryWriter
 {
+	/// <summary>The success message for a save that changed no field; the checklist prompt doesn't follow it.</summary>
+	public const string NothingChanged = "Nothing changed.";
+
 	/// <summary>Adds a history row holding the fields this request changed on <paramref name="row"/>, before and after; the caller saves.</summary>
 	/// <param name="itemName">The child row's name (e.g. a rate's), or null for the page's own row.</param>
 	/// <returns>False, and nothing added, when no field changed.</returns>

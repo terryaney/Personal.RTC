@@ -16,13 +16,18 @@
 	  data-staff-text="@Url.Page( "/Admin/PageText/Block", "Preview", new { site = Model.SiteCode, id = Model.Id } )">
 	<div class="admin-text-editor mb-4">
 		<div class="admin-text-input">
-			<label asp-for="Input.Body" class="form-label"></label>
+			<div class="admin-text-head">
+				<h2 class="h5">Text</h2>
+				<partial name="_PanelButton" model="PanelButton.DataValues" />
+				<partial name="_PanelButton" model="PanelButton.Formatting" />
+			</div>
+			<label asp-for="Input.Body" class="form-label visually-hidden"></label>
 			<textarea asp-for="Input.Body" class="form-control" rows="14" data-staff-text-input></textarea>
 			<span asp-validation-for="Input.Body"></span>
 		</div>
 
 		<div class="admin-text-preview">
-			<div class="form-label" id="preview-label">Preview</div>
+			<div class="admin-text-head"><h2 class="h5" id="preview-label">Preview</h2></div>
 			<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-staff-text-preview>@Html.Raw( Model.Preview.Html )</div>
 			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 				@foreach ( var problem in Model.Preview.Problems )
@@ -31,9 +36,12 @@
 				}
 			</ul>
 		</div>
-
-		<partial name="_StaffTextHelp" model="Model.Values" />
 	</div>
 
 	<partial name="_FormButtons" />
 </form>
+
+@section Panels {
+	<partial name="_DataValuesPane" model="Model.Values" />
+	<partial name="_FormattingPane" />
+}

@@ -4,6 +4,10 @@
 	ViewData[ "Title" ] = IndexModel.Title;
 }
 
+@section Head {
+	<partial name="_WhatsNewHead" />
+}
+
 @section SubNavActions {
 	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 }
@@ -99,3 +103,10 @@ else
 		</div>
 	}
 }
+
+<section class="mt-5" aria-labelledby="whats-new-preview-title">
+	<h2 class="h5 border-bottom pb-2" id="whats-new-preview-title">What's New Preview</h2>
+	<div data-whats-new-live="@Url.Page( "/Admin/WhatsNew/Index", "WhatsNew", new { site = AdminSite.Club } )">
+		<partial name="_WhatsNewLive" model="Model.Section" />
+	</div>
+</section>

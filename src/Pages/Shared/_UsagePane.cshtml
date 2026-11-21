@@ -1,0 +1,51 @@
+@using System.Text.Encodings.Web
+@model DataKeyUsage
+@{
+	static string CodeHtml( DataValues.CodeBlock block ) =>
+		string.Concat( block.Code.Select( ( line, i ) =>
+			$"<span class=\"admin-code-line{( block.Lines.Contains( block.FirstLine + i ) ? " admin-code-hit" : "" )}\"><span class=\"admin-code-number\">{block.FirstLine + i}</span>{HtmlEncoder.Default.Encode( line )}</span>"
+		) );
+}
+<section data-panel-pane="@Rtc.Web.Pages.Admin.PanelButton.UsagePane" data-panel-title="@Model.PageTitle Usage" data-panel-icon="admin-i-usage" hidden>
+	@if ( Model.Cards.Count == 0 )
+	{
+		<p class="text-body-secondary small mb-0">No staff text or code uses this page's values yet.</p>
+	}
+	else
+	{
+		<p class="text-body-secondary small mb-2">Where this page's values show. A key can't change while these use it. Changing a value changes what these show.@( Model.Cards.Any( c => c.Location.Code is not null ) ? " Ask Terry about the code uses." : "" )</p>
+		@if ( Model.Cards.Any( c => c.Location.Code is null ) )
+		{
+			<div class="alert alert-info py-2 small">Note: Tokens are filled with today's values.</div>
+		}
+		<div class="admin-filter-chip" data-usage-filter hidden>
+			<span>Uses of <strong data-usage-name></strong></span>
+			<button type="button" class="admin-filter-clear" data-usage-clear aria-label="Remove the filter and show every use" title="Show every use"><svg aria-hidden="true"><use href="#admin-i-x" /></svg></button>
+		</div>
+		@for ( var i = 0; i < Model.Cards.Count; i++ )
+		{
+			var card = Model.Cards[ i ];
+			var bodyId = $"usage-{i}";
+			<section class="card mb-2" data-usage-card="@card.Location.Id">
+				<div class="card-header admin-collapse-head">
+					<h3 class="h6 mb-0">
+						<button type="button" class="admin-history-toggle" data-bs-toggle="collapse" data-bs-target="#@bodyId" aria-expanded="false" aria-controls="@bodyId" title="@card.Location.Code?.File">
+							<svg class="admin-history-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg>
+							<span>@card.Location.Title</span>
+						</button>
+					</h3>
+				</div>
+				<div id="@bodyId" class="collapse">
+					@if ( card.Location.Code is { } code )
+					{
+						<div class="admin-code-frame"><pre class="admin-code"><code>@Html.Raw( CodeHtml( code ) )</code></pre></div>
+					}
+					else
+					{
+						<div class="card-body admin-history-preview">@Html.Raw( card.Html )</div>
+					}
+				</div>
+			</section>
+		}
+	}
+</section>

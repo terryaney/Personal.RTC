@@ -1,0 +1,4 @@
+@model Rtc.Web.Pages.Admin.PanelButton
+<button type="button" class="btn btn-sm @( Model.Primary ? "btn-outline-primary" : "btn-outline-secondary" ) admin-panel-btn" data-panel-open="@Model.Pane" aria-controls="admin-panel" aria-expanded="false" aria-label="@Model.Label" title="@Model.Label">
+	<svg aria-hidden="true"><use href="#@Model.Icon" /></svg><span class="admin-btn-label">@Model.Label</span>@if ( Model.Badge is not null ) {<span class="badge rounded-pill text-bg-secondary" data-panel-badge="@Model.Pane">@Model.Badge</span>}
+</button>

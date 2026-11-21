@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.SiteDetails.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 
 @section SubNavActions {
@@ -80,5 +81,3 @@
 
 	<partial name="_FormButtons" />
 </form>
-
-<partial name="_DataKeyUsage" model="Model.Usage" />

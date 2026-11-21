@@ -23,4 +23,6 @@ public class Site
 	public int? MembershipProcessingFeeCents { get; set; }
 	public int? MembershipCancelFeeCents { get; set; }
 	public decimal? PrepayDiscountPercent { get; set; }
+	/// <summary>When staff put the site in Seasonal Maintenance Mode (club time); null when it isn't in the mode.</summary>
+	public DateTime? MaintenanceStartedAt { get; set; }
 }

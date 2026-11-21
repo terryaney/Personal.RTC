@@ -13,6 +13,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public IReadOnlyList<SiteRow> Sites { get; private set; } = [];
 
+	/// <summary>The checklist of each site in Seasonal Maintenance Mode.</summary>
+	public IReadOnlyList<Maintenance.MaintenanceChecklist> Checklists { get; private set; } = [];
+
+	public Maintenance.MaintenanceChecklist? ChecklistFor( string code ) => Checklists.FirstOrDefault( c => c.SiteCode == code );
+
 	public IReadOnlyList<Update> LiveNow { get; private set; } = [];
 
 	public IReadOnlyList<Update> EndingThisWeek { get; private set; } = [];
@@ -47,6 +52,17 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.FirstOrDefaultAsync();
 
 		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, SiteSections.Club[ 0 ].Page, clubLast?.ChangedAt, clubLast?.ChangedBy ), .. sites ];
+
+		var checklists = new List<Maintenance.MaintenanceChecklist>();
+		foreach ( var site in sites )
+		{
+			if ( await Maintenance.MaintenanceChecklist.LoadAsync( db, site.Code, null ) is { } checklist )
+			{
+				checklists.Add( checklist );
+			}
+		}
+
+		Checklists = checklists;
 
 		var updates = await db.Updates.AsNoTracking()
 			.Where( u => !u.IsDeleted && ( u.ShowUntil == null || u.ShowUntil >= Today ) )

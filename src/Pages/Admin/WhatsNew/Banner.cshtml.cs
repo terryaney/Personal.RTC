@@ -102,7 +102,7 @@ public sealed class BannerModel( RtcDbContext db, TimeProvider time ) : PageMode
 
 		if ( !ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
 		{
-			TempData[ "Message" ] = "Nothing changed.";
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 		}
 

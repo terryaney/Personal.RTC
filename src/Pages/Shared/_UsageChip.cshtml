@@ -1,43 +1,7 @@
 @model UsageChip
 @if ( Model.Where.Count > 0 )
 {
-	var modalId = $"usage-{Model.Id}";
-
-	<button type="button" class="badge rounded-pill admin-chip admin-chip-action" data-bs-toggle="modal" data-bs-target="#@modalId">
+	<button type="button" class="badge rounded-pill admin-chip admin-chip-action" data-usage-for="@string.Join( '|',Model.Where.Select( w => w.Id ) )" aria-controls="admin-panel">
 		Used in @Model.Where.Count @( Model.Where.Count == 1 ? "Location" : "Locations" )
 	</button>
-
-	<div class="modal fade" id="@modalId" tabindex="-1" aria-labelledby="@(modalId)-title" aria-hidden="true">
-		<div class="modal-dialog modal-dialog-centered modal-lg">
-			<div class="modal-content">
-				<div class="modal-header">
-					<h2 class="modal-title fs-5" id="@(modalId)-title">@( Model.ForKey ? "Where This Key Is Used" : "Where This Value Is Used" )</h2>
-					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-				</div>
-				<div class="modal-body">
-					<div class="admin-table-card mb-3">
-						<table class="admin-table">
-							<thead>
-								<tr><th scope="col">Type</th><th scope="col">Location</th><th scope="col">Detail</th></tr>
-							</thead>
-							<tbody>
-								@foreach ( var location in Model.Where )
-								{
-									<tr>
-										<td>@location.Kind</td>
-										<td data-label="Location" title="@location.Code?.File">@location.Name</td>
-										<td data-label="Detail">@location.Detail</td>
-									</tr>
-								}
-							</tbody>
-						</table>
-					</div>
-					<p class="text-body-secondary mb-0">@( Model.ForKey ? DataValues.KeyLockedNote( Model.Where ) : DataValues.ValueUsedNote )</p>
-				</div>
-				<div class="modal-footer">
-					<button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
-				</div>
-			</div>
-		</div>
-	</div>
 }

@@ -4,14 +4,15 @@ namespace Rtc.Web.Pages.Admin;
 public static class SiteSections
 {
 	/// <param name="ChildTables">Tables whose rows the page lists and edits; their history shows in the page's history.</param>
-	public sealed record Section( string Page, string Title, IReadOnlyList<string> ChildTables );
+	/// <param name="Checklist">What the Seasonal Maintenance checklist says to update on the page; null keeps the page off the checklist.</param>
+	public sealed record Section( string Page, string Title, IReadOnlyList<string> ChildTables, string? Checklist = null );
 
 	public static readonly IReadOnlyList<Section> All =
 	[
-		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [] ),
-		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ] ),
-		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ] ),
-		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ] ),
+		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [], "Programs start, registration dates, brochure" ),
+		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee" ),
+		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates" ),
+		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ], "Stringing and string prices" ),
 		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
 

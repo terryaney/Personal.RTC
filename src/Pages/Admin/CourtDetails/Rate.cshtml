@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.CourtDetails.RateModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PanelButton.UsageViewData ] = Model.PanelUsage;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/CourtDetails/Index", new { site = Model.SiteCode } );
 }
 

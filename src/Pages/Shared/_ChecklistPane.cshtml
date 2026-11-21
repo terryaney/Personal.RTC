@@ -1,0 +1,54 @@
+@model Rtc.Web.Pages.Admin.Maintenance.MaintenanceChecklist
+<section data-panel-pane="@Model.PaneId" data-panel-title="@Model.SiteName Checklist" data-panel-icon="admin-i-checklist" hidden
+		 data-checklist="@Url.Page( "/Admin/Maintenance/Index", "Check", new { site = Model.SiteCode } )">
+	@Html.AntiForgeryToken()
+	<p class="small mb-1"><strong>@Model.SiteName Seasonal Maintenance</strong></p>
+	<div class="progress mb-2 admin-checklist-progress" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="@Model.Items.Count" aria-valuenow="@Model.DoneCount">
+		<div class="progress-bar bg-success" style="width: @( Model.Items.Count == 0 ? 0 : Model.DoneCount * 100 / Model.Items.Count )%" data-checklist-bar></div>
+	</div>
+	<p class="text-body-secondary small mb-2" data-checklist-count>@Model.DoneCount of @Model.Items.Count done</p>
+	<div>
+		@for ( var i = 0; i < Model.Items.Count; i++ )
+		{
+			var item = Model.Items[ i ];
+			var here = item.Section.Page == Model.CurrentPage;
+			var id = $"{Model.PaneId}-{i}";
+			<div class="admin-check @( item.Done ? "is-done" : "" ) @( here ? "is-here" : "" )">
+				<input class="form-check-input" type="checkbox" id="@id" checked="@item.Done" data-checklist-item="@item.Section.Page" />
+				<div class="flex-grow-1">
+					<label class="admin-check-title fw-semibold small" for="@id">@item.Section.Title</label>@if ( here ) {<span class="badge text-bg-primary ms-2">You're Here</span>}
+					<div class="text-body-secondary small">@item.Section.Checklist</div>
+				</div>
+				@if ( !here )
+				{
+					<a href="@Url.Page( item.Section.Page, new { site = Model.SiteCode } )" class="btn btn-sm btn-outline-primary admin-check-open" aria-label="Open @item.Section.Title" title="Open @item.Section.Title"><svg aria-hidden="true"><use href="#admin-i-pencil" /></svg></a>
+				}
+			</div>
+		}
+	</div>
+	<button type="button" class="btn btn-sm btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#@Model.LeaveModalId">Leave Maintenance Mode</button>
+
+	<div class="modal fade" id="@Model.LeaveModalId" tabindex="-1" aria-labelledby="@(Model.LeaveModalId)-title" aria-hidden="true" data-checklist-leave>
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 class="modal-title fs-5" id="@(Model.LeaveModalId)-title">Leave Seasonal Maintenance Mode?</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+					<p><strong>Apply</strong> puts @Model.SiteName's changes on the public site. <strong>Discard</strong> throws them away and leaves the site as it was. Either way the checklist is cleared.</p>
+					<p class="text-body-secondary small mb-0" data-checklist-apply-note="@Model.PaneId" hidden="@Model.AllDone">Apply turns on when every checklist item is ticked.</p>
+				</div>
+				<div class="modal-footer">
+					<form method="post" action="@Url.Page( "/Admin/Maintenance/Index", "Leave", new { site = Model.SiteCode, apply = false } )" asp-antiforgery="true" class="me-auto">
+						<button type="submit" class="btn btn-outline-danger">Discard</button>
+					</form>
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<form method="post" action="@Url.Page( "/Admin/Maintenance/Index", "Leave", new { site = Model.SiteCode, apply = true } )" asp-antiforgery="true">
+						<button type="submit" class="btn btn-success" disabled="@( !Model.AllDone )" data-checklist-apply="@Model.PaneId">Apply</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

@@ -85,7 +85,7 @@ public sealed class FeatureModel( RtcDbContext db, TimeProvider time ) : PageMod
 
 		if ( !changed )
 		{
-			TempData[ "Message" ] = "Nothing changed.";
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 		}
 

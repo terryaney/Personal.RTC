@@ -89,7 +89,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
 		{
-			TempData[ "Message" ] = "Nothing changed.";
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return RedirectToPage();
 		}
 

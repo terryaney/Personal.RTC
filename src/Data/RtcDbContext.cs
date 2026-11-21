@@ -28,6 +28,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<Pro> Pros => Set<Pro>();
 	public DbSet<PageText> PageTexts => Set<PageText>();
 	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
+	public DbSet<MaintenanceCheck> MaintenanceChecks => Set<MaintenanceCheck>();
 
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
 	{
@@ -45,6 +46,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Document>().HasIndex( d => d.FileName ).IsUnique();
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.SiteId, p.Page, p.BlockKey } ).IsUnique();
+		modelBuilder.Entity<MaintenanceCheck>().HasIndex( c => new { c.SiteId, c.Page } ).IsUnique();
 		modelBuilder.Entity<EventSeries>().HasIndex( s => s.Name ).IsUnique();
 		modelBuilder.Entity<ProgramFamily>().HasIndex( f => f.Code ).IsUnique();
 		modelBuilder.Entity<PriceGroup>( b =>

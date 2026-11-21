@@ -64,20 +64,26 @@
 		<div class="admin-table-card">
 			<table class="admin-table">
 				<thead>
-					<tr><th scope="col">Site Area</th><th scope="col">Last Updated</th></tr>
+					<tr><th scope="col">Site Area</th><th scope="col">Last Updated</th><th scope="col"><span class="visually-hidden">Checklist</span></th></tr>
 				</thead>
 				<tbody>
 					@foreach ( var site in Model.Sites )
 					{
 						var manageUrl = Url.Page( site.Page, new { site = site.Code } )!;
+						var checklist = Model.ChecklistFor( site.Code );
+						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null ? null
+							: [ new( "Seasonal Maintenance Mode", Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, "admin-i-tools", $"Put {site.Name} in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.", "Start Seasonal Maintenance?", "Start" ) ];
+						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null ? null
+							: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ) ];
 						<tr>
 							<td>
 								<div class="admin-cell-sort">
-									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage" ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs ) )" />
 									<a href="@manageUrl" class="admin-row-link">@site.Name</a>
 								</div>
 							</td>
 							<td data-label="Last Updated">@site.LastChangedAt?.ToString( "MMM d, yyyy h:mm tt" )</td>
+							<td class="text-end">@if ( checklist is not null ) {<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />}</td>
 						</tr>
 					}
 				</tbody>
@@ -85,3 +91,10 @@
 		</div>
 	</section>
 </div>
+
+@section Panels {
+	@foreach ( var checklist in Model.Checklists )
+	{
+		<partial name="_ChecklistPane" model="checklist" />
+	}
+}

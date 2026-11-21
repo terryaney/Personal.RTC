@@ -1,3 +1,21 @@
+// [data-whats-new-live] (its handler's URL) on the list re-renders after a drag saves a new order.
+export function startWhatsNewLive(): void {
+	const frame = document.querySelector<HTMLElement>( "[data-whats-new-live]" );
+	const url = frame?.dataset.whatsNewLive;
+	if ( !frame || !url ) return;
+
+	let sent = 0;
+
+	document.addEventListener( "admin:sorted", async () => {
+		const request = ++sent;
+		const html = await fetch( url ).then( response => response.ok ? response.text() : null, () => null );
+
+		if ( html === null || request !== sent ) return;
+
+		frame.innerHTML = html;
+	} );
+}
+
 // [data-whats-new] (its handler's URL) re-renders on the server from the editor's form as staff change it.
 export function startWhatsNewPreview(): void {
 	const frame = document.querySelector<HTMLElement>( "[data-whats-new]" );

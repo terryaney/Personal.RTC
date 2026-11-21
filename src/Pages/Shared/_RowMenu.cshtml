@@ -9,6 +9,20 @@
 		{
 			<a class="dropdown-item" href="@link.Url"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@link.Icon" /></svg>@link.Label</a>
 		}
+		@if ( Model.Actions is { Count: > 0 } || Model.Dialogs is { Count: > 0 } )
+		{
+			<div class="dropdown-divider"></div>
+			@foreach ( var action in Model.Actions ?? [] )
+			{
+				<form method="post" action="@action.Url" asp-antiforgery="true" data-confirm="@action.Confirm" data-confirm-title="@action.Title" data-confirm-button="@action.Button">
+					<button type="submit" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@action.Icon" /></svg>@action.Label</button>
+				</form>
+			}
+			@foreach ( var dialog in Model.Dialogs ?? [] )
+			{
+				<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@dialog.ModalId"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@dialog.Icon" /></svg>@dialog.Label</button>
+			}
+		}
 		@if ( Model.Delete is { } delete )
 		{
 			<form method="post" asp-page-handler="@delete.Handler"

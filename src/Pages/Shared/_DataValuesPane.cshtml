@@ -1,0 +1,36 @@
+@model IReadOnlyList<DataValues.Value>
+<section data-panel-pane="@Rtc.Web.Pages.Admin.PanelButton.DataValues.Pane" data-panel-title="@Rtc.Web.Pages.Admin.PanelButton.DataValues.Label" data-panel-icon="@Rtc.Web.Pages.Admin.PanelButton.DataValues.Icon" hidden>
+	<p class="form-text mt-0 mb-2">Insert puts the value's name in the text at the cursor; the page shows the value as it is when someone views it. A due, rate, price group or item is listed once it has a Data Value Key (a price item needs its group's key too).</p>
+	<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter, e.g. guest or prime" aria-label="Filter data values" data-values-filter />
+	<div class="admin-values" data-values>
+		@foreach ( var group in Model.GroupBy( v => v.Group ) )
+		{
+			<section data-values-group>
+				<h3 class="admin-values-heading">@group.Key</h3>
+				<ul class="list-unstyled mb-0">
+					@foreach ( var value in group )
+					{
+						<li class="admin-value" data-values-row>
+							<div class="admin-value-text">
+								<div class="small fw-semibold">@value.Label</div>
+								<code class="small">@value.Name</code>
+							</div>
+							<div class="admin-value-now small">
+								@if ( value.Text is null )
+								{
+									<span class="text-body-secondary fst-italic">(blank now)</span>
+								}
+								else
+								{
+									@value.Text
+								}
+							</div>
+							<button type="button" class="btn btn-sm btn-outline-primary" data-insert="@value.Name" aria-label="Insert @value.Name" title="Insert @value.Name">Insert</button>
+						</li>
+					}
+				</ul>
+			</section>
+		}
+		<p class="text-body-secondary small m-2" data-values-none hidden>No data values match.</p>
+	</div>
+</section>

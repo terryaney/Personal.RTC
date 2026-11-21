@@ -1,4 +1,5 @@
 import { closest, postJson } from "./dom.js";
+import { closePanelOnPhone } from "./side-panel.js";
 
 interface PreviewResult {
 	html: string;
@@ -39,20 +40,26 @@ export function startStaffText(): void {
 		timer = setTimeout( refresh, 400 );
 	} );
 
-	form.addEventListener( "click", e => {
+	// The Data Values pane sits in the side panel, outside the form.
+	document.addEventListener( "click", async e => {
 		const button = closest( e.target, "[data-insert]" );
 		if ( !button ) return;
 
-		input.focus();
 		input.setRangeText( `[${button.dataset.insert}](value)`, input.selectionStart, input.selectionEnd, "end" );
 		input.dispatchEvent( new Event( "input", { bubbles: true } ) );
+
+		await closePanelOnPhone();
+		input.focus();
+		input.classList.remove( "admin-inserted" );
+		void input.offsetWidth;
+		input.classList.add( "admin-inserted" );
 	} );
 
-	const filter = form.querySelector<HTMLInputElement>( "[data-values-filter]" );
+	const filter = document.querySelector<HTMLInputElement>( "[data-values-filter]" );
 	filter?.addEventListener( "input", () => {
 		const words = filter.value.toLowerCase().split( /\s+/ ).filter( Boolean );
 		let shown = 0;
-		form.querySelectorAll<HTMLElement>( "[data-values-group]" ).forEach( group => {
+		document.querySelectorAll<HTMLElement>( "[data-values-group]" ).forEach( group => {
 			let groupShown = 0;
 			group.querySelectorAll<HTMLElement>( "[data-values-row]" ).forEach( row => {
 				const text = `${group.querySelector( "h3" )?.textContent} ${row.textContent}`.toLowerCase();
@@ -63,7 +70,7 @@ export function startStaffText(): void {
 			group.hidden = groupShown === 0;
 			shown += groupShown;
 		} );
-		const none = form.querySelector<HTMLElement>( "[data-values-none]" );
+		const none = document.querySelector<HTMLElement>( "[data-values-none]" );
 		if ( none ) {
 			none.hidden = shown > 0;
 		}

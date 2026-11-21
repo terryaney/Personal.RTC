@@ -1,0 +1,80 @@
+@{
+	var button = Rtc.Web.Pages.Admin.PanelButton.Formatting;
+}
+<section data-panel-pane="@button.Pane" data-panel-title="@button.Label" data-panel-icon="@button.Icon" hidden>
+	<ul class="admin-fmt">
+		<li>
+			<div class="admin-fmt-title">Bold</div>
+			<code>**Bold**</code> or <code>[Bold](bold)</code>
+			<div class="admin-fmt-shows"><strong>Bold</strong></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Italics</div>
+			<code>*Italics*</code> or <code>[Italics](italics)</code>
+			<div class="admin-fmt-shows"><em>Italics</em></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Underline</div>
+			<code>[Underlined](underline)</code>
+			<div class="admin-fmt-shows"><span style="text-decoration: underline">Underlined</span></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Color</div>
+			<code>[In red](color: red)</code>
+			<div class="admin-fmt-shows"><span style="color: red">In red</span></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Several at Once</div>
+			<code>[Both](bold; color: #032d91)</code>
+			<div class="admin-fmt-shows"><strong><span style="color: #032d91">Both</span></strong></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">List Items</div>
+			<pre><code>- Courts are open daily
+- Bring water</code></pre>
+			<div class="admin-fmt-shows"><ul><li>Courts are open daily</li><li>Bring water</li></ul></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Multi-Line List Item</div>
+			<pre><code>- Indoor courts \
+  open at 6:00 AM
+- Bring water</code></pre>
+			<div class="admin-fmt-shows">
+				<ul><li>Indoor courts<br />open at 6:00 AM</li><li>Bring water</li></ul>
+				<p>End the line with <code>\</code> and start the next with two spaces.</p>
+			</div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Blank Line Between Paragraphs</div>
+			<pre><code>Registration opens August 10.
+
+Call the desk to sign up.</code></pre>
+			<div class="admin-fmt-shows"><p>Registration opens August 10.</p><p>Call the desk to sign up.</p></div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Link to a Site Page</div>
+			<code>[Click for more details](/events/adult-doubles-tournament)</code>
+			<div class="admin-fmt-shows">Copy and paste everything in the page's url after <code>www.rochestertennis.com</code>. Opens in the same tab.</div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Link to a PDF or Another Site</div>
+			<code>[Indoor Brochure](/documents/Indoor_Brochure.pdf)</code>
+			<div class="admin-fmt-shows">PDFs and other sites open in a new tab.</div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Phone or Email Link</div>
+			<code>[Call us](tel:5072884851)</code>, <code>[Email](mailto:…)</code>
+			<div class="admin-fmt-shows">Opens the phone or email app.</div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Data Value</div>
+			<code>&#91;indoor.site.guest-fee](value)</code>
+			<div class="admin-fmt-shows">A value filled in from the admin pages; Data Values inserts one.</div>
+		</li>
+		<li>
+			<div class="admin-fmt-title">Link With a Data Value</div>
+			<code>[Only &#91;indoor.site.guest-fee](value) a visit](/indoor)</code>
+			<div class="admin-fmt-shows"><span class="link-primary text-decoration-underline">Only $10 a visit</span></div>
+		</li>
+	</ul>
+</section>

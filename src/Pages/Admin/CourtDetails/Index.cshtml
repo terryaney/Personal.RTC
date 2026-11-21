@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.CourtDetails.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 
 @section SubNavActions {
@@ -70,5 +71,3 @@
 		</tbody>
 	</table>
 </div>
-
-<partial name="_DataKeyUsage" model="Model.Usage" />

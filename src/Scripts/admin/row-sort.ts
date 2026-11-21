@@ -22,7 +22,10 @@ export function startRowSort(): void {
 
 		if ( !saved ) {
 			location.reload();
+			return;
 		}
+
+		body.dispatchEvent( new CustomEvent( "admin:sorted", { bubbles: true } ) );
 	};
 
 	// The row floats under the pointer while a placeholder shows where it will land; the order changes only on release.

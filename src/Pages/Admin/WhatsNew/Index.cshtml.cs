@@ -25,6 +25,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>An update that hasn't ended is featured in What's New.</summary>
 	public bool HasFeature { get; private set; }
 
+	/// <summary>The public What's New section as it shows today.</summary>
+	public UpdatePreview Section { get; private set; } = null!;
+
 	public async Task OnGetAsync()
 	{
 		var today = ClubTime.Today( time );
@@ -62,6 +65,16 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		HasBanner = current.Any( u => u.ShowAsBanner );
 		HasFeature = current.Any( u => u.IsFeatured );
 		CanPromote = await EventModel.Promotable( db, today ).AnyAsync();
+		Section = await LiveSectionAsync( today );
+	}
+
+	public async Task<IActionResult> OnGetWhatsNewAsync() =>
+		Partial( "_WhatsNewLive", await LiveSectionAsync( ClubTime.Today( time ) ) );
+
+	private async Task<UpdatePreview> LiveSectionAsync( DateOnly today )
+	{
+		var values = DataValues.ByName( await DataValues.LoadAsync( db ) );
+		return new( await WhatsNewBuilder.BuildAsync( db, today, values, preview: true, Request.PathBase ), null );
 	}
 
 	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )

@@ -143,7 +143,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		}
 		else if ( !ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, ClubTime.Now( time ) ) )
 		{
-			TempData[ "Message" ] = "Nothing changed.";
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 		}
 

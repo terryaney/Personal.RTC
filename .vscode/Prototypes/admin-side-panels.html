@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Side Panels · Prototype</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/admin.css">
+<style>
+/* Prototype page around the frame */
+html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
+.proto-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--rtc-blue); }
+.proto-frame { overflow: hidden; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; box-shadow: 0 1px 3px rgba(11, 26, 58, .08); }
+.is-phone .proto-frame { width: 377px; max-width: 100%; margin-inline: auto; }
+.proto-bar { display: flex; align-items: center; gap: .75rem; padding: .375rem .75rem; background: var(--bs-secondary-bg); border-bottom: 1px solid var(--bs-border-color); font: .75rem/1.3 var(--bs-font-monospace); color: var(--bs-secondary-color); }
+.proto-bar .proto-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proto-dots { display: flex; gap: .3rem; }
+.proto-dots i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--bs-border-color); }
+.proto-frame iframe { display: block; width: 100%; height: calc(100vh - 3rem); min-height: 640px; border: 0; }
+.is-phone .proto-frame iframe { height: 760px; min-height: 0; }
+.proto-notes li + li { margin-top: .35rem; }
+.proto-controls .btn-group-sm > .btn { white-space: nowrap; }
+
+/* Would move to admin.css: the side panel */
+:root { --admin-panel-w: 26rem; --admin-head-h: 8rem; }
+
+.admin-panel.offcanvas-end {
+	--bs-offcanvas-width: var(--admin-panel-w);
+	top: var(--admin-head-h);
+	box-shadow: -.5rem 0 1.5rem rgba(11, 26, 58, .12);
+}
+.admin-panel.offcanvas-bottom {
+	--bs-offcanvas-height: 72vh;
+	border-radius: 1rem 1rem 0 0;
+	box-shadow: 0 -.5rem 1.5rem rgba(11, 26, 58, .18);
+}
+.admin-panel-grab { display: none; width: 2.5rem; height: .3rem; margin: .5rem auto 0; border-radius: 1rem; background: var(--bs-border-color); }
+.offcanvas-bottom .admin-panel-grab { display: block; }
+.admin-panel .offcanvas-header { gap: .5rem; padding: .75rem 1rem; border-bottom: 1px solid var(--bs-border-color); }
+.admin-panel .offcanvas-title { display: inline-flex; align-items: center; gap: .4rem; }
+.admin-panel .offcanvas-title svg { width: 1rem; height: 1rem; }
+.admin-panel .offcanvas-body { padding: 1rem; }
+
+/* Buttons that open a panel: in the Text heading's row, or beside View History */
+.admin-text-head { display: flex; align-items: flex-end; gap: .375rem; min-height: 2.5rem; margin-bottom: .5rem; padding-bottom: .5rem; border-bottom: var(--bs-border-width) solid var(--bs-border-color); }
+.admin-text-head > h2 { margin: 0 auto 0 0; }
+.admin-text-head .btn svg, .admin-subnav-btn svg, .admin-btn-flex svg { width: 1rem; height: 1rem; }
+@media (min-width: 992px) {
+	.admin-text-input > .admin-text-head { margin-right: -1.5rem; padding-right: 1.5rem; }
+}
+@media (max-width: 575.98px) {
+	.admin-btn-label { display: none; }
+}
+
+/* Formatting Examples */
+.admin-fmt { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.admin-fmt > li { padding: .5rem .625rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; font-size: .875rem; }
+.admin-fmt-title { margin-bottom: .25rem; font-weight: 600; }
+.admin-fmt code { display: block; margin-bottom: .375rem; white-space: pre-wrap; word-break: break-word; }
+.admin-fmt pre { margin: 0 0 .375rem; padding: .375rem .5rem; border-radius: .375rem; background: var(--bs-tertiary-bg); }
+.admin-fmt pre code { margin: 0; white-space: pre; }
+.admin-fmt-shows { color: var(--bs-secondary-color); }
+.admin-fmt-shows ul { margin: .125rem 0 0; padding-left: 1.25rem; }
+.admin-fmt-shows p { margin: 0 0 .375rem; }
+.admin-fmt-shows > :last-child { margin-bottom: 0; }
+
+/* Usage */
+.admin-filter-chip { display: inline-flex; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: .25rem .25rem .25rem .75rem; border-radius: 2rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); font-size: .875rem; }
+.admin-filter-clear { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; padding: 0; border: 0; border-radius: 50%; background: #495057; color: #fff; }
+.admin-filter-clear:hover, .admin-filter-clear:focus-visible { background: #212529; }
+.admin-filter-clear svg { width: .625rem; height: .625rem; }
+.admin-usage-uses { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+.admin-usage-uses code { font-size: .75rem; padding: .05rem .35rem; border-radius: .25rem; background: var(--bs-tertiary-bg); }
+.admin-usage-uses code.is-hit { background: color-mix(in srgb, var(--rtc-optic, #d7f205) 45%, transparent); color: var(--bs-body-color); }
+
+/* Checklist */
+.admin-check { display: flex; align-items: flex-start; gap: .625rem; padding: .625rem .25rem; border-bottom: 1px solid var(--bs-border-color-translucent); }
+.admin-check .form-check-input { margin-top: .2rem; flex: none; }
+.admin-check.is-done .admin-check-title { text-decoration: line-through; color: var(--bs-secondary-color); }
+.admin-check.is-here { margin-inline: -.5rem; padding-inline: .75rem; border-radius: .5rem; background: color-mix(in srgb, var(--rtc-blue) 8%, transparent); border-bottom-color: transparent; }
+.admin-check .admin-btn-flex { display: inline-grid; place-items: center; width: 2.25rem; height: 2rem; padding: 0; flex: none; }
+
+.admin-inserted { animation: admin-inserted 1.2s ease-out; }
+@keyframes admin-inserted { from { box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--bs-success) 45%, transparent); } to { box-shadow: 0 0 0 .25rem transparent; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" class="position-absolute" aria-hidden="true">
+	<symbol id="admin-i-dash" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5" /><rect x="9" y="1" width="6" height="6" rx="1.5" /><rect x="1" y="9" width="6" height="6" rx="1.5" /><rect x="9" y="9" width="6" height="6" rx="1.5" /></symbol>
+	<symbol id="admin-i-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5" /></symbol>
+	<symbol id="admin-i-pencil" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.25 2.5 13.5 4.75 5.25 13H3v-2.25z" /><path d="m9.75 4 2.25 2.25" /></symbol>
+	<symbol id="admin-i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></symbol>
+	<symbol id="admin-i-format" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5 6 3.5l3.5 9M3.75 9.5h4.5M11 7.25c.4-.5 1-.75 1.6-.75 1 0 1.65.6 1.65 1.6v4.4M14.25 10.25c-.6-.35-1.25-.5-1.9-.5-1 0-1.6.5-1.6 1.35 0 .8.55 1.4 1.45 1.4.95 0 1.6-.6 2.05-1.25" /></symbol>
+	<symbol id="admin-i-values" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.25c-1.25 0-1.75.6-1.75 1.75v2.25c0 .9-.5 1.5-1.5 1.75 1 .25 1.5.85 1.5 1.75V12c0 1.15.5 1.75 1.75 1.75M10.5 2.25c1.25 0 1.75.6 1.75 1.75v2.25c0 .9.5 1.5 1.5 1.75-1 .25-1.5.85-1.5 1.75V12c0 1.15-.5 1.75-1.75 1.75" /></symbol>
+	<symbol id="admin-i-usage" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 9.25a2.75 2.75 0 0 0 3.9 0l2.1-2.1a2.75 2.75 0 0 0-3.9-3.9l-.6.6M9.25 6.75a2.75 2.75 0 0 0-3.9 0l-2.1 2.1a2.75 2.75 0 0 0 3.9 3.9l.6-.6" /></symbol>
+	<symbol id="admin-i-checklist" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3.75 1.25 1.25L5.5 2.75M2 8.75 3.25 10 5.5 7.75M7.75 4h6.25M7.75 9h6.25M2.75 13.25h.5M7.75 13.25h6.25" /></symbol>
+</svg>
+<div id="app"></div>
+<script>
+( () => {
+	const app = document.getElementById( "app" );
+	const params = new URLSearchParams( location.search );
+	const esc = s => String( s ?? "" ).replace( /[&<>"]/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } )[ c ] );
+	const icon = ( id, cls = "" ) => `<svg class="${cls}" aria-hidden="true"><use href="#admin-i-${id}" /></svg>`;
+
+	if ( params.has( "frame" ) ) frame();
+	else outer();
+
+	/* ---------- the admin page inside the frame ---------- */
+
+	function frame() {
+		const pageKey = params.get( "page" ) === "court" ? "court" : "editor";
+		const maintenance = params.get( "maintenance" ) === "1";
+
+		const VALUES = [
+			{ group: "Indoor · Site Settings", label: "Guest Fee", name: "indoor.site.guest-fee", text: "$10" },
+			{ group: "Indoor · Site Settings", label: "Ball Machine Fee", name: "indoor.site.ball-machine-fee", text: "$5" },
+			{ group: "Indoor · Site Settings", label: "Booking Window", name: "indoor.site.booking-window", text: "7 days" },
+			{ group: "Indoor · Site Settings", label: "Phone", name: "indoor.site.phone", text: "(507) 288-4851" },
+			{ group: "Indoor · Court Rates", label: "Court Time · Per Hour", name: "indoor.rates.court-time.hourly", text: "$24" },
+			{ group: "Indoor · Court Rates", label: "Prime-Time · Per Hour", name: "indoor.rates.prime-time.hourly", text: "$30" },
+			{ group: "Indoor · Court Rates", label: "Prime-Time · Days", name: "indoor.rates.prime-time.days", text: "Mon–Sun" },
+			{ group: "Indoor · Court Rates", label: "Sunday Is Family Day · Per Hour", name: "indoor.rates.family-day.hourly", text: "$30" },
+			{ group: "Outdoor · Site Settings", label: "Guest Fee", name: "outdoor.site.guest-fee", text: "$10" },
+			{ group: "Outdoor · Site Settings", label: "Booking Window", name: "outdoor.site.booking-window", text: "7 days" },
+		];
+		const valueOf = name => VALUES.find( v => v.name.toLowerCase() === name.toLowerCase() );
+
+		/* [title, what to type (one line, or several shown as a block), what it shows] */
+		const FORMATS = [
+			[ "Bold", "**Bold** or [Bold](bold)", "<strong>Bold</strong>" ],
+			[ "Italics", "*Italics* or [Italics](italics)", "<em>Italics</em>" ],
+			[ "Underline", "[Underlined](underline)", '<span style="text-decoration: underline">Underlined</span>' ],
+			[ "Color", "[In red](color: red)", '<span style="color: red">In red</span>' ],
+			[ "Several at Once", "[Both](bold; color: #032d91)", '<strong style="color: #032d91">Both</strong>' ],
+			[ "List Items", "- Courts are open daily\n- Bring water", "<ul><li>Courts are open daily</li><li>Bring water</li></ul>" ],
+			[ "Multi-Line List Item", "- Indoor courts \\\n  open at 6:00 AM\n- Bring water", "<ul><li>Indoor courts<br>open at 6:00 AM</li><li>Bring water</li></ul><p class=\"small mt-1\">End the line with <code class=\"d-inline\">\\</code> and start the next with two spaces.</p>" ],
+			[ "Blank Line Between Paragraphs", "Registration opens August 10.\n\nCall the desk to sign up.", "<p>Registration opens August 10.</p><p>Call the desk to sign up.</p>" ],
+			[ "Link to a Site Page", "[Click for more details](/events/adult-doubles-tournament)", "A link; copy everything in the page's url after www.rochestertennis.com. Opens in the same tab" ],
+			[ "Link to a PDF or Another Site", "[Indoor Brochure](/documents/Indoor_Brochure.pdf)", "A link that opens in a new tab" ],
+			[ "Phone or Email Link", "[Call us](tel:5072884851), [Email](mailto:…)", "A phone or email link" ],
+			[ "Data Value", "&#91;indoor.site.guest-fee](value)", "$10, filled in from the admin pages; Data Values inserts one" ],
+		];
+
+		/* Mock uses of Court Details' values */
+		const USES = [
+			{ title: "Page Text · Indoor › Court Time", uses: [ "indoor.rates.court-time.hourly", "indoor.rates.prime-time.hourly", "indoor.site.ball-machine-fee" ],
+			  body: "<p>Court time is <strong>$24</strong> an hour, or <strong>$30</strong> during prime time. The ball machine is <strong>$5</strong> a booking.</p>" },
+			{ title: "What's New · Sunday Is Family Day", uses: [ "indoor.rates.family-day.hourly" ],
+			  body: "<p>Bring the family on Sundays: courts are <strong>$30</strong> an hour.</p>" },
+			{ title: "Razor Page · _CourtTime.cshtml · Lines 4–9", uses: [ "rates.court-time.hourly", "rates.prime-time.hourly", "site.ball-machine-fee" ],
+			  code: [ "<p>", "\tCourt time is @Values.Text( \"rates.court-time.hourly\" ) an hour,", "\tor @Values.Text( \"rates.prime-time.hourly\" ) in prime time.", "</p>", "<p>Ball machine: @Values.Text( \"site.ball-machine-fee\" ).</p>" ] },
+		];
+
+		const CHECKS = [
+			{ title: "Site Details", note: "Programs start, registration dates, brochure PDF", done: true },
+			{ title: "Membership", note: "Dues and fees", done: true },
+			{ title: "Court Details", note: "Booking window, ball machine fee, court rates", here: pageKey === "court" },
+			{ title: "Pro Shop", note: "Stringing and string prices" },
+			{ title: "Programs", note: "0 of 12 programs updated" },
+			{ title: "Page Text", note: "Court Time and other site copy", here: pageKey === "editor" },
+		];
+
+		const PANES = {
+			values: { label: "Data Values", icon: "values" },
+			format: { label: "Formatting Examples", icon: "format" },
+			usage: { label: "Usage", icon: "usage", badge: USES.length },
+			checklist: { label: "Checklist", icon: "checklist", badge: `${CHECKS.filter( c => c.done ).length}/${CHECKS.length}` },
+		};
+
+		const page = pageKey === "editor"
+			? { site: "Indoor", section: "Page Text", sections: [ "Site Details", "Membership", "Court Details", "Pro Shop", "Page Text" ], heading: "Court Time", path: "/rtc/admin/indoor/page-text/1" }
+			: { site: "Indoor", section: "Court Details", sections: [ "Site Details", "Membership", "Court Details", "Pro Shop", "Page Text" ], heading: "Court Details", path: "/rtc/admin/indoor/court-details" };
+
+		const subnavPanes = [ ...( pageKey === "court" ? [ "usage" ] : [] ), ...( maintenance ? [ "checklist" ] : [] ) ];
+		const openButton = ( id, cls ) => {
+			const p = PANES[ id ];
+			return `<button type="button" class="btn btn-sm ${cls} d-inline-flex align-items-center gap-1" data-open="${id}" aria-label="${p.label}" title="${p.label}">${icon( p.icon )}<span class="admin-btn-label">${p.label}</span>${p.badge && cls.includes( "primary" ) ? `<span class="badge rounded-pill text-bg-secondary" data-badge="${id}">${p.badge}</span>` : ""}</button>`;
+		};
+
+		const crumbs = `<li class="breadcrumb-item"><a href="#">${icon( "dash", "admin-crumb-ico" )}Dashboard</a></li><li class="breadcrumb-item"><a href="#">Indoor</a></li>`
+			+ ( pageKey === "editor"
+				? `<li class="breadcrumb-item"><a href="#">Page Text</a></li><li class="breadcrumb-item active" aria-current="page">Court Time</li>`
+				: `<li class="breadcrumb-item active" aria-current="page">Court Details</li>` );
+
+		app.innerHTML = `
+			<header class="sticky-top mb-4" data-head>
+				<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff">
+					<div class="container">
+						<div class="d-flex align-items-center gap-2 admin-brand">
+							<a href="#" class="admin-dash-link lh-1 p-1" title="Dashboard" aria-label="Dashboard"><svg width="20" height="20" aria-hidden="true"><use href="#admin-i-dash" /></svg></a>
+							<span class="navbar-brand mb-0">RTC Staff: ${page.site}</span>
+						</div>
+						<div class="d-none d-md-flex align-items-center gap-2 ms-auto"><span class="navbar-text">Terry Aney (admin)</span><button type="button" class="btn btn-sm btn-court">Sign out</button></div>
+					</div>
+				</nav>
+				<nav class="admin-crumbs" aria-label="Breadcrumb"><div class="container"><ol class="breadcrumb mb-0">${crumbs}</ol></div></nav>
+				<nav class="bg-body border-bottom" aria-label="Sections">
+					<div class="container d-flex align-items-center gap-3">
+						<ul class="nav nav-underline flex-nowrap d-none d-md-flex">
+							${page.sections.map( s => `<li class="nav-item"><a class="nav-link${s === page.section ? " active" : ""}" href="#">${s}</a></li>` ).join( "" )}
+						</ul>
+						<span class="d-md-none fw-semibold py-2">${page.section}</span>
+						<div class="ms-auto flex-shrink-0 py-1 d-flex gap-2">${subnavPanes.map( id => openButton( id, "btn-outline-primary admin-subnav-btn" ) ).join( "" )}<a href="#" class="btn btn-sm btn-secondary">View History</a></div>
+					</div>
+				</nav>
+			</header>
+			<main class="container pb-5">${pageKey === "editor" ? editorHtml() : courtHtml()}</main>
+			<div class="offcanvas offcanvas-end admin-panel" tabindex="-1" id="admin-panel" data-bs-backdrop="false" data-bs-scroll="true" aria-labelledby="admin-panel-title">
+				<div class="admin-panel-grab" aria-hidden="true"></div>
+				<div class="offcanvas-header">
+					<h2 class="offcanvas-title h6 mb-0" id="admin-panel-title"></h2>
+					<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+				</div>
+				<div class="offcanvas-body">${Object.keys( PANES ).map( id => `<section data-pane="${id}" hidden>${paneHtml( id )}</section>` ).join( "" )}</div>
+			</div>`;
+
+		function editorHtml() {
+			const body = "Court time is [indoor.rates.court-time.hourly](value) an hour, or [indoor.rates.prime-time.hourly](value) during prime time.\n\n- **Ball machine:** [indoor.site.ball-machine-fee](value) a booking\n- Guests pay [indoor.site.guest-fee](value) a visit";
+			return `
+				<h1 class="h3 mb-1">${page.heading}</h1>
+				<p class="text-body-secondary mb-3">Shown on: Indoor page. Leave it empty to hide the block.</p>
+				<form novalidate>
+					<div class="admin-text-editor mb-4">
+						<div class="admin-text-input">
+							<div class="admin-text-head"><h2 class="h5">Text</h2>${openButton( "values", "btn-outline-secondary" )}${openButton( "format", "btn-outline-secondary" )}</div>
+							<label for="f-body" class="visually-hidden">Text</label>
+							<textarea id="f-body" class="form-control" rows="12" data-body>${esc( body )}</textarea>
+						</div>
+						<div class="admin-text-preview">
+							<div class="admin-text-head"><h2 class="h5" id="preview-label">Preview</h2></div>
+							<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-preview></div>
+						</div>
+					</div>
+					<div class="d-flex gap-2"><button type="button" class="btn btn-primary">Save</button><button type="button" class="btn btn-secondary">Cancel</button></div>
+				</form>`;
+		}
+
+		function chip( value ) {
+			const n = USES.filter( u => u.uses.some( x => x.endsWith( value ) ) ).length;
+			return n ? `<button type="button" class="badge rounded-pill admin-chip admin-chip-action" data-usage-for="${value}">Used in ${n} ${n === 1 ? "Location" : "Locations"}</button>` : "";
+		}
+
+		function courtHtml() {
+			return `
+				<h1 class="visually-hidden">Court Details</h1>
+				<h2 class="h5 border-bottom pb-2">Reservations</h2>
+				<div class="row g-3 mb-3">
+					<div class="col-sm-6 col-lg-3"><div class="admin-label-row"><label class="form-label" for="f-window">Booking Window</label>${chip( "site.booking-window" )}</div><div class="input-group"><input id="f-window" class="form-control text-end" value="7"><span class="input-group-text">days</span></div></div>
+					<div class="col-sm-6 col-lg-3"><div class="admin-label-row"><label class="form-label" for="f-ball">Ball Machine Fee</label>${chip( "site.ball-machine-fee" )}</div><div class="input-group"><span class="input-group-text">$</span><input id="f-ball" class="form-control" value="5.00"></div></div>
+				</div>
+				<div class="d-flex gap-2 mb-5"><button type="button" class="btn btn-primary">Save</button><button type="button" class="btn btn-secondary">Cancel</button></div>
+				<div class="d-flex align-items-end border-bottom pb-2 mb-3"><h2 class="h5 mb-0 me-auto">Court Rates</h2><button type="button" class="btn btn-sm btn-primary">Add Rate</button></div>
+				<div class="admin-table-card">
+					<table class="admin-table">
+						<thead><tr><th scope="col">Rate</th><th scope="col">Per Hour</th><th scope="col">When</th></tr></thead>
+						<tbody>
+							<tr><td>Court Time ${chip( "rates.court-time.hourly" )}</td><td data-label="Per Hour">$24</td><td data-label="When">Mon–Fri 8:00 AM–4:00 PM</td></tr>
+							<tr><td>Prime-Time ${chip( "rates.prime-time.hourly" )}</td><td data-label="Per Hour">$30</td><td data-label="When">Mon–Fri 4:00 PM–10:00 PM; Sat, Sun 8:00 AM–10:00 PM</td></tr>
+							<tr><td>Sunday Is Family Day ${chip( "rates.family-day.hourly" )}</td><td data-label="Per Hour">$30</td><td data-label="When">Sun</td></tr>
+						</tbody>
+					</table>
+				</div>`;
+		}
+
+		function paneHtml( id ) {
+			if ( id === "format" ) return `<ul class="admin-fmt">${FORMATS.map( ( [ title, type, shows ] ) => `
+				<li>
+					<div class="admin-fmt-title">${title}</div>
+					${type.includes( "\n" ) ? `<pre><code>${esc( type )}</code></pre>` : `<code>${type}</code>`}
+					<div class="admin-fmt-shows">${shows}</div>
+				</li>` ).join( "" )}</ul>`;
+			if ( id === "values" ) {
+				const groups = [ ...new Set( VALUES.map( v => v.group ) ) ];
+				return `
+					<p class="form-text mt-0 mb-2">Insert puts the value's name in the text at the cursor; the page shows the value as it is when someone views it.</p>
+					<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter, e.g. guest or prime" aria-label="Filter data values" data-values-filter>
+					<div class="admin-values">${groups.map( g => `<section data-values-group><h3 class="admin-values-heading">${g}</h3><ul class="list-unstyled mb-0">${VALUES.filter( v => v.group === g ).map( v =>
+						`<li class="admin-value" data-values-row><div class="admin-value-text"><div class="small fw-semibold">${v.label}</div><code class="small">${v.name}</code></div><div class="admin-value-now small">${v.text}</div><button type="button" class="btn btn-sm btn-outline-primary" data-insert="${v.name}" aria-label="Insert ${v.name}">Insert</button></li>`
+					).join( "" )}</ul></section>` ).join( "" )}</div>`;
+			}
+			if ( id === "usage" ) return `
+				<p class="text-body-secondary small mb-2">Where this page's values show. A key can't change while these use it. Changing a value changes what these show.</p>
+				<div class="alert alert-info py-2 small">Note: Tokens are filled with today's values.</div>
+				<div class="admin-filter-chip" data-usage-filter hidden><span>Uses of <strong data-usage-name></strong></span><button type="button" class="admin-filter-clear" data-usage-all aria-label="Remove filter, show all uses" title="Show all uses">${icon( "x" )}</button></div>
+				${USES.map( ( u, i ) => `
+					<section class="card mb-2" data-usage-card="${u.uses.join( " " )}">
+						<div class="card-header admin-collapse-head">
+							<h3 class="h6 mb-0"><button type="button" class="admin-history-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#use-${i}" aria-expanded="false" aria-controls="use-${i}">${icon( "chevron", "admin-history-chevron" )}<span>${u.title}</span></button></h3>
+							<div class="admin-usage-uses ps-4">${u.uses.map( n => `<code data-use="${n}">${n}</code>` ).join( "" )}</div>
+						</div>
+						<div id="use-${i}" class="collapse">${u.code
+							? `<div class="admin-code-frame"><pre class="admin-code"><code>${u.code.map( ( l, n ) => `<span class="admin-code-line${l.includes( "@Values" ) ? " admin-code-hit" : ""}"><span class="admin-code-number">${n + 4}</span>${esc( l )}</span>` ).join( "" )}</code></pre></div>`
+							: `<div class="card-body admin-history-preview">${u.body}</div>`}</div>
+					</section>` ).join( "" )}`;
+			if ( id === "checklist" ) return `
+				<p class="small mb-1"><strong>Indoor Seasonal Maintenance</strong></p>
+				<div class="progress mb-2" role="progressbar" aria-label="Checklist progress" style="height: .4rem"><div class="progress-bar bg-success" data-check-bar></div></div>
+				<p class="text-body-secondary small mb-2" data-check-count></p>
+				<div>${CHECKS.map( ( c, i ) => `
+					<div class="admin-check${c.done ? " is-done" : ""}${c.here ? " is-here" : ""}">
+						<input class="form-check-input" type="checkbox" id="chk-${i}"${c.done ? " checked" : ""} data-check>
+						<div class="flex-grow-1">
+							<label class="admin-check-title fw-semibold small" for="chk-${i}">${c.title}</label>${c.here ? ` <span class="badge text-bg-primary ms-1">You're Here</span>` : ""}
+							<div class="text-body-secondary small">${c.note}</div>
+						</div>
+						${c.here ? "" : `<a href="#" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Open ${c.title}" title="Open ${c.title}">${icon( "pencil" )}</a>`}
+					</div>` ).join( "" )}</div>
+				<button type="button" class="btn btn-sm btn-success mt-3" disabled>Publish and Leave Maintenance Mode</button>
+				<p class="text-body-secondary small mt-2 mb-0">Publish turns on when every item is ticked.</p>`;
+			return "";
+		}
+
+		/* ---------- behaviour ---------- */
+
+		const head = app.querySelector( "[data-head]" );
+		const setHead = () => document.documentElement.style.setProperty( "--admin-head-h", `${head.getBoundingClientRect().height}px` );
+		setHead();
+		new ResizeObserver( setHead ).observe( head );
+
+		const panelEl = document.getElementById( "admin-panel" );
+		const narrow = () => matchMedia( "(max-width: 767.98px)" ).matches;
+		const isOpen = () => panelEl.classList.contains( "show" ) || panelEl.classList.contains( "showing" );
+		let panel = null;
+		let current = null;
+		let opener = null;
+
+		function makePanel() {
+			const bottom = narrow();
+			panelEl.classList.toggle( "offcanvas-end", !bottom );
+			panelEl.classList.toggle( "offcanvas-bottom", bottom );
+			panel?.dispose();
+			panel = new bootstrap.Offcanvas( panelEl );
+		}
+
+		function showPane( id ) {
+			current = id;
+			const p = PANES[ id ];
+			panelEl.querySelector( "#admin-panel-title" ).innerHTML = `${icon( p.icon )}${p.label}`;
+			panelEl.querySelectorAll( "[data-pane]" ).forEach( s => s.hidden = s.dataset.pane !== id );
+			panelEl.querySelector( ".offcanvas-body" ).scrollTop = 0;
+			app.querySelectorAll( "[data-open]" ).forEach( b => b.classList.toggle( "active", b.dataset.open === id ) );
+		}
+
+		/* One pane at a time: another button swaps the panel's content, the same button closes it */
+		function open( id, from ) {
+			if ( isOpen() && current === id && from?.dataset.open ) { panel.hide(); return; }
+			opener = from;
+			showPane( id );
+			if ( !isOpen() ) { makePanel(); panel.show(); }
+		}
+
+		panelEl.addEventListener( "hidden.bs.offcanvas", () => {
+			app.querySelectorAll( "[data-open]" ).forEach( b => b.classList.remove( "active" ) );
+			current = null;
+			opener?.focus();
+		} );
+
+		app.addEventListener( "click", e => {
+			const openBtn = e.target.closest( "[data-open]" );
+			if ( openBtn ) { open( openBtn.dataset.open, openBtn ); return; }
+
+			const usage = e.target.closest( "[data-usage-for]" );
+			if ( usage ) { filterUsage( usage.dataset.usageFor ); open( "usage", usage ); return; }
+
+			if ( e.target.closest( "[data-usage-all]" ) ) { filterUsage( null ); return; }
+
+			const insert = e.target.closest( "[data-insert]" );
+			if ( insert ) insertValue( insert.dataset.insert );
+		} );
+
+		function filterUsage( name ) {
+			panelEl.querySelector( "[data-usage-filter]" ).hidden = !name;
+			if ( name ) panelEl.querySelector( "[data-usage-name]" ).textContent = name.replace( /^(site|rates)\./, "" );
+			panelEl.querySelectorAll( "[data-usage-card]" ).forEach( c => c.hidden = !!name && !c.dataset.usageCard.split( " " ).some( u => u.endsWith( name ) ) );
+			panelEl.querySelectorAll( "[data-use]" ).forEach( c => c.classList.toggle( "is-hit", !!name && c.dataset.use.endsWith( name ) ) );
+		}
+
+		/* Data Values */
+		const body = app.querySelector( "[data-body]" );
+		const preview = app.querySelector( "[data-preview]" );
+
+		function insertValue( name ) {
+			body.setRangeText( `[${name}](value)`, body.selectionStart, body.selectionEnd, "end" );
+			const caret = body.selectionStart;
+			render();
+			const done = () => {
+				body.focus();
+				body.setSelectionRange( caret, caret );
+				body.classList.remove( "admin-inserted" );
+				void body.offsetWidth;
+				body.classList.add( "admin-inserted" );
+			};
+			if ( narrow() ) { panelEl.addEventListener( "hidden.bs.offcanvas", done, { once: true } ); opener = null; panel.hide(); }
+			else done();
+		}
+
+		panelEl.querySelector( "[data-values-filter]" ).addEventListener( "input", e => {
+			const q = e.target.value.trim().toLowerCase();
+			panelEl.querySelectorAll( "[data-values-row]" ).forEach( r => r.hidden = !!q && !r.textContent.toLowerCase().includes( q ) );
+			panelEl.querySelectorAll( "[data-values-group]" ).forEach( g => g.hidden = !g.querySelector( "[data-values-row]:not([hidden])" ) );
+		} );
+
+		function render() {
+			if ( !preview ) return;
+			const inline = s => esc( s )
+				.replace( /\[([a-z0-9.\-]+)\]\(value\)/gi, ( m, n ) => valueOf( n ) ? esc( valueOf( n ).text ) : `<span class="staff-text-problem">${n}</span>` )
+				.replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" )
+				.replace( /\*(.+?)\*/g, "<em>$1</em>" );
+			preview.innerHTML = body.value.split( /\n{2,}/ ).map( block => {
+				const lines = block.split( "\n" );
+				return lines.every( l => l.startsWith( "- " ) )
+					? `<ul>${lines.map( l => `<li>${inline( l.slice( 2 ) )}</li>` ).join( "" )}</ul>`
+					: `<p>${lines.map( inline ).join( "<br>" )}</p>`;
+			} ).join( "" );
+		}
+		body?.addEventListener( "input", render );
+		render();
+
+		/* Checklist */
+		function countChecks() {
+			const boxes = [ ...panelEl.querySelectorAll( "[data-check]" ) ];
+			const done = boxes.filter( b => b.checked ).length;
+			panelEl.querySelector( "[data-check-bar]" ).style.width = `${done / boxes.length * 100}%`;
+			panelEl.querySelector( "[data-check-count]" ).textContent = `${done} of ${boxes.length} done`;
+			boxes.forEach( b => b.closest( ".admin-check" ).classList.toggle( "is-done", b.checked ) );
+			app.querySelectorAll( '[data-badge="checklist"]' ).forEach( b => b.textContent = `${done}/${boxes.length}` );
+		}
+		panelEl.addEventListener( "change", e => { if ( e.target.matches( "[data-check]" ) ) countChecks(); } );
+		countChecks();
+
+		parent.postMessage( { proto: "side-panels", path: page.path }, "*" );
+	}
+
+	/* ---------- page around the frame ---------- */
+
+	function outer() {
+		document.documentElement.dataset.mode = "outer";
+		const PREFS = "rtc-proto-side-panels-view-v2";
+		let view = { page: "editor", phone: false, maintenance: true };
+		try { view = { ...view, ...JSON.parse( localStorage.getItem( PREFS ) ) }; } catch { /* default */ }
+
+		const radio = ( name, value, label, on ) =>
+			`<input type="radio" class="btn-check" name="${name}" id="${name}-${value}" value="${value}"${on ? " checked" : ""}><label class="btn btn-outline-primary" for="${name}-${value}">${label}</label>`;
+
+		app.innerHTML = `<div class="container py-4" style="max-width: 1400px">
+			<header class="mb-3">
+				<p class="proto-eyebrow mb-1">RTC admin prototype · Side panels</p>
+				<h1 class="h3 mb-1">Side Panels for Help, Usage and the Checklist</h1>
+				<p class="text-body-secondary mb-3" style="max-width: 60rem">Data Values, Formatting Examples, Usage and the maintenance Checklist each open in a panel that slides in from the right, one at a time. The page stays usable while it's open, so Insert drops a value at the cursor.</p>
+				<div class="d-flex flex-wrap gap-2 proto-controls">
+					<div class="btn-group btn-group-sm" role="group" aria-label="Page">${radio( "page", "editor", "Page Text Editor", view.page === "editor" )}${radio( "page", "court", "Court Details", view.page === "court" )}</div>
+					<div class="btn-group btn-group-sm" role="group" aria-label="Width">${radio( "width", "desktop", "Full Width", !view.phone )}${radio( "width", "phone", "Phone", view.phone )}</div>
+					<input type="checkbox" class="btn-check" id="maintenance" ${view.maintenance ? "checked" : ""}><label class="btn btn-sm btn-outline-success" for="maintenance">Indoor in Seasonal Maintenance Mode</label>
+				</div>
+			</header>
+			<div class="proto-stage${view.phone ? " is-phone" : ""}">
+				<div class="proto-frame">
+					<div class="proto-bar"><span class="proto-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="proto-url" data-url></span><span data-width></span></div>
+					<iframe title="Admin page with side panels"></iframe>
+				</div>
+			</div>
+			<section class="mt-4 pt-3 border-top small">
+				<h2 class="h6">Notes</h2>
+				<ul class="proto-notes text-body-secondary mb-0">
+					<li><strong>Opening:</strong> Data Values and Formatting Examples sit in the Text heading's row; Usage and Checklist are sub-nav buttons beside View History. Below 576px the buttons show icons only.</li>
+					<li><strong>The panel:</strong> a Bootstrap offcanvas with no backdrop and page scroll left on, so staff can type, scroll and Insert while it's open. It sits under the sticky header, 26rem wide, covering the right side; on phones it's a bottom sheet over the lower 72% of the screen. One pane at a time: another button swaps the content, the same button closes it. Escape closes it and focus returns to the button.</li>
+					<li><strong>Insert on a phone:</strong> the panel closes, the value lands at the cursor and the textarea flashes green. On wider screens the panel stays open.</li>
+					<li><strong>Usage:</strong> replaces both the Data Key Usage section at the bottom of Site Details, Membership, Court Details and Pro Shop, and the chip's "Where This Value Is Used" modal. A chip opens Usage filtered to its value; the grey X removes the filter.</li>
+					<li><strong>Checklist:</strong> on every admin page of a site in Seasonal Maintenance Mode, with the current page marked. Staff tick items; Publish (leaving the mode) waits for all of them.</li>
+					<li>Values, usage cards and checklist items are mock data.</li>
+				</ul>
+			</section>
+		</div>`;
+
+		const stage = app.querySelector( ".proto-stage" );
+		const iframe = app.querySelector( "iframe" );
+		const load = () => {
+			iframe.src = `?frame=1&page=${view.page}&maintenance=${view.maintenance ? 1 : 0}`;
+			try { localStorage.setItem( PREFS, JSON.stringify( view ) ); } catch { /* per-viewer convenience only */ }
+		};
+		app.addEventListener( "change", e => {
+			if ( e.target.name === "page" ) view.page = e.target.value;
+			else if ( e.target.id === "maintenance" ) view.maintenance = e.target.checked;
+			else if ( e.target.name === "width" ) {
+				view.phone = e.target.value === "phone";
+				stage.classList.toggle( "is-phone", view.phone );
+			}
+			load();
+		} );
+		new ResizeObserver( () => app.querySelector( "[data-width]" ).textContent = `${Math.round( iframe.clientWidth )}px` ).observe( iframe );
+		window.addEventListener( "message", e => {
+			if ( e.data?.proto === "side-panels" ) app.querySelector( "[data-url]" ).textContent = e.data.path;
+		} );
+		load();
+	}
+} )();
+</script>
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
