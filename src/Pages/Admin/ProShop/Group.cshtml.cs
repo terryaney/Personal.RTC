@@ -50,7 +50,9 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="fields">The value's last name parts, e.g. "name".</param>
 	public UsageChip Usage( params string[] fields ) => UsageChip.Value( fields[ 0 ], uses, valuePrefix is null ? [] : [ .. fields.Select( f => valuePrefix + f ) ] );
 
-	public string Heading => SavedName is null ? "Add Price Group" : $"{SavedName} Price Group";
+	public string Heading => SavedName is null ? "Add Price Group" : HeadingFor( SavedName );
+
+	public static string HeadingFor( string name ) => $"{name} Price Group";
 
 	public async Task<IActionResult> OnGetAsync()
 	{

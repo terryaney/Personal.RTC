@@ -21,20 +21,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="IsText">True when every field the save changed is staff text.</param>
 	public sealed record Version( int Id, string Title, HistoryAction Action, DateTime ChangedAt, string ChangedBy, IReadOnlyList<Change> Changes, bool CanRestore, bool IsText );
 
-	[BindProperty( SupportsGet = true )]
-	public string Table { get; set; } = "";
-
-	/// <summary>The row's id; omitted for the <c>Site</c> table, whose row is the route's site.</summary>
-	[BindProperty( SupportsGet = true )]
+	/// <summary>The owner page's row id; null on a section page, whose rows are the route's site (or the club's).</summary>
+	[BindProperty( SupportsGet = true, Name = "id" )]
 	public int? RowId { get; set; }
-
-	/// <summary>The editor page to go back to, as a page name such as <c>/Admin/SiteDetails/Index</c>.</summary>
-	[BindProperty( SupportsGet = true )]
-	public string? Back { get; set; }
-
-	/// <summary>The <c>id</c> route value of the <see cref="Back"/> page, for an editor of one row (a price group).</summary>
-	[BindProperty( SupportsGet = true )]
-	public int? BackId { get; set; }
 
 	public const int CardsPerPage = 25;
 
@@ -46,39 +35,57 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public string SiteName { get; private set; } = "";
 
-	public string? BackUrl { get; private set; }
+	/// <summary>Crumbs between the section and "Edit History"; empty on a section page.</summary>
+	public IReadOnlyList<Crumb> Crumbs { get; private set; } = [];
 
 	public IReadOnlyList<Version> Versions { get; private set; } = [];
 
+	private HistoryOwner Owner => HttpContext.GetEndpoint()!.Metadata.GetRequiredMetadata<HistoryOwner>();
+
+	private string Table => Owner.Table;
+
+	/// <summary>History's own URL, without a query.</summary>
+	private string HistoryPath => $"{Request.PathBase}{Request.Path}";
+
 	public async Task<IActionResult> OnGetAsync()
 	{
-		var site = await LoadSiteAsync();
+		var siteId = await LoadAreaAsync();
 		IQueryable<ContentHistory> rows;
 
-		if ( Table == nameof( Site ) && RowId is null )
+		if ( Owner.Crumbs is { } crumbs )
+		{
+			if ( await crumbs( db, Url, RouteData.Values, HistoryPath[ ..HistoryPath.LastIndexOf( '/' ) ] ) is not { } list ) return NotFound();
+			Crumbs = list;
+		}
+
+		if ( Table == nameof( Site ) && RowId is null && siteId is not null )
 		{
 			// The Site row is edited on several pages, so each page's history shows its own saves plus its child rows (e.g. Court Details' rates).
-			var section = SiteSections.Find( Back );
+			var section = SiteSections.Find( Owner.Page );
 			var title = section?.Title;
 			var children = section?.ChildTables ?? [];
 
 			rows = db.ContentHistory.Where( h =>
-				( h.TableName == nameof( Site ) && h.RowId == site.Id && ( title == null || h.PageTitle == title ) )
-				|| ( children.Contains( h.TableName ) && h.SiteId == site.Id )
+				( h.TableName == nameof( Site ) && h.RowId == siteId && ( title == null || h.PageTitle == title ) )
+				|| ( children.Contains( h.TableName ) && h.SiteId == siteId )
 			);
+		}
+		else if ( RowId is null && siteId is null && SiteSections.Find( Owner.Page ) is { } clubSection && clubSection.ChildTables.Contains( Table ) )
+		{
+			rows = db.ContentHistory.Where( h => h.TableName == Table && h.SiteId == null );
 		}
 		else if ( Table == nameof( PriceGroup ) && RowId is not null )
 		{
 			var itemIds = db.PriceItems.Where( i => i.PriceGroupId == RowId ).Select( i => i.Id );
 
-			rows = db.ContentHistory.Where( h => h.SiteId == site.Id && (
+			rows = db.ContentHistory.Where( h => h.SiteId == siteId && (
 				( h.TableName == nameof( PriceGroup ) && h.RowId == RowId )
 				|| ( h.TableName == nameof( PriceItem ) && itemIds.Contains( h.RowId ) )
 			) );
 		}
 		else if ( ContentHistoryWriter.FindTable( db, Table ) is not null && RowId is not null )
 		{
-			rows = db.ContentHistory.Where( h => h.TableName == Table && h.RowId == RowId && h.SiteId == site.Id );
+			rows = db.ContentHistory.Where( h => h.TableName == Table && h.RowId == RowId && h.SiteId == siteId );
 		}
 		else
 		{
@@ -149,8 +156,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public async Task<IActionResult> OnPostRestoreAsync( int historyId )
 	{
-		var site = await LoadSiteAsync();
-		var snapshot = await db.ContentHistory.AsNoTracking().SingleOrDefaultAsync( h => h.Id == historyId && h.SiteId == site.Id );
+		var siteId = await LoadAreaAsync();
+		var snapshot = await db.ContentHistory.AsNoTracking().SingleOrDefaultAsync( h => h.Id == historyId && h.SiteId == siteId );
 
 		if ( snapshot is null || snapshot.Action == HistoryAction.Added || await FindEntryAsync( snapshot ) is not { } entry ) return NotFound();
 
@@ -191,41 +198,26 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	}
 
 	/// <returns>This history's URL showing page <paramref name="pageNumber"/>.</returns>
-	public string? PageUrl( int pageNumber )
-	{
-		var values = RouteValues();
+	public string PageUrl( int pageNumber ) => pageNumber > 1 ? $"{HistoryPath}?p={pageNumber}" : HistoryPath;
 
-		if ( pageNumber > 1 )
-		{
-			values[ "p" ] = pageNumber;
-		}
+	// History has one route per owner page, so Url.Page and RedirectToPage can pick another owner's route.
+	private LocalRedirectResult RedirectToHistory() => LocalRedirect( HistoryPath );
 
-		return Url.Page( "/Admin/History/Index", values );
-	}
-
-	private RedirectToPageResult RedirectToHistory() => RedirectToPage( RouteValues() );
-
-	private RouteValueDictionary RouteValues()
-	{
-		var values = new RouteValueDictionary { [ AdminSite.RouteKey ] = AdminSite.FromRoute( HttpContext ), [ "table" ] = Table, [ "back" ] = Back, [ "backId" ] = BackId };
-
-		if ( RowId is not null )
-		{
-			values[ "rowId" ] = RowId;
-		}
-
-		return values;
-	}
-
-	private async Task<Site> LoadSiteAsync()
+	/// <returns>The route's site id; null for the club, whose rows have no site.</returns>
+	private async Task<int?> LoadAreaAsync()
 	{
 		var code = AdminSite.FromRoute( HttpContext );
+
+		if ( code == AdminSite.Club )
+		{
+			SiteName = AdminSite.ClubName;
+			return null;
+		}
+
 		var site = await db.Sites.SingleAsync( s => s.Code == code );
-
 		SiteName = site.Name;
-		BackUrl = Back is null ? null : Url.Page( Back, new { site = code, id = BackId } );
 
-		return site;
+		return site.Id;
 	}
 
 	private async Task<EntityEntry?> FindEntryAsync( ContentHistory h ) =>

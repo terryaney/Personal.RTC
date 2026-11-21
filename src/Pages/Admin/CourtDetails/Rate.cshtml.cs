@@ -91,7 +91,9 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>A promotion's offer dates, or the PCT season.</summary>
 	public bool HasAvailability => Kind is CourtRateKind.Promotion or CourtRateKind.Pct;
 
-	public string Heading => Id is null ? "Add Rate" : "Edit Rate";
+	public const string EditHeading = "Edit Rate";
+
+	public string Heading => Id is null ? "Add Rate" : EditHeading;
 
 	public async Task<IActionResult> OnGetAsync()
 	{

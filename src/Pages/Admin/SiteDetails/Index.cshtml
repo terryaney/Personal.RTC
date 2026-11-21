@@ -5,7 +5,7 @@
 }
 
 @section SubNavActions {
-	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/SiteDetails/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 }
 
 <h1 class="visually-hidden">@IndexModel.Title</h1>

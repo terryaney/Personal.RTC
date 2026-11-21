@@ -8,7 +8,7 @@
 @section SubNavActions {
 	@if ( Model.Id is not null )
 	{
-		<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="PriceGroup" asp-route-rowId="@Model.Id" asp-route-back="/Admin/ProShop/Group" asp-route-backId="@Model.Id" class="btn btn-sm btn-outline-secondary">View History</a>
+		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 	}
 }
 
@@ -57,16 +57,18 @@ else
 		<div class="admin-table-card mb-4">
 			<table class="admin-table">
 				<thead>
-					<tr><th scope="col">Item</th><th scope="col" style="width: 7rem">Price</th><th scope="col" style="width: 28%">Note</th><th scope="col" class="text-end">Actions</th></tr>
+					<tr><th scope="col">Item</th><th scope="col" style="width: 7rem">Price</th><th scope="col" style="width: 28%">Note</th></tr>
 				</thead>
 				<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Group", "SortItems", new { site = Model.SiteCode, id = Model.Id } )">
 					@foreach ( var item in Model.Items )
 					{
+						var editUrl = Url.Page( "/Admin/ProShop/Item", new { site = Model.SiteCode, groupId = Model.Id, id = item.Id } )!;
 						<tr data-id="@item.Id" data-name="@item.Label">
 							<td>
 								<div class="admin-cell-sort">
 									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @item.Label" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-									<span>@item.Label</span>
+									<partial name="_RowMenu" model="@( new RowMenu( item.Label, editUrl, new( "DeleteItem", "itemId", item.Id, $"{item.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( item.UsedIn )}", "Delete This Item?" ) ) )" />
+									<a href="@editUrl" class="admin-row-link">@item.Label</a>
 								</div>
 							</td>
 							<td data-label="Price" class="text-nowrap">
@@ -80,19 +82,6 @@ else
 								}
 							</td>
 							<td data-label="Note">@item.Note</td>
-							<td class="admin-cell-actions text-end text-nowrap">
-								<a asp-page="/Admin/ProShop/Item" asp-route-site="@Model.SiteCode" asp-route-groupId="@Model.Id" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @item.Label" title="Edit @item.Label">
-									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
-								</a>
-								<form method="post" asp-page-handler="DeleteItem" class="d-inline"
-									  data-confirm="@( $"{item.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( item.UsedIn )}" )"
-									  data-confirm-title="Delete This Item?" data-confirm-button="Delete" data-confirm-tone="danger">
-									<input type="hidden" name="itemId" value="@item.Id" />
-									<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @item.Label" title="Delete @item.Label">
-										<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
-									</button>
-								</form>
-							</td>
 						</tr>
 					}
 				</tbody>

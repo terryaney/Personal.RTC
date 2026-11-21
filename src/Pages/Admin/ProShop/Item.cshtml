@@ -3,12 +3,13 @@
 @{
 	ViewData[ "Title" ] = Model.Heading;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode, id = Model.GroupId } );
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( GroupModel.HeadingFor( Model.GroupName ), (string?)ViewData[ "CancelUrl" ] ) };
 }
 
 @section SubNavActions {
 	@if ( Model.Id is not null )
 	{
-		<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="PriceItem" asp-route-rowId="@Model.Id" asp-route-back="/Admin/ProShop/Group" asp-route-backId="@Model.GroupId" class="btn btn-sm btn-outline-secondary">View History</a>
+		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 	}
 }
 

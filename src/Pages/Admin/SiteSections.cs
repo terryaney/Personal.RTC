@@ -1,6 +1,6 @@
 namespace Rtc.Web.Pages.Admin;
 
-/// <summary>The site pages in the sub-nav, in order; each route's last segment is its title in kebab case.</summary>
+/// <summary>The pages in each area's sub-nav, in order; each route's last segment is its title in kebab case.</summary>
 public static class SiteSections
 {
 	/// <param name="ChildTables">Tables whose rows the page lists and edits; their history shows in the page's history.</param>
@@ -15,11 +15,20 @@ public static class SiteSections
 		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
 
+	/// <summary>The club-wide pages, under <c>/admin/club/</c>.</summary>
+	public static readonly IReadOnlyList<Section> Club =
+	[
+		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ] )
+	];
+
 	/// <summary>The sub-nav for a site: Page Text only when <see cref="PageBlocks"/> has blocks for it.</summary>
 	public static IEnumerable<Section> ForSite( string siteCode ) =>
 		All.Where( s => s.Page != "/Admin/PageText/Index" || PageBlocks.ForSite( siteCode ).Any() );
 
-	public static Section? Find( string? page ) => All.FirstOrDefault( s => s.Page == page );
+	/// <summary>The sub-nav for a site or the club.</summary>
+	public static IEnumerable<Section> ForArea( string code ) => code == AdminSite.Club ? Club : ForSite( code );
+
+	public static Section? Find( string? page ) => All.Concat( Club ).FirstOrDefault( s => s.Page == page );
 
 	public static string? TitleOf( string? page ) => Find( page )?.Title;
 }

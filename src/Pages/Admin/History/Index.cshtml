@@ -1,7 +1,8 @@
-@page "/admin/{site:adminsite}/history/{table}/{rowId:int?}"
+@page
 @model Rtc.Web.Pages.Admin.History.IndexModel
 @{
 	ViewData[ "Title" ] = "Edit History";
+	ViewData[ Crumb.ViewDataKey ] = Model.Crumbs;
 
 	void TextCard( string heading, string markdown, string html, bool changedSince )
 	{
@@ -32,13 +33,6 @@
 				}
 			</div>
 		</div>
-	}
-}
-
-@section SubNavActions {
-	@if ( Model.BackUrl is not null )
-	{
-		<a href="@Model.BackUrl" class="btn btn-sm btn-outline-secondary">Return to Edits</a>
 	}
 }
 
@@ -110,11 +104,9 @@
 				}
 				@if ( version.CanRestore )
 				{
-					<form method="post" asp-page-handler="Restore" class="d-flex justify-content-end mt-3"
+					<form method="post" action="?handler=Restore" asp-antiforgery="true" class="d-flex justify-content-end mt-3"
 						  data-confirm="@confirm" data-confirm-title="Restore This Change?" data-confirm-button="Restore">
 						<input type="hidden" name="historyId" value="@version.Id" />
-						<input type="hidden" asp-for="Back" />
-						<input type="hidden" asp-for="BackId" />
 						<button type="submit" class="btn btn-sm btn-outline-primary">Restore this Change</button>
 					</form>
 				}

@@ -1,0 +1,32 @@
+@model Rtc.Web.Infrastructure.WhatsNewBuilder.Section
+@{
+	var stackCount = Model.Lead is null ? 3 : 2;
+	var perStack = (int)Math.Ceiling( Model.Others.Count / (double)stackCount );
+	IReadOnlyList<Rtc.Web.Infrastructure.WhatsNewBuilder.Card[]> stacks = perStack == 0 ? [] : Model.Others.Chunk( perStack ).ToList();
+}
+@if ( !Model.IsEmpty )
+{
+	<div class="rtc-whats-new">
+		<div class="rtc-head"><h2>What&rsquo;s new</h2></div>
+		<div class="rtc-news @( Model.Lead is null ? "rtc-news--even" : "" )">
+			@if ( Model.Lead is { } lead )
+			{
+				<article class="rtc-update rtc-update--lead">
+					<span class="rtc-feature-tag">Featured</span>
+					@await Html.PartialAsync( "_WhatsNewCard", lead )
+				</article>
+			}
+			@foreach ( var stack in stacks )
+			{
+				<div class="rtc-news-stack">
+					@foreach ( var card in stack )
+					{
+						<article class="rtc-update">
+							@await Html.PartialAsync( "_WhatsNewCard", card )
+						</article>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}

@@ -11,6 +11,7 @@ public static class HistoryLabels
 
 	private static readonly Dictionary<string, string> sharedColumns = new()
 	{
+		[ "EventId" ] = "Event",
 		[ "IsDeleted" ] = "Deleted",
 		[ "Sort" ] = "Order"
 	};

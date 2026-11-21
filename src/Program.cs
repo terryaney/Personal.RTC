@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Rtc.Web.Pages.Admin;
 using Rtc.Web.Pages.Admin.Forms;
 
@@ -11,7 +12,12 @@ builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddRtcSignIn( builder.Configuration );
 builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
 builder.Services.AddSingleton( TimeProvider.System );
-builder.Services.Configure<RouteOptions>( options => options.SetParameterPolicy<AdminSite.RouteConstraint>( AdminSite.ConstraintName ) );
+builder.Services.Configure<RouteOptions>( options =>
+{
+	options.SetParameterPolicy<AdminSite.RouteConstraint>( AdminSite.ConstraintName );
+	options.SetParameterPolicy<AdminSite.ClubConstraint>( AdminSite.ClubConstraintName );
+} );
+builder.Services.AddSingleton<IPageRouteModelProvider, Rtc.Web.Pages.Admin.History.HistoryOwners.RouteProvider>();
 builder.Services.AddRazorPages( options =>
 {
 	options.Conventions.AuthorizeFolder( "/Admin", nameof( StaffRole.Admin ) );
@@ -20,6 +26,7 @@ builder.Services.AddRazorPages( options =>
 
 var app = builder.Build();
 
+app.UseRtcMedia();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

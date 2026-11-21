@@ -5,7 +5,7 @@
 }
 
 @section SubNavActions {
-	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/Membership/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 }
 
 <h1 class="visually-hidden">@IndexModel.Title</h1>
@@ -78,32 +78,21 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Membership</th><th scope="col">Price</th><th scope="col" class="text-end">Actions</th></tr>
+				<tr><th scope="col">Membership</th><th scope="col">Price</th></tr>
 			</thead>
 			<tbody data-sort-url="@Url.Page( "/Admin/Membership/Index", "Sort", new { site = Model.SiteCode } )">
 				@foreach ( var due in Model.Dues )
 				{
+					var editUrl = Url.Page( "/Admin/Membership/Due", new { site = Model.SiteCode, id = due.Id } )!;
 					<tr data-id="@due.Id" data-name="@due.Label">
 						<td>
 							<div class="admin-cell-sort">
 								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @due.Label" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-								<span>@due.Label</span>
+								<partial name="_RowMenu" model="@( new RowMenu( due.Label, editUrl, new( "Delete", "id", due.Id, $"{due.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( due.UsedIn )}", "Delete This Due?" ) ) )" />
+								<a href="@editUrl" class="admin-row-link">@due.Label</a>
 							</div>
 						</td>
 						<td data-label="Price">@due.Price</td>
-						<td class="admin-cell-actions text-end text-nowrap">
-							<a asp-page="/Admin/Membership/Due" asp-route-site="@Model.SiteCode" asp-route-id="@due.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @due.Label" title="Edit @due.Label">
-								<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
-							</a>
-							<form method="post" asp-page-handler="Delete" class="d-inline"
-								  data-confirm="@( $"{due.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( due.UsedIn )}" )"
-								  data-confirm-title="Delete This Due?" data-confirm-button="Delete" data-confirm-tone="danger">
-								<input type="hidden" name="id" value="@due.Id" />
-								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @due.Label" title="Delete @due.Label">
-									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
-								</button>
-							</form>
-						</td>
 					</tr>
 				}
 			</tbody>

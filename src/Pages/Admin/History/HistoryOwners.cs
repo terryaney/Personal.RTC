@@ -1,0 +1,95 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Admin.History;
+
+/// <summary>The crumbs History shows between the section and "Edit History", ending with the owner page; null when the row isn't found.</summary>
+/// <param name="values">History's route values: the owner page's own (site, id, groupId).</param>
+/// <param name="ownerUrl">The owner page's URL: History's URL without <c>/history</c>.</param>
+public delegate Task<IReadOnlyList<Crumb>?> HistoryCrumbs( RtcDbContext db, IUrlHelper url, RouteValueDictionary values, string ownerUrl );
+
+/// <summary>A page with View History; its history's URL is the page's own URL plus <c>/history</c>.</summary>
+/// <param name="Table">The table the page edits, by row id when the route has an <c>id</c>; <c>Site</c> for a site section page.</param>
+/// <param name="Crumbs">Null for a section page, whose crumb the layout adds.</param>
+public sealed record HistoryOwner( string Page, string Table, HistoryCrumbs? Crumbs = null );
+
+public static class HistoryOwners
+{
+	public const string HistoryPage = "/Admin/History/Index";
+	public const string Segment = "history";
+
+	public static readonly IReadOnlyList<HistoryOwner> All =
+	[
+		new( "/Admin/SiteDetails/Index", nameof( Site ) ),
+		new( "/Admin/CourtDetails/Index", nameof( Site ) ),
+		new( "/Admin/PageText/Index", nameof( Site ) ),
+		new( "/Admin/Membership/Index", nameof( Site ) ),
+		new( "/Admin/ProShop/Index", nameof( Site ) ),
+		new( "/Admin/WhatsNew/Index", nameof( Update ) ),
+		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), Fixed( CourtDetails.RateModel.EditHeading ) ),
+		new( "/Admin/Membership/Due", nameof( MembershipDue ), Fixed( Membership.DueModel.EditHeading ) ),
+		new( "/Admin/WhatsNew/Item", nameof( Update ), Fixed( WhatsNew.ItemModel.EditHeading ) ),
+		new( "/Admin/WhatsNew/Event", nameof( Update ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var title = await db.Updates.Where( u => u.Id == id && u.Event != null ).Select( u => u.Event!.Title ).SingleOrDefaultAsync();
+			return title is null ? null : [ new( WhatsNew.EventModel.EditHeadingFor( title ), ownerUrl ) ];
+		} ),
+		new( "/Admin/PageText/Block", nameof( Data.PageText ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var text = await db.PageTexts.AsNoTracking().SingleOrDefaultAsync( t => t.Id == id );
+			return text is not null && PageBlocks.Find( text.Page, text.BlockKey ) is { } block ? [ new( PageText.BlockModel.HeadingFor( block ), ownerUrl ) ] : null;
+		} ),
+		new( "/Admin/ProShop/Group", nameof( PriceGroup ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var name = await db.PriceGroups.Where( g => g.Id == id ).Select( g => g.Name ).SingleOrDefaultAsync();
+			return name is null ? null : [ new( ProShop.GroupModel.HeadingFor( name ), ownerUrl ) ];
+		} ),
+		new( "/Admin/ProShop/Item", nameof( PriceItem ), async ( db, url, values, ownerUrl ) =>
+		{
+			var groupId = Id( values, "groupId" );
+			var name = await db.PriceGroups.Where( g => g.Id == groupId ).Select( g => g.Name ).SingleOrDefaultAsync();
+			return name is null ? null :
+			[
+				new( ProShop.GroupModel.HeadingFor( name ), url.Page( "/Admin/ProShop/Group", new { site = values[ AdminSite.RouteKey ], id = groupId } ) ),
+				new( ProShop.ItemModel.EditHeadingFor( name ), ownerUrl )
+			];
+		} )
+	];
+
+	/// <returns>The current page's history URL.</returns>
+	public static string? HistoryUrl( this IUrlHelper url ) => url.Page( null ) is { } page ? $"{page}/{Segment}" : null;
+
+	/// <returns>The route's int value <paramref name="key"/>; History's routes constrain it to an int.</returns>
+	public static int Id( RouteValueDictionary values, string key ) => Convert.ToInt32( values[ key ], System.Globalization.CultureInfo.InvariantCulture );
+
+	private static HistoryCrumbs Fixed( string title ) => ( db, url, values, ownerUrl ) => Task.FromResult<IReadOnlyList<Crumb>?>( [ new( title, ownerUrl ) ] );
+
+	/// <summary>Gives History one route per owner page: the page's route plus <c>/history</c>, with its id required.</summary>
+	public sealed class RouteProvider : IPageRouteModelProvider
+	{
+		// Runs after the compiled page provider (-1000), which creates the route models read here.
+		public int Order => 0;
+
+		public void OnProvidersExecuting( PageRouteModelProviderContext context )
+		{
+			var history = context.RouteModels.Single( m => m.ViewEnginePath == HistoryPage );
+			history.Selectors.Clear();
+
+			foreach ( var owner in All )
+			{
+				var template = context.RouteModels.Single( m => m.ViewEnginePath == owner.Page ).Selectors.Single().AttributeRouteModel!.Template!;
+				history.Selectors.Add( new SelectorModel
+				{
+					AttributeRouteModel = new AttributeRouteModel { Template = $"{template.Replace( "?}", "}" )}/{Segment}" },
+					EndpointMetadata = { owner }
+				} );
+			}
+		}
+
+		public void OnProvidersExecuted( PageRouteModelProviderContext context ) { }
+	}
+}

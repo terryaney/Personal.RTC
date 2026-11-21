@@ -1,0 +1,46 @@
+@page "/admin/{site:adminclub}/whats-new/updates/{id:int}/banner"
+@model Rtc.Web.Pages.Admin.WhatsNew.BannerModel
+@{
+	ViewData[ "Title" ] = BannerModel.Title;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventId is not null ) ) };
+}
+
+<h1 class="h3 mb-2">@BannerModel.Title</h1>
+<p class="text-body-secondary mb-4">Updates can be displayed on the strip under the home page photo: the title, the banner text and a link.</p>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="form-check form-switch admin-switch mb-3">
+		<input asp-for="Input.ShowAsBanner" class="form-check-input" role="switch" data-switch="banner-fields" />
+		<label asp-for="Input.ShowAsBanner" class="form-check-label"></label>
+	</div>
+
+	<fieldset id="banner-fields" class="admin-switch-fields mb-4" disabled="@( !Model.Input.ShowAsBanner )">
+		<div class="row g-3">
+			<div class="col-12">
+				<label asp-for="Input.BannerText" class="form-label"></label>
+				<input asp-for="Input.BannerText" class="form-control" placeholder="e.g. 1st Saturday of each month, 3:30–4:30pm. Members and public welcome." />
+				<span asp-validation-for="Input.BannerText"></span>
+			</div>
+			<div class="col-md-6">
+				<label asp-for="Input.LinkText" class="form-label"></label>
+				<input asp-for="Input.LinkText" class="form-control" placeholder="e.g. Sign up: (507) 288-4851" />
+				<span asp-validation-for="Input.LinkText"></span>
+			</div>
+			<div class="col-md-6">
+				<div class="admin-label-row">
+					<label asp-for="Input.LinkUrl" class="form-label"></label>
+					<button type="button" class="btn admin-help-btn" aria-label="Link Url formats"
+							data-bs-toggle="popover" data-bs-placement="bottom" data-bs-html="true" data-bs-custom-class="admin-popover-md"
+							data-bs-title="Link Url formats" data-bs-content="@BannerModel.LinkFormats">
+						<svg aria-hidden="true"><use href="#admin-i-help" /></svg>
+					</button>
+				</div>
+				<input asp-for="Input.LinkUrl" class="form-control" placeholder="e.g. tel:5072884851 or /documents/Indoor_Brochure.pdf" autocapitalize="off" spellcheck="false" />
+				<span asp-validation-for="Input.LinkUrl"></span>
+			</div>
+		</div>
+	</fieldset>
+
+	<partial name="_FormButtons" />
+</form>

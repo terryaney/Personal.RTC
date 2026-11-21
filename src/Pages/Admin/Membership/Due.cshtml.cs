@@ -47,7 +47,9 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="fields">The value's last name parts, e.g. "price".</param>
 	public UsageChip Usage( params string[] fields ) => UsageChip.Value( fields[ 0 ], uses, valuePrefix is null ? [] : [ .. fields.Select( f => valuePrefix + f ) ] );
 
-	public string Heading => Id is null ? "Add Membership Due" : "Edit Membership Due";
+	public const string EditHeading = "Edit Membership Due";
+
+	public string Heading => Id is null ? "Add Membership Due" : EditHeading;
 
 	public async Task<IActionResult> OnGetAsync()
 	{

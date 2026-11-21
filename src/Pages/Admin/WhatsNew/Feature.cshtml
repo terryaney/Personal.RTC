@@ -1,0 +1,39 @@
+@page "/admin/{site:adminclub}/whats-new/updates/{id:int}/feature"
+@model Rtc.Web.Pages.Admin.WhatsNew.FeatureModel
+@{
+	ViewData[ "Title" ] = FeatureModel.Title;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventId is not null ) ) };
+}
+
+<h1 class="h3 mb-2">@FeatureModel.Title</h1>
+<p class="text-body-secondary mb-4">The lead update on the home page's &ldquo;What's New&rdquo; section, with an optional big figure. Only one update can be featured at a time.</p>
+
+@foreach ( var other in Model.Others )
+{
+	<div class="alert alert-warning" role="status">@UpdateLinks.Name( other ) is featured now. Saving with this on replaces it.</div>
+}
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="form-check form-switch admin-switch mb-3">
+		<input asp-for="Input.IsFeatured" class="form-check-input" role="switch" data-switch="feature-fields" />
+		<label asp-for="Input.IsFeatured" class="form-check-label"></label>
+	</div>
+
+	<fieldset id="feature-fields" class="admin-switch-fields mb-4" disabled="@( !Model.Input.IsFeatured )">
+		<div class="row g-3">
+			<div class="col-sm-3">
+				<label asp-for="Input.FeatureFigure" class="form-label"></label>
+				<input asp-for="Input.FeatureFigure" class="form-control" placeholder="e.g. $99" />
+				<span asp-validation-for="Input.FeatureFigure"></span>
+			</div>
+			<div class="col-sm-3">
+				<label asp-for="Input.FeatureFigureNote" class="form-label"></label>
+				<input asp-for="Input.FeatureFigureNote" class="form-control" placeholder="e.g. per month" />
+				<span asp-validation-for="Input.FeatureFigureNote"></span>
+			</div>
+		</div>
+	</fieldset>
+
+	<partial name="_FormButtons" />
+</form>

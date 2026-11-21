@@ -8,13 +8,19 @@ public static class UpdateImport
 {
 	/// <param name="EventTitle">Set for an update that is a card for an event; its text comes from the event.</param>
 	/// <param name="Differences">Source line prefix → how Terry resolved its difference from the linked event; listed under Moved.</param>
+	/// <param name="Banner">Set for the update in the home page's announce strip, as the approved prototype shows it.</param>
+	/// <param name="ImagePath">A library photo shown on the update's card; a mock until staff can upload one.</param>
 	private sealed record Approved(
 		string Title,
 		string? Body = null,
 		string? EventTitle = null,
 		DateOnly? ShowUntil = null,
 		string? ShowUntilReason = null,
-		Dictionary<string, string>? Differences = null );
+		Dictionary<string, string>? Differences = null,
+		Banner? Banner = null,
+		string? ImagePath = null );
+
+	private sealed record Banner( string Text, string LinkText, string LinkUrl );
 
 	private static readonly Dictionary<string, Approved> approved = new()
 	{
@@ -56,7 +62,9 @@ public static class UpdateImport
 			Free lessons for adults (18+) who are new to tennis or building on the basics, on the first Saturday of each month, 3:30–4:30pm. Open to members and the public, with drills and play-based instruction.
 
 			Sign up at the front desk or call 507-288-4851.
-			""" )
+			""",
+			Banner: new( "1st Saturday of each month, 3:30–4:30pm. Members and public welcome.", "Sign up: (507) 288-4851", "tel:+15072884851" ),
+			ImagePath: "media/2021/Gallery.HomeImage1.jpg" )
 	};
 
 	private static readonly Dictionary<string, string> notImported = new()
@@ -103,13 +111,28 @@ public static class UpdateImport
 
 			var row = new Update
 			{
-				Title = copy.Title,
+				Title = linked?.Title ?? copy.Title,
 				Body = copy.Body,
 				Event = linked,
 				ShowFrom = item.Start is { } start ? DateOnly.FromDateTime( start ) : null,
-				ShowUntil = copy.ShowUntil ?? ( item.End is { } end ? DateOnly.FromDateTime( end ) : null ),
+				ShowUntil = copy.ShowUntil ?? ( item.End is { } end ? DateOnly.FromDateTime( end ) : linked?.LastDate ?? linked?.FirstDate ),
+				ShowAsBanner = copy.Banner is not null,
+				BannerText = copy.Banner?.Text,
+				BannerLinkText = copy.Banner?.LinkText,
+				BannerLinkUrl = copy.Banner?.LinkUrl,
+				ImagePath = copy.ImagePath,
 				Sort = ++sort
 			};
+
+			if ( copy.Banner is not null )
+			{
+				table.Moved( where, "(prototype-3-court-lines.html announce strip)", $"Banner: {copy.Banner.Text} · {copy.Banner.LinkText} → {copy.Banner.LinkUrl}" );
+			}
+
+			if ( copy.ImagePath is not null )
+			{
+				table.Moved( where, "(no image on the old site)", $"Image: {copy.ImagePath}, a mock to show the card picture until uploads exist (Terry, 2026-11-20)" );
+			}
 
 			if ( copy.ShowUntil is not null )
 			{

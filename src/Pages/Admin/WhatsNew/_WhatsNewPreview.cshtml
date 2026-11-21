@@ -1,0 +1,8 @@
+@model UpdatePreview
+@if ( Model.NotLiveNote is not null )
+{
+	<p class="admin-preview-note">@Model.NotLiveNote</p>
+}
+<div class="admin-whats-new-frame" data-bs-theme="light">
+	<partial name="_WhatsNew" model="Model.Section" />
+</div>

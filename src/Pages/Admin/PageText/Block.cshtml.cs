@@ -15,9 +15,7 @@ public sealed class BlockModel( RtcDbContext db, TimeProvider time ) : PageModel
 	[EditsTable( nameof( Data.PageText ) )]
 	public sealed class BlockInput
 	{
-		public const string BodyRule = "Use only the data values listed below and the formatting in the help; the preview marks what to fix.";
-
-		[StringLength( 10000 ), Rule( BodyRule ), Display( Name = "Text" ), EditsColumn( nameof( TextBlock.Body ) ), Markdown]
+		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), EditsColumn( nameof( TextBlock.Body ) ), Markdown]
 		public string? Body { get; set; }
 	}
 
@@ -37,7 +35,9 @@ public sealed class BlockModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public StaffText.Result Preview { get; private set; } = new( "", [] );
 
-	public string Heading => $"Edit {Block.Title}";
+	public string Heading => HeadingFor( Block );
+
+	public static string HeadingFor( PageBlocks.Block block ) => $"Edit {block.Title}";
 
 	public async Task<IActionResult> OnGetAsync()
 	{
@@ -58,7 +58,7 @@ public sealed class BlockModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( Preview.Blocks )
 		{
-			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Body )}", BlockInput.BodyRule );
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Body )}", StaffText.Rule );
 		}
 
 		if ( !ModelState.IsValid ) return Page();

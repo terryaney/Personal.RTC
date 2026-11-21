@@ -2,11 +2,17 @@ using System.Diagnostics;
 
 namespace Rtc.Web.Infrastructure;
 
-public sealed partial class LogEmailSender( ILogger<LogEmailSender> logger ) : IEmailSender
+public sealed partial class LogEmailSender( ILogger<LogEmailSender> logger, IHostEnvironment environment ) : IEmailSender
 {
 	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken )
 	{
 		LogEmailNotSent( to );
+
+		// The body holds sign-in codes, so it reaches the log only on a developer's machine.
+		if ( environment.IsDevelopment() )
+		{
+			LogEmailBody( to, subject, body );
+		}
 
 		if ( Debugger.IsAttached )
 		{
@@ -18,4 +24,7 @@ public sealed partial class LogEmailSender( ILogger<LogEmailSender> logger ) : I
 
 	[LoggerMessage( Level = LogLevel.Debug, Message = "Email not sent (no provider yet) to {to}" )]
 	private partial void LogEmailNotSent( string to );
+
+	[LoggerMessage( Level = LogLevel.Debug, Message = "Development email to {to}: {subject}\n{body}" )]
+	private partial void LogEmailBody( string to, string subject, string body );
 }

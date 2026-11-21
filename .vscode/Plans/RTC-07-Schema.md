@@ -287,6 +287,7 @@ erDiagram
     string FeatureFigureNote
     bool ShowAsBanner
     string BannerText
+    string BannerLinkText
     string BannerLinkUrl
     int EventId FK "null"
     int Sort
@@ -379,7 +380,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 ### What's new, events, photos
 | Table | Notes |
 |---|---|
-| `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home announce strip (at most one). `EventId` gives an event a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped |
+| `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home announce strip (at most one). `EventId` gives an event a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped. `IsDeleted` soft-deletes it (2026-11-19) |
 | `EventSeries` | The same event across years (e.g. "Adult Doubles Tournament"), for the archive. Next year's event joins its series in the admin |
 | `Event` | Kept after it passes, so past events stay as an archive with no public page yet. `SeriesId` links it to its `EventSeries`. `CostText` stays free text: an event's cost is one-off and not reused elsewhere. Monthly items such as the free adult beginner lesson are entered as dated events; the admin gets "repeat monthly until" |
 | `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventId` (event archive) |
@@ -505,3 +506,5 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-18 | `Site.BallMachineFeeCents`: the public ball machine fee per booking (free for members with paid court time), edited in Court Details' Reservations section, token `indoor.site.ball-machine-fee`. The importer stores Indoor's $5 from the old Indoor page's Court Time list; it's on RTC-09. RTC-04's reports total it (Terry) |
 | 2026-11-19 | `Service.Body` is dropped: the service pages' wording goes in their Razor code, with the approved copy kept in RTC-11; staff edit only the services' prices. Could come back (RTC-11). |
 | 2026-11-19 | Page copy (facility, home, about) goes in the Razor pages, not `PageText`. `PageBlocks.All` is empty, so the Page Text section is hidden; Court Time's copy is kept in RTC-11 for the Indoor page. The feature stays in code for blocks added later (RTC-11). |
+| 2026-11-19 | `Update` gains `IsDeleted` (pattern 15 soft delete), so History can restore a deleted update. Its history rows have no `SiteId` (club-wide); a linked event's site doesn't make it a site row (Claude, with the What's New editor; Terry to review) |
+| 2026-11-20 | `Update` gains `BannerLinkText`, the words of the banner's link (the prototype's "Sign up: (507) 288-4851"); both link fields or neither. The importer makes "Free Adult Beginner/Advanced Beginner Lessons" the banner with the prototype's text, so the admin matches `prototype-3-court-lines.html` (Claude, asked by Terry to correlate the banner; Terry to review) |

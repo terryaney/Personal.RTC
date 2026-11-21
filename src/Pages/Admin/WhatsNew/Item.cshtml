@@ -1,0 +1,94 @@
+@page "/admin/{site:adminclub}/whats-new/updates/{id:int?}"
+@model Rtc.Web.Pages.Admin.WhatsNew.ItemModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
+}
+
+@section Head {
+	<partial name="_WhatsNewHead" />
+}
+
+@section SubNavActions {
+	@if ( Model.Current is not null )
+	{
+		<partial name="_UpdateActions" model="Model.Current" />
+	}
+}
+
+<h1 class="h3 mb-3">@Model.Heading</h1>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
+	  data-staff-text="@Model.HandlerUrl( Url, "Preview" )">
+	<div class="row g-3 mb-4">
+		<div class="col-md-8">
+			<label asp-for="Input.Title" class="form-label"></label>
+			<input asp-for="Input.Title" class="form-control" />
+			<span asp-validation-for="Input.Title"></span>
+		</div>
+		<div class="col-md-4">
+			<label asp-for="Input.Label" class="form-label"></label>
+			<input asp-for="Input.Label" class="form-control" placeholder="e.g. Members · starting October 1" />
+			<span asp-validation-for="Input.Label"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.ShowFrom" class="form-label"></label>
+			<input asp-for="Input.ShowFrom" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.ShowFrom"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.ShowUntil" class="form-label"></label>
+			<input asp-for="Input.ShowUntil" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.ShowUntil"></span>
+		</div>
+		<div class="w-100 m-0"></div>
+		<div class="col-lg-6" data-image-field>
+			<label asp-for="Input.ImagePath" class="form-label"></label>
+			<div class="d-flex align-items-stretch gap-2">
+				<div class="flex-grow-1 admin-min-w-0">
+					<select asp-for="Input.ImagePath" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.HandlerUrl( Url, "Images" ) : null )">
+						<option value="">Choose an image</option>
+						@foreach ( var image in Model.Images.Images )
+						{
+							<option value="@image.Path" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
+						}
+					</select>
+				</div>
+				<button type="button" class="btn btn-danger flex-shrink-0" data-image-clear hidden>Remove Image</button>
+			</div>
+			<img class="admin-image-thumb" alt="" data-image-thumb hidden />
+			<span asp-validation-for="Input.ImagePath"></span>
+		</div>
+	</div>
+
+	<h2 class="h5 border-bottom pb-2">Text</h2>
+	<div class="admin-text-editor mb-4">
+		<div class="admin-text-input">
+			<label asp-for="Input.Body" class="form-label visually-hidden"></label>
+			<textarea asp-for="Input.Body" class="form-control" rows="10" data-staff-text-input></textarea>
+			<span asp-validation-for="Input.Body"></span>
+		</div>
+
+		<div class="admin-text-preview">
+			<div class="form-label" id="preview-label">Preview</div>
+			<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-staff-text-preview>@Html.Raw( Model.Preview.Html )</div>
+			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+				@foreach ( var problem in Model.Preview.Problems )
+				{
+					<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+				}
+			</ul>
+		</div>
+
+		<partial name="_StaffTextHelp" model="Model.Values" />
+	</div>
+
+	<partial name="_FormButtons" />
+</form>
+
+<section class="mt-5" aria-labelledby="whats-new-preview-title">
+	<h2 class="h5 border-bottom pb-2" id="whats-new-preview-title">Home Page Preview</h2>
+	<div data-whats-new="@Model.HandlerUrl( Url, "WhatsNew" )">
+		<partial name="_WhatsNewPreview" model="Model.Section" />
+	</div>
+</section>

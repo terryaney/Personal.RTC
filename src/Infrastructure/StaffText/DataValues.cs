@@ -17,8 +17,8 @@ public static class DataValues
 	/// <param name="Raw">For code: decimal dollars (Money), decimal (Percent), DateOnly, int (Number) or the text; null when blank.</param>
 	public sealed record Value( string Name, string Group, string Label, string? Text, ValueKind Kind, object? Raw );
 
-	/// <param name="Kind">"Page Text", "Razor Page" or "Code".</param>
-	/// <param name="Name">The text's block ("Indoor › Court Time") or the file's name.</param>
+	/// <param name="Kind">"Page Text", "What's New", "Razor Page" or "Code".</param>
+	/// <param name="Name">The text's block ("Indoor › Court Time"), the update's title or the file's name.</param>
 	/// <param name="Detail">Where in it, e.g. "Line 4"; null for a page text.</param>
 	/// <param name="Markdown">The page text's saved body; null for code.</param>
 	public sealed record UseLocation( string Id, string Kind, string Name, string? Detail, string? Markdown, CodeBlock? Code )
@@ -134,6 +134,10 @@ public static class DataValues
 			.Where( t => t.Body != "" )
 			.Select( t => new { t.Page, t.BlockKey, t.Body, SiteCode = t.Site == null ? null : t.Site.Code } )
 			.ToListAsync();
+		var updates = await db.Updates.AsNoTracking()
+			.Where( u => !u.IsDeleted && u.Body != null && u.Body != "" )
+			.Select( u => new { u.Id, Title = u.Event != null ? u.Event.Title : u.Title, Body = u.Body! } )
+			.ToListAsync();
 		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();
 
 		IEnumerable<string> FullNames( string name ) =>
@@ -154,11 +158,19 @@ public static class DataValues
 
 				return StaffText.TokenNames( t.Body ).Distinct().Select( name => new Use( name, location ) );
 			} ),
+			.. updates.SelectMany( u =>
+			{
+				var location = new UseLocation( $"update:{u.Id}", WhatsNewKind, u.Title, null, u.Body, null );
+
+				return StaffText.TokenNames( u.Body ).Distinct().Select( name => new Use( name, location ) );
+			} ),
 			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) )
 		];
 	}
 
-	public const string ValueUsedNote = "Changing it changes what these show.";
+	public const string WhatsNewKind = "What's New";
+
+	public const string ValueUsedNote ="Changing it changes what these show.";
 
 	/// <returns>What the usage dialog says under the locations using a Data Value Key, which then can't change.</returns>
 	public static string KeyLockedNote( IReadOnlyList<UseLocation> where ) =>

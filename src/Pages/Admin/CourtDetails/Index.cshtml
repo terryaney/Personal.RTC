@@ -5,7 +5,7 @@
 }
 
 @section SubNavActions {
-	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/CourtDetails/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 }
 
 <h1 class="visually-hidden">@IndexModel.Title</h1>
@@ -48,37 +48,23 @@
 <div class="admin-table-card mb-4">
 	<table class="admin-table">
 		<thead>
-			<tr><th scope="col">Rate</th><th scope="col">Per Hour</th><th scope="col">Purchase</th><th scope="col">Availability</th><th scope="col" class="text-end">Actions</th></tr>
+			<tr><th scope="col">Rate</th><th scope="col">Per Hour</th><th scope="col">Purchase</th><th scope="col">Availability</th></tr>
 		</thead>
 		<tbody data-sort-url="@Url.Page( "/Admin/CourtDetails/Index", "Sort", new { site = Model.SiteCode } )">
 			@foreach ( var rate in Model.Rates )
 			{
+				var editUrl = Url.Page( "/Admin/CourtDetails/Rate", new { site = Model.SiteCode, id = rate.Id } )!;
 				<tr data-id="@rate.Id" data-name="@rate.Name">
 					<td>
 						<div class="admin-cell-sort">
 							<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @rate.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-							<span>@rate.Name @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</span>
+							<partial name="_RowMenu" model="@( new RowMenu( rate.Name, editUrl, rate.BuiltIn ? null : new( "Delete", "id", rate.Id, $"{rate.Name} will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it.{DataValues.DeleteWarning( rate.UsedIn )}", "Delete This Rate?" ) ) )" />
+							<span><a href="@editUrl" class="admin-row-link">@rate.Name</a> @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</span>
 						</div>
 					</td>
 					<td data-label="Per Hour">@rate.PerHour</td>
 					<td data-label="Purchase">@( rate.Purchase ?? "" )</td>
 					<td data-label="Availability">@rate.Availability</td>
-					<td class="admin-cell-actions text-end text-nowrap">
-						<a asp-page="/Admin/CourtDetails/Rate" asp-route-site="@Model.SiteCode" asp-route-id="@rate.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Edit @rate.Name" title="Edit @rate.Name">
-							<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Edit</span>
-						</a>
-						@if ( !rate.BuiltIn )
-						{
-							<form method="post" asp-page-handler="Delete" class="d-inline"
-								  data-confirm="@( $"{rate.Name} will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it.{DataValues.DeleteWarning( rate.UsedIn )}" )"
-								  data-confirm-title="Delete This Rate?" data-confirm-button="Delete" data-confirm-tone="danger">
-								<input type="hidden" name="id" value="@rate.Id" />
-								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @rate.Name" title="Delete @rate.Name">
-									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
-								</button>
-							</form>
-						}
-					</td>
 				</tr>
 			}
 		</tbody>

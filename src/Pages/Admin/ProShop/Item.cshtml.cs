@@ -52,7 +52,9 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="fields">The value's last name parts, e.g. "price".</param>
 	public UsageChip Usage( params string[] fields ) => UsageChip.Value( fields[ 0 ], uses, valuePrefix is null ? [] : [ .. fields.Select( f => valuePrefix + f ) ] );
 
-	public string Heading => $"{( Id is null ? "Add" : "Edit" )} {GroupName} Item";
+	public string Heading => Id is null ? $"Add {GroupName} Item" : EditHeadingFor( GroupName );
+
+	public static string EditHeadingFor( string groupName ) => $"Edit {groupName} Item";
 
 	public async Task<IActionResult> OnGetAsync()
 	{

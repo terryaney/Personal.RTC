@@ -75,10 +75,7 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 		const menu = host.lastElementChild;
 		const optional = select.dataset.picker === "optional";
 
-		for ( const option of select.options ) {
-			if ( option.value === "" && !optional ) {
-				continue;
-			}
+		const addItem = ( option, before = null ) => {
 			const item = document.createElement( "button" );
 			item.type = "button";
 			item.className = "dropdown-item";
@@ -86,9 +83,24 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 			item.disabled = option.disabled;
 			item.dataset.value = option.value;
 			item.setAttribute( "role", "option" );
-			item.innerHTML = '<svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-check" /></svg>';
-			item.append( option.text );
-			menu.append( item );
+			item.innerHTML = '<span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label"></span>';
+			item.lastElementChild.append( option.text );
+			if ( option.dataset.note ) {
+				const note = document.createElement( "small" );
+				note.className = "admin-picker-note";
+				note.textContent = option.dataset.note;
+				item.lastElementChild.append( note );
+			}
+			item.setAttribute( "aria-selected", option.value === select.value );
+			menu.insertBefore( item, before );
+			return item;
+		};
+
+		for ( const option of select.options ) {
+			if ( option.value === "" && !optional ) {
+				continue;
+			}
+			addItem( option );
 			if ( option.value === "" && select.options.length > 1 ) {
 				menu.insertAdjacentHTML( "beforeend", '<hr class="dropdown-divider" aria-hidden="true">' );
 			}
@@ -116,7 +128,84 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 		select.after( host );
 		select.hidden = true;
 		const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle );
-		const items = () => [ ...menu.querySelectorAll( "[role=option]:not(:disabled)" ) ];
+		const items = () => [ ...menu.querySelectorAll( "[role=option]:not(:disabled):not([hidden])" ) ];
+
+		// data-picker-search (its placeholder) adds a box that filters the options by every word typed.
+		let search = null;
+		if ( select.dataset.pickerSearch ) {
+			const box = document.createElement( "div" );
+			box.className = "admin-picker-search";
+			search = document.createElement( "input" );
+			search.type = "search";
+			search.className = "form-control form-control-sm";
+			search.placeholder = select.dataset.pickerSearch;
+			search.setAttribute( "aria-label", select.dataset.pickerSearch );
+			search.autocomplete = "off";
+			box.append( search );
+			menu.prepend( box );
+			menu.insertAdjacentHTML( "beforeend", '<div class="admin-picker-none" hidden>No matches.</div>' );
+			const none = menu.lastElementChild;
+
+			// data-picker-more (a handler URL taking ?q=) is set when the list leaves images out: after a pause in typing, a search asks it and merges in what's missing.
+			const moreUrl = select.dataset.pickerMore;
+			const searched = new Set();
+			let timer = 0;
+
+			const filter = () => {
+				const words = search.value.toLowerCase().split( /\s+/ ).filter( Boolean );
+				let shown = 0;
+				menu.querySelectorAll( "[role=option]" ).forEach( item => {
+					const match = words.every( word => item.textContent.toLowerCase().includes( word ) );
+					item.hidden = !match;
+					shown += match ? 1 : 0;
+				} );
+				return { words, shown };
+			};
+
+			const ask = async query => {
+				searched.add( query );
+				const found = await fetch( `${moreUrl}&q=${encodeURIComponent( query )}` ).then( r => r.ok ? r.json() : [], () => [] );
+				for ( const image of found ) {
+					if ( [ ...select.options ].some( o => o.value === image.path ) ) {
+						continue;
+					}
+					const option = new Option( image.fileName, image.path );
+					if ( image.caption ) {
+						option.dataset.note = image.caption;
+					}
+					option.dataset.thumb = image.thumb;
+					select.add( option );
+					addItem( option, none );
+				}
+				if ( search.value.trim().toLowerCase() === query ) {
+					none.hidden = filter().shown > 0;
+					none.textContent = "No matches.";
+				}
+			};
+
+			search.addEventListener( "input", () => {
+				clearTimeout( timer );
+				const { words, shown } = filter();
+				const query = words.join( " " );
+				const asking = moreUrl && query.replace( /\s/g, "" ).length >= 3 && !searched.has( query );
+				none.textContent = asking ? "Searching the media library…" : "No matches.";
+				none.hidden = shown > 0;
+				if ( asking ) {
+					timer = setTimeout( () => ask( query ), 500 );
+				}
+			} );
+
+			search.addEventListener( "keydown", e => {
+				if ( e.key === "ArrowDown" ) {
+					e.preventDefault();
+					items()[ 0 ]?.focus();
+				}
+				else if ( e.key === "Enter" ) {
+					e.preventDefault();
+					items()[ 0 ]?.click();
+				}
+			} );
+		}
 
 		const sync = () => {
 			const chosen = select.selectedOptions[ 0 ];
@@ -170,10 +259,19 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 		} );
 
 		toggle.addEventListener( "shown.bs.dropdown", () => {
+			if ( search ) {
+				search.value = "";
+				search.dispatchEvent( new Event( "input" ) );
+				search.focus();
+				return;
+			}
 			( menu.querySelector( "[aria-selected=true]:not(:disabled)" ) ?? items()[ 0 ] )?.focus();
 		} );
 
 		menu.addEventListener( "keydown", e => {
+			if ( e.target === search ) {
+				return;
+			}
 			if ( printable( e ) ) {
 				e.preventDefault();
 				typeAhead( e.key, true );
@@ -194,8 +292,20 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 			toggle.focus();
 		} );
 
+		select.addEventListener( "change", sync );
 		sync();
 	};
+
+	// Bootstrap closes a menu on Escape from a capturing document listener, so this runs first on window: the first Escape only clears the search.
+	window.addEventListener( "keydown", e => {
+		const box = e.target.closest?.( ".admin-picker-search input" );
+		if ( e.key === "Escape" && box?.value ) {
+			e.preventDefault();
+			e.stopPropagation();
+			box.value = "";
+			box.dispatchEvent( new Event( "input" ) );
+		}
+	}, true );
 
 	document.querySelectorAll( "select[data-picker]" ).forEach( build );
 } )();
@@ -209,6 +319,9 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 	const modal = bootstrap.Modal.getOrCreateInstance( modalElement );
 	const ok = modalElement.querySelector( "[data-confirm-ok]" );
 	let pending = null;
+	let returnFocus = null;
+
+	modalElement.addEventListener( "hidden.bs.modal", () => returnFocus?.focus() );
 
 	document.addEventListener( "submit", e => {
 		const form = e.target;
@@ -224,6 +337,7 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 		ok.classList.toggle( "btn-danger", danger );
 		ok.classList.toggle( "btn-primary", !danger );
 		pending = form;
+		returnFocus = form.closest( ".dropdown" )?.querySelector( "[data-bs-toggle]" ) ?? null;
 		modal.show();
 	} );
 
@@ -400,6 +514,33 @@ document.querySelector( "[data-form-errors]" )?.scrollIntoView( { block: "end", 
 	} );
 } )();
 
+// The table card scrolls sideways, which would clip an absolutely placed menu.
+document.querySelectorAll( "[data-row-menu]" ).forEach( button => bootstrap.Dropdown.getOrCreateInstance( button, {
+	popperConfig: config => ( { ...config, strategy: "fixed" } )
+} ) );
+
+// Bootstrap closes an open menu before the row's click handler runs, so a click that only closes a menu is noted first.
+let rowMenuWasOpen = false;
+document.addEventListener( "click", () => rowMenuWasOpen = !!document.querySelector( ".admin-row-menu-panel.show" ), true );
+
+// A click anywhere on a row with an .admin-row-link opens it, except on its controls or within a finger's width of the grip and row menu.
+document.addEventListener( "click", e => {
+	const row = e.target.closest( ".admin-table > tbody > tr" );
+	const link = row?.querySelector( ".admin-row-link" );
+	if ( !link || rowMenuWasOpen || e.button !== 0 || e.target.closest( "a, button, input, select, textarea, label, form, .dropdown-menu" ) || getSelection()?.toString() ) {
+		return;
+	}
+	const controls = [ ...row.querySelectorAll( "[data-drag], [data-row-menu]" ) ].map( control => control.getBoundingClientRect() );
+	if ( controls.length > 0 && e.clientX < Math.max( ...controls.map( r => r.right ) ) + 12 && e.clientY < Math.max( ...controls.map( r => r.bottom ) ) + 12 ) {
+		return;
+	}
+	if ( e.ctrlKey || e.metaKey ) {
+		window.open( link.href, "_blank" );
+		return;
+	}
+	link.click();
+} );
+
 document.addEventListener( "click", event => {
 	const button = event.target.closest( "[data-history-preview]" );
 	if ( !button ) {
@@ -417,7 +558,7 @@ document.addEventListener( "click", event => {
 // A form with data-staff-text (the Preview handler's URL) re-renders its preview on the server as staff type, so it matches the public page.
 ( () => {
 	const form = document.querySelector( "form[data-staff-text]" );
-	if ( !form ) {
+	if ( !form?.dataset.staffText ) {
 		return;
 	}
 
@@ -513,6 +654,34 @@ document.addEventListener( "click", event => {
 
 	form.addEventListener( "submit", () => { leaving = true; } );
 
+	// Back only shows the browser's own prompt, so once the form is dirty an extra history entry for this page catches Back and shows this modal instead.
+	let trapped = false;
+	const trap = () => {
+		if ( !trapped && isDirty() ) {
+			trapped = true;
+			history.pushState( { adminGuard: true }, "" );
+		}
+	};
+	form.addEventListener( "input", trap );
+	form.addEventListener( "change", trap );
+	trap();
+
+	window.addEventListener( "popstate", () => {
+		if ( !trapped ) {
+			return;
+		}
+		trapped = false;
+		if ( !isDirty() ) {
+			history.back();
+			return;
+		}
+		trap();
+		confirmLeave( () => {
+			trapped = false;
+			history.go( -2 );
+		} );
+	} );
+
 	document.addEventListener( "click", e => {
 		const link = e.target.closest( "a[href]" );
 		if ( !link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.target === "_blank" ) {
@@ -541,12 +710,94 @@ document.addEventListener( "click", event => {
 		proceed?.();
 	} );
 
-	// Back, reload and closing the tab can only show the browser's own prompt.
+	// Reload and closing the tab can only show the browser's own prompt.
 	window.addEventListener( "beforeunload", e => {
 		if ( isDirty() ) {
 			e.preventDefault();
 		}
 	} );
+} )();
+
+// A data-auto-dismiss alert closes after 5 seconds, waiting while the pointer or focus is on it.
+document.querySelectorAll( "[data-auto-dismiss]" ).forEach( alert => {
+	const close = () => alert.matches( ":hover, :focus-within" ) ? setTimeout( close, 1000 ) : bootstrap.Alert.getOrCreateInstance( alert ).close();
+	setTimeout( close, 5000 );
+} );
+
+document.querySelectorAll( "[data-bs-toggle='tooltip']" ).forEach( tip => bootstrap.Tooltip.getOrCreateInstance( tip ) );
+
+// A data-switch checkbox enables the fieldset it names; the server keeps a disabled fieldset's stored values.
+document.addEventListener( "change", e => {
+	const toggle = e.target.closest?.( "input[data-switch]" );
+	const fields = toggle && document.getElementById( toggle.dataset.switch );
+	if ( fields ) {
+		fields.disabled = !toggle.checked;
+	}
+} );
+
+// Picking an option with data-fill puts its value in the data-fills box when that box is blank.
+document.addEventListener( "change", e => {
+	const select = e.target.closest?.( "select[data-fills]" );
+	const box = select && document.getElementById( select.dataset.fills );
+	const fill = select?.selectedOptions[ 0 ]?.dataset.fill;
+	if ( box && fill && !box.value ) {
+		box.value = fill;
+		box.dispatchEvent( new Event( "input", { bubbles: true } ) );
+	}
+} );
+
+// A [data-image-field] shows its select's picked image (the option's data-thumb) under it, and Remove Image beside it.
+document.querySelectorAll( "[data-image-field]" ).forEach( field => {
+	const select = field.querySelector( "select" );
+	const thumb = field.querySelector( "[data-image-thumb]" );
+	const remove = field.querySelector( "[data-image-clear]" );
+
+	const show = () => {
+		const src = select.selectedOptions[ 0 ]?.dataset.thumb;
+		thumb.src = src ?? "";
+		thumb.hidden = !src;
+		remove.hidden = !src;
+	};
+
+	select.addEventListener( "change", show );
+	remove.addEventListener( "click", () => {
+		select.value = "";
+		select.dispatchEvent( new Event( "change", { bubbles: true } ) );
+		field.querySelector( ".admin-picker-toggle" )?.focus();
+	} );
+	show();
+} );
+
+// [data-whats-new] (its handler's URL) re-renders on the server from the editor's form as staff change it.
+( () => {
+	const frame = document.querySelector( "[data-whats-new]" );
+	const form = document.querySelector( "form[data-guard]" );
+	if ( !frame?.dataset.whatsNew || !form ) {
+		return;
+	}
+
+	let timer = 0;
+	let sent = 0;
+
+	const refresh = async () => {
+		const request = ++sent;
+		const html = await fetch( frame.dataset.whatsNew, { method: "POST", body: new FormData( form ) } )
+			.then( response => response.ok ? response.text() : null, () => null );
+
+		// A slower earlier reply mustn't replace a newer one.
+		if ( html === null || request !== sent ) {
+			return;
+		}
+		frame.innerHTML = html;
+	};
+
+	const schedule = () => {
+		clearTimeout( timer );
+		timer = setTimeout( refresh, 400 );
+	};
+
+	form.addEventListener( "input", schedule );
+	form.addEventListener( "change", schedule );
 } )();
 
 ( () => {

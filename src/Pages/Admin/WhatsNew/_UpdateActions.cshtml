@@ -1,0 +1,8 @@
+@model Update
+<div class="d-flex gap-2">
+	@foreach ( var link in new[] { UpdateLinks.Banner( Url, Model.Id, Model.ShowAsBanner ), UpdateLinks.Feature( Url, Model.Id, Model.IsFeatured ) } )
+	{
+		<a href="@link.Url" class="btn btn-sm btn-outline-primary admin-btn-icon" aria-label="@link.Label" title="@link.Label"><svg aria-hidden="true"><use href="#@link.Icon" /></svg><span class="d-none d-lg-inline">@link.Label</span></a>
+	}
+	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+</div>

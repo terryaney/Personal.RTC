@@ -5,8 +5,9 @@ namespace Rtc.Web.Pages.Admin;
 
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	/// <summary>A site row; <paramref name="LastChangedAt"/> is null when no one has saved it since the import.</summary>
-	public sealed record SiteRow( string Code, string Name, DateTime? LastChangedAt, string? LastChangedBy );
+	/// <summary>A site row, or the club's; <paramref name="LastChangedAt"/> is null when no one has saved it since the import.</summary>
+	/// <param name="Page">The area's first sub-nav page, which Manage opens.</param>
+	public sealed record SiteRow( string Code, string Name, string Page, DateTime? LastChangedAt, string? LastChangedBy );
 
 	public DateOnly Today { get; private set; }
 
@@ -23,7 +24,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		Today = ClubTime.Today( time );
 		var weekEnd = Today.AddDays( 7 );
 
-		Sites = await db.Sites.AsNoTracking()
+		var sitePage = SiteSections.All[ 0 ].Page;
+		var sites = await db.Sites.AsNoTracking()
 			.OrderBy( s => s.Id )
 			.Select( s => new
 			{
@@ -35,11 +37,19 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 					.Select( h => new { h.ChangedAt, h.ChangedBy } )
 					.FirstOrDefault()
 			} )
-			.Select( s => new SiteRow( s.Code, s.Name, s.Last == null ? null : s.Last.ChangedAt, s.Last == null ? null : s.Last.ChangedBy ) )
+			.Select( s => new SiteRow( s.Code, s.Name, sitePage, s.Last == null ? null : s.Last.ChangedAt, s.Last == null ? null : s.Last.ChangedBy ) )
 			.ToListAsync();
 
+		var clubLast = await db.ContentHistory.AsNoTracking()
+			.Where( h => h.SiteId == null )
+			.OrderByDescending( h => h.ChangedAt )
+			.Select( h => new { h.ChangedAt, h.ChangedBy } )
+			.FirstOrDefaultAsync();
+
+		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, SiteSections.Club[ 0 ].Page, clubLast?.ChangedAt, clubLast?.ChangedBy ), .. sites ];
+
 		var updates = await db.Updates.AsNoTracking()
-			.Where( u => u.ShowUntil == null || u.ShowUntil >= Today )
+			.Where( u => !u.IsDeleted && ( u.ShowUntil == null || u.ShowUntil >= Today ) )
 			.OrderBy( u => u.Sort )
 			.ToListAsync();
 

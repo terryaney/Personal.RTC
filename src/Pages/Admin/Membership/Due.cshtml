@@ -8,7 +8,7 @@
 @section SubNavActions {
 	@if ( Model.Id is not null )
 	{
-		<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="MembershipDue" asp-route-rowId="@Model.Id" asp-route-back="/Admin/Membership/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 	}
 }
 

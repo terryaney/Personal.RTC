@@ -15,7 +15,7 @@ public sealed class SiteValues( RtcDbContext db, SiteValuesCache cache, IHttpCon
 	/// <summary>The site a name without one reads: the route's <c>{site}</c> unless the page sets it.</summary>
 	public string? SiteCode
 	{
-		get => siteCode ??= http.HttpContext is { } context ? AdminSite.FromRoute( context ) : null;
+		get => siteCode ??= http.HttpContext is { } context && AdminSite.FromRoute( context ) is { } code && code != AdminSite.Club ? code : null;
 		set => siteCode = value;
 	}
 

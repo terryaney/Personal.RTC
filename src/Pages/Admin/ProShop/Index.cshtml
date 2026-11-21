@@ -5,14 +5,13 @@
 }
 
 @section SubNavActions {
-	<a asp-page="/Admin/History/Index" asp-route-site="@Model.SiteCode" asp-route-table="Site" asp-route-back="/Admin/ProShop/Index" class="btn btn-sm btn-outline-secondary">View History</a>
+	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
 }
 
 <h1 class="visually-hidden">@IndexModel.Title</h1>
 
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
-	<h2 class="h5 mb-0">Price Groups</h2>
-	<a asp-page="/Admin/ProShop/Group" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary ms-auto">Add Group</a>
+<div class="d-flex justify-content-end mb-2">
+	<a asp-page="/Admin/ProShop/Group" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary">Add Group</a>
 </div>
 @if ( Model.Groups.Count == 0 )
 {
@@ -23,42 +22,23 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Price Group</th><th scope="col">Items</th><th scope="col">Last Updated</th><th scope="col" class="text-end">Actions</th></tr>
+				<tr><th scope="col">Price Group</th><th scope="col">Items</th><th scope="col">Last Updated</th></tr>
 			</thead>
 			<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Index", "Sort", new { site = Model.SiteCode } )">
 				@foreach ( var group in Model.Groups )
 				{
+					var editUrl = Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode, id = group.Id } )!;
+					var confirm = ( group.ItemCount == 0 ? $"The {group.Name} group will no longer be listed. View History can restore it." : $"The entire {group.Name} group and its {IndexModel.Items( group.ItemCount )} will no longer be listed. View History can restore them." ) + DataValues.DeleteWarning( group.UsedIn );
 					<tr data-id="@group.Id" data-name="@group.Name">
 						<td>
 							<div class="admin-cell-sort">
 								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @group.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-								<span>@group.Name</span>
+								<partial name="_RowMenu" model="@( new RowMenu( group.Name, editUrl, new( "Delete", "id", group.Id, confirm, "Delete This Group?" ) ) )" />
+								<a href="@editUrl" class="admin-row-link">@group.Name</a>
 							</div>
 						</td>
 						<td data-label="Items">@group.ItemCount</td>
-						<td data-label="Last Updated">
-							@if ( group.LastChangedAt is { } changedAt )
-							{
-								@changedAt.ToString( "MMM d, yyyy h:mm tt" )<span class="small text-body-secondary"> · @group.LastChangedBy</span>
-							}
-							else
-							{
-								<span class="text-body-secondary">Not changed since the import</span>
-							}
-						</td>
-						<td class="admin-cell-actions text-end text-nowrap">
-							<a asp-page="/Admin/ProShop/Group" asp-route-site="@Model.SiteCode" asp-route-id="@group.Id" class="btn btn-sm btn-outline-primary admin-btn-flex" aria-label="Manage @group.Name" title="Manage @group.Name">
-								<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-pencil" /></svg><span class="d-none d-md-inline">Manage</span>
-							</a>
-							<form method="post" asp-page-handler="Delete" class="d-inline"
-								  data-confirm="@( ( group.ItemCount == 0 ? $"The {group.Name} group will no longer be listed. View History can restore it." : $"The entire {group.Name} group and its {IndexModel.Items( group.ItemCount )} will no longer be listed. View History can restore them." ) + DataValues.DeleteWarning( group.UsedIn ) )"
-								  data-confirm-title="Delete This Group?" data-confirm-button="Delete" data-confirm-tone="danger">
-								<input type="hidden" name="id" value="@group.Id" />
-								<button type="submit" class="btn btn-sm btn-outline-danger admin-btn-flex" aria-label="Delete @group.Name" title="Delete @group.Name">
-									<svg class="d-md-none" aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="d-none d-md-inline">Delete</span>
-								</button>
-							</form>
-						</td>
+						<td data-label="Last Updated">@group.LastChangedAt?.ToString( "MMM d, yyyy h:mm tt" )</td>
 					</tr>
 				}
 			</tbody>

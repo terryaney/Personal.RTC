@@ -1,0 +1,44 @@
+@model Rtc.Web.Infrastructure.WhatsNewBuilder.Card
+@{
+	var details = Model.Event;
+	var label = details is null ? Model.Label : details.Who;
+	var where = details?.Where is { } place ? $"{place}." : null;
+	var deadline = details?.EntryDeadline is { } due ? $"Entries due {due:MMMM d}." : null;
+}
+@if ( details is not null && details.Days != "" )
+{
+	<div class="rtc-event-date"><div class="m">@details.Month</div><div class="d">@details.Days</div></div>
+}
+@if ( label is not null )
+{
+	<div class="rtc-label">@label</div>
+}
+<h3>@Model.Title</h3>
+@if ( Model.ImageUrl is not null )
+{
+	<img class="rtc-update-image" src="@Model.ImageUrl" alt="" loading="lazy" />
+}
+@if ( Model.Figure is not null )
+{
+	<div class="rtc-figure">@Model.Figure@if ( Model.FigureNote is not null ) {<small> @Model.FigureNote</small>}</div>
+}
+@if ( details is not null )
+{
+	@if ( where is not null || deadline is not null )
+	{
+		<p class="rtc-event-facts">@where @deadline</p>
+	}
+	@Html.Raw( details.Html )
+}
+@Html.Raw( Model.Html )
+@if ( details is not null && ( details.Cost is not null || details.EntryFormUrl is not null ) )
+{
+	<p class="rtc-event-cost">
+		@details.Cost
+		@if ( details.EntryFormUrl is not null )
+		{
+			@if ( details.Cost is not null ) {<br />}
+			<a href="@details.EntryFormUrl" target="_blank" rel="noopener">Entry form</a>
+		}
+	</p>
+}

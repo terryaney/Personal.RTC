@@ -73,12 +73,14 @@ public static class ContentHistoryWriter
 		} );
 	}
 
-	/// <returns>The row's own <c>SiteId</c>, else its loaded parent's (a <see cref="PriceItem"/>'s group); null for club-wide rows.</returns>
+	/// <returns>The row's own <c>SiteId</c>, else its loaded required parent's (a <see cref="PriceItem"/>'s group); null for club-wide rows.</returns>
 	private static int? SiteIdOf( EntityEntry entry )
 	{
 		if ( entry.Metadata.FindProperty( nameof( CourtRate.SiteId ) ) is not null ) return (int?)entry.Property( nameof( CourtRate.SiteId ) ).CurrentValue;
 
+		// Only a required parent owns the row: an Update's optional Event has a site, but the update stays club-wide.
 		var parent = entry.References
+			.Where( r => r.Metadata is INavigation { IsOnDependent: true, ForeignKey.IsRequired: true } )
 			.Select( r => r.TargetEntry )
 			.FirstOrDefault( t => t?.Metadata.FindProperty( nameof( CourtRate.SiteId ) ) is not null );
 

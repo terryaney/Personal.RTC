@@ -24,6 +24,9 @@ public static partial class StaffText
 		public bool Blocks => Problems.Any( p => p.Blocks );
 	}
 
+	/// <summary>The rule message for any staff text field whose preview has a blocking problem.</summary>
+	public const string Rule = "Use only the data values listed below and the formatting in the help; the preview marks what to fix.";
+
 	private const string CommandScheme = "rtc-command:";
 	private const char MarkStart = '';
 	private const char MarkEnd = '';
@@ -113,7 +116,8 @@ public static partial class StaffText
 	private static bool IsUrl( string target ) =>
 		target.StartsWith( '/' ) || UrlSchemePattern().IsMatch( target );
 
-	private static bool IsAllowedUrl( string url ) =>
+	/// <returns>True for the links staff text may hold: https, http, tel, mailto, or a site path starting with one <c>/</c>.</returns>
+	public static bool IsAllowedUrl( string url ) =>
 		url.StartsWith( '/' ) && !url.StartsWith( "//", StringComparison.Ordinal )
 		|| url.StartsWith( "http://", StringComparison.OrdinalIgnoreCase )
 		|| url.StartsWith( "https://", StringComparison.OrdinalIgnoreCase )

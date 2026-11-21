@@ -1,0 +1,21 @@
+@model Rtc.Web.Pages.Admin.RowMenu
+<div class="dropdown admin-row-menu">
+	<button type="button" class="btn admin-row-menu-btn" data-row-menu data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for @Model.Name" title="Actions">
+		<svg aria-hidden="true"><use href="#admin-i-more" /></svg>
+	</button>
+	<div class="dropdown-menu admin-menu admin-row-menu-panel">
+		<a class="dropdown-item" href="@Model.EditUrl"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-pencil" /></svg>@Model.EditLabel</a>
+		@foreach ( var link in Model.Links ?? [] )
+		{
+			<a class="dropdown-item" href="@link.Url"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@link.Icon" /></svg>@link.Label</a>
+		}
+		@if ( Model.Delete is { } delete )
+		{
+			<form method="post" asp-page-handler="@delete.Handler"
+				  data-confirm="@delete.Confirm" data-confirm-title="@delete.Title" data-confirm-button="@delete.Button" data-confirm-tone="danger">
+				<input type="hidden" name="@delete.IdField" value="@delete.Id" />
+				<button type="submit" class="dropdown-item admin-menu-danger"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>@delete.Label</button>
+			</form>
+		}
+	</div>
+</div>

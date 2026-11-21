@@ -23,8 +23,23 @@ public static class RtcServiceCollectionExtensions
 		);
 		services.AddHttpContextAccessor();
 		services.AddScoped<SiteValues>();
+		services.AddScoped<MediaLibrary>();
 
 		return services;
+	}
+
+	/// <summary>Serves <c>{DataPath}/media</c> at <c>/media</c>; browsers keep a copy but check it each time, getting a 304 when it hasn't changed.</summary>
+	public static IApplicationBuilder UseRtcMedia( this IApplicationBuilder app )
+	{
+		var media = Path.Combine( app.ApplicationServices.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath, "media" );
+		Directory.CreateDirectory( media );
+
+		return app.UseStaticFiles( new StaticFileOptions
+		{
+			FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider( media ),
+			RequestPath = "/media",
+			OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, no-cache"
+		} );
 	}
 
 	public static IServiceCollection AddRtcSignIn( this IServiceCollection services, IConfiguration configuration )
