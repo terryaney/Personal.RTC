@@ -5,17 +5,30 @@
     <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);IDE0130</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
+    <TypeScriptSourceMap>false</TypeScriptSourceMap>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="7.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="SkiaSharp" Version="4.156.1" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Update="Configuration\rtc-schema.json" CopyToPublishDirectory="Never" />
+    <Content Update="Scripts\tsconfig.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
+
+  <!-- Static web assets are resolved before CoreCompile, where the package runs tsc; on a clean build the compiled files would be missing from MapStaticAssets. -->
+  <Target Name="CompileTypeScriptForStaticAssets" BeforeTargets="ResolveProjectStaticWebAssets" DependsOnTargets="RunTscCompile" Condition="'$(TscExe)' != ''">
+    <ItemGroup>
+      <Content Include="wwwroot\js\**\*.js" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
 
   <Import Project="Infrastructure\StaffText\DataValueUses.targets" />
 

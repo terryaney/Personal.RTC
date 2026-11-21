@@ -14,7 +14,8 @@
   - `Markdig`, to render the markdown staff enter (raw HTML off)
   - `SkiaSharp`, to resize uploaded images (MIT licensed)
   - an email package only once a provider is chosen (deferred)
-- **Front end:** Bootstrap 5.3 served locally through LibMan (a repo-local dotnet tool; the minified files are committed, so there's no restore step), plus `rtc.css` from the chosen prototype. Bootstrap's components first, custom CSS only for overrides. No build step, no SPA, and no jQuery ever (2026-11-18).
+  - `Microsoft.TypeScript.MSBuild`, build time only: compiles the scripts with its own native compiler, no Node or npm (2026-11-20)
+- **Front end:** Bootstrap 5.3 served locally through LibMan (a repo-local dotnet tool; the minified files are committed, so there's no restore step), plus `rtc.css` from the chosen prototype. Bootstrap's components first, custom CSS only for overrides. No SPA and no jQuery ever (2026-11-18). **Scripts are TypeScript (Terry, 2026-11-20),** replacing "no build step": `src/Scripts/*.ts` compile on every `dotnet build` into `wwwroot/js` (build output, not committed) as ES modules loaded with `<script type="module">`, with no npm and no bundler. Rules in RTC-05 pattern 16.
 - **Logging:** the built-in `ILogger` writing to the console and a rolling file. Logging follows the repo standards (`LoggerMessage`, Debug by default).
 - **Hosting:** in-process on the existing IIS server, under the `/rtc` application with `UsePathBase("/rtc")` where needed. The server needs the .NET 10 Hosting Bundle installed.
 
@@ -40,7 +41,8 @@ RTC/
     Configuration/    RtcOptions, rtc-schema.json (appsettings schema)
     Data/             RtcDbContext; Models/ one file per entity (migrations once the schema freezes)
     Infrastructure/   service registration, email (stub until a provider is chosen), image resizing, markdown
-    wwwroot/          css/, js/, lib/bootstrap (LibMan)
+    Scripts/          TypeScript sources: admin.ts and admin/ (one module per feature), tsconfig.json
+    wwwroot/          css/, js/ (compiled from Scripts on build), lib/bootstrap (LibMan)
   tools/Rtc.Import/   one-time importer: rtcsettings.json + old pages -> SQLite
 ```
 
