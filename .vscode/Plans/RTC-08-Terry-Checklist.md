@@ -5,20 +5,20 @@ Refreshed 2026-11-21 (twenty-fourth pass). This is the only list of what's waiti
 **Last review's answers were recorded in:** nothing new; the last pass had nothing waiting on you.
 
 ## Waiting on you
-1. **Programs prototype** (`.vscode/Prototypes/admin-programs.html`; recorded in RTC-03 and RTC-07). Open it in a browser; the right-hand column lists what to decide, each with Claude's recommendation:
-   - Pairing the sites: keep `ProgramFamily`, hidden, set by an **Also at {other site}** picker (recommended), or drop the pairing and the public Indoor/Outdoor switch? →
-   - Editor layout: **One Page** (recommended) or **Tabs**? →
-   - Timetable cells as typed text tidied on leaving the cell (recommended), or time pickers? →
-   - Rows with their own label and day buttons; variants (Outdoor JD Evening and Saturday) as their own programs; the list grouped Junior, Adult, Senior with reordering inside a group. OK? →
+1. **Programs prototype** (`.vscode/Prototypes/admin-programs.html`, reworked 2026-11-21 to your editor notes; recorded in RTC-03 and RTC-07). Open it in a browser; the right-hand column says how it works. Settled in chat and recorded: no site switch, ProgramFamily dropped, Schedules, the Programs menu, Current Season, the one-page editor with Details | Schedules, Take Note and session Notes, one timetable per schedule, rows named from their days.
+   - The other season's programs in the Programs menu: an expandable section, closed until clicked (Claude's reading of "as expanded"). Right? →
+   - Time entry in timetable cells: **A** Start and End, **B** Start and Length, or **C** Typed (the switch above the prototype)? →
+   - The button that keeps a level or session on the page until Save: **Done** (Claude's pick, so it isn't mistaken for Save), or another word? →
+   - Indoor Instructional Leagues and Outdoor Quickstart now repeat their sessions in their Daytime and Evening schedules. OK, or should a schedule be able to share another's sessions? →
    - Anything else on the list or editor? →
 2. **Events Delete** (RTC-03 Events row; RTC-07 log): Delete in the Events list's row menu and in a recurring event's Occurrences grid. Claude's decisions to review (RTC-07 log, 2026-11-21):
-   - Deleting an event or an occurrence also removes its What's New promotions, each with its own card in What's New's History; the confirm says so. Restoring the event doesn't bring them back, and History refuses to restore a promotion while its event or occurrence is deleted ("Restore that from Events' View History first."). →
-   - A recurring event's last occurrence can be deleted; the event then shows "No occurrences yet.", as a new recurring event does. →
-   - A one-time event's occurrence has no Delete of its own; deleting the event covers it. →
-3. **Draft leave dialog: values to correct** (RTC-12). In the leave dialog, under the draft's changes, an amber box lists each live text or code use of a value the draft removes or renames ("`indoor.stringing.a.price` renamed to `indoor.stringing.a2.price`", "… removed"), with **Download Checklist**, a Markdown file of tick boxes (`indoor-draft-values-to-correct.md`). Apply stays enabled. Wording and look OK? →
+   - Deleting an event or an occurrence also removes its What's New promotions, each with its own card in What's New's History; the confirm says so. Restoring the event doesn't bring them back, and History refuses to restore a promotion while its event or occurrence is deleted ("Restore that from Events' View History first."). → OK
+   - A recurring event's last occurrence can be deleted; the event then shows "No occurrences yet.", as a new recurring event does. → OK
+   - A one-time event's occurrence has no Delete of its own; deleting the event covers it. → OK
+3. **Draft leave dialog: values to correct** (RTC-12). In the leave dialog, under the draft's changes, an amber box lists each live text or code use of a value the draft removes or renames ("`indoor.stringing.a.price` renamed to `indoor.stringing.a2.price`", "… removed"), with **Download Checklist**, a Markdown file of tick boxes (`indoor-draft-values-to-correct.md`). Apply stays enabled. Wording and look OK? → How should I test?  Also I said a report 'one time in memory, no db'.  But I guess at time of import and detection of problems, you can generate a .md file matching the draft db's name in the /data folder, then this report could be viewed on site as well as downloaded until draft is approved/discarded.
 
 ## Next from Claude
-1. **Programs admin** (RTC-03), once the prototype is reviewed: the list and editor as decided, with Programs joining the Seasonal Maintenance checklist, `Lede`, `Notes` and level descriptions in the staff text editor and use scan.
+1. **Programs admin** (RTC-03), once the prototype is reviewed: dropping `ProgramFamily` (`SiteProgram` takes `Group` and its own slug), the list and editor as decided, the dashboard's Current Season picker with `ClubSettings`, and Programs joining the Seasonal Maintenance checklist, `Lede`, `Notes` and level descriptions in the staff text editor and use scan.
 2. **AI brochure extraction** (RTC-12), after programs, or sooner if you say so: the prompt (JSON), the dashboard and row menu entries, the upload's review dialog, and the one-time import report with its Markdown download.
 
 ## Later (not blocking)

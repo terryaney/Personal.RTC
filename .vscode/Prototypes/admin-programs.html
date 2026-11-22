@@ -18,59 +18,77 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 .is-phone .proto-frame iframe { height: 760px; min-height: 0; }
 .proto-notes li + li { margin-top: .4rem; }
 .proto-controls .btn-group-sm > .btn { white-space: nowrap; }
+.proto-preview { min-height: 4rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: #fff; color: #1b2433; }
+.proto-preview > :last-child { margin-bottom: 0; }
 
 /* Would move to admin.css: a list's group heading rows */
-.admin-table > tbody > tr.admin-group-row > th { padding-top: .9rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+.admin-table > tbody > tr.admin-group-row > th { padding: .5rem .875rem; vertical-align: middle; text-align: start; border-top: 1px solid var(--bs-border-color-translucent); border-bottom: 1px solid var(--bs-border-color-translucent); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
 @media (max-width: 767.98px) {
 	.admin-table > tbody > tr.admin-group-row { display: block; }
 	.admin-table > tbody > tr.admin-group-row > th { display: block; border-radius: .375rem; }
 }
 
-/* Would move to admin.css: rows inside a form (levels, dates) */
-.admin-form-rows { display: grid; gap: .5rem; }
-.admin-form-row { display: flex; align-items: flex-start; gap: .5rem; padding: .625rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: var(--bs-body-bg); }
-.admin-form-row > .admin-drag-handle { margin-top: .45rem; }
-.admin-remove-btn { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: calc(1.5em + .75rem + 2px); padding: 0; }
-.admin-remove-btn svg { width: .75rem; height: .75rem; }
+/* Would move to admin.css: the editor's header row with its view switch */
+.admin-view-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.25rem; padding-bottom: .625rem; border-bottom: 2px solid var(--rtc-navy); }
+.admin-view-head > h2 { margin: 0 auto 0 0; }
+.admin-view-switch .btn { min-width: 6.5rem; }
+
+/* Would move to admin.css: rows staged until Save */
+.admin-table > tbody > tr.admin-row-deleted > td { color: var(--bs-secondary-color); text-decoration: line-through; }
+.admin-table > tbody > tr.admin-row-deleted > td:last-child { text-decoration: none; }
+.admin-staged { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; }
+.admin-trunc { display: block; max-width: 30rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bs-secondary-color); }
+
+/* Would move to admin.css: dates inside a session */
 .admin-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
 .admin-dates .form-control { width: 10.5rem; }
-.admin-session { padding: .875rem; border: 1px solid var(--bs-border-color); border-radius: .625rem; }
-.admin-session + .admin-session { margin-top: .75rem; }
+.admin-remove-btn { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: calc(1.5em + .75rem + 2px); padding: 0; }
+.admin-remove-btn svg { width: .75rem; height: .75rem; }
 .admin-subhead { margin: .75rem 0 .375rem; font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); }
 
-/* Would move to admin.css: the session timeline under Sessions */
-.admin-timeline { position: relative; display: grid; gap: .25rem; margin-bottom: 1rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: .625rem; background: var(--bs-tertiary-bg); }
-.admin-timeline-row { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: .5rem; font-size: .8125rem; }
-.admin-timeline-track { position: relative; height: .875rem; border-radius: 1rem; background: var(--bs-secondary-bg); }
-.admin-timeline-bar { position: absolute; top: 0; bottom: 0; border-radius: 1rem; background: var(--rtc-blue); }
-.admin-timeline-skip { position: absolute; top: -.125rem; bottom: -.125rem; min-width: 3px; background: repeating-linear-gradient(45deg, #fff 0 2px, var(--bs-danger) 2px 4px); }
-.admin-timeline-months { display: grid; grid-template-columns: 6.5rem 1fr; gap: .5rem; font-size: .6875rem; color: var(--bs-secondary-color); }
-.admin-timeline-months > div:last-child { display: flex; justify-content: space-between; }
+/* The approved session timeline (prototype-3's), on admin colours */
+.admin-tl { padding: 1.75rem 0 .25rem; margin-bottom: 1rem; }
+.admin-tl-ruler { position: relative; height: 2.4rem; border-bottom: 2px solid var(--rtc-navy); }
+.admin-tl-tick { position: absolute; bottom: -2px; height: .55rem; border-left: 1px solid var(--rtc-navy); }
+.admin-tl-tick span { position: absolute; top: .75rem; left: 0; font-size: .74rem; color: var(--bs-secondary-color); transform: translateX(-50%); white-space: nowrap; }
+.admin-tl-bar { position: absolute; bottom: .6rem; height: 8px; background: #a9bbe2; }
+.admin-tl-bar.is-now { background: var(--rtc-blue); }
+.admin-tl-name { position: absolute; bottom: 1.25rem; font-weight: 700; font-size: .8rem; white-space: nowrap; color: var(--bs-secondary-color); }
+.admin-tl-name.is-now { color: var(--rtc-blue); }
+.admin-tl-today { position: absolute; bottom: -.55rem; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 10px solid #3BAB23; transform: translateX(-7px); }
+.admin-tl-legend { margin-top: 2.1rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.admin-tl-legend i { display: inline-block; width: 0; height: 0; margin-right: .35rem; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid #3BAB23; }
+@media (max-width: 575.98px) { .admin-tl-name, .admin-tl-tick:nth-child(even) span { display: none; } }
 
 /* Would move to admin.css: the timetable grid */
-.admin-tt-card { padding: .875rem; border: 1px solid var(--bs-border-color); border-radius: .625rem; }
-.admin-tt-card + .admin-tt-card { margin-top: 1rem; }
-.admin-tt-scroll { overflow-x: auto; margin: .75rem -.875rem 0; padding: 0 .875rem .25rem; scrollbar-width: thin; }
+.admin-tt-scroll { overflow-x: auto; border: 1px solid var(--bs-border-color); border-radius: .5rem; scrollbar-width: thin; }
 .admin-tt { border-collapse: separate; border-spacing: 0; min-width: 100%; }
-.admin-tt th, .admin-tt td { padding: .25rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color); }
-.admin-tt thead th { min-width: 10.5rem; font-weight: 400; background: var(--bs-tertiary-bg); }
-.admin-tt thead th:first-child { min-width: 13rem; border-top-left-radius: .5rem; }
+.admin-tt th, .admin-tt td { padding: .375rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color-translucent); }
+.admin-tt tbody tr:last-child > * { border-bottom: 0; }
+.admin-tt thead th { min-width: 11rem; font-weight: 400; background: var(--bs-tertiary-bg); border-bottom-color: var(--bs-border-color); }
+.admin-tt thead th:first-child { min-width: 14rem; }
 .admin-tt thead th:last-child, .admin-tt td:last-child { min-width: 0; width: 2.75rem; }
-.admin-tt thead th:last-child { border-top-right-radius: .5rem; }
 .admin-tt .form-control, .admin-tt .form-select { font-size: .875rem; }
 .admin-tt-head { display: grid; gap: .25rem; }
 .admin-tt-headline { display: flex; gap: .25rem; }
-.admin-tt textarea[data-cell] { min-width: 10rem; min-height: calc(1.5em + .75rem + 2px); resize: none; field-sizing: content; }
-.admin-tt textarea[data-cell].is-invalid { background-image: none; padding-right: .75rem; }
-.admin-tt-shows { display: block; min-height: 1.1rem; margin-top: .125rem; font-size: .75rem; color: var(--bs-secondary-color); }
+.admin-tt-day { font-size: .875rem; font-weight: 600; }
 .admin-days { display: flex; gap: .1875rem; margin-top: .25rem; }
 .admin-day { width: 1.6rem; height: 1.6rem; padding: 0; font-size: .6875rem; font-weight: 600; line-height: 1; border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
 .admin-day[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
-.admin-day:focus-visible { outline: 2px solid var(--rtc-blue); outline-offset: 1px; }
+.admin-tt textarea[data-cell] { min-width: 10rem; min-height: calc(1.5em + .75rem + 2px); resize: none; field-sizing: content; }
+.admin-tt textarea[data-cell].is-invalid { background-image: none; padding-right: .75rem; }
 
-/* Prototype: preview of the two staff texts */
-.proto-preview { min-height: 6rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: #fff; color: #1b2433; }
-.proto-preview > :last-child { margin-bottom: 0; }
+/* Time chips and their picker (variations A and B) */
+.admin-slots { display: flex; flex-wrap: wrap; gap: .25rem; }
+.admin-slot { padding: .2rem .5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; color: var(--rtc-blue); background: color-mix(in srgb, var(--rtc-blue) 8%, var(--bs-body-bg)); border: 1px solid color-mix(in srgb, var(--rtc-blue) 35%, transparent); border-radius: 1rem; font-variant-numeric: tabular-nums; }
+.admin-slot:hover, .admin-slot[aria-expanded="true"] { background: color-mix(in srgb, var(--rtc-blue) 16%, var(--bs-body-bg)); border-color: var(--rtc-blue); }
+.admin-slot-add { width: 1.75rem; height: 1.75rem; padding: 0; font-size: 1rem; line-height: 1; color: var(--bs-secondary-color); background: transparent; border: 1px dashed var(--bs-border-color); border-radius: 50%; }
+.admin-slot-add:hover { color: var(--rtc-blue); border-color: var(--rtc-blue); }
+.admin-slot-none { font-size: .8125rem; color: var(--bs-secondary-color); align-self: center; }
+.admin-tp { position: absolute; z-index: 1050; width: 17rem; padding: .75rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .625rem; box-shadow: 0 .5rem 1.5rem rgba(11, 26, 58, .18); }
+.admin-tp-lens { display: flex; flex-wrap: wrap; gap: .25rem; }
+.admin-tp-lens .btn { padding: .2rem .5rem; font-size: .8125rem; }
+.admin-tp-lens .btn[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
 </style>
 </head>
 <body>
@@ -83,37 +101,29 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 	const params = new URLSearchParams( location.search );
 	const app = document.getElementById( "app" );
 	const esc = s => String( s ?? "" ).replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } )[ c ] );
+	const clone = o => structuredClone( o );
 	const GROUPS = [ "Junior", "Adult", "Senior" ];
-	const DAYS = [ [ 1, "M", "Monday" ], [ 2, "T", "Tuesday" ], [ 3, "W", "Wednesday" ], [ 4, "T", "Thursday" ], [ 5, "F", "Friday" ], [ 6, "S", "Saturday" ], [ 0, "S", "Sunday" ] ];
+	const WEEK = [ 1, 2, 3, 4, 5, 6, 0 ];
+	const DAY = { 0: [ "Sun", "Sunday", "S" ], 1: [ "Mon", "Monday", "M" ], 2: [ "Tue", "Tuesday", "T" ], 3: [ "Wed", "Wednesday", "W" ], 4: [ "Thu", "Thursday", "T" ], 5: [ "Fri", "Friday", "F" ], 6: [ "Sat", "Saturday", "S" ] };
 	const MEMBERSHIP = [ [ "", "Not Shown" ], [ "Required", "Required" ], [ "NotRequired", "Not Required" ], [ "SomeLevels", "Some Levels" ] ];
 	const icon = ( id, cls = "" ) => `<svg class="${cls}" aria-hidden="true"><use href="#${id}" /></svg>`;
 
 	if ( params.get( "frame" ) !== "1" ) { outer(); return; }
 
-	const layout = params.get( "layout" ) === "tabs" ? "tabs" : "page";
-	let flash = "";
-	let working = null;
+	const TIME = [ "A", "B", "C" ].includes( params.get( "time" ) ) ? params.get( "time" ) : "A";
 
-	// ---- data helpers
-	const siteOf = code => SITES.find( s => s.code === code ) ?? SITES[ 0 ];
-	const otherSite = code => SITES.find( s => s.code !== code );
-	const titleOf = p => p.variant ? `${p.name} · ${p.variant}` : p.name;
-	const partnerOf = p => PROGRAMS.find( o => o.site !== p.site && o.family === p.family && ( o.variant ?? "" ) === ( p.variant ?? "" ) );
-	const d = iso => iso ? new Date( `${iso}T12:00:00` ) : null;
-	const fmtDate = ( iso, year = true ) => iso ? d( iso ).toLocaleDateString( "en-US", year ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" } ) : "";
-	const span = p => {
-		const all = p.sessions.flatMap( s => s.ranges ).flat().filter( Boolean ).sort();
-		return all.length ? `${fmtDate( all[ 0 ] )} – ${fmtDate( all[ all.length - 1 ] )}` : "";
-	};
-
-	// ---- times: "4:00–5:00 PM, 5:00–6:00 PM" both ways
-	const to12 = hm => { const [ h, m ] = hm.split( ":" ).map( Number ); return { h: ( h + 11 ) % 12 + 1, m, pm: h >= 12 }; };
-	const showTime = t => `${t.h}:${String( t.m ).padStart( 2, "0" )}`;
+	// ---- times
+	const mins = hm => { const [ h, m ] = hm.split( ":" ).map( Number ); return h * 60 + m; };
+	const hm = n => `${String( Math.floor( n / 60 ) ).padStart( 2, "0" )}:${String( n % 60 ).padStart( 2, "0" )}`;
+	const clock = n => `${( Math.floor( n / 60 ) + 11 ) % 12 + 1}:${String( n % 60 ).padStart( 2, "0" )}`;
+	const pmOf = n => n >= 720;
+	const showRange = ( [ a, b ] ) => { const s = mins( a ), e = mins( b ); return `${clock( s )}${pmOf( s ) === pmOf( e ) ? "" : pmOf( s ) ? " PM" : " AM"}–${clock( e )} ${pmOf( e ) ? "PM" : "AM"}`; };
 	const formatCell = ranges => {
-		const times = ranges.map( ( [ a, b ] ) => [ to12( a ), to12( b ) ] );
-		const pm = times[ 0 ]?.[ 0 ].pm;
-		if ( times.every( ( [ s, e ] ) => s.pm === pm && e.pm === pm ) && times.length ) return `${times.map( ( [ s, e ] ) => `${showTime( s )}–${showTime( e )}` ).join( ", " )} ${pm ? "PM" : "AM"}`;
-		return times.map( ( [ s, e ] ) => `${showTime( s )}${s.pm === e.pm ? "" : s.pm ? " PM" : " AM"}–${showTime( e )} ${e.pm ? "PM" : "AM"}` ).join( ", " );
+		if ( !ranges.length ) return "";
+		const pm = pmOf( mins( ranges[ 0 ][ 0 ] ) );
+		return ranges.every( ( [ a, b ] ) => pmOf( mins( a ) ) === pm && pmOf( mins( b ) ) === pm )
+			? `${ranges.map( ( [ a, b ] ) => `${clock( mins( a ) )}–${clock( mins( b ) )}` ).join( ", " )} ${pm ? "PM" : "AM"}`
+			: ranges.map( showRange ).join( ", " );
 	};
 	const timeRe = /^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i;
 	function parseCell( text ) {
@@ -126,27 +136,84 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 			if ( !a || !b ) return null;
 			ranges.push( { a: { h: +a[ 1 ], m: +( a[ 2 ] ?? 0 ), p: a[ 3 ]?.toLowerCase() }, b: { h: +b[ 1 ], m: +( b[ 2 ] ?? 0 ), p: b[ 3 ]?.toLowerCase() } } );
 		}
-		// A time with no AM or PM takes the next one typed in the cell; with none typed, 7–11 is AM and 12–6 PM.
 		const typed = ranges.flatMap( r => [ r.a.p, r.b.p ] );
 		const out = [];
 		for ( const [ i, r ] of ranges.entries() ) {
-			const after = typed.slice( i * 2 + 1 ).find( Boolean );
-			const endP = r.b.p ?? after ?? ( r.b.h >= 7 && r.b.h <= 11 ? "a" : "p" );
+			const endP = r.b.p ?? typed.slice( i * 2 + 1 ).find( Boolean ) ?? ( r.b.h >= 7 && r.b.h <= 11 ? "a" : "p" );
 			let startP = r.a.p ?? endP;
 			const h24 = ( t, p ) => ( t.h % 12 ) + ( p === "p" ? 12 : 0 );
 			if ( !r.a.p && h24( r.a, startP ) * 60 + r.a.m > h24( r.b, endP ) * 60 + r.b.m ) startP = "a";
 			if ( r.a.h > 12 || r.b.h > 12 || r.a.m > 59 || r.b.m > 59 ) return null;
-			const hm = ( t, p ) => `${String( h24( t, p ) ).padStart( 2, "0" )}:${String( t.m ).padStart( 2, "0" )}`;
-			if ( hm( r.a, startP ) >= hm( r.b, endP ) ) return null;
-			out.push( [ hm( r.a, startP ), hm( r.b, endP ) ] );
+			const s = h24( r.a, startP ) * 60 + r.a.m, e = h24( r.b, endP ) * 60 + r.b.m;
+			if ( s >= e ) return null;
+			out.push( [ hm( s ), hm( e ) ] );
 		}
 		return out;
 	}
 
-	// ---- markdown for the preview (the real page uses StaffText.Render)
+	// ---- days: "Monday", "Mon–Thu", "Mon, Wed"
+	function dayName( days ) {
+		const sorted = WEEK.filter( d => days.includes( d ) );
+		if ( !sorted.length ) return "No days";
+		if ( sorted.length === 1 ) return DAY[ sorted[ 0 ] ][ 1 ];
+		const runs = [];
+		for ( const d of sorted ) {
+			const last = runs[ runs.length - 1 ];
+			if ( last && WEEK.indexOf( d ) === WEEK.indexOf( last[ last.length - 1 ] ) + 1 ) last.push( d ); else runs.push( [ d ] );
+		}
+		return runs.map( r => r.length >= 3 ? `${DAY[ r[ 0 ] ][ 0 ]}–${DAY[ r[ r.length - 1 ] ][ 0 ]}` : r.map( d => DAY[ d ][ 0 ] ).join( ", " ) ).join( ", " );
+	}
+
+	// ---- the import's rows, shaped the new way: schedules with one timetable, days instead of row labels, Take Note lists
+	PROGRAMS.forEach( p => {
+		const tables = p.timetables.length ? p.timetables : [ { title: null, columns: [ { label: "Class", levelKey: null } ], rows: [] } ];
+		p.schedules = tables.map( t => {
+			const takeNote = t.rows
+				.map( r => [ r, /\(([^)]+)\)/.exec( r.label ) ] )
+				.filter( ( [ , m ] ) => m && !/daytime|evening/i.test( m[ 1 ] ) )
+				.map( ( [ r, m ] ) => `- ${dayName( r.days )} is ${m[ 1 ].toLowerCase()}.` );
+			return {
+				name: tables.length === 1 ? "Default Schedule" : /daytime/i.test( t.title ) ? "Daytime" : /evening/i.test( t.title ) ? "Evening" : t.title,
+				takeNote: takeNote.join( "\n" ),
+				sessions: p.sessions.map( s => ( { name: s.name, ranges: s.ranges, skips: s.skips, notes: s.note ?? "" } ) ),
+				timetable: { columns: t.columns, rows: t.rows.map( r => ( { days: r.days, cells: r.cells } ) ) }
+			};
+		} );
+		delete p.sessions;
+		delete p.timetables;
+	} );
+	for ( const v of PROGRAMS.filter( p => p.variant ) ) {
+		const main = PROGRAMS.find( p => p.site === v.site && p.family === v.family && !p.variant );
+		const shared = new Set( ( main.notes ?? "" ).split( "\n" ) );
+		const own = ( v.notes ?? "" ).split( "\n" ).filter( l => l && !shared.has( l ) );
+		if ( main.schedules.length === 1 && main.schedules[ 0 ].name === "Default Schedule" ) main.schedules[ 0 ].name = "Daytime";
+		const s = v.schedules[ 0 ];
+		s.name = v.variant;
+		s.takeNote = [ s.takeNote, ...own ].filter( Boolean ).join( "\n" );
+		main.schedules.push( s );
+		PROGRAMS.splice( PROGRAMS.indexOf( v ), 1 );
+	}
+
+	// ---- helpers
+	const siteOf = code => SITES.find( s => s.code === code ) ?? SITES[ 0 ];
+	const d = iso => new Date( `${iso}T12:00:00` );
+	const fmtDate = ( iso, year = true ) => iso ? d( iso ).toLocaleDateString( "en-US", year ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" } ) : "";
+	const rangeText = r => r[ 0 ] && r[ 1 ] ? ( r[ 0 ] === r[ 1 ] ? fmtDate( r[ 0 ] ) : `${fmtDate( r[ 0 ], false )} – ${fmtDate( r[ 1 ] )}` ) : "";
+	const spanOf = sessions => {
+		const all = sessions.flatMap( s => s.ranges ).flat().filter( Boolean ).sort();
+		return all.length ? `${fmtDate( all[ 0 ] )} – ${fmtDate( all[ all.length - 1 ] )}` : "";
+	};
+	const plain = s => String( s ?? "" ).replace( /\*\*|__|^- /gm, "" ).replace( /\s+/g, " " ).trim();
+	const trunc = ( s, n = 58 ) => s.length > n ? `${s.slice( 0, n ).trimEnd()}…` : s;
+	const getPath = ( obj, path ) => path.split( "." ).reduce( ( o, k ) => o?.[ k ], obj );
+	function setPath( obj, path, value ) {
+		const keys = path.split( "." );
+		const last = keys.pop();
+		keys.reduce( ( o, k ) => o[ k ], obj )[ last ] = value;
+	}
 	function md( text ) {
 		if ( !text ) return `<p class="text-body-secondary fst-italic">Nothing yet.</p>`;
-		const inline = s => esc( s ).replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" ).replace( /\[(.+?)\]\((bold|italics)\)/g, "<strong>$1</strong>" );
+		const inline = s => esc( s ).replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" );
 		return text.split( /\n{2,}/ ).map( block => {
 			const lines = block.split( "\n" );
 			return lines.every( l => /^\s*- /.test( l ) )
@@ -154,9 +221,24 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 				: `<p>${lines.map( inline ).join( "<br>" )}</p>`;
 		} ).join( "" );
 	}
+	const isList = text => !text.trim() || text.split( "\n" ).filter( l => l.trim() ).every( l => /^\s*- \S/.test( l ) );
+
+	// ---- editor state: everything stays on the page; a view is shown or hidden, never navigated to
+	let flash = "";
+	let ed = null;
+	const blankSchedule = name => ( { name, takeNote: "", sessions: [], timetable: { columns: [ { label: "Class", levelKey: null } ], rows: [ { days: [ 1 ], cells: [ [] ] } ] } } );
+	function openEditor( site, id ) {
+		const saved = id === "new" ? null : PROGRAMS.find( p => p.id === +id && p.site === site );
+		if ( id !== "new" && !saved ) return false;
+		const base = saved ?? { id: 0, site, group: "Junior", name: "", active: true, levels: [], schedules: [ blankSchedule( "Default Schedule" ) ] };
+		ed = { site, id: base.id, view: "details", details: clone( base ), dirty: false, level: null, sched: null, session: null };
+		return true;
+	}
+	const savedProgram = () => PROGRAMS.find( p => p.id === ed.id );
+	const isDirty = () => !!ed && !!( ed.dirty || ed.sched?.dirty || ed.level?.dirty || ed.session?.dirty );
 
 	// ---- chrome
-	function chrome( site, crumbs, body, actions = "" ) {
+	function chrome( site, crumbs, body ) {
 		const s = siteOf( site );
 		const sections = [ "Site Details", "Membership", "Court Details", "Pro Shop", "Programs" ];
 		return `
@@ -171,154 +253,266 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 	<nav class="admin-crumbs" aria-label="Breadcrumb"><div class="container"><ol class="breadcrumb mb-0">
 		<li class="breadcrumb-item admin-crumb-fit"><a href="#">${icon( "admin-i-dash", "admin-crumb-ico" )}Dashboard</a></li>
 		<li class="breadcrumb-item"><a href="#${site}">${esc( s.name )}</a></li>
-		${crumbs.map( ( c, i ) => i === crumbs.length - 1
-			? `<li class="breadcrumb-item active" aria-current="page" title="${esc( c[ 0 ] )}">${esc( c[ 0 ] )}</li>`
-			: `<li class="breadcrumb-item" title="${esc( c[ 0 ] )}"><a href="${c[ 1 ]}">${esc( c[ 0 ] )}</a></li>` ).join( "" )}
+		${crumbs.map( ( [ text, href, act ], i ) => i === crumbs.length - 1
+			? `<li class="breadcrumb-item active" aria-current="page" title="${esc( text )}">${esc( text )}</li>`
+			: `<li class="breadcrumb-item" title="${esc( text )}"><a href="${href ?? "#"}" ${act ? `data-act="${act}"` : ""}>${esc( text )}</a></li>` ).join( "" )}
 	</ol></div></nav>
 	<nav class="bg-body border-bottom" aria-label="${esc( s.name )} sections"><div class="container d-flex align-items-center gap-3">
 		<ul class="nav nav-underline flex-nowrap d-none d-md-flex">
 			${sections.map( t => `<li class="nav-item"><a class="nav-link ${t === "Programs" ? "active" : ""}" href="${t === "Programs" ? `#${site}` : "#"}">${t}</a></li>` ).join( "" )}
 		</ul>
 		<span class="d-md-none fw-semibold py-2">Programs</span>
-		<div class="ms-auto flex-shrink-0 py-1">${actions}<a href="#" class="btn btn-sm btn-secondary">View History</a></div>
+		<div class="ms-auto flex-shrink-0 py-1"><a href="#" class="btn btn-sm btn-secondary">View History</a></div>
 	</div></nav>
 </header>
 <main class="container pb-5">
 	${flash ? `<div class="alert alert-success alert-dismissible" role="status">${esc( flash )}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>` : ""}
 	${body}
-</main>`;
+</main>
+<div class="modal fade" id="guard" tabindex="-1" aria-labelledby="guard-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+	<div class="modal-header"><h2 class="modal-title fs-5" id="guard-title">Leave Without Saving?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+	<div class="modal-body">You have changes that aren't saved.</div>
+	<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Stay on this page</button><button type="button" class="btn btn-outline-danger" data-guard-leave>Leave without saving</button></div>
+</div></div></div>`;
 	}
 
-	function rowMenu( name, url, id ) {
+	function rowMenu( name, editAct, deleteAct ) {
 		return `<div class="dropdown admin-row-menu">
 			<button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( name )}" title="Actions">${icon( "admin-i-more" )}</button>
 			<div class="dropdown-menu admin-menu admin-row-menu-panel">
-				<a class="dropdown-item" href="${url}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</a>
-				<div class="dropdown-divider"></div>
-				<button type="button" class="dropdown-item admin-menu-danger" data-delete="${id}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button>
+				<button type="button" class="dropdown-item" data-act="${editAct}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</button>
+				${deleteAct ? `<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-act="${deleteAct}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button>` : ""}
 			</div></div>`;
 	}
-
-	// ---- the list: /admin/{site}/programs
-	function listView( site ) {
-		const other = otherSite( site );
-		const programs = PROGRAMS.filter( p => p.site === site );
-		const groups = GROUPS.map( g => [ g, programs.filter( p => p.group === g ) ] ).filter( ( [ , list ] ) => list.length );
-		const body = `
-<h1 class="visually-hidden">Programs</h1>
-<div class="d-flex justify-content-end mb-2"><a href="#${site}/new" class="btn btn-sm btn-primary">Add Program</a></div>
-<div class="admin-table-card mb-4"><table class="admin-table">
-	<thead><tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Also at ${esc( other.name.replace( " Site", "" ) )}</th><th scope="col">Last Updated</th></tr></thead>
-	${groups.map( ( [ g, list ] ) => `<tbody>
-		<tr class="admin-group-row"><th colspan="5" scope="rowgroup">${g}</th></tr>
-		${list.map( p => {
-			const url = `#${site}/${p.id}`;
-			const partner = partnerOf( p );
-			return `<tr data-id="${p.id}" data-name="${esc( titleOf( p ) )}">
-				<td><div class="admin-cell-sort">
-					<button type="button" class="btn admin-drag-handle" aria-label="Move ${esc( titleOf( p ) )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "admin-i-grip" )}</button>
-					${rowMenu( titleOf( p ), url, p.id )}
-					<span><a href="${url}" class="admin-row-link">${esc( p.name )}</a>${p.variant ? ` <span class="text-body-secondary fw-normal">· ${esc( p.variant )}</span>` : ""}
-					${p.active ? "" : ` <span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Hidden</span>`}</span>
-				</div></td>
-				<td data-label="Cost">${esc( p.costText ?? "" )}</td>
-				<td data-label="Sessions">${p.sessions.length ? `${p.sessions.length} · ${span( p )}` : `<span class="text-body-secondary">None</span>`}</td>
-				<td data-label="Also at ${esc( other.name.replace( " Site", "" ) )}">${partner ? esc( titleOf( partner ) ) : `<span class="text-body-secondary">—</span>`}</td>
-				<td data-label="Last Updated"></td>
-			</tr>`;
-		} ).join( "" )}
-	</tbody>` ).join( "" )}
-</table></div>`;
-		return chrome( site, [ [ "Programs", `#${site}` ] ], body );
-	}
-
-	// ---- the editor: /admin/{site}/programs/{id}
+	const grip = name => `<button type="button" class="btn admin-drag-handle" aria-label="Move ${esc( name )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "admin-i-grip" )}</button>`;
+	const staged = ( row, undoAct ) => {
+		if ( !row._s ) return "";
+		const [ label, tone ] = { new: [ "New", "success" ], edited: [ "Edited", "warning" ], deleted: [ "Deleted", "danger" ] }[ row._s ];
+		return `<span class="admin-staged"><span class="badge rounded-pill admin-chip admin-chip-${tone}">${label}</span><button type="button" class="btn btn-sm btn-outline-secondary py-0" data-act="${undoAct}">Undo</button></span>`;
+	};
 	const field = ( label, inner, cls = "col-md-6", help = "" ) =>
 		`<div class="${cls}"><label class="form-label">${label}</label>${inner}${help ? `<div class="form-text">${help}</div>` : ""}</div>`;
 	const text = ( path, value, attrs = "" ) => `<input class="form-control" data-bind="${path}" value="${esc( value ?? "" )}" ${attrs}>`;
-	const select = ( path, value, options ) => `<select class="form-select" data-bind="${path}">${options.map( ( [ v, t ] ) => `<option value="${esc( v )}" ${String( value ?? "" ) === String( v ) ? "selected" : ""}>${esc( t )}</option>` ).join( "" )}</select>`;
-	const removeBtn = ( action, label ) => `<button type="button" class="btn btn-outline-danger admin-remove-btn" data-act="${action}" aria-label="${esc( label )}" title="${esc( label )}">${icon( "admin-i-x" )}</button>`;
-
-	function detailsHtml( p ) {
-		const other = otherSite( p.site );
-		const otherPrograms = PROGRAMS.filter( o => o.site === other.code );
-		const otherShort = other.name.replace( " Site", "" );
-		return `
-<h2 class="h5 border-bottom pb-2">Program</h2>
-<div class="row g-3 mb-4">
-	${field( "Name", text( "name", p.name, `data-crumb` ) )}
-	${field( "Name in Find a Program", text( "listName", p.listName, `placeholder="${esc( p.name )}"` ), "col-md-6", "Only when the list needs a shorter name." )}
-	${field( "Group", select( "group", p.group, GROUPS.map( g => [ g, g ] ) ), "col-sm-6 col-lg-3" )}
-	${field( "Variant", text( "variant", p.variant, `placeholder="e.g. Evening"` ), "col-sm-6 col-lg-3", "When the site runs it more than one way." )}
-	${field( `Also at ${otherShort}`, select( "partner", p.partner, [ [ "", "None" ], ...otherPrograms.map( o => [ o.id, titleOf( o ) ] ) ] ), "col-lg-6",
-		`The public page's Indoor/Outdoor switch goes between these two. Each keeps its own text.` )}
-	<div class="col-12"><div class="form-check form-switch admin-switch"><input class="form-check-input" type="checkbox" role="switch" id="active" data-bind="active" ${p.active ? "checked" : ""}><label class="form-check-label" for="active">Show on the Public Site</label></div></div>
-</div>
-
-<h2 class="h5 border-bottom pb-2">Cost and Registration</h2>
-<div class="row g-3 mb-4">
-	${field( "Cost", text( "costText", p.costText, `placeholder="e.g. Per 9 Week Session: $144"` ), "col-lg-6", "As the program page shows it." )}
-	${field( "Price", `<div class="input-group"><span class="input-group-text">$</span><input class="form-control text-end" inputmode="decimal" data-bind="price" value="${p.priceCents == null ? "" : ( p.priceCents / 100 ).toFixed( 2 )}"></div>`, "col-sm-6 col-lg-3", "For Find a Program." )}
-	${field( "Per", text( "priceUnit", p.priceUnit, `placeholder="e.g. 9 Week Session"` ), "col-sm-6 col-lg-3", "Blank shows the price alone." )}
-	${field( "Registration Opens", `<input type="date" class="form-control" data-bind="registrationDate" value="${esc( p.registrationDate ?? "" )}">`, "col-sm-6 col-lg-3" )}
-	${field( "Registration Note", text( "registrationText", p.registrationText, `placeholder="e.g. Before each class day"` ), "col-sm-6 col-lg-3" )}
-	${field( "Register By Phone", text( "registerPhone", p.registerPhone, `placeholder="${esc( siteOf( p.site ).phone ?? "The site's phone" )}" inputmode="tel"` ), "col-sm-6 col-lg-3", "Blank uses the site's phone." )}
-	${field( "Membership", select( "membership", p.membership, MEMBERSHIP ), "col-sm-6 col-lg-3" )}
-	${field( "Membership Note", text( "membershipNote", p.membershipNote, `placeholder="e.g. Required for Advanced"` ), "col-lg-6" )}
-</div>`;
-	}
-
+	const select = ( path, value, options, attrs = "", cls = "form-select" ) => `<select class="${cls}" data-bind="${path}" ${attrs}>${options.map( ( [ v, t ] ) => `<option value="${esc( v )}" ${String( value ?? "" ) === String( v ) ? "selected" : ""}>${esc( t )}</option>` ).join( "" )}</select>`;
+	const removeBtn = ( act, label ) => `<button type="button" class="btn btn-outline-danger admin-remove-btn" data-act="${act}" aria-label="${esc( label )}" title="${esc( label )}">${icon( "admin-i-x" )}</button>`;
+	const buttons = ( save, cancel ) => `<div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-primary" data-act="${save[ 0 ]}">${save[ 1 ]}</button><button type="button" class="btn btn-secondary" data-act="${cancel}">Cancel</button></div>`;
 	function staffText( path, title, value, rows ) {
 		return `<div class="admin-text-editor mb-4">
 	<div class="admin-text-input">
-		<div class="admin-text-head"><h2 class="h5">${title}</h2>
+		<div class="admin-text-head"><h3 class="h5">${title}</h3>
 			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-values" )}<span class="admin-btn-label">Data Values</span></button>
 			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-format" )}<span class="admin-btn-label">Formatting</span></button>
 		</div>
 		<textarea class="form-control" rows="${rows}" data-bind="${path}" data-preview="${path}">${esc( value ?? "" )}</textarea>
 	</div>
 	<div class="admin-text-preview">
-		<div class="admin-text-head"><h2 class="h5">Preview</h2></div>
+		<div class="admin-text-head"><h3 class="h5">Preview</h3></div>
 		<div class="proto-preview" data-preview-of="${path}">${md( value )}</div>
 	</div>
 </div>`;
 	}
 
-	function textHtml( p ) {
-		return staffText( "lede", "Description", p.lede, 5 ) + staffText( "notes", "Please Take Note", p.notes, 5 );
+	// ---- the list
+	function listView( site ) {
+		const programs = PROGRAMS.filter( p => p.site === site );
+		const groups = GROUPS.map( g => [ g, programs.filter( p => p.group === g ) ] ).filter( ( [ , list ] ) => list.length );
+		const body = `
+<h1 class="visually-hidden">Programs</h1>
+<div class="d-flex justify-content-end mb-2"><a href="#${site}/new" class="btn btn-sm btn-primary">Add Program</a></div>
+<div class="admin-table-card mb-4"><table class="admin-table">
+	<thead><tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Last Updated</th></tr></thead>
+	${groups.map( ( [ g, list ] ) => `<tbody>
+		<tr class="admin-group-row"><th colspan="4" scope="rowgroup">${g}</th></tr>
+		${list.map( p => {
+			const sessions = p.schedules.flatMap( s => s.sessions );
+			return `<tr data-id="${p.id}">
+				<td><div class="admin-cell-sort">${grip( p.name )}
+					<div class="dropdown admin-row-menu"><button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( p.name )}" title="Actions">${icon( "admin-i-more" )}</button>
+						<div class="dropdown-menu admin-menu admin-row-menu-panel"><a class="dropdown-item" href="#${site}/${p.id}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</a><div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-act="delete-program:${p.id}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button></div></div>
+					<span><a href="#${site}/${p.id}" class="admin-row-link">${esc( p.name )}</a>${p.active ? "" : ` <span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Hidden</span>`}</span>
+				</div></td>
+				<td data-label="Cost">${esc( p.costText ?? "" )}</td>
+				<td data-label="Sessions">${p.schedules.length > 1 ? `${p.schedules.length} schedules · ${spanOf( sessions )}` : sessions.length ? `${sessions.length} · ${spanOf( sessions )}` : `<span class="text-body-secondary">None</span>`}</td>
+				<td data-label="Last Updated"></td>
+			</tr>`;
+		} ).join( "" )}
+	</tbody>` ).join( "" )}
+</table></div>`;
+		return chrome( site, [ [ "Programs" ] ], body );
 	}
 
-	function levelsHtml( p ) {
-		return `
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Levels</h2>
-	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="add-level">Add Level</button></div>
-${p.levels.length ? "" : `<p class="text-body-secondary">No levels. Programs without levels show their timetable by day only.</p>`}
-<div class="admin-form-rows mb-4">
-	${p.levels.map( ( l, i ) => `<div class="admin-form-row">
-		<button type="button" class="btn admin-drag-handle" aria-label="Move ${esc( l.name )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "admin-i-grip" )}</button>
-		<div class="row g-2 flex-grow-1">
-			<div class="col-md-4"><label class="form-label small mb-1">Name</label>${text( `levels.${i}.name`, l.name )}</div>
-			<div class="col-md-8"><label class="form-label small mb-1">Description</label><textarea class="form-control" rows="2" data-bind="levels.${i}.description">${esc( l.description ?? "" )}</textarea></div>
-		</div>
-		<div class="pt-4">${removeBtn( `remove-level:${i}`, `Remove ${l.name}` )}</div>
-	</div>` ).join( "" )}
+	// ---- the editor's header row: the program's name and the Details | Schedules switch
+	function viewHead( active ) {
+		const canSchedule = ed.id !== 0;
+		const sched = `<button type="button" class="btn btn-outline-primary ${active === "schedules" ? "active" : ""}" data-act="go:schedules" ${canSchedule ? "" : "disabled"} aria-pressed="${active === "schedules"}">Schedules</button>`;
+		return `<div class="admin-view-head">
+	<h2 class="h4" data-program-title>${esc( ed.details.name || "Program" )}</h2>
+	<div class="btn-group btn-group-sm admin-view-switch" role="group" aria-label="Program view">
+		<button type="button" class="btn btn-outline-primary ${active === "details" ? "active" : ""}" data-act="go:details" aria-pressed="${active === "details"}">Details</button>
+		${canSchedule ? sched : `<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Save the program's details first, then add its schedules.">${sched}</span>`}
+	</div>
 </div>`;
 	}
 
-	function timeline( p ) {
-		const all = p.sessions.flatMap( s => [ ...s.ranges, ...s.skips ] ).flat().filter( Boolean ).map( x => d( x ).getTime() );
-		if ( !all.length ) return "";
-		const min = Math.min( ...all ), max = Math.max( ...all ) + 864e5, width = max - min;
-		const pos = ( a, b ) => `left:${( d( a ) - min ) / width * 100}%;width:${Math.max( ( d( b ) - d( a ) + 864e5 ) / width * 100, .6 )}%`;
-		const months = [];
-		for ( let m = new Date( min ); m <= max; m.setMonth( m.getMonth() + 1, 1 ) ) months.push( m.toLocaleDateString( "en-US", { month: "short" } ) );
-		return `<div class="admin-timeline" aria-hidden="true">
-			${p.sessions.map( s => `<div class="admin-timeline-row"><span class="text-truncate">${esc( s.name )}</span><div class="admin-timeline-track">
-				${s.ranges.filter( r => r[ 0 ] && r[ 1 ] ).map( r => `<span class="admin-timeline-bar" style="${pos( r[ 0 ], r[ 1 ] )}"></span>` ).join( "" )}
-				${s.skips.filter( r => r[ 0 ] && r[ 1 ] ).map( r => `<span class="admin-timeline-skip" style="${pos( r[ 0 ], r[ 1 ] )}"></span>` ).join( "" )}
-			</div></div>` ).join( "" )}
-			<div class="admin-timeline-months"><span></span><div>${months.map( m => `<span>${m}</span>` ).join( "" )}</div></div>
-		</div>`;
+	function detailsView() {
+		const p = ed.details;
+		const levels = p.levels;
+		return `${viewHead( "details" )}
+<div class="row g-3 mb-4">
+	${field( "Name", text( "d.name", p.name, "data-name" ) )}
+	${field( "Name in Find a Program", text( "d.listName", p.listName, `placeholder="${esc( p.name )}"` ), "col-md-6", "Only when the list needs a shorter name." )}
+	${field( "Group", select( "d.group", p.group, GROUPS.map( g => [ g, g ] ) ), "col-sm-6 col-lg-3" )}
+	<div class="col-sm-6 col-lg-9 d-flex align-items-end"><div class="form-check form-switch admin-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="active" data-bind="d.active" ${p.active ? "checked" : ""}><label class="form-check-label" for="active">Show on the Public Site</label></div></div>
+</div>
+
+<h3 class="h5 border-bottom pb-2">Cost and Registration</h3>
+<div class="row g-3 mb-4">
+	${field( "Cost", text( "d.costText", p.costText, `placeholder="e.g. Per 9 Week Session: $144"` ), "col-lg-6", "As the program page shows it." )}
+	${field( "Price", `<div class="input-group"><span class="input-group-text">$</span><input class="form-control text-end" inputmode="decimal" data-bind="d.price" value="${p.price ?? ( p.priceCents == null ? "" : ( p.priceCents / 100 ).toFixed( 2 ) )}"></div>`, "col-sm-6 col-lg-3", "For Find a Program." )}
+	${field( "Per", text( "d.priceUnit", p.priceUnit, `placeholder="e.g. 9 Week Session"` ), "col-sm-6 col-lg-3", "Blank shows the price alone." )}
+	${field( "Registration Opens", `<input type="date" class="form-control" data-bind="d.registrationDate" value="${esc( p.registrationDate ?? "" )}">`, "col-sm-6 col-lg-3" )}
+	${field( "Registration Note", text( "d.registrationText", p.registrationText, `placeholder="e.g. Before each class day"` ), "col-sm-6 col-lg-3" )}
+	${field( "Register By Phone", text( "d.registerPhone", p.registerPhone, `placeholder="${esc( siteOf( p.site ).phone ?? "The site's phone" )}" inputmode="tel"` ), "col-sm-6 col-lg-3", "Blank uses the site's phone." )}
+	${field( "Membership", select( "d.membership", p.membership, MEMBERSHIP ), "col-sm-6 col-lg-3" )}
+	${field( "Membership Note", text( "d.membershipNote", p.membershipNote, `placeholder="e.g. Required for Advanced"` ), "col-lg-6" )}
+</div>
+
+${staffText( "d.lede", "Description", p.lede, 4 )}
+${staffText( "d.notes", "Please Take Note", p.notes, 4 )}
+
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h3 class="h5 mb-0">Level Descriptions</h3>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="level-add">Add Level</button></div>
+${levels.length ? `<div class="admin-table-card mb-2"><table class="admin-table">
+	<thead><tr><th scope="col">Level</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr></thead>
+	<tbody>${levels.map( ( l, i ) => `<tr class="${l._s === "deleted" ? "admin-row-deleted" : ""}" data-open="level-edit:${i}">
+		<td><div class="admin-cell-sort">${grip( l.name )}${rowMenu( l.name, `level-edit:${i}`, l._s === "deleted" ? null : `level-delete:${i}` )}<a href="#" class="admin-row-link" data-act="level-edit:${i}">${esc( l.name || "New Level" )}</a></div></td>
+		<td data-label="Description"><span class="admin-trunc" title="${esc( plain( l.description ) )}">${esc( trunc( plain( l.description ) ) )}</span></td>
+		<td class="text-end">${staged( l, `level-undo:${i}` )}</td>
+	</tr>` ).join( "" )}</tbody></table></div>` : `<p class="text-body-secondary">No levels. A program without levels shows its timetable by day only.</p>`}
+<p class="small text-body-secondary">New, edited and deleted levels are kept on this page until you Save.</p>
+${buttons( [ "details-save", "Save" ], "leave-program" )}`;
+	}
+
+	function levelView() {
+		const l = ed.level.draft;
+		return `${viewHead( "details" )}
+<h3 class="h5 border-bottom pb-2">${ed.level.index == null ? "Add Level" : "Edit Level"}</h3>
+<div class="row g-3 mb-3">${field( "Name", text( "l.name", l.name, "data-autofocus" ), "col-md-6" )}</div>
+${staffText( "l.description", "Description", l.description, 5 )}
+${buttons( [ "level-done", "Done" ], "level-cancel" )}
+<p class="small text-body-secondary mt-2">Done keeps the level on the program's Details; Save there saves it.</p>`;
+	}
+
+	function schedulesView() {
+		const p = savedProgram();
+		return `${viewHead( "schedules" )}
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h3 class="h5 mb-0">Schedules</h3>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="sched-add">Add Schedule</button></div>
+<div class="admin-table-card mb-2"><table class="admin-table">
+	<thead><tr><th scope="col">Schedule</th><th scope="col">Sessions</th><th scope="col">Class Days</th><th scope="col">Take Note</th></tr></thead>
+	<tbody>${p.schedules.map( ( s, i ) => {
+		const days = [ ...new Set( s.timetable.rows.flatMap( r => r.days ) ) ];
+		const notes = s.takeNote.split( "\n" ).filter( l => l.trim() ).length;
+		return `<tr data-open="sched-edit:${i}">
+			<td><div class="admin-cell-sort">${grip( s.name )}${rowMenu( s.name, `sched-edit:${i}`, p.schedules.length > 1 ? `sched-delete:${i}` : null )}<a href="#" class="admin-row-link" data-act="sched-edit:${i}">${esc( s.name )}</a></div></td>
+			<td data-label="Sessions">${s.sessions.length ? `${s.sessions.length} · ${spanOf( s.sessions )}` : `<span class="text-body-secondary">Drop-in, no sessions</span>`}</td>
+			<td data-label="Class Days">${esc( days.length ? dayName( days ) : "" )}</td>
+			<td data-label="Take Note">${notes ? `${notes} ${notes === 1 ? "line" : "lines"}` : `<span class="text-body-secondary">None</span>`}</td>
+		</tr>`;
+	} ).join( "" )}</tbody></table></div>
+<p class="small text-body-secondary">${p.schedules.length > 1 ? "The public page switches between these in place, in this order. Delete and reordering save at once." : "One schedule: the public page shows no schedule names. Add another when the program runs more than one way, e.g. Daytime, Evening, Saturday."}</p>`;
+	}
+
+	function timelineHtml( sessions ) {
+		const ranges = sessions.flatMap( s => s.ranges ).filter( r => r[ 0 ] && r[ 1 ] );
+		if ( !ranges.length ) return "";
+		const s0 = d( ranges.map( r => r[ 0 ] ).sort()[ 0 ] ), s1 = d( ranges.map( r => r[ 1 ] ).sort().at( -1 ) ), span = s1 - s0 || 1;
+		const today = new Date();
+		const pc = x => ( ( x - s0 ) / span * 100 ).toFixed( 2 );
+		let ticks = "", bars = "", names = "";
+		const m = new Date( s0.getFullYear(), s0.getMonth() + ( s0.getDate() > 1 ? 1 : 0 ), 1 );
+		while ( m <= s1 ) { ticks += `<span class="admin-tl-tick" style="left:${pc( m )}%"><span>${m.toLocaleDateString( "en-US", { month: "short" } )}</span></span>`; m.setMonth( m.getMonth() + 1 ); }
+		sessions.forEach( ses => {
+			const own = ses.ranges.filter( r => r[ 0 ] && r[ 1 ] );
+			if ( !own.length ) return;
+			const a0 = d( own[ 0 ][ 0 ] ), b1 = d( own.at( -1 )[ 1 ] );
+			const now = today >= a0 && today <= b1;
+			own.forEach( ( [ a, b ] ) => { bars += `<span class="admin-tl-bar${now ? " is-now" : ""}" style="left:${pc( d( a ) )}%;width:calc(${pc( d( b ) ) - pc( d( a ) )}% - 2px)" title="${esc( ses.name )}: ${rangeText( [ a, b ] )}"></span>`; } );
+			names += `<span class="admin-tl-name${now ? " is-now" : ""}" style="left:${pc( a0 )}%">${esc( ses.name.replace( /^Session\s*/i, "S" ) )}</span>`;
+		} );
+		const inSeason = today >= s0 && today <= s1;
+		return `<div class="admin-tl" aria-hidden="true"><div class="admin-tl-ruler">${ticks}${bars}${names}${inSeason ? `<span class="admin-tl-today" style="left:${pc( today )}%"></span>` : ""}</div>
+			${inSeason ? `<div class="admin-tl-legend"><i></i>Today, ${today.toLocaleDateString( "en-US", { month: "long", day: "numeric" } )}</div>` : ""}</div>`;
+	}
+
+	function cellHtml( cell, r, c ) {
+		if ( TIME === "C" ) return `<textarea class="form-control" rows="1" data-cell="${r}:${c}" aria-label="${esc( dayName( ed.sched.draft.timetable.rows[ r ].days ) )}, column ${c + 1}" placeholder="No class">${esc( formatCell( cell ) )}</textarea>`;
+		return `<div class="admin-slots">${cell.map( ( t, i ) => `<button type="button" class="admin-slot" data-slot="${r}:${c}:${i}" aria-expanded="false" aria-label="${showRange( t )}, change">${showRange( t )}</button>` ).join( "" )}
+			${cell.length ? "" : `<span class="admin-slot-none">No class</span>`}
+			<button type="button" class="admin-slot-add" data-act="slot-add:${r}:${c}" aria-label="Add a time" title="Add a time">+</button></div>`;
+	}
+
+	function timetableHtml( t, levels ) {
+		const options = [ [ "", "No level" ], ...levels.map( l => [ l.key, l.name ] ) ];
+		const help = {
+			A: "Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the time to its left or above, one hour long by default. Click a time to change its start and end.",
+			B: "Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the time to its left or above, one hour long by default. Click a time to change its start and length.",
+			C: "Type times like <code>4-5, 5-6pm</code>; they're tidied to <code>4:00–5:00, 5:00–6:00 PM</code> when you leave the cell. Arrow keys and Enter move between cells."
+		}[ TIME ];
+		return `<p class="small text-body-secondary">${help} Each row is named from its days.</p>
+<div class="admin-tt-scroll"><table class="admin-tt">
+	<thead><tr>
+		<th scope="col"><span class="small fw-semibold">Days</span></th>
+		${t.columns.map( ( col, ci ) => `<th scope="col"><div class="admin-tt-head">
+			<div class="admin-tt-headline">${text( `s.timetable.columns.${ci}.label`, col.label, `aria-label="Column ${ci + 1} heading"` )}${t.columns.length > 1 ? removeBtn( `col-remove:${ci}`, `Remove the ${col.label} column` ) : ""}</div>
+			${levels.length ? select( `s.timetable.columns.${ci}.levelKey`, col.levelKey, options, `aria-label="Column ${ci + 1} level"`, "form-select form-select-sm" ) : ""}
+		</div></th>` ).join( "" )}
+		<th scope="col"><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-act="col-add">Add Column</button></th>
+	</tr></thead>
+	<tbody>${t.rows.map( ( row, ri ) => `<tr>
+		<th scope="row"><div class="admin-tt-day" data-day-name="${ri}">${esc( dayName( row.days ) )}</div>
+			<div class="admin-days" role="group" aria-label="Days for row ${ri + 1}">${WEEK.map( n => `<button type="button" class="admin-day" aria-pressed="${row.days.includes( n )}" title="${DAY[ n ][ 1 ]}" aria-label="${DAY[ n ][ 1 ]}" data-act="day:${ri}:${n}">${DAY[ n ][ 2 ]}</button>` ).join( "" )}</div></th>
+		${t.columns.map( ( col, ci ) => `<td>${cellHtml( row.cells[ ci ] ?? [], ri, ci )}</td>` ).join( "" )}
+		<td>${removeBtn( `row-remove:${ri}`, `Remove ${dayName( row.days )}` )}</td>
+	</tr>` ).join( "" )}</tbody>
+</table></div>
+<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-act="row-add">Add Row</button>`;
+	}
+
+	function scheduleView() {
+		const s = ed.sched.draft;
+		const p = savedProgram();
+		const combined = [ p.notes, s.takeNote ].filter( x => x && x.trim() ).join( "\n" );
+		const live = s.sessions.filter( x => x._s !== "deleted" );
+		return `${viewHead( "schedules" )}
+<div class="row g-3 mb-2">
+	${field( "Schedule", text( "s.name", s.name, `placeholder="e.g. Daytime" data-autofocus` ), "col-md-4" )}
+	<div class="col-md-8"><label class="form-label">Take Note</label>
+		<textarea class="form-control ${isList( s.takeNote ) ? "" : "is-invalid"}" rows="2" data-bind="s.takeNote" data-takenote placeholder="- Classes meet Mondays &amp; Wednesdays or Tuesdays &amp; Thursdays">${esc( s.takeNote )}</textarea>
+		<div class="invalid-feedback">Enter a list, one item per line starting with "- ", or leave it blank.</div>
+		<div class="form-text">Added to the end of the program's Please Take Note while this schedule is showing.</div>
+	</div>
+	<div class="col-12"><div class="admin-subhead mt-0">Please Take Note, as the public page shows it with this schedule</div><div class="proto-preview small" data-takenote-preview>${md( combined )}</div></div>
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4"><h3 class="h5 mb-0">Sessions</h3>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="session-add">Add Session</button></div>
+${s.sessions.length ? `${timelineHtml( live )}
+<div class="admin-table-card mb-2"><table class="admin-table">
+	<thead><tr><th scope="col">Session</th><th scope="col">Dates</th><th scope="col">Skipped</th><th scope="col">Notes</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr></thead>
+	<tbody>${s.sessions.map( ( x, i ) => `<tr class="${x._s === "deleted" ? "admin-row-deleted" : ""}" data-open="session-edit:${i}">
+		<td><div class="admin-cell-sort">${grip( x.name )}${rowMenu( x.name, `session-edit:${i}`, x._s === "deleted" ? null : `session-delete:${i}` )}<a href="#" class="admin-row-link" data-act="session-edit:${i}">${esc( x.name )}</a></div></td>
+		<td data-label="Dates" class="text-nowrap">${x.ranges.map( rangeText ).filter( Boolean ).join( "<br>" )}</td>
+		<td data-label="Skipped" class="text-nowrap">${x.skips.map( rangeText ).filter( Boolean ).join( "<br>" )}</td>
+		<td data-label="Notes" class="small">${x.notes ? md( x.notes ) : ""}</td>
+		<td class="text-end">${staged( x, `session-undo:${i}` )}</td>
+	</tr>` ).join( "" )}</tbody></table></div>`
+	: `<p class="text-body-secondary">No sessions: it runs all season (drop-in).</p>`}
+
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4"><h3 class="h5 mb-0">Timetable</h3></div>
+${timetableHtml( s.timetable, p.levels )}
+${buttons( [ "sched-save", "Save" ], "sched-cancel" )}
+<p class="small text-body-secondary mt-2">Changes to this schedule, its sessions and timetable included, are kept on this page until you Save.</p>`;
 	}
 
 	function datesHtml( path, list, label ) {
@@ -326,203 +520,312 @@ ${p.levels.length ? "" : `<p class="text-body-secondary">No levels. Programs wit
 			<input type="date" class="form-control" aria-label="${label} ${i + 1} first day" data-bind="${path}.${i}.0" value="${esc( r[ 0 ] ?? "" )}">
 			<span class="text-body-secondary">to</span>
 			<input type="date" class="form-control" aria-label="${label} ${i + 1} last day" data-bind="${path}.${i}.1" value="${esc( r[ 1 ] ?? "" )}">
-			${removeBtn( `remove-date:${path}:${i}`, `Remove these dates` )}
+			${removeBtn( `date-remove:${path}:${i}`, "Remove these dates" )}
 		</div>` ).join( "" );
 	}
 
-	function sessionsHtml( p ) {
-		return `
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Sessions</h2>
-	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="add-session">Add Session</button></div>
-${p.sessions.length ? timeline( p ) : `<p class="text-body-secondary">No sessions: the program runs all season (drop-in).</p>`}
-<div class="mb-4">
-	${p.sessions.map( ( s, i ) => `<div class="admin-session">
-		<div class="d-flex gap-2 align-items-end">
-			<div class="flex-grow-1"><label class="form-label small mb-1">Session</label>${text( `sessions.${i}.name`, s.name )}</div>
-			${removeBtn( `remove-session:${i}`, `Remove ${s.name}` )}
-		</div>
-		<div class="row g-3">
-			<div class="col-lg-6">
-				<div class="admin-subhead">Dates</div>
-				${datesHtml( `sessions.${i}.ranges`, s.ranges, "Dates" )}
-				<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="add-date:sessions.${i}.ranges">Add Dates</button>
-			</div>
-			<div class="col-lg-6">
-				<div class="admin-subhead">Skipped</div>
-				${s.skips.length ? "" : `<p class="small text-body-secondary mb-1">No days skipped.</p>`}
-				${datesHtml( `sessions.${i}.skips`, s.skips, "Skipped" )}
-				<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="add-date:sessions.${i}.skips">Add Skipped Days</button>
-			</div>
-			<div class="col-12"><label class="form-label small mb-1">Note</label>${text( `sessions.${i}.note`, s.note, `placeholder="e.g. Watch for special junior events!"` )}</div>
-		</div>
-	</div>` ).join( "" )}
-</div>`;
+	function sessionView() {
+		const x = ed.session.draft;
+		return `${viewHead( "schedules" )}
+<h3 class="h5 border-bottom pb-2">${ed.session.index == null ? "Add Session" : "Edit Session"} <span class="text-body-secondary fw-normal">· ${esc( ed.sched.draft.name )}</span></h3>
+<div class="row g-3 mb-3">
+	${field( "Session", text( "x.name", x.name, "data-autofocus" ), "col-md-4" )}
+	<div class="w-100 m-0"></div>
+	<div class="col-lg-6"><div class="admin-subhead">Dates</div>${datesHtml( "x.ranges", x.ranges, "Dates" )}<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="date-add:x.ranges">Add Dates</button></div>
+	<div class="col-lg-6"><div class="admin-subhead">Skipped</div>${x.skips.length ? "" : `<p class="small text-body-secondary mb-1">No days skipped.</p>`}${datesHtml( "x.skips", x.skips, "Skipped" )}<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="date-add:x.skips">Add Skipped Days</button></div>
+</div>
+${staffText( "x.notes", "Notes", x.notes, 3 )}
+${buttons( [ "session-done", "Done" ], "session-cancel" )}
+<p class="small text-body-secondary mt-2">Done keeps the session on the schedule; Save there saves it.</p>`;
 	}
 
-	function timetablesHtml( p ) {
-		const levels = [ [ "", "No level" ], ...p.levels.map( l => [ l.key, l.name ] ) ];
-		return `
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Timetable</h2>
-	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="add-table">Add Timetable</button></div>
-<p class="small text-body-secondary">Type times like <code>4:00–5:00 PM</code> or <code>4-5, 5-6pm</code> (tidied to <code>4:00–5:00, 5:00–6:00 PM</code>); separate several with commas. A time without AM or PM takes the next one typed in the cell; with none, 7–11 is AM and 12–6 PM. Arrow keys move between cells.</p>
-${p.timetables.map( ( t, ti ) => `<div class="admin-tt-card">
-	<div class="d-flex gap-2 align-items-end">
-		<div class="flex-grow-1"><label class="form-label small mb-1">Title</label>${text( `timetables.${ti}.title`, t.title, `placeholder="e.g. Evening"` )}</div>
-		${p.timetables.length > 1 ? removeBtn( `remove-table:${ti}`, `Remove this timetable` ) : ""}
-	</div>
-	<div class="admin-tt-scroll"><table class="admin-tt" data-table="${ti}">
-		<thead><tr>
-			<th scope="col"><span class="small fw-semibold">Day</span></th>
-			${t.columns.map( ( c, ci ) => `<th scope="col"><div class="admin-tt-head">
-				<div class="admin-tt-headline">${text( `timetables.${ti}.columns.${ci}.label`, c.label, `aria-label="Column ${ci + 1} heading"` )}
-				${removeBtn( `remove-col:${ti}:${ci}`, `Remove the ${c.label} column` )}</div>
-				${p.levels.length ? `<select class="form-select form-select-sm" aria-label="Column ${ci + 1} level" data-bind="timetables.${ti}.columns.${ci}.levelKey">${levels.map( ( [ v, n ] ) => `<option value="${esc( v )}" ${( c.levelKey ?? "" ) === v ? "selected" : ""}>${esc( n )}</option>` ).join( "" )}</select>` : ""}
-			</div></th>` ).join( "" )}
-			<th scope="col"><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-act="add-col:${ti}">Add Column</button></th>
-		</tr></thead>
-		<tbody>
-			${t.rows.map( ( r, ri ) => `<tr>
-				<th scope="row">${text( `timetables.${ti}.rows.${ri}.label`, r.label, `aria-label="Row ${ri + 1} label" data-cell-row="${ri}" data-cell-col="-1"` )}
-					<div class="admin-days" role="group" aria-label="Days for row ${ri + 1}">${DAYS.map( ( [ n, short, full ] ) => `<button type="button" class="admin-day" aria-pressed="${r.days.includes( n )}" title="${full}" aria-label="${full}" data-act="day:${ti}:${ri}:${n}">${short}</button>` ).join( "" )}</div></th>
-				${t.columns.map( ( c, ci ) => {
-					const value = formatCell( r.cells[ ci ] ?? [] );
-					return `<td><textarea class="form-control" rows="1" data-cell data-cell-row="${ri}" data-cell-col="${ci}" data-tt="${ti}" aria-label="${esc( r.label )}, ${esc( c.label )}" placeholder="No class">${esc( value )}</textarea></td>`;
-				} ).join( "" )}
-				<td>${removeBtn( `remove-row:${ti}:${ri}`, `Remove ${r.label}` )}</td>
-			</tr>` ).join( "" )}
-		</tbody>
-	</table></div>
-	<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-act="add-row:${ti}">Add Row</button>
-</div>` ).join( "" )}`;
+	function editorBody() {
+		const view = { details: detailsView, level: levelView, schedules: schedulesView, schedule: scheduleView, session: sessionView }[ ed.view ]();
+		return `<h1 class="visually-hidden">${ed.id ? "Edit Program" : "Add Program"}</h1>${view}`;
 	}
 
-	function editorView( site, id ) {
-		const source = id === "new" ? null : PROGRAMS.find( p => p.id === +id && p.site === site );
-		if ( id !== "new" && !source ) return listView( site );
-		working ??= structuredClone( source ?? { id: 0, site, family: null, group: "Junior", variant: null, name: "", active: true, levels: [], sessions: [], timetables: [ { title: null, columns: [ { label: "Class" } ], rows: [ { label: "Monday", days: [ 1 ], cells: [ [] ] } ] } ] } );
-		working.partner ??= source ? partnerOf( source )?.id ?? "" : "";
-		const p = working;
-		const heading = source ? "Edit Program" : "Add Program";
-		const sections = [ [ "details", "Details", detailsHtml( p ) ], [ "text", "Text", textHtml( p ) ], [ "levels", "Levels", levelsHtml( p ) ], [ "sessions", "Sessions", sessionsHtml( p ) ], [ "timetable", "Timetable", timetablesHtml( p ) ] ];
-		const content = layout === "tabs"
-			? `<ul class="nav nav-tabs mb-3" role="tablist">${sections.map( ( [ k, t ], i ) => `<li class="nav-item" role="presentation"><button class="nav-link ${i ? "" : "active"}" data-bs-toggle="tab" data-bs-target="#tab-${k}" type="button" role="tab">${t}</button></li>` ).join( "" )}</ul>
-				<div class="tab-content mb-4">${sections.map( ( [ k, , html ], i ) => `<div class="tab-pane ${i ? "" : "show active"}" id="tab-${k}" role="tabpanel" data-section="${k}">${html}</div>` ).join( "" )}</div>`
-			: sections.map( ( [ k, , html ] ) => `<section class="mb-2" data-section="${k}">${html}</section>` ).join( "" );
-		const body = `<h1 class="visually-hidden">${heading}</h1>
-<form novalidate data-editor>
-	${content}
-	<div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a href="#${site}" class="btn btn-secondary">Cancel</a></div>
-</form>`;
-		return chrome( site, [ [ "Programs", `#${site}` ], [ source ? titleOf( p ) || heading : p.name || heading, "" ] ], body );
+	function editorCrumbs() {
+		const name = savedProgram()?.name || "Add Program";
+		const crumbs = [ [ "Programs", `#${ed.site}` ], [ name, null, "go:details" ] ];
+		if ( ed.view === "level" ) crumbs.push( [ ed.level.draft.name || "Level" ] );
+		if ( [ "schedules", "schedule", "session" ].includes( ed.view ) ) crumbs.push( [ "Schedules", null, "go:schedules" ] );
+		if ( ed.view === "schedule" || ed.view === "session" ) crumbs.push( [ ed.sched.draft.name || "Schedule", null, "back:schedule" ] );
+		if ( ed.view === "session" ) crumbs.push( [ ed.session.draft.name || "Session" ] );
+		return crumbs;
 	}
 
-	// ---- binding and actions
-	const getPath = ( obj, path ) => path.split( "." ).reduce( ( o, k ) => o?.[ k ], obj );
-	function setPath( obj, path, value ) {
-		const keys = path.split( "." );
-		const last = keys.pop();
-		const target = keys.reduce( ( o, k ) => o[ k ], obj );
-		target[ last ] = value;
+	// ---- staging: rows carry _s (new, edited, deleted) and _o (the saved row) until Save
+	const bare = r => { const c = clone( r ); delete c._s; delete c._o; return c; };
+	function stage( list, index, draft ) {
+		if ( index == null ) { list.push( { ...bare( draft ), _s: "new" } ); return; }
+		const row = list[ index ];
+		list[ index ] = { ...bare( draft ), _s: row._s === "new" ? "new" : "edited", _o: row._s === "new" ? undefined : row._o ?? bare( row ) };
 	}
-
-	function rerender( section ) {
-		const box = document.querySelector( `[data-section="${section}"]` );
-		const html = { levels: levelsHtml, sessions: sessionsHtml, timetable: timetablesHtml }[ section ]( working );
-		box.innerHTML = html;
-		if ( section === "levels" ) document.querySelector( `[data-section="timetable"]` ).innerHTML = timetablesHtml( working );
+	function undo( list, index ) {
+		const row = list[ index ];
+		if ( row._s === "new" ) list.splice( index, 1 );
+		else list[ index ] = row._o ? bare( row._o ) : bare( row );
 	}
+	function remove( list, index ) {
+		const row = list[ index ];
+		if ( row._s === "new" ) list.splice( index, 1 );
+		else { row._o ??= bare( row ); row._s = "deleted"; }
+	}
+	const settle = list => list.filter( r => r._s !== "deleted" ).map( bare );
 
-	function act( action ) {
+	// ---- actions
+	function go( view ) { ed.view = view; draw(); }
+	function guard( then ) {
+		if ( !isDirty() ) return then();
+		const modal = bootstrap.Modal.getOrCreateInstance( document.getElementById( "guard" ) );
+		document.querySelector( "[data-guard-leave]" ).onclick = () => { modal.hide(); then(); };
+		modal.show();
+	}
+	function discardDetails() { ed.details = clone( savedProgram() ?? { ...ed.details, name: "", levels: [] } ); ed.dirty = false; ed.level = null; }
+	function discardSchedule() { ed.sched = null; ed.session = null; }
+	const markInvalid = sel => { const el = document.querySelector( sel ); el?.classList.add( "is-invalid" ); el?.focus(); };
+
+	function act( action, el ) {
 		const [ name, ...args ] = action.split( ":" );
-		const p = working;
 		const n = args.map( Number );
+		const s = ed?.sched?.draft;
 		switch ( name ) {
-			case "add-level": p.levels.push( { key: `level-${Date.now()}`, name: "", description: "" } ); return rerender( "levels" );
-			case "remove-level": p.levels.splice( n[ 0 ], 1 ); return rerender( "levels" );
-			case "add-session": p.sessions.push( { name: `Session ${p.sessions.length + 1}`, ranges: [ [ "", "" ] ], skips: [], note: "" } ); return rerender( "sessions" );
-			case "remove-session": p.sessions.splice( n[ 0 ], 1 ); return rerender( "sessions" );
-			case "add-date": getPath( p, args[ 0 ] ).push( [ "", "" ] ); return rerender( "sessions" );
-			case "remove-date": getPath( p, args[ 0 ] ).splice( +args[ 1 ], 1 ); return rerender( "sessions" );
-			case "add-table": p.timetables.push( { title: "", columns: structuredClone( p.timetables[ 0 ]?.columns ?? [ { label: "Class" } ] ), rows: [ { label: "Monday", days: [ 1 ], cells: [] } ] } ); return rerender( "timetable" );
-			case "remove-table": p.timetables.splice( n[ 0 ], 1 ); return rerender( "timetable" );
-			case "add-col": { const t = p.timetables[ n[ 0 ] ]; t.columns.push( { label: `Column ${t.columns.length + 1}` } ); t.rows.forEach( r => r.cells.push( [] ) ); return rerender( "timetable" ); }
-			case "remove-col": { const t = p.timetables[ n[ 0 ] ]; t.columns.splice( n[ 1 ], 1 ); t.rows.forEach( r => r.cells.splice( n[ 1 ], 1 ) ); return rerender( "timetable" ); }
-			case "add-row": { const t = p.timetables[ n[ 0 ] ]; const last = t.rows[ t.rows.length - 1 ]; const next = DAYS.find( ( [ day ] ) => last && day === ( last.days[ 0 ] + 1 ) % 7 ); t.rows.push( { label: next?.[ 2 ] ?? "", days: next ? [ next[ 0 ] ] : [], cells: t.columns.map( () => [] ) } ); rerender( "timetable" ); return document.querySelector( `.admin-tt[data-table="${n[ 0 ]}"] tbody tr:last-child input` )?.focus(); }
-			case "remove-row": p.timetables[ n[ 0 ] ].rows.splice( n[ 1 ], 1 ); return rerender( "timetable" );
-			case "day": { const r = p.timetables[ n[ 0 ] ].rows[ n[ 1 ] ]; r.days = r.days.includes( n[ 2 ] ) ? r.days.filter( x => x !== n[ 2 ] ) : [ ...r.days, n[ 2 ] ]; const b = document.querySelector( `[data-act="${action}"]` ); b.setAttribute( "aria-pressed", r.days.includes( n[ 2 ] ) ); return; }
+			case "delete-program": {
+				const p = PROGRAMS.find( x => x.id === n[ 0 ] );
+				if ( !confirm( `Delete This Program?\n\n${p.name} will no longer be listed. View History can restore it.` ) ) return;
+				PROGRAMS.splice( PROGRAMS.indexOf( p ), 1 ); flash = `Deleted ${p.name}. View History can restore it.`; return render();
+			}
+			case "go":
+				if ( args[ 0 ] === "details" && ed.view === "details" ) return;
+				if ( args[ 0 ] === "details" && ed.view === "level" ) { ed.level = null; return go( "details" ); }
+				if ( args[ 0 ] === "schedules" && ed.view === "schedules" ) return;
+				return guard( () => { if ( [ "details", "level" ].includes( ed.view ) ) discardDetails(); else discardSchedule(); go( args[ 0 ] ); } );
+			case "back": ed.session = null; return go( "schedule" );
+			case "leave-program": return guard( () => { const site = ed.site; ed = null; location.hash = site; } );
+			case "details-save": {
+				const p = ed.details;
+				if ( !p.name.trim() ) return markInvalid( "[data-name]" );
+				const saved = { ...bare( p ), levels: settle( p.levels ) };
+				if ( saved.price !== undefined ) { saved.priceCents = saved.price === "" ? null : Math.round( parseFloat( saved.price ) * 100 ); delete saved.price; }
+				const adding = ed.id === 0;
+				if ( adding ) { saved.id = Math.max( ...PROGRAMS.map( x => x.id ) ) + 1; PROGRAMS.push( saved ); ed.id = saved.id; }
+				else PROGRAMS[ PROGRAMS.indexOf( savedProgram() ) ] = { ...saved, schedules: savedProgram().schedules };
+				ed.details = clone( savedProgram() ); ed.dirty = false;
+				flash = adding ? `Added ${saved.name}. Its Default Schedule is under Schedules.` : `Saved ${saved.name}.`;
+				history.replaceState( null, "", `#${ed.site}/${ed.id}` );
+				return draw();
+			}
+			case "level-add": ed.level = { index: null, draft: { key: `level-${Date.now()}`, name: "", description: "" }, dirty: false }; return go( "level" );
+			case "level-edit": ed.level = { index: n[ 0 ], draft: bare( ed.details.levels[ n[ 0 ] ] ), dirty: false }; return go( "level" );
+			case "level-done":
+				if ( !ed.level.draft.name.trim() ) return markInvalid( "[data-autofocus]" );
+				if ( ed.level.dirty || ed.level.index == null ) { stage( ed.details.levels, ed.level.index, ed.level.draft ); ed.dirty = true; }
+				ed.level = null; return go( "details" );
+			case "level-cancel": ed.level = null; return go( "details" );
+			case "level-delete": remove( ed.details.levels, n[ 0 ] ); ed.dirty = true; return draw();
+			case "level-undo": undo( ed.details.levels, n[ 0 ] ); return draw();
+			case "sched-add": ed.sched = { index: null, draft: blankSchedule( "" ), dirty: true }; return go( "schedule" );
+			case "sched-edit": ed.sched = { index: n[ 0 ], draft: clone( savedProgram().schedules[ n[ 0 ] ] ), dirty: false }; return go( "schedule" );
+			case "sched-delete": {
+				const p = savedProgram();
+				if ( !confirm( `Delete This Schedule?\n\nThe ${p.schedules[ n[ 0 ] ].name} schedule, its sessions and timetable will no longer be listed. View History can restore it.` ) ) return;
+				const [ gone ] = p.schedules.splice( n[ 0 ], 1 ); flash = `Deleted the ${gone.name} schedule. View History can restore it.`; return draw();
+			}
+			case "sched-save": {
+				if ( !s.name.trim() ) return markInvalid( "[data-autofocus]" );
+				if ( !isList( s.takeNote ) ) return markInvalid( "[data-takenote]" );
+				const saved = { ...bare( s ), sessions: settle( s.sessions ) };
+				const p = savedProgram();
+				if ( ed.sched.index == null ) p.schedules.push( saved ); else p.schedules[ ed.sched.index ] = saved;
+				flash = `Saved ${saved.name}.`; discardSchedule(); return go( "schedules" );
+			}
+			case "sched-cancel": return guard( () => { discardSchedule(); go( "schedules" ); } );
+			case "session-add": ed.session = { index: null, draft: { name: `Session ${s.sessions.length + 1}`, ranges: [ [ "", "" ] ], skips: [], notes: "" }, dirty: false }; return go( "session" );
+			case "session-edit": ed.session = { index: n[ 0 ], draft: bare( s.sessions[ n[ 0 ] ] ), dirty: false }; return go( "session" );
+			case "session-done":
+				if ( !ed.session.draft.name.trim() ) return markInvalid( "[data-autofocus]" );
+				if ( ed.session.dirty || ed.session.index == null ) { stage( s.sessions, ed.session.index, ed.session.draft ); ed.sched.dirty = true; }
+				ed.session = null; return go( "schedule" );
+			case "session-cancel": ed.session = null; return go( "schedule" );
+			case "session-delete": remove( s.sessions, n[ 0 ] ); ed.sched.dirty = true; return draw();
+			case "session-undo": undo( s.sessions, n[ 0 ] ); return draw();
+			case "date-add": getPath( scopes(), args[ 0 ] ).push( [ "", "" ] ); ed.session.dirty = true; return draw();
+			case "date-remove": getPath( scopes(), args[ 0 ] ).splice( +args[ 1 ], 1 ); ed.session.dirty = true; return draw();
+			case "col-add": s.timetable.columns.push( { label: `Column ${s.timetable.columns.length + 1}`, levelKey: null } ); s.timetable.rows.forEach( r => r.cells.push( [] ) ); ed.sched.dirty = true; return draw();
+			case "col-remove": s.timetable.columns.splice( n[ 0 ], 1 ); s.timetable.rows.forEach( r => r.cells.splice( n[ 0 ], 1 ) ); ed.sched.dirty = true; return draw();
+			case "row-add": {
+				const rows = s.timetable.rows;
+				const lastDay = rows.at( -1 )?.days.map( x => WEEK.indexOf( x ) ).sort().at( -1 );
+				rows.push( { days: lastDay == null ? [ 1 ] : [ WEEK[ ( lastDay + 1 ) % 7 ] ], cells: s.timetable.columns.map( () => [] ) } );
+				ed.sched.dirty = true; return draw();
+			}
+			case "row-remove": s.timetable.rows.splice( n[ 0 ], 1 ); ed.sched.dirty = true; return draw();
+			case "day": {
+				const r = s.timetable.rows[ n[ 0 ] ];
+				r.days = r.days.includes( n[ 1 ] ) ? r.days.filter( x => x !== n[ 1 ] ) : [ ...r.days, n[ 1 ] ];
+				el.setAttribute( "aria-pressed", r.days.includes( n[ 1 ] ) );
+				document.querySelector( `[data-day-name="${n[ 0 ]}"]` ).textContent = dayName( r.days );
+				ed.sched.dirty = true; return;
+			}
+			case "slot-add": {
+				const [ r, c ] = n;
+				const rows = s.timetable.rows, cell = rows[ r ].cells[ c ];
+				let slot;
+				if ( cell.length ) { const [ a, b ] = cell.at( -1 ); const len = mins( b ) - mins( a ); slot = [ b, hm( Math.min( mins( b ) + len, 23 * 60 ) ) ]; }
+				else slot = rows[ r ].cells.slice( 0, c ).reverse().find( x => x.length )?.[ 0 ] ?? rows.slice( 0, r ).reverse().map( x => x.cells[ c ] ).find( x => x?.length )?.[ 0 ] ?? [ "16:00", "17:00" ];
+				cell.push( [ ...slot ] ); ed.sched.dirty = true;
+				draw();
+				return openPicker( document.querySelector( `[data-slot="${r}:${c}:${cell.length - 1}"]` ) );
+			}
 		}
 	}
 
-	function wireEditor() {
-		const form = document.querySelector( "[data-editor]" );
-		if ( !form ) return;
-		form.addEventListener( "input", e => {
-			const el = e.target;
-			if ( el.dataset.bind ) setPath( working, el.dataset.bind, el.type === "checkbox" ? el.checked : el.value );
-			if ( el.dataset.preview ) document.querySelector( `[data-preview-of="${el.dataset.preview}"]` ).innerHTML = md( el.value );
-			if ( el.dataset.cell !== undefined ) {
-				const parsed = el.value.trim() === "" ? [] : parseCell( el.value );
-				el.classList.toggle( "is-invalid", parsed === null );
-				el.title = parsed === null ? "Enter times like 4:00–5:00 PM, separated by commas." : "";
-				if ( parsed ) working.timetables[ +el.dataset.tt ].rows[ +el.dataset.cellRow ].cells[ +el.dataset.cellCol ] = parsed;
+	// ---- the time picker (A: start and end; B: start and length)
+	const STEPS = Array.from( { length: ( 22 - 6 ) * 4 + 1 }, ( _, i ) => 6 * 60 + i * 15 );
+	const LENGTHS = [ [ 30, "30m" ], [ 45, "45m" ], [ 60, "1h" ], [ 75, "1¼h" ], [ 90, "1½h" ], [ 120, "2h" ] ];
+	const ampm = x => `${clock( x )} ${pmOf( x ) ? "PM" : "AM"}`;
+	function closePicker() {
+		document.querySelector( ".admin-tp" )?.remove();
+		document.querySelectorAll( '.admin-slot[aria-expanded="true"]' ).forEach( b => b.setAttribute( "aria-expanded", "false" ) );
+	}
+	function openPicker( chip ) {
+		closePicker();
+		if ( !chip ) return;
+		const [ r, c, i ] = chip.dataset.slot.split( ":" ).map( Number );
+		const cell = ed.sched.draft.timetable.rows[ r ].cells[ c ];
+		const slot = cell[ i ];
+		const opts = ( value, from = 0 ) => STEPS.filter( x => x > from ).map( x => `<option value="${x}" ${x === value ? "selected" : ""}>${ampm( x )}</option>` ).join( "" );
+		const len = mins( slot[ 1 ] ) - mins( slot[ 0 ] );
+		const panel = document.createElement( "div" );
+		panel.className = "admin-tp";
+		panel.setAttribute( "role", "dialog" );
+		panel.setAttribute( "aria-label", "Class time" );
+		panel.innerHTML = `<div class="row g-2">
+			<div class="col-6"><label class="form-label small mb-1">Start</label><select class="form-select form-select-sm" data-tp="start">${opts( mins( slot[ 0 ] ) )}</select></div>
+			${TIME === "A"
+				? `<div class="col-6"><label class="form-label small mb-1">End</label><select class="form-select form-select-sm" data-tp="end">${opts( mins( slot[ 1 ] ), mins( slot[ 0 ] ) )}</select></div>`
+				: `<div class="col-6 small text-body-secondary d-flex align-items-end pb-1" data-tp-ends>Ends ${ampm( mins( slot[ 1 ] ) )}</div>
+				   <div class="col-12"><label class="form-label small mb-1">Length</label><div class="admin-tp-lens">${LENGTHS.map( ( [ m, t ] ) => `<button type="button" class="btn btn-outline-secondary" data-tp-len="${m}" aria-pressed="${m === len}">${t}</button>` ).join( "" )}</div></div>`}
+		</div>
+		<div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-danger me-auto" data-tp-remove>Remove</button><button type="button" class="btn btn-sm btn-primary" data-tp-done>Done</button></div>`;
+		document.body.append( panel );
+		const box = chip.getBoundingClientRect();
+		panel.style.left = `${Math.max( 8, Math.min( box.left + scrollX, scrollX + document.documentElement.clientWidth - panel.offsetWidth - 8 ) )}px`;
+		panel.style.top = `${box.bottom + scrollY + 6}px`;
+		chip.setAttribute( "aria-expanded", "true" );
+		const changed = () => { chip.textContent = showRange( slot ); cell.sort( ( a, b ) => mins( a[ 0 ] ) - mins( b[ 0 ] ) ); ed.sched.dirty = true; };
+		panel.addEventListener( "change", e => {
+			const start = +panel.querySelector( '[data-tp="start"]' ).value;
+			const length = mins( slot[ 1 ] ) - mins( slot[ 0 ] );
+			if ( TIME === "A" ) {
+				let end = +panel.querySelector( '[data-tp="end"]' ).value;
+				if ( e.target.dataset.tp === "start" ) { end = start + length; panel.querySelector( '[data-tp="end"]' ).innerHTML = opts( end, start ); }
+				slot[ 0 ] = hm( start ); slot[ 1 ] = hm( end );
+			} else {
+				slot[ 0 ] = hm( start ); slot[ 1 ] = hm( start + length );
+				panel.querySelector( "[data-tp-ends]" ).textContent = `Ends ${ampm( start + length )}`;
 			}
+			changed();
 		} );
-		form.addEventListener( "change", e => {
+		panel.addEventListener( "click", e => {
+			const lenBtn = e.target.closest( "[data-tp-len]" );
+			if ( lenBtn ) {
+				const end = mins( slot[ 0 ] ) + +lenBtn.dataset.tpLen;
+				slot[ 1 ] = hm( end );
+				panel.querySelectorAll( "[data-tp-len]" ).forEach( b => b.setAttribute( "aria-pressed", b === lenBtn ) );
+				panel.querySelector( "[data-tp-ends]" ).textContent = `Ends ${ampm( end )}`;
+				changed();
+			}
+			if ( e.target.closest( "[data-tp-remove]" ) ) { cell.splice( cell.indexOf( slot ), 1 ); ed.sched.dirty = true; draw(); }
+			if ( e.target.closest( "[data-tp-done]" ) ) { draw(); document.querySelector( `[data-slot="${r}:${c}:${cell.indexOf( slot )}"]` )?.focus(); }
+		} );
+		panel.querySelector( "select" ).focus();
+	}
+
+	// ---- binding
+	const scopes = () => ( { d: ed?.details, l: ed?.level?.draft, s: ed?.sched?.draft, x: ed?.session?.draft } );
+	function onInput( e ) {
+		const el = e.target;
+		if ( el.dataset.bind ) {
+			setPath( scopes(), el.dataset.bind, el.type === "checkbox" ? el.checked : el.value );
+			const scope = el.dataset.bind[ 0 ];
+			if ( scope === "d" ) ed.dirty = true;
+			if ( scope === "l" ) ed.level.dirty = true;
+			if ( scope === "s" ) ed.sched.dirty = true;
+			if ( scope === "x" ) ed.session.dirty = true;
+			if ( el.dataset.takenote === undefined ) el.classList.remove( "is-invalid" );
+		}
+		if ( el.dataset.preview ) document.querySelector( `[data-preview-of="${el.dataset.preview}"]` ).innerHTML = md( el.value );
+		if ( el.dataset.takenote !== undefined ) {
+			el.classList.toggle( "is-invalid", !isList( el.value ) );
+			document.querySelector( "[data-takenote-preview]" ).innerHTML = md( [ savedProgram().notes, el.value ].filter( x => x && x.trim() ).join( "\n" ) );
+		}
+		if ( el.dataset.cell ) {
+			const [ r, c ] = el.dataset.cell.split( ":" ).map( Number );
+			const parsed = el.value.trim() === "" ? [] : parseCell( el.value );
+			el.classList.toggle( "is-invalid", parsed === null );
+			if ( parsed ) { ed.sched.draft.timetable.rows[ r ].cells[ c ] = parsed; ed.sched.dirty = true; }
+		}
+	}
+
+	function wire() {
+		app.addEventListener( "input", e => { if ( ed ) onInput( e ); } );
+		app.addEventListener( "change", e => {
 			const el = e.target;
-			if ( el.dataset.cell !== undefined && !el.classList.contains( "is-invalid" ) ) el.value = formatCell( working.timetables[ +el.dataset.tt ].rows[ +el.dataset.cellRow ].cells[ +el.dataset.cellCol ] );
-			if ( /^sessions\./.test( el.dataset.bind ?? "" ) && el.type === "date" ) document.querySelector( ".admin-timeline" )?.replaceWith( document.createRange().createContextualFragment( timeline( working ) ) );
+			if ( el.dataset.name !== undefined ) { const h = document.querySelector( "[data-program-title]" ); if ( h ) h.textContent = el.value.trim() || "Program"; }
+			if ( el.dataset.cell && !el.classList.contains( "is-invalid" ) ) { const [ r, c ] = el.dataset.cell.split( ":" ).map( Number ); el.value = formatCell( ed.sched.draft.timetable.rows[ r ].cells[ c ] ); }
 		} );
-		form.addEventListener( "click", e => {
+		app.addEventListener( "click", e => {
+			const slot = e.target.closest( "[data-slot]" );
+			if ( slot ) { e.preventDefault(); return slot.getAttribute( "aria-expanded" ) === "true" ? closePicker() : openPicker( slot ); }
 			const b = e.target.closest( "[data-act]" );
-			if ( b ) { e.preventDefault(); act( b.dataset.act ); }
+			if ( b && !b.disabled ) { e.preventDefault(); return act( b.dataset.act, b ); }
+			const row = e.target.closest( "tr[data-open]" );
+			if ( row && !e.target.closest( "a, button, .dropdown-menu, input, select, textarea" ) ) return act( row.dataset.open, row );
+			const link = e.target.closest( "a[href^='#']" );
+			if ( link && ed && isDirty() ) { e.preventDefault(); const href = link.getAttribute( "href" ); return guard( () => { ed = null; location.hash = href.slice( 1 ); } ); }
+			const listRow = e.target.closest( "tr[data-id]" );
+			if ( listRow && !e.target.closest( "a, button, .dropdown-menu" ) ) location.hash = `${location.hash.replace( /^#/, "" ).split( "/" )[ 0 ] || "indoor"}/${listRow.dataset.id}`;
 		} );
-		form.addEventListener( "keydown", e => {
+		document.addEventListener( "mousedown", e => { if ( !e.target.closest( ".admin-tp, [data-slot], [data-act^='slot-add']" ) ) closePicker(); } );
+		document.addEventListener( "keydown", e => {
+			if ( e.key === "Escape" && document.querySelector( ".admin-tp" ) ) { const open = document.querySelector( '.admin-slot[aria-expanded="true"]' ); closePicker(); open?.focus(); return; }
 			const el = e.target;
-			if ( !el.matches?.( ".admin-tt input, .admin-tt textarea" ) || e.altKey || e.ctrlKey ) return;
-			const table = el.closest( ".admin-tt" );
-			let row = +el.dataset.cellRow, col = +el.dataset.cellCol;
+			if ( !el.matches?.( ".admin-tt textarea" ) || e.altKey || e.ctrlKey ) return;
+			let [ r, c ] = el.dataset.cell.split( ":" ).map( Number );
 			const atStart = el.selectionStart === 0 && el.selectionEnd === 0, atEnd = el.selectionStart === el.value.length;
-			if ( e.key === "ArrowUp" ) row--;
-			else if ( e.key === "ArrowDown" || ( e.key === "Enter" && !e.shiftKey ) ) row++;
-			else if ( e.key === "ArrowLeft" && atStart ) col--;
-			else if ( e.key === "ArrowRight" && atEnd ) col++;
-			else return;
-			const next = table.querySelector( `[data-cell-row="${row}"][data-cell-col="${col}"]` );
+			if ( e.key === "ArrowUp" ) r--; else if ( e.key === "ArrowDown" || ( e.key === "Enter" && !e.shiftKey ) ) r++;
+			else if ( e.key === "ArrowLeft" && atStart ) c--; else if ( e.key === "ArrowRight" && atEnd ) c++; else return;
 			e.preventDefault();
+			const next = document.querySelector( `[data-cell="${r}:${c}"]` );
 			if ( next ) { next.focus(); next.select(); }
 		} );
-		form.addEventListener( "submit", e => {
-			e.preventDefault();
-			if ( form.querySelector( ".is-invalid" ) ) { form.querySelector( ".is-invalid" ).focus(); return; }
-			const p = working;
-			p.priceCents = p.price === undefined ? p.priceCents : p.price === "" ? null : Math.round( parseFloat( p.price ) * 100 );
-			const index = PROGRAMS.findIndex( x => x.id === p.id );
-			if ( index >= 0 ) PROGRAMS[ index ] = p; else PROGRAMS.push( { ...p, id: Math.max( ...PROGRAMS.map( x => x.id ) ) + 1 } );
-			flash = `Saved ${titleOf( p ) || "the program"}. (Prototype: kept until this page reloads.)`;
-			location.hash = p.site;
-		} );
+		window.addEventListener( "beforeunload", e => { if ( isDirty() ) e.preventDefault(); } );
+	}
+
+	function draw() {
+		closePicker();
+		document.querySelectorAll( ".modal-backdrop" ).forEach( b => b.remove() );
+		document.body.classList.remove( "modal-open" );
+		document.body.style.removeProperty( "overflow" );
+		app.innerHTML = SPRITE + chrome( ed.site, editorCrumbs(), editorBody() );
+		document.title = `${ { details: ed.id ? "Edit Program" : "Add Program", level: "Level", schedules: "Schedules", schedule: "Schedule", session: "Session" }[ ed.view ]} · ${siteOf( ed.site ).name} · RTC Staff`;
+		flash = "";
+		document.querySelectorAll( '[data-bs-toggle="tooltip"]' ).forEach( t => bootstrap.Tooltip.getOrCreateInstance( t ) );
+		document.querySelector( "[data-autofocus]" )?.focus();
+		scrollTo( 0, 0 );
 	}
 
 	function render() {
 		const [ site = "indoor", id ] = location.hash.replace( /^#/, "" ).split( "/" );
 		if ( !SITES.some( s => s.code === site ) ) { location.hash = "indoor"; return; }
-		if ( !id || ( working && id !== "new" && String( working.id ) !== id ) ) working = null;
-		app.innerHTML = SPRITE + ( id ? editorView( site, id ) : listView( site ) );
-		document.title = `${id ? ( id === "new" ? "Add Program" : "Edit Program" ) : "Programs"} · ${siteOf( site ).name} · RTC Staff`;
+		if ( !id ) ed = null;
+		else if ( !ed || ed.site !== site || String( ed.id || "new" ) !== id ) { if ( !openEditor( site, id ) ) { location.hash = site; return; } }
+		if ( ed ) return draw();
+		app.innerHTML = SPRITE + listView( site );
+		document.title = `Programs · ${siteOf( site ).name} · RTC Staff`;
 		flash = "";
-		wireEditor();
-		document.querySelectorAll( "tr[data-id]" ).forEach( tr => tr.addEventListener( "click", e => {
-			if ( e.target.closest( "a, button, .dropdown-menu" ) ) return;
-			location.hash = `${site}/${tr.dataset.id}`;
-		} ) );
-		document.querySelectorAll( "[data-delete]" ).forEach( b => b.addEventListener( "click", () => {
-			const p = PROGRAMS.find( x => x.id === +b.dataset.delete );
-			if ( !confirm( `Delete This Program?\n\n${titleOf( p )} will no longer be listed. View History can restore it.` ) ) return;
-			PROGRAMS.splice( PROGRAMS.indexOf( p ), 1 );
-			flash = `Deleted ${titleOf( p )}. View History can restore it.`;
-			render();
-		} ) );
-		window.scrollTo( 0, 0 );
+		scrollTo( 0, 0 );
 	}
 
 	const SPRITE = `<svg class="d-none" aria-hidden="true">
@@ -536,33 +839,41 @@ ${p.timetables.map( ( t, ti ) => `<div class="admin-tt-card">
 	<symbol id="admin-i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></symbol>
 </svg>`;
 
+	wire();
 	window.addEventListener( "hashchange", render );
 	render();
 
 	// ---- the review page around the frame
 	function outer() {
 		document.documentElement.dataset.mode = "outer";
-		const state = { site: "indoor", layout: "page", phone: false };
+		const state = { site: "indoor", time: "A", phone: false };
 		app.innerHTML = `<div class="container-fluid py-3 px-lg-4">
 	<div class="row g-4">
 		<div class="col-xl-3 order-xl-2">
 			<div class="proto-eyebrow">RTC prototype · for Terry's review</div>
 			<h1 class="h4 mt-1">Programs Admin</h1>
-			<p class="small">Each site's programs on that site's own pages, text included (RTC-03). On the real admin CSS, filled with the 22 imported programs. Edits are kept until the page reloads.</p>
+			<p class="small">Each site's programs on that site's own pages, on the real admin CSS, with the imported programs reshaped as decided. Everything happens on one page: views are shown and hidden, nothing navigates. Edits are kept until the page reloads.</p>
 			<div class="proto-controls d-grid gap-2 mb-3">
 				<div class="btn-group btn-group-sm" role="group" aria-label="Site"><button class="btn btn-outline-primary active" data-site="indoor">Indoor</button><button class="btn btn-outline-primary" data-site="outdoor">Outdoor</button></div>
-				<div class="btn-group btn-group-sm" role="group" aria-label="Editor layout"><button class="btn btn-outline-primary active" data-layout="page">One Page</button><button class="btn btn-outline-primary" data-layout="tabs">Tabs</button></div>
+				<div class="small fw-semibold mt-1">Time Entry</div>
+				<div class="btn-group btn-group-sm" role="group" aria-label="Time entry"><button class="btn btn-outline-primary active" data-time="A">A · Start, End</button><button class="btn btn-outline-primary" data-time="B">B · Start, Length</button><button class="btn btn-outline-primary" data-time="C">C · Typed</button></div>
 				<div class="btn-group btn-group-sm" role="group" aria-label="Width"><button class="btn btn-outline-primary active" data-phone="0">Desktop</button><button class="btn btn-outline-primary" data-phone="1">Phone</button></div>
 			</div>
-			<h2 class="h6">To decide</h2>
+			<p class="small mb-1"><strong>Good ones to open:</strong> Outdoor › Junior Development (Daytime, Evening, Saturday), Indoor › Instructional Leagues (Daytime and Evening, split from its two timetables), Outdoor › Advanced Player Development (its "Match Day" row became a Take Note line).</p>
+			<h2 class="h6 mt-3">How It Works</h2>
 			<ol class="small proto-notes ps-3">
-				<li><strong>Pairing the sites (ProgramFamily).</strong> Recommended: keep it, hidden from staff. The editor's <em>Also at Outdoor</em> picker sets it: picking a program pairs the two for the public page's Indoor/Outdoor switch; None gives the program its own page. Group and the URL slug come with it. The alternative is no pairing and no switch, each site's programs on their own.</li>
-				<li><strong>Editor layout.</strong> One long page with section headings (as Court Details), or tabs (switch above). Recommended: one page; tabs hide a section's errors and Save covers every tab anyway.</li>
-				<li><strong>Timetable cells are typed text</strong> ("4-5, 5-6pm"), tidied to "4:00–5:00, 5:00–6:00 PM" when you leave the cell; arrows and Enter move like a spreadsheet. The alternative is two 30-minute pickers per time, far slower for 20 to 30 cells. A column can name a level, so the public page can filter by level.</li>
-				<li><strong>Rows and days.</strong> A row has its own label ("Monday - Thursday", "Friday (Match Day)") and day buttons, so "today's classes" can still find it.</li>
-				<li><strong>Variants stay rows</strong> (Outdoor's Junior Development · Evening and · Saturday): each has its own sessions and timetable, so it's edited as its own program with a Variant name.</li>
-				<li><strong>The list</strong> is grouped Junior, Adult, Senior, reordering inside a group; <em>Also at</em> shows the pairing. Hidden programs keep a grey chip.</li>
-				<li><strong>Not shown here:</strong> History, the Usage pane and the Seasonal Maintenance checklist work as on the other checklist pages (Programs joins the checklist when built); Data Values and Formatting open their panes. A "Copy From Outdoor" action for the text can come later (RTC-07).</li>
+				<li><strong>One page, two views.</strong> The header row shows the program's name ("Program" until it has one, updated when you leave the Name box) and a <em>Details | Schedules</em> switch. Schedules is disabled, with a tooltip, until a new program's details are saved. History records every save against the program.</li>
+				<li><strong>Details</strong>: the fields, Description, Please Take Note and <em>Level Descriptions</em>. A level opens in its own view (Name, Description with Preview) with <em>Done</em> and <em>Cancel</em>; back on Details its row shows New, Edited or Deleted with <em>Undo</em> until <em>Save</em> saves the lot.</li>
+				<li><strong>Schedules</strong>: a table of the program's schedules; a new program gets a "Default Schedule". Delete (never the last one) and reordering save at once. A schedule opens in its own view: Name, <em>Take Note</em>, Sessions (the approved timeline, then a table; a session opens in its own view with Done, Cancel and Undo, its Notes in the text editor) and the Timetable. <em>Save</em> saves the schedule with its sessions and timetable.</li>
+				<li><strong>Take Note</strong> is blank or a list (each line starts with "- "); it's added to the end of the program's Please Take Note while that schedule shows, as the preview under it does.</li>
+				<li><strong>Timetable</strong>: one per schedule, no title; rows are named from their days ("Monday", "Mon–Thu"). Times are real start and end times however they're entered, so "This Week at RTC" and the AI import work the same with any of A, B or C.</li>
+				<li><strong>Leaving with changes</strong> by the switch, a crumb, a link or Cancel asks first, as everywhere in admin.</li>
+			</ol>
+			<h2 class="h6">To Decide</h2>
+			<ol class="small proto-notes ps-3">
+				<li>Time entry: A, B or C (switch above).</li>
+				<li>The staging button: <em>Done</em> (Claude's pick, so it isn't mistaken for Save), or another word?</li>
+				<li>Instructional Leagues (Indoor) and Quickstart (Outdoor) now repeat their sessions in both schedules. OK, or should a schedule be able to share another's sessions?</li>
 			</ol>
 		</div>
 		<div class="col-xl-9 order-xl-1"><div class="proto-wrap">
@@ -572,22 +883,22 @@ ${p.timetables.map( ( t, ti ) => `<div class="admin-tt-card">
 		const frame = document.getElementById( "proto-iframe" );
 		const url = document.getElementById( "proto-url" );
 		const load = () => {
-			frame.src = `${location.pathname}?frame=1&layout=${state.layout}#${state.site}`;
+			frame.src = `${location.pathname}?frame=1&time=${state.time}#${state.site}`;
 			document.querySelector( ".proto-wrap" ).classList.toggle( "is-phone", state.phone );
 		};
 		const showUrl = () => {
 			try {
 				const [ site, id ] = frame.contentWindow.location.hash.replace( /^#/, "" ).split( "/" );
-				url.textContent = `/rtc/admin/${site}/programs${id ? `/${id === "new" ? "" : id}` : ""}`.replace( /\/$/, "" );
+				url.textContent = `/rtc/admin/${site}/programs${id ? `/${id}` : ""}`;
 			} catch { url.textContent = "/rtc/admin/indoor/programs"; }
 		};
 		frame.addEventListener( "load", () => { showUrl(); frame.contentWindow.addEventListener( "hashchange", showUrl ); } );
 		app.addEventListener( "click", e => {
-			const b = e.target.closest( "[data-site], [data-layout], [data-phone]" );
+			const b = e.target.closest( "[data-site], [data-time], [data-phone]" );
 			if ( !b ) return;
 			b.parentElement.querySelectorAll( ".btn" ).forEach( x => x.classList.toggle( "active", x === b ) );
 			if ( b.dataset.site ) state.site = b.dataset.site;
-			if ( b.dataset.layout ) state.layout = b.dataset.layout;
+			if ( b.dataset.time ) state.time = b.dataset.time;
 			if ( b.dataset.phone ) state.phone = b.dataset.phone === "1";
 			load();
 		} );
