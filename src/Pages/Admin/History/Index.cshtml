@@ -4,6 +4,29 @@
 	ViewData[ "Title" ] = "Edit History";
 	ViewData[ Crumb.ViewDataKey ] = Model.Crumbs;
 
+	void ListCard( string heading, IReadOnlyList<string> items, bool changedSince )
+	{
+		<div class="card h-100">
+			<div class="card-header d-flex flex-wrap align-items-center gap-2">
+				<h4 class="h6 mb-0">@heading</h4>
+				@if ( changedSince )
+				{
+					<span class="small text-warning-emphasis">Changed since this save</span>
+				}
+			</div>
+			<div class="card-body">
+				@if ( items.Count == 0 )
+				{
+					<p class="text-body-secondary mb-0">(none)</p>
+				}
+				@foreach ( var item in items )
+				{
+					<div class="admin-history-value admin-history-item">@item</div>
+				}
+			</div>
+		</div>
+	}
+
 	void TextCard( string heading, string markdown, string html, bool changedSince )
 	{
 		<div class="card h-100">
@@ -46,9 +69,10 @@
 @foreach ( var version in Model.Versions )
 {
 	var changedSince = version.Changes.Where( c => c.Now is not null ).ToList();
-	var fields = version.Changes.Where( c => c.Text is null ).ToList();
+	var fields = version.Changes.Where( c => c.Text is null && c.List is null ).ToList();
+		var lists = version.Changes.Where( c => c.List is not null ).ToList();
 	var texts = version.Changes.Where( c => c.Text is not null ).ToList();
-	var confirm = "Puts back " + string.Join( ", ", version.Changes.Select( c => c.Text is null ? $"{c.Label} to {c.Before}" : $"the Before {c.Label.ToLowerInvariant()}" ) ) + "."
+	var confirm = "Puts back " + string.Join( ", ", version.Changes.Select( c => c.Text is null && c.List is null ? $"{c.Label} to {c.Before}" : $"the Before {c.Label.ToLowerInvariant()}" ) ) + "."
 		+ ( changedSince.Count == 0 ? "" : $" {string.Join( ", ", changedSince.Select( c => c.Label ) )} changed again since this save; the later value is replaced." );
 	var bodyId = $"history-{version.Id}";
 	<section class="card mb-3">
@@ -89,6 +113,18 @@
 							</tbody>
 						</table>
 					</div>
+				}
+				@foreach ( var change in lists )
+				{
+					<h3 class="h6 mt-3">@change.Label</h3>
+					<div class="row g-3">
+						<div class="col-lg-6">@{ ListCard( "Before", change.List!.Before, false ); }</div>
+						<div class="col-lg-6">@{ ListCard( "After", change.List!.After, change.Now is not null ); }</div>
+					</div>
+					@if ( change.List!.Note is { } note )
+					{
+						<p class="small text-body-secondary mt-2 mb-0">@note</p>
+					}
 				}
 				@foreach ( var change in texts )
 				{

@@ -123,8 +123,13 @@
 			<nav class="bg-body border-bottom admin-subnav" aria-label="Page">
 				<div class="container d-flex align-items-center gap-3" data-subnav>
 					<div class="admin-page-head">
-						@* The parent prefix leaves out Dashboard: staff use the breadcrumbs for it. *@
-						<h1 class="admin-page-title" title="@pageCrumb!.Text" data-page-title>@if ( backCrumb?.Url is not null && backCrumb != crumbs[ 0 ] ) {<a href="@backCrumb.Url" class="admin-title-parent">@CrumbText( backCrumb )</a><text>: </text>}<span data-page-title-text>@CrumbText( pageCrumb )</span></h1>
+						@* Below the area dashboards the parent prefix leaves out Dashboard: staff use the breadcrumbs for it. *@
+						<h1 class="admin-page-title" title="@pageCrumb!.Text" data-page-title>@if ( backCrumb?.Url is not null && ( backCrumb != crumbs[ 0 ] || page == Rtc.Web.Pages.Admin.Area.IndexModel.PageName ) ) {<a href="@backCrumb.Url" class="admin-title-parent">@CrumbText( backCrumb )</a><text>: </text>}<span data-page-title-text>@CrumbText( pageCrumb )</span></h1>
+							@if ( Db.DraftSite is not null && page != Rtc.Web.Pages.Admin.Area.IndexModel.PageName )
+							{
+								<span class="badge rounded-pill admin-chip admin-chip-warning flex-shrink-0" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Seasonal Maintenance Mode: saves here go to the draft, and the public site shows them after Apply.">Maintenance</span>
+							}
+							@await RenderSectionAsync( "TitleChips", required: false )
 						@* Back link, hidden for now (Terry, 2026-11-22):
 						@if ( backCrumb?.Url is not null )
 						{

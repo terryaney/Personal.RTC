@@ -49,33 +49,5 @@
 		</div>
 	</div>
 
-	<h2 class="h5 border-bottom pb-2">Program Details</h2>
-	<div class="row g-3 mb-4">
-		<div class="col-sm-6 col-lg-4">
-			<div class="admin-label-row">
-				<label asp-for="Input.ProgramsStart" class="form-label"></label>
-				<partial name="_UsageChip" model='Model.FieldUsage( "programs-start" )' />
-			</div>
-			<input asp-for="Input.ProgramsStart" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
-			<span asp-validation-for="Input.ProgramsStart"></span>
-		</div>
-		<div class="col-sm-6 col-lg-4">
-			<div class="admin-label-row">
-				<label asp-for="Input.RegistrationOpens" class="form-label"></label>
-				<partial name="_UsageChip" model='Model.FieldUsage( "registration-opens" )' />
-			</div>
-			<input asp-for="Input.RegistrationOpens" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
-			<span asp-validation-for="Input.RegistrationOpens"></span>
-		</div>
-		<div class="col-sm-6 col-lg-4">
-			<div class="admin-label-row">
-				<label asp-for="Input.RegistrationCloses" class="form-label"></label>
-				<partial name="_UsageChip" model='Model.FieldUsage( "registration-closes" )' />
-			</div>
-			<input asp-for="Input.RegistrationCloses" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
-			<span asp-validation-for="Input.RegistrationCloses"></span>
-		</div>
-	</div>
-
 	<partial name="_FormButtons" />
 </form>

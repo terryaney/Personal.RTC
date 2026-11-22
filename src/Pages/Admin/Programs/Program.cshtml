@@ -3,9 +3,10 @@
 @{
 	ViewData[ "Title" ] = Model.Heading;
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
-	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Programs/Index", new { site = Model.SiteCode } );
+	var cancelUrl = Url.Page( "/Admin/Programs/Index", new { site = Model.SiteCode } );
+	var detailsInvalid = !ViewData.ModelState.IsValid && !Model.ScheduleShownAgain;
 
-	async Task TextEditor( string id, string title, string? name, string? value, string html, IReadOnlyList<StaffText.Problem> problems, int rows, string? help = null )
+	async Task TextEditor( string id, string title, string? name, string? value, string html, IReadOnlyList<StaffText.Problem> problems, int rows, string? help = null, string previewTitle = "Preview", string? before = null )
 	{
 		<div class="admin-text-editor mb-4">
 			<div class="admin-text-input">
@@ -14,7 +15,7 @@
 					<partial name="_PanelButton" model="PanelButton.DataValues" />
 					<partial name="_PanelButton" model="PanelButton.Formatting" />
 				</div>
-				<textarea id="@id" name="@name" class="form-control @( name is not null && ViewData.ModelState[ name ]?.Errors.Count > 0 ? "is-invalid" : null )" rows="@rows" data-staff-text-input>@value</textarea>
+				<textarea id="@id" name="@name" class="form-control @( name is not null && ViewData.ModelState[ name ]?.Errors.Count > 0 ? "is-invalid" : null )" rows="@rows" data-staff-text-input data-staff-text-before="@before">@value</textarea>
 				@if ( name is not null )
 				{
 					@Html.ValidationMessage( name )
@@ -25,7 +26,7 @@
 				}
 			</div>
 			<div class="admin-text-preview">
-				<div class="admin-text-head"><h3 class="h5" id="@id-preview">Preview</h3></div>
+				<div class="admin-text-head"><h3 class="h5" id="@id-preview">@previewTitle</h3></div>
 				<div class="admin-text-preview-body" role="region" aria-labelledby="@id-preview" data-staff-text-preview>@Html.Raw( html )</div>
 				<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 					@foreach ( var problem in problems )
@@ -36,6 +37,10 @@
 			</div>
 		</div>
 	}
+}
+
+@section TitleChips {
+	<span class="badge rounded-pill admin-chip admin-chip-neutral flex-shrink-0">@Model.ProgramGroup Program</span>
 }
 
 @section SubNavActions {
@@ -61,22 +66,22 @@
 	}
 }
 
-<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl" data-program-editor>
+<form method="post" novalidate data-guard="@( detailsInvalid ? "dirty" : "clean" )" data-staff-text="@Model.PreviewUrl" data-program-editor
+	  data-confirm-adding="@( Model.Current is null ? Model.PublicPathPrefix : null )">
 	<input type="hidden" asp-for="Group" />
 
 	<section data-view="details">
-		<div class="d-flex flex-wrap gap-2 mb-3">
-			<span class="badge rounded-pill admin-chip admin-chip-neutral">@Model.ProgramGroup</span>
-			@if ( Model.Current is { Active: false } )
-			{
+		@if ( Model.Current is { Active: false } )
+		{
+			<div class="d-flex flex-wrap gap-2 mb-3">
 				<span class="badge rounded-pill admin-chip admin-chip-neutral" data-bs-toggle="tooltip" data-bs-title="Hidden from the public site. Enabled in the Programs list's row menu shows it.">Disabled</span>
-			}
-		</div>
+			</div>
+		}
 
 		<div class="row g-3 mb-4">
 			<div class="col-md-6">
 				<label asp-for="Input.Name" class="form-label"></label>
-				<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
+				<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-program-name />
 				<span asp-validation-for="Input.Name"></span>
 			</div>
 			<div class="col-md-6">
@@ -87,9 +92,27 @@
 				<input asp-for="Input.ShortName" class="form-control" placeholder="@Model.Input.Name" />
 				<span asp-validation-for="Input.ShortName"></span>
 			</div>
+			<div class="col-md-6">
+				@if ( Model.Current is null )
+				{
+					<label asp-for="Input.Slug" class="form-label"></label>
+					<div class="input-group">
+						<span class="input-group-text">@Model.PublicPathPrefix</span>
+						<input asp-for="Input.Slug" class="form-control" placeholder="e.g. junior-development" autocapitalize="off" spellcheck="false" data-program-slug />
+					</div>
+					<div class="form-text">The program's public page. Filled from the Name when you leave it; it can't change once the program is saved, so links people share keep working.</div>
+					<span asp-validation-for="Input.Slug"></span>
+				}
+				else
+				{
+					<div class="form-label">URL</div>
+					<div class="form-control-plaintext py-0">@Model.PublicPathPrefix@Model.Current.Slug</div>
+					<div class="form-text">Set when the program was added; it doesn't change with the name.</div>
+				}
+			</div>
 		</div>
 
-		<h2 class="h5 border-bottom pb-2">Cost and Registration</h2>
+		<h2 class="h5 border-bottom pb-2">Cost and Membership</h2>
 		<div class="row g-3 mb-4">
 			<div class="col-sm-6 col-lg-3">
 				<label asp-for="Input.Price" class="form-label"></label>
@@ -117,17 +140,7 @@
 			</div>
 			<div class="col-sm-6 col-lg-3">
 				<div class="form-label">Shown As</div>
-				<div class="form-control-plaintext fw-semibold" data-cost-line>@( ProgramCost.Line( Rtc.Web.Pages.Admin.Forms.FormValues.Cents( Model.Input.Price ), Rtc.Web.Pages.Admin.Forms.FormValues.Cents( Model.Input.PublicPrice ), Model.Input.PriceUnit ) is { Length: > 0 } line ? line : "" )</div>
-			</div>
-			<div class="col-sm-6 col-lg-3">
-				<label asp-for="Input.RegistrationDate" class="form-label"></label>
-				<input asp-for="Input.RegistrationDate" type="date" class="form-control" />
-				<span asp-validation-for="Input.RegistrationDate"></span>
-			</div>
-			<div class="col-sm-6 col-lg-3">
-				<label asp-for="Input.RegistrationText" class="form-label"></label>
-				<input asp-for="Input.RegistrationText" class="form-control" placeholder="e.g. Before each class day" />
-				<span asp-validation-for="Input.RegistrationText"></span>
+				<div class="form-control-plaintext fw-semibold" data-cost-line>@ProgramCost.Line( Rtc.Web.Pages.Admin.Forms.FormValues.Cents( Model.Input.Price ), Rtc.Web.Pages.Admin.Forms.FormValues.Cents( Model.Input.PublicPrice ), Model.Input.PriceUnit )</div>
 			</div>
 			<div class="col-sm-6 col-lg-3">
 				<label asp-for="Input.Membership" class="form-label"></label>
@@ -163,7 +176,14 @@
 		<span asp-validation-for="Input.Levels"></span>
 		<p class="small text-body-secondary">Each level is a column in every schedule's Weekly Hours, in this order. New, edited and deleted levels are kept on this page until you Save.</p>
 
-		<partial name="_FormButtons" />
+		<div class="d-flex gap-2">
+			<button type="submit" class="btn btn-primary">Save</button>
+			<a href="@cancelUrl" class="btn btn-secondary">Cancel</a>
+		</div>
+		@if ( !Model.ScheduleShownAgain )
+		{
+			<partial name="_FormErrors" />
+		}
 	</section>
 
 	<section data-view="level" hidden>
@@ -193,29 +213,126 @@
 @if ( Model.Current is { } program )
 {
 	<section data-view="schedules" hidden>
-		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Schedules</h2></div>
+		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
+			<h2 class="h5 mb-0">Schedules</h2>
+			<a href="#schedule-new" class="btn btn-sm btn-primary ms-auto">Add Schedule</a>
+		</div>
 		<div class="admin-table-card mb-2">
 			<table class="admin-table">
 				<thead>
 					<tr><th scope="col">Schedule</th><th scope="col">Sessions</th><th scope="col">Class Days</th><th scope="col">Take Note</th></tr>
 				</thead>
-				<tbody>
-					@foreach ( var schedule in program.Schedules )
+				<tbody data-sort-url="@Url.Page( "/Admin/Programs/Program", "SortSchedules", new { site = Model.SiteCode, id = program.Id } )">
+					@for ( var i = 0; i < program.Schedules.Count; i++ )
 					{
+						var schedule = program.Schedules[ i ];
 						var dates = schedule.Sessions.SelectMany( s => s.Ranges ).SelectMany( r => new[] { r.First, r.Last } ).Order().ToList();
-						var notes = ( schedule.TakeNote ?? "" ).Split( '\n' ).Count( l => l.Trim().Length > 0 );
-						<tr>
-							<td class="fw-semibold">@schedule.Name</td>
-							<td data-label="Sessions">@( schedule.Sessions.Count == 0 ? "Drop-in, no sessions" : $"{schedule.Sessions.Count} · {dates[ 0 ]:MMM d, yyyy} – {dates[ ^1 ]:MMM d, yyyy}" )</td>
-							<td data-label="Class Days">@HoursRow.NameOf( schedule.Hours.SelectMany( r => r.Days ) )</td>
-							<td data-label="Take Note">@( notes == 0 ? "None" : $"{notes} {( notes == 1 ? "line" : "lines" )}" )</td>
+						var notes = ( schedule.TakeNote ?? "" ).Split( '\n' ).Count( l => l.Trim().StartsWith( "- " ) );
+						var days = schedule.Hours.SelectMany( r => r.Days ).Distinct().ToList();
+						var delete = program.Schedules.Count > 1
+							? new RowMenu.DeleteForm( "DeleteSchedule", "index", i, $"The {schedule.Name} schedule, its sessions and weekly hours will no longer be listed. View History can restore it.", "Delete This Schedule?" )
+							: null;
+						<tr data-id="@i" data-name="@schedule.Name">
+							<td>
+								<div class="admin-cell-sort">
+									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @schedule.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+									<partial name="_RowMenu" model="@( new RowMenu( schedule.Name, $"#schedule-{i}", delete ) )" />
+									<a href="#schedule-@i" class="admin-row-link">@schedule.Name</a>
+								</div>
+							</td>
+							<td data-label="Sessions">@if ( schedule.Sessions.Count == 0 ) {<span class="text-body-secondary">Drop-in, no sessions</span>} else {@($"{schedule.Sessions.Count} · {dates[ 0 ]:MMM d, yyyy} – {dates[ ^1 ]:MMM d, yyyy}")}</td>
+							<td data-label="Class Days">@( days.Count == 0 ? "" : HoursRow.NameOf( days ) )</td>
+							<td data-label="Take Note">@if ( notes == 0 ) {<span class="text-body-secondary">None</span>} else {@($"{notes} {( notes == 1 ? "line" : "lines" )}")}</td>
 						</tr>
 					}
 				</tbody>
 			</table>
 		</div>
-		<p class="small text-body-secondary">Editing a schedule, its sessions and weekly hours is the next step of this build.</p>
+		<p class="small text-body-secondary">@( program.Schedules.Count > 1 ? "The public page switches between these in place, in this order. Delete and reordering save at once." : "One schedule: the public page shows no schedule names. Add another when the program runs more than one way, e.g. Daytime, Evening, Saturday." )</p>
 	</section>
+
+	<form method="post" asp-page-handler="Schedule" asp-route-id="@program.Id" novalidate data-guard="@( Model.ScheduleShownAgain ? "dirty" : "clean" )" data-staff-text="@Model.PreviewUrl" data-schedule-form>
+		<input type="hidden" name="Schedule.Index" value="@Model.Schedule.Index" data-schedule-index />
+
+		<section data-view="schedule" hidden>
+			<div class="row g-3 mb-4">
+				<div class="col-md-6">
+					<label asp-for="Schedule.Name" class="form-label"></label>
+					<input asp-for="Schedule.Name" class="form-control" placeholder="e.g. Daytime" maxlength="100" data-schedule-name />
+					<span asp-validation-for="Schedule.Name"></span>
+				</div>
+			</div>
+
+			@{ await TextEditor( "Schedule_TakeNote", "Take Note List", "Schedule.TakeNote", Model.Schedule.TakeNote, Model.TakeNotePreview.Html, Model.TakeNotePreview.Problems, 4, ProgramModel.ScheduleListHelp, "Full Schedule Preview", program.Notes ?? "" ); }
+
+			<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4" id="Schedule_Sessions">
+				<h2 class="h5 mb-0">Sessions</h2>
+				<button type="button" class="btn btn-sm btn-primary ms-auto" data-session-add>Add Session</button>
+			</div>
+			<div data-timeline></div>
+			<div class="admin-table-card mb-2" data-sessions-card>
+				<table class="admin-table">
+					<thead>
+						<tr><th scope="col">Session</th><th scope="col">Dates</th><th scope="col">Skipped</th><th scope="col">Additional Notes</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr>
+					</thead>
+					<tbody data-sort-url="" data-sessions></tbody>
+				</table>
+			</div>
+			<p class="text-body-secondary" data-sessions-none hidden>No sessions: it runs all season (drop-in).</p>
+			<span asp-validation-for="Schedule.Sessions"></span>
+
+			<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4" id="Schedule_Hours">
+				<h2 class="h5 mb-0">Weekly Hours</h2>
+			</div>
+			<p class="small text-body-secondary">One column per level, in the order on Details. Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the nearest time to its left or above. Click a time to change its start and length. A level with no times here is left off this schedule on the public page.</p>
+			<div data-hours></div>
+			<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-row-add>Add Row</button>
+			<div><span asp-validation-for="Schedule.Hours"></span></div>
+
+			<div hidden data-schedule-fields></div>
+
+			<div class="d-flex gap-2 mt-4">
+				<button type="submit" class="btn btn-primary">Save</button>
+				<button type="button" class="btn btn-secondary" data-schedule-cancel>Cancel</button>
+			</div>
+			@if ( Model.ScheduleShownAgain )
+			{
+				<partial name="_FormErrors" />
+			}
+			<p class="small text-body-secondary mt-2">Changes to this schedule, its sessions and weekly hours included, are kept on this page until you Save.</p>
+		</section>
+
+		<section data-view="session" hidden>
+			<h2 class="h5 border-bottom pb-2"><span data-session-heading>Edit Session</span> <span class="text-body-secondary fw-normal" data-session-schedule></span></h2>
+			<div class="row g-3 mb-3">
+				<div class="col-md-4">
+					<label for="session-name" class="form-label">Session</label>
+					<input id="session-name" class="form-control" maxlength="100" data-session-input="name" />
+					<span class="text-danger small" data-session-name-error hidden>Enter 1 to 100 characters.</span>
+				</div>
+				<div class="w-100 m-0"></div>
+				<div class="col-lg-6">
+					<div class="admin-subhead">Dates</div>
+					<div data-dates="ranges"></div>
+					<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-date-add="ranges">Add Dates</button>
+				</div>
+				<div class="col-lg-6">
+					<div class="admin-subhead">Skipped</div>
+					<p class="small text-body-secondary mb-1" data-skips-none>No days skipped.</p>
+					<div data-dates="skips"></div>
+					<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-date-add="skips">Add Skipped Days</button>
+				</div>
+				<div class="col-12 m-0"><span class="text-danger small" data-session-dates-error hidden>Each row needs a first and last day, the first on or before the last, and rows in a list can't overlap; a session needs at least one row of dates.</span></div>
+			</div>
+			@{ await TextEditor( "session-notes", "Notes", null, null, "", [], 3 ); }
+			<div class="d-flex gap-2 mt-4">
+				<button type="button" class="btn btn-primary" data-session-done>Done</button>
+				<button type="button" class="btn btn-secondary" data-session-cancel>Cancel</button>
+			</div>
+		</section>
+	</form>
+
+	<script type="application/json" data-program-data>@Html.Raw( Model.EditorJson().Replace( "</", "<\\/" ) )</script>
 }
 
 <template data-level-template>

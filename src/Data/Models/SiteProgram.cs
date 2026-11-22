@@ -21,8 +21,6 @@ public class SiteProgram
 	public int? PriceCents { get; set; }
 	public int? PublicPriceCents { get; set; }
 	public string? PriceUnit { get; set; }
-	public DateOnly? RegistrationDate { get; set; }
-	public string? RegistrationText { get; set; }
 	public ProgramMembership? Membership { get; set; }
 	/// <summary>A markdown list shown under Please Take Note; each schedule's TakeNote is added after it.</summary>
 	public string? Notes { get; set; }

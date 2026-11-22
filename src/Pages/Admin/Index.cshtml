@@ -96,11 +96,45 @@
 									<partial name="_LastUpdated" model="( site.LastChangedAt, site.LastChangedBy )" />
 								}
 							</td>
-							<td class="text-end">@if ( checklist is not null ) {<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />}</td>
+							<td class="text-end">
+								@if ( checklist is not null )
+								{
+									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
+								}
+								@if ( site.Code == AdminSite.Club )
+								{
+									<form method="post" asp-page-handler="CurrentSeason" class="d-inline-flex align-items-center gap-2 admin-season-form">
+										<label for="current-season" class="small text-body-secondary text-nowrap">Current Season</label>
+										<select id="current-season" name="season" class="form-select form-select-sm" data-picker data-autosubmit>
+											<option value="auto" selected="@( Model.SeasonPicked is null )">Auto</option>
+											@foreach ( var area in Model.Sites.Where( s => s.Code != AdminSite.Club ) )
+											{
+												<option value="@area.Code" selected="@( Model.SeasonPicked == area.Code )">@area.Name.Replace( " Site", "" )</option>
+											}
+										</select>
+									</form>
+								}
+							</td>
 						</tr>
 					}
 				</tbody>
 			</table>
+		</div>
+		@{
+			var todayName = Model.Sites.FirstOrDefault( s => s.Code == Model.SeasonToday )?.Name.Replace( " Site", "" ) ?? Model.SeasonToday;
+			var turns = Model.SeasonTurns.Select( t => $"{t.SiteName.Replace( " Site", "" )} from {t.From:MMMM d} (opens {t.Opens:MMMM d})" ).ToList();
+		}
+		<div class="alert alert-info small mt-3 mb-0">
+			<strong>Current Season</strong> decides which site's programs the public site shows first.
+			@if ( turns.Count == 0 )
+			{
+				<text>Auto: neither site has a Registration Opens date, so Indoor is current.</text>
+			}
+			else
+			{
+				<text>Auto makes a site current @CurrentSeason.LeadDays days before its registration opens: @string.Join( "; ", turns ).</text>
+			}
+			Today: <strong>@todayName</strong>@( Model.SeasonPicked is null ? " (Auto)" : " (picked)" ).
 		</div>
 	</section>
 </div>

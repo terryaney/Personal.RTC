@@ -106,7 +106,7 @@ public static partial class SiteProgramImport
 		var table = report.Table(
 			"SiteProgram",
 			sourceRows: source.Programs.Sum( p => ( p.Indoor is null ? 0 : 1 ) + ( p.Outdoor is null ? 0 : 1 ) ),
-			"Site", "Group", "Sort", "Slug", "Name", "Lede", "Price", "Registration", "Membership", "Levels", "Schedules", "Notes" );
+			"Site", "Group", "Sort", "Slug", "Name", "Lede", "Price", "Membership", "Levels", "Schedules", "Notes" );
 
 		var context = new Context( source, table );
 
@@ -155,8 +155,8 @@ public static partial class SiteProgramImport
 				};
 
 				SetCost( row, program.ID, site.Code, block, where, notes, context );
-				SetRegistration( row, block, where, context );
 				SetMembershipAndNotes( row, program.ID, site.Code, block, where, notes, context );
+				SetRegistration( row, block, where, notes, context );
 				row.Notes = notes.Count == 0 ? null : string.Join( "\n", notes );
 
 				var sessions = Sessions( program.ID, site.Code, block, where, context );
@@ -189,7 +189,6 @@ public static partial class SiteProgramImport
 					table.Row(
 						name, row.Group, row.Sort, row.Slug, row.Name, row.Lede,
 						$"{Money( row.PriceCents )}{( row.PublicPriceCents is { } pub ? $" / {Money( pub )} public" : "" )}{( row.PriceUnit is null ? "" : $" per {row.PriceUnit}" )}",
-						row.RegistrationDate is { } date ? Format( date ) : row.RegistrationText,
 						row.Membership?.ToString(),
 						string.Join( ", ", row.Levels.Select( l => l.ShortName is null ? l.Name : $"{l.Name} ({l.ShortName})" ) ),
 						string.Join( "\n\n", row.Schedules.Select( Describe ) ),
@@ -368,7 +367,8 @@ public static partial class SiteProgramImport
 		row.PriceUnit = match.Groups[ "unit" ].Value.Trim();
 	}
 
-	private static void SetRegistration( SiteProgram row, ProgramBlock block, string where, Context context )
+	/// <summary>A program has no registration fields (Terry, 2026-11-22): a date must match the site's Registration Opens, and a note becomes a Take Note line.</summary>
+	private static void SetRegistration( SiteProgram row, ProgramBlock block, string where, List<string> notes, Context context )
 	{
 		var value = block.RegistrationDate;
 		if ( string.IsNullOrWhiteSpace( value ) )
@@ -380,28 +380,30 @@ public static partial class SiteProgramImport
 		if ( registrationSplits.TryGetValue( value, out var split ) )
 		{
 			context.Use( $"registration {value}" );
-			row.RegistrationText = split.Text;
 			context.Table.Moved( where, split.Dropped, $"Not imported: {split.Reason}" );
-			return;
+			value = split.Text;
 		}
-
-		if ( Parse.DayRange( value, context.Source.CurrentYear ) is { } day && day.First == day.Last )
+		else if ( Parse.DayRange( value, context.Source.CurrentYear ) is { } day && day.First == day.Last )
 		{
-			row.RegistrationDate = day.First;
-			if ( day.YearGuessed )
+			if ( day.First == row.Site.RegistrationOpens )
 			{
-				context.Table.Guess( where, value, $"RegistrationDate = {Format( day.First )} (no year in the text; used {context.Source.CurrentYear})" );
+				context.Table.Moved( where, value, "Not imported: the program uses its site's Registration Opens, the same date" );
+			}
+			else
+			{
+				context.Table.NotParsed( where, value, $"Not imported: differs from the site's Registration Opens ({( row.Site.RegistrationOpens is { } opens ? Format( opens ) : "none" )}); programs use the site's date" );
 			}
 			return;
 		}
-
-		if ( Parse.Dates( value, context.Source.CurrentYear ) is not [] )
+		else if ( Parse.Dates( value, context.Source.CurrentYear ) is not [] )
 		{
-			context.Table.NotParsed( where, value, "Text with a date in it; registration left empty" );
+			context.Table.NotParsed( where, value, "Text with a date in it; not imported" );
 			return;
 		}
 
-		row.RegistrationText = Parse.PlainText( value );
+		var line = $"Registration: {Parse.PlainText( value ).TrimEnd( '.' )}.";
+		notes.Add( $"- {line}" );
+		context.Table.Moved( where, value, $"Take Note \"{line}\"" );
 	}
 
 	private static void SetMembershipAndNotes( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, List<string> notes, Context context )

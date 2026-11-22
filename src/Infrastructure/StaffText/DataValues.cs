@@ -130,11 +130,12 @@ public static class DataValues
 	/// <summary>Every token used in a saved text, with the text's name, and every name site code uses (from the build's scan).</summary>
 	public static async Task<IReadOnlyList<Use>> LoadUsesAsync( RtcDbContext db )
 	{
-		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them.
-		if ( db.DraftSite is not null )
+		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them; only the draft site's program texts come from the draft.
+		if ( db.DraftSite is { } draftSite )
 		{
 			await using var live = db.OpenLive();
-			return await LoadUsesAsync( live );
+			var liveUses = await LoadUsesAsync( live );
+			return [ .. liveUses.Where( u => !u.Location.Id.StartsWith( $"program:{draftSite}:", StringComparison.Ordinal ) ), .. await ProgramUsesAsync( db ) ];
 		}
 
 		var texts = await db.PageTexts.AsNoTracking()
@@ -182,7 +183,40 @@ public static class DataValues
 
 				return StaffText.TokenNames( e.Body ).Distinct().Select( name => new Use( name, location ) );
 			} ),
-			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) )
+			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) ),
+			.. await ProgramUsesAsync( db )
+		];
+	}
+
+	public const string ProgramKind = "Program";
+
+	/// <returns>The uses in programs' texts: Description, Take Note Lists, level descriptions and session notes, each its own location.</returns>
+	private static async Task<IReadOnlyList<Use>> ProgramUsesAsync( RtcDbContext db )
+	{
+		var programs = await db.SitePrograms.AsNoTracking()
+			.Where( p => !p.IsDeleted )
+			.Select( p => new { p.Id, p.Name, SiteCode = p.Site.Code, p.Lede, p.Notes, p.Levels, p.Schedules } )
+			.ToListAsync();
+
+		return
+		[
+			.. programs.SelectMany( p =>
+			{
+				var texts = new List<(string Part, string Detail, string? Markdown)>
+				{
+					( "lede", "Description", p.Lede ),
+					( "notes", "Take Note List", p.Notes )
+				};
+				texts.AddRange( p.Levels.Select( l => ( $"level:{l.Key}", $"Level {l.Name}", l.Description ) ) );
+				texts.AddRange( p.Schedules.Select( ( s, i ) => ( $"schedule:{i}", $"{s.Name} Take Note List", s.TakeNote ) ) );
+				texts.AddRange( p.Schedules.SelectMany( ( s, i ) => s.Sessions.Select( ( x, j ) => ( $"session:{i}:{j}", $"{s.Name} › {x.Name} Notes", x.Notes ) ) ) );
+
+				return texts.Where( t => !string.IsNullOrEmpty( t.Markdown ) ).SelectMany( t =>
+				{
+					var location = new UseLocation( $"program:{p.SiteCode}:{p.Id}:{t.Part}", ProgramKind, $"{SiteLabel( p.SiteCode )} › {p.Name}", t.Detail, t.Markdown, null );
+					return StaffText.TokenNames( t.Markdown! ).Distinct().Select( name => new Use( name, location ) );
+				} );
+			} )
 		];
 	}
 

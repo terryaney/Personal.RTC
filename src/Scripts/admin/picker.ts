@@ -73,9 +73,19 @@ const build = ( select: HTMLSelectElement ) => {
 	select.after( host );
 	select.hidden = true;
 	// Flipped above the button, the menu's top (and its search box) would sit under the sticky header; it opens below and the page scrolls to it.
+	// In a table card, which scrolls sideways, an absolutely placed menu is clipped; fixed placement lifts it out (as row menus do).
+	const inTable = !!host.closest( ".admin-table-card" );
 	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle, {
-		popperConfig: config => ( { ...config, modifiers: [ ...( config.modifiers as object[] | undefined ?? [] ), { name: "flip", enabled: false } ] } )
+		popperConfig: config => ( {
+			...config,
+			...( inTable ? { strategy: "fixed" } : {} ),
+			modifiers: [ ...( config.modifiers as object[] | undefined ?? [] ), { name: "flip", enabled: false } ]
+		} )
 	} );
+	// Fixed, the menu's min-width of 100% would be the window's.
+	if ( inTable ) {
+		toggle.addEventListener( "show.bs.dropdown", () => { menu.style.minWidth = `${toggle.offsetWidth}px`; } );
+	}
 	const items = () => [ ...menu.querySelectorAll<HTMLButtonElement>( "[role=option]:not(:disabled):not([hidden])" ) ];
 
 	// data-picker-search (its placeholder) adds a box that filters the options by every word typed.

@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Programs.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 	var groups = Enum.GetValues<ProgramGroup>();
 }
 
@@ -24,6 +25,39 @@
 	<partial name="_HistoryButton" />
 }
 
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" class="mb-4">
+	<h2 class="h5 border-bottom pb-2">Program Details</h2>
+	<div class="row g-3 mb-3">
+		<div class="col-sm-6 col-lg-4">
+			<div class="admin-label-row">
+				<label asp-for="Input.ProgramsStart" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "programs-start" )' />
+			</div>
+			<input asp-for="Input.ProgramsStart" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.ProgramsStart"></span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<div class="admin-label-row">
+				<label asp-for="Input.RegistrationOpens" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "registration-opens" )' />
+			</div>
+			<input asp-for="Input.RegistrationOpens" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.RegistrationOpens"></span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<div class="admin-label-row">
+				<label asp-for="Input.RegistrationCloses" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "registration-closes" )' />
+			</div>
+			<input asp-for="Input.RegistrationCloses" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.RegistrationCloses"></span>
+		</div>
+	</div>
+	<p class="small text-body-secondary">Every program's key facts use these dates; Registration Opens also decides when this site becomes the Current Season on Auto.</p>
+	<partial name="_FormButtons" />
+</form>
+
+<h2 class="h5 border-bottom pb-2">Programs</h2>
 @if ( Model.Groups.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No programs yet.</p>
@@ -37,13 +71,13 @@ else
 			</thead>
 			@foreach ( var ( group, rows ) in Model.Groups )
 			{
-				<tbody data-sort-url="@Url.Page( "/Admin/Programs/Index", "Sort", new { site = Model.SiteCode, group } )" data-sort-group="@group">
+				<tbody data-sort-url="@Url.Page( "/Admin/Programs/Index", "Sort", new { site = Model.SiteCode, group } )" data-sort-group="@group" data-sort-group-name="@group Programs">
 					<tr class="admin-group-row"><th colspan="4" scope="rowgroup">@group</th></tr>
 					@foreach ( var row in rows )
 					{
 						var editUrl = Url.Page( "/Admin/Programs/Program", new { site = Model.SiteCode, id = row.Id } )!;
 						var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Programs/Index", "Enabled", new { site = Model.SiteCode, id = row.Id } )!, row.Enabled ) };
-						var moveTo = new RowMenu.Submenu( "Move To", "admin-i-move", [ .. groups.Where( g => g != group ).Select( g => new RowMenu.SubmenuItem( g.ToString(), Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode, id = row.Id, group = g } )! ) ) ] );
+						var moveTo = new RowMenu.Submenu( "Move To", "admin-i-move", [ .. groups.Where( g => g != group ).Select( g => new RowMenu.SubmenuItem( $"{g} Programs", Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode, id = row.Id, group = g } )! ) ) ] );
 						<tr data-id="@row.Id" data-name="@row.Name">
 							<td>
 								<div class="admin-cell-sort">

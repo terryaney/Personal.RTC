@@ -14,20 +14,21 @@ interface Editor {
 
 // A form with data-staff-text (the Preview handler's URL) re-renders each .admin-text-editor's preview on the server as staff type, so it matches the public page.
 export function startStaffText(): void {
-	const form = document.querySelector<HTMLFormElement>( "form[data-staff-text]" );
-	const url = form?.dataset.staffText;
-	if ( !form || !url ) return;
+	const editors = [ ...document.querySelectorAll<HTMLFormElement>( "form[data-staff-text]" ) ].flatMap( form => {
+		const url = form.dataset.staffText;
+		if ( !url ) return [];
 
-	const editors = [ ...form.querySelectorAll<HTMLElement>( ".admin-text-editor" ) ]
-		.map( box => ( {
-			input: box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" ),
-			preview: box.querySelector<HTMLElement>( "[data-staff-text-preview]" ),
-			problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
-		} ) )
-		.filter( ( editor ): editor is Editor => !!editor.input && !!editor.preview && !!editor.problems );
+		const found = [ ...form.querySelectorAll<HTMLElement>( ".admin-text-editor" ) ]
+			.map( box => ( {
+				input: box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" ),
+				preview: box.querySelector<HTMLElement>( "[data-staff-text-preview]" ),
+				problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
+			} ) )
+			.filter( ( editor ): editor is Editor => !!editor.input && !!editor.preview && !!editor.problems );
+		found.forEach( editor => startPreview( url, form, editor ) );
+		return found;
+	} );
 	if ( editors.length === 0 ) return;
-
-	editors.forEach( editor => startPreview( url, form, editor ) );
 
 	// Insert goes to the text box used last.
 	let input = editors[ 0 ].input;
@@ -80,16 +81,19 @@ function startPreview( url: string, form: HTMLFormElement, { input, preview, pro
 	let sent = 0;
 	const syncHeights = startHeightSync( input, preview );
 
+	// data-staff-text-before (a schedule's Take Note List) previews the text after the program's own notes.
+	const before = input.dataset.staffTextBefore;
 	const refresh = async () => {
 		const request = ++sent;
-		const result: PreviewResult | null = await postJson( url, { text: input.value }, form )
+		const text = before ? [ before, input.value ].filter( t => t.trim() ).join( "\n" ) : input.value;
+		const result: PreviewResult | null = await postJson( url, { text }, form )
 			.then( response => response.ok ? response.json() : null, () => null );
 
 		// A slower earlier reply mustn't replace a newer one.
 		if ( !result || request !== sent ) return;
 
 		preview.innerHTML = result.html;
-		syncHeights();
+		syncHeights( true );
 		problems.replaceChildren( ...result.problems.map( problem => {
 			const item = document.createElement( "li" );
 			item.className = problem.blocks ? "admin-text-problem" : "admin-text-reminder";
@@ -104,34 +108,38 @@ function startPreview( url: string, form: HTMLFormElement, { input, preview, pro
 	} );
 }
 
-// Side by side (from lg), the textarea and the preview take the taller one's height, so their bottoms line up.
-function startHeightSync( input: HTMLTextAreaElement, preview: HTMLElement ): () => void {
+// Side by side (from lg), the preview is at least the textarea's height, and a new preview grows the textarea to fit it, so their bottoms line up.
+// Only a new preview grows the textarea: a min-height on it would stop staff dragging it smaller.
+function startHeightSync( input: HTMLTextAreaElement, preview: HTMLElement ): ( grow?: boolean ) => void {
 	const wide = matchMedia( "(min-width: 992px)" );
 	let frame = 0;
+	let growing = false;
 
-	const sync = () => {
+	const sync = ( grow = false ) => {
+		growing ||= grow;
 		cancelAnimationFrame( frame );
 		frame = requestAnimationFrame( () => {
 			// A hidden editor (another view of the page) keeps its heights, so showing it again doesn't shift the page.
 			if ( input.offsetParent === null ) return;
 
-			// Cleared first, so a preview that got shorter can shrink back.
-			input.style.minHeight = "";
 			preview.style.minHeight = "";
-			if ( !wide.matches ) return;
+			if ( !wide.matches ) {
+				growing = false;
+				return;
+			}
 
-			const height = `${Math.max( input.offsetHeight, preview.offsetHeight )}px`;
-			input.style.minHeight = height;
-			preview.style.minHeight = height;
+			if ( growing && preview.offsetHeight > input.offsetHeight ) {
+				input.style.height = `${preview.offsetHeight}px`;
+			}
+			growing = false;
+			preview.style.minHeight = `${input.offsetHeight}px`;
 		} );
 	};
 
-	const observer = new ResizeObserver( sync );
-	observer.observe( input );
-	observer.observe( preview );
-	wide.addEventListener( "change", sync );
-	input.addEventListener( "blur", sync );
-	sync();
+	new ResizeObserver( () => sync() ).observe( input );
+	wide.addEventListener( "change", () => sync( true ) );
+	input.addEventListener( "blur", () => sync() );
+	sync( true );
 
 	return sync;
 }

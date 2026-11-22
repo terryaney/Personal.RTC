@@ -1,3 +1,16 @@
+export interface ConfirmOptions {
+	title: string;
+	body: string;
+	button: string;
+	danger?: boolean;
+}
+
+let ask: ( ( options: ConfirmOptions ) => Promise<boolean> ) | null = null;
+
+export function askConfirm( options: ConfirmOptions ): Promise<boolean> {
+	return ask ? ask( options ) : Promise.resolve( window.confirm( `${options.title}\n\n${options.body}` ) );
+}
+
 export function startConfirm(): void {
 	const modalElement = document.getElementById( "confirm-modal" );
 	const ok = modalElement?.querySelector<HTMLButtonElement>( "[data-confirm-ok]" );
@@ -6,30 +19,55 @@ export function startConfirm(): void {
 	if ( !modalElement || !ok || !title || !body ) return;
 
 	const modal = bootstrap.Modal.getOrCreateInstance( modalElement );
-	let pending: HTMLFormElement | null = null;
+	let onOk: ( () => void ) | null = null;
+	let onClose: ( () => void ) | null = null;
 	let returnFocus: HTMLElement | null = null;
 
-	modalElement.addEventListener( "hidden.bs.modal", () => returnFocus?.focus() );
+	modalElement.addEventListener( "hidden.bs.modal", () => {
+		onClose?.();
+		onClose = null;
+		returnFocus?.focus();
+	} );
+
+	const show = ( options: ConfirmOptions, then: () => void, closed: () => void = () => { } ) => {
+		title.textContent = options.title;
+		body.textContent = options.body;
+		ok.textContent = options.button;
+		const danger = options.danger === true;
+		modalElement.classList.toggle( "admin-modal-danger", danger );
+		ok.classList.toggle( "btn-danger", danger );
+		ok.classList.toggle( "btn-primary", !danger );
+		onOk = then;
+		onClose = closed;
+		modal.show();
+	};
+
+	ask = options => new Promise<boolean>( resolve => {
+		returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		let answered = false;
+		show( options, () => { answered = true; resolve( true ); }, () => { if ( !answered ) resolve( false ); } );
+	} );
 
 	document.addEventListener( "submit", e => {
 		const form = e.target;
 		if ( !( form instanceof HTMLFormElement ) || !form.matches( "form[data-confirm]" ) ) return;
 
 		e.preventDefault();
-		title.textContent = form.dataset.confirmTitle ?? "Are You Sure?";
-		body.textContent = form.dataset.confirm ?? "";
-		ok.textContent = form.dataset.confirmButton ?? "OK";
-		const danger = form.dataset.confirmTone === "danger";
-		modalElement.classList.toggle( "admin-modal-danger", danger );
-		ok.classList.toggle( "btn-danger", danger );
-		ok.classList.toggle( "btn-primary", !danger );
-		pending = form;
 		returnFocus = form.closest( ".dropdown" )?.querySelector<HTMLElement>( "[data-bs-toggle]" ) ?? null;
-		modal.show();
+		show(
+			{ title: form.dataset.confirmTitle ?? "Are You Sure?", body: form.dataset.confirm ?? "", button: form.dataset.confirmButton ?? "OK", danger: form.dataset.confirmTone === "danger" },
+			() => {
+				// submit() fires no submit event, so the unsaved-changes guard hears of it here.
+				form.dispatchEvent( new CustomEvent( "admin:confirmed" ) );
+				form.submit();
+			}
+		);
 	} );
 
 	ok.addEventListener( "click", () => {
+		const then = onOk;
+		onOk = null;
+		then?.();
 		modal.hide();
-		pending?.submit();
 	} );
 }

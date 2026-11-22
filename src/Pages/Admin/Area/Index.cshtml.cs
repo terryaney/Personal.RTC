@@ -48,11 +48,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 	private static async Task<string> SiteSummaryAsync( RtcDbContext data, Site site, string page ) => page switch
 	{
-		"/Admin/SiteDetails/Index" => Join(
-			site.Phone,
-			site.ProgramsStart is { } start ? $"Programs start {start:MMM d, yyyy}" : null,
-			site.RegistrationOpens is { } opens ? $"Registration opens {opens:MMM d, yyyy}" : null
-		),
+		"/Admin/SiteDetails/Index" => Join( site.Phone, site.Address?.Split( '\n' )[ 0 ] ),
 		"/Admin/Membership/Index" => Count( await data.MembershipDues.CountAsync( d => d.SiteId == site.Id && !d.IsDeleted ), "due", "dues" ),
 		"/Admin/CourtDetails/Index" => Join(
 			Count( await data.CourtRates.CountAsync( r => r.SiteId == site.Id && !r.IsDeleted ), "rate", "rates" ),
@@ -64,7 +60,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		),
 		"/Admin/Programs/Index" => Join(
 			Count( await data.SitePrograms.CountAsync( p => p.SiteId == site.Id && !p.IsDeleted ), "program", "programs" ),
-			await data.SitePrograms.CountAsync( p => p.SiteId == site.Id && !p.IsDeleted && !p.Active ) is > 0 and var disabled ? $"{disabled} disabled" : null
+			await data.SitePrograms.CountAsync( p => p.SiteId == site.Id && !p.IsDeleted && !p.Active ) is > 0 and var disabled ? $"{disabled} disabled" : null,
+			site.RegistrationOpens is { } opens ? $"Registration opens {opens:MMM d, yyyy}" : null
 		),
 		"/Admin/PageText/Index" => Count( await data.PageTexts.CountAsync( t => t.SiteId == site.Id ), "block", "blocks" ),
 		_ => ""

@@ -79,3 +79,13 @@ export function startFills(): void {
 		}
 	} );
 }
+
+// A select with data-autosubmit saves as soon as it's picked (the dashboard's Current Season).
+export function startAutoSubmit(): void {
+	document.addEventListener( "change", e => {
+		const select = e.target;
+		if ( select instanceof HTMLSelectElement && select.matches( "[data-autosubmit]" ) ) {
+			select.form?.requestSubmit();
+		}
+	} );
+}

@@ -17,8 +17,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	[EditsTable( nameof( Site ) )]
 	public sealed class SiteDetailsInput
 	{
-		private const string Date = "Enter a date, or leave it blank.";
-		public const string ClosesRule = "Enter a date on or after Registration Opens, or leave it blank.";
 		public const string BrochureRule = "Pick a brochure from the list, or None.";
 
 		[Required, StringLength( 100 ), Rule( "Enter 1 to 100 characters." )]
@@ -38,15 +36,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		[Url, StringLength( 500 ), Rule( "Enter a web address starting with https://, or leave it blank." ), Display( Name = "Map Link" )]
 		public string? MapUrl { get; set; }
-
-		[Rule( Date ), Display( Name = "Programs Start" )]
-		public DateOnly? ProgramsStart { get; set; }
-
-		[Rule( Date ), Display( Name = "Registration Opens" )]
-		public DateOnly? RegistrationOpens { get; set; }
-
-		[Rule( ClosesRule ), Display( Name = "Registration Closes" )]
-		public DateOnly? RegistrationCloses { get; set; }
 	}
 
 	[BindProperty]
@@ -73,21 +62,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			Tagline = site.Tagline,
 			BrochureDocumentId = site.BrochureDocumentId,
 			Address = site.Address,
-			MapUrl = site.MapUrl,
-			ProgramsStart = site.ProgramsStart,
-			RegistrationOpens = site.RegistrationOpens,
-			RegistrationCloses = site.RegistrationCloses
+			MapUrl = site.MapUrl
 		};
 	}
 
 	public async Task<IActionResult> OnPostAsync()
 	{
 		var site = await LoadAsync();
-
-		if ( Input.RegistrationOpens > Input.RegistrationCloses )
-		{
-			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.RegistrationCloses )}", SiteDetailsInput.ClosesRule );
-		}
 
 		if ( Input.BrochureDocumentId is { } documentId && !Documents.Any( d => d.Value == documentId.ToString() ) )
 		{
@@ -102,9 +83,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		site.BrochureDocumentId = Input.BrochureDocumentId;
 		site.Address = Text( Input.Address );
 		site.MapUrl = Text( Input.MapUrl );
-		site.ProgramsStart = Input.ProgramsStart;
-		site.RegistrationOpens = Input.RegistrationOpens;
-		site.RegistrationCloses = Input.RegistrationCloses;
 
 		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
 		{
@@ -132,7 +110,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		uses = await DataValues.LoadUsesAsync( db );
 		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
-			[ $"{code}.site.phone", $"{code}.site.programs-start", $"{code}.site.registration-opens", $"{code}.site.registration-closes" ],
+			[ $"{code}.site.phone" ],
 			Request.PathBase
 		);
 

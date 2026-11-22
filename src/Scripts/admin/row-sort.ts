@@ -48,7 +48,7 @@ export function startRowSort(): void {
 		add( "group", to.dataset.sortGroup ?? "" );
 		order.forEach( r => add( "ids", r.dataset.id ?? "" ) );
 
-		form.dataset.confirm = `Move ${row.dataset.name} from ${from.dataset.sortGroup} to ${to.dataset.sortGroup}?`;
+		form.dataset.confirm = `Move ${row.dataset.name} from ${from.dataset.sortGroupName ?? from.dataset.sortGroup} to ${to.dataset.sortGroupName ?? to.dataset.sortGroup}?`;
 		form.dataset.confirmTitle = "Move to Another Group?";
 		form.dataset.confirmButton = "Move";
 		document.body.append( form );

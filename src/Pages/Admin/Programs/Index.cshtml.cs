@@ -1,7 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Programs;
@@ -10,40 +12,78 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Programs";
 
+	/// <summary>The site's Program Details: the dates every program's key facts use.</summary>
+	[EditsTable( nameof( Site ) )]
+	public sealed class ProgramDetailsInput
+	{
+		private const string Date = "Enter a date, or leave it blank.";
+		public const string ClosesRule = "Enter a date on or after Registration Opens, or leave it blank.";
+
+		[Rule( Date ), Display( Name = "Programs Start" )]
+		public DateOnly? ProgramsStart { get; set; }
+
+		[Rule( Date ), Display( Name = "Registration Opens" )]
+		public DateOnly? RegistrationOpens { get; set; }
+
+		[Rule( ClosesRule ), Display( Name = "Registration Closes" )]
+		public DateOnly? RegistrationCloses { get; set; }
+	}
+
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
 	/// <param name="Sessions">"7 · Aug 31, 2026 – May 22, 2027", or "3 schedules · …".</param>
 	public sealed record ProgramRow( int Id, string Name, bool Enabled, string Cost, string Sessions, DateTime? LastChangedAt, string? LastChangedBy );
+
+	[BindProperty]
+	public ProgramDetailsInput Input { get; set; } = new();
 
 	public string SiteCode { get; private set; } = "";
 
 	public IReadOnlyList<(ProgramGroup Group, IReadOnlyList<ProgramRow> Rows)> Groups { get; private set; } = [];
 
+	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+
+	private IReadOnlyList<DataValues.Use> uses = [];
+
+	/// <param name="field">The site value's last name part, e.g. "registration-opens".</param>
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, [ $"{SiteCode}.site.{field}" ] );
+
 	public async Task OnGetAsync()
 	{
-		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		var site = await LoadAsync();
+		Input = new ProgramDetailsInput
+		{
+			ProgramsStart = site.ProgramsStart,
+			RegistrationOpens = site.RegistrationOpens,
+			RegistrationCloses = site.RegistrationCloses
+		};
+	}
 
-		var programs = await Listed( SiteCode )
-			.AsNoTracking()
-			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
-			.Select( p => new
-			{
-				Program = p,
-				Last = db.ContentHistory
-					.Where( h => h.TableName == nameof( SiteProgram ) && h.RowId == p.Id )
-					.OrderByDescending( h => h.ChangedAt )
-					.Select( h => new { h.ChangedAt, h.ChangedBy } )
-					.FirstOrDefault()
-			} )
-			.ToListAsync();
+	public async Task<IActionResult> OnPostAsync()
+	{
+		var site = await LoadAsync();
 
-		Groups =
-		[
-			.. Enum.GetValues<ProgramGroup>()
-				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Program.Group == g ).Select( p => new ProgramRow(
-					p.Program.Id, p.Program.Name, p.Program.Active, ProgramCost.Line( p.Program ), SessionsText( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy
-				) ) ] ) )
-				.Where( g => g.Item2.Count > 0 )
-		];
+		if ( Input.RegistrationOpens > Input.RegistrationCloses )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.RegistrationCloses )}", ProgramDetailsInput.ClosesRule );
+		}
+
+		if ( !ModelState.IsValid ) return Page();
+
+		site.ProgramsStart = Input.ProgramsStart;
+		site.RegistrationOpens = Input.RegistrationOpens;
+		site.RegistrationCloses = Input.RegistrationCloses;
+
+		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		{
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			return RedirectToPage();
+		}
+
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = $"Saved the {site.Name} program details.";
+
+		return RedirectToPage();
 	}
 
 	public async Task<IActionResult> OnPostSortAsync( ProgramGroup group, [FromBody] int[] ids )
@@ -79,7 +119,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Moved {program.Name} from {from} to {group}.";
+		TempData[ "Message" ] = $"Moved {program.Name} from {from} Programs to {group} Programs.";
 
 		return RedirectToPage( new { site = SiteCode } );
 	}
@@ -124,6 +164,44 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( program.Schedules.Count > 1 ) return span.Length == 0 ? $"{program.Schedules.Count} schedules" : $"{program.Schedules.Count} schedules · {span}";
 
 		return sessions.Count == 0 ? "No sessions" : $"{sessions.Count} · {span}";
+	}
+
+	/// <returns>The tracked site, with the programs list and the Program Details' usage loaded.</returns>
+	private async Task<Site> LoadAsync()
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		var site = await db.Sites.SingleAsync( s => s.Code == SiteCode );
+
+		var programs = await Listed( SiteCode )
+			.AsNoTracking()
+			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
+			.Select( p => new
+			{
+				Program = p,
+				Last = db.ContentHistory
+					.Where( h => h.TableName == nameof( SiteProgram ) && h.RowId == p.Id )
+					.OrderByDescending( h => h.ChangedAt )
+					.Select( h => new { h.ChangedAt, h.ChangedBy } )
+					.FirstOrDefault()
+			} )
+			.ToListAsync();
+
+		Groups =
+		[
+			.. Enum.GetValues<ProgramGroup>()
+				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Program.Group == g ).Select( p => new ProgramRow(
+					p.Program.Id, p.Program.Name, p.Program.Active, ProgramCost.Line( p.Program ), SessionsText( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy
+				) ) ] ) )
+				.Where( g => g.Item2.Count > 0 )
+		];
+
+		uses = await DataValues.LoadUsesAsync( db );
+		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
+			[ $"{SiteCode}.site.programs-start", $"{SiteCode}.site.registration-opens", $"{SiteCode}.site.registration-closes" ],
+			Request.PathBase
+		);
+
+		return site;
 	}
 
 	private IQueryable<SiteProgram> Listed( string siteCode ) =>

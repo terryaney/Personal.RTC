@@ -9,11 +9,11 @@ public static class SiteSections
 
 	public static readonly IReadOnlyList<Section> All =
 	[
-		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [], "Programs start, registration dates, brochure" ),
+		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [], "Name, contact details and brochure" ),
 		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee" ),
 		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates" ),
 		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ], "Stringing and string prices" ),
-		new( "/Admin/Programs/Index", Programs.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteProgram ) ], "Prices, registration, levels, schedules and sessions" ),
+		new( "/Admin/Programs/Index", Programs.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteProgram ) ], "Programs start, registration dates, prices, levels, schedules and sessions" ),
 		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
 

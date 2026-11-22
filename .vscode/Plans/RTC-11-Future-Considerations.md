@@ -54,7 +54,7 @@ Birthday Parties:
 **Bring back when** staff find the round trips slow on one of these lists: start with that list only, keeping each child's History card.
 
 ## Changing a program's URL slug
-**Not built (Terry, 2026-11-22).** A program's slug (its public page's URL segment, `SiteProgram.Slug`) is made from its name when it's added and never changes, so links people saved or shared keep working after a rename.
+**Not built (Terry, 2026-11-22).** A program's slug (its public page's URL segment, `SiteProgram.Slug`) is set when it's added (filled from its name, and staff can change it then) and never changes after, so links people saved or shared keep working after a rename.
 
 **Bring back when** a renamed program's URL reads wrong enough to matter: let staff edit the slug, keep each old slug the program had (e.g. a `ProgramSlug` history table), and answer a request for an old slug with a permanent redirect (301) to the current one. The same could serve pros' slugs.
 

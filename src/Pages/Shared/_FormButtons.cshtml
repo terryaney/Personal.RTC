@@ -1,5 +1,6 @@
 @{
-	var cancelUrl = ViewData[ "CancelUrl" ] as string ?? Url.Page( "/Admin/Index" );
+	var area = Rtc.Web.Pages.Admin.AdminSite.FromRoute( Context );
+	var cancelUrl = ViewData[ "CancelUrl" ] as string ?? ( area is null ? Url.Page( "/Admin/Index" ) : Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site = area } ) );
 }
 <div class="d-flex gap-2">
 	<button type="submit" class="btn btn-primary">Save</button>

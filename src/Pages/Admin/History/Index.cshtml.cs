@@ -12,10 +12,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	/// <summary>One field a save changed; <paramref name="Now"/> is set only when the field has changed again since.</summary>
 	/// <param name="Text">For staff text, the Before and After markdown with their previews; null for other fields.</param>
-	public sealed record Change( string Label, string Before, string After, string? Now, TextChange? Text );
+	/// <param name="List">For a program's levels or schedules, each one described before and after; null for other fields.</param>
+	public sealed record Change( string Label, string Before, string After, string? Now, TextChange? Text, ListChange? List = null );
 
 	/// <summary>Staff text before and after a save; an empty markdown string means the text was empty.</summary>
 	public sealed record TextChange( string Before, string BeforeHtml, string After, string AfterHtml );
+
+	/// <summary>The items a save changed, each described in plain text; items it left as they were are only named in <paramref name="Note"/>.</summary>
+	public sealed record ListChange( IReadOnlyList<string> Before, IReadOnlyList<string> After, string? Note );
 
 	/// <summary>One save; <paramref name="CanRestore"/> is false for an add, or when every field already has its Before value.</summary>
 	/// <param name="IsText">True when every field the save changed is staff text.</param>
@@ -151,12 +155,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 					text = new TextChange( beforeText, Preview( beforeText, values ), afterText, Preview( afterText, values ) );
 				}
 
+				var list = current.Entity is SiteProgram program ? ProgramList( program, beforeValue, afterValue ) : null;
+
 				changes.Add( new Change(
 					HistoryLabels.For( h.TableName, column ),
 					before.ContainsKey( column ) ? Show( column, beforeValue, names ) : "—",
 					Show( column, afterValue, names ),
 					same ? null : Show( column, property.CurrentValue, names ),
-					text
+					text,
+					list
 				) );
 			}
 
@@ -266,6 +273,33 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		};
 	}
 
+	/// <returns>A program's levels or schedules described one by one; schedules the save left as they were are named in the note, not shown.</returns>
+	private static ListChange? ProgramList( SiteProgram program, object? before, object? after )
+	{
+		if ( before is List<ProgramLevel> or null && after is List<ProgramLevel> levelsAfter )
+		{
+			return new ListChange( Programs.ProgramText.Describe( before as List<ProgramLevel> ?? [] ), Programs.ProgramText.Describe( levelsAfter ), null );
+		}
+
+		if ( before is not ( List<ProgramSchedule> or null ) || after is not List<ProgramSchedule> schedulesAfter ) return null;
+
+		var schedulesBefore = before as List<ProgramSchedule> ?? [];
+		var levels = program.Levels;
+		var oldText = schedulesBefore.Select( s => ( s.Name, Text: Programs.ProgramText.Describe( s, levels ) ) ).ToList();
+		var newText = schedulesAfter.Select( s => ( s.Name, Text: Programs.ProgramText.Describe( s, levels ) ) ).ToList();
+		var unchanged = oldText.Where( o => newText.Any( n => n.Text == o.Text ) ).Select( o => o.Name ).ToList();
+		var order = oldText.Count == newText.Count && unchanged.Count == oldText.Count && !oldText.Select( o => o.Name ).SequenceEqual( newText.Select( n => n.Name ) )
+			? $"Order: {string.Join( ", ", oldText.Select( o => o.Name ) )} → {string.Join( ", ", newText.Select( n => n.Name ) )}."
+			: null;
+		var note = string.Join( " ", new[] { unchanged.Count == 0 ? null : $"Unchanged: {string.Join( ", ", unchanged )}.", order }.Where( n => n is not null ) );
+
+		return new ListChange(
+			[ .. oldText.Where( o => !unchanged.Contains( o.Name ) ).Select( o => o.Text ) ],
+			[ .. newText.Where( n => !oldText.Any( o => o.Text == n.Text ) ).Select( n => n.Text ) ],
+			note.Length == 0 ? null : note
+		);
+	}
+
 	/// <param name="names">Row names by column and id, from <see cref="RowNamesAsync"/>.</param>
 	private static string Show( string column, object? value, IReadOnlyDictionary<string, IReadOnlyDictionary<int, string>>? names ) => value switch
 	{
@@ -276,6 +310,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		int cents when column.EndsWith( "Cents", StringComparison.Ordinal ) => ( cents / 100m ).ToString( "C", CultureInfo.GetCultureInfo( "en-US" ) ),
 		DateOnly date => date.ToString( "MMM d, yyyy", CultureInfo.InvariantCulture ),
 		TimeOnly clock => clock.ToString( "h:mm tt", CultureInfo.InvariantCulture ),
+		List<ProgramLevel> levels => levels.Count == 1 ? "1 level" : $"{levels.Count} levels",
+		List<ProgramSchedule> schedules => schedules.Count == 1 ? "1 schedule" : $"{schedules.Count} schedules",
 		IEnumerable items => string.Join( "; ", items.Cast<object>() ) is { Length: > 0 } joined ? joined : "(none)",
 		_ => Convert.ToString( value, CultureInfo.InvariantCulture ) ?? ""
 	};

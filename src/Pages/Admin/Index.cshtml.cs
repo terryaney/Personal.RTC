@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,9 +26,36 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 	public IReadOnlyList<Update> Scheduled { get; private set; } = [];
 
+	/// <summary>The picked site's code, or null for Auto.</summary>
+	public string? SeasonPicked { get; private set; }
+
+	public IReadOnlyList<CurrentSeason.Turn> SeasonTurns { get; private set; } = [];
+
+	public string SeasonToday => SeasonPicked ?? CurrentSeason.Auto( SeasonTurns, Today );
+
+	/// <param name="season">A site code, or "auto".</param>
+	public async Task<IActionResult> OnPostCurrentSeasonAsync( string? season )
+	{
+		var settings = await db.ClubSettings.SingleAsync();
+		var site = await db.Sites.SingleOrDefaultAsync( s => s.Code == season );
+		if ( site is null && season != "auto" ) return BadRequest();
+
+		settings.CurrentSeasonSiteId = site?.Id;
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = site is null ? "Current Season is Auto." : $"Current Season is {site.Name.Replace( " Site", "" )}.";
+
+		return RedirectToPage();
+	}
+
 	public async Task OnGetAsync()
 	{
 		Today = ClubTime.Today( time );
+
+		var allSites = await db.Sites.AsNoTracking().ToListAsync();
+		var pickedId = await db.ClubSettings.Select( s => s.CurrentSeasonSiteId ).SingleOrDefaultAsync();
+		SeasonPicked = allSites.FirstOrDefault( s => s.Id == pickedId )?.Code;
+		SeasonTurns = CurrentSeason.Turns( allSites );
 		var weekEnd = Today.AddDays( 7 );
 
 		var sitePage = Area.IndexModel.PageName;

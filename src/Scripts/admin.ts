@@ -1,4 +1,4 @@
-import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills } from "./admin/form-fields.js";
+import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit } from "./admin/form-fields.js";
 import { startPickers } from "./admin/picker.js";
 import { startConfirm } from "./admin/confirm.js";
 import { startRowSort } from "./admin/row-sort.js";
@@ -30,6 +30,7 @@ startAutoDismiss();
 startTooltips();
 startSwitches();
 startFills();
+startAutoSubmit();
 startImageFields();
 startWhatsNewPreview();
 startWhatsNewLive();

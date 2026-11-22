@@ -31,6 +31,9 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 | JD Outdoor "No Classes Thursday July 4th" note | Not imported | Terry's call (July 4, 2026 is a Saturday) | Programs |
 | "form the baseline" (Advanced Beginner level, three programs) | As typed | Typo kept for the club to fix | Programs |
 | "Advanced Satruday Match Play" timetable row | As typed | Typo kept for the club to fix | Programs |
+| Program registration dates (10 programs, both sites) | Not stored: every program uses its site's Registration Opens (Indoor Aug 10, Outdoor Apr 6, 2026) | Programs have no registration date of their own now (Terry, 2026-11-22); all ten matched their site's date. Ask the club whether any program ever opens on a different day | Programs (Program Details) |
+| Outdoor drop-ins' registration notes (Instructional Leagues, Live Ball Games, Cardio-Tennis, TGI Thursday) | Take Note lines, e.g. "- Registration: Before each class day - check in at the clubhouse desk." | Moved from the old Registration column into each Take Note List; wording is the old text after "Registration:" | Programs (Take Note List) |
+| Membership notes | Indoor JD: Membership "Not Required" (was "Membership NOT required for Beginner through Advanced levels."). Indoor APD: "Required" plus Take Note "- Junior membership required." (the "$26/month plus tax" dropped: it repeats the Junior due). Outdoor APD: "Required", with "Meet at Indoor site on rainy days." kept as a note | The old notes became the Membership field and Take Note lines (Terry, 2026-11-22); confirm the wording and that the Junior due's price is the one to show | Programs (Membership, Take Note List) |
 
 ## Pros
 | What | Stored | Why it's unsure | Fix in |
