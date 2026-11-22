@@ -71,13 +71,37 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 		return RedirectToPage( "/Admin/Index" );
 	}
 
-	/// <returns>The draft's changes, one line per table, for the leave dialog.</returns>
+	/// <returns>For the leave dialog: the draft's changes, one line per table, and the live texts and code using values it removes or renames.</returns>
 	public async Task<IActionResult> OnGetChangesAsync()
 	{
 		var site = await LoadSiteAsync();
 		if ( site.MaintenanceStartedAt is null || !drafts.Exists( site.Code ) ) return NotFound();
 
-		return new JsonResult( ( await drafts.ChangesAsync( site.Code ) ).Select( c => new { label = c.Label, text = c.Text } ) );
+		var changes = await drafts.ChangesAsync( site.Code );
+		var broken = await FindBrokenAsync( site.Code );
+
+		return new JsonResult( new
+		{
+			tables = changes.Select( c => new { label = c.Label, text = c.Text } ),
+			broken = broken.Select( l => new { title = l.Title, isCode = l.IsCode, tokens = l.Tokens.Select( t => new { name = t.Name, newName = t.NewName } ) } )
+		} );
+	}
+
+	/// <returns>The broken-token list as a Markdown checklist to download.</returns>
+	public async Task<IActionResult> OnGetChecklistAsync()
+	{
+		var site = await LoadSiteAsync();
+		if ( site.MaintenanceStartedAt is null || !drafts.Exists( site.Code ) ) return NotFound();
+
+		var markdown = BrokenTokens.Checklist( site.Name, ClubTime.Today( time ), await FindBrokenAsync( site.Code ) );
+
+		return File( System.Text.Encoding.UTF8.GetBytes( markdown ), "text/markdown", $"{site.Code}-draft-values-to-correct.md" );
+	}
+
+	private async Task<IReadOnlyList<BrokenTokens.Location>> FindBrokenAsync( string siteCode )
+	{
+		await using var draft = drafts.OpenDraft( siteCode );
+		return await BrokenTokens.FindAsync( db, draft, siteCode );
 	}
 
 	public async Task<IActionResult> OnPostCheckAsync( [FromBody] CheckInput input )

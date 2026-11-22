@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Rtc.Web.Infrastructure;
@@ -52,6 +53,10 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 
 	/// <param name="siteCode">The site whose draft to open; null for live.</param>
 	public string ConnectionString( string? siteCode ) => RtcDbContext.ConnectionString( DataPath, siteCode is null ? LiveFileName : FileName( siteCode ) );
+
+	/// <summary>A new context on the site's draft, for a live request that reads it; the caller disposes it.</summary>
+	public RtcDbContext OpenDraft( string siteCode ) =>
+		new( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite( ConnectionString( siteCode ) ).Options );
 
 	/// <returns>The site whose draft a connection string opens; null for live.</returns>
 	public static string? SiteOf( string? connectionString )

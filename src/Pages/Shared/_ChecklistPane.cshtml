@@ -40,6 +40,11 @@
 					<div class="mb-3" data-draft-changes="@Url.Page( "/Admin/Maintenance/Index", "Changes", new { site = Model.SiteCode } )">
 						<h3 class="h6">Changes in This Draft</h3>
 						<div class="text-body-secondary small" data-draft-changes-list>Checking what changed…</div>
+						<div class="alert alert-warning small mt-3 mb-0" role="alert" data-draft-broken hidden>
+							<p class="mb-2" data-draft-broken-intro></p>
+							<ul class="mb-2 ps-3" data-draft-broken-list></ul>
+							<a href="@Url.Page( "/Admin/Maintenance/Index", "Checklist", new { site = Model.SiteCode } )" class="alert-link" download>Download Checklist</a>
+						</div>
 					</div>
 					<p class="text-body-secondary small mb-0" data-checklist-apply-note="@Model.PaneId" hidden="@Model.AllDone">Apply turns on when every checklist item is ticked.</p>
 				</div>

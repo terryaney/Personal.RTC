@@ -5,6 +5,22 @@ interface TableChanges {
 	text: string;
 }
 
+interface BrokenToken {
+	name: string;
+	newName: string | null;
+}
+
+interface BrokenLocation {
+	title: string;
+	isCode: boolean;
+	tokens: BrokenToken[];
+}
+
+interface DraftChanges {
+	tables: TableChanges[];
+	broken: BrokenLocation[];
+}
+
 interface CheckResult {
 	done: number;
 	total: number;
@@ -36,10 +52,13 @@ function startDraftChanges(): void {
 		const list = box.querySelector<HTMLElement>( "[data-draft-changes-list]" );
 		if ( !list ) return;
 
+		const broken = box.querySelector<HTMLElement>( "[data-draft-broken]" );
+
 		box.closest( ".modal" )?.addEventListener( "show.bs.modal", async () => {
 			list.textContent = "Checking what changed…";
+			if ( broken ) broken.hidden = true;
 
-			const changes: TableChanges[] | null = await fetch( box.dataset.draftChanges ?? "" )
+			const changes: DraftChanges | null = await fetch( box.dataset.draftChanges ?? "" )
 				.then( response => response.ok ? response.json() : null, () => null );
 
 			if ( !changes ) {
@@ -47,14 +66,16 @@ function startDraftChanges(): void {
 				return;
 			}
 
-			if ( changes.length === 0 ) {
+			if ( broken ) showBroken( broken, changes.broken );
+
+			if ( changes.tables.length === 0 ) {
 				list.textContent = "Nothing has changed yet.";
 				return;
 			}
 
 			const items = document.createElement( "ul" );
 			items.className = "small mb-0";
-			items.append( ...changes.map( change => {
+			items.append( ...changes.tables.map( change => {
 				const item = document.createElement( "li" );
 				item.textContent = `${change.label}: ${change.text}`;
 				return item;
@@ -62,6 +83,43 @@ function startDraftChanges(): void {
 			list.replaceChildren( items );
 		} );
 	} );
+}
+
+/** Lists the live texts and code using values the draft removes or renames; hidden when there are none. */
+function showBroken( box: HTMLElement, locations: BrokenLocation[] ): void {
+	box.hidden = locations.length === 0;
+	if ( locations.length === 0 ) return;
+
+	const intro = box.querySelector( "[data-draft-broken-intro]" );
+	if ( intro ) {
+		const count = locations.length === 1 ? "1 place uses" : `${locations.length} places use`;
+		intro.textContent = `${count} values this draft removes or renames. Apply still works, but each shows nothing in the value's place until it's corrected.`
+			+ ( locations.some( l => l.isCode ) ? " Ask Terry about the code uses." : "" );
+	}
+
+	box.querySelector( "[data-draft-broken-list]" )?.replaceChildren( ...locations.map( location => {
+		const item = document.createElement( "li" );
+		const title = document.createElement( "strong" );
+		title.textContent = location.title;
+		const tokens = document.createElement( "ul" );
+		tokens.className = "ps-3";
+		tokens.append( ...location.tokens.map( token => {
+			const line = document.createElement( "li" );
+			const name = document.createElement( "code" );
+			name.textContent = token.name;
+			line.append( name, token.newName ? " renamed to " : " removed" );
+
+			if ( token.newName ) {
+				const renamed = document.createElement( "code" );
+				renamed.textContent = token.newName;
+				line.append( renamed );
+			}
+
+			return line;
+		} ) );
+		item.append( title, tokens );
+		return item;
+	} ) );
 }
 
 /** Saves one item's tick and updates the pane and every button counting it; false when the save failed. */
