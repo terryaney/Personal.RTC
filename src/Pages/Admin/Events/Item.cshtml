@@ -91,7 +91,7 @@
 							<tr>
 								<td>
 									<div class="admin-cell-sort">
-										<partial name="_RowMenu" model="new RowMenu( name, editUrl )" />
+										<partial name="_RowMenu" model="@( new RowMenu( name, editUrl, new( "DeleteOccurrence", "occurrenceId", row.Id, ItemModel.DeleteOccurrenceConfirm( Model.Current.Title, row ), "Delete This Occurrence?" ) ) )" />
 										<span>
 											<a href="@editUrl" class="admin-row-link">@name</a>
 											@if ( row.HasEnded )

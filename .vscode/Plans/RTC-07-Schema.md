@@ -299,6 +299,7 @@ erDiagram
     string Who
     int SiteId FK "null"
     string LocationText
+    bool IsDeleted
   }
   EventOccurrence {
     int Id PK
@@ -310,6 +311,7 @@ erDiagram
     string CostText
     string Body "markdown"
     string ImagePath "thumbnail, optional"
+    bool IsDeleted
   }
   Pro {
     int Id PK
@@ -516,3 +518,4 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-21 | Events split in two (Terry): `Event` keeps what stays the same (title, who, where, `IsRecurring` fixed when added) and `EventOccurrence` holds each time it happens (dates, entry form, entry deadline, cost, text, optional thumbnail). `EventSeries` is dropped. `Update.EventId` and `Photo.EventId` become `EventOccurrenceId` (a promotion and a gallery belong to one occurrence). No "repeat monthly until": occurrences are added by hand, usually yearly. The importer makes each of the five old events (all annual tournaments) a recurring event with one occurrence |
 | 2026-11-21 | Events approved (Terry): `EventOccurrence.FirstDate` and `LastDate` both required in the admin (the same day for a one-day event); `Event` and `EventOccurrence` gain `IsDeleted` (pattern 15 soft delete) when Delete is built, and deleting an event warns how many occurrences go with it. Brochure drafts: the id gap is 50, not 1,000,000, and Apply copies ids as they are (no renumbering) until a clash refuses an Apply |
 | 2026-11-21 | Programs stay per site in the admin (Terry): each site's program pages edit everything for that site's programs, text included, even when Indoor and Outdoor repeat it. Whether `ProgramFamily` keeps pairing them for the public Indoor/Outdoor toggle is settled with the programs prototype |
+| 2026-11-21 | Events Delete built: `Event.IsDeleted` and `EventOccurrence.IsDeleted`. Deleting an event flags only the event (its occurrences leave with it, pattern 15); deleting an event or an occurrence also soft-deletes its What's New promotions (`Update.IsDeleted`), each with its own card in What's New's History. Restoring the event doesn't bring the promotions back; History refuses to restore a promotion while its event or occurrence is deleted. A recurring event's last occurrence can be deleted (the event then shows "No occurrences yet.", as a new recurring event does). Deleted events and occurrences leave Promote Event's picker and the staff text use scan (Claude; Terry to review) |

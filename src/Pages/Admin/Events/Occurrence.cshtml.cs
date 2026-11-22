@@ -123,7 +123,7 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 	{
 		Values = await DataValues.LoadAsync( db );
 
-		if ( await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == EventId && e.IsRecurring ) is not { } linked ) return false;
+		if ( await db.Events.Include( e => e.Occurrences.Where( o => !o.IsDeleted ) ).SingleOrDefaultAsync( e => e.Id == EventId && e.IsRecurring && !e.IsDeleted ) is not { } linked ) return false;
 
 		Event = linked;
 		Current = Id is null ? null : linked.Occurrences.SingleOrDefault( o => o.Id == Id );

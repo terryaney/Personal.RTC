@@ -62,9 +62,9 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	public Update? Current { get; private set; }
 
 	public const string AddHeading = "Promote Event";
-	/// <returns>The occurrences the picker offers: those that haven't ended, or have no date.</returns>
+	/// <returns>The occurrences the picker offers: those not deleted that haven't ended, or have no date.</returns>
 	public static IQueryable<EventOccurrence> Promotable( RtcDbContext db, DateOnly today ) =>
-		db.EventOccurrences.Where( o => ( o.LastDate ?? o.FirstDate ) == null || ( o.LastDate ?? o.FirstDate ) >= today );
+		db.EventOccurrences.Where( o => !o.IsDeleted && !o.Event.IsDeleted && ( ( o.LastDate ?? o.FirstDate ) == null || ( o.LastDate ?? o.FirstDate ) >= today ) );
 
 	public static string EditHeadingFor( string eventTitle ) => $"Edit {eventTitle} Promotion";
 

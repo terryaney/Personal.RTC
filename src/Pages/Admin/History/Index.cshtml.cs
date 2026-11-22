@@ -27,6 +27,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public const int CardsPerPage = 25;
 
+	public const string PromotionRestoreRefused = "Couldn't restore this promotion: its event or occurrence is deleted. Restore that from Events' View History first.";
+
 	/// <summary>1 for the newest cards; each later page is older.</summary>
 	[BindProperty( SupportsGet = true, Name = "p" )]
 	public int PageNumber { get; set; } = 1;
@@ -201,6 +203,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		foreach ( var ( column, value ) in before )
 		{
 			entry.Property( column ).CurrentValue = value;
+		}
+
+		if ( entry.Entity is Update { IsDeleted: false, EventOccurrenceId: { } occurrenceId }
+			&& await db.EventOccurrences.AnyAsync( o => o.Id == occurrenceId && ( o.IsDeleted || o.Event.IsDeleted ) ) )
+		{
+			TempData[ "Error" ] = PromotionRestoreRefused;
+			return RedirectToHistory();
 		}
 
 		if ( ContentHistoryWriter.AddChanges( db, entry.Entity, snapshot.PageTitle, snapshot.ItemName, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Restored ) )

@@ -11,5 +11,7 @@ public class Event
 	public int? SiteId { get; set; }
 	public Site? Site { get; set; }
 	public string? LocationText { get; set; }
+	/// <summary>Deleting flags only the event: its occurrences keep their own flag and leave with it.</summary>
+	public bool IsDeleted { get; set; }
 	public List<EventOccurrence> Occurrences { get; set; } = [];
 }

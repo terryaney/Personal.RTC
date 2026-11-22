@@ -146,7 +146,7 @@ public static class DataValues
 			.Select( u => new { u.Id, Title = u.EventOccurrence != null ? u.EventOccurrence.Event.Title : u.Title, Body = u.Body! } )
 			.ToListAsync();
 		var events = await db.EventOccurrences.AsNoTracking()
-			.Where( o => o.Body != null && o.Body != "" )
+			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.Body != null && o.Body != "" )
 			.Select( o => new { o.Id, o.Event.Title, o.FirstDate, o.LastDate, Body = o.Body! } )
 			.ToListAsync();
 		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();

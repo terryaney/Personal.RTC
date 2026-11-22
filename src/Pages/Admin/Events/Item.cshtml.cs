@@ -31,7 +31,8 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	}
 
 	/// <param name="When">"Jun 19–21, 2026"; empty with no date.</param>
-	public sealed record OccurrenceRow( int Id, string When, string? Cost, DateOnly? EntryDeadline, bool HasEnded );
+	/// <param name="Promotions">How many What's New promotions it has, removed with it.</param>
+	public sealed record OccurrenceRow( int Id, string When, string? Cost, DateOnly? EntryDeadline, bool HasEnded, int Promotions );
 
 	public sealed record PreviewRequest( string? Text );
 
@@ -209,6 +210,28 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		return RedirectToPage( "/Admin/Events/Index", new { site = AdminSite.Club } );
 	}
 
+	public async Task<IActionResult> OnPostDeleteOccurrenceAsync( int occurrenceId )
+	{
+		if ( await LoadAsync() is not { IsRecurring: true } linked || linked.Occurrences.SingleOrDefault( o => o.Id == occurrenceId ) is not { } occurrence ) return NotFound();
+
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var now = ClubTime.Now( time );
+		var name = OccurrenceName( linked, occurrence );
+
+		occurrence.IsDeleted = true;
+		ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, now, HistoryAction.Deleted );
+		var removed = await EventPromotions.RemoveAsync( db, EventPromotions.Listed( db ).Where( u => u.EventOccurrenceId == occurrenceId ), changedBy, now );
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = $"Deleted {name}{EventPromotions.Removed( removed )}. View History can restore it.";
+
+		return RedirectToPage( new { site = AdminSite.Club, id = linked.Id } );
+	}
+
+	/// <returns>The confirm text for deleting the occurrence <paramref name="row"/> of <paramref name="title"/>.</returns>
+	public static string DeleteOccurrenceConfirm( string title, OccurrenceRow row ) =>
+		$"{( row.When == "" ? $"This {title} occurrence" : $"{title} · {row.When}" )} will no longer be listed. View History can restore it.{EventPromotions.Warning( row.Promotions )}";
+
 	public async Task<IActionResult> OnPostPreviewAsync( [FromBody] PreviewRequest request )
 	{
 		Values = await DataValues.LoadAsync( db );
@@ -242,16 +265,17 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	{
 		Values = await DataValues.LoadAsync( db );
 		Sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).Select( s => new OccurrenceForm.Option( s.Id, s.Name ) ).ToListAsync();
-		Current = Id is null ? null : await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == Id );
+		Current = Id is null ? null : await db.Events.Include( e => e.Occurrences.Where( o => !o.IsDeleted ) ).SingleOrDefaultAsync( e => e.Id == Id && !e.IsDeleted );
 
 		if ( Current is { IsRecurring: true } )
 		{
 			var today = ClubTime.Today( time );
+			var promoted = await EventPromotions.Listed( db ).Where( u => u.EventOccurrence!.EventId == Id ).Select( u => u.EventOccurrenceId!.Value ).ToListAsync();
 			Occurrences =
 			[
 				.. Current.Occurrences
 					.OrderByDescending( o => o.FirstDate?.DayNumber ?? int.MaxValue ).ThenByDescending( o => o.Id )
-					.Select( o => new OccurrenceRow( o.Id, EventDates.Text( o.FirstDate, o.LastDate ), o.CostText, o.EntryDeadline, EventDates.HasEnded( o.FirstDate, o.LastDate, today ) ) )
+					.Select( o => new OccurrenceRow( o.Id, EventDates.Text( o.FirstDate, o.LastDate ), o.CostText, o.EntryDeadline, EventDates.HasEnded( o.FirstDate, o.LastDate, today ), promoted.Count( p => p == o.Id ) ) )
 			];
 		}
 

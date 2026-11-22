@@ -14,4 +14,5 @@ public class EventOccurrence
 	public string? Body { get; set; }
 	/// <summary>The optional thumbnail, a media path.</summary>
 	public string? ImagePath { get; set; }
+	public bool IsDeleted { get; set; }
 }

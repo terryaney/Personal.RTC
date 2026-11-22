@@ -32,7 +32,7 @@ else
 					<tr>
 						<td>
 							<div class="admin-cell-sort">
-								<partial name="_RowMenu" model="new RowMenu( row.Title, editUrl )" />
+								<partial name="_RowMenu" model="@( new RowMenu( row.Title, editUrl, new( "Delete", "id", row.Id, IndexModel.DeleteConfirm( row ), "Delete This Event?" ) ) )" />
 								@{
 									var kind = row.IsRecurring ? ( Icon: "admin-i-repeat", Tip: "Recurring event" ) : ( Icon: "admin-i-calendar", Tip: "One-time event" );
 								}
