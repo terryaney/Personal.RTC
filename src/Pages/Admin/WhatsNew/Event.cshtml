@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.WhatsNew.EventModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 }
 
@@ -24,15 +25,15 @@
 		@if ( Model.Current is null )
 		{
 			<div class="col-lg-6">
-				<label asp-for="Input.EventId" class="form-label"></label>
-				<select asp-for="Input.EventId" class="form-select" data-picker data-fills="@Html.IdFor( m => m.Input.ShowUntil )">
+				<label asp-for="Input.EventOccurrenceId" class="form-label"></label>
+				<select asp-for="Input.EventOccurrenceId" class="form-select" data-picker data-fills="@Html.IdFor( m => m.Input.ShowUntil )" data-crumb="{0}" data-crumb-empty="@EventModel.AddHeading">
 					<option value="">Pick an event</option>
 					@foreach ( var option in Model.Events )
 					{
-						<option value="@option.Id" data-fill="@option.EndDate?.ToString( "yyyy-MM-dd" )">@option.Label</option>
+						<option value="@option.Id" data-fill="@option.EndDate?.ToString( "yyyy-MM-dd" )" data-crumb-text="@option.Title">@option.Label</option>
 					}
 				</select>
-				<span asp-validation-for="Input.EventId"></span>
+				<span asp-validation-for="Input.EventOccurrenceId"></span>
 			</div>
 		}
 		<div class="col-sm-6 col-lg-3">

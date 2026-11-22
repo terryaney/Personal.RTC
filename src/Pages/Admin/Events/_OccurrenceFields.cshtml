@@ -1,0 +1,78 @@
+@model Rtc.Web.Pages.Admin.Events.OccurrenceInput
+@{
+	var form = (Rtc.Web.Pages.Admin.Events.OccurrenceForm)ViewData[ Rtc.Web.Pages.Admin.Events.OccurrenceForm.ViewDataKey ]!;
+}
+<div class="row g-3 mb-4">
+	<div class="col-sm-6 col-lg-3">
+		<label asp-for="FirstDate" class="form-label"></label>
+		<input asp-for="FirstDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+		<span asp-validation-for="FirstDate"></span>
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		<label asp-for="LastDate" class="form-label"></label>
+		<input asp-for="LastDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+		<span asp-validation-for="LastDate"></span>
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		<label asp-for="EntryDeadline" class="form-label"></label>
+		<input asp-for="EntryDeadline" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+		<span asp-validation-for="EntryDeadline"></span>
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		<label asp-for="CostText" class="form-label"></label>
+		<input asp-for="CostText" class="form-control" placeholder="e.g. $25 per player" />
+		<span asp-validation-for="CostText"></span>
+	</div>
+	<div class="col-lg-6">
+		<label asp-for="EntryFormDocumentId" class="form-label"></label>
+		<select asp-for="EntryFormDocumentId" class="form-select" data-picker="optional">
+			<option value="">None</option>
+			@foreach ( var option in form.Documents )
+			{
+				<option value="@option.Id">@option.Text</option>
+			}
+		</select>
+		<span asp-validation-for="EntryFormDocumentId"></span>
+	</div>
+	<div class="col-lg-6" data-image-field>
+		<label asp-for="ImagePath" class="form-label"></label>
+		<div class="d-flex align-items-stretch gap-2">
+			<div class="flex-grow-1 admin-min-w-0">
+				<select asp-for="ImagePath" class="form-select" data-picker data-picker-search="@( form.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( form.Images.HasMore ? form.ImagesUrl : null )">
+					<option value="">Choose an image</option>
+					@foreach ( var image in form.Images.Images )
+					{
+						<option value="@image.Path" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
+					}
+				</select>
+			</div>
+			<button type="button" class="btn btn-danger flex-shrink-0" data-image-clear hidden>Remove Image</button>
+		</div>
+		<img class="admin-image-thumb" alt="" data-image-thumb hidden />
+		<span asp-validation-for="ImagePath"></span>
+	</div>
+</div>
+
+<div class="admin-text-editor mb-4">
+	<div class="admin-text-input">
+		<div class="admin-text-head">
+			<h2 class="h5">Text</h2>
+			<partial name="_PanelButton" model="PanelButton.DataValues" />
+			<partial name="_PanelButton" model="PanelButton.Formatting" />
+		</div>
+		<label asp-for="Body" class="form-label visually-hidden"></label>
+		<textarea asp-for="Body" class="form-control" rows="10" data-staff-text-input></textarea>
+		<span asp-validation-for="Body"></span>
+	</div>
+
+	<div class="admin-text-preview">
+		<div class="admin-text-head"><h2 class="h5" id="preview-label">Preview</h2></div>
+		<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-staff-text-preview>@Html.Raw( form.Preview.Html )</div>
+		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+			@foreach ( var problem in form.Preview.Problems )
+			{
+				<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+			}
+		</ul>
+	</div>
+</div>

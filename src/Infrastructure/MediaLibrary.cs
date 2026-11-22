@@ -14,7 +14,7 @@ public sealed class MediaLibrary( IOptions<RtcOptions> options, RtcDbContext db 
 	public const string PickRule = "Choose an image from the media library, or remove it.";
 
 	/// <summary>How many images a picker lists before searching the server; which ones come first is still to decide.</summary>
-	public const int PickerSize = 10;
+	public const int PickerSize = 100;
 
 	/// <param name="Images">The first <see cref="PickerSize"/> images, plus <paramref name="current"/>'s when it isn't among them.</param>
 	/// <param name="HasMore">The library holds images the list leaves out, so the picker's search asks the server.</param>

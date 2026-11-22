@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rtc.Web.Pages.Admin.Maintenance;
 
 /// <summary>Handlers only: entering and leaving a site's Seasonal Maintenance Mode, and ticking its checklist.</summary>
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record CheckInput( string Page, bool Done );
 
@@ -20,6 +20,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( site.MaintenanceStartedAt is null )
 		{
+			await drafts.CreateAsync( site.Code );
 			site.MaintenanceStartedAt = ClubTime.Now( time );
 			await db.MaintenanceChecks.Where( c => c.SiteId == site.Id ).ExecuteDeleteAsync();
 			await db.SaveChangesAsync();
@@ -43,13 +44,40 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			return RedirectToPage( "/Admin/Index" );
 		}
 
+		if ( apply )
+		{
+			try
+			{
+				var changes = await drafts.ApplyAsync( site.Code );
+				TempData[ "Message" ] = changes.Count == 0
+					? $"{site.Name} left Seasonal Maintenance Mode. The draft had no changes."
+					: $"{site.Name}'s changes are live: {string.Join( "; ", changes.Select( c => $"{c.Label} {c.Text}" ) )}.";
+			}
+			catch ( InvalidOperationException ex )
+			{
+				TempData[ "Error" ] = $"Couldn't apply {site.Name}'s changes, so nothing changed. {ex.Message} Ask Terry.";
+			}
+
+			return RedirectToPage( "/Admin/Index" );
+		}
+
 		site.MaintenanceStartedAt = null;
 		await db.MaintenanceChecks.Where( c => c.SiteId == site.Id ).ExecuteDeleteAsync();
 		await db.SaveChangesAsync();
+		drafts.Discard( site.Code );
 
-		TempData[ "Message" ] = $"{site.Name} left Seasonal Maintenance Mode.";
+		TempData[ "Message" ] = $"{site.Name} left Seasonal Maintenance Mode. Its changes were discarded.";
 
 		return RedirectToPage( "/Admin/Index" );
+	}
+
+	/// <returns>The draft's changes, one line per table, for the leave dialog.</returns>
+	public async Task<IActionResult> OnGetChangesAsync()
+	{
+		var site = await LoadSiteAsync();
+		if ( site.MaintenanceStartedAt is null || !drafts.Exists( site.Code ) ) return NotFound();
+
+		return new JsonResult( ( await drafts.ChangesAsync( site.Code ) ).Select( c => new { label = c.Label, text = c.Text } ) );
 	}
 
 	public async Task<IActionResult> OnPostCheckAsync( [FromBody] CheckInput input )

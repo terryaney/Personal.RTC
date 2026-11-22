@@ -78,7 +78,17 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		}
 		else if ( RowId is null && siteId is null && SiteSections.Find( Owner.Page ) is { } clubSection && clubSection.ChildTables.Contains( Table ) )
 		{
-			rows = db.ContentHistory.Where( h => h.TableName == Table && h.SiteId == null );
+			var children = clubSection.ChildTables;
+			rows = db.ContentHistory.Where( h => children.Contains( h.TableName ) && h.SiteId == null );
+		}
+		else if ( Table == nameof( Event ) && RowId is not null )
+		{
+			var occurrenceIds = db.EventOccurrences.Where( o => o.EventId == RowId ).Select( o => o.Id );
+
+			rows = db.ContentHistory.Where( h => h.SiteId == null && (
+				( h.TableName == nameof( Event ) && h.RowId == RowId )
+				|| ( h.TableName == nameof( EventOccurrence ) && occurrenceIds.Contains( h.RowId ) )
+			) );
 		}
 		else if ( Table == nameof( PriceGroup ) && RowId is not null )
 		{
@@ -113,10 +123,16 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var versions = new List<Version>();
 		IReadOnlyDictionary<string, string?>? values = null;
+		IReadOnlyDictionary<string, IReadOnlyDictionary<int, string>>? names = null;
 
 		foreach ( var h in history )
 		{
 			if ( await FindEntryAsync( h ) is not { } current ) continue;
+
+			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) )
+			{
+				names ??= await RowNamesAsync();
+			}
 
 			var before = ContentHistoryWriter.Read( current.Metadata, h.BeforeJson );
 			var after = ContentHistoryWriter.Read( current.Metadata, h.AfterJson );
@@ -140,9 +156,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 				changes.Add( new Change(
 					HistoryLabels.For( h.TableName, column ),
-					before.ContainsKey( column ) ? Show( column, beforeValue ) : "—",
-					Show( column, afterValue ),
-					same ? null : Show( column, property.CurrentValue ),
+					before.ContainsKey( column ) ? Show( column, beforeValue, names ) : "—",
+					Show( column, afterValue, names ),
+					same ? null : Show( column, property.CurrentValue, names ),
 					text
 				) );
 			}
@@ -232,9 +248,25 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	private string Preview( string markdown, IReadOnlyDictionary<string, string?> values ) =>
 		markdown.Length == 0 ? "" : StaffText.Render( markdown, values, preview: true, Request.PathBase ).Html;
 
-	private static string Show( string column, object? value ) => value switch
+	/// <returns>Row names by id for each column that holds another row's id, so History shows a name, not a number.</returns>
+	private async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<int, string>>> RowNamesAsync()
+	{
+		var documents = await db.Documents.AsNoTracking().ToDictionaryAsync( d => d.Id, d => d.Title );
+
+		return new Dictionary<string, IReadOnlyDictionary<int, string>>
+		{
+			[ nameof( Update.EventOccurrenceId ) ] = ( await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).ToListAsync() ).ToDictionary( o => o.Id, WhatsNew.UpdateLinks.EventName ),
+			[ nameof( Event.SiteId ) ] = await db.Sites.AsNoTracking().ToDictionaryAsync( s => s.Id, s => s.Name ),
+			[ nameof( EventOccurrence.EntryFormDocumentId ) ] = documents,
+			[ nameof( Site.BrochureDocumentId ) ] = documents
+		};
+	}
+
+	/// <param name="names">Row names by column and id, from <see cref="RowNamesAsync"/>.</param>
+	private static string Show( string column, object? value, IReadOnlyDictionary<string, IReadOnlyDictionary<int, string>>? names ) => value switch
 	{
 		null => "(empty)",
+		int id when names?.GetValueOrDefault( column )?.GetValueOrDefault( id ) is { } name => name,
 		string text => text,
 		bool flag => flag ? "Yes" : "No",
 		int cents when column.EndsWith( "Cents", StringComparison.Ordinal ) => ( cents / 100m ).ToString( "C", CultureInfo.GetCultureInfo( "en-US" ) ),

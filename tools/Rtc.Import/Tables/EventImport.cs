@@ -7,16 +7,14 @@ namespace Rtc.Import.Tables;
 
 public static partial class EventImport
 {
-	private sealed record Approved( string Title, string Series, string Body );
+	private sealed record Approved( string Title, string Body );
 
 	private static readonly Dictionary<string, Approved> approved = new()
 	{
 		[ "Rochester City Championships" ] = new(
 			"Rochester City Championships",
-			"Rochester City Championships",
 			"Kicks off Friday night with a parent/child round robin. Events: parent/child doubles, JD Advanced through Big Dogs, and adult singles, doubles and mixed. Players may enter up to two events." ),
 		[ "July 4th Family Tennis Extravaganza" ] = new(
-			"July 4th Family Tennis Extravaganza",
 			"July 4th Family Tennis Extravaganza",
 			"""
 			- Juniors: Advanced through Big Dogs
@@ -26,30 +24,25 @@ public static partial class EventImport
 			""" ),
 		[ "Adult Doubles Touranment" ] = new(
 			"Adult Doubles Tournament",
-			"Adult Doubles Tournament",
 			"Men's, women's and mixed doubles events; players may enter up to two. Every team is guaranteed two matches." ),
 		[ "Junior Ice Create Tournament" ] = new(
-			"Junior Ice Cream Tournament",
 			"Junior Ice Cream Tournament",
 			"A fun tournament for juniors, Advanced through Big Dogs: singles on Saturday, doubles on Sunday. Ice cream for the players both days!" ),
 		[ "Annual HS Team Challenge Tournament" ] = new(
 			"Annual HS Team Challenge Tournament",
-			"Annual HS Team Challenge Tournament",
 			"Round robin play for high school players, grouped by level, with competitive and social groups. Pizza and snacks after play!" )
 	};
 
-	public static IEnumerable<string> ApprovedSeriesNames => approved.Values.Select( a => a.Series ).Distinct();
-
-	/// <returns>The imported events by their approved title.</returns>
-	public static IReadOnlyDictionary<string, Event> Import(
-		RtcSettings source, SeededSites sites, IReadOnlyDictionary<string, Document> documents, IReadOnlyDictionary<string, EventSeries> series,
-		RtcDbContext db, ImportReport report )
+	/// <summary>Each old event is an annual tournament, so it becomes a recurring event with one occurrence (RTC-07, 2026-11-21).</summary>
+	/// <returns>The imported occurrences by their event's approved title.</returns>
+	public static IReadOnlyDictionary<string, EventOccurrence> Import(
+		RtcSettings source, SeededSites sites, IReadOnlyDictionary<string, Document> documents, RtcDbContext db, ImportReport report )
 	{
-		var imported = new Dictionary<string, Event>();
+		var imported = new Dictionary<string, EventOccurrence>();
 		var table = report.Table(
 			"Event",
 			sourceRows: source.Events.Length,
-			"Title", "Series", "Who", "FirstDate", "LastDate", "Site / location", "Entry form", "EntryDeadline", "CostText", "Body" );
+			"Title", "Recurring", "Who", "FirstDate", "LastDate", "Site / location", "Entry form", "EntryDeadline", "CostText", "Body" );
 
 		foreach ( var missing in approved.Keys.Where( k => !source.Events.Any( e => e.Title == k ) ) )
 		{
@@ -75,15 +68,9 @@ public static partial class EventImport
 				table.Guess( $"{where} When", item.When!, $"FirstDate = {Format( when.Value.First )} (no year in the text; used {source.CurrentYear})" );
 			}
 
-			var row = new Event
-			{
-				Title = copy.Title,
-				Series = series[ copy.Series ],
-				Who = item.Who,
-				FirstDate = when?.First,
-				LastDate = when?.Last,
-				Body = copy.Body
-			};
+			var row = new Event { Title = copy.Title, IsRecurring = true, Who = item.Who };
+			var occurrence = new EventOccurrence { Event = row, FirstDate = when?.First, LastDate = when?.Last, Body = copy.Body };
+			row.Occurrences.Add( occurrence );
 
 			if ( copy.Title != item.Title )
 			{
@@ -91,7 +78,7 @@ public static partial class EventImport
 			}
 
 			SetWhere( row, item, sites, where, table );
-			SetEntryForm( row, item, documents, where, table );
+			SetEntryForm( occurrence, item, documents, where, table );
 
 			var lines = item.Content.SelectMany( c => c.Values ).ToArray();
 			foreach ( var line in lines )
@@ -101,11 +88,11 @@ public static partial class EventImport
 
 				if ( deadline.Success )
 				{
-					row.EntryDeadline = Deadline( deadline.Groups[ "date" ].Value, row.FirstDate, $"{where} Content", line, table );
+					occurrence.EntryDeadline = Deadline( deadline.Groups[ "date" ].Value, occurrence.FirstDate, $"{where} Content", line, table );
 				}
 				else if ( cost.Success )
 				{
-					row.CostText = cost.Groups[ "cost" ].Value.Trim();
+					occurrence.CostText = cost.Groups[ "cost" ].Value.Trim();
 				}
 			}
 
@@ -113,10 +100,10 @@ public static partial class EventImport
 			table.Moved( $"{where} Content", string.Join( "\n", bodyLines ), "Replaced by approved copy (RTC-07, 2026-11-16)" );
 
 			db.Events.Add( row );
-			imported.Add( row.Title, row );
+			imported.Add( row.Title, occurrence );
 			table.Row(
-				row.Title, copy.Series, row.Who, Format( row.FirstDate ), Format( row.LastDate ), row.Site?.Code ?? row.LocationText,
-				row.EntryFormDocument?.FileName, Format( row.EntryDeadline ), row.CostText, row.Body );
+				row.Title, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site?.Code ?? row.LocationText,
+				occurrence.EntryFormDocument?.FileName, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
 		}
 
 		return imported;
@@ -143,7 +130,7 @@ public static partial class EventImport
 		}
 	}
 
-	private static void SetEntryForm( Event row, SourceEvent item, IReadOnlyDictionary<string, Document> documents, string where, TableReport table )
+	private static void SetEntryForm( EventOccurrence row, SourceEvent item, IReadOnlyDictionary<string, Document> documents, string where, TableReport table )
 	{
 		if ( string.IsNullOrWhiteSpace( item.EntryForm ) )
 		{

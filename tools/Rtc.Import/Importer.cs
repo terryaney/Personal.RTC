@@ -3,6 +3,7 @@ using Rtc.Import.Report;
 using Rtc.Import.Source;
 using Rtc.Import.Tables;
 using Rtc.Web.Configuration;
+using Rtc.Web.Infrastructure;
 
 namespace Rtc.Import;
 
@@ -18,6 +19,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 
 		Directory.CreateDirectory( dataPath );
 		await db.Database.EnsureDeletedAsync( cancellationToken );
+		BrochureDrafts.DeleteAll( dataPath );
 		await db.Database.EnsureCreatedAsync( cancellationToken );
 
 		var mediaPath = Path.Combine( dataPath, "media" );
@@ -38,8 +40,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var priceGroups = PriceGroupSeed.Seed( sites, services, db, report );
 		PriceItemImport.Import( source, priceGroups, db, report );
 		var documents = DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
-		var eventSeries = EventSeriesSeed.Seed( db, report );
-		var events = EventImport.Import( source, sites, documents, eventSeries, db, report );
+		var events = EventImport.Import( source, sites, documents, db, report );
 		UpdateImport.Import( source, events, db, report );
 		var programFamilies = ProgramFamilySeed.Seed( db, report );
 		SiteProgramImport.Import( source, sites, programFamilies, db, report );

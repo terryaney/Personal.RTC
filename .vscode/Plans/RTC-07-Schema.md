@@ -1,6 +1,6 @@
 # RTC schema
 
-Phase 1, step 2b. Drafted 2026-11-05 and revised 2026-11-16 from `RTCData.xlsx`, `rtcsettings.json`, the plans and the prototype, with every question answered by Terry (see "Decision log" at the end). **Waiting for Terry's final review.** Nothing is coded until it's approved.
+Phase 1, step 2b. Drafted 2026-11-05 and revised 2026-11-16 from `RTCData.xlsx`, `rtcsettings.json`, the plans and the prototype, with every question answered by Terry (see "Decision log" at the end). Approved at the Phase 1 schema review (2026-11-16); every change since is in the decision log.
 
 This document is the source of truth for tables. Where RTC-02, RTC-04 or RTC-06 list columns, this wins.
 
@@ -244,13 +244,13 @@ erDiagram
 ```mermaid
 erDiagram
   Document |o--o{ Site : brochure
-  Document |o--o{ Event : "entry form"
+  Document |o--o{ EventOccurrence : "entry form"
   Site |o--o{ Event : where
   Site |o--o{ Photo : "hero pool"
   Site |o--o{ Photo : "site page"
-  Event |o--o{ Photo : archive
-  Event |o--o{ Update : "card for"
-  EventSeries |o--o{ Event : "same event, each year"
+  EventOccurrence |o--o{ Photo : gallery
+  EventOccurrence |o--o{ Update : "card for"
+  Event ||--|{ EventOccurrence : "dates, each year"
   Site {
     int Id PK
     string Code UK
@@ -264,7 +264,7 @@ erDiagram
     bool ShowOnHome
     int HeroSiteId FK "null"
     int SiteId FK "null"
-    int EventId FK "null"
+    int EventOccurrenceId FK "null"
     int Sort
     bool Active
   }
@@ -289,26 +289,27 @@ erDiagram
     string BannerText
     string BannerLinkText
     string BannerLinkUrl
-    int EventId FK "null"
+    int EventOccurrenceId FK "null"
     int Sort
-  }
-  EventSeries {
-    int Id PK
-    string Name UK
   }
   Event {
     int Id PK
     string Title
-    int SeriesId FK "null"
+    bool IsRecurring "fixed when added"
     string Who
-    date FirstDate
-    date LastDate
     int SiteId FK "null"
     string LocationText
+  }
+  EventOccurrence {
+    int Id PK
+    int EventId FK
+    date FirstDate
+    date LastDate
     int EntryFormDocumentId FK "null"
     date EntryDeadline
     string CostText
     string Body "markdown"
+    string ImagePath "thumbnail, optional"
   }
   Pro {
     int Id PK
@@ -380,14 +381,14 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 ### What's new, events, photos
 | Table | Notes |
 |---|---|
-| `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home announce strip (at most one). `EventId` gives an event a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped. `IsDeleted` soft-deletes it (2026-11-19) |
-| `EventSeries` | The same event across years (e.g. "Adult Doubles Tournament"), for the archive. Next year's event joins its series in the admin |
-| `Event` | Kept after it passes, so past events stay as an archive with no public page yet. `SeriesId` links it to its `EventSeries`. `CostText` stays free text: an event's cost is one-off and not reused elsewhere. Monthly items such as the free adult beginner lesson are entered as dated events; the admin gets "repeat monthly until" |
-| `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventId` (event archive) |
+| `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home banner strip (several may; 2026-11-20). `EventOccurrenceId` gives one of an event's dates a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped. `IsDeleted` soft-deletes it (2026-11-19) |
+| `Event` | What stays the same each time (Terry, 2026-11-21): title, who and where (a site or `LocationText`). `IsRecurring` is set when it's added (**Add One-Time Event** or **Add Recurring Event**) and never changes. Every event has at least one occurrence; a one-time event has exactly one. Kept after it passes, so past events stay as an archive with no public page yet |
+| `EventOccurrence` | One time the event happens: dates, entry form, entry deadline, cost (`CostText`, free text), text (`Body`; a new occurrence starts with the previous one's text) and an optional thumbnail (`ImagePath`). Its photo gallery is `Photo.EventOccurrenceId` (10 to 30 photos; uploads wait for media management). Occurrences are added by hand, usually once a year; there's no "repeat until" |
+| `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventOccurrenceId` (that occurrence's gallery) |
 | `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once |
 | `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`SiteId`, `Page`, `BlockKey`); `SiteId` is null for club-wide blocks. Blocks are listed in code (`PageBlocks`) and seeded by the importer. None are listed today (2026-11-19), so the table is empty |
-| `MaintenanceCheck` | A ticked item on a site's Seasonal Maintenance checklist (RTC-12): `Page` is the item's admin page from `SiteSections`. Only exists while `Site.MaintenanceStartedAt` is set; cleared on entering or leaving the mode |
+| `MaintenanceCheck` | A ticked item on a site's Seasonal Maintenance checklist (RTC-12): `Page` is the item's admin page from `SiteSections`. Only exists while `Site.MaintenanceStartedAt` is set; cleared on entering or leaving the mode. Always on live, never in a draft |
 | `ContentHistory` | One row per admin save: the fields it changed, before (`BeforeJson`) and after (`AfterJson`), for Restore this Change. `PageTitle` names the page, `ItemName` the child row (e.g. a rate), `Action` is Modified, Restored, Added or Deleted, and `SiteId` lets a page's history include its child rows |
 
 ### Reservations (built in Phase 4)
@@ -510,3 +511,8 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-19 | `Update` gains `IsDeleted` (pattern 15 soft delete), so History can restore a deleted update. Its history rows have no `SiteId` (club-wide); a linked event's site doesn't make it a site row (Claude, with the What's New editor; Terry to review) |
 | 2026-11-20 | Seasonal Maintenance Mode (RTC-12): `Site.MaintenanceStartedAt` (club time; null when the site isn't in the mode) and a `MaintenanceCheck` table (`SiteId`, `Page`, `CheckedBy`, `CheckedAt`; unique on `SiteId` + `Page`), one row per ticked checklist item, deleted when the site enters or leaves the mode. The items themselves are fixed in code (`SiteSections`). Neither is recorded in `ContentHistory` (Claude, from Terry's checklist answers; Terry to review) |
 | 2026-11-20 | `Update` gains `BannerLinkText`, the words of the banner's link (the prototype's "Sign up: (507) 288-4851"); both link fields or neither. The importer makes "Free Adult Beginner/Advanced Beginner Lessons" the banner with the prototype's text, so the admin matches `prototype-3-court-lines.html` (Claude, asked by Terry to correlate the banner; Terry to review) |
+| 2026-11-21 | Approved (Terry): `Update.IsDeleted`; `Update.BannerLinkText`, with Save refusing one link field without the other; `Site.MaintenanceStartedAt` and `MaintenanceCheck`. History shows an update's `EventId` as the event's title |
+| 2026-11-21 | A brochure draft is a whole copy of the database, `rtc.draft.{site}.db` next to `rtc.db` (RTC-12). Only the drafted tables' rows for that site come back on Apply; `Site.MaintenanceStartedAt` doesn't. In the copy, each drafted table's and `ContentHistory`'s next id starts 1,000,000 above the highest id live or any other open draft has handed out, so ids added in a draft never clash with live's (Claude, building RTC-12; Terry to review) |
+| 2026-11-21 | Events split in two (Terry): `Event` keeps what stays the same (title, who, where, `IsRecurring` fixed when added) and `EventOccurrence` holds each time it happens (dates, entry form, entry deadline, cost, text, optional thumbnail). `EventSeries` is dropped. `Update.EventId` and `Photo.EventId` become `EventOccurrenceId` (a promotion and a gallery belong to one occurrence). No "repeat monthly until": occurrences are added by hand, usually yearly. The importer makes each of the five old events (all annual tournaments) a recurring event with one occurrence |
+| 2026-11-21 | Events approved (Terry): `EventOccurrence.FirstDate` and `LastDate` both required in the admin (the same day for a one-day event); `Event` and `EventOccurrence` gain `IsDeleted` (pattern 15 soft delete) when Delete is built, and deleting an event warns how many occurrences go with it. Brochure drafts: the id gap is 50, not 1,000,000, and Apply copies ids as they are (no renumbering) until a clash refuses an Apply |
+| 2026-11-21 | Programs stay per site in the admin (Terry): each site's program pages edit everything for that site's programs, text included, even when Indoor and Outdoor repeat it. Whether `ProgramFamily` keeps pairing them for the public Indoor/Outdoor toggle is settled with the programs prototype |

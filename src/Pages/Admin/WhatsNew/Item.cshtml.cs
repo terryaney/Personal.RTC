@@ -58,6 +58,9 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 	public string Heading => Id is null ? "Add Update" : EditHeading;
 
+	/// <summary>The update's title once it has one, so the crumb names it.</summary>
+	public string CrumbTitle => string.IsNullOrWhiteSpace( Input.Title ) ? Heading : Input.Title.Trim();
+
 	public string HandlerUrl( IUrlHelper url, string handler ) => UpdateLinks.HandlerUrl( url, "/Admin/WhatsNew/Item", Id, handler );
 
 	public async Task<IActionResult> OnGetAsync()
@@ -66,7 +69,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 		if ( Id is not null && update is null ) return NotFound();
 
-		if ( update?.EventId is not null ) return RedirectToPage( "/Admin/WhatsNew/Event", new { site = AdminSite.Club, id = Id } );
+		if ( update?.EventOccurrenceId is not null ) return RedirectToPage( "/Admin/WhatsNew/Event", new { site = AdminSite.Club, id = Id } );
 
 		if ( update is not null )
 		{
@@ -92,7 +95,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	{
 		var update = await LoadAsync();
 
-		if ( Id is not null && update is null || update?.EventId is not null ) return NotFound();
+		if ( Id is not null && update is null || update?.EventOccurrenceId is not null ) return NotFound();
 
 		var body = Text( Input.Body );
 		Preview = Render( body );
@@ -189,6 +192,10 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		IsFeatured = Current?.IsFeatured ?? false,
 		FeatureFigure = Current?.FeatureFigure,
 		FeatureFigureNote = Current?.FeatureFigureNote,
+		ShowAsBanner = Current?.ShowAsBanner ?? false,
+		BannerText = Current?.BannerText,
+		BannerLinkText = Current?.BannerLinkText,
+		BannerLinkUrl = Current?.BannerLinkUrl,
 		ImagePath = Text( Input.ImagePath ),
 		Sort = Current?.Sort ?? await UpdatePreview.NextSortAsync( db )
 	} );

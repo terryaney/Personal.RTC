@@ -193,3 +193,70 @@
 	object-fit: cover;
 	background: var(--rtc-line);
 }
+
+/* Home page banner strip, under the hero photo; it keeps its height with no banner line. */
+.rtc-announce {
+	--rtc-navy: #0b1a3a;
+	--rtc-optic: #d8f13a;
+	min-height: 3rem;
+	padding: .8rem 1rem;
+	background: var(--rtc-navy);
+	color: #fff;
+	font-family: 'Archivo', system-ui, sans-serif;
+}
+
+.rtc-announce-line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1rem;
+	align-items: center;
+}
+
+/* Several lines that don't take turns (reduced motion or no script): one strip per line, with page space between. */
+.rtc-announce:not(.rtc-announce-rotating):has(> .rtc-announce-line + .rtc-announce-line) {
+	display: grid;
+	gap: .5rem;
+	min-height: 0;
+	padding: 0;
+	background: none;
+}
+
+.rtc-announce:not(.rtc-announce-rotating):has(> .rtc-announce-line + .rtc-announce-line) > .rtc-announce-line {
+	min-height: 3rem;
+	padding: .8rem 1rem;
+	background: var(--rtc-navy);
+}
+
+/* Lines share one grid cell, so the strip keeps the tallest line's height as they fade. */
+.rtc-announce-rotating {
+	display: grid;
+	align-items: center;
+}
+
+.rtc-announce-rotating > .rtc-announce-line {
+	grid-area: 1 / 1;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity .8s ease, visibility .8s;
+}
+
+.rtc-announce-rotating > .rtc-announce-line.rtc-is-shown {
+	opacity: 1;
+	visibility: visible;
+}
+
+.rtc-announce strong {
+	font-stretch: 110%;
+}
+
+.rtc-announce .rtc-flag {
+	flex: none;
+	width: .75rem;
+	height: .75rem;
+	background: var(--rtc-optic);
+}
+
+.rtc-announce a {
+	color: var(--rtc-optic);
+	font-weight: 650;
+}

@@ -1,0 +1,7 @@
+@model (DateTime? At, string? By)
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> Options
+@if ( Model.At is { } at )
+{
+	var name = Options.CurrentValue.Staff.FirstOrDefault( s => string.Equals( s.Email, Model.By, StringComparison.OrdinalIgnoreCase ) )?.Name ?? Model.By;
+	<span title="@( name is null ? null : $"By {name}" )">@at.ToString( "MMM d, yyyy h:mm tt" )</span>
+}

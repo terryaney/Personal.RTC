@@ -1,0 +1,260 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Admin.History;
+using static Rtc.Web.Pages.Admin.Forms.FormValues;
+
+namespace Rtc.Web.Pages.Admin.Events;
+
+/// <summary>An event: a one-time event edits its one occurrence on the same form; a recurring event lists its occurrences.</summary>
+public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+{
+	[EditsTable( nameof( Event ) )]
+	public sealed class EventInput
+	{
+		public const string WhereRule = "Pick a site or type a location, not both; or leave both blank.";
+
+		[Required, StringLength( 150 ), Rule( "Enter 1 to 150 characters." )]
+		public string Title { get; set; } = "";
+
+		[StringLength( 100 ), Rule( "Use 100 characters or fewer, or leave it blank." ), Display( Name = "Who" )]
+		public string? Who { get; set; }
+
+		[Rule( WhereRule ), Display( Name = "Site" ), EditsColumn( nameof( Event.SiteId ) )]
+		public int? SiteId { get; set; }
+
+		[StringLength( 150 ), Rule( WhereRule ), Display( Name = "Other Location" ), EditsColumn( nameof( Event.LocationText ) )]
+		public string? LocationText { get; set; }
+	}
+
+	/// <param name="When">"Jun 19–21, 2026"; empty with no date.</param>
+	public sealed record OccurrenceRow( int Id, string When, string? Cost, DateOnly? EntryDeadline, bool HasEnded );
+
+	public sealed record PreviewRequest( string? Text );
+
+	public const string AddOneTimeHeading = "Add One-Time Event";
+	public const string AddRecurringHeading = "Add Recurring Event";
+	public const string EditHeading = "Edit Event";
+
+	[BindProperty( SupportsGet = true )]
+	public int? Id { get; set; }
+
+	/// <summary>When adding, from the list's Add Recurring Event; a saved event's kind comes from the event.</summary>
+	[BindProperty( SupportsGet = true )]
+	public bool Recurring { get; set; }
+
+	[BindProperty]
+	public EventInput Input { get; set; } = new();
+
+	/// <summary>A one-time event's occurrence; unused for a recurring event.</summary>
+	[BindProperty]
+	public OccurrenceInput Occurrence { get; set; } = new();
+
+	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
+
+	public IReadOnlyList<OccurrenceForm.Option> Sites { get; private set; } = [];
+
+	public OccurrenceForm Form { get; private set; } = null!;
+
+	/// <summary>A recurring event's occurrences, newest first.</summary>
+	public IReadOnlyList<OccurrenceRow> Occurrences { get; private set; } = [];
+
+	/// <summary>The saved event with its occurrences; null when adding.</summary>
+	public Event? Current { get; private set; }
+
+	public bool IsRecurring => Current?.IsRecurring ?? Recurring;
+
+	public string Heading => Id is not null ? EditHeading : IsRecurring ? AddRecurringHeading : AddOneTimeHeading;
+
+	/// <summary>The event's title once it has one, so the crumb names it.</summary>
+	public string CrumbTitle => string.IsNullOrWhiteSpace( Input.Title ) ? Heading : Input.Title.Trim();
+
+	public string HandlerUrl( IUrlHelper url, string handler ) =>
+		Id is null
+			? url.Page( "/Admin/Events/Item", handler, new { site = AdminSite.Club } )!
+			: url.Page( "/Admin/Events/Item", handler, new { site = AdminSite.Club, id = Id } )!;
+
+	public async Task<IActionResult> OnGetAsync()
+	{
+		var linked = await LoadAsync();
+
+		if ( Id is not null && linked is null ) return NotFound();
+
+		if ( linked is not null )
+		{
+			Input = new EventInput { Title = linked.Title, Who = linked.Who, SiteId = linked.SiteId, LocationText = linked.LocationText };
+
+			if ( !linked.IsRecurring && linked.Occurrences.FirstOrDefault() is { } only )
+			{
+				Occurrence = OccurrenceInput.From( only );
+			}
+		}
+
+		await LoadFormAsync();
+
+		return Page();
+	}
+
+	public async Task<IActionResult> OnPostAsync()
+	{
+		var linked = await LoadAsync();
+
+		if ( Id is not null && linked is null ) return NotFound();
+
+		var locationText = Text( Input.LocationText );
+		await LoadFormAsync();
+
+		if ( Input.SiteId is not null && locationText is not null )
+		{
+			AddError( nameof( Input.LocationText ), EventInput.WhereRule );
+		}
+
+		if ( Input.SiteId is { } siteId && Sites.All( s => s.Id != siteId ) )
+		{
+			AddError( nameof( Input.SiteId ), EventInput.WhereRule );
+		}
+
+		if ( IsRecurring )
+		{
+			foreach ( var key in ModelState.Keys.Where( k => k.StartsWith( $"{OccurrenceForm.Prefix}.", StringComparison.Ordinal ) ).ToList() )
+			{
+				ModelState.Remove( key );
+			}
+		}
+		else
+		{
+			await Occurrence.ValidateAsync( ModelState, Form.Documents, Form.Preview, media );
+		}
+
+		if ( !ModelState.IsValid ) return Page();
+
+		var adding = linked is null;
+
+		if ( linked is null )
+		{
+			linked = new Event { Title = "", IsRecurring = Recurring };
+			db.Events.Add( linked );
+		}
+
+		linked.Title = Input.Title.Trim();
+		linked.Who = Text( Input.Who );
+		linked.SiteId = Input.SiteId;
+		linked.LocationText = locationText;
+
+		var occurrence = linked.IsRecurring ? null : linked.Occurrences.FirstOrDefault();
+		var addingOccurrence = !linked.IsRecurring && occurrence is null;
+
+		if ( !linked.IsRecurring )
+		{
+			occurrence ??= new EventOccurrence { Event = linked };
+			Occurrence.ApplyTo( occurrence );
+
+			if ( addingOccurrence )
+			{
+				linked.Occurrences.Add( occurrence );
+			}
+		}
+
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var now = ClubTime.Now( time );
+		var changed = false;
+
+		if ( adding || addingOccurrence )
+		{
+			await db.SaveChangesAsync();
+		}
+
+		if ( adding )
+		{
+			ContentHistoryWriter.AddCreated( db, linked, IndexModel.Title, linked.Title, changedBy, now );
+		}
+		else
+		{
+			changed = ContentHistoryWriter.AddChanges( db, linked, IndexModel.Title, linked.Title, changedBy, now );
+		}
+
+		if ( occurrence is not null )
+		{
+			var name = OccurrenceName( linked, occurrence );
+
+			if ( addingOccurrence )
+			{
+				ContentHistoryWriter.AddCreated( db, occurrence, IndexModel.Title, name, changedBy, now );
+			}
+			else
+			{
+				changed |= ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, now );
+			}
+		}
+
+		if ( !adding && !addingOccurrence && !changed )
+		{
+			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			return RedirectToPage( "/Admin/Events/Index", new { site = AdminSite.Club } );
+		}
+
+		await db.SaveChangesAsync();
+
+		if ( adding && linked.IsRecurring )
+		{
+			TempData[ "Message" ] = $"Added {linked.Title}. Add its first occurrence.";
+			return RedirectToPage( "/Admin/Events/Item", new { site = AdminSite.Club, id = linked.Id } );
+		}
+
+		TempData[ "Message" ] = adding ? $"Added {linked.Title}." : $"Saved {linked.Title}.";
+
+		return RedirectToPage( "/Admin/Events/Index", new { site = AdminSite.Club } );
+	}
+
+	public async Task<IActionResult> OnPostPreviewAsync( [FromBody] PreviewRequest request )
+	{
+		Values = await DataValues.LoadAsync( db );
+		var result = Render( request.Text );
+
+		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
+		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { path = i.Path, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
+
+	/// <returns>"Adult Doubles Tournament · Aug 7–9, 2026", History's name for an occurrence.</returns>
+	public static string OccurrenceName( Event linked, EventOccurrence occurrence ) =>
+		EventDates.Text( occurrence.FirstDate, occurrence.LastDate ) is { Length: > 0 } dates ? $"{linked.Title} · {dates}" : linked.Title;
+
+	private void AddError( string property, string message ) =>
+		ModelState.AddModelError( $"{nameof( Input )}.{property}", message );
+
+	private StaffText.Result Render( string? body ) =>
+		StaffText.Render( body, DataValues.ByName( Values ), preview: true, Request.PathBase );
+
+	private async Task LoadFormAsync()
+	{
+		var documents = await db.Documents.AsNoTracking().OrderBy( d => d.Title ).Select( d => new OccurrenceForm.Option( d.Id, d.Title ) ).ToListAsync();
+		Form = new( documents, await media.PickerAsync( Text( Occurrence.ImagePath ) ), HandlerUrl( Url, "Images" ), Render( Text( Occurrence.Body ) ) );
+		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
+	}
+
+	/// <returns>The tracked event in the route with its occurrences, the values, site options and occurrence rows loaded; null when adding or not found.</returns>
+	private async Task<Event?> LoadAsync()
+	{
+		Values = await DataValues.LoadAsync( db );
+		Sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).Select( s => new OccurrenceForm.Option( s.Id, s.Name ) ).ToListAsync();
+		Current = Id is null ? null : await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == Id );
+
+		if ( Current is { IsRecurring: true } )
+		{
+			var today = ClubTime.Today( time );
+			Occurrences =
+			[
+				.. Current.Occurrences
+					.OrderByDescending( o => o.FirstDate?.DayNumber ?? int.MaxValue ).ThenByDescending( o => o.Id )
+					.Select( o => new OccurrenceRow( o.Id, EventDates.Text( o.FirstDate, o.LastDate ), o.CostText, o.EntryDeadline, EventDates.HasEnded( o.FirstDate, o.LastDate, today ) ) )
+			];
+		}
+
+		return Current;
+	}
+}

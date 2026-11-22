@@ -34,7 +34,7 @@ public sealed class FeatureModel( RtcDbContext db, TimeProvider time ) : PageMod
 
 	public Update Current { get; private set; } = null!;
 
-	/// <summary>The other updates that haven't ended and are featured now; saving with the switch on turns them off.</summary>
+	/// <summary>The other featured updates, expired ones included; saving with the switch on turns them off.</summary>
 	public IReadOnlyList<Update> Others { get; private set; } = [];
 
 	public async Task<IActionResult> OnGetAsync()
@@ -101,13 +101,11 @@ public sealed class FeatureModel( RtcDbContext db, TimeProvider time ) : PageMod
 	/// <returns>The tracked update in the route, with its event and the other featured updates loaded; null when not found.</returns>
 	private async Task<Update?> LoadAsync()
 	{
-		var today = ClubTime.Today( time );
-
-		var update = await db.Updates.Include( u => u.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		var update = await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
 		Current = update!;
 		Others = await db.Updates
-			.Include( u => u.Event )
-			.Where( u => u.Id != Id && !u.IsDeleted && u.IsFeatured && ( u.ShowUntil == null || u.ShowUntil >= today ) )
+			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event )
+			.Where( u => u.Id != Id && !u.IsDeleted && u.IsFeatured )
 			.OrderBy( u => u.Sort )
 			.ToListAsync();
 

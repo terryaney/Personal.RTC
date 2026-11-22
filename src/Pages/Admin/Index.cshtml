@@ -79,10 +79,23 @@
 							<td>
 								<div class="admin-cell-sort">
 									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs ) )" />
-									<a href="@manageUrl" class="admin-row-link">@site.Name</a>
+									<span>
+										<a href="@manageUrl" class="admin-row-link">@site.Name</a>
+										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code ).Select( s => s.Title ) )</span>
+									</span>
 								</div>
 							</td>
-							<td data-label="Last Updated">@site.LastChangedAt?.ToString( "MMM d, yyyy h:mm tt" )</td>
+							<td data-label="Last Updated">
+								@if ( site.HasDraft )
+								{
+									<div><span class="text-body-secondary">Live:</span> <partial name="_LastUpdated" model="( site.LastChangedAt, site.LastChangedBy )" /></div>
+									<div><span class="text-body-secondary">Draft:</span> @if ( site.DraftLast is { } draft ) {<partial name="_LastUpdated" model="( (DateTime?)draft.At, (string?)draft.By )" />} else {<span class="text-body-secondary">No changes yet</span>}</div>
+								}
+								else
+								{
+									<partial name="_LastUpdated" model="( site.LastChangedAt, site.LastChangedBy )" />
+								}
+							</td>
 							<td class="text-end">@if ( checklist is not null ) {<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />}</td>
 						</tr>
 					}

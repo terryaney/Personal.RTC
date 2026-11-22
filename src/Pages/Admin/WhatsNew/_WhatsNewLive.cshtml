@@ -1,9 +1,2 @@
 @model UpdatePreview
-@if ( Model.Section.IsEmpty )
-{
-	<p class="text-body-secondary">Nothing is live in What's New today.</p>
-}
-else
-{
-	<partial name="_WhatsNewPreview" model="Model" />
-}
+<partial name="_WhatsNewPreview" model="Model" />

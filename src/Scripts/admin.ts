@@ -11,6 +11,8 @@ import { startImageFields } from "./admin/image-field.js";
 import { startWhatsNewPreview, startWhatsNewLive } from "./admin/whats-new-preview.js";
 import { startSidePanel, startUsageFilter } from "./admin/side-panel.js";
 import { startChecklists } from "./admin/maintenance.js";
+import { startLiveCrumbs } from "./admin/crumbs.js";
+import { startBanners } from "./shared/banner.js";
 
 scrollToFormErrors();
 startRowLists();
@@ -33,3 +35,5 @@ startPopovers();
 startSidePanel();
 startUsageFilter();
 startChecklists();
+startLiveCrumbs();
+startBanners();

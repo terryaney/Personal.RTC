@@ -1,0 +1,121 @@
+@page "/admin/{site:adminclub}/events/event/{id:int?}"
+@model Rtc.Web.Pages.Admin.Events.ItemModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Events/Index", new { site = AdminSite.Club } );
+}
+
+@section SubNavActions {
+	@if ( Model.Current is not null )
+	{
+		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+	}
+}
+
+<h1 class="visually-hidden">@Model.Heading</h1>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
+	  data-staff-text="@( Model.IsRecurring ? null : Model.HandlerUrl( Url, "Preview" ) )">
+	@if ( Model.Id is null )
+	{
+		<input type="hidden" asp-for="Recurring" />
+	}
+	<div class="row g-3 mb-4">
+		<div class="col-lg-6">
+			<label asp-for="Input.Title" class="form-label"></label>
+			<input asp-for="Input.Title" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
+			<span asp-validation-for="Input.Title"></span>
+		</div>
+		<div class="col-lg-6">
+			<label asp-for="Input.Who" class="form-label"></label>
+			<input asp-for="Input.Who" class="form-control" placeholder="e.g. Juniors, Advanced through Big Dogs" />
+			<span asp-validation-for="Input.Who"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.SiteId" class="form-label"></label>
+			<select asp-for="Input.SiteId" class="form-select" data-picker="optional">
+				<option value="">None</option>
+				@foreach ( var option in Model.Sites )
+				{
+					<option value="@option.Id">@option.Text</option>
+				}
+			</select>
+			<span asp-validation-for="Input.SiteId"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.LocationText" class="form-label"></label>
+			<input asp-for="Input.LocationText" class="form-control" placeholder="When it isn't at a site" />
+			<span asp-validation-for="Input.LocationText"></span>
+		</div>
+	</div>
+
+	@if ( !Model.IsRecurring )
+	{
+		<partial name="_OccurrenceFields" for="Occurrence" />
+	}
+
+	<partial name="_FormButtons" />
+</form>
+
+@if ( Model.IsRecurring )
+{
+	<section class="mt-4" aria-labelledby="occurrences-heading">
+		<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-2">
+			<h2 class="h5 mb-0" id="occurrences-heading">Occurrences</h2>
+			@if ( Model.Current is not null )
+			{
+				<a asp-page="/Admin/Events/Occurrence" asp-route-site="@AdminSite.Club" asp-route-eventId="@Model.Current.Id" class="btn btn-sm btn-primary">Add Occurrence</a>
+			}
+		</div>
+		@if ( Model.Current is null )
+		{
+			<p class="text-body-secondary">Save the event, then add its occurrences.</p>
+		}
+		else if ( Model.Occurrences.Count == 0 )
+		{
+			<p class="text-body-secondary">No occurrences yet.</p>
+		}
+		else
+		{
+			<div class="admin-table-card">
+				<table class="admin-table">
+					<thead>
+						<tr><th scope="col">When</th><th scope="col">Cost</th><th scope="col">Entry Deadline</th></tr>
+					</thead>
+					<tbody>
+						@foreach ( var row in Model.Occurrences )
+						{
+							var editUrl = Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = Model.Current.Id, id = row.Id } )!;
+							var name = row.When == "" ? "Occurrence" : row.When;
+							<tr>
+								<td>
+									<div class="admin-cell-sort">
+										<partial name="_RowMenu" model="new RowMenu( name, editUrl )" />
+										<span>
+											<a href="@editUrl" class="admin-row-link">@name</a>
+											@if ( row.HasEnded )
+											{
+												<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Ended</span>
+											}
+										</span>
+									</div>
+								</td>
+								<td data-label="Cost">@row.Cost</td>
+								<td data-label="Entry Deadline">@row.EntryDeadline?.ToString( "MMM d, yyyy" )</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	</section>
+}
+
+@section Panels {
+	@if ( !Model.IsRecurring )
+	{
+		<partial name="_DataValuesPane" model="Model.Values" />
+		<partial name="_FormattingPane" />
+	}
+}

@@ -12,8 +12,8 @@ public class Photo
 	public Site? HeroSite { get; set; }
 	public int? SiteId { get; set; }
 	public Site? Site { get; set; }
-	public int? EventId { get; set; }
-	public Event? Event { get; set; }
+	public int? EventOccurrenceId { get; set; }
+	public EventOccurrence? EventOccurrence { get; set; }
 	public int Sort { get; set; }
 	public bool Active { get; set; }
 }

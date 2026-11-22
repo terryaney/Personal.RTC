@@ -37,6 +37,10 @@
 				</div>
 				<div class="modal-body">
 					<p><strong>Apply</strong> puts @Model.SiteName's changes on the public site. <strong>Discard</strong> throws them away and leaves the site as it was. Either way the checklist is cleared.</p>
+					<div class="mb-3" data-draft-changes="@Url.Page( "/Admin/Maintenance/Index", "Changes", new { site = Model.SiteCode } )">
+						<h3 class="h6">Changes in This Draft</h3>
+						<div class="text-body-secondary small" data-draft-changes-list>Checking what changed…</div>
+					</div>
 					<p class="text-body-secondary small mb-0" data-checklist-apply-note="@Model.PaneId" hidden="@Model.AllDone">Apply turns on when every checklist item is ticked.</p>
 				</div>
 				<div class="modal-footer">

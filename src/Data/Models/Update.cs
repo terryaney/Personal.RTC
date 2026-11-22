@@ -16,8 +16,8 @@ public class Update
 	public string? BannerText { get; set; }
 	public string? BannerLinkText { get; set; }
 	public string? BannerLinkUrl { get; set; }
-	public int? EventId { get; set; }
-	public Event? Event { get; set; }
+	public int? EventOccurrenceId { get; set; }
+	public EventOccurrence? EventOccurrence { get; set; }
 	/// <summary>Hidden from the admin list and public pages; History can restore it.</summary>
 	public bool IsDeleted { get; set; }
 	public int Sort { get; set; }

@@ -98,6 +98,8 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public string Heading => Id is null ? "Add Rate" : EditHeading;
 
+	public string CrumbTitle => string.IsNullOrWhiteSpace( Input.Name ) ? Heading : Input.Name.Trim();
+
 	public async Task<IActionResult> OnGetAsync()
 	{
 		if ( await LoadAsync() is not { } rate ) return Id is null ? Page() : NotFound();

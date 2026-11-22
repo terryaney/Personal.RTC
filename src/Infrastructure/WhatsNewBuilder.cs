@@ -16,7 +16,12 @@ public static class WhatsNewBuilder
 	/// <param name="Html">The event's rendered text.</param>
 	public sealed record EventDetails( string Month, string Days, string? Who, string? Where, string? Cost, DateOnly? EntryDeadline, string? EntryFormUrl, string Html );
 
-	public sealed record Section( Card? Lead, IReadOnlyList<Card> Others )
+	/// <summary>One update's line in the home page banner strip, under the hero photo.</summary>
+	/// <param name="LinkUrl">The link's href, path base included; null with no link.</param>
+	public sealed record BannerLine( string Title, string? Text, string? LinkText, string? LinkUrl, bool LinkOpensNewTab );
+
+	/// <param name="Banners">The live updates shown in the banner strip, in sort order; the strip shows even when empty.</param>
+	public sealed record Section( Card? Lead, IReadOnlyList<Card> Others, IReadOnlyList<BannerLine> Banners )
 	{
 		public bool IsEmpty => Lead is null && Others.Count == 0;
 	}
@@ -24,13 +29,13 @@ public static class WhatsNewBuilder
 	public static bool IsLive( DateOnly? from, DateOnly? until, DateOnly today ) =>
 		( from is null || from <= today ) && ( until is null || until >= today );
 
-	/// <param name="editing">The update being edited, as its form reads, with its <see cref="Update.Event"/> loaded: it shows in its sort position even when it isn't live today.</param>
+	/// <param name="editing">The update being edited, as its form reads, with its <see cref="Update.EventOccurrence"/> and event loaded: it shows in its sort position even when it isn't live today.</param>
 	/// <param name="preview">Marks staff text problems, as the editor's preview does.</param>
 	public static async Task<Section> BuildAsync( RtcDbContext db, DateOnly today, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase, Update? editing = null )
 	{
 		var updates = await db.Updates.AsNoTracking()
-			.Include( u => u.Event ).ThenInclude( e => e!.Site )
-			.Include( u => u.Event ).ThenInclude( e => e!.EntryFormDocument )
+			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).ThenInclude( e => e.Site )
+			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.EntryFormDocument )
 			.Where( u => !u.IsDeleted && ( u.ShowFrom == null || u.ShowFrom <= today ) && ( u.ShowUntil == null || u.ShowUntil >= today ) )
 			.ToListAsync();
 
@@ -44,19 +49,29 @@ public static class WhatsNewBuilder
 		var lead = editing is { IsFeatured: true } ? editing : ordered.FirstOrDefault( u => u.IsFeatured && u != editing );
 
 		Card ToCard( Update update, bool isLead ) => new(
-			update.Event?.Title ?? update.Title,
+			update.EventOccurrence?.Event.Title ?? update.Title,
 			update.Label,
 			StaffText.Render( update.Body, values, preview, pathBase ).Html,
 			isLead ? update.FeatureFigure : null,
 			isLead ? update.FeatureFigureNote : null,
-			update.Event is { } linked ? Details( linked, values, preview, pathBase ) : null,
+			update.EventOccurrence is { } linked ? Details( linked, values, preview, pathBase ) : null,
 			update.ImagePath is { } image ? $"{pathBase}/{image}" : null
 		);
 
-		return new( lead is null ? null : ToCard( lead, true ), [ .. ordered.Where( u => u != lead ).Select( u => ToCard( u, false ) ) ] );
+		BannerLine ToBanner( Update update )
+		{
+			var link = update.BannerLinkUrl is { } url ? StaffText.Link( url, pathBase ) : default;
+			return new( update.EventOccurrence?.Event.Title ?? update.Title, update.BannerText, update.BannerLinkText, link.Href, link.NewTab );
+		}
+
+		return new(
+			lead is null ? null : ToCard( lead, true ),
+			[ .. ordered.Where( u => u != lead ).Select( u => ToCard( u, false ) ) ],
+			[ .. ordered.Where( u => u.ShowAsBanner ).Select( ToBanner ) ]
+		);
 	}
 
-	private static EventDetails Details( Event linked, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase )
+	private static EventDetails Details( EventOccurrence linked, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase )
 	{
 		var first = linked.FirstDate;
 		var last = linked.LastDate ?? first;
@@ -68,8 +83,8 @@ public static class WhatsNewBuilder
 		return new(
 			month,
 			days,
-			linked.Who,
-			linked.Site?.Name ?? linked.LocationText,
+			linked.Event.Who,
+			linked.Event.Site?.Name ?? linked.Event.LocationText,
 			linked.CostText,
 			linked.EntryDeadline,
 			linked.EntryFormDocument is { } form ? $"{pathBase}/{form.FilePath}" : null,

@@ -32,6 +32,12 @@ public sealed record MaintenanceChecklist( string SiteCode, string SiteName, Dat
 	/// <returns>Null when the site isn't in Seasonal Maintenance Mode.</returns>
 	public static async Task<MaintenanceChecklist?> LoadAsync( RtcDbContext db, string siteCode, string? currentPage )
 	{
+		if ( db.DraftSite is not null )
+		{
+			await using var live = db.OpenLive();
+			return await LoadAsync( live, siteCode, currentPage );
+		}
+
 		var site = await db.Sites.AsNoTracking()
 			.Where( s => s.Code == siteCode && s.MaintenanceStartedAt != null )
 			.Select( s => new { s.Id, s.Name, s.MaintenanceStartedAt } )

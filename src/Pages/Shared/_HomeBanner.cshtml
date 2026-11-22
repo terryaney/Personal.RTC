@@ -1,0 +1,17 @@
+@model IReadOnlyList<Rtc.Web.Infrastructure.WhatsNewBuilder.BannerLine>
+<div class="rtc-announce">
+	@foreach ( var line in Model )
+	{
+		<div class="rtc-announce-line">
+			<span class="rtc-flag" aria-hidden="true"></span><strong>@line.Title</strong>
+			@if ( line.Text is not null )
+			{
+				<span>@line.Text</span>
+			}
+			@if ( line.LinkUrl is not null )
+			{
+				<a href="@line.LinkUrl" target="@( line.LinkOpensNewTab ? "_blank" : null )" rel="@( line.LinkOpensNewTab ? "noopener" : null )">@line.LinkText</a>
+			}
+		</div>
+	}
+</div>

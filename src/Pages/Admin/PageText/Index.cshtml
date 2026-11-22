@@ -39,7 +39,7 @@ else
 							</div>
 						</td>
 						<td data-label="Shown On">@block.ShownOn</td>
-						<td data-label="Last Updated">@block.LastChangedAt?.ToString( "MMM d, yyyy h:mm tt" )</td>
+						<td data-label="Last Updated"><partial name="_LastUpdated" model="( block.LastChangedAt, block.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>

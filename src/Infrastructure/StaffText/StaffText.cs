@@ -124,6 +124,12 @@ public static partial class StaffText
 		|| url.StartsWith( "tel:", StringComparison.OrdinalIgnoreCase )
 		|| url.StartsWith( "mailto:", StringComparison.OrdinalIgnoreCase );
 
+	/// <returns>An allowed link's href, with the path base before a site path, and whether it opens in a new tab (other sites and PDFs).</returns>
+	public static ( string Href, bool NewTab ) Link( string url, string pathBase ) => (
+		url.StartsWith( '/' ) ? pathBase + url : url,
+		url.StartsWith( "http", StringComparison.OrdinalIgnoreCase ) || url.EndsWith( ".pdf", StringComparison.OrdinalIgnoreCase )
+	);
+
 	private static string ProblemMark( string title ) => $"<mark class=\"staff-text-problem\" title=\"{WebUtility.HtmlEncode( title )}\">";
 
 	private sealed class StaffLinkRenderer( List<Problem> problems, bool preview, string pathBase ) : LinkInlineRenderer
@@ -146,14 +152,10 @@ public static partial class StaffText
 			}
 			else
 			{
-				var external = url.StartsWith( "http", StringComparison.OrdinalIgnoreCase );
+				var ( href, newTab ) = Link( url, pathBase );
+				link.Url = href;
 
-				if ( url.StartsWith( '/' ) )
-				{
-					link.Url = pathBase + url;
-				}
-
-				if ( external || url.EndsWith( ".pdf", StringComparison.OrdinalIgnoreCase ) )
+				if ( newTab )
 				{
 					link.GetAttributes().AddPropertyIfNotExist( "target", "_blank" );
 					link.GetAttributes().AddPropertyIfNotExist( "rel", "noopener" );

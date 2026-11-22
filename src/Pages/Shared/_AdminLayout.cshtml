@@ -33,7 +33,7 @@
 		}
 		else
 		{
-			crumbs.Add( new( ViewData[ "Title" ] as string ?? "", null ) );
+			crumbs.Add( new( ViewData[ Crumb.TitleViewDataKey ] as string ?? ViewData[ "Title" ] as string ?? "", null ) );
 		}
 	}
 	var checklist = isAdmin && site is AdminSite.Indoor or AdminSite.Outdoor
@@ -48,6 +48,10 @@
 	private static Microsoft.AspNetCore.Html.IHtmlContent CrumbText( Crumb crumb ) => crumb.ShortText is null
 		? new Microsoft.AspNetCore.Html.HtmlString( System.Net.WebUtility.HtmlEncode( crumb.Text ) )
 		: new Microsoft.AspNetCore.Html.HtmlString( $"<span class=\"d-none d-md-inline\">{System.Net.WebUtility.HtmlEncode( crumb.Text )}</span><span class=\"d-md-none\">{System.Net.WebUtility.HtmlEncode( crumb.ShortText )}</span>" );
+
+	// A crumb shorter than the shrink minimum would be padded out to it, so it keeps its own width and never shrinks.
+	private static string CrumbClass( Crumb crumb ) =>
+		crumb.ShortText is not null ? "admin-crumb-short" : crumb.Text.Length <= 9 ? "admin-crumb-fit" : "";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -115,11 +119,11 @@
 							var icon = crumb == crumbs[ 0 ] ? new Microsoft.AspNetCore.Html.HtmlString( "<svg class=\"admin-crumb-ico\" aria-hidden=\"true\"><use href=\"#admin-i-dash\" /></svg>" ) : null;
 							if ( crumb.Url is null )
 							{
-								<li class="breadcrumb-item active @( crumb.ShortText is null ? "" : "admin-crumb-short" )" aria-current="page" title="@crumb.Text">@icon@CrumbText( crumb )</li>
+								<li class="breadcrumb-item active @CrumbClass( crumb )" aria-current="page" title="@crumb.Text">@icon@CrumbText( crumb )</li>
 							}
 							else
 							{
-								<li class="breadcrumb-item @( crumb.ShortText is null ? "" : "admin-crumb-short" )" title="@crumb.Text"><a href="@crumb.Url">@icon@CrumbText( crumb )</a></li>
+								<li class="breadcrumb-item @CrumbClass( crumb )" title="@crumb.Text"><a href="@crumb.Url">@icon@CrumbText( crumb )</a></li>
 							}
 						}
 					</ol>

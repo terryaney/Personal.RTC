@@ -13,10 +13,10 @@ public static class UpdateLinks
 	public const string FeatureTip = "Featured in What's New";
 
 	/// <returns>"{event title} · {event date}" for an event update, else the update's title.</returns>
-	public static string Name( Update update ) => update.Event is { } linked ? EventName( linked ) : update.Title;
+	public static string Name( Update update ) => update.EventOccurrence is { } linked ? EventName( linked ) : update.Title;
 
-	/// <returns>The event picker's text, e.g. "Adult Doubles Tournament · Aug 7, 2026".</returns>
-	public static string EventName( Event linked ) => linked.FirstDate is { } first ? $"{linked.Title} · {first:MMM d, yyyy}" : linked.Title;
+	/// <returns>The occurrence picker's text, e.g. "Adult Doubles Tournament · 2026"; its event must be loaded.</returns>
+	public static string EventName( EventOccurrence linked ) => linked.FirstDate is { } first ? $"{linked.Event.Title} · {first.Year}" : linked.Event.Title;
 
 	public static string EditUrl( IUrlHelper url, int id, bool isEvent ) =>
 		url.Page( isEvent ? "/Admin/WhatsNew/Event" : "/Admin/WhatsNew/Item", new { site = AdminSite.Club, id } )!;

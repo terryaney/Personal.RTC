@@ -1,0 +1,63 @@
+@page "/admin/{site:adminclub}/events"
+@model Rtc.Web.Pages.Admin.Events.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+
+@section SubNavActions {
+	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+}
+
+<h1 class="visually-hidden">@IndexModel.Title</h1>
+
+<div class="d-flex flex-wrap justify-content-end gap-2 mb-2">
+	<a asp-page="/Admin/Events/Item" asp-route-site="@AdminSite.Club" class="btn btn-sm btn-primary">@ItemModel.AddOneTimeHeading</a>
+	<a asp-page="/Admin/Events/Item" asp-route-site="@AdminSite.Club" asp-route-recurring="true" class="btn btn-sm btn-primary">@ItemModel.AddRecurringHeading</a>
+</div>
+@if ( Model.Events.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No events yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Where</th><th scope="col">Last Updated</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var row in Model.Events )
+				{
+					var editUrl = Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = row.Id } )!;
+					<tr>
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="new RowMenu( row.Title, editUrl )" />
+								@{
+									var kind = row.IsRecurring ? ( Icon: "admin-i-repeat", Tip: "Recurring event" ) : ( Icon: "admin-i-calendar", Tip: "One-time event" );
+								}
+								<span class="admin-chip-icon admin-event-kind" tabindex="0" role="img" aria-label="@kind.Tip" data-bs-toggle="tooltip" data-bs-title="@kind.Tip"><svg aria-hidden="true"><use href="#@kind.Icon" /></svg></span>
+								<span>
+									<a href="@editUrl" class="admin-row-link">@row.Title</a>
+									@if ( row.IsRecurring )
+									{
+										<span class="d-block small text-body-secondary fw-normal">@row.Occurrences @( row.Occurrences == 1 ? "occurrence" : "occurrences" )</span>
+									}
+								</span>
+							</div>
+						</td>
+						<td data-label="When">
+							@row.When
+							@if ( row.HasEnded )
+							{
+								<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Ended</span>
+							}
+						</td>
+						<td data-label="Where">@row.Where</td>
+						<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

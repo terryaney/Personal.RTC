@@ -33,7 +33,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var today = ClubTime.Today( time );
 		var updates = await Listed()
 			.AsNoTracking()
-			.Include( u => u.Event )
+			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event )
 			.OrderBy( u => u.Sort ).ThenBy( u => u.Id )
 			.Select( u => new
 			{
@@ -51,8 +51,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.. updates.Select( r => new UpdateRow(
 				r.Update.Id,
 				UpdateLinks.Name( r.Update ),
-				r.Update.Event is null ? r.Update.Label : null,
-				r.Update.EventId is not null,
+				r.Update.EventOccurrence is null ? r.Update.Label : null,
+				r.Update.EventOccurrenceId is not null,
 				Visibility.For( r.Update.ShowFrom, r.Update.ShowUntil, today ),
 				r.Update.IsFeatured,
 				r.Update.ShowAsBanner,
@@ -94,7 +94,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public async Task<IActionResult> OnPostDeleteAsync( int id )
 	{
-		var update = await Listed().Include( u => u.Event ).SingleOrDefaultAsync( u => u.Id == id );
+		var update = await Listed().Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == id );
 
 		if ( update is null ) return NotFound();
 
@@ -103,7 +103,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		ContentHistoryWriter.AddChanges( db, update, Title, update.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Removed {( update.EventId is null ? name : $"the promotion for {name}" )}. View History can restore it.";
+		TempData[ "Message" ] = $"Removed {( update.EventOccurrenceId is null ? name : $"the promotion for {name}" )}. View History can restore it.";
 
 		return RedirectToPage();
 	}

@@ -6,7 +6,14 @@ namespace Rtc.Web.Data;
 
 public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext( options )
 {
-	public static string ConnectionString( string dataPath ) => $"Data Source={Path.Combine( dataPath, "rtc.db" )}";
+	public static string ConnectionString( string dataPath, string fileName = BrochureDrafts.LiveFileName ) => $"Data Source={Path.Combine( dataPath, fileName )}";
+
+	/// <summary>The site whose brochure draft this context opened; null on live.</summary>
+	public string? DraftSite => BrochureDrafts.SiteOf( Database.GetConnectionString() );
+
+	/// <summary>A new context on live, for what a draft request reads only from live (the checklist, the texts that use values); the caller disposes it.</summary>
+	public RtcDbContext OpenLive() =>
+		new( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite( BrochureDrafts.LiveConnectionString( Database.GetConnectionString()! ) ).Options );
 
 	public DbSet<Site> Sites => Set<Site>();
 	public DbSet<SiteSeason> SiteSeasons => Set<SiteSeason>();
@@ -23,8 +30,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<Photo> Photos => Set<Photo>();
 	public DbSet<Document> Documents => Set<Document>();
 	public DbSet<Update> Updates => Set<Update>();
-	public DbSet<EventSeries> EventSeries => Set<EventSeries>();
 	public DbSet<Event> Events => Set<Event>();
+	public DbSet<EventOccurrence> EventOccurrences => Set<EventOccurrence>();
 	public DbSet<Pro> Pros => Set<Pro>();
 	public DbSet<PageText> PageTexts => Set<PageText>();
 	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
@@ -47,7 +54,6 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.SiteId, p.Page, p.BlockKey } ).IsUnique();
 		modelBuilder.Entity<MaintenanceCheck>().HasIndex( c => new { c.SiteId, c.Page } ).IsUnique();
-		modelBuilder.Entity<EventSeries>().HasIndex( s => s.Name ).IsUnique();
 		modelBuilder.Entity<ProgramFamily>().HasIndex( f => f.Code ).IsUnique();
 		modelBuilder.Entity<PriceGroup>( b =>
 		{

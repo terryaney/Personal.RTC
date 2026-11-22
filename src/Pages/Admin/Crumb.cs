@@ -5,4 +5,7 @@ namespace Rtc.Web.Pages.Admin;
 public sealed record Crumb( string Text, string? Url, string? ShortText = null )
 {
 	public const string ViewDataKey = "Crumbs";
+
+	/// <summary>The current page's crumb text when it differs from <c>ViewData["Title"]</c>, e.g. the update being edited.</summary>
+	public const string TitleViewDataKey = "CrumbTitle";
 }

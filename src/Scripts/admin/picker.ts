@@ -72,7 +72,10 @@ const build = ( select: HTMLSelectElement ) => {
 
 	select.after( host );
 	select.hidden = true;
-	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle );
+	// Flipped above the button, the menu's top (and its search box) would sit under the sticky header; it opens below and the page scrolls to it.
+	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle, {
+		popperConfig: config => ( { ...config, modifiers: [ ...( config.modifiers as object[] | undefined ?? [] ), { name: "flip", enabled: false } ] } )
+	} );
 	const items = () => [ ...menu.querySelectorAll<HTMLButtonElement>( "[role=option]:not(:disabled):not([hidden])" ) ];
 
 	// data-picker-search (its placeholder) adds a box that filters the options by every word typed.
@@ -214,10 +217,13 @@ const build = ( select: HTMLSelectElement ) => {
 		if ( search ) {
 			search.value = "";
 			search.dispatchEvent( new Event( "input" ) );
-			search.focus();
-			return;
 		}
-		( menu.querySelector<HTMLElement>( "[aria-selected=true]:not(:disabled)" ) ?? items()[ 0 ] )?.focus();
+
+		// Popper places the menu after this event, so the scroll and focus wait a frame.
+		requestAnimationFrame( () => {
+			menu.scrollIntoView( { block: "nearest" } );
+			( search ?? menu.querySelector<HTMLElement>( "[aria-selected=true]:not(:disabled)" ) ?? items()[ 0 ] )?.focus();
+		} );
 	} );
 
 	menu.addEventListener( "keydown", e => {

@@ -59,6 +59,8 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public static string EditHeadingFor( string groupName ) => $"Edit {groupName} Item";
 
+	public string CrumbTitle => string.IsNullOrWhiteSpace( Input.Label ) ? Heading : Input.Label.Trim();
+
 	public async Task<IActionResult> OnGetAsync()
 	{
 		if ( await LoadAsync() is not { } loaded ) return NotFound();

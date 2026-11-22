@@ -75,7 +75,7 @@ public static class UpdateImport
 		[ "Raise the Net at Kutzky Park" ] = "Raise the Net is retired (Terry, 2026-11-16)"
 	};
 
-	public static void Import( RtcSettings source, IReadOnlyDictionary<string, Event> events, RtcDbContext db, ImportReport report )
+	public static void Import( RtcSettings source, IReadOnlyDictionary<string, EventOccurrence> events, RtcDbContext db, ImportReport report )
 	{
 		var table = report.Table( "Update", sourceRows: source.Updates.Length, "Sort", "Title", "ShowFrom", "ShowUntil", "Event", "Body" );
 
@@ -102,7 +102,7 @@ public static class UpdateImport
 				continue;
 			}
 
-			Event? linked = null;
+			EventOccurrence? linked = null;
 			if ( copy.EventTitle is not null && !events.TryGetValue( copy.EventTitle, out linked ) )
 			{
 				table.NotParsed( where, copy.EventTitle, "Its event wasn't imported; update not imported" );
@@ -111,9 +111,9 @@ public static class UpdateImport
 
 			var row = new Update
 			{
-				Title = linked?.Title ?? copy.Title,
+				Title = linked?.Event.Title ?? copy.Title,
 				Body = copy.Body,
-				Event = linked,
+				EventOccurrence = linked,
 				ShowFrom = item.Start is { } start ? DateOnly.FromDateTime( start ) : null,
 				ShowUntil = copy.ShowUntil ?? ( item.End is { } end ? DateOnly.FromDateTime( end ) : linked?.LastDate ?? linked?.FirstDate ),
 				ShowAsBanner = copy.Banner is not null,
@@ -148,12 +148,12 @@ public static class UpdateImport
 				}
 				else
 				{
-					table.Moved( where, line, linked is null ? "Replaced by approved copy (RTC-07, 2026-11-16)" : $"Not imported: shown from the linked event \"{linked.Title}\"" );
+					table.Moved( where, line, linked is null ? "Replaced by approved copy (RTC-07, 2026-11-16)" : $"Not imported: shown from the linked event \"{linked.Event.Title}\"" );
 				}
 			}
 
 			db.Updates.Add( row );
-			table.Row( row.Sort, row.Title, Format( row.ShowFrom ), Format( row.ShowUntil ), linked?.Title, row.Body );
+			table.Row( row.Sort, row.Title, Format( row.ShowFrom ), Format( row.ShowUntil ), linked?.Event.Title, row.Body );
 		}
 	}
 

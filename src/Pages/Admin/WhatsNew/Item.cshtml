@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.WhatsNew.ItemModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 }
 
@@ -23,7 +24,7 @@
 	<div class="row g-3 mb-4">
 		<div class="col-md-8">
 			<label asp-for="Input.Title" class="form-label"></label>
-			<input asp-for="Input.Title" class="form-control" />
+			<input asp-for="Input.Title" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
 			<span asp-validation-for="Input.Title"></span>
 		</div>
 		<div class="col-md-4">

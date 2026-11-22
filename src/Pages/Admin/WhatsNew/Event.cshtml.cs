@@ -12,7 +12,7 @@ namespace Rtc.Web.Pages.Admin.WhatsNew;
 /// <summary>An update that promotes an event: its title and dates come from the event.</summary>
 public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
 {
-	// No [EditsTable]: History labels these columns from the normal update's form, and EventId from its shared label.
+	// No [EditsTable]: History labels these columns from the normal update's form, and EventOccurrenceId from its shared label.
 	public sealed class EventInput
 	{
 		public const string EventRule = "Pick the event to promote.";
@@ -20,7 +20,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		public const string ShowUntilRule = "Enter a date on or after Show From, or leave it blank to show it until the event ends.";
 
 		[Required, Rule( EventRule ), Display( Name = "Event" )]
-		public int? EventId { get; set; }
+		public int? EventOccurrenceId { get; set; }
 
 		[Required, Rule( ShowFromRule ), Display( Name = "Show From" )]
 		public DateOnly? ShowFrom { get; set; }
@@ -38,8 +38,9 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	public sealed record PreviewRequest( string? Text );
 
 	/// <param name="Label">"Title · Jun 19, 2026".</param>
-	/// <param name="EndDate">The event's last day, which a blank Show Until defaults to.</param>
-	public sealed record EventOption( int Id, string Label, DateOnly? EndDate );
+	/// <param name="Id">The occurrence's id.</param>
+	/// <param name="EndDate">The occurrence's last day, which a blank Show Until defaults to.</param>
+	public sealed record EventOption( int Id, string Label, string Title, DateOnly? EndDate );
 
 	[BindProperty( SupportsGet = true )]
 	public int? Id { get; set; }
@@ -61,13 +62,16 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	public Update? Current { get; private set; }
 
 	public const string AddHeading = "Promote Event";
-	/// <returns>The events the picker offers: those that haven't ended, or have no date.</returns>
-	public static IQueryable<Event> Promotable( RtcDbContext db, DateOnly today ) =>
-		db.Events.Where( e => ( e.LastDate ?? e.FirstDate ) == null || ( e.LastDate ?? e.FirstDate ) >= today );
+	/// <returns>The occurrences the picker offers: those that haven't ended, or have no date.</returns>
+	public static IQueryable<EventOccurrence> Promotable( RtcDbContext db, DateOnly today ) =>
+		db.EventOccurrences.Where( o => ( o.LastDate ?? o.FirstDate ) == null || ( o.LastDate ?? o.FirstDate ) >= today );
 
 	public static string EditHeadingFor( string eventTitle ) => $"Edit {eventTitle} Promotion";
 
-	public string Heading => Current?.Event is { } linked ? EditHeadingFor( linked.Title ) : AddHeading;
+	public string Heading => Current?.EventOccurrence is { } linked ? EditHeadingFor( linked.Event.Title ) : AddHeading;
+
+	/// <summary>The promoted event's title, once one is picked.</summary>
+	public string CrumbTitle => Current?.EventOccurrence?.Event.Title ?? Events.FirstOrDefault( e => e.Id == Input.EventOccurrenceId )?.Title ?? Heading;
 
 	public string HandlerUrl( IUrlHelper url, string handler ) => UpdateLinks.HandlerUrl( url, "/Admin/WhatsNew/Event", Id, handler );
 
@@ -77,13 +81,13 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		if ( Id is not null && update is null ) return NotFound();
 
-		if ( update is { EventId: null } ) return RedirectToPage( "/Admin/WhatsNew/Item", new { site = AdminSite.Club, id = Id } );
+		if ( update is { EventOccurrenceId: null } ) return RedirectToPage( "/Admin/WhatsNew/Item", new { site = AdminSite.Club, id = Id } );
 
 		if ( update is not null )
 		{
 			Input = new EventInput
 			{
-				EventId = update.EventId,
+				EventOccurrenceId = update.EventOccurrenceId,
 				ShowFrom = update.ShowFrom,
 				ShowUntil = update.ShowUntil,
 				ImagePath = update.ImagePath,
@@ -102,16 +106,16 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		var update = await LoadAsync();
 
-		if ( Id is not null && update is null || update is { EventId: null } ) return NotFound();
+		if ( Id is not null && update is null || update is { EventOccurrenceId: null } ) return NotFound();
 
 		var body = Text( Input.Body );
-		var picked = Events.FirstOrDefault( e => e.Id == Input.EventId );
-		var showUntil = Input.ShowUntil ?? ( update?.Event is { } promoted ? promoted.LastDate ?? promoted.FirstDate : picked?.EndDate );
+		var picked = Events.FirstOrDefault( e => e.Id == Input.EventOccurrenceId );
+		var showUntil = Input.ShowUntil ?? ( update?.EventOccurrence is { } promoted ? promoted.LastDate ?? promoted.FirstDate : picked?.EndDate );
 		Preview = Render( body );
 
-		if ( update is null && Input.EventId is not null && picked is null )
+		if ( update is null && Input.EventOccurrenceId is not null && picked is null )
 		{
-			AddError( nameof( Input.EventId ), EventInput.EventRule );
+			AddError( nameof( Input.EventOccurrenceId ), EventInput.EventRule );
 		}
 
 		if ( Preview.Blocks )
@@ -136,7 +140,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			return Page();
 		}
 
-		var linked = await db.Events.SingleAsync( e => e.Id == Input.EventId );
+		var linked = await db.EventOccurrences.Include( o => o.Event ).SingleAsync( o => o.Id == Input.EventOccurrenceId );
 		var adding = update is null;
 
 		if ( update is null )
@@ -145,9 +149,9 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			db.Updates.Add( update );
 		}
 
-		update.Event = linked;
-		update.EventId = linked.Id;
-		update.Title = linked.Title;
+		update.EventOccurrence = linked;
+		update.EventOccurrenceId = linked.Id;
+		update.Title = linked.Event.Title;
 		update.Label = null;
 		update.Body = body;
 		update.ShowFrom = Input.ShowFrom;
@@ -201,22 +205,26 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	private async Task<UpdatePreview> SectionAsync()
 	{
-		var linked = Input.EventId is { } eventId
-			? await db.Events.AsNoTracking().Include( e => e.Site ).Include( e => e.EntryFormDocument ).SingleOrDefaultAsync( e => e.Id == eventId )
+		var linked = Input.EventOccurrenceId is { } occurrenceId
+			? await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).ThenInclude( e => e.Site ).Include( o => o.EntryFormDocument ).SingleOrDefaultAsync( o => o.Id == occurrenceId )
 			: null;
 
 		return await UpdatePreview.BuildAsync( db, time, Values, Request.PathBase, new Update
 		{
 			Id = Current?.Id ?? 0,
-			Title = linked?.Title ?? "",
+			Title = linked?.Event.Title ?? "",
 			Body = Text( Input.Body ),
 			ShowFrom = Input.ShowFrom,
 			ShowUntil = Input.ShowUntil ?? linked?.LastDate ?? linked?.FirstDate,
-			EventId = linked?.Id,
-			Event = linked,
+			EventOccurrenceId = linked?.Id,
+			EventOccurrence = linked,
 			IsFeatured = Current?.IsFeatured ?? false,
 			FeatureFigure = Current?.FeatureFigure,
 			FeatureFigureNote = Current?.FeatureFigureNote,
+			ShowAsBanner = Current?.ShowAsBanner ?? false,
+			BannerText = Current?.BannerText,
+			BannerLinkText = Current?.BannerLinkText,
+			BannerLinkUrl = Current?.BannerLinkUrl,
 			ImagePath = Text( Input.ImagePath ),
 			Sort = Current?.Sort ?? await UpdatePreview.NextSortAsync( db )
 		} );
@@ -229,18 +237,18 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		Values = await DataValues.LoadAsync( db );
 		Events =
 		[
-			.. ( await Promotable( db, today ).AsNoTracking()
-				.OrderByDescending( e => e.FirstDate ).ThenBy( e => e.Title )
+			.. ( await Promotable( db, today ).AsNoTracking().Include( o => o.Event )
+				.OrderByDescending( o => o.FirstDate ).ThenBy( o => o.Event.Title )
 				.ToListAsync() )
-				.Select( e => new EventOption( e.Id, UpdateLinks.EventName( e ), e.LastDate ?? e.FirstDate ) )
+				.Select( o => new EventOption( o.Id, UpdateLinks.EventName( o ), o.Event.Title, o.LastDate ?? o.FirstDate ) )
 		];
-		Current = Id is null ? null : await db.Updates.Include( u => u.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		Current = Id is null ? null : await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
 
-		// A promotion's event can't change, so its form has no picker and posts no EventId.
-		if ( Current?.EventId is { } eventId )
+		// A promotion's occurrence can't change, so its form has no picker and posts no EventOccurrenceId.
+		if ( Current?.EventOccurrenceId is { } occurrenceId )
 		{
-			Input.EventId = eventId;
-			ModelState.Remove( $"{nameof( Input )}.{nameof( Input.EventId )}" );
+			Input.EventOccurrenceId = occurrenceId;
+			ModelState.Remove( $"{nameof( Input )}.{nameof( Input.EventOccurrenceId )}" );
 		}
 
 		return Current;

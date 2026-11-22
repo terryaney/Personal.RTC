@@ -39,7 +39,7 @@ else
 							</div>
 						</td>
 						<td data-label="Items">@group.ItemCount</td>
-						<td data-label="Last Updated">@group.LastChangedAt?.ToString( "MMM d, yyyy h:mm tt" )</td>
+						<td data-label="Last Updated"><partial name="_LastUpdated" model="( group.LastChangedAt, group.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>

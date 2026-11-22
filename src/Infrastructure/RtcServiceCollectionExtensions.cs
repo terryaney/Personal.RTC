@@ -2,8 +2,10 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Rtc.Web.Pages.Account;
+using Rtc.Web.Pages.Admin.Maintenance;
 
 namespace Rtc.Web.Infrastructure;
 
@@ -17,11 +19,18 @@ public static class RtcServiceCollectionExtensions
 			.ValidateOnStart();
 
 		services.AddSingleton<SiteValuesCache>();
-		services.AddDbContext<RtcDbContext>( ( sp, options ) => options
-			.UseSqlite( RtcDbContext.ConnectionString( sp.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath ) )
-			.AddInterceptors( sp.GetRequiredService<SiteValuesCache>() )
-		);
+		services.TryAddSingleton( TimeProvider.System );
+		services.AddSingleton<BrochureDrafts>();
 		services.AddHttpContextAccessor();
+		services.AddDbContext<RtcDbContext>( ( sp, options ) =>
+		{
+			var drafts = sp.GetRequiredService<BrochureDrafts>();
+			var http = sp.GetRequiredService<IHttpContextAccessor>().HttpContext;
+
+			options
+				.UseSqlite( drafts.ConnectionString( http is null ? null : DraftPages.SiteFor( http, drafts ) ) )
+				.AddInterceptors( sp.GetRequiredService<SiteValuesCache>() );
+		} );
 		services.AddScoped<SiteValues>();
 		services.AddScoped<MediaLibrary>();
 

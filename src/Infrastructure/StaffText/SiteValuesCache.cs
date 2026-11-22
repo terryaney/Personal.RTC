@@ -36,8 +36,11 @@ public sealed class SiteValuesCache : SaveChangesInterceptor
 		} );
 	}
 
+	/// <remarks>A draft's values are loaded every time and never cached, so live pages never show them.</remarks>
 	public Snapshot Get( RtcDbContext db )
 	{
+		if ( db.DraftSite is not null ) return new Snapshot( DataValues.LoadAsync( db ).GetAwaiter().GetResult() );
+
 		int started;
 
 		lock ( gate )

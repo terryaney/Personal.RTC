@@ -119,7 +119,7 @@ public sealed class BannerModel( RtcDbContext db, TimeProvider time ) : PageMode
 	/// <returns>The tracked update in the route, with its event; null when not found.</returns>
 	private async Task<Update?> LoadAsync()
 	{
-		var update = await db.Updates.Include( u => u.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		var update = await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
 		Current = update!;
 
 		return update;

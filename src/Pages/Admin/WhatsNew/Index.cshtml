@@ -82,7 +82,7 @@ else
 								}
 							</div>
 						</td>
-						<td data-label="Last Updated">@update.LastChangedAt?.ToString( "MMM d, yyyy h:mm tt" )</td>
+						<td data-label="Last Updated"><partial name="_LastUpdated" model="( update.LastChangedAt, update.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>
@@ -105,7 +105,7 @@ else
 }
 
 <section class="mt-5" aria-labelledby="whats-new-preview-title">
-	<h2 class="h5 border-bottom pb-2" id="whats-new-preview-title">What's New Preview</h2>
+	<h2 class="h5 border-bottom pb-2" id="whats-new-preview-title">Home Page Preview</h2>
 	<div data-whats-new-live="@Url.Page( "/Admin/WhatsNew/Index", "WhatsNew", new { site = AdminSite.Club } )">
 		<partial name="_WhatsNewLive" model="Model.Section" />
 	</div>

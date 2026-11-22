@@ -17,7 +17,7 @@ public static class DataValues
 	/// <param name="Raw">For code: decimal dollars (Money), decimal (Percent), DateOnly, int (Number) or the text; null when blank.</param>
 	public sealed record Value( string Name, string Group, string Label, string? Text, ValueKind Kind, object? Raw );
 
-	/// <param name="Kind">"Page Text", "What's New", "Razor Page" or "Code".</param>
+	/// <param name="Kind">"Page Text", "What's New", "Event", "Razor Page" or "Code".</param>
 	/// <param name="Name">The text's block ("Indoor › Court Time"), the update's title or the file's name.</param>
 	/// <param name="Detail">Where in it, e.g. "Line 4"; null for a page text.</param>
 	/// <param name="Markdown">The page text's saved body; null for code.</param>
@@ -130,13 +130,24 @@ public static class DataValues
 	/// <summary>Every token used in a saved text, with the text's name, and every name site code uses (from the build's scan).</summary>
 	public static async Task<IReadOnlyList<Use>> LoadUsesAsync( RtcDbContext db )
 	{
+		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them.
+		if ( db.DraftSite is not null )
+		{
+			await using var live = db.OpenLive();
+			return await LoadUsesAsync( live );
+		}
+
 		var texts = await db.PageTexts.AsNoTracking()
 			.Where( t => t.Body != "" )
 			.Select( t => new { t.Page, t.BlockKey, t.Body, SiteCode = t.Site == null ? null : t.Site.Code } )
 			.ToListAsync();
 		var updates = await db.Updates.AsNoTracking()
 			.Where( u => !u.IsDeleted && u.Body != null && u.Body != "" )
-			.Select( u => new { u.Id, Title = u.Event != null ? u.Event.Title : u.Title, Body = u.Body! } )
+			.Select( u => new { u.Id, Title = u.EventOccurrence != null ? u.EventOccurrence.Event.Title : u.Title, Body = u.Body! } )
+			.ToListAsync();
+		var events = await db.EventOccurrences.AsNoTracking()
+			.Where( o => o.Body != null && o.Body != "" )
+			.Select( o => new { o.Id, o.Event.Title, o.FirstDate, o.LastDate, Body = o.Body! } )
 			.ToListAsync();
 		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();
 
@@ -164,11 +175,20 @@ public static class DataValues
 
 				return StaffText.TokenNames( u.Body ).Distinct().Select( name => new Use( name, location ) );
 			} ),
+			.. events.SelectMany( e =>
+			{
+				var dates = Pages.Admin.Events.EventDates.Text( e.FirstDate, e.LastDate );
+				var location = new UseLocation( $"occurrence:{e.Id}", EventKind, dates == "" ? e.Title : $"{e.Title} · {dates}", null, e.Body, null );
+
+				return StaffText.TokenNames( e.Body ).Distinct().Select( name => new Use( name, location ) );
+			} ),
 			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) )
 		];
 	}
 
 	public const string WhatsNewKind = "What's New";
+
+	public const string EventKind = "Event";
 
 	public const string ValueUsedNote ="Changing it changes what these show.";
 

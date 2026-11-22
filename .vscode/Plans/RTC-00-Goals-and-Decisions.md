@@ -1,6 +1,8 @@
 # RTC site refresh: goals and decisions
 
-Created 2026-11-04. This is the starting document for the RTC rebuild. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, 08 lists what's waiting on Terry, 09 is Terry's growing list of imported data to confirm, 10 is the short question list for the club, 11 keeps dropped features that may come back, and 12 is the brochure drafts for annual updates.
+Created 2026-11-04. This is the starting document for the RTC rebuild, read at the start of every session. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, 08 lists what's waiting on Terry and what's next, 09 is Terry's growing list of imported data to confirm, 10 is the short question list for the club, 11 keeps dropped features that may come back, and 12 is the brochure drafts for annual updates (Seasonal Maintenance Mode).
+
+**Where things stand:** Phase 1 (data) is done. Phase 2 (staff sign-in and admin) is under way: the dashboard, Site Details, Membership, Court Details, Pro Shop, What's New and Seasonal Maintenance Mode are built; events and programs are next (RTC-08). Git is the record of what's committed; the plans never say it.
 
 ## Why
 The live site (rochestertennis.com/rtc) works and people find information on it quickly. But it looks dated, it's tied to Camelot.Old, and every content change goes through Terry: the club emails him, or edits `RTCData.xlsx`, which he exports to `rtcsettings.json`. The club wants a more current look, fresher photos, and quicker updates they can make themselves.
@@ -40,13 +42,11 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Client review (2026-11-05) | Home hero: **option 1, Photo**, with a per-site "See court availability" link that follows the 14-day rule. Open times style: **Timeline**. Courts page: **layout B**, with no Find a court panel. The other hero options, the time chips and Find a court are dropped (they stay in git history) |
 | New page designs (2026-11-16) | The three prototype screens (Home, Programs, Court availability) are the approved designs. Every other public page (events, pros, lessons, parties, pro shop, facility pages, about…) first goes to the **kat-frontend-design** skill (2026-11-18, replacing impeccable, which isn't installed) for one or two prototype styles in the Court Lines theme, and Terry picks one before the page is built |
 | Front end (2026-11-18) | Bootstrap for layout and components wherever it has one, on the public site and admin; custom CSS only for overrides or a shared component Bootstrap lacks. No framework and no jQuery, ever. LibMan stays (still Microsoft's documented tool for this; no npm). Scripts are TypeScript, compiled on `dotnet build` with no npm or bundler (Terry, 2026-11-20, replacing "no build step"; RTC-02, RTC-05 pattern 16) |
-| Branches (2026-11-18) | Work stays on `main` until the site is in production and branching has a clear need. Claude doesn't create or switch branches without asking. The old `rtc-phase2-admin` branch was deleted (Terry, 2026-11-18) |
-| Next pattern (2026-11-18) | Finish the plain admin forms first (dues, price lists), then the markdown and `PageText` pattern. Terry left the order to Claude |
+| Branches (2026-11-18) | Work stays on `main` until the site is in production and branching has a clear need. Claude doesn't create or switch branches without asking |
 | Club review (2026-11-18) | The club isn't asked data questions until the public site is in beta and Terry has reviewed it. Anything unsure from the import goes on [RTC-09](RTC-09-Data-To-Confirm.md), Terry's reference list, which keeps growing without blocking work. The club gets one short document, [RTC-10](RTC-10-Club-Questions.md), and confirms the site page by page |
-| Phase 2 start (2026-11-16) | Staff sign-in first, then one or two top-level admin pages, built for review. Sign-in is an unlisted `/login`; `/admin` redirects there. Nothing on the public site links to it |
-| Staff sign-in link (2026-11-17) | Keep the Court Lines prototype's footer link "Staff sign in" on the public site, pointing to `/login`. This replaces "nothing links to `/login`" in the row above |
+| Staff sign-in (2026-11-17) | `/login`; `/admin` redirects there. The public footer keeps the Court Lines prototype's "Staff sign in" link to it |
 | Club sign-off (2026-11-16) | The club signs off once every page renders in the new format, most admin pages work and court reservations work. At that sign-off the club says whether the member list is kept here or bookings take free-text names, and reviews the fee split (RTC-04). Its questions are in RTC-10 |
-| Annual updates (2026-11-19) | Brochure edits go to a per-site draft (a copy of the database) that staff preview and publish in one step, so live never mixes last year's and this year's prices. Staff call it **Seasonal Maintenance Mode**, entered from the dashboard row menu, with a checklist panel while it's on; publishing leaves it, and the public site stays up meanwhile (Terry, 2026-11-20). No separate approver; preview is for signed-in staff only. Built after the public pages, before cutover. See [RTC-12](RTC-12-Brochure-Drafts.md) |
+| Annual updates (2026-11-19) | Brochure edits go to a per-site draft (a copy of the database) that staff preview and publish in one step, so live never mixes last year's and this year's prices. Staff call it **Seasonal Maintenance Mode**, entered from the dashboard row menu, with a checklist panel while it's on; Apply or Discard leaves it, and the public site stays up meanwhile (Terry, 2026-11-20). No separate approver. The mode and the draft are built (2026-11-21); preview of the public site, for signed-in staff only, comes with the public pages. See [RTC-12](RTC-12-Brochure-Drafts.md) |
 | Email provider (2026-11-18) | The **last step before production** (RTC-02 Phase 5), not a sign-off question until then. Terry may buy an Azure email service for the club. Not raised again before that step |
 
 ## How the code gets built (most important)
@@ -71,7 +71,7 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 [RTC-08](RTC-08-Terry-Checklist.md) is the only list of what's waiting on Terry, so nothing has to be dug out of a chat. Features dropped or hidden that may come back are kept in [RTC-11](RTC-11-Future-Considerations.md), with any copy they held.
 - Terry writes answers and review notes into RTC-08.
 - At the start of the next session, Claude moves every answer into the decision log where it belongs: RTC-07 for schema and data, this file for project-wide decisions, RTC-03 or RTC-04 for their areas, RTC-05 for an approved pattern.
-- RTC-08 is then cleared and filled with what's needed next: patterns to approve, questions, and decisions Claude made on its own to keep work moving. Each item says where its answer will be recorded.
+- RTC-08 is then cleared and filled with what's needed next: patterns to approve, questions, and decisions Claude made on its own to keep work moving. Each item says where its answer will be recorded. RTC-08 says what was built and where, never whether it's committed.
 - Work that isn't blocked carries on. A decision Claude has to make to keep going is made, logged in RTC-08 and listed for review.
 
 ## Session rules for Claude (Terry, 2026-11-21)
@@ -90,14 +90,6 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 - Member accounts and logins. Only staff sign in.
 - Newsletter signup.
 
-## Open items
-- **Email provider (the last step before production, 2026-11-18):** e.g. an Azure email service Terry buys for the club, a transactional service, or the club mailbox's SMTP. Needs SPF and DKIM on rochestertennis.com either way. Until then a stub sender is registered in DI.
-- **Settled at the Phase 1 schema review (2026-11-16, RTC-07 decision log):** outdoor opens May 10 and books the full open hours in 30-minute slots; two ball machines (summer one per site, winter both indoors); `Member` and the fee split come after reservations go live; JD Evening and JD Saturday are variant rows of Junior Development.
-- **Outdoor court count:** the live Outdoor page says "11 new hard courts" but the home page says 14. Use 14, numbered 1–14 with no tiers.
-- **Closures:** handled by site hours exceptions and "Close now" (RTC-04), not a booking type. A court-level "Closed" booking type, for one court under repair, is in the first implementation (confirmed 2026-11-16).
-- **Who maintains the staff list:** Terry, by editing appsettings. A UI for it could come later.
-- **Security cleanup (done 2026-11-16):** the MailChimp API key written into the old repo's `Pages/Index.cshtml.cs` is revoked.
-
 ## Prototypes
 In the new repo they live in `.vscode\Prototypes`, next to the plans. The paths below are relative to that folder's parent.
 - `Prototypes/index.html`: the landing page.
@@ -105,3 +97,4 @@ In the new repo they live in `.vscode\Prototypes`, next to the plans. The paths 
 - `Prototypes/prototype-4-clubhouse.html`: Direction B.
 - `Prototypes/prototype-2-dark.html`: the earlier WIP, kept for comparison.
 - `Prototypes/admin-price-lists.html`: the Pro Shop price-list admin pages (groups table, group page with its items, item page, drag to reorder), on the real admin CSS and script (2026-11-18).
+- `Prototypes/admin-side-panels.html`: the side panel options; "buttons where needed" was picked (2026-11-20).

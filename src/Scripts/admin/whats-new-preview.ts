@@ -1,3 +1,5 @@
+import { startBanners } from "../shared/banner.js";
+
 // [data-whats-new-live] (its handler's URL) on the list re-renders after a drag saves a new order.
 export function startWhatsNewLive(): void {
 	const frame = document.querySelector<HTMLElement>( "[data-whats-new-live]" );
@@ -13,6 +15,7 @@ export function startWhatsNewLive(): void {
 		if ( html === null || request !== sent ) return;
 
 		frame.innerHTML = html;
+		startBanners( frame );
 	} );
 }
 
@@ -35,6 +38,7 @@ export function startWhatsNewPreview(): void {
 		if ( html === null || request !== sent ) return;
 
 		frame.innerHTML = html;
+		startBanners( frame );
 	};
 
 	const schedule = () => {

@@ -3,7 +3,7 @@
 @{
 	ViewData[ "Title" ] = BannerModel.Title;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
-	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventId is not null ) ) };
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventOccurrenceId is not null ) ) };
 }
 
 <h1 class="h3 mb-2">@BannerModel.Title</h1>

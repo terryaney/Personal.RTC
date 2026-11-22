@@ -54,6 +54,8 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public string Heading => Id is null ? "Add Membership Due" : EditHeading;
 
+	public string CrumbTitle => string.IsNullOrWhiteSpace( Input.Label ) ? Heading : Input.Label.Trim();
+
 	public async Task<IActionResult> OnGetAsync()
 	{
 		if ( await LoadAsync() is not { } due ) return Id is null ? Page() : NotFound();

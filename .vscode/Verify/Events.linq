@@ -11,19 +11,19 @@ var db = new RtcDbContext( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite
 string Date( DateOnly? date ) => date?.ToString( "ddd, MMM d, yyyy" ) ?? "—";
 string When( DateOnly? first, DateOnly? last ) => first is null ? "—" : first == last ? Date( first ) : $"{Date( first )} – {Date( last )}";
 
-db.Events.AsNoTracking()
-	.Include( e => e.Series ).Include( e => e.Site ).Include( e => e.EntryFormDocument )
-	.OrderBy( e => e.FirstDate ).AsEnumerable()
-	.Select( e => new
+db.EventOccurrences.AsNoTracking()
+	.Include( o => o.Event ).ThenInclude( e => e.Site ).Include( o => o.EntryFormDocument )
+	.OrderBy( o => o.FirstDate ).AsEnumerable()
+	.Select( o => new
 	{
-		e.Title,
-		e.Who,
-		When = When( e.FirstDate, e.LastDate ),
-		Where = e.Site?.Name ?? e.LocationText ?? "—",
-		EntryForm = e.EntryFormDocument is { } form ? $"/documents/{form.FileName}" : "",
-		EntryDeadline = Date( e.EntryDeadline ),
-		Cost = e.CostText,
-		Text = Util.WithStyle( e.Body, "white-space: pre-wrap" ),
-		Series = e.Series?.Name
+		o.Event.Title,
+		Recurring = o.Event.IsRecurring,
+		o.Event.Who,
+		When = When( o.FirstDate, o.LastDate ),
+		Where = o.Event.Site?.Name ?? o.Event.LocationText ?? "—",
+		EntryForm = o.EntryFormDocument is { } form ? $"/documents/{form.FileName}" : "",
+		EntryDeadline = Date( o.EntryDeadline ),
+		Cost = o.CostText,
+		Text = Util.WithStyle( o.Body, "white-space: pre-wrap" )
 	} )
-	.Dump( "Events" );
+	.Dump( "Events (one row per occurrence)" );

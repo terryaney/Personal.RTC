@@ -1,5 +1,10 @@
 import { postJson } from "./dom.js";
 
+interface TableChanges {
+	label: string;
+	text: string;
+}
+
 interface CheckResult {
 	done: number;
 	total: number;
@@ -22,6 +27,41 @@ export function startChecklists(): void {
 	} );
 
 	startAskModal();
+	startDraftChanges();
+}
+
+// Each time a leave dialog opens, it lists what its site's draft changes.
+function startDraftChanges(): void {
+	document.querySelectorAll<HTMLElement>( "[data-draft-changes]" ).forEach( box => {
+		const list = box.querySelector<HTMLElement>( "[data-draft-changes-list]" );
+		if ( !list ) return;
+
+		box.closest( ".modal" )?.addEventListener( "show.bs.modal", async () => {
+			list.textContent = "Checking what changed…";
+
+			const changes: TableChanges[] | null = await fetch( box.dataset.draftChanges ?? "" )
+				.then( response => response.ok ? response.json() : null, () => null );
+
+			if ( !changes ) {
+				list.textContent = "Couldn't check what changed.";
+				return;
+			}
+
+			if ( changes.length === 0 ) {
+				list.textContent = "Nothing has changed yet.";
+				return;
+			}
+
+			const items = document.createElement( "ul" );
+			items.className = "small mb-0";
+			items.append( ...changes.map( change => {
+				const item = document.createElement( "li" );
+				item.textContent = `${change.label}: ${change.text}`;
+				return item;
+			} ) );
+			list.replaceChildren( items );
+		} );
+	} );
 }
 
 /** Saves one item's tick and updates the pane and every button counting it; false when the save failed. */

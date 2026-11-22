@@ -27,14 +27,49 @@ public static class HistoryOwners
 		new( "/Admin/Membership/Index", nameof( Site ) ),
 		new( "/Admin/ProShop/Index", nameof( Site ) ),
 		new( "/Admin/WhatsNew/Index", nameof( Update ) ),
-		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), Fixed( CourtDetails.RateModel.EditHeading ) ),
-		new( "/Admin/Membership/Due", nameof( MembershipDue ), Fixed( Membership.DueModel.EditHeading ) ),
-		new( "/Admin/WhatsNew/Item", nameof( Update ), Fixed( WhatsNew.ItemModel.EditHeading ) ),
+		new( "/Admin/Events/Index", nameof( Event ) ),
+		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var name = await db.CourtRates.Where( r => r.Id == id ).Select( r => r.Name ).SingleOrDefaultAsync();
+			return name is null ? null : [ new( name, ownerUrl ) ];
+		} ),
+		new( "/Admin/Membership/Due", nameof( MembershipDue ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var label = await db.MembershipDues.Where( d => d.Id == id ).Select( d => d.Label ).SingleOrDefaultAsync();
+			return label is null ? null : [ new( label, ownerUrl ) ];
+		} ),
+		new( "/Admin/WhatsNew/Item", nameof( Update ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var title = await db.Updates.Where( u => u.Id == id ).Select( u => u.Title ).SingleOrDefaultAsync();
+			return title is null ? null : [ new( title, ownerUrl ) ];
+		} ),
 		new( "/Admin/WhatsNew/Event", nameof( Update ), async ( db, url, values, ownerUrl ) =>
 		{
 			var id = Id( values, "id" );
-			var title = await db.Updates.Where( u => u.Id == id && u.Event != null ).Select( u => u.Event!.Title ).SingleOrDefaultAsync();
-			return title is null ? null : [ new( WhatsNew.EventModel.EditHeadingFor( title ), ownerUrl ) ];
+			var title = await db.Updates.Where( u => u.Id == id && u.EventOccurrence != null ).Select( u => u.EventOccurrence!.Event.Title ).SingleOrDefaultAsync();
+			return title is null ? null : [ new( title, ownerUrl ) ];
+		} ),
+		new( "/Admin/Events/Item", nameof( Event ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var title = await db.Events.Where( e => e.Id == id ).Select( e => e.Title ).SingleOrDefaultAsync();
+			return title is null ? null : [ new( title, ownerUrl ) ];
+		} ),
+		new( "/Admin/Events/Occurrence", nameof( EventOccurrence ), async ( db, url, values, ownerUrl ) =>
+		{
+			var eventId = Id( values, "eventId" );
+			var id = Id( values, "id" );
+			var occurrence = await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).SingleOrDefaultAsync( o => o.Id == id && o.EventId == eventId );
+			if ( occurrence is null ) return null;
+
+			return
+			[
+				new( occurrence.Event.Title, url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = eventId } ) ),
+				new( occurrence.FirstDate is { } first ? $"{first.Year}" : Events.OccurrenceModel.EditHeading, ownerUrl )
+			];
 		} ),
 		new( "/Admin/PageText/Block", nameof( Data.PageText ), async ( db, url, values, ownerUrl ) =>
 		{
@@ -51,11 +86,13 @@ public static class HistoryOwners
 		new( "/Admin/ProShop/Item", nameof( PriceItem ), async ( db, url, values, ownerUrl ) =>
 		{
 			var groupId = Id( values, "groupId" );
+			var id = Id( values, "id" );
 			var name = await db.PriceGroups.Where( g => g.Id == groupId ).Select( g => g.Name ).SingleOrDefaultAsync();
-			return name is null ? null :
+			var label = await db.PriceItems.Where( i => i.Id == id && i.PriceGroupId == groupId ).Select( i => i.Label ).SingleOrDefaultAsync();
+			return name is null || label is null ? null :
 			[
 				new( ProShop.GroupModel.HeadingFor( name ), url.Page( "/Admin/ProShop/Group", new { site = values[ AdminSite.RouteKey ], id = groupId } ) ),
-				new( ProShop.ItemModel.EditHeadingFor( name ), ownerUrl )
+				new( label, ownerUrl )
 			];
 		} )
 	];
@@ -65,8 +102,6 @@ public static class HistoryOwners
 
 	/// <returns>The route's int value <paramref name="key"/>; History's routes constrain it to an int.</returns>
 	public static int Id( RouteValueDictionary values, string key ) => Convert.ToInt32( values[ key ], System.Globalization.CultureInfo.InvariantCulture );
-
-	private static HistoryCrumbs Fixed( string title ) => ( db, url, values, ownerUrl ) => Task.FromResult<IReadOnlyList<Crumb>?>( [ new( title, ownerUrl ) ] );
 
 	/// <summary>Gives History one route per owner page: the page's route plus <c>/history</c>, with its id required.</summary>
 	public sealed class RouteProvider : IPageRouteModelProvider

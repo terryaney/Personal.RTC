@@ -4,5 +4,16 @@
 	<p class="admin-preview-note">@Model.NotLiveNote</p>
 }
 <div class="admin-whats-new-frame" data-bs-theme="light">
-	<partial name="_WhatsNew" model="Model.Section" />
+	<h3 class="admin-preview-subhead">Banner</h3>
+	<p class="small text-body-secondary mb-2">With several banner updates live, the strip shows one at a time and fades to the next every 30 seconds (pausing while the pointer is on it). A visitor whose device reduces motion sees each one as its own strip.</p>
+	<div class="admin-home-banner"><partial name="_HomeBanner" model="Model.Section.Banners" /></div>
+	<h3 class="admin-preview-subhead">What's New</h3>
+	@if ( Model.Section.IsEmpty )
+	{
+		<p class="text-body-secondary mb-0">Nothing is live in What's New today.</p>
+	}
+	else
+	{
+		<partial name="_WhatsNew" model="Model.Section" />
+	}
 </div>
