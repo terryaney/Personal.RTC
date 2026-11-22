@@ -12,6 +12,8 @@ import { startWhatsNewPreview, startWhatsNewLive } from "./admin/whats-new-previ
 import { startSidePanel, startUsageFilter } from "./admin/side-panel.js";
 import { startChecklists } from "./admin/maintenance.js";
 import { startLiveCrumbs } from "./admin/crumbs.js";
+import { startSubnavFit } from "./admin/subnav.js";
+import { startProgramEditor } from "./admin/program-editor.js";
 import { startBanners } from "./shared/banner.js";
 
 scrollToFormErrors();
@@ -36,4 +38,6 @@ startSidePanel();
 startUsageFilter();
 startChecklists();
 startLiveCrumbs();
+startSubnavFit();
+startProgramEditor();
 startBanners();

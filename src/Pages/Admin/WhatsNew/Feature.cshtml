@@ -6,7 +6,6 @@
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventOccurrenceId is not null ) ) };
 }
 
-<h1 class="h3 mb-2">@FeatureModel.Title</h1>
 <p class="text-body-secondary mb-4">The lead update on the home page's &ldquo;What's New&rdquo; section, with an optional big figure. Only one update can be featured at a time.</p>
 
 @foreach ( var other in Model.Others )

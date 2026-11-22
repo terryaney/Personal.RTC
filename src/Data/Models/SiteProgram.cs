@@ -1,40 +1,59 @@
 namespace Rtc.Web.Data;
 
-public enum ProgramMembership { Required, NotRequired, SomeLevels }
+public enum ProgramGroup { Junior, Adult, Senior }
+
+public enum ProgramMembership { Required, NotRequired }
 
 public class SiteProgram
 {
 	public int Id { get; set; }
 	public int SiteId { get; set; }
 	public Site Site { get; set; } = null!;
-	public int ProgramFamilyId { get; set; }
-	public ProgramFamily ProgramFamily { get; set; } = null!;
-	public string? Variant { get; set; }
+	/// <summary>Set when the program is added; staff can't change it.</summary>
+	public ProgramGroup Group { get; set; }
+	/// <summary>The public page's URL segment; unique within the site's programs that aren't deleted.</summary>
+	public required string Slug { get; set; }
 	public required string Name { get; set; }
-	public string? ListName { get; set; }
+	/// <summary>Used where space is limited (Find a Program); null uses <see cref="Name"/>.</summary>
+	public string? ShortName { get; set; }
 	public string? Lede { get; set; }
-	public string? CostText { get; set; }
+	/// <summary>The members' price, or everyone's when <see cref="PublicPriceCents"/> is null.</summary>
 	public int? PriceCents { get; set; }
+	public int? PublicPriceCents { get; set; }
 	public string? PriceUnit { get; set; }
 	public DateOnly? RegistrationDate { get; set; }
 	public string? RegistrationText { get; set; }
 	public ProgramMembership? Membership { get; set; }
-	public string? MembershipNote { get; set; }
-	/// <summary>Null means the site's phone.</summary>
-	public string? RegisterPhone { get; set; }
-	public List<ProgramLevel> Levels { get; set; } = [];
-	public List<ProgramSession> Sessions { get; set; } = [];
-	public List<Timetable> Timetables { get; set; } = [];
+	/// <summary>A markdown list shown under Please Take Note; each schedule's TakeNote is added after it.</summary>
 	public string? Notes { get; set; }
+	/// <summary>At least one; each level is a column of every schedule's weekly hours, in this order.</summary>
+	public List<ProgramLevel> Levels { get; set; } = [];
+	/// <summary>At least one; the public page switches between them when there are several.</summary>
+	public List<ProgramSchedule> Schedules { get; set; } = [];
+	/// <summary>Order within the site's programs of the same group.</summary>
 	public int Sort { get; set; }
+	/// <summary>Shown on the public site; staff call it Enabled.</summary>
 	public bool Active { get; set; }
+	public bool IsDeleted { get; set; }
 }
 
 public record ProgramLevel
 {
+	/// <summary>Links weekly hours cells to the level; never changes once the level is saved.</summary>
 	public required string Key { get; init; }
 	public required string Name { get; init; }
+	/// <summary>Used where space is limited (weekly hours headings); null uses <see cref="Name"/>.</summary>
+	public string? ShortName { get; init; }
 	public string? Description { get; init; }
+}
+
+public record ProgramSchedule
+{
+	public required string Name { get; init; }
+	/// <summary>A markdown list added to the end of the program's Notes while this schedule shows.</summary>
+	public string? TakeNote { get; init; }
+	public List<ProgramSession> Sessions { get; init; } = [];
+	public List<HoursRow> Hours { get; init; } = [];
 }
 
 public record ProgramSession
@@ -42,7 +61,7 @@ public record ProgramSession
 	public required string Name { get; init; }
 	public List<DateRange> Ranges { get; init; } = [];
 	public List<DateRange> Skips { get; init; } = [];
-	public string? Note { get; init; }
+	public string? Notes { get; init; }
 }
 
 public record DateRange
@@ -51,29 +70,27 @@ public record DateRange
 	public DateOnly Last { get; init; }
 }
 
-public record Timetable
+/// <summary>One row of a schedule's weekly hours, named from its days.</summary>
+public record HoursRow
 {
-	public string? Title { get; init; }
-	public List<TimetableColumn> Columns { get; init; } = [];
-	public List<TimetableRow> Rows { get; init; } = [];
-}
-
-public record TimetableColumn
-{
-	public required string Label { get; init; }
-	public string? LevelKey { get; init; }
-}
-
-public record TimetableRow
-{
-	public required string Label { get; init; }
 	public List<DayOfWeek> Days { get; init; } = [];
-	/// <summary>One entry per column.</summary>
-	public List<TimetableCell> Cells { get; init; } = [];
+	/// <summary>Only the levels with times on these days.</summary>
+	public List<HoursCell> Cells { get; init; } = [];
+
+	/// <returns>"Monday" for one day, else e.g. "Mon–Thu" or "Mon, Wed".</returns>
+	public static string NameOf( IEnumerable<DayOfWeek> days )
+	{
+		var list = days.Distinct().ToList();
+		if ( list.Count == 1 ) return list[ 0 ].ToString();
+
+		var flags = list.Aggregate( RateDays.None, ( all, d ) => all | (RateDays)( 1 << ( ( (int)d + 6 ) % 7 ) ) );
+		return RateWindow.DayList( flags );
+	}
 }
 
-public record TimetableCell
+public record HoursCell
 {
+	public required string LevelKey { get; init; }
 	public List<TimeRange> Times { get; init; } = [];
 }
 

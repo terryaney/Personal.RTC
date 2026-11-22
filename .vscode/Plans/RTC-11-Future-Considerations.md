@@ -39,6 +39,25 @@ Birthday Parties:
 - **Scheduled publish:** a "goes live on" date on the draft, with a background check that publishes it on that date.
 - **Shareable preview link:** an unguessable link, e.g. for board members, that shows the draft without signing in and expires.
 
+## Copy a schedule's sessions
+**Not built (Terry, 2026-11-22).** Schedules that run the same sessions (Indoor Instructional Leagues, Outdoor Quickstart: Daytime and Evening) each keep their own copy, so sharing them needs no schema change.
+
+**Bring back when** keeping copies in step gets tedious: a **Copy from Another Schedule** action on a schedule's Sessions, replacing its sessions with another schedule's (staged with Undo until Save, like any session change).
+
+**Program times:** a length other than the picker's buttons ("Other", revealing a Duration (minutes) box) if a program needs one (Terry, 2026-11-22).
+
+## Child rows staged until the parent's Save
+**Held (Terry, 2026-11-22).** The program editor stages levels and sessions on the page until Save, because they're JSON on the program row: one row, one save. Terry asked whether the same should apply to recurring event occurrences, membership dues, court rates and a price group's items.
+
+**Claude's opinion: no, for those four.** Each is its own table row with its own History card, Restore, Data Value Key, usage warnings and key locks, and most are soft-deleted so bookings and texts keep pointing at them. Staging them would mean one Save writing many rows, a uniqueness or key-in-use error landing on the parent's Save far from the child's field, a History restore that must undo several rows at once, and unsaved child work lost if the page is left. The separate editor with its own Save (RTC-05 pattern 15) fits row tables; staging fits values stored inside the parent's row.
+
+**Bring back when** staff find the round trips slow on one of these lists: start with that list only, keeping each child's History card.
+
+## Changing a program's URL slug
+**Not built (Terry, 2026-11-22).** A program's slug (its public page's URL segment, `SiteProgram.Slug`) is made from its name when it's added and never changes, so links people saved or shared keep working after a rename.
+
+**Bring back when** a renamed program's URL reads wrong enough to matter: let staff edit the slug, keep each old slug the program had (e.g. a `ProgramSlug` history table), and answer a request for an old slug with a permanent redirect (301) to the current one. The same could serve pros' slugs.
+
 ## Page Text blocks
 **Hidden 2026-11-19 (Terry).** The facility, home and about copy is a refresh of the old site and rarely changes, so it goes in the Razor pages. The Page Text pages, editor, renderer and History text cards stay in the code (RTC-05 pattern 18), but `PageBlocks.All` is empty, so no site shows the Page Text section and its URLs return 404.
 

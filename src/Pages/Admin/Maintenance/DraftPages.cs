@@ -17,7 +17,7 @@ public static class DraftPages
 		return drafts.Exists( site ) ? site : null;
 	}
 
-	/// <returns>True for a page in the folder of a section on the site's Seasonal Maintenance checklist.</returns>
+	/// <returns>True for the site's own dashboard, or a page in the folder of a section on its Seasonal Maintenance checklist.</returns>
 	public static bool IsDrafted( string siteCode, string page ) =>
-		SiteSections.ForSite( siteCode ).Any( s => s.Checklist is not null && page.StartsWith( s.Page[ ..( s.Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) );
+		page == Area.IndexModel.PageName || SiteSections.ForSite( siteCode ).Any( s => s.Checklist is not null && page.StartsWith( s.Page[ ..( s.Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) );
 }

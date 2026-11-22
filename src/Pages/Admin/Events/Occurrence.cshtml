@@ -7,14 +7,12 @@
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( Model.Event.Title, Model.EventUrl( Url ) ) };
 }
 
-@section SubNavActions {
+@section SubNavHistory {
 	@if ( Model.Current is not null )
 	{
-		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+		<partial name="_HistoryButton" />
 	}
 }
-
-<h1 class="visually-hidden">@Model.Heading</h1>
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.HandlerUrl( Url, "Preview" )">
 	<partial name="_OccurrenceFields" for="Occurrence" />

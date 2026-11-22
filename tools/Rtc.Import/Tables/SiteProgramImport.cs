@@ -7,22 +7,23 @@ namespace Rtc.Import.Tables;
 
 public static partial class SiteProgramImport
 {
-	private sealed record Family( string Code, ProgramGroup Group, string? Variant = null );
+	/// <param name="Variant">A schedule of the program with the same slug (JD Evening, JD Saturday), folded into it.</param>
+	private sealed record Approved( string Slug, ProgramGroup Group, string? Variant = null );
 
-	private static readonly Dictionary<string, Family> families = new()
+	private static readonly Dictionary<string, Approved> programs = new()
 	{
-		[ "Junior.Quickstart" ] = new( "junior-quickstart", ProgramGroup.Junior ),
-		[ "Junior.JD.Evening" ] = new( "junior-jd", ProgramGroup.Junior, "Evening" ),
-		[ "Junior.JD" ] = new( "junior-jd", ProgramGroup.Junior ),
-		[ "Junior.JD.Saturday" ] = new( "junior-jd", ProgramGroup.Junior, "Saturday" ),
-		[ "Junior.APD" ] = new( "junior-apd", ProgramGroup.Junior ),
-		[ "Adult.InstructionalLeague" ] = new( "adult-instructional-league", ProgramGroup.Adult ),
-		[ "Adult.GroupLessons" ] = new( "adult-group-lessons", ProgramGroup.Adult ),
-		[ "Adult.DrillPlay" ] = new( "adult-drill-play", ProgramGroup.Adult ),
-		[ "Adult.LiveBall" ] = new( "adult-live-ball", ProgramGroup.Adult ),
-		[ "Adult.Cardio" ] = new( "adult-cardio", ProgramGroup.Adult ),
-		[ "Adult.BootCamp" ] = new( "adult-boot-camp", ProgramGroup.Adult ),
-		[ "Adult.TGIThursday" ] = new( "adult-tgi-thursday", ProgramGroup.Adult ),
+		[ "Junior.Quickstart" ] = new( "quickstart", ProgramGroup.Junior ),
+		[ "Junior.JD.Evening" ] = new( "junior-development", ProgramGroup.Junior, "Evening" ),
+		[ "Junior.JD" ] = new( "junior-development", ProgramGroup.Junior ),
+		[ "Junior.JD.Saturday" ] = new( "junior-development", ProgramGroup.Junior, "Saturday" ),
+		[ "Junior.APD" ] = new( "advanced-player-development", ProgramGroup.Junior ),
+		[ "Adult.InstructionalLeague" ] = new( "instructional-leagues", ProgramGroup.Adult ),
+		[ "Adult.GroupLessons" ] = new( "group-lessons", ProgramGroup.Adult ),
+		[ "Adult.DrillPlay" ] = new( "drill-and-play", ProgramGroup.Adult ),
+		[ "Adult.LiveBall" ] = new( "live-ball-games", ProgramGroup.Adult ),
+		[ "Adult.Cardio" ] = new( "cardio-tennis", ProgramGroup.Adult ),
+		[ "Adult.BootCamp" ] = new( "boot-camp", ProgramGroup.Adult ),
+		[ "Adult.TGIThursday" ] = new( "tgi-thursday", ProgramGroup.Adult ),
 		[ "Senior.Doubles" ] = new( "senior-doubles", ProgramGroup.Senior )
 	};
 
@@ -38,14 +39,15 @@ public static partial class SiteProgramImport
 	};
 
 	/// <param name="From">The source text the price comes from.</param>
-	private sealed record ApprovedPrice( int Cents, string Unit, string From );
+	/// <param name="Note">A Take Note line for what the price fields can't say.</param>
+	private sealed record ApprovedPrice( int Cents, string Unit, string From, int? PublicCents = null, string? Note = null );
 
 	/// <summary>Keyed by source ID and site code; list prices the club confirmed (2026-11-16) where no cost shape gives one.</summary>
 	private static readonly Dictionary<(string Id, string Site), ApprovedPrice> approvedPrices = new()
 	{
 		[ ( "Junior.APD", "indoor" ) ] = new( 19800, "9 Week Session", "$198 per 9-week session (attend once per week); $376 (attend twice per week)" ),
 		[ ( "Junior.APD", "outdoor" ) ] = new( 27500, "15 Classes", "Cost is $275.00 for 15 classes. You must pay for the first <b>15</b> times at beginning of summer. (NO REFUNDS)" ),
-		[ ( "Senior.Doubles", "indoor" ) ] = new( 900, "Visit", "$9.00 +tax/member; $19.00 +tax/public " )
+		[ ( "Senior.Doubles", "indoor" ) ] = new( 900, "Visit", "$9.00 +tax/member; $19.00 +tax/public ", PublicCents: 1900, Note: "Prices are plus tax." )
 	};
 
 	/// <summary>Keyed by source ID, site code and session name; sessions Terry supplied (2026-11-16), accepted 2026-11-18 and listed in RTC-09.</summary>
@@ -69,15 +71,16 @@ public static partial class SiteProgramImport
 			"July 4, 2026 is a Saturday, JD runs Monday–Thursday and its sessions already skip that week (club asked for this year's date, 2026-11-16)"
 	};
 
+	/// <param name="AddsNote">A Take Note line for what Membership can't say (Terry, 2026-11-22, replacing MembershipNote).</param>
 	/// <param name="KeepInNotes">The part of the note that stays in Notes.</param>
 	/// <param name="RepeatsDue">The source text that repeats a `MembershipDue` row, with that row's Indoor label.</param>
-	private sealed record MembershipMove( ProgramMembership Membership, string? Note = null, string? KeepInNotes = null, (string Text, string DueLabel, int Cents)? RepeatsDue = null );
+	private sealed record MembershipMove( ProgramMembership Membership, string? AddsNote = null, string? KeepInNotes = null, (string Text, string DueLabel, int Cents)? RepeatsDue = null );
 
 	private static readonly Dictionary<string, MembershipMove> membershipNotes = new()
 	{
 		[ "Membership NOT required for Beginner through Advanced levels." ] = new( ProgramMembership.NotRequired ),
 		[ "Junior membership required for all APD levels which include Tournament group, Excellence, and Big Dog ($26/month plus tax)." ] =
-			new( ProgramMembership.Required, Note: "Junior membership", RepeatsDue: ( "($26/month plus tax)", "Junior", 2600 ) ),
+			new( ProgramMembership.Required, AddsNote: "Junior membership required.", RepeatsDue: ( "($26/month plus tax)", "Junior", 2600 ) ),
 		[ "Membership required. Meet at Indoor site on rainy days." ] = new( ProgramMembership.Required, KeepInNotes: "Meet at Indoor site on rainy days." )
 	};
 
@@ -92,29 +95,32 @@ public static partial class SiteProgramImport
 		[ ( "Junior.APD", "indoor", "Saturday Afternoon Live" ) ] = "the APD and JD notes already describe it (Terry, 2026-11-16)"
 	};
 
-	public static IEnumerable<(string Code, ProgramGroup Group)> ApprovedFamilies => families.Values.Select( f => ( f.Code, f.Group ) ).Distinct();
+	private sealed record SourceColumn( string Label, string? LevelKey );
 
-	public static void Import(
-		RtcSettings source, SeededSites sites, IReadOnlyDictionary<string, ProgramFamily> programFamilies, RtcDbContext db, ImportReport report )
+	private sealed record SourceRow( string Label, DayOfWeek[] Days, List<List<TimeRange>> Cells );
+
+	private sealed record SourceTable( string Title, List<SourceColumn> Columns, List<SourceRow> Rows );
+
+	public static void Import( RtcSettings source, SeededSites sites, RtcDbContext db, ImportReport report )
 	{
 		var table = report.Table(
 			"SiteProgram",
 			sourceRows: source.Programs.Sum( p => ( p.Indoor is null ? 0 : 1 ) + ( p.Outdoor is null ? 0 : 1 ) ),
-			"Site", "Sort", "Family", "Variant", "Name", "Lede", "CostText", "PriceCents", "PriceUnit", "Registration", "Membership", "Levels", "Sessions", "Timetables", "Notes" );
+			"Site", "Group", "Sort", "Slug", "Name", "Lede", "Price", "Registration", "Membership", "Levels", "Schedules", "Notes" );
 
 		var context = new Context( source, table );
 
-		foreach ( var missing in families.Keys.Where( k => !source.Programs.Any( p => p.ID == k ) ) )
+		foreach ( var missing in programs.Keys.Where( k => !source.Programs.Any( p => p.ID == k ) ) )
 		{
-			table.NotParsed( "Programs", missing, "Has an approved code but no source program" );
+			table.NotParsed( "Programs", missing, "Has an approved slug but no source program" );
 		}
 
 		var levels = new Dictionary<string, (List<ProgramLevel> Levels, string? Lede)>();
 		foreach ( var program in source.Programs )
 		{
-			if ( !families.ContainsKey( program.ID ) )
+			if ( !programs.ContainsKey( program.ID ) )
 			{
-				table.NotParsed( $"Program \"{program.ID}\"", program.ID, "No approved code; not imported" );
+				table.NotParsed( $"Program \"{program.ID}\"", program.ID, "No approved slug; not imported" );
 				continue;
 			}
 			levels.Add( program.ID, Levels( program, context ) );
@@ -122,7 +128,9 @@ public static partial class SiteProgramImport
 
 		foreach ( var ( site, name ) in new[] { ( sites.Indoor, "Indoor" ), ( sites.Outdoor, "Outdoor" ) } )
 		{
-			var sort = 0;
+			var rows = new Dictionary<string, SiteProgram>();
+			var variants = new List<(Approved Approved, SiteProgram Row, string Where)>();
+
 			foreach ( var program in source.Programs.Where( p => levels.ContainsKey( p.ID ) ) )
 			{
 				var block = site == sites.Indoor ? program.Indoor : program.Outdoor;
@@ -131,37 +139,62 @@ public static partial class SiteProgramImport
 					continue;
 				}
 
-				var family = families[ program.ID ];
+				var approved = programs[ program.ID ];
 				var where = $"{program.ID} {name}";
 				var ( programLevels, lede ) = levels[ program.ID ];
+				var notes = new List<string>();
 
 				var row = new SiteProgram
 				{
 					Site = site,
-					ProgramFamily = programFamilies[ family.Code ],
-					Variant = family.Variant,
+					Group = approved.Group,
+					Slug = approved.Slug,
 					Name = program.Name,
 					Lede = lede,
-					Levels = programLevels,
-					Sort = ++sort,
 					Active = true
 				};
 
-				SetCost( row, program.ID, site.Code, block, where, context );
+				SetCost( row, program.ID, site.Code, block, where, notes, context );
 				SetRegistration( row, block, where, context );
-				SetMembershipAndNotes( row, program.ID, site.Code, block, where, context );
-				row.Sessions = Sessions( program.ID, site.Code, block, where, context );
-				row.Timetables = Timetables( program.ID, site.Code, block, programLevels, where, context );
+				SetMembershipAndNotes( row, program.ID, site.Code, block, where, notes, context );
+				row.Notes = notes.Count == 0 ? null : string.Join( "\n", notes );
 
-				db.SitePrograms.Add( row );
-				table.Row(
-					name, row.Sort, family.Code, row.Variant, row.Name, row.Lede, row.CostText, row.PriceCents, row.PriceUnit,
-					row.RegistrationDate is { } date ? Format( date ) : row.RegistrationText,
-					row.Membership is null ? "" : $"{row.Membership}{( row.MembershipNote is null ? "" : $" ({row.MembershipNote})" )}",
-					string.Join( ", ", row.Levels.Select( l => l.Name ) ),
-					string.Join( "\n", row.Sessions.Select( Describe ) ),
-					string.Join( "\n", row.Timetables.Select( Describe ) ),
-					row.Notes );
+				var sessions = Sessions( program.ID, site.Code, block, where, context );
+				var tables = Timetables( program.ID, site.Code, block, programLevels, where, context );
+				row.Levels = LevelsFor( row.Name, programLevels, tables, where, context );
+				row.Schedules = SchedulesFor( tables, sessions, row.Levels, where, context );
+
+				if ( approved.Variant is null )
+				{
+					rows.Add( approved.Slug, row );
+				}
+				else
+				{
+					variants.Add( ( approved, row, where ) );
+				}
+			}
+
+			foreach ( var ( approved, variant, where ) in variants )
+			{
+				FoldVariant( rows[ approved.Slug ], variant, approved.Variant!, where, context );
+			}
+
+			foreach ( var group in rows.Values.GroupBy( r => r.Group ) )
+			{
+				var sort = 0;
+				foreach ( var row in group )
+				{
+					row.Sort = ++sort;
+					db.SitePrograms.Add( row );
+					table.Row(
+						name, row.Group, row.Sort, row.Slug, row.Name, row.Lede,
+						$"{Money( row.PriceCents )}{( row.PublicPriceCents is { } pub ? $" / {Money( pub )} public" : "" )}{( row.PriceUnit is null ? "" : $" per {row.PriceUnit}" )}",
+						row.RegistrationDate is { } date ? Format( date ) : row.RegistrationText,
+						row.Membership?.ToString(),
+						string.Join( ", ", row.Levels.Select( l => l.ShortName is null ? l.Name : $"{l.Name} ({l.ShortName})" ) ),
+						string.Join( "\n\n", row.Schedules.Select( Describe ) ),
+						row.Notes );
+				}
 			}
 		}
 
@@ -187,7 +220,7 @@ public static partial class SiteProgramImport
 			}
 
 			var name = Parse.PlainText( match.Groups[ "name" ].Value );
-			var key = KeyPattern().Replace( name.ToLowerInvariant(), "-" ).Trim( '-' );
+			var key = Slug( name );
 			if ( levels.Any( l => l.Key == key ) )
 			{
 				context.Table.NotParsed( where, cell, $"A second level with key \"{key}\"; level left out" );
@@ -200,38 +233,138 @@ public static partial class SiteProgramImport
 		return ( levels, lede.Count == 0 ? null : string.Join( "\n\n", lede ) );
 	}
 
-	private static void SetCost( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, Context context )
+	/// <summary>A program with levels gets each column's heading as the level's short name where it differs; one without gets a level per heading (Terry, 2026-11-22).</summary>
+	private static List<ProgramLevel> LevelsFor( string programName, List<ProgramLevel> levels, List<SourceTable> tables, string where, Context context )
 	{
-		if ( block.Cost is not null )
+		var columns = tables.SelectMany( t => t.Columns ).ToList();
+
+		if ( levels.Count > 0 )
 		{
-			row.CostText = Parse.PlainText( block.Cost );
+			return [ .. levels.Select( l => columns.FirstOrDefault( c => c.LevelKey == l.Key ) is { } column && column.Label != l.Name ? l with { ShortName = column.Label } : l ) ];
 		}
+
+		var made = new List<ProgramLevel>();
+		foreach ( var column in columns.Where( c => !made.Any( l => l.Key == c.LevelKey ) ) )
+		{
+			made.Add( new ProgramLevel { Key = column.LevelKey!, Name = column.Label == TimeHeading ? programName : column.Label } );
+		}
+
+		if ( made.Count > 1 && made.All( l => Rating( l.Name ) is not null ) )
+		{
+			made = [ .. made.OrderBy( l => Rating( l.Name ) ) ];
+		}
+
+		if ( made.Count == 0 )
+		{
+			made.Add( new ProgramLevel { Key = Slug( programName ), Name = programName } );
+		}
+
+		context.Table.Moved( $"{where} Levels", string.Join( " | ", columns.Select( c => c.Label ).Distinct() ), $"No levels in the source; made from the timetable headings: {string.Join( ", ", made.Select( l => l.Name ) )}" );
+		return made;
+	}
+
+	private static List<ProgramSchedule> SchedulesFor( List<SourceTable> tables, List<ProgramSession> sessions, List<ProgramLevel> levels, string where, Context context )
+	{
+		if ( tables.Count == 0 )
+		{
+			return [ new ProgramSchedule { Name = DefaultSchedule, Sessions = sessions } ];
+		}
+
+		return
+		[
+			.. tables.Select( t =>
+			{
+				var takeNote = new List<string>();
+				var hours = new List<HoursRow>();
+
+				foreach ( var row in t.Rows )
+				{
+					if ( RowExtraPattern().Match( row.Label ) is { Success: true } extra && !DaytimeEveningPattern().IsMatch( extra.Groups[ "extra" ].Value ) )
+					{
+						var line = $"- {HoursRow.NameOf( row.Days )} is {extra.Groups[ "extra" ].Value.ToLowerInvariant()}.";
+						takeNote.Add( line );
+						context.Table.Moved( $"{where} \"{t.Title}\" row", row.Label, $"Take Note: \"{line}\"" );
+					}
+
+					var cells = t.Columns
+						.Select( ( c, i ) => ( c.LevelKey, Times: row.Cells[ i ] ) )
+						.Where( c => c.LevelKey is not null && levels.Any( l => l.Key == c.LevelKey ) && c.Times.Count > 0 )
+						.Select( c => new HoursCell { LevelKey = c.LevelKey!, Times = c.Times } )
+						.ToList();
+					hours.Add( new HoursRow { Days = [ .. row.Days ], Cells = cells } );
+				}
+
+				return new ProgramSchedule
+				{
+					Name = tables.Count == 1 ? DefaultSchedule : DaytimePattern().IsMatch( t.Title ) ? "Daytime" : EveningPattern().IsMatch( t.Title ) ? "Evening" : t.Title,
+					TakeNote = takeNote.Count == 0 ? null : string.Join( "\n", takeNote ),
+					Sessions = [ .. sessions ],
+					Hours = hours
+				};
+			} )
+		];
+	}
+
+	/// <summary>A variant row (JD Evening) becomes one of its program's schedules; its note lines the program doesn't have go to that schedule's Take Note (Terry, 2026-11-21).</summary>
+	private static void FoldVariant( SiteProgram main, SiteProgram variant, string name, string where, Context context )
+	{
+		if ( main.Schedules is [ { Name: DefaultSchedule } only ] )
+		{
+			main.Schedules[ 0 ] = only with { Name = "Daytime" };
+		}
+
+		var shared = ( main.Notes ?? "" ).Split( '\n' ).ToHashSet();
+		var own = ( variant.Notes ?? "" ).Split( '\n' ).Where( l => l.Length > 0 && !shared.Contains( l ) ).ToList();
+
+		foreach ( var schedule in variant.Schedules )
+		{
+			var takeNote = new[] { schedule.TakeNote }.Concat( own ).Where( l => !string.IsNullOrEmpty( l ) ).ToList();
+			main.Schedules.Add( schedule with
+			{
+				Name = variant.Schedules.Count == 1 ? name : $"{name} {schedule.Name}",
+				TakeNote = takeNote.Count == 0 ? null : string.Join( "\n", takeNote )
+			} );
+		}
+
+		context.Table.Moved( where, variant.Name, $"Folded into {main.Name} as its {name} schedule{( own.Count == 0 ? "" : $", with Take Note: {string.Join( " ", own )}" )}" );
+	}
+
+	private static void SetCost( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, List<string> notes, Context context )
+	{
+		var cost = block.Cost is null ? null : Parse.PlainText( block.Cost );
 
 		if ( approvedPrices.TryGetValue( ( id, siteCode ), out var approved ) )
 		{
 			context.Use( $"price {id} {siteCode}" );
 			row.PriceCents = approved.Cents;
+			row.PublicPriceCents = approved.PublicCents;
 			row.PriceUnit = approved.Unit;
-			context.Table.Moved( $"{where} {( block.Cost is null ? "Notes" : "Cost" )}", approved.From, $"PriceCents = {approved.Cents}, PriceUnit = \"{approved.Unit}\" (club, 2026-11-16)" );
+			if ( approved.Note is not null )
+			{
+				notes.Add( $"- {approved.Note}" );
+			}
+			context.Table.Moved( $"{where} {( block.Cost is null ? "Notes" : "Cost" )}", approved.From,
+				$"PriceCents = {approved.Cents}{( approved.PublicCents is { } pub ? $", PublicPriceCents = {pub}" : "" )}, PriceUnit = \"{approved.Unit}\"{( approved.Note is null ? "" : $", Take Note \"{approved.Note}\"" )} (club, 2026-11-16)" );
 			return;
 		}
 
-		if ( block.Cost is null || row.CostText is null )
+		if ( cost is null )
 		{
 			return;
 		}
 
 		var match = new[] { CostOnePricePattern(), CostSlashPattern(), CostWordsPattern(), CostMembersFreePattern() }
-			.Select( p => p.Match( row.CostText ) )
+			.Select( p => p.Match( cost ) )
 			.FirstOrDefault( m => m.Success );
 
 		if ( match is null )
 		{
-			context.Table.NotParsed( $"{where} Cost", block.Cost, "Not a known cost shape; PriceCents and PriceUnit left empty" );
+			context.Table.NotParsed( $"{where} Cost", block.Cost!, "Not a known cost shape; prices left empty" );
 			return;
 		}
 
 		row.PriceCents = match.Groups[ "member" ].Success ? Parse.Cents( match.Groups[ "member" ].Value ) : 0;
+		row.PublicPriceCents = match.Groups[ "public" ].Success ? Parse.Cents( match.Groups[ "public" ].Value ) : null;
 		row.PriceUnit = match.Groups[ "unit" ].Value.Trim();
 	}
 
@@ -271,10 +404,9 @@ public static partial class SiteProgramImport
 		row.RegistrationText = Parse.PlainText( value );
 	}
 
-	private static void SetMembershipAndNotes( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, Context context )
+	private static void SetMembershipAndNotes( SiteProgram row, string id, string siteCode, ProgramBlock block, string where, List<string> notes, Context context )
 	{
 		where = $"{where} Notes";
-		var notes = new List<string>();
 
 		foreach ( var note in block.Notes )
 		{
@@ -290,8 +422,11 @@ public static partial class SiteProgramImport
 			{
 				context.Use( $"membership {note}" );
 				row.Membership = move.Membership;
-				row.MembershipNote = move.Note;
-				context.Table.Moved( where, note, $"Membership = {move.Membership}{( move.Note is null ? "" : $", MembershipNote = \"{move.Note}\"" )}" );
+				if ( move.AddsNote is not null )
+				{
+					notes.Add( $"- {move.AddsNote}" );
+				}
+				context.Table.Moved( where, note, $"Membership = {move.Membership}{( move.AddsNote is null ? "" : $", Take Note \"{move.AddsNote}\"" )}" );
 
 				if ( move.RepeatsDue is { } due )
 				{
@@ -325,8 +460,6 @@ public static partial class SiteProgramImport
 
 			notes.Add( $"- {context.Markdown( text, where )}" );
 		}
-
-		row.Notes = notes.Count == 0 ? null : string.Join( "\n", notes );
 	}
 
 	private static List<ProgramSession> Sessions( string id, string siteCode, ProgramBlock block, string where, Context context )
@@ -408,7 +541,7 @@ public static partial class SiteProgramImport
 
 			if ( !failed )
 			{
-				sessions.Add( new ProgramSession { Name = name, Ranges = ranges, Skips = skips, Note = notes.Count == 0 ? null : string.Join( "\n", notes ) } );
+				sessions.Add( new ProgramSession { Name = name, Ranges = ranges, Skips = skips, Notes = notes.Count == 0 ? null : string.Join( "\n", notes ) } );
 			}
 		}
 
@@ -462,9 +595,10 @@ public static partial class SiteProgramImport
 		return first is null || last is null || last < first ? null : new DateRange { First = first.Value, Last = last.Value };
 	}
 
-	private static List<Timetable> Timetables( string id, string siteCode, ProgramBlock block, List<ProgramLevel> levels, string where, Context context )
+	/// <summary>The source's timetables, each column linked to a level's key; a column of a program without levels gets the key its heading will make.</summary>
+	private static List<SourceTable> Timetables( string id, string siteCode, ProgramBlock block, List<ProgramLevel> levels, string where, Context context )
 	{
-		var timetables = new List<Timetable>();
+		var timetables = new List<SourceTable>();
 
 		foreach ( var schedule in block.Schedules )
 		{
@@ -494,16 +628,21 @@ public static partial class SiteProgramImport
 			var columns = header.Skip( 1 ).Select( cell =>
 			{
 				var label = Parse.PlainText( cell );
+				if ( levels.Count == 0 )
+				{
+					return new SourceColumn( label, label == TimeHeading ? null : Slug( label ) );
+				}
+
 				var levelName = levelAliases.TryGetValue( label, out var alias ) ? alias : label;
 				var key = levels.FirstOrDefault( l => l.Name.Equals( levelName, StringComparison.OrdinalIgnoreCase ) )?.Key;
-				if ( key is null && levels.Count > 0 )
+				if ( key is null )
 				{
-					context.Table.NotParsed( $"{tableWhere} column", label, "Matches no level of this program; column not linked" );
+					context.Table.NotParsed( $"{tableWhere} column", label, "Matches no level of this program; its times are left out" );
 				}
-				return new TimetableColumn { Label = label, LevelKey = key };
+				return new SourceColumn( label, key );
 			} ).ToList();
 
-			var rows = new List<TimetableRow>();
+			var rows = new List<SourceRow>();
 			foreach ( var cells in rowsKept.Skip( 1 ) )
 			{
 				var labelLines = cells[ 0 ].Split( '\n' );
@@ -524,11 +663,6 @@ public static partial class SiteProgramImport
 				}
 
 				var label = Parse.PlainText( cells[ 0 ] );
-				if ( label != cells[ 0 ].Trim() )
-				{
-					context.Table.Moved( rowWhere, cells[ 0 ], $"Label stored as plain text \"{label}\"" );
-				}
-
 				var days = Parse.LeadingWeekdays( label );
 				if ( days is null )
 				{
@@ -542,45 +676,59 @@ public static partial class SiteProgramImport
 					continue;
 				}
 
-				var row = new TimetableRow { Label = label, Days = [ .. days ] };
+				var times = new List<List<TimeRange>>();
 				foreach ( var cell in cells.Skip( 1 ) )
 				{
-					var times = new List<TimeRange>();
+					var cellTimes = new List<TimeRange>();
 					foreach ( var line in cell.Split( '\n' ).Where( l => !string.IsNullOrWhiteSpace( l ) ) )
 					{
 						if ( Parse.ClockRange( line ) is { } time )
 						{
-							times.Add( new TimeRange { Start = time.Start, End = time.End } );
+							cellTimes.Add( new TimeRange { Start = time.Start, End = time.End } );
 						}
 						else
 						{
 							context.Table.NotParsed( rowWhere, line, "Not \"h:mm - h:mm am/pm\"; time left out" );
 						}
 					}
-					row.Cells.Add( new TimetableCell { Times = times } );
+					times.Add( cellTimes );
 				}
-				rows.Add( row );
+				rows.Add( new SourceRow( label, days, times ) );
 			}
 
-			timetables.Add( new Timetable { Title = title, Columns = columns, Rows = rows } );
+			timetables.Add( new SourceTable( title, columns, rows ) );
 		}
 
-		return timetables;
+		// A "Time" heading stands for the program itself, as its one level.
+		return [ .. timetables.Select( t => t with { Columns = [ .. t.Columns.Select( c => c.LevelKey is null && levels.Count == 0 ? c with { LevelKey = TimeKey } : c ) ] } ) ];
 	}
+
+	private const string DefaultSchedule = "Default Schedule";
+
+	private const string TimeHeading = "Time";
+
+	/// <summary>The key of the one level a "Time" heading makes; keys are only compared, never shown.</summary>
+	private const string TimeKey = "time";
+
+	private static string Slug( string name ) => KeyPattern().Replace( name.ToLowerInvariant(), "-" ).Trim( '-' );
+
+	private static decimal? Rating( string name ) =>
+		RatingPattern().Match( name ) is { Success: true } m ? decimal.Parse( m.Value, CultureInfo.InvariantCulture ) : null;
+
+	private static string Money( int? cents ) => cents is null ? "" : $"${cents.Value / 100m:0.##}";
+
+	private static string Describe( ProgramSchedule schedule ) =>
+		$"{schedule.Name}{( schedule.TakeNote is null ? "" : $" [Take Note: {schedule.TakeNote.Replace( "\n", " " )}]" )}\n"
+		+ $"Sessions: {( schedule.Sessions.Count == 0 ? "none" : string.Join( "; ", schedule.Sessions.Select( Describe ) ) )}\n"
+		+ $"Hours: {string.Join( "; ", schedule.Hours.Select( r => $"{HoursRow.NameOf( r.Days )} {string.Join( " / ", r.Cells.Select( c => $"{c.LevelKey} {string.Join( " + ", c.Times.Select( t => $"{Time( t.Start )}-{Time( t.End )}" ) )}" ) )}" ) )}";
 
 	private static string Describe( ProgramSession session ) =>
 		$"{session.Name}: {string.Join( " & ", session.Ranges.Select( Describe ) )}"
 		+ ( session.Skips.Count == 0 ? "" : $", skip {string.Join( " & ", session.Skips.Select( Describe ) )}" )
-		+ ( session.Note is null ? "" : $" ({session.Note.Replace( "\n", " " )})" );
+		+ ( session.Notes is null ? "" : $" ({session.Notes.Replace( "\n", " " )})" );
 
 	private static string Describe( DateRange range ) =>
 		range.First == range.Last ? Format( range.First ) : $"{Format( range.First )}–{Format( range.Last )}";
-
-	private static string Describe( Timetable timetable ) =>
-		$"{timetable.Title}: {string.Join( ", ", timetable.Columns.Select( c => c.LevelKey is null ? c.Label : $"{c.Label} → {c.LevelKey}" ) )}; "
-		+ string.Join( "; ", timetable.Rows.Select( r =>
-			$"{r.Label} [{string.Join( ",", r.Days.Select( d => d.ToString()[ ..3 ] ) )}] "
-			+ string.Join( " / ", r.Cells.Select( c => c.Times.Count == 0 ? "–" : string.Join( " + ", c.Times.Select( t => $"{Time( t.Start )}-{Time( t.End )}" ) ) ) ) ) );
 
 	private static string Time( TimeOnly time ) => time.ToString( "H:mm", CultureInfo.InvariantCulture );
 
@@ -623,16 +771,31 @@ public static partial class SiteProgramImport
 	[GeneratedRegex( @"[^a-z0-9]+" )]
 	private static partial Regex KeyPattern();
 
+	[GeneratedRegex( @"\d+(?:\.\d+)?" )]
+	private static partial Regex RatingPattern();
+
+	[GeneratedRegex( @"\((?<extra>[^)]+)\)" )]
+	private static partial Regex RowExtraPattern();
+
+	[GeneratedRegex( @"daytime|evening", RegexOptions.IgnoreCase )]
+	private static partial Regex DaytimeEveningPattern();
+
+	[GeneratedRegex( @"daytime", RegexOptions.IgnoreCase )]
+	private static partial Regex DaytimePattern();
+
+	[GeneratedRegex( @"evening", RegexOptions.IgnoreCase )]
+	private static partial Regex EveningPattern();
+
 	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*\$(?<member>\d+(?:\.\d{2})?)$", RegexOptions.IgnoreCase )]
 	private static partial Regex CostOnePricePattern();
 
-	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*\$(?<member>\d+(?:\.\d{2})?)\s*/\s*members?\s*,\s*\$\d+(?:\.\d{2})?\s*/\s*public$", RegexOptions.IgnoreCase )]
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*\$(?<member>\d+(?:\.\d{2})?)\s*/\s*members?\s*,\s*\$(?<public>\d+(?:\.\d{2})?)\s*/\s*public$", RegexOptions.IgnoreCase )]
 	private static partial Regex CostSlashPattern();
 
-	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*Members?\s+\$(?<member>\d+(?:\.\d{2})?)\s*,\s*Public\s+\$\d+(?:\.\d{2})?$", RegexOptions.IgnoreCase )]
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*Members?\s+\$(?<member>\d+(?:\.\d{2})?)\s*,\s*Public\s+\$(?<public>\d+(?:\.\d{2})?)$", RegexOptions.IgnoreCase )]
 	private static partial Regex CostWordsPattern();
 
-	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*Members?\s+free\s*,\s*\$\d+(?:\.\d{2})?\s*/\s*public$", RegexOptions.IgnoreCase )]
+	[GeneratedRegex( @"^Per\s+(?<unit>[^:]+):\s*Members?\s+free\s*,\s*\$(?<public>\d+(?:\.\d{2})?)\s*/\s*public$", RegexOptions.IgnoreCase )]
 	private static partial Regex CostMembersFreePattern();
 
 	[GeneratedRegex( @"^&?\s*(?<first>\d{1,2}/\d{1,2}/\d{4})\s*-\s*(?<last>\d{1,2}/\d{1,2}/\d{4})$" )]

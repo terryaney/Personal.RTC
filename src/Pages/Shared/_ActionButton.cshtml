@@ -1,0 +1,14 @@
+@model Rtc.Web.Pages.Admin.ActionButton
+@{
+	var css = $"btn btn-sm {( Model.Primary ? "btn-primary" : "btn-outline-primary" )} admin-panel-btn";
+}
+@if ( Model.DisabledNote is null )
+{
+	<a href="@Model.Url" class="@css" title="@Model.Label"><svg aria-hidden="true"><use href="#@Model.Icon" /></svg><span class="admin-btn-label">@Model.Label</span></a>
+}
+else
+{
+	<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@Model.DisabledNote">
+		<button type="button" class="@css" aria-label="@Model.Label" disabled><svg aria-hidden="true"><use href="#@Model.Icon" /></svg><span class="admin-btn-label">@Model.Label</span></button>
+	</span>
+}

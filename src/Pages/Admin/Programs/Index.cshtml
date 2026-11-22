@@ -1,0 +1,70 @@
+@page "/admin/{site:adminsite}/programs"
+@model Rtc.Web.Pages.Admin.Programs.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+	var groups = Enum.GetValues<ProgramGroup>();
+}
+
+@section SubNavActions {
+	<div class="dropdown admin-add-menu">
+		<button type="button" class="btn btn-sm btn-primary admin-panel-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Add Program">
+			<svg aria-hidden="true"><use href="#admin-i-plus" /></svg>
+			<span class="admin-btn-label admin-add-sizer"><span>Add Program</span>@foreach ( var group in groups ) {<span aria-hidden="true">@group Program</span>}</span>
+		</button>
+		<div class="dropdown-menu dropdown-menu-end admin-menu">
+			@foreach ( var group in groups )
+			{
+				<a class="dropdown-item" asp-page="/Admin/Programs/Program" asp-route-site="@Model.SiteCode" asp-route-group="@group">@group Program</a>
+			}
+		</div>
+	</div>
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+@if ( Model.Groups.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No programs yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table" data-sort-move="@Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode } )">
+			<thead>
+				<tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Last Updated</th></tr>
+			</thead>
+			@foreach ( var ( group, rows ) in Model.Groups )
+			{
+				<tbody data-sort-url="@Url.Page( "/Admin/Programs/Index", "Sort", new { site = Model.SiteCode, group } )" data-sort-group="@group">
+					<tr class="admin-group-row"><th colspan="4" scope="rowgroup">@group</th></tr>
+					@foreach ( var row in rows )
+					{
+						var editUrl = Url.Page( "/Admin/Programs/Program", new { site = Model.SiteCode, id = row.Id } )!;
+						var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Programs/Index", "Enabled", new { site = Model.SiteCode, id = row.Id } )!, row.Enabled ) };
+						var moveTo = new RowMenu.Submenu( "Move To", "admin-i-move", [ .. groups.Where( g => g != group ).Select( g => new RowMenu.SubmenuItem( g.ToString(), Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode, id = row.Id, group = g } )! ) ) ] );
+						<tr data-id="@row.Id" data-name="@row.Name">
+							<td>
+								<div class="admin-cell-sort">
+									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @row.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed. View History can restore it.", "Delete This Program?" ), Toggles: toggles, Flyout: moveTo ) )" />
+									<span>
+										<a href="@editUrl" class="admin-row-link">@row.Name</a>
+										@if ( !row.Enabled )
+										{
+											<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1" data-bs-toggle="tooltip" data-bs-title="Hidden from the public site. Enabled in the row menu shows it.">Disabled</span>
+										}
+									</span>
+								</div>
+							</td>
+							<td data-label="Cost">@row.Cost</td>
+							<td data-label="Sessions">@row.Sessions</td>
+							<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
+						</tr>
+					}
+				</tbody>
+			}
+		</table>
+	</div>
+}

@@ -18,8 +18,6 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 .is-phone .proto-frame iframe { height: 760px; min-height: 0; }
 .proto-notes li + li { margin-top: .4rem; }
 .proto-controls .btn-group-sm > .btn { white-space: nowrap; }
-.proto-preview { min-height: 4rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: #fff; color: #1b2433; }
-.proto-preview > :last-child { margin-bottom: 0; }
 
 /* Would move to admin.css: a list's group heading rows */
 .admin-table > tbody > tr.admin-group-row > th { padding: .5rem .875rem; vertical-align: middle; text-align: start; border-top: 1px solid var(--bs-border-color-translucent); border-bottom: 1px solid var(--bs-border-color-translucent); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
@@ -30,8 +28,23 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 
 /* Would move to admin.css: the editor's header row with its view switch */
 .admin-view-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.25rem; padding-bottom: .625rem; border-bottom: 2px solid var(--rtc-navy); }
-.admin-view-head > h2 { margin: 0 auto 0 0; }
-.admin-view-switch .btn { min-width: 6.5rem; }
+.admin-view-head > h2 { margin: 0; line-height: 1; }
+
+/* The sub-nav's fit is in admin.css (subnav.ts there); these size the view switch's icons the way admin-panel-btn does */
+.admin-subnav-actions .btn { display: inline-flex; align-items: center; gap: .3rem; }
+.admin-subnav-actions .btn svg { width: 1rem; height: 1rem; flex: none; }
+
+/* Would move to admin.css: a dropdown button as wide as its widest item, with its menu the same width */
+.admin-add-menu > .btn { display: inline-grid; grid-template-columns: auto auto; align-items: center; padding-inline: calc(.5rem + 15px); }
+.admin-add-menu > .btn > .admin-add-sizer { display: grid; text-align: start; }
+.admin-add-menu > .btn > .admin-add-sizer > span { grid-area: 1 / 1; }
+.admin-add-menu > .btn > .admin-add-sizer > span + span { visibility: hidden; }
+.admin-add-menu > .dropdown-menu { --bs-dropdown-min-width: 0; --bs-dropdown-padding-x: 0; width: 100%; }
+.admin-add-menu .dropdown-item { padding-inline: calc(.5rem + 15px); }
+
+/* Would move to admin.css: a "?" beside a label that opens a short help popover */
+.admin-help { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; margin-left: .375rem; padding: 0; font-size: .6875rem; font-weight: 700; line-height: 1; color: var(--bs-secondary-color); background: transparent; border: 1px solid var(--bs-border-color); border-radius: 50%; }
+.admin-help:hover, .admin-help:focus-visible { color: var(--rtc-blue); border-color: var(--rtc-blue); }
 
 /* Would move to admin.css: rows staged until Save */
 .admin-table > tbody > tr.admin-row-deleted > td { color: var(--bs-secondary-color); text-decoration: line-through; }
@@ -60,31 +73,32 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 .admin-tl-legend i { display: inline-block; width: 0; height: 0; margin-right: .35rem; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid #3BAB23; }
 @media (max-width: 575.98px) { .admin-tl-name, .admin-tl-tick:nth-child(even) span { display: none; } }
 
-/* Would move to admin.css: the timetable grid */
+/* Would move to admin.css: the Weekly Hours grid */
 .admin-tt-scroll { overflow-x: auto; border: 1px solid var(--bs-border-color); border-radius: .5rem; scrollbar-width: thin; }
 .admin-tt { border-collapse: separate; border-spacing: 0; min-width: 100%; }
-.admin-tt th, .admin-tt td { padding: .375rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color-translucent); }
+.admin-tt th, .admin-tt td { padding: .5rem .625rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color-translucent); }
 .admin-tt tbody tr:last-child > * { border-bottom: 0; }
-.admin-tt thead th { min-width: 11rem; font-weight: 400; background: var(--bs-tertiary-bg); border-bottom-color: var(--bs-border-color); }
-.admin-tt thead th:first-child { min-width: 14rem; }
-.admin-tt thead th:last-child, .admin-tt td:last-child { min-width: 0; width: 2.75rem; }
-.admin-tt .form-control, .admin-tt .form-select { font-size: .875rem; }
-.admin-tt-head { display: grid; gap: .25rem; }
-.admin-tt-headline { display: flex; gap: .25rem; }
-.admin-tt-day { font-size: .875rem; font-weight: 600; }
-.admin-days { display: flex; gap: .1875rem; margin-top: .25rem; }
-.admin-day { width: 1.6rem; height: 1.6rem; padding: 0; font-size: .6875rem; font-weight: 600; line-height: 1; border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
+.admin-tt thead th { min-width: 9.5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; background: var(--bs-tertiary-bg); border-bottom-color: var(--bs-border-color); }
+.admin-tt thead th:first-child { min-width: 13rem; }
+.admin-tt thead th:not(:first-child) { text-align: center; }
+.admin-tt td > .admin-slots { justify-content: center; }
+.admin-tt-dayline { display: flex; align-items: center; gap: .5rem; height: 1.5rem; }
+.admin-tt-day { font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.admin-tt-remove { padding: 0; font-size: .8125rem; font-weight: 700; color: var(--bs-danger); background: none; border: 0; cursor: pointer; }
+.admin-days { display: flex; gap: .1875rem; height: 1.625rem; margin-top: .25rem; }
+.admin-day { width: 1.625rem; height: 1.625rem; padding: 0; font-size: .6875rem; font-weight: 600; line-height: 1; border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
 .admin-day[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
-.admin-tt textarea[data-cell] { min-width: 10rem; min-height: calc(1.5em + .75rem + 2px); resize: none; field-sizing: content; }
-.admin-tt textarea[data-cell].is-invalid { background-image: none; padding-right: .75rem; }
+/* Equals the day line plus its gap, so a cell's first time sits level with the row's day buttons. */
+.admin-tt td > .admin-slots { margin-top: 1.75rem; }
 
-/* Time chips and their picker (variations A and B) */
-.admin-slots { display: flex; flex-wrap: wrap; gap: .25rem; }
-.admin-slot { padding: .2rem .5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; color: var(--rtc-blue); background: color-mix(in srgb, var(--rtc-blue) 8%, var(--bs-body-bg)); border: 1px solid color-mix(in srgb, var(--rtc-blue) 35%, transparent); border-radius: 1rem; font-variant-numeric: tabular-nums; }
+/* Time chips and their picker */
+.admin-slots { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.admin-slot { display: inline-flex; align-items: center; height: 1.625rem; padding: 0 .5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; color: var(--rtc-blue); background: color-mix(in srgb, var(--rtc-blue) 8%, var(--bs-body-bg)); border: 1px solid color-mix(in srgb, var(--rtc-blue) 35%, transparent); border-radius: 1rem; font-variant-numeric: tabular-nums; }
 .admin-slot:hover, .admin-slot[aria-expanded="true"] { background: color-mix(in srgb, var(--rtc-blue) 16%, var(--bs-body-bg)); border-color: var(--rtc-blue); }
-.admin-slot-add { width: 1.75rem; height: 1.75rem; padding: 0; font-size: 1rem; line-height: 1; color: var(--bs-secondary-color); background: transparent; border: 1px dashed var(--bs-border-color); border-radius: 50%; }
+.admin-slot-add { display: inline-grid; place-items: center; width: 1.625rem; height: 1.625rem; padding: 0; color: var(--bs-secondary-color); background: transparent; border: 1px dashed var(--bs-border-color); border-radius: 50%; }
+.admin-slot-add svg { width: .75rem; height: .75rem; }
 .admin-slot-add:hover { color: var(--rtc-blue); border-color: var(--rtc-blue); }
-.admin-slot-none { font-size: .8125rem; color: var(--bs-secondary-color); align-self: center; }
+.admin-slot-none { font-size: .8125rem; line-height: 1.625rem; color: var(--bs-secondary-color); }
 .admin-tp { position: absolute; z-index: 1050; width: 17rem; padding: .75rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .625rem; box-shadow: 0 .5rem 1.5rem rgba(11, 26, 58, .18); }
 .admin-tp-lens { display: flex; flex-wrap: wrap; gap: .25rem; }
 .admin-tp-lens .btn { padding: .2rem .5rem; font-size: .8125rem; }
@@ -106,11 +120,11 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 	const WEEK = [ 1, 2, 3, 4, 5, 6, 0 ];
 	const DAY = { 0: [ "Sun", "Sunday", "S" ], 1: [ "Mon", "Monday", "M" ], 2: [ "Tue", "Tuesday", "T" ], 3: [ "Wed", "Wednesday", "W" ], 4: [ "Thu", "Thursday", "T" ], 5: [ "Fri", "Friday", "F" ], 6: [ "Sat", "Saturday", "S" ] };
 	const MEMBERSHIP = [ [ "", "Not Shown" ], [ "Required", "Required" ], [ "NotRequired", "Not Required" ], [ "SomeLevels", "Some Levels" ] ];
+	const LIST_RULE = `Enter a list, one item per line starting with "- ", or leave it blank.`;
+	const SHORT_TIP = "Used when space is limited. Blank uses the Name.";
 	const icon = ( id, cls = "" ) => `<svg class="${cls}" aria-hidden="true"><use href="#${id}" /></svg>`;
 
 	if ( params.get( "frame" ) !== "1" ) { outer(); return; }
-
-	const TIME = [ "A", "B", "C" ].includes( params.get( "time" ) ) ? params.get( "time" ) : "A";
 
 	// ---- times
 	const mins = hm => { const [ h, m ] = hm.split( ":" ).map( Number ); return h * 60 + m; };
@@ -118,38 +132,6 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 	const clock = n => `${( Math.floor( n / 60 ) + 11 ) % 12 + 1}:${String( n % 60 ).padStart( 2, "0" )}`;
 	const pmOf = n => n >= 720;
 	const showRange = ( [ a, b ] ) => { const s = mins( a ), e = mins( b ); return `${clock( s )}${pmOf( s ) === pmOf( e ) ? "" : pmOf( s ) ? " PM" : " AM"}–${clock( e )} ${pmOf( e ) ? "PM" : "AM"}`; };
-	const formatCell = ranges => {
-		if ( !ranges.length ) return "";
-		const pm = pmOf( mins( ranges[ 0 ][ 0 ] ) );
-		return ranges.every( ( [ a, b ] ) => pmOf( mins( a ) ) === pm && pmOf( mins( b ) ) === pm )
-			? `${ranges.map( ( [ a, b ] ) => `${clock( mins( a ) )}–${clock( mins( b ) )}` ).join( ", " )} ${pm ? "PM" : "AM"}`
-			: ranges.map( showRange ).join( ", " );
-	};
-	const timeRe = /^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i;
-	function parseCell( text ) {
-		const parts = text.split( /[,;]/ ).map( p => p.trim() ).filter( Boolean );
-		const ranges = [];
-		for ( const part of parts ) {
-			const ends = part.split( /\s*(?:-|–|—|\bto\b)\s*/i );
-			if ( ends.length !== 2 ) return null;
-			const [ a, b ] = ends.map( x => timeRe.exec( x.trim() ) );
-			if ( !a || !b ) return null;
-			ranges.push( { a: { h: +a[ 1 ], m: +( a[ 2 ] ?? 0 ), p: a[ 3 ]?.toLowerCase() }, b: { h: +b[ 1 ], m: +( b[ 2 ] ?? 0 ), p: b[ 3 ]?.toLowerCase() } } );
-		}
-		const typed = ranges.flatMap( r => [ r.a.p, r.b.p ] );
-		const out = [];
-		for ( const [ i, r ] of ranges.entries() ) {
-			const endP = r.b.p ?? typed.slice( i * 2 + 1 ).find( Boolean ) ?? ( r.b.h >= 7 && r.b.h <= 11 ? "a" : "p" );
-			let startP = r.a.p ?? endP;
-			const h24 = ( t, p ) => ( t.h % 12 ) + ( p === "p" ? 12 : 0 );
-			if ( !r.a.p && h24( r.a, startP ) * 60 + r.a.m > h24( r.b, endP ) * 60 + r.b.m ) startP = "a";
-			if ( r.a.h > 12 || r.b.h > 12 || r.a.m > 59 || r.b.m > 59 ) return null;
-			const s = h24( r.a, startP ) * 60 + r.a.m, e = h24( r.b, endP ) * 60 + r.b.m;
-			if ( s >= e ) return null;
-			out.push( [ hm( s ), hm( e ) ] );
-		}
-		return out;
-	}
 
 	// ---- days: "Monday", "Mon–Thu", "Mon, Wed"
 	function dayName( days ) {
@@ -164,9 +146,33 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		return runs.map( r => r.length >= 3 ? `${DAY[ r[ 0 ] ][ 0 ]}–${DAY[ r[ r.length - 1 ] ][ 0 ]}` : r.map( d => DAY[ d ][ 0 ] ).join( ", " ) ).join( ", " );
 	}
 
-	// ---- the import's rows, shaped the new way: schedules with one timetable, days instead of row labels, Take Note lists
+	// ---- the import's rows, shaped as decided: every timetable column is a level, one timetable per schedule,
+	//      cells keyed by level, rows named from their days, Take Note lists, column labels as levels' Short Names
+	const slug = s => s.toLowerCase().replace( /[^a-z0-9]+/g, "-" ).replace( /^-|-$/g, "" );
 	PROGRAMS.forEach( p => {
-		const tables = p.timetables.length ? p.timetables : [ { title: null, columns: [ { label: "Class", levelKey: null } ], rows: [] } ];
+		p.shortName = p.listName ?? null;
+		const pub = /\$(\d+(?:\.\d+)?)[^,;$]*public|public\s*\$(\d+(?:\.\d+)?)/i.exec( p.costText ?? "" );
+		p.publicCents = pub ? Math.round( parseFloat( pub[ 1 ] ?? pub[ 2 ] ) * 100 ) : null;
+		delete p.listName;
+		delete p.costText;
+		delete p.registerPhone;
+		const tables = p.timetables.length ? p.timetables : [ { title: null, columns: [], rows: [] } ];
+		const columns = tables.flatMap( t => t.columns );
+		const keyOf = col => col.levelKey ?? ( col.label === "Time" ? slug( p.name ) : slug( col.label ) );
+		if ( p.levels.length ) {
+			p.levels = p.levels.map( l => {
+				const col = columns.find( c => c.levelKey === l.key );
+				return { ...l, shortName: col && col.label !== l.name ? col.label : null };
+			} );
+		}
+		else {
+			const made = new Map();
+			columns.forEach( col => made.has( keyOf( col ) ) || made.set( keyOf( col ), { key: keyOf( col ), name: col.label === "Time" ? p.name : col.label, shortName: null, description: "" } ) );
+			const levels = [ ...made.values() ];
+			const rating = l => parseFloat( /\d+(\.\d+)?/.exec( l.name )?.[ 0 ] );
+			if ( levels.length > 1 && levels.every( l => !isNaN( rating( l ) ) ) ) levels.sort( ( a, b ) => rating( a ) - rating( b ) );
+			p.levels = levels.length ? levels : [ { key: slug( p.name ), name: p.name, shortName: null, description: "" } ];
+		}
 		p.schedules = tables.map( t => {
 			const takeNote = t.rows
 				.map( r => [ r, /\(([^)]+)\)/.exec( r.label ) ] )
@@ -176,7 +182,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 				name: tables.length === 1 ? "Default Schedule" : /daytime/i.test( t.title ) ? "Daytime" : /evening/i.test( t.title ) ? "Evening" : t.title,
 				takeNote: takeNote.join( "\n" ),
 				sessions: p.sessions.map( s => ( { name: s.name, ranges: s.ranges, skips: s.skips, notes: s.note ?? "" } ) ),
-				timetable: { columns: t.columns, rows: t.rows.map( r => ( { days: r.days, cells: r.cells } ) ) }
+				timetable: { rows: t.rows.map( r => ( { days: r.days, cells: t.columns.map( ( col, i ) => ( { level: keyOf( col ), times: r.cells[ i ] ?? [] } ) ).filter( c => c.times.length ) } ) ) }
 			};
 		} );
 		delete p.sessions;
@@ -203,17 +209,46 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		const all = sessions.flatMap( s => s.ranges ).flat().filter( Boolean ).sort();
 		return all.length ? `${fmtDate( all[ 0 ] )} – ${fmtDate( all[ all.length - 1 ] )}` : "";
 	};
-	const plain = s => String( s ?? "" ).replace( /\*\*|__|^- /gm, "" ).replace( /\s+/g, " " ).trim();
+	const plain = s => String( s ?? "" ).replace( /\*\*|__|^- /gm, "" ).replace( /\[([^\]]+)\]\([^)]+\)/g, "$1" ).replace( /\s+/g, " " ).trim();
 	const trunc = ( s, n = 58 ) => s.length > n ? `${s.slice( 0, n ).trimEnd()}…` : s;
+	const levelLabel = l => l.shortName || l.name;
+	const dollars = c => c == null ? "" : ( c / 100 ).toFixed( 2 );
+	const cents = v => v === "" || v == null || isNaN( parseFloat( v ) ) ? null : Math.round( parseFloat( v ) * 100 );
+	const money = c => `$${( c / 100 ).toFixed( 2 ).replace( /\.00$/, "" )}`;
+	// The key facts' Cost line, built from the price fields
+	function costLine( member, pub, per ) {
+		if ( member == null ) return "";
+		const amount = pub == null ? ( member === 0 ? "Free" : money( member ) ) : `${member === 0 ? "Members free" : `${money( member )}/member`}, ${money( pub )}/public`;
+		return per ? `Per ${per}: ${amount}` : amount;
+	}
+	const peek = ( row, key ) => row.cells.find( c => c.level === key )?.times ?? [];
+	function timesOf( row, key ) {
+		let cell = row.cells.find( c => c.level === key );
+		if ( !cell ) row.cells.push( cell = { level: key, times: [] } );
+		return cell.times;
+	}
 	const getPath = ( obj, path ) => path.split( "." ).reduce( ( o, k ) => o?.[ k ], obj );
 	function setPath( obj, path, value ) {
 		const keys = path.split( "." );
 		const last = keys.pop();
 		keys.reduce( ( o, k ) => o[ k ], obj )[ last ] = value;
 	}
+
+	// A small stand-in for StaffText: bold, italics, links and the [text](bold; italics; underline; color: red) commands.
 	function md( text ) {
 		if ( !text ) return `<p class="text-body-secondary fst-italic">Nothing yet.</p>`;
-		const inline = s => esc( s ).replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" );
+		const styles = { bold: "font-weight:700", italics: "font-style:italic", underline: "text-decoration:underline" };
+		const command = ( inner, list ) => {
+			const css = list.split( ";" ).map( x => x.trim() ).filter( Boolean ).map( part => {
+				const [ key, value ] = part.split( /\s*:\s*/ );
+				return key === "color" && value ? `color:${value}` : styles[ key ];
+			} );
+			return css.every( Boolean ) ? `<span style="${css.join( ";" )}">${inner}</span>` : null;
+		};
+		const inline = s => esc( s )
+			.replace( /\[([^\]]+)\]\(([^)]+)\)/g, ( all, inner, target ) => /^(https?:|tel:|mailto:|\/)/.test( target ) ? `<a href="#">${inner}</a>` : command( inner, target ) ?? all )
+			.replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" )
+			.replace( /(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>" );
 		return text.split( /\n{2,}/ ).map( block => {
 			const lines = block.split( "\n" );
 			return lines.every( l => /^\s*- /.test( l ) )
@@ -221,26 +256,33 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 				: `<p>${lines.map( inline ).join( "<br>" )}</p>`;
 		} ).join( "" );
 	}
-	const isList = text => !text.trim() || text.split( "\n" ).filter( l => l.trim() ).every( l => /^\s*- \S/.test( l ) );
+	const isList = text => !String( text ?? "" ).trim() || text.split( "\n" ).filter( l => l.trim() ).every( l => /^\s*- \S/.test( l ) );
+	const notesPreview = ( notes, takeNote ) => `<h4 class="h6 mb-2">Please Take Note</h4>${md( [ notes, takeNote ].filter( x => x && x.trim() ).join( "\n" ) )}`;
 
 	// ---- editor state: everything stays on the page; a view is shown or hidden, never navigated to
 	let flash = "";
 	let ed = null;
-	const blankSchedule = name => ( { name, takeNote: "", sessions: [], timetable: { columns: [ { label: "Class", levelKey: null } ], rows: [ { days: [ 1 ], cells: [ [] ] } ] } } );
+	let listScroll = 0;
+	let showing = null;
+	const blankSchedule = name => ( { name, takeNote: "", sessions: [], timetable: { rows: [ { days: [ 1 ], cells: [] } ] } } );
+	const editable = p => ( { ...clone( p ), price: dollars( p.priceCents ), publicPrice: dollars( p.publicCents ) } );
 	function openEditor( site, id ) {
-		const saved = id === "new" ? null : PROGRAMS.find( p => p.id === +id && p.site === site );
-		if ( id !== "new" && !saved ) return false;
-		const base = saved ?? { id: 0, site, group: "Junior", name: "", active: true, levels: [], schedules: [ blankSchedule( "Default Schedule" ) ] };
-		ed = { site, id: base.id, view: "details", details: clone( base ), dirty: false, level: null, sched: null, session: null };
+		const adding = id.startsWith( "new" );
+		const saved = adding ? null : PROGRAMS.find( p => p.id === +id && p.site === site );
+		if ( !adding && !saved ) return false;
+		const group = GROUPS.find( g => id === `new-${g}` ) ?? "Junior";
+		const base = saved ?? { id: 0, site, group, name: "", shortName: null, active: true, lede: "", notes: "", priceCents: null, publicCents: null, levels: [], schedules: [ blankSchedule( "Default Schedule" ) ] };
+		ed = { site, route: id, id: base.id, view: "details", details: editable( base ), dirty: false, level: null, sched: null, session: null, errors: [], scrolls: {} };
 		return true;
 	}
 	const savedProgram = () => PROGRAMS.find( p => p.id === ed.id );
 	const isDirty = () => !!ed && !!( ed.dirty || ed.sched?.dirty || ed.level?.dirty || ed.session?.dirty );
 
 	// ---- chrome
-	function chrome( site, crumbs, body ) {
+	function chrome( site, crumbs, body, actions = "" ) {
 		const s = siteOf( site );
 		const sections = [ "Site Details", "Membership", "Court Details", "Pro Shop", "Programs" ];
+		const sectionHref = t => t === "Programs" ? `#${site}` : "#";
 		return `
 <header class="sticky-top mb-4">
 	<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff"><div class="container">
@@ -249,6 +291,10 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 			<span class="navbar-brand mb-0">RTC Staff: ${esc( s.name )}</span>
 		</div>
 		<div class="d-none d-md-flex align-items-center gap-2 ms-auto"><span class="navbar-text">Terry Aney</span><button type="button" class="btn btn-sm btn-court">Sign out</button></div>
+		<div class="dropdown d-md-none ms-auto">
+			<button type="button" class="btn admin-profile-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="Terry Aney" title="Terry Aney">${icon( "admin-i-user" )}</button>
+			<div class="dropdown-menu dropdown-menu-end admin-menu"><div class="dropdown-header">Terry Aney</div><button type="button" class="dropdown-item">${icon( "admin-i-signout", "admin-menu-ico" )}Sign out</button></div>
+		</div>
 	</div></nav>
 	<nav class="admin-crumbs" aria-label="Breadcrumb"><div class="container"><ol class="breadcrumb mb-0">
 		<li class="breadcrumb-item admin-crumb-fit"><a href="#">${icon( "admin-i-dash", "admin-crumb-ico" )}Dashboard</a></li>
@@ -257,12 +303,16 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 			? `<li class="breadcrumb-item active" aria-current="page" title="${esc( text )}">${esc( text )}</li>`
 			: `<li class="breadcrumb-item" title="${esc( text )}"><a href="${href ?? "#"}" ${act ? `data-act="${act}"` : ""}>${esc( text )}</a></li>` ).join( "" )}
 	</ol></div></nav>
-	<nav class="bg-body border-bottom" aria-label="${esc( s.name )} sections"><div class="container d-flex align-items-center gap-3">
-		<ul class="nav nav-underline flex-nowrap d-none d-md-flex">
-			${sections.map( t => `<li class="nav-item"><a class="nav-link ${t === "Programs" ? "active" : ""}" href="${t === "Programs" ? `#${site}` : "#"}">${t}</a></li>` ).join( "" )}
+	<nav class="bg-body border-bottom admin-subnav" aria-label="${esc( s.name )} sections"><div class="container d-flex align-items-center gap-3" data-subnav>
+		<div class="dropdown admin-section-pick">
+			<button type="button" class="btn admin-section-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Programs, pick a section">${icon( "admin-i-chevron" )}Programs</button>
+			<div class="dropdown-menu admin-menu"><div class="dropdown-header">${esc( s.name )}</div>
+				${sections.map( t => `<a class="dropdown-item" href="${sectionHref( t )}" ${t === "Programs" ? `aria-current="page"` : ""}><svg class="admin-menu-ico" aria-hidden="true">${t === "Programs" ? `<use href="#admin-i-check" />` : ""}</svg>${t}</a>` ).join( "" )}</div>
+		</div>
+		<ul class="nav nav-underline flex-nowrap admin-section-tabs">
+			${sections.map( t => `<li class="nav-item"><a class="nav-link ${t === "Programs" ? "active" : ""}" href="${sectionHref( t )}">${t}</a></li>` ).join( "" )}
 		</ul>
-		<span class="d-md-none fw-semibold py-2">Programs</span>
-		<div class="ms-auto flex-shrink-0 py-1"><a href="#" class="btn btn-sm btn-secondary">View History</a></div>
+		<div class="ms-auto flex-shrink-0 py-1 d-flex gap-2 admin-subnav-actions">${actions}<a href="#" class="btn btn-sm btn-secondary" title="View History">${icon( "admin-i-history" )}<span class="admin-btn-label">View History</span></a></div>
 	</div></nav>
 </header>
 <main class="container pb-5">
@@ -290,24 +340,31 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		const [ label, tone ] = { new: [ "New", "success" ], edited: [ "Edited", "warning" ], deleted: [ "Deleted", "danger" ] }[ row._s ];
 		return `<span class="admin-staged"><span class="badge rounded-pill admin-chip admin-chip-${tone}">${label}</span><button type="button" class="btn btn-sm btn-outline-secondary py-0" data-act="${undoAct}">Undo</button></span>`;
 	};
-	const field = ( label, inner, cls = "col-md-6", help = "" ) =>
-		`<div class="${cls}"><label class="form-label">${label}</label>${inner}${help ? `<div class="form-text">${help}</div>` : ""}</div>`;
+	const helpTip = tip => `<button type="button" class="admin-help" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="${esc( tip )}" aria-label="About this field">?</button>`;
+	const field = ( label, inner, cls = "col-md-6", help = "", tip = "" ) =>
+		`<div class="${cls}">${tip ? `<div class="admin-label-row"><label class="form-label">${label}</label>${helpTip( tip )}</div>` : `<label class="form-label">${label}</label>`}${inner}${help ? `<div class="form-text">${help}</div>` : ""}</div>`;
 	const text = ( path, value, attrs = "" ) => `<input class="form-control" data-bind="${path}" value="${esc( value ?? "" )}" ${attrs}>`;
 	const select = ( path, value, options, attrs = "", cls = "form-select" ) => `<select class="${cls}" data-bind="${path}" ${attrs}>${options.map( ( [ v, t ] ) => `<option value="${esc( v )}" ${String( value ?? "" ) === String( v ) ? "selected" : ""}>${esc( t )}</option>` ).join( "" )}</select>`;
 	const removeBtn = ( act, label ) => `<button type="button" class="btn btn-outline-danger admin-remove-btn" data-act="${act}" aria-label="${esc( label )}" title="${esc( label )}">${icon( "admin-i-x" )}</button>`;
-	const buttons = ( save, cancel ) => `<div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-primary" data-act="${save[ 0 ]}">${save[ 1 ]}</button><button type="button" class="btn btn-secondary" data-act="${cancel}">Cancel</button></div>`;
-	function staffText( path, title, value, rows ) {
+	const errorsHtml = () => ed.errors.length
+		? `<div class="alert alert-danger mt-3" role="alert" data-errors><p class="mb-1">Please review the ${ed.errors.length} ${ed.errors.length === 1 ? "issue" : "issues"} and try again.</p>
+			<ul class="mb-0">${ed.errors.map( ( [ label, message, target ] ) => `<li><a href="#" data-focus="${esc( target )}">${esc( label )}: ${esc( message )}</a></li>` ).join( "" )}</ul></div>`
+		: "";
+	const buttons = ( save, cancel ) => `<div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-primary" data-act="${save[ 0 ]}">${save[ 1 ]}</button><button type="button" class="btn btn-secondary" data-act="${cancel}">Cancel</button></div>${errorsHtml()}`;
+	const panelButtons = `<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-values" )}<span class="admin-btn-label">Data Values</span></button>
+			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-format" )}<span class="admin-btn-label">Formatting</span></button>`;
+	// takeNote: a schedule's list, previewed with the program's list above it
+	function staffText( path, title, value, rows, help = "", list = false, takeNote = null ) {
 		return `<div class="admin-text-editor mb-4">
 	<div class="admin-text-input">
-		<div class="admin-text-head"><h3 class="h5">${title}</h3>
-			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-values" )}<span class="admin-btn-label">Data Values</span></button>
-			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-format" )}<span class="admin-btn-label">Formatting</span></button>
-		</div>
-		<textarea class="form-control" rows="${rows}" data-bind="${path}" data-preview="${path}">${esc( value ?? "" )}</textarea>
+		<div class="admin-text-head"><h3 class="h5">${title}</h3>${panelButtons}</div>
+		<textarea class="form-control ${list && !isList( value ) ? "is-invalid" : ""}" rows="${rows}" data-bind="${path}" ${takeNote == null ? `data-preview="${path}"` : "data-takenote"} ${list ? "data-list" : ""}>${esc( value ?? "" )}</textarea>
+		${list ? `<div class="invalid-feedback">${LIST_RULE}</div>` : ""}
+		${help ? `<div class="form-text">${help}</div>` : ""}
 	</div>
 	<div class="admin-text-preview">
-		<div class="admin-text-head"><h3 class="h5">Preview</h3></div>
-		<div class="proto-preview" data-preview-of="${path}">${md( value )}</div>
+		<div class="admin-text-head"><h3 class="h5">${takeNote == null ? "Preview" : "Full Schedule Preview"}</h3></div>
+		<div class="admin-text-preview-body" ${takeNote == null ? `data-preview-of="${path}"` : "data-takenote-preview"}>${takeNote == null ? md( value ) : notesPreview( takeNote, value )}</div>
 	</div>
 </div>`;
 	}
@@ -318,7 +375,10 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		const groups = GROUPS.map( g => [ g, programs.filter( p => p.group === g ) ] ).filter( ( [ , list ] ) => list.length );
 		const body = `
 <h1 class="visually-hidden">Programs</h1>
-<div class="d-flex justify-content-end mb-2"><a href="#${site}/new" class="btn btn-sm btn-primary">Add Program</a></div>
+<div class="d-flex justify-content-end mb-2"><div class="dropdown admin-add-menu">
+	<button type="button" class="btn btn-sm btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><span class="admin-add-sizer"><span>Add Program</span>${GROUPS.map( g => `<span aria-hidden="true">${g} Program</span>` ).join( "" )}</span></button>
+	<div class="dropdown-menu dropdown-menu-end admin-menu">${GROUPS.map( g => `<a class="dropdown-item" href="#${site}/new-${g}">${g} Program</a>` ).join( "" )}</div>
+</div></div>
 <div class="admin-table-card mb-4"><table class="admin-table">
 	<thead><tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Last Updated</th></tr></thead>
 	${groups.map( ( [ g, list ] ) => `<tbody>
@@ -328,10 +388,12 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 			return `<tr data-id="${p.id}">
 				<td><div class="admin-cell-sort">${grip( p.name )}
 					<div class="dropdown admin-row-menu"><button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( p.name )}" title="Actions">${icon( "admin-i-more" )}</button>
-						<div class="dropdown-menu admin-menu admin-row-menu-panel"><a class="dropdown-item" href="#${site}/${p.id}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</a><div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-act="delete-program:${p.id}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button></div></div>
-					<span><a href="#${site}/${p.id}" class="admin-row-link">${esc( p.name )}</a>${p.active ? "" : ` <span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Hidden</span>`}</span>
+						<div class="dropdown-menu admin-menu admin-row-menu-panel"><a class="dropdown-item" href="#${site}/${p.id}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</a>
+							<button type="button" class="dropdown-item" data-act="toggle-enabled:${p.id}" aria-pressed="${p.active}"><svg class="admin-menu-ico" aria-hidden="true">${p.active ? `<use href="#admin-i-check" />` : ""}</svg>Enabled</button>
+							<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-act="delete-program:${p.id}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button></div></div>
+					<span><a href="#${site}/${p.id}" class="admin-row-link">${esc( p.name )}</a>${p.active ? "" : ` <span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Disabled</span>`}</span>
 				</div></td>
-				<td data-label="Cost">${esc( p.costText ?? "" )}</td>
+				<td data-label="Cost">${esc( costLine( p.priceCents, p.publicCents, p.priceUnit ) )}</td>
 				<td data-label="Sessions">${p.schedules.length > 1 ? `${p.schedules.length} schedules · ${spanOf( sessions )}` : sessions.length ? `${sessions.length} · ${spanOf( sessions )}` : `<span class="text-body-secondary">None</span>`}</td>
 				<td data-label="Last Updated"></td>
 			</tr>`;
@@ -341,18 +403,22 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		return chrome( site, [ [ "Programs" ] ], body );
 	}
 
-	// ---- the editor's header row: the program's name and the Details | Schedules switch
-	function viewHead( active ) {
-		const canSchedule = ed.id !== 0;
-		const sched = `<button type="button" class="btn btn-outline-primary ${active === "schedules" ? "active" : ""}" data-act="go:schedules" ${canSchedule ? "" : "disabled"} aria-pressed="${active === "schedules"}">Schedules</button>`;
+	// ---- the editor's header row (the program's name and group) and the Details | Schedules switch in the sub-nav
+	function viewHead() {
+		const p = savedProgram() ?? ed.details;
 		return `<div class="admin-view-head">
 	<h2 class="h4" data-program-title>${esc( ed.details.name || "Program" )}</h2>
-	<div class="btn-group btn-group-sm admin-view-switch" role="group" aria-label="Program view">
-		<button type="button" class="btn btn-outline-primary ${active === "details" ? "active" : ""}" data-act="go:details" aria-pressed="${active === "details"}">Details</button>
-		${canSchedule ? sched : `<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Save the program's details first, then add its schedules.">${sched}</span>`}
-	</div>
+	<span class="badge rounded-pill admin-chip admin-chip-neutral">${esc( p.group )}</span>${p.active ? "" : `<span class="badge rounded-pill admin-chip admin-chip-neutral">Disabled</span>`}
 </div>`;
 	}
+	function viewSwitch() {
+		const active = [ "details", "level" ].includes( ed.view ) ? "details" : "schedules";
+		const canSchedule = ed.id !== 0;
+		const btn = ( key, label, ic, disabled ) => `<button type="button" class="btn btn-outline-primary ${active === key ? "active" : ""}" data-act="go:${key}" aria-pressed="${active === key}" title="${label}" ${disabled ? "disabled" : ""}>${icon( ic )}<span class="admin-btn-label">${label}</span></button>`;
+		const sched = btn( "schedules", "Schedules", "admin-i-calendar", !canSchedule );
+		return `<div class="btn-group btn-group-sm" role="group" aria-label="Program view">${btn( "details", "Details", "admin-i-details" )}${canSchedule ? sched : `<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Save the program's details first, then add its schedules.">${sched}</span>`}</div>`;
+	}
+	const moneyBox = ( path, value ) => `<div class="input-group"><span class="input-group-text">$</span><input class="form-control text-end" inputmode="decimal" data-bind="${path}" data-cost value="${esc( value ?? "" )}"></div>`;
 
 	function detailsView() {
 		const p = ed.details;
@@ -360,36 +426,35 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		return `${viewHead( "details" )}
 <div class="row g-3 mb-4">
 	${field( "Name", text( "d.name", p.name, "data-name" ) )}
-	${field( "Name in Find a Program", text( "d.listName", p.listName, `placeholder="${esc( p.name )}"` ), "col-md-6", "Only when the list needs a shorter name." )}
-	${field( "Group", select( "d.group", p.group, GROUPS.map( g => [ g, g ] ) ), "col-sm-6 col-lg-3" )}
-	<div class="col-sm-6 col-lg-9 d-flex align-items-end"><div class="form-check form-switch admin-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="active" data-bind="d.active" ${p.active ? "checked" : ""}><label class="form-check-label" for="active">Show on the Public Site</label></div></div>
+	${field( "Short Name", text( "d.shortName", p.shortName, `placeholder="${esc( p.name )}"` ), "col-md-6", "", SHORT_TIP )}
 </div>
 
 <h3 class="h5 border-bottom pb-2">Cost and Registration</h3>
 <div class="row g-3 mb-4">
-	${field( "Cost", text( "d.costText", p.costText, `placeholder="e.g. Per 9 Week Session: $144"` ), "col-lg-6", "As the program page shows it." )}
-	${field( "Price", `<div class="input-group"><span class="input-group-text">$</span><input class="form-control text-end" inputmode="decimal" data-bind="d.price" value="${p.price ?? ( p.priceCents == null ? "" : ( p.priceCents / 100 ).toFixed( 2 ) )}"></div>`, "col-sm-6 col-lg-3", "For Find a Program." )}
-	${field( "Per", text( "d.priceUnit", p.priceUnit, `placeholder="e.g. 9 Week Session"` ), "col-sm-6 col-lg-3", "Blank shows the price alone." )}
+	${field( "Price", moneyBox( "d.price", p.price ), "col-sm-6 col-lg-3", "Members' price, or everyone's." )}
+	${field( "Public Price", moneyBox( "d.publicPrice", p.publicPrice ), "col-sm-6 col-lg-3", "Only when the public pays more." )}
+	${field( "Per", text( "d.priceUnit", p.priceUnit, `placeholder="e.g. 9 Week Session" data-cost` ), "col-sm-6 col-lg-3", "Blank shows the price alone." )}
+	<div class="col-sm-6 col-lg-3"><div class="form-label">Shown As</div><div class="form-control-plaintext fw-semibold" data-cost-line>${esc( costLine( cents( p.price ), cents( p.publicPrice ), p.priceUnit ) ) || `<span class="text-body-secondary fw-normal">No cost line</span>`}</div></div>
 	${field( "Registration Opens", `<input type="date" class="form-control" data-bind="d.registrationDate" value="${esc( p.registrationDate ?? "" )}">`, "col-sm-6 col-lg-3" )}
 	${field( "Registration Note", text( "d.registrationText", p.registrationText, `placeholder="e.g. Before each class day"` ), "col-sm-6 col-lg-3" )}
-	${field( "Register By Phone", text( "d.registerPhone", p.registerPhone, `placeholder="${esc( siteOf( p.site ).phone ?? "The site's phone" )}" inputmode="tel"` ), "col-sm-6 col-lg-3", "Blank uses the site's phone." )}
 	${field( "Membership", select( "d.membership", p.membership, MEMBERSHIP ), "col-sm-6 col-lg-3" )}
-	${field( "Membership Note", text( "d.membershipNote", p.membershipNote, `placeholder="e.g. Required for Advanced"` ), "col-lg-6" )}
+	${field( "Membership Note", text( "d.membershipNote", p.membershipNote, `placeholder="e.g. Required for Advanced"` ), "col-sm-6 col-lg-3" )}
 </div>
 
 ${staffText( "d.lede", "Description", p.lede, 4 )}
-${staffText( "d.notes", "Please Take Note", p.notes, 4 )}
+${staffText( "d.notes", "Take Note List", p.notes, 4, `Optional markdown list (<code>- Item</code>) shown under Please Take Note on the program's page. See 'Formatting' for guidance.`, true )}
 
 <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h3 class="h5 mb-0">Level Descriptions</h3>
 	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="level-add">Add Level</button></div>
 ${levels.length ? `<div class="admin-table-card mb-2"><table class="admin-table">
-	<thead><tr><th scope="col">Level</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr></thead>
+	<thead><tr><th scope="col">Level</th><th scope="col">Short Name</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr></thead>
 	<tbody>${levels.map( ( l, i ) => `<tr class="${l._s === "deleted" ? "admin-row-deleted" : ""}" data-open="level-edit:${i}">
 		<td><div class="admin-cell-sort">${grip( l.name )}${rowMenu( l.name, `level-edit:${i}`, l._s === "deleted" ? null : `level-delete:${i}` )}<a href="#" class="admin-row-link" data-act="level-edit:${i}">${esc( l.name || "New Level" )}</a></div></td>
+		<td data-label="Short Name">${esc( l.shortName ?? "" )}</td>
 		<td data-label="Description"><span class="admin-trunc" title="${esc( plain( l.description ) )}">${esc( trunc( plain( l.description ) ) )}</span></td>
 		<td class="text-end">${staged( l, `level-undo:${i}` )}</td>
-	</tr>` ).join( "" )}</tbody></table></div>` : `<p class="text-body-secondary">No levels. A program without levels shows its timetable by day only.</p>`}
-<p class="small text-body-secondary">New, edited and deleted levels are kept on this page until you Save.</p>
+	</tr>` ).join( "" )}</tbody></table></div>` : `<p class="text-body-secondary">No levels yet. A program needs at least one.</p>`}
+<p class="small text-body-secondary">Each level is a column in every schedule's Weekly Hours, in this order. New, edited and deleted levels are kept on this page until you Save.</p>
 ${buttons( [ "details-save", "Save" ], "leave-program" )}`;
 	}
 
@@ -397,10 +462,12 @@ ${buttons( [ "details-save", "Save" ], "leave-program" )}`;
 		const l = ed.level.draft;
 		return `${viewHead( "details" )}
 <h3 class="h5 border-bottom pb-2">${ed.level.index == null ? "Add Level" : "Edit Level"}</h3>
-<div class="row g-3 mb-3">${field( "Name", text( "l.name", l.name, "data-autofocus" ), "col-md-6" )}</div>
+<div class="row g-3 mb-3">
+	${field( "Name", text( "l.name", l.name, "data-autofocus" ), "col-md-6" )}
+	${field( "Short Name", text( "l.shortName", l.shortName, `placeholder="${esc( l.name )}"` ), "col-md-6", "", SHORT_TIP )}
+</div>
 ${staffText( "l.description", "Description", l.description, 5 )}
-${buttons( [ "level-done", "Done" ], "level-cancel" )}
-<p class="small text-body-secondary mt-2">Done keeps the level on the program's Details; Save there saves it.</p>`;
+${buttons( [ "level-done", "Done" ], "level-cancel" )}`;
 	}
 
 	function schedulesView() {
@@ -445,35 +512,22 @@ ${buttons( [ "level-done", "Done" ], "level-cancel" )}
 			${inSeason ? `<div class="admin-tl-legend"><i></i>Today, ${today.toLocaleDateString( "en-US", { month: "long", day: "numeric" } )}</div>` : ""}</div>`;
 	}
 
-	function cellHtml( cell, r, c ) {
-		if ( TIME === "C" ) return `<textarea class="form-control" rows="1" data-cell="${r}:${c}" aria-label="${esc( dayName( ed.sched.draft.timetable.rows[ r ].days ) )}, column ${c + 1}" placeholder="No class">${esc( formatCell( cell ) )}</textarea>`;
-		return `<div class="admin-slots">${cell.map( ( t, i ) => `<button type="button" class="admin-slot" data-slot="${r}:${c}:${i}" aria-expanded="false" aria-label="${showRange( t )}, change">${showRange( t )}</button>` ).join( "" )}
-			${cell.length ? "" : `<span class="admin-slot-none">No class</span>`}
-			<button type="button" class="admin-slot-add" data-act="slot-add:${r}:${c}" aria-label="Add a time" title="Add a time">+</button></div>`;
+	function cellHtml( times, r, key ) {
+		return `<div class="admin-slots">${times.map( ( t, i ) => `<button type="button" class="admin-slot" data-slot="${r}:${key}:${i}" aria-expanded="false" aria-label="${showRange( t )}, change">${showRange( t )}</button>` ).join( "" )}
+			${times.length ? "" : `<span class="admin-slot-none">No class</span>`}
+			<button type="button" class="admin-slot-add" data-act="slot-add:${r}:${key}" aria-label="Add a time" title="Add a time">${icon( "admin-i-plus" )}</button></div>`;
 	}
 
-	function timetableHtml( t, levels ) {
-		const options = [ [ "", "No level" ], ...levels.map( l => [ l.key, l.name ] ) ];
-		const help = {
-			A: "Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the time to its left or above, one hour long by default. Click a time to change its start and end.",
-			B: "Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the time to its left or above, one hour long by default. Click a time to change its start and length.",
-			C: "Type times like <code>4-5, 5-6pm</code>; they're tidied to <code>4:00–5:00, 5:00–6:00 PM</code> when you leave the cell. Arrow keys and Enter move between cells."
-		}[ TIME ];
-		return `<p class="small text-body-secondary">${help} Each row is named from its days.</p>
+	function weeklyHoursHtml( t, levels ) {
+		return `<p class="small text-body-secondary">One column per level, in the order on Details. Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the nearest time to its left or above. Click a time to change its start and length. A level with no times here is left off this schedule on the public page.</p>
 <div class="admin-tt-scroll"><table class="admin-tt">
-	<thead><tr>
-		<th scope="col"><span class="small fw-semibold">Days</span></th>
-		${t.columns.map( ( col, ci ) => `<th scope="col"><div class="admin-tt-head">
-			<div class="admin-tt-headline">${text( `s.timetable.columns.${ci}.label`, col.label, `aria-label="Column ${ci + 1} heading"` )}${t.columns.length > 1 ? removeBtn( `col-remove:${ci}`, `Remove the ${col.label} column` ) : ""}</div>
-			${levels.length ? select( `s.timetable.columns.${ci}.levelKey`, col.levelKey, options, `aria-label="Column ${ci + 1} level"`, "form-select form-select-sm" ) : ""}
-		</div></th>` ).join( "" )}
-		<th scope="col"><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-act="col-add">Add Column</button></th>
-	</tr></thead>
+	<thead><tr><th scope="col">Days</th>${levels.map( l => `<th scope="col" title="${esc( l.name )}">${esc( levelLabel( l ) )}</th>` ).join( "" )}</tr></thead>
 	<tbody>${t.rows.map( ( row, ri ) => `<tr>
-		<th scope="row"><div class="admin-tt-day" data-day-name="${ri}">${esc( dayName( row.days ) )}</div>
-			<div class="admin-days" role="group" aria-label="Days for row ${ri + 1}">${WEEK.map( n => `<button type="button" class="admin-day" aria-pressed="${row.days.includes( n )}" title="${DAY[ n ][ 1 ]}" aria-label="${DAY[ n ][ 1 ]}" data-act="day:${ri}:${n}">${DAY[ n ][ 2 ]}</button>` ).join( "" )}</div></th>
-		${t.columns.map( ( col, ci ) => `<td>${cellHtml( row.cells[ ci ] ?? [], ri, ci )}</td>` ).join( "" )}
-		<td>${removeBtn( `row-remove:${ri}`, `Remove ${dayName( row.days )}` )}</td>
+		<th scope="row">
+			<div class="admin-tt-dayline"><span class="admin-tt-day" data-day-name="${ri}">${esc( dayName( row.days ) )}</span><button type="button" class="admin-tt-remove" data-act="row-remove:${ri}">Remove</button></div>
+			<div class="admin-days" role="group" aria-label="Days for row ${ri + 1}">${WEEK.map( n => `<button type="button" class="admin-day" aria-pressed="${row.days.includes( n )}" title="${DAY[ n ][ 1 ]}" aria-label="${DAY[ n ][ 1 ]}" data-act="day:${ri}:${n}">${DAY[ n ][ 2 ]}</button>` ).join( "" )}</div>
+		</th>
+		${levels.map( l => `<td>${cellHtml( peek( row, l.key ), ri, l.key )}</td>` ).join( "" )}
 	</tr>` ).join( "" )}</tbody>
 </table></div>
 <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-act="row-add">Add Row</button>`;
@@ -482,18 +536,10 @@ ${buttons( [ "level-done", "Done" ], "level-cancel" )}
 	function scheduleView() {
 		const s = ed.sched.draft;
 		const p = savedProgram();
-		const combined = [ p.notes, s.takeNote ].filter( x => x && x.trim() ).join( "\n" );
 		const live = s.sessions.filter( x => x._s !== "deleted" );
 		return `${viewHead( "schedules" )}
-<div class="row g-3 mb-2">
-	${field( "Schedule", text( "s.name", s.name, `placeholder="e.g. Daytime" data-autofocus` ), "col-md-4" )}
-	<div class="col-md-8"><label class="form-label">Take Note</label>
-		<textarea class="form-control ${isList( s.takeNote ) ? "" : "is-invalid"}" rows="2" data-bind="s.takeNote" data-takenote placeholder="- Classes meet Mondays &amp; Wednesdays or Tuesdays &amp; Thursdays">${esc( s.takeNote )}</textarea>
-		<div class="invalid-feedback">Enter a list, one item per line starting with "- ", or leave it blank.</div>
-		<div class="form-text">Added to the end of the program's Please Take Note while this schedule is showing.</div>
-	</div>
-	<div class="col-12"><div class="admin-subhead mt-0">Please Take Note, as the public page shows it with this schedule</div><div class="proto-preview small" data-takenote-preview>${md( combined )}</div></div>
-</div>
+<div class="row g-3 mb-4">${field( "Name", text( "s.name", s.name, `placeholder="e.g. Daytime" data-autofocus` ), "col-md-6" )}</div>
+${staffText( "s.takeNote", "Take Note List", s.takeNote, 4, "Optional markdown list (<code>- Item</code>) appended to the program's notes for this schedule. See 'Formatting' for guidance.", true, p.notes ?? "" )}
 
 <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4"><h3 class="h5 mb-0">Sessions</h3>
 	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="session-add">Add Session</button></div>
@@ -509,10 +555,10 @@ ${s.sessions.length ? `${timelineHtml( live )}
 	</tr>` ).join( "" )}</tbody></table></div>`
 	: `<p class="text-body-secondary">No sessions: it runs all season (drop-in).</p>`}
 
-<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4"><h3 class="h5 mb-0">Timetable</h3></div>
-${timetableHtml( s.timetable, p.levels )}
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2 mt-4"><h3 class="h5 mb-0">Weekly Hours</h3></div>
+${weeklyHoursHtml( s.timetable, p.levels )}
 ${buttons( [ "sched-save", "Save" ], "sched-cancel" )}
-<p class="small text-body-secondary mt-2">Changes to this schedule, its sessions and timetable included, are kept on this page until you Save.</p>`;
+<p class="small text-body-secondary mt-2">Changes to this schedule, its sessions and weekly hours included, are kept on this page until you Save.</p>`;
 	}
 
 	function datesHtml( path, list, label ) {
@@ -535,8 +581,7 @@ ${buttons( [ "sched-save", "Save" ], "sched-cancel" )}
 	<div class="col-lg-6"><div class="admin-subhead">Skipped</div>${x.skips.length ? "" : `<p class="small text-body-secondary mb-1">No days skipped.</p>`}${datesHtml( "x.skips", x.skips, "Skipped" )}<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="date-add:x.skips">Add Skipped Days</button></div>
 </div>
 ${staffText( "x.notes", "Notes", x.notes, 3 )}
-${buttons( [ "session-done", "Done" ], "session-cancel" )}
-<p class="small text-body-secondary mt-2">Done keeps the session on the schedule; Save there saves it.</p>`;
+${buttons( [ "session-done", "Done" ], "session-cancel" )}`;
 	}
 
 	function editorBody() {
@@ -573,15 +618,18 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 	}
 	const settle = list => list.filter( r => r._s !== "deleted" ).map( bare );
 
-	// ---- actions
-	function go( view ) { ed.view = view; draw(); }
+	// ---- moving between views: a child view opens at the top; coming back puts the parent where it was
+	const CHILD_OF = { level: "details", schedule: "schedules", session: "schedule" };
+	function go( view, scroll = "top" ) { ed.view = view; ed.errors = []; draw( scroll ); }
+	function enter( view ) { ed.scrolls[ ed.view ] = scrollY; go( view ); }
+	function back( view ) { go( view, ed.scrolls[ view ] ?? 0 ); }
 	function guard( then ) {
 		if ( !isDirty() ) return then();
 		const modal = bootstrap.Modal.getOrCreateInstance( document.getElementById( "guard" ) );
 		document.querySelector( "[data-guard-leave]" ).onclick = () => { modal.hide(); then(); };
 		modal.show();
 	}
-	function discardDetails() { ed.details = clone( savedProgram() ?? { ...ed.details, name: "", levels: [] } ); ed.dirty = false; ed.level = null; }
+	function discardDetails() { ed.details = savedProgram() ? editable( savedProgram() ) : { ...ed.details, name: "", levels: [] }; ed.dirty = false; ed.level = null; }
 	function discardSchedule() { ed.sched = null; ed.session = null; }
 	const markInvalid = sel => { const el = document.querySelector( sel ); el?.classList.add( "is-invalid" ); el?.focus(); };
 
@@ -593,42 +641,61 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 			case "delete-program": {
 				const p = PROGRAMS.find( x => x.id === n[ 0 ] );
 				if ( !confirm( `Delete This Program?\n\n${p.name} will no longer be listed. View History can restore it.` ) ) return;
-				PROGRAMS.splice( PROGRAMS.indexOf( p ), 1 ); flash = `Deleted ${p.name}. View History can restore it.`; return render();
+				PROGRAMS.splice( PROGRAMS.indexOf( p ), 1 ); flash = `Deleted ${p.name}. View History can restore it.`; return render( scrollY );
 			}
-			case "go":
-				if ( args[ 0 ] === "details" && ed.view === "details" ) return;
-				if ( args[ 0 ] === "details" && ed.view === "level" ) { ed.level = null; return go( "details" ); }
-				if ( args[ 0 ] === "schedules" && ed.view === "schedules" ) return;
-				return guard( () => { if ( [ "details", "level" ].includes( ed.view ) ) discardDetails(); else discardSchedule(); go( args[ 0 ] ); } );
-			case "back": ed.session = null; return go( "schedule" );
+			case "toggle-enabled": {
+				const p = PROGRAMS.find( x => x.id === n[ 0 ] );
+				p.active = !p.active;
+				flash = p.active ? `${p.name} is enabled: it shows on the public site.` : `${p.name} is disabled: it's hidden from the public site until it's enabled again.`;
+				return render( scrollY );
+			}
+			case "go": {
+				const target = args[ 0 ];
+				if ( target === ed.view ) return;
+				if ( target === "details" && ed.view === "level" ) { ed.level = null; return back( "details" ); }
+				const returning = target === "schedules" && CHILD_OF[ ed.view ] && ed.view !== "level";
+				return guard( () => { if ( [ "details", "level" ].includes( ed.view ) ) discardDetails(); else discardSchedule(); returning ? back( target ) : go( target ); } );
+			}
+			case "back": ed.session = null; return back( "schedule" );
 			case "leave-program": return guard( () => { const site = ed.site; ed = null; location.hash = site; } );
 			case "details-save": {
 				const p = ed.details;
-				if ( !p.name.trim() ) return markInvalid( "[data-name]" );
-				const saved = { ...bare( p ), levels: settle( p.levels ) };
-				if ( saved.price !== undefined ) { saved.priceCents = saved.price === "" ? null : Math.round( parseFloat( saved.price ) * 100 ); delete saved.price; }
+				ed.errors = [];
+				if ( !p.name.trim() ) ed.errors.push( [ "Name", "Enter the program's name.", "[data-name]" ] );
+				if ( !isList( p.notes ) ) ed.errors.push( [ "Take Note List", LIST_RULE, "[data-bind='d.notes']" ] );
+				if ( !p.levels.some( l => l._s !== "deleted" ) ) ed.errors.push( [ "Level Descriptions", "Add at least one level.", "[data-act='level-add']" ] );
+				if ( ed.errors.length ) { draw(); document.querySelector( "[data-errors]" ).scrollIntoView( { block: "center" } ); return; }
+
+				const withTimes = p.levels.filter( l => l._s === "deleted" ).map( l => [ l.name, ( savedProgram()?.schedules ?? [] ).filter( x => x.timetable.rows.some( r => peek( r, l.key ).length ) ).map( x => x.name ) ] ).filter( ( [ , names ] ) => names.length );
+				if ( withTimes.length && !confirm( `${withTimes.map( ( [ level, names ] ) => `${level} has class times in ${names.join( ", " )}. They're removed with it.` ).join( "\n" )}\n\nSave anyway?` ) ) return;
+
+				const saved = { ...bare( p ), levels: settle( p.levels ), priceCents: cents( p.price ), publicCents: cents( p.publicPrice ) };
+				delete saved.price;
+				delete saved.publicPrice;
 				const adding = ed.id === 0;
 				if ( adding ) { saved.id = Math.max( ...PROGRAMS.map( x => x.id ) ) + 1; PROGRAMS.push( saved ); ed.id = saved.id; }
 				else PROGRAMS[ PROGRAMS.indexOf( savedProgram() ) ] = { ...saved, schedules: savedProgram().schedules };
-				ed.details = clone( savedProgram() ); ed.dirty = false;
+				const keys = new Set( saved.levels.map( l => l.key ) );
+				savedProgram().schedules.forEach( x => x.timetable.rows.forEach( r => { r.cells = r.cells.filter( c => keys.has( c.level ) ); } ) );
+				ed.details = editable( savedProgram() ); ed.dirty = false; ed.route = String( ed.id );
 				flash = adding ? `Added ${saved.name}. Its Default Schedule is under Schedules.` : `Saved ${saved.name}.`;
 				history.replaceState( null, "", `#${ed.site}/${ed.id}` );
-				return draw();
+				return draw( "top" );
 			}
-			case "level-add": ed.level = { index: null, draft: { key: `level-${Date.now()}`, name: "", description: "" }, dirty: false }; return go( "level" );
-			case "level-edit": ed.level = { index: n[ 0 ], draft: bare( ed.details.levels[ n[ 0 ] ] ), dirty: false }; return go( "level" );
+			case "level-add": ed.level = { index: null, draft: { key: `level-${Date.now()}`, name: "", shortName: null, description: "" }, dirty: false }; return enter( "level" );
+			case "level-edit": ed.level = { index: n[ 0 ], draft: bare( ed.details.levels[ n[ 0 ] ] ), dirty: false }; return enter( "level" );
 			case "level-done":
 				if ( !ed.level.draft.name.trim() ) return markInvalid( "[data-autofocus]" );
 				if ( ed.level.dirty || ed.level.index == null ) { stage( ed.details.levels, ed.level.index, ed.level.draft ); ed.dirty = true; }
-				ed.level = null; return go( "details" );
-			case "level-cancel": ed.level = null; return go( "details" );
+				ed.level = null; return back( "details" );
+			case "level-cancel": ed.level = null; return back( "details" );
 			case "level-delete": remove( ed.details.levels, n[ 0 ] ); ed.dirty = true; return draw();
 			case "level-undo": undo( ed.details.levels, n[ 0 ] ); return draw();
-			case "sched-add": ed.sched = { index: null, draft: blankSchedule( "" ), dirty: true }; return go( "schedule" );
-			case "sched-edit": ed.sched = { index: n[ 0 ], draft: clone( savedProgram().schedules[ n[ 0 ] ] ), dirty: false }; return go( "schedule" );
+			case "sched-add": ed.sched = { index: null, draft: blankSchedule( "" ), dirty: true }; return enter( "schedule" );
+			case "sched-edit": ed.sched = { index: n[ 0 ], draft: clone( savedProgram().schedules[ n[ 0 ] ] ), dirty: false }; return enter( "schedule" );
 			case "sched-delete": {
 				const p = savedProgram();
-				if ( !confirm( `Delete This Schedule?\n\nThe ${p.schedules[ n[ 0 ] ].name} schedule, its sessions and timetable will no longer be listed. View History can restore it.` ) ) return;
+				if ( !confirm( `Delete This Schedule?\n\nThe ${p.schedules[ n[ 0 ] ].name} schedule, its sessions and weekly hours will no longer be listed. View History can restore it.` ) ) return;
 				const [ gone ] = p.schedules.splice( n[ 0 ], 1 ); flash = `Deleted the ${gone.name} schedule. View History can restore it.`; return draw();
 			}
 			case "sched-save": {
@@ -637,29 +704,32 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 				const saved = { ...bare( s ), sessions: settle( s.sessions ) };
 				const p = savedProgram();
 				if ( ed.sched.index == null ) p.schedules.push( saved ); else p.schedules[ ed.sched.index ] = saved;
-				flash = `Saved ${saved.name}.`; discardSchedule(); return go( "schedules" );
+				flash = `Saved ${saved.name}.`; discardSchedule(); return back( "schedules" );
 			}
-			case "sched-cancel": return guard( () => { discardSchedule(); go( "schedules" ); } );
-			case "session-add": ed.session = { index: null, draft: { name: `Session ${s.sessions.length + 1}`, ranges: [ [ "", "" ] ], skips: [], notes: "" }, dirty: false }; return go( "session" );
-			case "session-edit": ed.session = { index: n[ 0 ], draft: bare( s.sessions[ n[ 0 ] ] ), dirty: false }; return go( "session" );
+			case "sched-cancel": return guard( () => { discardSchedule(); back( "schedules" ); } );
+			case "session-add": ed.session = { index: null, draft: { name: `Session ${s.sessions.length + 1}`, ranges: [ [ "", "" ] ], skips: [], notes: "" }, dirty: false }; return enter( "session" );
+			case "session-edit": ed.session = { index: n[ 0 ], draft: bare( s.sessions[ n[ 0 ] ] ), dirty: false }; return enter( "session" );
 			case "session-done":
 				if ( !ed.session.draft.name.trim() ) return markInvalid( "[data-autofocus]" );
 				if ( ed.session.dirty || ed.session.index == null ) { stage( s.sessions, ed.session.index, ed.session.draft ); ed.sched.dirty = true; }
-				ed.session = null; return go( "schedule" );
-			case "session-cancel": ed.session = null; return go( "schedule" );
+				ed.session = null; return back( "schedule" );
+			case "session-cancel": ed.session = null; return back( "schedule" );
 			case "session-delete": remove( s.sessions, n[ 0 ] ); ed.sched.dirty = true; return draw();
 			case "session-undo": undo( s.sessions, n[ 0 ] ); return draw();
 			case "date-add": getPath( scopes(), args[ 0 ] ).push( [ "", "" ] ); ed.session.dirty = true; return draw();
 			case "date-remove": getPath( scopes(), args[ 0 ] ).splice( +args[ 1 ], 1 ); ed.session.dirty = true; return draw();
-			case "col-add": s.timetable.columns.push( { label: `Column ${s.timetable.columns.length + 1}`, levelKey: null } ); s.timetable.rows.forEach( r => r.cells.push( [] ) ); ed.sched.dirty = true; return draw();
-			case "col-remove": s.timetable.columns.splice( n[ 0 ], 1 ); s.timetable.rows.forEach( r => r.cells.splice( n[ 0 ], 1 ) ); ed.sched.dirty = true; return draw();
 			case "row-add": {
 				const rows = s.timetable.rows;
 				const lastDay = rows.at( -1 )?.days.map( x => WEEK.indexOf( x ) ).sort().at( -1 );
-				rows.push( { days: lastDay == null ? [ 1 ] : [ WEEK[ ( lastDay + 1 ) % 7 ] ], cells: s.timetable.columns.map( () => [] ) } );
+				rows.push( { days: lastDay == null ? [ 1 ] : [ WEEK[ ( lastDay + 1 ) % 7 ] ], cells: [] } );
 				ed.sched.dirty = true; return draw();
 			}
-			case "row-remove": s.timetable.rows.splice( n[ 0 ], 1 ); ed.sched.dirty = true; return draw();
+			case "row-remove": {
+				const row = s.timetable.rows[ n[ 0 ] ];
+				const count = row.cells.reduce( ( t, c ) => t + c.times.length, 0 );
+				if ( count && !confirm( `Remove ${dayName( row.days )}?\n\nIts ${count} class ${count === 1 ? "time goes" : "times go"} with it.` ) ) return;
+				s.timetable.rows.splice( n[ 0 ], 1 ); ed.sched.dirty = true; return draw();
+			}
 			case "day": {
 				const r = s.timetable.rows[ n[ 0 ] ];
 				r.days = r.days.includes( n[ 1 ] ) ? r.days.filter( x => x !== n[ 1 ] ) : [ ...r.days, n[ 1 ] ];
@@ -668,21 +738,24 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 				ed.sched.dirty = true; return;
 			}
 			case "slot-add": {
-				const [ r, c ] = n;
-				const rows = s.timetable.rows, cell = rows[ r ].cells[ c ];
+				const r = n[ 0 ], key = args[ 1 ];
+				const rows = s.timetable.rows, times = timesOf( rows[ r ], key );
+				const levels = savedProgram().levels, before = levels.slice( 0, levels.findIndex( l => l.key === key ) ).reverse();
 				let slot;
-				if ( cell.length ) { const [ a, b ] = cell.at( -1 ); const len = mins( b ) - mins( a ); slot = [ b, hm( Math.min( mins( b ) + len, 23 * 60 ) ) ]; }
-				else slot = rows[ r ].cells.slice( 0, c ).reverse().find( x => x.length )?.[ 0 ] ?? rows.slice( 0, r ).reverse().map( x => x.cells[ c ] ).find( x => x?.length )?.[ 0 ] ?? [ "16:00", "17:00" ];
-				cell.push( [ ...slot ] ); ed.sched.dirty = true;
+				if ( times.length ) { const [ a, b ] = times.at( -1 ); const len = mins( b ) - mins( a ); slot = [ b, hm( Math.min( mins( b ) + len, 23 * 60 ) ) ]; }
+				else slot = before.map( l => peek( rows[ r ], l.key ) ).find( x => x.length )?.[ 0 ]
+					?? rows.slice( 0, r ).reverse().map( x => peek( x, key ) ).find( x => x.length )?.[ 0 ]
+					?? [ "16:00", "17:00" ];
+				times.push( [ ...slot ] ); ed.sched.dirty = true;
 				draw();
-				return openPicker( document.querySelector( `[data-slot="${r}:${c}:${cell.length - 1}"]` ) );
+				return openPicker( document.querySelector( `[data-slot="${r}:${key}:${times.length - 1}"]` ) );
 			}
 		}
 	}
 
-	// ---- the time picker (A: start and end; B: start and length)
+	// ---- the time picker: start and length
 	const STEPS = Array.from( { length: ( 22 - 6 ) * 4 + 1 }, ( _, i ) => 6 * 60 + i * 15 );
-	const LENGTHS = [ [ 30, "30m" ], [ 45, "45m" ], [ 60, "1h" ], [ 75, "1¼h" ], [ 90, "1½h" ], [ 120, "2h" ] ];
+	const LENGTHS = [ [ 45, "45m" ], [ 60, "1h" ], [ 90, "90m" ], [ 120, "2h" ] ];
 	const ampm = x => `${clock( x )} ${pmOf( x ) ? "PM" : "AM"}`;
 	function closePicker() {
 		document.querySelector( ".admin-tp" )?.remove();
@@ -691,21 +764,18 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 	function openPicker( chip ) {
 		closePicker();
 		if ( !chip ) return;
-		const [ r, c, i ] = chip.dataset.slot.split( ":" ).map( Number );
-		const cell = ed.sched.draft.timetable.rows[ r ].cells[ c ];
-		const slot = cell[ i ];
-		const opts = ( value, from = 0 ) => STEPS.filter( x => x > from ).map( x => `<option value="${x}" ${x === value ? "selected" : ""}>${ampm( x )}</option>` ).join( "" );
-		const len = mins( slot[ 1 ] ) - mins( slot[ 0 ] );
+		const [ r, key ] = chip.dataset.slot.split( ":" );
+		const cell = timesOf( ed.sched.draft.timetable.rows[ +r ], key );
+		const slot = cell[ +chip.dataset.slot.split( ":" )[ 2 ] ];
+		const length = () => mins( slot[ 1 ] ) - mins( slot[ 0 ] );
 		const panel = document.createElement( "div" );
 		panel.className = "admin-tp";
 		panel.setAttribute( "role", "dialog" );
 		panel.setAttribute( "aria-label", "Class time" );
 		panel.innerHTML = `<div class="row g-2">
-			<div class="col-6"><label class="form-label small mb-1">Start</label><select class="form-select form-select-sm" data-tp="start">${opts( mins( slot[ 0 ] ) )}</select></div>
-			${TIME === "A"
-				? `<div class="col-6"><label class="form-label small mb-1">End</label><select class="form-select form-select-sm" data-tp="end">${opts( mins( slot[ 1 ] ), mins( slot[ 0 ] ) )}</select></div>`
-				: `<div class="col-6 small text-body-secondary d-flex align-items-end pb-1" data-tp-ends>Ends ${ampm( mins( slot[ 1 ] ) )}</div>
-				   <div class="col-12"><label class="form-label small mb-1">Length</label><div class="admin-tp-lens">${LENGTHS.map( ( [ m, t ] ) => `<button type="button" class="btn btn-outline-secondary" data-tp-len="${m}" aria-pressed="${m === len}">${t}</button>` ).join( "" )}</div></div>`}
+			<div class="col-6"><label class="form-label small mb-1" for="tp-start">Start</label><select class="form-select form-select-sm" id="tp-start" data-tp="start">${STEPS.map( x => `<option value="${x}" ${x === mins( slot[ 0 ] ) ? "selected" : ""}>${ampm( x )}</option>` ).join( "" )}</select></div>
+			<div class="col-6 small text-body-secondary d-flex align-items-end pb-1" data-tp-ends>Ends ${ampm( mins( slot[ 1 ] ) )}</div>
+			<div class="col-12"><div class="form-label small mb-1">Length</div><div class="admin-tp-lens">${LENGTHS.map( ( [ m, t ] ) => `<button type="button" class="btn btn-outline-secondary" data-tp-len="${m}" aria-pressed="${m === length()}">${t}</button>` ).join( "" )}</div></div>
 		</div>
 		<div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-danger me-auto" data-tp-remove>Remove</button><button type="button" class="btn btn-sm btn-primary" data-tp-done>Done</button></div>`;
 		document.body.append( panel );
@@ -713,33 +783,38 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 		panel.style.left = `${Math.max( 8, Math.min( box.left + scrollX, scrollX + document.documentElement.clientWidth - panel.offsetWidth - 8 ) )}px`;
 		panel.style.top = `${box.bottom + scrollY + 6}px`;
 		chip.setAttribute( "aria-expanded", "true" );
-		const changed = () => { chip.textContent = showRange( slot ); cell.sort( ( a, b ) => mins( a[ 0 ] ) - mins( b[ 0 ] ) ); ed.sched.dirty = true; };
-		panel.addEventListener( "change", e => {
-			const start = +panel.querySelector( '[data-tp="start"]' ).value;
-			const length = mins( slot[ 1 ] ) - mins( slot[ 0 ] );
-			if ( TIME === "A" ) {
-				let end = +panel.querySelector( '[data-tp="end"]' ).value;
-				if ( e.target.dataset.tp === "start" ) { end = start + length; panel.querySelector( '[data-tp="end"]' ).innerHTML = opts( end, start ); }
-				slot[ 0 ] = hm( start ); slot[ 1 ] = hm( end );
-			} else {
-				slot[ 0 ] = hm( start ); slot[ 1 ] = hm( start + length );
-				panel.querySelector( "[data-tp-ends]" ).textContent = `Ends ${ampm( start + length )}`;
-			}
-			changed();
-		} );
+		const set = ( start, minutes ) => {
+			slot[ 0 ] = hm( start ); slot[ 1 ] = hm( start + minutes );
+			panel.querySelector( "[data-tp-ends]" ).textContent = `Ends ${ampm( start + minutes )}`;
+			panel.querySelectorAll( "[data-tp-len]" ).forEach( b => b.setAttribute( "aria-pressed", +b.dataset.tpLen === minutes ) );
+			chip.textContent = showRange( slot );
+			cell.sort( ( a, b ) => mins( a[ 0 ] ) - mins( b[ 0 ] ) );
+			ed.sched.dirty = true;
+		};
+		panel.addEventListener( "change", () => set( +panel.querySelector( '[data-tp="start"]' ).value, length() ) );
 		panel.addEventListener( "click", e => {
 			const lenBtn = e.target.closest( "[data-tp-len]" );
-			if ( lenBtn ) {
-				const end = mins( slot[ 0 ] ) + +lenBtn.dataset.tpLen;
-				slot[ 1 ] = hm( end );
-				panel.querySelectorAll( "[data-tp-len]" ).forEach( b => b.setAttribute( "aria-pressed", b === lenBtn ) );
-				panel.querySelector( "[data-tp-ends]" ).textContent = `Ends ${ampm( end )}`;
-				changed();
-			}
+			if ( lenBtn ) set( mins( slot[ 0 ] ), +lenBtn.dataset.tpLen );
 			if ( e.target.closest( "[data-tp-remove]" ) ) { cell.splice( cell.indexOf( slot ), 1 ); ed.sched.dirty = true; draw(); }
-			if ( e.target.closest( "[data-tp-done]" ) ) { draw(); document.querySelector( `[data-slot="${r}:${c}:${cell.indexOf( slot )}"]` )?.focus(); }
+			if ( e.target.closest( "[data-tp-done]" ) ) { draw(); document.querySelector( `[data-slot="${r}:${key}:${cell.indexOf( slot )}"]` )?.focus( { preventScroll: true } ); }
 		} );
-		panel.querySelector( "select" ).focus();
+		panel.querySelector( "select" ).focus( { preventScroll: true } );
+	}
+
+	// ---- side by side, a text box and its preview take the taller one's height (admin's staff-text.ts does the same)
+	let syncFrame = 0;
+	const heights = new ResizeObserver( () => syncHeights() );
+	function syncHeights() {
+		cancelAnimationFrame( syncFrame );
+		syncFrame = requestAnimationFrame( () => {
+			const wide = matchMedia( "(min-width: 992px)" ).matches;
+			document.querySelectorAll( ".admin-text-editor" ).forEach( box => {
+				const input = box.querySelector( "textarea" ), preview = box.querySelector( ".admin-text-preview-body" );
+				input.style.minHeight = preview.style.minHeight = "";
+				if ( !wide ) return;
+				input.style.minHeight = preview.style.minHeight = `${Math.max( input.offsetHeight, preview.offsetHeight )}px`;
+			} );
+		} );
 	}
 
 	// ---- binding
@@ -753,18 +828,14 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 			if ( scope === "l" ) ed.level.dirty = true;
 			if ( scope === "s" ) ed.sched.dirty = true;
 			if ( scope === "x" ) ed.session.dirty = true;
-			if ( el.dataset.takenote === undefined ) el.classList.remove( "is-invalid" );
+			if ( el.dataset.list === undefined ) el.classList.remove( "is-invalid" );
 		}
-		if ( el.dataset.preview ) document.querySelector( `[data-preview-of="${el.dataset.preview}"]` ).innerHTML = md( el.value );
-		if ( el.dataset.takenote !== undefined ) {
-			el.classList.toggle( "is-invalid", !isList( el.value ) );
-			document.querySelector( "[data-takenote-preview]" ).innerHTML = md( [ savedProgram().notes, el.value ].filter( x => x && x.trim() ).join( "\n" ) );
-		}
-		if ( el.dataset.cell ) {
-			const [ r, c ] = el.dataset.cell.split( ":" ).map( Number );
-			const parsed = el.value.trim() === "" ? [] : parseCell( el.value );
-			el.classList.toggle( "is-invalid", parsed === null );
-			if ( parsed ) { ed.sched.draft.timetable.rows[ r ].cells[ c ] = parsed; ed.sched.dirty = true; }
+		if ( el.dataset.list !== undefined ) el.classList.toggle( "is-invalid", !isList( el.value ) );
+		if ( el.dataset.preview ) { document.querySelector( `[data-preview-of="${el.dataset.preview}"]` ).innerHTML = md( el.value ); syncHeights(); }
+		if ( el.dataset.takenote !== undefined ) { document.querySelector( "[data-takenote-preview]" ).innerHTML = notesPreview( savedProgram().notes, el.value ); syncHeights(); }
+		if ( el.dataset.cost !== undefined ) {
+			const p = ed.details;
+			document.querySelector( "[data-cost-line]" ).innerHTML = esc( costLine( cents( p.price ), cents( p.publicPrice ), p.priceUnit ) ) || `<span class="text-body-secondary fw-normal">No cost line</span>`;
 		}
 	}
 
@@ -773,9 +844,11 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 		app.addEventListener( "change", e => {
 			const el = e.target;
 			if ( el.dataset.name !== undefined ) { const h = document.querySelector( "[data-program-title]" ); if ( h ) h.textContent = el.value.trim() || "Program"; }
-			if ( el.dataset.cell && !el.classList.contains( "is-invalid" ) ) { const [ r, c ] = el.dataset.cell.split( ":" ).map( Number ); el.value = formatCell( ed.sched.draft.timetable.rows[ r ].cells[ c ] ); }
 		} );
+		app.addEventListener( "focusout", e => { if ( e.target.matches?.( ".admin-text-editor textarea" ) ) syncHeights(); } );
 		app.addEventListener( "click", e => {
+			const focus = e.target.closest( "[data-focus]" );
+			if ( focus ) { e.preventDefault(); const t = document.querySelector( focus.dataset.focus ); t?.scrollIntoView( { block: "center" } ); return t?.focus( { preventScroll: true } ); }
 			const slot = e.target.closest( "[data-slot]" );
 			if ( slot ) { e.preventDefault(); return slot.getAttribute( "aria-expanded" ) === "true" ? closePicker() : openPicker( slot ); }
 			const b = e.target.closest( "[data-act]" );
@@ -789,43 +862,61 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 		} );
 		document.addEventListener( "mousedown", e => { if ( !e.target.closest( ".admin-tp, [data-slot], [data-act^='slot-add']" ) ) closePicker(); } );
 		document.addEventListener( "keydown", e => {
-			if ( e.key === "Escape" && document.querySelector( ".admin-tp" ) ) { const open = document.querySelector( '.admin-slot[aria-expanded="true"]' ); closePicker(); open?.focus(); return; }
-			const el = e.target;
-			if ( !el.matches?.( ".admin-tt textarea" ) || e.altKey || e.ctrlKey ) return;
-			let [ r, c ] = el.dataset.cell.split( ":" ).map( Number );
-			const atStart = el.selectionStart === 0 && el.selectionEnd === 0, atEnd = el.selectionStart === el.value.length;
-			if ( e.key === "ArrowUp" ) r--; else if ( e.key === "ArrowDown" || ( e.key === "Enter" && !e.shiftKey ) ) r++;
-			else if ( e.key === "ArrowLeft" && atStart ) c--; else if ( e.key === "ArrowRight" && atEnd ) c++; else return;
-			e.preventDefault();
-			const next = document.querySelector( `[data-cell="${r}:${c}"]` );
-			if ( next ) { next.focus(); next.select(); }
+			if ( e.key === "Escape" && document.querySelector( ".admin-tp" ) ) { const open = document.querySelector( '.admin-slot[aria-expanded="true"]' ); closePicker(); open?.focus(); }
 		} );
+		window.addEventListener( "resize", () => { syncHeights(); fitSubnav(); } );
 		window.addEventListener( "beforeunload", e => { if ( isDirty() ) e.preventDefault(); } );
 	}
 
-	function draw() {
+	// scroll: "keep" (a change in place), "top" (a new view) or a saved position (back to a parent view)
+	function draw( scroll = "keep" ) {
+		const y = scrollY;
 		closePicker();
-		document.querySelectorAll( ".modal-backdrop" ).forEach( b => b.remove() );
+		document.querySelectorAll( ".modal-backdrop, .popover, .tooltip" ).forEach( b => b.remove() );
 		document.body.classList.remove( "modal-open" );
 		document.body.style.removeProperty( "overflow" );
-		app.innerHTML = SPRITE + chrome( ed.site, editorCrumbs(), editorBody() );
+		app.innerHTML = SPRITE + chrome( ed.site, editorCrumbs(), editorBody(), viewSwitch() );
+		fitSubnav();
 		document.title = `${ { details: ed.id ? "Edit Program" : "Add Program", level: "Level", schedules: "Schedules", schedule: "Schedule", session: "Session" }[ ed.view ]} · ${siteOf( ed.site ).name} · RTC Staff`;
 		flash = "";
 		document.querySelectorAll( '[data-bs-toggle="tooltip"]' ).forEach( t => bootstrap.Tooltip.getOrCreateInstance( t ) );
-		document.querySelector( "[data-autofocus]" )?.focus();
-		scrollTo( 0, 0 );
+		document.querySelectorAll( '[data-bs-toggle="popover"]' ).forEach( t => bootstrap.Popover.getOrCreateInstance( t ) );
+		ed.errors.forEach( ( [ , , target ] ) => document.querySelector( target )?.matches( "input, textarea" ) && document.querySelector( target ).classList.add( "is-invalid" ) );
+		heights.disconnect();
+		document.querySelectorAll( ".admin-text-editor textarea, .admin-text-editor .admin-text-preview-body" ).forEach( x => heights.observe( x ) );
+		syncHeights();
+		if ( scroll === "top" ) { scrollTo( 0, 0 ); document.querySelector( "[data-autofocus]" )?.focus( { preventScroll: true } ); }
+		else scrollTo( 0, scroll === "keep" ? y : scroll );
 	}
 
-	function render() {
+	function render( scroll ) {
 		const [ site = "indoor", id ] = location.hash.replace( /^#/, "" ).split( "/" );
 		if ( !SITES.some( s => s.code === site ) ) { location.hash = "indoor"; return; }
-		if ( !id ) ed = null;
-		else if ( !ed || ed.site !== site || String( ed.id || "new" ) !== id ) { if ( !openEditor( site, id ) ) { location.hash = site; return; } }
-		if ( ed ) return draw();
+		if ( id ) {
+			if ( showing === "list" ) listScroll = scrollY;
+			if ( !ed || ed.site !== site || ed.route !== id ) { if ( !openEditor( site, id ) ) { location.hash = site; return; } }
+			showing = "editor";
+			return draw( "top" );
+		}
+		ed = null;
+		const y = scroll ?? ( showing === "editor" ? listScroll : 0 );
+		showing = "list";
 		app.innerHTML = SPRITE + listView( site );
+		fitSubnav();
 		document.title = `Programs · ${siteOf( site ).name} · RTC Staff`;
 		flash = "";
-		scrollTo( 0, 0 );
+		scrollTo( 0, y );
+	}
+
+	// Labels first, then the tabs, give way when the sub-nav doesn't fit on one line.
+	function fitSubnav() {
+		const bar = document.querySelector( "[data-subnav]" );
+		if ( !bar ) return;
+		const nav = bar.parentElement;
+		const over = () => bar.scrollWidth > bar.clientWidth + 1;
+		nav.classList.remove( "is-compact", "is-picker" );
+		if ( over() ) nav.classList.add( "is-compact" );
+		if ( over() ) nav.classList.add( "is-picker" );
 	}
 
 	const SPRITE = `<svg class="d-none" aria-hidden="true">
@@ -837,43 +928,62 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 	<symbol id="admin-i-values" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.25c-1.25 0-1.75.6-1.75 1.75v2.25c0 .9-.5 1.5-1.5 1.75 1 .25 1.5.85 1.5 1.75V12c0 1.15.5 1.75 1.75 1.75M10.5 2.25c1.25 0 1.75.6 1.75 1.75v2.25c0 .9.5 1.5 1.5 1.75-1 .25-1.5.85-1.5 1.75V12c0 1.15-.5 1.75-1.75 1.75" /></symbol>
 	<symbol id="admin-i-format" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5 6 3.5l3.5 9M3.75 9.5h4.5M11 7.25c.4-.5 1-.75 1.6-.75 1 0 1.65.6 1.65 1.6v4.4M14.25 10.25c-.6-.35-1.25-.5-1.9-.5-1 0-1.6.5-1.6 1.35 0 .8.55 1.4 1.45 1.4.95 0 1.6-.6 2.05-1.25" /></symbol>
 	<symbol id="admin-i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></symbol>
+	<symbol id="admin-i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10" /></symbol>
+	<symbol id="admin-i-user" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3" /><path d="M2.25 14.25c.4-3 2.75-4.75 5.75-4.75s5.35 1.75 5.75 4.75z" /></symbol>
+	<symbol id="admin-i-signout" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.75H3.75a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1H6M10.5 11l3-3-3-3M13.25 8H6.5" /></symbol>
+	<symbol id="admin-i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5" /></symbol>
+	<symbol id="admin-i-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5" /></symbol>
+	<symbol id="admin-i-history" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.75h2.75M8 5v3.25l2.25 1.5" /></symbol>
+	<symbol id="admin-i-details" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" /><circle cx="2.75" cy="4" r=".6" fill="currentColor" /><circle cx="2.75" cy="8" r=".6" fill="currentColor" /><circle cx="2.75" cy="12" r=".6" fill="currentColor" /></symbol>
+	<symbol id="admin-i-calendar" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5" /><path d="M2.25 6.75h11.5M5.5 1.75v3M10.5 1.75v3" /></symbol>
 </svg>`;
 
 	wire();
-	window.addEventListener( "hashchange", render );
+	window.addEventListener( "hashchange", () => render() );
 	render();
 
 	// ---- the review page around the frame
 	function outer() {
 		document.documentElement.dataset.mode = "outer";
-		const state = { site: "indoor", time: "A", phone: false };
+		const state = { site: "indoor", phone: false };
 		app.innerHTML = `<div class="container-fluid py-3 px-lg-4">
 	<div class="row g-4">
 		<div class="col-xl-3 order-xl-2">
-			<div class="proto-eyebrow">RTC prototype · for Terry's review</div>
+			<div class="proto-eyebrow">RTC prototype · for Terry's review · round 3</div>
 			<h1 class="h4 mt-1">Programs Admin</h1>
 			<p class="small">Each site's programs on that site's own pages, on the real admin CSS, with the imported programs reshaped as decided. Everything happens on one page: views are shown and hidden, nothing navigates. Edits are kept until the page reloads.</p>
 			<div class="proto-controls d-grid gap-2 mb-3">
 				<div class="btn-group btn-group-sm" role="group" aria-label="Site"><button class="btn btn-outline-primary active" data-site="indoor">Indoor</button><button class="btn btn-outline-primary" data-site="outdoor">Outdoor</button></div>
-				<div class="small fw-semibold mt-1">Time Entry</div>
-				<div class="btn-group btn-group-sm" role="group" aria-label="Time entry"><button class="btn btn-outline-primary active" data-time="A">A · Start, End</button><button class="btn btn-outline-primary" data-time="B">B · Start, Length</button><button class="btn btn-outline-primary" data-time="C">C · Typed</button></div>
 				<div class="btn-group btn-group-sm" role="group" aria-label="Width"><button class="btn btn-outline-primary active" data-phone="0">Desktop</button><button class="btn btn-outline-primary" data-phone="1">Phone</button></div>
 			</div>
-			<p class="small mb-1"><strong>Good ones to open:</strong> Outdoor › Junior Development (Daytime, Evening, Saturday), Indoor › Instructional Leagues (Daytime and Evening, split from its two timetables), Outdoor › Advanced Player Development (its "Match Day" row became a Take Note line).</p>
-			<h2 class="h6 mt-3">How It Works</h2>
+			<p class="small mb-1"><strong>Good ones to open:</strong> Indoor › Instructional Leagues (USTA levels now; Daytime uses 3.5+ and 4.0+, Evening 2.5+ to 3.5+), Outdoor › Junior Development (Daytime, Evening, Saturday), Outdoor › Advanced Player Development (its "Match Day" row became a Take Note line).</p>
+			<h2 class="h6 mt-3">Changed in Round 3</h2>
 			<ol class="small proto-notes ps-3">
-				<li><strong>One page, two views.</strong> The header row shows the program's name ("Program" until it has one, updated when you leave the Name box) and a <em>Details | Schedules</em> switch. Schedules is disabled, with a tooltip, until a new program's details are saved. History records every save against the program.</li>
-				<li><strong>Details</strong>: the fields, Description, Please Take Note and <em>Level Descriptions</em>. A level opens in its own view (Name, Description with Preview) with <em>Done</em> and <em>Cancel</em>; back on Details its row shows New, Edited or Deleted with <em>Undo</em> until <em>Save</em> saves the lot.</li>
-				<li><strong>Schedules</strong>: a table of the program's schedules; a new program gets a "Default Schedule". Delete (never the last one) and reordering save at once. A schedule opens in its own view: Name, <em>Take Note</em>, Sessions (the approved timeline, then a table; a session opens in its own view with Done, Cancel and Undo, its Notes in the text editor) and the Timetable. <em>Save</em> saves the schedule with its sessions and timetable.</li>
-				<li><strong>Take Note</strong> is blank or a list (each line starts with "- "); it's added to the end of the program's Please Take Note while that schedule shows, as the preview under it does.</li>
-				<li><strong>Timetable</strong>: one per schedule, no title; rows are named from their days ("Monday", "Mon–Thu"). Times are real start and end times however they're entered, so "This Week at RTC" and the AI import work the same with any of A, B or C.</li>
-				<li><strong>Leaving with changes</strong> by the switch, a crumb, a link or Cancel asks first, as everywhere in admin.</li>
+				<li><strong>Sub-nav:</strong> Details | Schedules sits before View History. When the section tabs wouldn't fit on one line, the buttons drop to icons; if that's still too wide (phones), the tabs fold into <b>›&nbsp;Programs</b>, which opens a menu of the sections. Try Phone, or narrow the window.</li>
+				<li><strong>Add Program</strong> opens Junior Program, Adult Program, Senior Program; the Group field is gone, and the group shows as a chip beside the name.</li>
+				<li><strong>Enabled</strong> (was Show on the Public Site) is in each program's row menu, ticked when on, saved at once; a disabled program shows a Disabled chip.</li>
+				<li><strong>Cost:</strong> Price, Public Price and Per; the Cost line is built from them ("Per Time: $20/member, $30/public"). Register By Phone is gone (no program had its own number).</li>
+				<li><strong>Schedule Take Note List</strong> is Text and Full Schedule Preview side by side, like Details.</li>
+				<li><strong>Weekly Hours:</strong> level headings and times are centred; Remove on a row with times asks first; lengths are 45m, 1h, 90m, 2h (no imported class runs 30 minutes).</li>
+			</ol>
+			<h2 class="h6 mt-3">Changed in Round 2</h2>
+			<ol class="small proto-notes ps-3">
+				<li><strong>Levels are the columns.</strong> Weekly Hours (was Timetable) has one column per level, in the Details order, headed by its Short Name (else its Name); no Add Column and no column labels. A level with no times in a schedule is left off that schedule on the public page. A program needs at least one level, so the 15 programs that had none got levels from their old column headings ("Time" became a level named after the program).</li>
+				<li><strong>Short Name</strong> on a program (was Name in Find a Program) and on a level, each with a <b>?</b> popover. A level's Short Name holds the old column heading where it differed ("Adv Beginner", "Tourney Group").</li>
+				<li><strong>Times:</strong> Start and Length only.</li>
+				<li><strong>Weekly Hours rows:</strong> a red <b>Remove</b> right after the days' name replaces the row's delete column; a cell's first time sits level with the day buttons and more times wrap below; <b>+</b> is centred.</li>
+				<li><strong>Take Note List</strong> (Details and each schedule): Data Values and Formatting buttons, the list rule checked as you type, your help text. On a schedule it's full width with <b>Full Schedule Preview</b> under it.</li>
+				<li><strong>Scrolling:</strong> back from a level, schedule or session you're where you left; changes in place (delete, undo, times, days) keep the scroll.</li>
+				<li><strong>Details Save</strong> lists its problems under Save like every admin form (try removing every level). Deleting a level that has times asks first.</li>
+				<li><strong>Real admin, all pages:</strong> table rows line up on their first line (grip, …, chips); Text and Preview headings are 1rem bold; side by side, a text box and its preview keep one height.</li>
+				<li>The "Done keeps…" notes are gone, and the preview renders <code>[text](underline)</code> commands as StaffText does.</li>
 			</ol>
 			<h2 class="h6">To Decide</h2>
 			<ol class="small proto-notes ps-3">
-				<li>Time entry: A, B or C (switch above).</li>
-				<li>The staging button: <em>Done</em> (Claude's pick, so it isn't mistaken for Save), or another word?</li>
-				<li>Instructional Leagues (Indoor) and Quickstart (Outdoor) now repeat their sessions in both schedules. OK, or should a schedule be able to share another's sessions?</li>
+				<li>Levels made from the old column headings for the 15 level-less programs, and a one-level program's column headed "Time" on the public page. OK?</li>
+				<li>Cost from Price, Public Price and Per. Lost from today's text: Indoor Senior Doubles' "+tax" (would go in its Take Note List). APD's twice-a-week price is already in its notes. OK?</li>
+				<li>A program's group can't change once it's added (delete and add it again). OK, or a "Move to …" in the row menu?</li>
+				<li>The sub-nav's icon and picker modes, once approved, go into the real admin layout for every page (replacing the sections in the phone's <b>…</b> menu).</li>
 			</ol>
 		</div>
 		<div class="col-xl-9 order-xl-1"><div class="proto-wrap">
@@ -883,7 +993,7 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 		const frame = document.getElementById( "proto-iframe" );
 		const url = document.getElementById( "proto-url" );
 		const load = () => {
-			frame.src = `${location.pathname}?frame=1&time=${state.time}#${state.site}`;
+			frame.src = `${location.pathname}?frame=1#${state.site}`;
 			document.querySelector( ".proto-wrap" ).classList.toggle( "is-phone", state.phone );
 		};
 		const showUrl = () => {
@@ -894,11 +1004,10 @@ ${buttons( [ "session-done", "Done" ], "session-cancel" )}
 		};
 		frame.addEventListener( "load", () => { showUrl(); frame.contentWindow.addEventListener( "hashchange", showUrl ); } );
 		app.addEventListener( "click", e => {
-			const b = e.target.closest( "[data-site], [data-time], [data-phone]" );
+			const b = e.target.closest( "[data-site], [data-phone]" );
 			if ( !b ) return;
 			b.parentElement.querySelectorAll( ".btn" ).forEach( x => x.classList.toggle( "active", x === b ) );
 			if ( b.dataset.site ) state.site = b.dataset.site;
-			if ( b.dataset.time ) state.time = b.dataset.time;
 			if ( b.dataset.phone ) state.phone = b.dataset.phone === "1";
 			load();
 		} );

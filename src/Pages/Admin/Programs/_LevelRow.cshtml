@@ -1,0 +1,38 @@
+@model Rtc.Web.Pages.Admin.Programs.ProgramModel.LevelRow
+@{
+	var level = Model.Level;
+	var state = level.State ?? "";
+	var name = string.IsNullOrWhiteSpace( level.Name ) ? "New Level" : level.Name;
+	var prefix = $"Input.Levels[{Model.Index}]";
+	var description = System.Text.RegularExpressions.Regex.Replace( level.Description ?? "", @"\*\*|__|^- |\[([^\]]+)\]\([^)]+\)", "$1", System.Text.RegularExpressions.RegexOptions.Multiline );
+	var original = Model.Saved is null ? null : System.Text.Json.JsonSerializer.Serialize( new { name = Model.Saved.Name, shortName = Model.Saved.ShortName, description = Model.Saved.Description } );
+}
+<tr data-id="@Model.Index" data-name="@name" data-level data-state="@state" data-times="@string.Join( ", ", Model.TimesIn )" data-original="@original" class="@( state == "deleted" ? "admin-row-deleted" : null )">
+	<td>
+		<div class="admin-cell-sort">
+			<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+			<div class="dropdown admin-row-menu">
+				<button type="button" class="btn admin-row-menu-btn" data-row-menu data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for @name" title="Actions"><svg aria-hidden="true"><use href="#admin-i-more" /></svg></button>
+				<div class="dropdown-menu admin-menu admin-row-menu-panel">
+					<button type="button" class="dropdown-item" data-level-edit><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-pencil" /></svg>Edit</button>
+					<div class="dropdown-divider" data-level-delete-part></div>
+					<button type="button" class="dropdown-item admin-menu-danger" data-level-delete data-level-delete-part><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>Delete</button>
+				</div>
+			</div>
+			<a href="#" class="admin-row-link" data-level-edit data-level-name>@name</a>
+			<input type="hidden" name="@( prefix + ".Key" )" value="@level.Key" data-level-field="key" />
+			<input type="hidden" name="@( prefix + ".Name" )" value="@level.Name" data-level-field="name" />
+			<input type="hidden" name="@( prefix + ".ShortName" )" value="@level.ShortName" data-level-field="shortName" />
+			<input type="hidden" name="@( prefix + ".Description" )" value="@level.Description" data-level-field="description" />
+			<input type="hidden" name="@( prefix + ".State" )" value="@state" data-level-field="state" />
+		</div>
+	</td>
+	<td data-label="Short Name" data-level-short>@level.ShortName</td>
+	<td data-label="Description"><span class="admin-trunc" data-level-description title="@description">@description</span></td>
+	<td class="text-end" data-label="Changes">
+		<span class="admin-staged" data-level-staged hidden="@( state.Length == 0 )">
+			<span class="badge rounded-pill admin-chip @( state == "new" ? "admin-chip-success" : state == "deleted" ? "admin-chip-danger" : "admin-chip-warning" )" data-level-chip>@( state == "new" ? "New" : state == "deleted" ? "Deleted" : "Edited" )</span>
+			<button type="button" class="btn btn-sm btn-outline-secondary py-0" data-level-undo>Undo</button>
+		</span>
+	</td>
+</tr>

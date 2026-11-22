@@ -21,7 +21,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<SiteException> SiteExceptions => Set<SiteException>();
 	public DbSet<Court> Courts => Set<Court>();
 	public DbSet<CourtRate> CourtRates => Set<CourtRate>();
-	public DbSet<ProgramFamily> ProgramFamilies => Set<ProgramFamily>();
+	public DbSet<ClubSettings> ClubSettings => Set<ClubSettings>();
 	public DbSet<SiteProgram> SitePrograms => Set<SiteProgram>();
 	public DbSet<MembershipDue> MembershipDues => Set<MembershipDue>();
 	public DbSet<PriceGroup> PriceGroups => Set<PriceGroup>();
@@ -54,7 +54,6 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.SiteId, p.Page, p.BlockKey } ).IsUnique();
 		modelBuilder.Entity<MaintenanceCheck>().HasIndex( c => new { c.SiteId, c.Page } ).IsUnique();
-		modelBuilder.Entity<ProgramFamily>().HasIndex( f => f.Code ).IsUnique();
 		modelBuilder.Entity<PriceGroup>( b =>
 		{
 			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
@@ -86,10 +85,10 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 
 		modelBuilder.Entity<SiteProgram>( b =>
 		{
-			b.HasIndex( p => new { p.SiteId, p.ProgramFamilyId, p.Variant } ).IsUnique();
-			b.ComplexCollection( p => p.Levels, j => j.ToJson() );
-			b.ComplexCollection( p => p.Sessions, j => j.ToJson() );
-			b.ComplexCollection( p => p.Timetables, j => j.ToJson() );
+			b.HasIndex( p => new { p.SiteId, p.Slug } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			// Scalar JSON columns, so a save's history records them like any other field.
+			JsonColumn( b.Property( p => p.Levels ) );
+			JsonColumn( b.Property( p => p.Schedules ) );
 		} );
 
 		modelBuilder.Entity<Photo>( b =>
@@ -103,4 +102,15 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			entityType.SetTableName( entityType.ClrType.Name );
 		}
 	}
+
+	// Compared by their JSON: records holding lists aren't equal by value, so a reference comparer would miss nested edits.
+	private static void JsonColumn<T>( Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<List<T>> property ) => property.HasConversion(
+		list => JsonSerializer.Serialize( list, (JsonSerializerOptions?)null ),
+		json => JsonSerializer.Deserialize<List<T>>( json, (JsonSerializerOptions?)null ) ?? new List<T>(),
+		new ValueComparer<List<T>>(
+			( x, y ) => JsonSerializer.Serialize( x, (JsonSerializerOptions?)null ) == JsonSerializer.Serialize( y, (JsonSerializerOptions?)null ),
+			list => JsonSerializer.Serialize( list, (JsonSerializerOptions?)null ).GetHashCode(),
+			list => JsonSerializer.Deserialize<List<T>>( JsonSerializer.Serialize( list, (JsonSerializerOptions?)null ), (JsonSerializerOptions?)null )!
+		)
+	);
 }

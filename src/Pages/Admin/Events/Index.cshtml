@@ -5,15 +5,14 @@
 }
 
 @section SubNavActions {
-	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddOneTimeHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club } ), "admin-i-calendar" )' />
+	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddRecurringHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, recurring = true } ), "admin-i-repeat" )' />
 }
 
-<h1 class="visually-hidden">@IndexModel.Title</h1>
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
 
-<div class="d-flex flex-wrap justify-content-end gap-2 mb-2">
-	<a asp-page="/Admin/Events/Item" asp-route-site="@AdminSite.Club" class="btn btn-sm btn-primary">@ItemModel.AddOneTimeHeading</a>
-	<a asp-page="/Admin/Events/Item" asp-route-site="@AdminSite.Club" asp-route-recurring="true" class="btn btn-sm btn-primary">@ItemModel.AddRecurringHeading</a>
-</div>
 @if ( Model.Events.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No events yet.</p>

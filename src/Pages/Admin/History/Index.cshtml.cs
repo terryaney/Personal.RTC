@@ -40,9 +40,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>Crumbs between the section and "Edit History"; empty on a section page.</summary>
 	public IReadOnlyList<Crumb> Crumbs { get; private set; } = [];
 
-	/// <summary>The page this history belongs to: the crumb before "Edit History", for the header's return button.</summary>
-	public Crumb Back { get; private set; } = new( "", null );
-
 	public IReadOnlyList<Version> Versions { get; private set; } = [];
 
 	private HistoryOwner Owner => HttpContext.GetEndpoint()!.Metadata.GetRequiredMetadata<HistoryOwner>();
@@ -63,8 +60,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			if ( await crumbs( db, Url, RouteData.Values, ownerUrl ) is not { } list ) return NotFound();
 			Crumbs = list;
 		}
-
-		Back = Crumbs.Count > 0 ? Crumbs[ ^1 ] : new( SiteSections.TitleOf( Owner.Page ) ?? "", ownerUrl );
 
 		if ( Table == nameof( Site ) && RowId is null && siteId is not null )
 		{

@@ -26,6 +26,13 @@ public static class HistoryOwners
 		new( "/Admin/PageText/Index", nameof( Site ) ),
 		new( "/Admin/Membership/Index", nameof( Site ) ),
 		new( "/Admin/ProShop/Index", nameof( Site ) ),
+		new( "/Admin/Programs/Index", nameof( Site ) ),
+		new( "/Admin/Programs/Program", nameof( SiteProgram ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var name = await db.SitePrograms.Where( p => p.Id == id ).Select( p => p.Name ).SingleOrDefaultAsync();
+			return name is null ? null : [ new( name, ownerUrl ) ];
+		} ),
 		new( "/Admin/WhatsNew/Index", nameof( Update ) ),
 		new( "/Admin/Events/Index", nameof( Event ) ),
 		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>

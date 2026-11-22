@@ -9,24 +9,14 @@
 }
 
 @section SubNavActions {
-	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+	<partial name="_ActionButton" model="@( new ActionButton( "Promote Event", Url.Page( "/Admin/WhatsNew/Event", new { site = AdminSite.Club } ), "admin-i-promote", Primary: false, DisabledNote: Model.CanPromote ? null : "Every event has ended, so there's none to promote." ) )" />
+	<partial name="_ActionButton" model='new ActionButton( "Add Update", Url.Page( "/Admin/WhatsNew/Item", new { site = AdminSite.Club } ), "admin-i-plus" )' />
 }
 
-<h1 class="visually-hidden">@IndexModel.Title</h1>
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
 
-<div class="d-flex flex-wrap justify-content-end gap-2 mb-2">
-	@if ( Model.CanPromote )
-	{
-		<a asp-page="/Admin/WhatsNew/Event" asp-route-site="@AdminSite.Club" class="btn btn-sm btn-outline-primary">Promote Event</a>
-	}
-	else
-	{
-		<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Every event has ended, so there's none to promote.">
-			<button type="button" class="btn btn-sm btn-outline-primary" disabled>Promote Event</button>
-		</span>
-	}
-	<a asp-page="/Admin/WhatsNew/Item" asp-route-site="@AdminSite.Club" class="btn btn-sm btn-primary">Add Update</a>
-</div>
 @if ( Model.Updates.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No updates yet.</p>

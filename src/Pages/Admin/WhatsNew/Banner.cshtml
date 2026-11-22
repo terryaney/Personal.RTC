@@ -6,7 +6,6 @@
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventOccurrenceId is not null ) ) };
 }
 
-<h1 class="h3 mb-2">@BannerModel.Title</h1>
 <p class="text-body-secondary mb-4">Updates can be displayed on the strip under the home page photo: the title, the banner text and a link.</p>
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">

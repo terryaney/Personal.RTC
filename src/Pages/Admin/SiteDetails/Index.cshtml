@@ -1,15 +1,13 @@
-@page "/admin/{site:adminsite}/site-details"
+@page "/admin/{site:adminsite}/details"
 @model Rtc.Web.Pages.Admin.SiteDetails.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
 	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 
-@section SubNavActions {
-	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
 }
-
-<h1 class="visually-hidden">@IndexModel.Title</h1>
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<h2 class="h5 border-bottom pb-2">Information</h2>

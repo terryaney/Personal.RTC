@@ -6,14 +6,13 @@
 }
 
 @section SubNavActions {
-	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+	<partial name="_ActionButton" model='new ActionButton( "Add Group", Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
-<h1 class="visually-hidden">@IndexModel.Title</h1>
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
 
-<div class="d-flex justify-content-end mb-2">
-	<a asp-page="/Admin/ProShop/Group" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary">Add Group</a>
-</div>
 @if ( Model.Groups.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No price groups yet.</p>

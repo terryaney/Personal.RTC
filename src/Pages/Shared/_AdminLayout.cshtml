@@ -13,12 +13,11 @@
 		? SiteSections.ForArea( site ).Select( s => ( Section: s, Active: ownerPage?.StartsWith( s.Page[ ..( s.Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) == true ) ).ToList()
 		: [];
 	var activeSection = sections.FirstOrDefault( s => s.Active ).Section;
-	var activeTitle = activeSection?.Title;
 	var crumbs = new List<Crumb>();
 	if ( sections.Count > 0 )
 	{
 		crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
-		crumbs.Add( new( siteName!, Url.Page( sections[ 0 ].Section.Page, new { site } ), shortName ) );
+		crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site } ), shortName ) );
 		if ( activeSection is not null )
 		{
 			crumbs.Add( new( activeSection.Title, Url.Page( activeSection.Page, new { site } ) ) );
@@ -27,7 +26,7 @@
 		{
 			crumbs.AddRange( pageCrumbs );
 		}
-		if ( page == activeSection?.Page )
+		if ( page == activeSection?.Page || page == Rtc.Web.Pages.Admin.Area.IndexModel.PageName )
 		{
 			crumbs[ ^1 ] = crumbs[ ^1 ] with { Url = null };
 		}
@@ -41,6 +40,9 @@
 		: null;
 	var usage = ViewData[ PanelButton.UsageViewData ] as DataKeyUsage;
 	var hasPanel = checklist is not null || usage is not null || IsSectionDefined( "Panels" );
+	var showChecklist = checklist is not null && page == Rtc.Web.Pages.Admin.Area.IndexModel.PageName;
+	var pageCrumb = crumbs.Count > 0 ? crumbs[ ^1 ] : null;
+	var backCrumb = crumbs.Count > 1 ? crumbs[ ^2 ] : null;
 	var askChecklist = checklist is not null && checklist.AskAfterSave( Context.Request )
 		&& TempData.Peek( "Message" ) is string saved && saved != Rtc.Web.Pages.Admin.History.ContentHistoryWriter.NothingChanged;
 }
@@ -85,21 +87,10 @@
 						<button type="submit" class="btn btn-sm btn-court">Sign out</button>
 					</form>
 					<div class="dropdown d-md-none ms-auto">
-						<button type="button" class="btn admin-more-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="Menu" title="Menu">
-							<svg aria-hidden="true"><use href="#admin-i-more" /></svg>
+						<button type="button" class="btn admin-profile-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="@User.Identity.Name" title="@User.Identity.Name">
+							<svg aria-hidden="true"><use href="#admin-i-user" /></svg>
 						</button>
 						<div class="dropdown-menu dropdown-menu-end admin-menu">
-							@if ( sections.Count > 0 )
-							{
-								<div class="dropdown-header">@siteName</div>
-								@foreach ( var ( item, active ) in sections )
-								{
-									<a class="dropdown-item" aria-current="@( active ? "page" : null )" asp-page="@item.Page" asp-route-site="@site">
-										<svg class="admin-menu-ico" aria-hidden="true">@if ( active ) {<use href="#admin-i-check" />}</svg>@item.Title
-									</a>
-								}
-								<div class="dropdown-divider"></div>
-							}
 							<div class="dropdown-header">@User.Identity.Name</div>
 							<form method="post" asp-page="/Account/Logout">
 								<button type="submit" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-signout" /></svg>Sign out</button>
@@ -129,29 +120,31 @@
 					</ol>
 				</div>
 			</nav>
-			<nav class="bg-body border-bottom" aria-label="@siteName sections">
-				<div class="container d-flex align-items-center gap-3">
-					<ul class="nav nav-underline flex-nowrap d-none d-md-flex">
-						@foreach ( var ( item, active ) in sections )
+			<nav class="bg-body border-bottom admin-subnav" aria-label="Page">
+				<div class="container d-flex align-items-center gap-3" data-subnav>
+					<div class="admin-page-head">
+						@* The parent prefix leaves out Dashboard: staff use the breadcrumbs for it. *@
+						<h1 class="admin-page-title" title="@pageCrumb!.Text" data-page-title>@if ( backCrumb?.Url is not null && backCrumb != crumbs[ 0 ] ) {<a href="@backCrumb.Url" class="admin-title-parent">@CrumbText( backCrumb )</a><text>: </text>}<span data-page-title-text>@CrumbText( pageCrumb )</span></h1>
+						@* Back link, hidden for now (Terry, 2026-11-22):
+						@if ( backCrumb?.Url is not null )
 						{
-							<li class="nav-item">
-								<a class="nav-link @( active ? "active" : "" )" aria-current="@( active ? "page" : null )" asp-page="@item.Page" asp-route-site="@site">@item.Title</a>
-							</li>
+							<a href="@backCrumb.Url" class="admin-back-link" title="Back to @backCrumb.Text"><svg aria-hidden="true"><use href="#admin-i-back" /></svg>Back<span class="admin-btn-label">&nbsp;to @CrumbText( backCrumb )</span></a>
 						}
-					</ul>
-					<span class="d-md-none fw-semibold py-2">@activeTitle</span>
-					@if ( usage is not null || checklist is not null || IsSectionDefined( "SubNavActions" ) )
+						*@
+					</div>
+					@if ( usage is not null || showChecklist || IsSectionDefined( "SubNavActions" ) || IsSectionDefined( "SubNavHistory" ) )
 					{
-						<div class="ms-auto flex-shrink-0 py-1">
+						<div class="flex-shrink-0 py-1 d-flex gap-2 admin-subnav-actions">
+							@await RenderSectionAsync( "SubNavActions", required: false )
 							@if ( usage is not null )
 							{
 								<partial name="_PanelButton" model="PanelButton.Usage( usage )" />
 							}
-							@if ( checklist is not null )
+							@if ( showChecklist )
 							{
-								<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
+								<partial name="_PanelButton" model='new PanelButton( checklist!.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 							}
-							@await RenderSectionAsync( "SubNavActions", required: false )
+							@await RenderSectionAsync( "SubNavHistory", required: false )
 						</div>
 					}
 				</div>

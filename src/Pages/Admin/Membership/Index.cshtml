@@ -6,10 +6,12 @@
 }
 
 @section SubNavActions {
-	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+	<partial name="_ActionButton" model='new ActionButton( "Add Due", Url.Page( "/Admin/Membership/Due", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
-<h1 class="visually-hidden">@IndexModel.Title</h1>
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<h2 class="h5 border-bottom pb-2">Fees</h2>
@@ -68,7 +70,6 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
 	<h2 class="h5 mb-0">Membership Dues</h2>
-	<a asp-page="/Admin/Membership/Due" asp-route-site="@Model.SiteCode" class="btn btn-sm btn-primary ms-auto">Add Due</a>
 </div>
 @if ( Model.Dues.Count == 0 )
 {

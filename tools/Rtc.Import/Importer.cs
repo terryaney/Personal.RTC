@@ -42,8 +42,8 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var documents = DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
 		var events = EventImport.Import( source, sites, documents, db, report );
 		UpdateImport.Import( source, events, db, report );
-		var programFamilies = ProgramFamilySeed.Seed( db, report );
-		SiteProgramImport.Import( source, sites, programFamilies, db, report );
+		SiteProgramImport.Import( source, sites, db, report );
+		ClubSettingsSeed.Seed( db, report );
 		var prosByPhoto = ProImport.Import( importOptions.Value.PagesPath, db, report );
 		PhotoImport.Import( importOptions.Value.ImagesPath, importOptions.Value.PagesPath, dataPath, sites, prosByPhoto, db, report );
 		PageTextSeed.Seed( sites, db, report );

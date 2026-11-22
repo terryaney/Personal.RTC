@@ -6,14 +6,12 @@
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Events/Index", new { site = AdminSite.Club } );
 }
 
-@section SubNavActions {
+@section SubNavHistory {
 	@if ( Model.Current is not null )
 	{
-		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+		<partial name="_HistoryButton" />
 	}
 }
-
-<h1 class="visually-hidden">@Model.Heading</h1>
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
 	  data-staff-text="@( Model.IsRecurring ? null : Model.HandlerUrl( Url, "Preview" ) )">

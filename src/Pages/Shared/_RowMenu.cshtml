@@ -9,6 +9,26 @@
 		{
 			<a class="dropdown-item" href="@link.Url"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@link.Icon" /></svg>@link.Label</a>
 		}
+		@foreach ( var toggle in Model.Toggles ?? [] )
+		{
+			<form method="post" action="@toggle.Url" asp-antiforgery="true">
+				<button type="submit" class="dropdown-item" role="menuitemcheckbox" aria-checked="@( toggle.On ? "true" : "false" )"><svg class="admin-menu-ico" aria-hidden="true">@if ( toggle.On ) {<use href="#admin-i-check" />}</svg>@toggle.Label</button>
+			</form>
+		}
+		@if ( Model.Flyout is { } flyout )
+		{
+			<div class="admin-submenu">
+				<button type="button" class="dropdown-item admin-submenu-toggle" aria-haspopup="true" aria-expanded="false"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg>@flyout.Label<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
+				<div class="dropdown-menu admin-menu admin-submenu-panel">
+					@foreach ( var item in flyout.Items )
+					{
+						<form method="post" action="@item.Url" asp-antiforgery="true">
+							<button type="submit" class="dropdown-item">@item.Label</button>
+						</form>
+					}
+				</div>
+			</div>
+		}
 		@if ( Model.Actions is { Count: > 0 } || Model.Dialogs is { Count: > 0 } )
 		{
 			<div class="dropdown-divider"></div>

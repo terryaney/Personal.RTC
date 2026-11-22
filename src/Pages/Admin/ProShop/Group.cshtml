@@ -9,11 +9,16 @@
 @section SubNavActions {
 	@if ( Model.Id is not null )
 	{
-		<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+		<partial name="_ActionButton" model='new ActionButton( "Add Item", Url.Page( "/Admin/ProShop/Item", new { site = Model.SiteCode, groupId = Model.Id } ), "admin-i-plus" )' />
 	}
 }
 
-<h1 class="h3 mb-3">@Model.Heading</h1>
+@section SubNavHistory {
+	@if ( Model.Id is not null )
+	{
+		<partial name="_HistoryButton" />
+	}
+}
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<h2 class="h5 border-bottom pb-2">Group</h2>
@@ -47,7 +52,6 @@ else
 {
 	<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
 		<h2 class="h5 mb-0">Items</h2>
-		<a asp-page="/Admin/ProShop/Item" asp-route-site="@Model.SiteCode" asp-route-groupId="@Model.Id" class="btn btn-sm btn-primary ms-auto">Add Item</a>
 	</div>
 	@if ( Model.Items.Count == 0 )
 	{

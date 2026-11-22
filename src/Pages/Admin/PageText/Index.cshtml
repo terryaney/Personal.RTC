@@ -4,11 +4,9 @@
 	ViewData[ "Title" ] = IndexModel.Title;
 }
 
-@section SubNavActions {
-	<a href="@Url.HistoryUrl()" class="btn btn-sm btn-secondary">View History</a>
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
 }
-
-<h1 class="visually-hidden">@IndexModel.Title</h1>
 
 @if ( Model.Blocks.Count == 0 )
 {

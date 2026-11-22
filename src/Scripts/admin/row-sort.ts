@@ -17,7 +17,8 @@ export function startRowSort(): void {
 		row.addEventListener( "animationend", () => row.classList.remove( "admin-is-arrived" ), { once: true } );
 		row.querySelector<HTMLElement>( "[data-drag]" )?.focus( { preventScroll: true } );
 
-		const saved = await postJson( body.dataset.sortUrl ?? "", rows.map( r => Number( r.dataset.id ) ) )
+		// An empty data-sort-url reorders rows staged in a form, saved with it.
+		const saved = !body.dataset.sortUrl || await postJson( body.dataset.sortUrl, rows.map( r => Number( r.dataset.id ) ) )
 			.then( response => response.ok, () => false );
 
 		if ( !saved ) {
@@ -28,14 +29,44 @@ export function startRowSort(): void {
 		body.dispatchEvent( new CustomEvent( "admin:sorted", { bubbles: true } ) );
 	};
 
+	// The row stays where it was until the move is confirmed; the page then reloads with it in its new group.
+	const confirmMove = ( url: string, row: HTMLTableRowElement, from: HTMLElement, to: HTMLElement, order: HTMLTableRowElement[] ) => {
+		const form = document.createElement( "form" );
+		form.method = "post";
+		form.action = url;
+		form.hidden = true;
+
+		const add = ( name: string, value: string ) => {
+			const input = document.createElement( "input" );
+			input.type = "hidden";
+			input.name = name;
+			input.value = value;
+			form.append( input );
+		};
+		add( "__RequestVerificationToken", document.querySelector<HTMLInputElement>( "input[name='__RequestVerificationToken']" )?.value ?? "" );
+		add( "id", row.dataset.id ?? "" );
+		add( "group", to.dataset.sortGroup ?? "" );
+		order.forEach( r => add( "ids", r.dataset.id ?? "" ) );
+
+		form.dataset.confirm = `Move ${row.dataset.name} from ${from.dataset.sortGroup} to ${to.dataset.sortGroup}?`;
+		form.dataset.confirmTitle = "Move to Another Group?";
+		form.dataset.confirmButton = "Move";
+		document.body.append( form );
+		form.requestSubmit();
+	};
+
 	// The row floats under the pointer while a placeholder shows where it will land; the order changes only on release.
 	const drag = ( grip: HTMLElement, event: PointerEvent ) => {
 		const body = grip.closest( "tbody" );
 		const moved = grip.closest( "tr" );
 		if ( !body || !moved ) return;
 
+		// A table with data-sort-move lets a row land in another of its tbody[data-sort-group]s, which posts a confirmed move there.
+		const table = body.closest( "table" );
+		const moveUrl = table?.dataset.sortMove;
+		const bodies = moveUrl && table ? [ ...table.querySelectorAll<HTMLElement>( "tbody[data-sort-group]" ) ] : [ body ];
 		const from = rowsOf( body ).indexOf( moved );
-		const others = () => rowsOf( body ).filter( row => row !== moved );
+		const others = () => bodies.flatMap( rowsOf ).filter( row => row !== moved );
 		event.preventDefault();
 
 		const rect = moved.getBoundingClientRect();
@@ -66,8 +97,18 @@ export function startRowSort(): void {
 				const box = row.getBoundingClientRect();
 				return y < box.top + box.height / 2;
 			} );
+			const rows = others();
+			const previous = next ? rows[ rows.indexOf( next ) - 1 ] : undefined;
+			const heading = next?.parentElement?.querySelector( "tr.admin-group-row" );
+
 			if ( !next ) {
-				( others().at( -1 ) ?? moved ).after( placeholder );
+				( rows.at( -1 ) ?? moved ).after( placeholder );
+			}
+			// Above the next group's heading, the row lands at the end of the group before it.
+			else if ( previous && heading && previous.parentElement !== next.parentElement && y < heading.getBoundingClientRect().bottom ) {
+				if ( placeholder.previousElementSibling !== previous ) {
+					previous.after( placeholder );
+				}
 			}
 			else if ( placeholder.nextElementSibling !== next ) {
 				next.before( placeholder );
@@ -102,7 +143,11 @@ export function startRowSort(): void {
 				grip.releasePointerCapture( event.pointerId );
 			}
 
-			if ( commit ) {
+			const target = placeholder.parentElement;
+			const moving = commit && !!moveUrl && !!target && target !== body;
+			const order = moving ? [ ...target.children ].flatMap( row => row === placeholder ? [ moved ] : row !== moved && row.matches( "tr[data-id]" ) ? [ row as HTMLTableRowElement ] : [] ) : [];
+
+			if ( commit && !moving ) {
 				placeholder.before( moved );
 			}
 			placeholder.remove();
@@ -113,7 +158,10 @@ export function startRowSort(): void {
 			[ ...moved.cells ].forEach( cell => cell.style.removeProperty( "width" ) );
 			document.body.classList.remove( "admin-dragging" );
 
-			if ( rowsOf( body ).indexOf( moved ) !== from ) {
+			if ( moving ) {
+				confirmMove( moveUrl!, moved, body, target as HTMLElement, order );
+			}
+			else if ( rowsOf( body ).indexOf( moved ) !== from ) {
 				save( body, moved );
 			}
 			else {

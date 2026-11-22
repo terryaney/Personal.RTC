@@ -36,10 +36,6 @@
 	}
 }
 
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-	<h1 class="h3 mb-0">Edit History</h1>
-	<a href="@Model.Back.Url" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"><svg width="16" height="16" aria-hidden="true"><use href="#admin-i-back" /></svg>@Model.Back.Text</a>
-</div>
 <p class="text-body-secondary">Each card is one save and the fields it changed. Restore this Change puts back that save's Before values only; the restore is recorded here too, so it can be undone.</p>
 
 @if ( Model.Versions.Count == 0 )

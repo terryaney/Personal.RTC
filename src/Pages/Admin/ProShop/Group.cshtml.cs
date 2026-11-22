@@ -55,7 +55,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public string Heading => SavedName is null ? "Add Price Group" : HeadingFor( SavedName );
 
-	public static string HeadingFor( string name ) => $"{name} Price Group";
+	public static string HeadingFor( string name ) => name;
 
 	public async Task<IActionResult> OnGetAsync()
 	{

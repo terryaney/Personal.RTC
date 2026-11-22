@@ -6,7 +6,7 @@ namespace Rtc.Web.Pages.Admin;
 public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProvider time ) : PageModel
 {
 	/// <summary>A site row, or the club's; <paramref name="LastChangedAt"/> is null when no one has saved it since the import.</summary>
-	/// <param name="Page">The area's first sub-nav page, which Manage opens.</param>
+	/// <param name="Page">The area's dashboard, which Manage opens.</param>
 	/// <param name="HasDraft">The site is in Seasonal Maintenance Mode with a draft; <paramref name="DraftLast"/> is its latest save, null before the first.</param>
 	public sealed record SiteRow( string Code, string Name, string Page, DateTime? LastChangedAt, string? LastChangedBy, bool HasDraft = false, (DateTime At, string By)? DraftLast = null );
 
@@ -30,7 +30,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		Today = ClubTime.Today( time );
 		var weekEnd = Today.AddDays( 7 );
 
-		var sitePage = SiteSections.All[ 0 ].Page;
+		var sitePage = Area.IndexModel.PageName;
 		var sites = await db.Sites.AsNoTracking()
 			.OrderBy( s => s.Id )
 			.Select( s => new
@@ -60,7 +60,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			}
 		}
 
-		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, SiteSections.Club[ 0 ].Page, clubLast?.ChangedAt, clubLast?.ChangedBy ), .. sites ];
+		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, Area.IndexModel.PageName, clubLast?.ChangedAt, clubLast?.ChangedBy ), .. sites ];
 
 		var checklists = new List<Maintenance.MaintenanceChecklist>();
 		foreach ( var site in sites )

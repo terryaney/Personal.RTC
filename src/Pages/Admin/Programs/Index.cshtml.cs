@@ -1,0 +1,131 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin.History;
+
+namespace Rtc.Web.Pages.Admin.Programs;
+
+public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+{
+	public const string Title = "Programs";
+
+	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
+	/// <param name="Sessions">"7 · Aug 31, 2026 – May 22, 2027", or "3 schedules · …".</param>
+	public sealed record ProgramRow( int Id, string Name, bool Enabled, string Cost, string Sessions, DateTime? LastChangedAt, string? LastChangedBy );
+
+	public string SiteCode { get; private set; } = "";
+
+	public IReadOnlyList<(ProgramGroup Group, IReadOnlyList<ProgramRow> Rows)> Groups { get; private set; } = [];
+
+	public async Task OnGetAsync()
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+
+		var programs = await Listed( SiteCode )
+			.AsNoTracking()
+			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
+			.Select( p => new
+			{
+				Program = p,
+				Last = db.ContentHistory
+					.Where( h => h.TableName == nameof( SiteProgram ) && h.RowId == p.Id )
+					.OrderByDescending( h => h.ChangedAt )
+					.Select( h => new { h.ChangedAt, h.ChangedBy } )
+					.FirstOrDefault()
+			} )
+			.ToListAsync();
+
+		Groups =
+		[
+			.. Enum.GetValues<ProgramGroup>()
+				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Program.Group == g ).Select( p => new ProgramRow(
+					p.Program.Id, p.Program.Name, p.Program.Active, ProgramCost.Line( p.Program ), SessionsText( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy
+				) ) ] ) )
+				.Where( g => g.Item2.Count > 0 )
+		];
+	}
+
+	public async Task<IActionResult> OnPostSortAsync( ProgramGroup group, [FromBody] int[] ids )
+	{
+		var programs = await Listed( AdminSite.FromRoute( HttpContext )! ).Where( p => p.Group == group ).ToListAsync();
+
+		if ( !RowOrder.Apply( programs, ids, p => p.Id, ( p, sort ) => p.Sort = sort ) )
+		{
+			TempData[ "Error" ] = RowOrder.StaleMessage;
+			return StatusCode( StatusCodes.Status409Conflict );
+		}
+
+		await db.SaveChangesAsync();
+		return new NoContentResult();
+	}
+
+	/// <param name="ids">The target group's order with the program in it, from a drag; empty from the row menu, which puts it last.</param>
+	public async Task<IActionResult> OnPostMoveAsync( int id, ProgramGroup group, int[] ids )
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		if ( await Listed( SiteCode ).SingleOrDefaultAsync( p => p.Id == id ) is not { } program ) return NotFound();
+		if ( program.Group == group ) return RedirectToPage( new { site = SiteCode } );
+
+		var from = program.Group;
+		var target = await Listed( SiteCode ).Where( p => p.Group == group ).OrderBy( p => p.Sort ).ThenBy( p => p.Id ).ToListAsync();
+		program.Group = group;
+
+		if ( ids.Length == 0 || !RowOrder.Apply( [ .. target, program ], ids, p => p.Id, ( p, sort ) => p.Sort = sort ) )
+		{
+			program.Sort = ( target.Count == 0 ? 0 : target.Max( p => p.Sort ) ) + 1;
+		}
+
+		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = $"Moved {program.Name} from {from} to {group}.";
+
+		return RedirectToPage( new { site = SiteCode } );
+	}
+
+	public async Task<IActionResult> OnPostEnabledAsync( int id )
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		if ( await Listed( SiteCode ).SingleOrDefaultAsync( p => p.Id == id ) is not { } program ) return NotFound();
+
+		program.Active = !program.Active;
+		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = program.Active
+			? $"{program.Name} is enabled: it shows on the public site."
+			: $"{program.Name} is disabled: it's hidden from the public site until it's enabled again.";
+
+		return RedirectToPage( new { site = SiteCode } );
+	}
+
+	public async Task<IActionResult> OnPostDeleteAsync( int id )
+	{
+		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		if ( await Listed( SiteCode ).SingleOrDefaultAsync( p => p.Id == id ) is not { } program ) return NotFound();
+
+		program.IsDeleted = true;
+		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+		await db.SaveChangesAsync();
+
+		TempData[ "Message" ] = $"Deleted {program.Name}. View History can restore it.";
+
+		return RedirectToPage( new { site = SiteCode } );
+	}
+
+	/// <returns>"7 · Aug 31, 2026 – May 22, 2027", "3 schedules · …", or "No sessions".</returns>
+	public static string SessionsText( SiteProgram program )
+	{
+		var sessions = program.Schedules.SelectMany( s => s.Sessions ).ToList();
+		var dates = sessions.SelectMany( s => s.Ranges ).SelectMany( r => new[] { r.First, r.Last } ).Order().ToList();
+		var span = dates.Count == 0 ? "" : $"{dates[ 0 ]:MMM d, yyyy} – {dates[ ^1 ]:MMM d, yyyy}";
+
+		if ( program.Schedules.Count > 1 ) return span.Length == 0 ? $"{program.Schedules.Count} schedules" : $"{program.Schedules.Count} schedules · {span}";
+
+		return sessions.Count == 0 ? "No sessions" : $"{sessions.Count} · {span}";
+	}
+
+	private IQueryable<SiteProgram> Listed( string siteCode ) =>
+		db.SitePrograms.Where( p => p.Site.Code == siteCode && !p.IsDeleted );
+}

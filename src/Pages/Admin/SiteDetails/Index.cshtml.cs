@@ -12,7 +12,7 @@ namespace Rtc.Web.Pages.Admin.SiteDetails;
 
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	public const string Title = "Site Details";
+	public const string Title = "Details";
 
 	[EditsTable( nameof( Site ) )]
 	public sealed class SiteDetailsInput

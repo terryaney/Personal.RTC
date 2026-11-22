@@ -11,6 +11,7 @@ public static class AdminSite
 	public const string RouteKey = "site";
 	public const string ConstraintName = "adminsite";
 	public const string ClubConstraintName = "adminclub";
+	public const string AreaConstraintName = "adminarea";
 
 	/// <summary>The route's area code, lower case; null on a page without one.</summary>
 	public static string? FromRoute( HttpContext http ) => Normalize( http.GetRouteValue( RouteKey ) as string );
@@ -33,5 +34,12 @@ public static class AdminSite
 	{
 		public bool Match( HttpContext? httpContext, IRouter? route, string routeKey, RouteValueDictionary values, RouteDirection routeDirection ) =>
 			Normalize( values[ routeKey ] as string ) is Club;
+	}
+
+	/// <summary><c>{site:adminarea}</c>: a site or the club.</summary>
+	public sealed class AreaConstraint : IRouteConstraint
+	{
+		public bool Match( HttpContext? httpContext, IRouter? route, string routeKey, RouteValueDictionary values, RouteDirection routeDirection ) =>
+			Normalize( values[ routeKey ] as string ) is not null;
 	}
 }

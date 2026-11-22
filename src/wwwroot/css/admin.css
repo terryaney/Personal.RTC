@@ -286,8 +286,13 @@ html {
 
 .admin-table > tbody > tr > td {
 	padding: .75rem .875rem;
-	vertical-align: middle;
+	vertical-align: top;
 	border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+/* Taller than a line of text; centred on the row's first line, which every cell starts on. */
+.admin-table > tbody > tr > td .btn-sm {
+	margin-block: -.21875rem;
 }
 
 .admin-table > tbody > tr:last-child > td {
@@ -663,8 +668,10 @@ body.admin-dragging {
 	border-bottom: var(--bs-border-width) solid var(--bs-border-color);
 }
 
-.admin-text-head > h2 {
+.admin-text-head > :is(h2, h3) {
 	margin: 0 auto 0 0;
+	font-size: 1rem;
+	font-weight: 700;
 }
 
 @media (min-width: 992px) {
@@ -696,6 +703,188 @@ body.admin-dragging {
 	.admin-btn-label {
 		display: none;
 	}
+}
+
+.btn.admin-profile-btn {
+	--bs-btn-padding-x: .25rem;
+	--bs-btn-padding-y: .25rem;
+	--bs-btn-color: var(--rtc-white);
+	--bs-btn-hover-color: var(--rtc-white);
+	--bs-btn-active-color: var(--rtc-white);
+	--bs-btn-bg: transparent;
+	--bs-btn-hover-bg: transparent;
+	--bs-btn-active-bg: transparent;
+	--bs-btn-border-width: 0;
+	--bs-btn-focus-box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .5);
+	display: inline-grid;
+	place-items: center;
+}
+
+.admin-profile-btn svg {
+	width: 1.375rem;
+	height: 1.375rem;
+}
+
+/* The page bar: the page's title and Back on the left, its actions on the right, on one line. When the title won't fit, the buttons drop their labels (is-compact, set by subnav.ts) and the title shortens with "…". */
+.admin-page-head {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: baseline;
+	gap: .75rem;
+	min-width: 0;
+	padding-block: .5rem;
+}
+
+.admin-page-title {
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: 1.125rem;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.admin-title-parent {
+	text-decoration: none;
+}
+
+/* Section headings inside a page stay smaller than the page bar's title. */
+main h2.h5 {
+	font-size: 1rem;
+}
+
+/* The area dashboard: section names never wrap; a summary wraps only between its "·" parts. */
+.admin-area-section {
+	width: 1%;
+	white-space: nowrap;
+}
+
+.admin-back-link {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: .25rem;
+	font-size: .875rem;
+	white-space: nowrap;
+	text-decoration: none;
+}
+
+.admin-back-link svg {
+	width: .875rem;
+	height: .875rem;
+	align-self: center;
+}
+
+.admin-subnav.is-compact .admin-btn-label {
+	display: none;
+}
+
+/* A flyout inside a menu (a program's Move To), opening beside its item. */
+.admin-submenu {
+	position: relative;
+}
+
+.admin-submenu-toggle {
+	display: flex;
+	align-items: center;
+}
+
+.admin-submenu-chevron {
+	width: .75rem;
+	height: .75rem;
+	margin-left: auto;
+	padding-left: .25rem;
+}
+
+.admin-submenu-panel {
+	top: calc(-1 * var(--bs-dropdown-padding-y, .5rem));
+	left: 100%;
+	margin-left: .125rem;
+}
+
+.admin-submenu:hover > .admin-submenu-panel,
+.admin-submenu.is-open > .admin-submenu-panel {
+	display: block;
+}
+
+/* A list split into groups (Programs: Junior, Adult, Senior), one tbody each. */
+.admin-table > tbody > tr.admin-group-row > th {
+	padding: .5rem .875rem;
+	font-size: .75rem;
+	font-weight: 600;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+	color: var(--bs-secondary-color);
+	background: var(--bs-tertiary-bg);
+	border-block: 1px solid var(--bs-border-color-translucent);
+}
+
+@media (max-width: 767.98px) {
+	.admin-table > tbody > tr.admin-group-row,
+	.admin-table > tbody > tr.admin-group-row > th {
+		display: block;
+	}
+
+	.admin-table > tbody > tr.admin-group-row > th {
+		border-radius: .375rem;
+	}
+}
+
+/* Rows staged in a form until its Save (a program's levels). */
+.admin-table > tbody > tr.admin-row-deleted > td {
+	color: var(--bs-secondary-color);
+	text-decoration: line-through;
+}
+
+.admin-table > tbody > tr.admin-row-deleted > td:last-child {
+	text-decoration: none;
+}
+
+.admin-staged {
+	display: inline-flex;
+	align-items: center;
+	gap: .375rem;
+	white-space: nowrap;
+}
+
+.admin-staged[hidden] {
+	display: none;
+}
+
+.admin-trunc {
+	display: block;
+	max-width: 30rem;
+	overflow: hidden;
+	color: var(--bs-secondary-color);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* A dropdown button as wide as its widest item (each stacked, all but the first hidden), with its menu the same width. */
+.admin-add-sizer {
+	display: inline-grid;
+	text-align: start;
+}
+
+.admin-add-sizer > span {
+	grid-area: 1 / 1;
+}
+
+.admin-add-sizer > span + span {
+	visibility: hidden;
+}
+
+.admin-add-menu > .btn {
+	padding-inline: calc(.5rem + 15px);
+}
+
+.admin-add-menu > .dropdown-menu {
+	--bs-dropdown-min-width: 100%;
+}
+
+.admin-add-menu .dropdown-item {
+	padding-inline: calc(.5rem + 15px);
 }
 
 .admin-panel.offcanvas-end {

@@ -17,7 +17,12 @@
 	}
 }
 
-<h1 class="h3 mb-3">@Model.Heading</h1>
+@section SubNavHistory {
+	@if ( Model.Current is not null )
+	{
+		<partial name="_HistoryButton" />
+	}
+}
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
 	  data-staff-text="@Model.HandlerUrl( Url, "Preview" )">
