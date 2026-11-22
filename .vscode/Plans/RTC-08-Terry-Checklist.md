@@ -1,24 +1,32 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-21 (twenty-third pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-21 (twenty-fourth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** RTC-03 (Events approved, with Delete to build; programs per site and prototyped first; dashboard area sections), RTC-07 (log: both event days required, soft delete, draft id gap 50, programs per site), RTC-12 (id gap 50 with no renumbering; AI extraction in JSON, with a one-time import report and a Markdown download of non-matches and suggestions).
+**Last review's answers were recorded in:** nothing new; the last pass had nothing waiting on you.
 
 ## Waiting on you
-Nothing. Both small changes from your answers are built: **Last Day** is required on an occurrence ("Enter a date on or after First Day; the same day for a one-day event."), and a draft's ids start 50 above live's.
+1. **Programs prototype** (`.vscode/Prototypes/admin-programs.html`; recorded in RTC-03 and RTC-07). Open it in a browser; the right-hand column lists what to decide, each with Claude's recommendation:
+   - Pairing the sites: keep `ProgramFamily`, hidden, set by an **Also at {other site}** picker (recommended), or drop the pairing and the public Indoor/Outdoor switch? →
+   - Editor layout: **One Page** (recommended) or **Tabs**? →
+   - Timetable cells as typed text tidied on leaving the cell (recommended), or time pickers? →
+   - Rows with their own label and day buttons; variants (Outdoor JD Evening and Saturday) as their own programs; the list grouped Junior, Adult, Senior with reordering inside a group. OK? →
+   - Anything else on the list or editor? →
+2. **Events Delete** (RTC-03 Events row; RTC-07 log): Delete in the Events list's row menu and in a recurring event's Occurrences grid. Claude's decisions to review (RTC-07 log, 2026-11-21):
+   - Deleting an event or an occurrence also removes its What's New promotions, each with its own card in What's New's History; the confirm says so. Restoring the event doesn't bring them back, and History refuses to restore a promotion while its event or occurrence is deleted ("Restore that from Events' View History first."). →
+   - A recurring event's last occurrence can be deleted; the event then shows "No occurrences yet.", as a new recurring event does. →
+   - A one-time event's occurrence has no Delete of its own; deleting the event covers it. →
+3. **Draft leave dialog: values to correct** (RTC-12). In the leave dialog, under the draft's changes, an amber box lists each live text or code use of a value the draft removes or renames ("`indoor.stringing.a.price` renamed to `indoor.stringing.a2.price`", "… removed"), with **Download Checklist**, a Markdown file of tick boxes (`indoor-draft-values-to-correct.md`). Apply stays enabled. Wording and look OK? →
 
 ## Next from Claude
-1. **Events Delete** (RTC-03): soft delete on an event and an occurrence (`IsDeleted`, History restores it); deleting an event warns "This also deletes its N occurrences."; a deleted occurrence's What's New promotions are removed too.
-2. **Draft leave dialog** (RTC-12): the broken-token warning, with **Download checklist** (Markdown) of each live text and token to correct.
-3. **Programs prototype** (`Prototypes/admin-programs.html`, on the real admin CSS; RTC-03): per site, text included; levels, sessions and the timetable grid. Settles whether `ProgramFamily` keeps pairing sites for the public toggle.
-4. **AI brochure extraction** (RTC-12): the prompt (JSON), the dashboard and row menu entries, the upload's review dialog, and the one-time import report with its Markdown download.
+1. **Programs admin** (RTC-03), once the prototype is reviewed: the list and editor as decided, with Programs joining the Seasonal Maintenance checklist, `Lede`, `Notes` and level descriptions in the staff text editor and use scan.
+2. **AI brochure extraction** (RTC-12), after programs, or sooner if you say so: the prompt (JSON), the dashboard and row menu entries, the upload's review dialog, and the one-time import report with its Markdown download.
 
 ## Later (not blocking)
 - **Media management:** its own planning session, delayed as long as possible (RTC-03 Media). It brings uploads (photos, documents, an event's entry form), folders, and which images the picker lists first.
 - **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).
 - **Preview of a draft** on the public site, once the public pages exist (RTC-12).
 - **Public pages** get kat-frontend-design prototypes first (RTC-00); the Indoor page takes the Court Time copy inline (dropping `Pages/Indoor/_CourtTime.cshtml`) and the service pages their approved copy from RTC-11, through pattern 19's helpers. A page shared by both sites puts `{site}` in its route. The home page starts the banner fade with `Scripts/shared/banner.ts`.
-- The program text (`Lede`, `Notes`, level descriptions) and `Pro.Bio` use the staff text editor as their admin pages are built, each marked `[Markdown]` and added to the use scan (`DataValues.LoadUsesAsync`). `Update.Body` and `Event.Body` are done.
+- `Pro.Bio` uses the staff text editor when its admin page is built, marked `[Markdown]` and added to the use scan (`DataValues.LoadUsesAsync`). `Update.Body` and `Event.Body` are done.
 - Staff help pages, one per admin page, once the admin pages settle (RTC-03).
 - **Event galleries:** 10 to 30 photos per occurrence (`Photo.EventOccurrenceId`), uploaded once media management exists; maybe a home page "recent activity" carousel drawn from events that allow it (Terry, 2026-11-21; to design).
 - Pro Shop and Birthday Parties photos: placed once those pages exist (RTC-07, 2026-11-16).

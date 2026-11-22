@@ -2,7 +2,7 @@
 
 Created 2026-11-04. This is the starting document for the RTC rebuild, read at the start of every session. Plans 01–04 and 06 cover each area in detail, 07 is the database schema, 05 records approved code patterns, 08 lists what's waiting on Terry and what's next, 09 is Terry's growing list of imported data to confirm, 10 is the short question list for the club, 11 keeps dropped features that may come back, and 12 is the brochure drafts for annual updates (Seasonal Maintenance Mode).
 
-**Where things stand:** Phase 1 (data) is done. Phase 2 (staff sign-in and admin) is under way: the dashboard, Site Details, Membership, Court Details, Pro Shop, What's New and Seasonal Maintenance Mode are built; events and programs are next (RTC-08). Git is the record of what's committed; the plans never say it.
+**Where things stand:** Phase 1 (data) is done. Phase 2 (staff sign-in and admin) is under way: the dashboard, Site Details, Membership, Court Details, Pro Shop, What's New, Events and Seasonal Maintenance Mode are built; programs are prototyped and wait on Terry's review (RTC-08). Git is the record of what's committed; the plans never say it.
 
 ## Why
 The live site (rochestertennis.com/rtc) works and people find information on it quickly. But it looks dated, it's tied to Camelot.Old, and every content change goes through Terry: the club emails him, or edits `RTCData.xlsx`, which he exports to `rtcsettings.json`. The club wants a more current look, fresher photos, and quicker updates they can make themselves.
@@ -98,3 +98,4 @@ In the new repo they live in `.vscode\Prototypes`, next to the plans. The paths 
 - `Prototypes/prototype-2-dark.html`: the earlier WIP, kept for comparison.
 - `Prototypes/admin-price-lists.html`: the Pro Shop price-list admin pages (groups table, group page with its items, item page, drag to reorder), on the real admin CSS and script (2026-11-18).
 - `Prototypes/admin-side-panels.html`: the side panel options; "buttons where needed" was picked (2026-11-20).
+- `Prototypes/admin-programs.html`: a site's Programs list and program editor (details, the two texts, levels, sessions with their timeline, the timetable grid), on the real admin CSS with the imported programs; Indoor/Outdoor, One Page/Tabs and Desktop/Phone switches (2026-11-21). Its data is a copy of the import's; edit the HTML directly.

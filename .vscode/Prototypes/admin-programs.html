@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programs Admin · Prototype</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/admin.css">
+<style>
+/* Prototype page around the frame */
+html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
+.proto-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--rtc-blue); }
+.proto-frame { overflow: hidden; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; box-shadow: 0 1px 3px rgba(11, 26, 58, .08); }
+.is-phone .proto-frame { width: 377px; max-width: 100%; margin-inline: auto; }
+.proto-bar { display: flex; align-items: center; gap: .75rem; padding: .375rem .75rem; background: var(--bs-secondary-bg); border-bottom: 1px solid var(--bs-border-color); font: .75rem/1.3 var(--bs-font-monospace); color: var(--bs-secondary-color); }
+.proto-bar .proto-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proto-frame iframe { display: block; width: 100%; height: calc(100vh - 3rem); min-height: 640px; border: 0; }
+.is-phone .proto-frame iframe { height: 760px; min-height: 0; }
+.proto-notes li + li { margin-top: .4rem; }
+.proto-controls .btn-group-sm > .btn { white-space: nowrap; }
+
+/* Would move to admin.css: a list's group heading rows */
+.admin-table > tbody > tr.admin-group-row > th { padding-top: .9rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+@media (max-width: 767.98px) {
+	.admin-table > tbody > tr.admin-group-row { display: block; }
+	.admin-table > tbody > tr.admin-group-row > th { display: block; border-radius: .375rem; }
+}
+
+/* Would move to admin.css: rows inside a form (levels, dates) */
+.admin-form-rows { display: grid; gap: .5rem; }
+.admin-form-row { display: flex; align-items: flex-start; gap: .5rem; padding: .625rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: var(--bs-body-bg); }
+.admin-form-row > .admin-drag-handle { margin-top: .45rem; }
+.admin-remove-btn { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: calc(1.5em + .75rem + 2px); padding: 0; }
+.admin-remove-btn svg { width: .75rem; height: .75rem; }
+.admin-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+.admin-dates .form-control { width: 10.5rem; }
+.admin-session { padding: .875rem; border: 1px solid var(--bs-border-color); border-radius: .625rem; }
+.admin-session + .admin-session { margin-top: .75rem; }
+.admin-subhead { margin: .75rem 0 .375rem; font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); }
+
+/* Would move to admin.css: the session timeline under Sessions */
+.admin-timeline { position: relative; display: grid; gap: .25rem; margin-bottom: 1rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: .625rem; background: var(--bs-tertiary-bg); }
+.admin-timeline-row { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: .5rem; font-size: .8125rem; }
+.admin-timeline-track { position: relative; height: .875rem; border-radius: 1rem; background: var(--bs-secondary-bg); }
+.admin-timeline-bar { position: absolute; top: 0; bottom: 0; border-radius: 1rem; background: var(--rtc-blue); }
+.admin-timeline-skip { position: absolute; top: -.125rem; bottom: -.125rem; min-width: 3px; background: repeating-linear-gradient(45deg, #fff 0 2px, var(--bs-danger) 2px 4px); }
+.admin-timeline-months { display: grid; grid-template-columns: 6.5rem 1fr; gap: .5rem; font-size: .6875rem; color: var(--bs-secondary-color); }
+.admin-timeline-months > div:last-child { display: flex; justify-content: space-between; }
+
+/* Would move to admin.css: the timetable grid */
+.admin-tt-card { padding: .875rem; border: 1px solid var(--bs-border-color); border-radius: .625rem; }
+.admin-tt-card + .admin-tt-card { margin-top: 1rem; }
+.admin-tt-scroll { overflow-x: auto; margin: .75rem -.875rem 0; padding: 0 .875rem .25rem; scrollbar-width: thin; }
+.admin-tt { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.admin-tt th, .admin-tt td { padding: .25rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color); }
+.admin-tt thead th { min-width: 10.5rem; font-weight: 400; background: var(--bs-tertiary-bg); }
+.admin-tt thead th:first-child { min-width: 13rem; border-top-left-radius: .5rem; }
+.admin-tt thead th:last-child, .admin-tt td:last-child { min-width: 0; width: 2.75rem; }
+.admin-tt thead th:last-child { border-top-right-radius: .5rem; }
+.admin-tt .form-control, .admin-tt .form-select { font-size: .875rem; }
+.admin-tt-head { display: grid; gap: .25rem; }
+.admin-tt-headline { display: flex; gap: .25rem; }
+.admin-tt textarea[data-cell] { min-width: 10rem; min-height: calc(1.5em + .75rem + 2px); resize: none; field-sizing: content; }
+.admin-tt textarea[data-cell].is-invalid { background-image: none; padding-right: .75rem; }
+.admin-tt-shows { display: block; min-height: 1.1rem; margin-top: .125rem; font-size: .75rem; color: var(--bs-secondary-color); }
+.admin-days { display: flex; gap: .1875rem; margin-top: .25rem; }
+.admin-day { width: 1.6rem; height: 1.6rem; padding: 0; font-size: .6875rem; font-weight: 600; line-height: 1; border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
+.admin-day[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
+.admin-day:focus-visible { outline: 2px solid var(--rtc-blue); outline-offset: 1px; }
+
+/* Prototype: preview of the two staff texts */
+.proto-preview { min-height: 6rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: #fff; color: #1b2433; }
+.proto-preview > :last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+( () => {
+	const PROGRAMS = [{"id":1,"site":"indoor","family":"junior-quickstart","group":"Junior","variant":null,"name":"Quickstart","listName":null,"costText":"Per Session: $60","priceCents":6000,"priceUnit":"Session","registrationDate":"2026-08-10","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"4-6y. Classes are 45 minutes. Uses large foam balls or red large low compression balls.","notes":"- Quick Start I (Ages 4-6) Beginning Tennis\n- Quick Start II (Ages 5-6) Completed Quick Start I\n- Junior Rackets are provided at no charge","levels":[{"key":"quickstart-i","name":"Quickstart I","description":"Players have never played tennis. Players are introduced to tennis: forehand, backhand and volley. Focus on developing hand-eye coordination."},{"key":"quickstart-ii","name":"Quickstart II","description":"Have completed Quickstart I. Classes are 45 minutes. A continuation of instruction to tennis forehand, backhand, volley and hand-eye coordination introduced in QS1. Players can consistently make contact with tossed balls and can periodically hit tossed balls over the net."}],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-08-31","2026-10-03"]],"skips":[["2026-09-07","2026-09-07"]]},{"name":"Session 2","note":null,"ranges":[["2026-10-05","2026-11-07"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-11-09","2026-11-21"],["2026-11-30","2026-12-19"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2027-01-04","2027-02-06"]],"skips":[]},{"name":"Session 5","note":null,"ranges":[["2027-02-08","2027-03-13"]],"skips":[]},{"name":"Session 6","note":null,"ranges":[["2027-03-15","2027-04-17"]],"skips":[]},{"name":"Session 7","note":null,"ranges":[["2027-04-19","2027-05-22"]],"skips":[]}],"timetables":[{"title":"Class Information","columns":[{"label":"Quickstart I","levelKey":"quickstart-i"},{"label":"Quickstart II","levelKey":"quickstart-ii"}],"rows":[{"label":"Monday","days":[1],"cells":[[["17:30","18:15"]],[["18:15","19:00"]]]},{"label":"Thursday","days":[4],"cells":[[],[]]},{"label":"Saturday","days":[6],"cells":[[["09:00","09:45"]],[["09:45","10:30"]]]}]}]},{"id":2,"site":"indoor","family":"junior-jd","group":"Junior","variant":null,"name":"Junior Development","listName":null,"costText":"Per 9 Week Session: $144","priceCents":14400,"priceUnit":"9 Week Session","registrationDate":"2026-08-10","registrationText":null,"membership":"NotRequired","membershipNote":null,"registerPhone":null,"active":true,"lede":null,"notes":"- Fees due upon registration. We cannot hold spots for players. There are no make up classes.\n- Advanced Satruday Match Play - Saturdays (2:00-3:30pm), $16 Member/$26 Non-Member - Begins October 3","levels":[{"key":"beginners","name":"Beginners","description":"Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls."},{"key":"advanced-beginner","name":"Advanced Beginner","description":"Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls."},{"key":"intermediate","name":"Intermediate","description":"Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play."},{"key":"advanced","name":"Advanced","description":"Continues to work on stroke development and also introduces more strategy."}],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-08-31","2026-10-31"]],"skips":[["2026-09-07","2026-09-07"]]},{"name":"Session 2","note":"**Watch for special junior events!**","ranges":[["2026-11-02","2026-11-21"],["2026-11-30","2026-12-19"],["2027-01-04","2027-01-23"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2027-01-25","2027-03-27"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2027-03-29","2027-05-29"]],"skips":[]}],"timetables":[{"title":"Class Information","columns":[{"label":"Beginner","levelKey":"beginners"},{"label":"Adv Beginner","levelKey":"advanced-beginner"},{"label":"Intermediate","levelKey":"intermediate"},{"label":"Advanced","levelKey":"advanced"}],"rows":[{"label":"Monday","days":[1],"cells":[[["16:00","17:00"]],[["16:00","17:00"]],[["17:00","18:00"]],[["17:00","18:00"]]]},{"label":"Tuesday","days":[2],"cells":[[["16:00","17:00"],["17:00","18:00"]],[["16:00","17:00"],["17:00","18:00"]],[["18:00","19:00"]],[["18:00","19:00"]]]},{"label":"Wednesday","days":[3],"cells":[[["16:00","17:00"],["17:00","18:00"]],[["16:00","17:00"],["17:00","18:00"]],[["18:00","19:00"]],[["18:00","19:00"]]]},{"label":"Thursday","days":[4],"cells":[[["17:00","18:00"]],[["17:00","18:00"]],[["18:00","19:00"]],[["18:00","19:00"]]]},{"label":"Friday","days":[5],"cells":[[["16:00","17:00"],["17:00","18:00"],["18:00","19:00"]],[["16:00","17:00"],["17:00","18:00"],["18:00","19:00"]],[["16:00","17:00"],["17:00","18:00"],["18:00","19:00"]],[["16:00","17:00"],["17:00","18:00"],["18:00","19:00"]]]},{"label":"Saturday","days":[6],"cells":[[["09:00","10:00"],["10:00","11:00"]],[["09:00","10:00"],["10:00","11:00"]],[["09:00","10:00"],["10:00","11:00"]],[["10:00","11:00"]]]}]}]},{"id":3,"site":"indoor","family":"junior-apd","group":"Junior","variant":null,"name":"Advanced Player Development","listName":null,"costText":null,"priceCents":19800,"priceUnit":"9 Week Session","registrationDate":"2026-08-10","registrationText":null,"membership":"Required","membershipNote":"Junior membership","registerPhone":null,"active":true,"lede":null,"notes":"- Free **same day** weekday court time before 4pm for Junior Members\n- $198 per 9-week session (attend once per week); $376 (attend twice per week)\n- Junior Members that commit to lessons **[twice a week during a session](underline)** receive a ***ONE FREE*** 1/2 hour lesson. The lesson must be scheduled by the student during the particular session.\n- Saturday Afternoon Live: Call week to week to register. Match play 2:00-3:30pm, $16/time (members), $26/time (public). PUNCH CARDS available for Members... purchase 5 times get ONE FREE! Begins October 3.","levels":[{"key":"tournament-group","name":"Tournament Group","description":"Juniors that have committed to tennis and want to play high school tennis. Many of these juniors play JV tennis. Must have a membership."},{"key":"excellence","name":"Excellence","description":"Juniors are either JV or varsity players. Membership required."},{"key":"big-dog","name":"Big Dog","description":"Varsity players"}],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-08-31","2026-10-31"]],"skips":[["2026-09-07","2026-09-07"]]},{"name":"Session 2","note":"**Watch for special junior events!**","ranges":[["2026-11-02","2026-11-21"],["2026-11-30","2026-12-19"],["2027-01-04","2027-01-23"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2027-01-25","2027-03-27"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2027-03-29","2027-05-29"]],"skips":[]}],"timetables":[{"title":"Class Information","columns":[{"label":"Tourney Group","levelKey":"tournament-group"},{"label":"Excellence","levelKey":"excellence"},{"label":"Big Dogs","levelKey":"big-dog"}],"rows":[{"label":"Monday","days":[1],"cells":[[["16:00","17:30"]],[["16:00","17:30"]],[]]},{"label":"Tuesday","days":[2],"cells":[[["16:00","17:30"]],[],[]]},{"label":"Wednesday","days":[3],"cells":[[],[],[["16:30","18:00"]]]},{"label":"Thursday","days":[4],"cells":[[["16:00","17:30"]],[["17:30","19:00"]],[]]},{"label":"Friday","days":[5],"cells":[[],[],[["16:30","18:00"]]]},{"label":"Saturday","days":[6],"cells":[[["12:30","14:00"]],[["11:00","12:30"]],[["11:00","12:30"]]]}]}]},{"id":4,"site":"indoor","family":"adult-instructional-league","group":"Adult","variant":null,"name":"Instructional Leagues","listName":null,"costText":"Per Time: $20/Member, $30/Public","priceCents":2000,"priceUnit":"Time","registrationDate":null,"registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"These league provide a fun, competitive and instructional opportunities for adults wishing to play tennis regularly.","notes":"- Weekly drop in, call each week to register: (507) 288-4851\n- Instruction, strategy, and structured match play by staff pro","levels":[],"sessions":[{"name":"All Season","note":null,"ranges":[["2026-09-08","2027-05-22"]],"skips":[["2026-11-23","2026-11-28"],["2026-12-21","2027-01-02"]]}],"timetables":[{"title":"Daytime Instructional League","columns":[{"label":"USTA Level: 3.5+","levelKey":null},{"label":"USTA Level: 4.0+","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["09:00","10:30"]],[]]},{"label":"Wednesday","days":[3],"cells":[[],[["10:30","12:00"]]]}]},{"title":"Evening Instructional League","columns":[{"label":"USTA Level: 2.5+","levelKey":null},{"label":"USTA Level: 3.0+","levelKey":null},{"label":"USTA Level: 3.5+","levelKey":null}],"rows":[{"label":"Tuesday","days":[2],"cells":[[],[["19:00","20:30"]],[]]},{"label":"Wednesday","days":[3],"cells":[[["19:00","20:30"]],[],[]]},{"label":"Thursday","days":[4],"cells":[[],[],[["19:00","20:30"]]]}]}]},{"id":5,"site":"indoor","family":"adult-group-lessons","group":"Adult","variant":null,"name":"Group Lessons","listName":null,"costText":"Per Session: $85","priceCents":8500,"priceUnit":"Session","registrationDate":"2026-08-10","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Tennis programs that help beginning adults who wish to develop their tennis skills. One hour instruction.","notes":"- Rackets available at no charge during class\n- NO group lessons on Labor Day (9/7) & Memorial Day (5/31)","levels":[],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-08-31","2026-10-03"]],"skips":[["2026-09-07","2026-09-07"]]},{"name":"Session 2","note":null,"ranges":[["2026-10-05","2026-11-07"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-11-09","2026-11-21"],["2026-11-30","2026-12-19"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2027-01-04","2027-02-06"]],"skips":[]},{"name":"Session 5","note":null,"ranges":[["2027-02-08","2027-03-13"]],"skips":[]},{"name":"Session 6","note":null,"ranges":[["2027-03-15","2027-04-17"]],"skips":[]},{"name":"Session 7","note":null,"ranges":[["2027-04-19","2027-05-22"]],"skips":[]}],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["18:00","19:00"]]]},{"label":"Tuesday","days":[2],"cells":[[["18:00","19:00"]]]},{"label":"Wednesday","days":[3],"cells":[[["18:00","19:00"]]]},{"label":"Thursday","days":[4],"cells":[[["10:00","11:00"]]]},{"label":"Saturday","days":[6],"cells":[[["08:00","09:00"]]]}]}]},{"id":6,"site":"indoor","family":"adult-drill-play","group":"Adult","variant":null,"name":"Drill and Play","listName":null,"costText":"Per Session: $85","priceCents":8500,"priceUnit":"Session","registrationDate":"2026-08-10","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Players that can serve but are still learning court position and scoring. 30min/instruction 30min/play","notes":"- Rackets available at no charge during class\n- Receive Guest Fee Waiver Coupons - up to 3 per session","levels":[],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-08-31","2026-10-03"]],"skips":[["2026-09-07","2026-09-07"]]},{"name":"Session 2","note":null,"ranges":[["2026-10-05","2026-11-07"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-11-09","2026-11-21"],["2026-11-30","2026-12-19"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2027-01-04","2027-02-06"]],"skips":[]},{"name":"Session 5","note":null,"ranges":[["2027-02-08","2027-03-13"]],"skips":[]},{"name":"Session 6","note":null,"ranges":[["2027-03-15","2027-04-17"]],"skips":[]},{"name":"Session 7","note":null,"ranges":[["2027-04-19","2027-05-22"]],"skips":[]}],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["18:00","19:00"]]]},{"label":"Tuesday","days":[2],"cells":[[["18:00","19:00"]]]},{"label":"Wednesday","days":[3],"cells":[[["18:00","19:00"]]]}]}]},{"id":7,"site":"indoor","family":"adult-live-ball","group":"Adult","variant":null,"name":"Live Ball Games","listName":null,"costText":"Per Time: $18/members, $28/public","priceCents":1800,"priceUnit":"Time","registrationDate":null,"registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"All levels are welcome to join our pro(s) for fun games like GVS, King/Queen of the court, etc.","notes":"- Drop in weekly. Call each week to register: (507) 288-4851.\n- ALL LEVELS WELCOME for fun rally games (King of the Court, GVS, etc.) directed by a staff pro!","levels":[],"sessions":[],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Thursday","days":[4],"cells":[[["09:30","11:00"]]]}]}]},{"id":8,"site":"indoor","family":"adult-cardio","group":"Adult","variant":null,"name":"Cardio-Tennis","listName":null,"costText":"Per Time: $14/members, $24/public","priceCents":1400,"priceUnit":"Time","registrationDate":null,"registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Great fitness class using tennis drills.","notes":"- Call ahead to sign up: (507) 288-4851.\n- PUNCH CARDS available for Members to use throughout the Indoor season!","levels":[],"sessions":[],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Tuesday","days":[2],"cells":[[["12:00","13:00"]]]},{"label":"Friday","days":[5],"cells":[[["12:00","13:00"]]]}]}]},{"id":9,"site":"indoor","family":"adult-boot-camp","group":"Adult","variant":null,"name":"Boot Camp","listName":null,"costText":"Per Time: $18/members, $28/public","priceCents":1800,"priceUnit":"Time","registrationDate":null,"registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Intense tennis workout, pro directed for one hour. Free 1/2 hour of play afterwards.","notes":"- Free 1/2hr play afterwards","levels":[],"sessions":[],"timetables":[{"title":"Program Information","columns":[{"label":"USTA Level: 4.0","levelKey":null}],"rows":[{"label":"Monday (Daytime)","days":[1],"cells":[[["10:30","11:30"]]]},{"label":"Monday (Evening)","days":[1],"cells":[[["20:00","21:00"]]]}]}]},{"id":10,"site":"indoor","family":"senior-doubles","group":"Senior","variant":null,"name":"Senior Doubles","listName":null,"costText":"$9.00 +tax/member; $19.00 +tax/public","priceCents":900,"priceUnit":"Visit","registrationDate":null,"registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"We welcome all seniors (generally 55y & over!) to participate in a variety of fun organized tennis groups. We have many Indoor and Outdoor groups and you may play as a member or public person! Our seniors are a social group and enjoy each other as well as their tennis!","notes":"- Call RTC Indoor 2 days before playing to reserve your spot for senior tennis.","levels":[],"sessions":[{"name":"All Season","note":null,"ranges":[["2026-09-14","2027-05-29"]],"skips":[]}],"timetables":[{"title":"Day","columns":[{"label":"Senior Doubles","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["09:00","11:00"]]]},{"label":"Wednesday","days":[3],"cells":[[["09:00","11:00"]]]},{"label":"Friday","days":[5],"cells":[[["09:00","11:00"]]]}]}]},{"id":11,"site":"outdoor","family":"junior-quickstart","group":"Junior","variant":null,"name":"Quickstart","listName":null,"costText":"Per Session: $52","priceCents":5200,"priceUnit":"Session","registrationDate":"2026-04-06","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"4-6y. Classes are 45 minutes. Uses large foam balls or red large low compression balls.","notes":"- Quick Start I (Ages 4-6) Beginning Tennis\n- Quick Start II (Ages 5-6) Completed Quick Start I\n- All fees must be paid at the time of registration and all classes will be held at RTC Indoor Facility","levels":[{"key":"quickstart-i","name":"Quickstart I","description":"Players have never played tennis. Players are introduced to tennis: forehand, backhand and volley. Focus on developing hand-eye coordination."},{"key":"quickstart-ii","name":"Quickstart II","description":"Have completed Quickstart I. Classes are 45 minutes. A continuation of instruction to tennis forehand, backhand, volley and hand-eye coordination introduced in QS1. Players can consistently make contact with tossed balls and can periodically hit tossed balls over the net."}],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-06-08","2026-06-11"]],"skips":[]},{"name":"Session 2","note":null,"ranges":[["2026-06-15","2026-06-18"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-06-22","2026-06-25"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2026-07-06","2026-07-09"]],"skips":[]},{"name":"Session 5","note":null,"ranges":[["2026-07-13","2026-07-16"]],"skips":[]},{"name":"Session 6","note":null,"ranges":[["2026-07-20","2026-07-23"]],"skips":[]}],"timetables":[{"title":"Daytime Quick Start Classes (Ages 4-6)","columns":[{"label":"Quick Start I","levelKey":"quickstart-i"},{"label":"Quick Start II","levelKey":"quickstart-ii"}],"rows":[{"label":"Monday - Thursday","days":[1,2,3,4],"cells":[[["09:00","09:45"]],[["09:45","10:30"]]]}]},{"title":"Evening Quick Start Classes","columns":[{"label":"Quick Start I","levelKey":"quickstart-i"},{"label":"Quick Start II","levelKey":"quickstart-ii"}],"rows":[{"label":"Monday - Thursday","days":[1,2,3,4],"cells":[[["17:30","18:15"]],[["18:15","19:00"]]]}]}]},{"id":12,"site":"outdoor","family":"junior-jd","group":"Junior","variant":"Evening","name":"Junior Development","listName":null,"costText":"Per Session: $106","priceCents":10600,"priceUnit":"Session","registrationDate":"2026-04-06","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":null,"notes":"- Classes meet Mondays & Wednesdays or Tuesdays & Thursdays\n- Meet at Indoor site on rainy days - call 281-6186 with questions\n- All fees must be paid at the time of registration","levels":[{"key":"beginners","name":"Beginners","description":"Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls."},{"key":"advanced-beginner","name":"Advanced Beginner","description":"Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls."},{"key":"intermediate","name":"Intermediate","description":"Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play."},{"key":"advanced","name":"Advanced","description":"Continues to work on stroke development and also introduces more strategy."}],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-06-08","2026-07-02"]],"skips":[]},{"name":"Session 2","note":null,"ranges":[["2026-07-06","2026-07-30"]],"skips":[]},{"name":"Session 3","note":"$80 for 3 weeks","ranges":[["2026-08-03","2026-08-20"]],"skips":[]}],"timetables":[{"title":"Evening Classes","columns":[{"label":"Beginner","levelKey":"beginners"},{"label":"Adv Beginner","levelKey":"advanced-beginner"},{"label":"Intermediate","levelKey":"intermediate"},{"label":"Advanced","levelKey":"advanced"}],"rows":[{"label":"Monday","days":[1],"cells":[[["17:30","18:30"]],[["18:30","19:30"]],[],[]]},{"label":"Tuesday","days":[2],"cells":[[],[],[["17:30","18:30"]],[["18:30","19:30"]]]},{"label":"Wednesday","days":[3],"cells":[[["17:30","18:30"]],[["18:30","19:30"]],[],[]]},{"label":"Thursday","days":[4],"cells":[[],[],[["17:30","18:30"]],[["18:30","19:30"]]]}]}]},{"id":13,"site":"outdoor","family":"junior-jd","group":"Junior","variant":null,"name":"Junior Development","listName":null,"costText":"Per Session: $106","priceCents":10600,"priceUnit":"Session","registrationDate":"2026-04-06","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":null,"notes":"- Meet at Indoor site on rainy days - call 281-6186 with questions\n- All fees must be paid at the time of registration","levels":[{"key":"beginners","name":"Beginners","description":"Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls."},{"key":"advanced-beginner","name":"Advanced Beginner","description":"Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls."},{"key":"intermediate","name":"Intermediate","description":"Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play."},{"key":"advanced","name":"Advanced","description":"Continues to work on stroke development and also introduces more strategy."}],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-06-08","2026-06-18"]],"skips":[]},{"name":"Session 2","note":null,"ranges":[["2026-06-22","2026-07-02"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-07-06","2026-07-16"]],"skips":[]},{"name":"Session 4","note":null,"ranges":[["2026-07-20","2026-07-30"]],"skips":[]},{"name":"Session 5","note":null,"ranges":[["2026-08-03","2026-08-13"]],"skips":[]},{"name":"Session 6","note":"$53 for 1 week","ranges":[["2026-08-17","2026-08-20"]],"skips":[]}],"timetables":[{"title":"Daytime Classes","columns":[{"label":"Beginner","levelKey":"beginners"},{"label":"Adv Beginner","levelKey":"advanced-beginner"},{"label":"Intermediate","levelKey":"intermediate"},{"label":"Advanced","levelKey":"advanced"}],"rows":[{"label":"Monday - Thursday","days":[1,2,3,4],"cells":[[["09:00","10:00"]],[["10:00","11:00"]],[["11:00","12:00"]],[["12:00","13:00"]]]}]}]},{"id":14,"site":"outdoor","family":"junior-jd","group":"Junior","variant":"Saturday","name":"Junior Development","listName":null,"costText":"Per Session: $106","priceCents":10600,"priceUnit":"Session","registrationDate":"2026-04-06","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":null,"notes":"- Meet at Indoor site on rainy days - call 281-6186 with questions\n- All fees must be paid at the time of registration","levels":[{"key":"beginners","name":"Beginners","description":"Either completed QS series or are 6 years old. If over 6, can be new to tennis. Get introduced to forehand, backhand, serve and volley. Use the smaller orange pressure less balls."},{"key":"advanced-beginner","name":"Advanced Beginner","description":"Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount. This level focuses on all the strokes. May use some of the smaller orange pressure less balls."},{"key":"intermediate","name":"Intermediate","description":"Must be able to get their serve in 50% of the time. Class consists of 1/2 hr out of basket working on strokes and 1/2 hr of point play."},{"key":"advanced","name":"Advanced","description":"Continues to work on stroke development and also introduces more strategy."}],"sessions":[{"name":"All Summer","note":null,"ranges":[["2026-06-13","2026-08-08"]],"skips":[["2026-07-04","2026-07-04"]]}],"timetables":[{"title":"Saturdays","columns":[{"label":"Beginner","levelKey":"beginners"},{"label":"Adv Beginner","levelKey":"advanced-beginner"},{"label":"Intermediate","levelKey":"intermediate"},{"label":"Advanced","levelKey":"advanced"}],"rows":[{"label":"Saturday","days":[6],"cells":[[["09:00","10:00"]],[["09:00","10:00"]],[["10:00","11:00"]],[["10:00","11:00"]]]}]}]},{"id":15,"site":"outdoor","family":"junior-apd","group":"Junior","variant":null,"name":"Advanced Player Development","listName":null,"costText":null,"priceCents":27500,"priceUnit":"15 Classes","registrationDate":"2026-04-06","registrationText":null,"membership":"Required","membershipNote":null,"registerPhone":null,"active":true,"lede":null,"notes":"- Cost is $275.00 for 15 classes. You must pay for the first **15** times at beginning of summer. (NO REFUNDS)\n- [BUY IN BULK: 30 classes - BUY ONE GET ONE HALF OFF - $410.](color:red) (NO REFUNDS)\n- We encourage these juniors to participate in area tournaments and will give them a schedule at the start of the summer\n- Meet at Indoor site on rainy days.","levels":[{"key":"tournament-group","name":"Tournament Group","description":"Juniors that have committed to tennis and want to play high school tennis. Many of these juniors play JV tennis. Must have a membership."},{"key":"excellence","name":"Excellence","description":"Juniors are either JV or varsity players. Membership required."},{"key":"big-dog","name":"Big Dog","description":"Varsity players"}],"sessions":[{"name":"All Summer","note":null,"ranges":[["2026-06-08","2026-08-21"]],"skips":[]}],"timetables":[{"title":"Class Information","columns":[{"label":"Tourney Group","levelKey":"tournament-group"},{"label":"Excellence","levelKey":"excellence"},{"label":"Big Dog","levelKey":"big-dog"}],"rows":[{"label":"Monday","days":[1],"cells":[[["16:00","17:30"]],[["10:30","12:00"]],[["10:30","12:00"]]]},{"label":"Tuesday","days":[2],"cells":[[["16:00","17:30"]],[["10:30","12:00"]],[["10:30","12:00"]]]},{"label":"Wednesday","days":[3],"cells":[[["16:00","17:30"]],[["10:30","12:00"]],[["10:30","12:00"]]]},{"label":"Thursday","days":[4],"cells":[[["16:00","17:30"]],[["10:30","12:00"]],[["10:30","12:00"]]]},{"label":"Friday (Match Day)","days":[5],"cells":[[["10:00","12:00"]],[["10:00","12:00"]],[["10:00","12:00"]]]}]}]},{"id":16,"site":"outdoor","family":"adult-instructional-league","group":"Adult","variant":null,"name":"Instructional Leagues","listName":null,"costText":"Per Time: Member $20, Public $30","priceCents":2000,"priceUnit":"Time","registrationDate":null,"registrationText":"Prior to date of attendance.","membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"These league provide a fun, competitive and instructional opportunities for adults wishing to play tennis regularly.","notes":"- Play begins Monday, June 1st, 2026.\n- Racquets available at no charge during class.","levels":[],"sessions":[],"timetables":[{"title":"Program Information","columns":[{"label":"3.5+","levelKey":null},{"label":"4.0 +","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["09:00","10:30"]],[]]},{"label":"Wednesday","days":[3],"cells":[[],[["09:00","10:30"]]]}]}]},{"id":17,"site":"outdoor","family":"adult-group-lessons","group":"Adult","variant":null,"name":"Group Lessons","listName":null,"costText":"Per Session: $68","priceCents":6800,"priceUnit":"Session","registrationDate":"2026-04-06","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Tennis programs that help beginning adults who wish to develop their tennis skills. One hour instruction.","notes":"- Racquets available at no charge during class.\n- No Classes June 30-July 5","levels":[],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-06-01","2026-06-26"]],"skips":[]},{"name":"Session 2","note":null,"ranges":[["2026-07-06","2026-07-31"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-08-03","2026-08-28"]],"skips":[]}],"timetables":[{"title":"Program Information","columns":[{"label":"Beginner","levelKey":null}],"rows":[{"label":"Monday Evening","days":[1],"cells":[[["18:30","19:30"]]]},{"label":"Wednesday Evening","days":[3],"cells":[[["18:30","19:30"]]]}]}]},{"id":18,"site":"outdoor","family":"adult-drill-play","group":"Adult","variant":null,"name":"Drill and Play","listName":null,"costText":"Per Session: $68","priceCents":6800,"priceUnit":"Session","registrationDate":"2026-04-06","registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Players that can serve but are still learning court position and scoring. 30min/instruction 30min/play","notes":"- Racquets available at no charge during class.","levels":[],"sessions":[{"name":"Session 1","note":null,"ranges":[["2026-06-01","2026-06-26"]],"skips":[]},{"name":"Session 2","note":null,"ranges":[["2026-07-06","2026-07-31"]],"skips":[]},{"name":"Session 3","note":null,"ranges":[["2026-08-03","2026-08-28"]],"skips":[]}],"timetables":[{"title":"Program Information","columns":[{"label":"Advanced Beginner","levelKey":null}],"rows":[{"label":"Tuesday Evening","days":[2],"cells":[[["18:30","19:30"]]]},{"label":"Wednesday Evening","days":[3],"cells":[[["18:30","19:30"]]]}]}]},{"id":19,"site":"outdoor","family":"adult-live-ball","group":"Adult","variant":null,"name":"Live Ball Games","listName":null,"costText":"Per Time: $18/members, $28/public","priceCents":1800,"priceUnit":"Time","registrationDate":null,"registrationText":"Before each class day - check in at the clubhouse desk","membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"All levels are welcome to join our pro(s) for fun games like GVS, King/Queen of the court, etc.","notes":"- Fun games that are led and instruction by a pro. Sign up or drop in.","levels":[],"sessions":[],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Tuesday","days":[2],"cells":[[["09:00","10:30"]]]}]}]},{"id":20,"site":"outdoor","family":"adult-cardio","group":"Adult","variant":null,"name":"Cardio-Tennis","listName":null,"costText":"Per Time: $14/members, $24/public","priceCents":1400,"priceUnit":"Time","registrationDate":null,"registrationText":"Before attending each class - check in at clubhouse desk","membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Great fitness class using tennis drills.","notes":null,"levels":[],"sessions":[],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["18:00","19:00"]]]},{"label":"Tuesday","days":[2],"cells":[[["12:00","13:00"]]]}]}]},{"id":21,"site":"outdoor","family":"adult-tgi-thursday","group":"Adult","variant":null,"name":"TGI Thursday","listName":null,"costText":"Per Time: Members free, $10/public","priceCents":0,"priceUnit":"Time","registrationDate":null,"registrationText":"Before attending each class - check in at clubhouse desk","membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"Round Robin directed by staff.","notes":"- Starts June 4th, 2026\n- 3.0 and up\n- Call each week to sign up!","levels":[],"sessions":[],"timetables":[{"title":"Day","columns":[{"label":"Time","levelKey":null}],"rows":[{"label":"Thursday","days":[4],"cells":[[["18:30","20:00"]]]}]}]},{"id":22,"site":"outdoor","family":"senior-doubles","group":"Senior","variant":null,"name":"Senior Doubles","listName":null,"costText":null,"priceCents":null,"priceUnit":null,"registrationDate":null,"registrationText":null,"membership":null,"membershipNote":null,"registerPhone":null,"active":true,"lede":"We welcome all seniors (generally 55y & over!) to participate in a variety of fun organized tennis groups. We have many Indoor and Outdoor groups and you may play as a member or public person! Our seniors are a social group and enjoy each other as well as their tennis!","notes":null,"levels":[],"sessions":[],"timetables":[{"title":"Day","columns":[{"label":"Senior Doubles","levelKey":null},{"label":"Mixed Doubles","levelKey":null}],"rows":[{"label":"Monday","days":[1],"cells":[[["08:30","10:00"]],[]]},{"label":"Tuesday","days":[2],"cells":[[],[["09:00","10:30"]]]},{"label":"Thursday","days":[4],"cells":[[["08:30","10:00"]],[]]}]}]}];
+	const SITES = [{"code":"indoor","name":"Indoor Site","phone":"(507) 288-4851"},{"code":"outdoor","name":"Outdoor Site","phone":"(507) 281-6186"}];
+	const params = new URLSearchParams( location.search );
+	const app = document.getElementById( "app" );
+	const esc = s => String( s ?? "" ).replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } )[ c ] );
+	const GROUPS = [ "Junior", "Adult", "Senior" ];
+	const DAYS = [ [ 1, "M", "Monday" ], [ 2, "T", "Tuesday" ], [ 3, "W", "Wednesday" ], [ 4, "T", "Thursday" ], [ 5, "F", "Friday" ], [ 6, "S", "Saturday" ], [ 0, "S", "Sunday" ] ];
+	const MEMBERSHIP = [ [ "", "Not Shown" ], [ "Required", "Required" ], [ "NotRequired", "Not Required" ], [ "SomeLevels", "Some Levels" ] ];
+	const icon = ( id, cls = "" ) => `<svg class="${cls}" aria-hidden="true"><use href="#${id}" /></svg>`;
+
+	if ( params.get( "frame" ) !== "1" ) { outer(); return; }
+
+	const layout = params.get( "layout" ) === "tabs" ? "tabs" : "page";
+	let flash = "";
+	let working = null;
+
+	// ---- data helpers
+	const siteOf = code => SITES.find( s => s.code === code ) ?? SITES[ 0 ];
+	const otherSite = code => SITES.find( s => s.code !== code );
+	const titleOf = p => p.variant ? `${p.name} · ${p.variant}` : p.name;
+	const partnerOf = p => PROGRAMS.find( o => o.site !== p.site && o.family === p.family && ( o.variant ?? "" ) === ( p.variant ?? "" ) );
+	const d = iso => iso ? new Date( `${iso}T12:00:00` ) : null;
+	const fmtDate = ( iso, year = true ) => iso ? d( iso ).toLocaleDateString( "en-US", year ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" } ) : "";
+	const span = p => {
+		const all = p.sessions.flatMap( s => s.ranges ).flat().filter( Boolean ).sort();
+		return all.length ? `${fmtDate( all[ 0 ] )} – ${fmtDate( all[ all.length - 1 ] )}` : "";
+	};
+
+	// ---- times: "4:00–5:00 PM, 5:00–6:00 PM" both ways
+	const to12 = hm => { const [ h, m ] = hm.split( ":" ).map( Number ); return { h: ( h + 11 ) % 12 + 1, m, pm: h >= 12 }; };
+	const showTime = t => `${t.h}:${String( t.m ).padStart( 2, "0" )}`;
+	const formatCell = ranges => {
+		const times = ranges.map( ( [ a, b ] ) => [ to12( a ), to12( b ) ] );
+		const pm = times[ 0 ]?.[ 0 ].pm;
+		if ( times.every( ( [ s, e ] ) => s.pm === pm && e.pm === pm ) && times.length ) return `${times.map( ( [ s, e ] ) => `${showTime( s )}–${showTime( e )}` ).join( ", " )} ${pm ? "PM" : "AM"}`;
+		return times.map( ( [ s, e ] ) => `${showTime( s )}${s.pm === e.pm ? "" : s.pm ? " PM" : " AM"}–${showTime( e )} ${e.pm ? "PM" : "AM"}` ).join( ", " );
+	};
+	const timeRe = /^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i;
+	function parseCell( text ) {
+		const parts = text.split( /[,;]/ ).map( p => p.trim() ).filter( Boolean );
+		const ranges = [];
+		for ( const part of parts ) {
+			const ends = part.split( /\s*(?:-|–|—|\bto\b)\s*/i );
+			if ( ends.length !== 2 ) return null;
+			const [ a, b ] = ends.map( x => timeRe.exec( x.trim() ) );
+			if ( !a || !b ) return null;
+			ranges.push( { a: { h: +a[ 1 ], m: +( a[ 2 ] ?? 0 ), p: a[ 3 ]?.toLowerCase() }, b: { h: +b[ 1 ], m: +( b[ 2 ] ?? 0 ), p: b[ 3 ]?.toLowerCase() } } );
+		}
+		// A time with no AM or PM takes the next one typed in the cell; with none typed, 7–11 is AM and 12–6 PM.
+		const typed = ranges.flatMap( r => [ r.a.p, r.b.p ] );
+		const out = [];
+		for ( const [ i, r ] of ranges.entries() ) {
+			const after = typed.slice( i * 2 + 1 ).find( Boolean );
+			const endP = r.b.p ?? after ?? ( r.b.h >= 7 && r.b.h <= 11 ? "a" : "p" );
+			let startP = r.a.p ?? endP;
+			const h24 = ( t, p ) => ( t.h % 12 ) + ( p === "p" ? 12 : 0 );
+			if ( !r.a.p && h24( r.a, startP ) * 60 + r.a.m > h24( r.b, endP ) * 60 + r.b.m ) startP = "a";
+			if ( r.a.h > 12 || r.b.h > 12 || r.a.m > 59 || r.b.m > 59 ) return null;
+			const hm = ( t, p ) => `${String( h24( t, p ) ).padStart( 2, "0" )}:${String( t.m ).padStart( 2, "0" )}`;
+			if ( hm( r.a, startP ) >= hm( r.b, endP ) ) return null;
+			out.push( [ hm( r.a, startP ), hm( r.b, endP ) ] );
+		}
+		return out;
+	}
+
+	// ---- markdown for the preview (the real page uses StaffText.Render)
+	function md( text ) {
+		if ( !text ) return `<p class="text-body-secondary fst-italic">Nothing yet.</p>`;
+		const inline = s => esc( s ).replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" ).replace( /\[(.+?)\]\((bold|italics)\)/g, "<strong>$1</strong>" );
+		return text.split( /\n{2,}/ ).map( block => {
+			const lines = block.split( "\n" );
+			return lines.every( l => /^\s*- /.test( l ) )
+				? `<ul>${lines.map( l => `<li>${inline( l.replace( /^\s*- /, "" ) )}</li>` ).join( "" )}</ul>`
+				: `<p>${lines.map( inline ).join( "<br>" )}</p>`;
+		} ).join( "" );
+	}
+
+	// ---- chrome
+	function chrome( site, crumbs, body, actions = "" ) {
+		const s = siteOf( site );
+		const sections = [ "Site Details", "Membership", "Court Details", "Pro Shop", "Programs" ];
+		return `
+<header class="sticky-top mb-4">
+	<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff"><div class="container">
+		<div class="d-flex align-items-center gap-2 admin-brand">
+			<a href="#" class="admin-dash-link lh-1 p-1" title="Dashboard" aria-label="Dashboard"><svg width="20" height="20" aria-hidden="true"><use href="#admin-i-dash" /></svg></a>
+			<span class="navbar-brand mb-0">RTC Staff: ${esc( s.name )}</span>
+		</div>
+		<div class="d-none d-md-flex align-items-center gap-2 ms-auto"><span class="navbar-text">Terry Aney</span><button type="button" class="btn btn-sm btn-court">Sign out</button></div>
+	</div></nav>
+	<nav class="admin-crumbs" aria-label="Breadcrumb"><div class="container"><ol class="breadcrumb mb-0">
+		<li class="breadcrumb-item admin-crumb-fit"><a href="#">${icon( "admin-i-dash", "admin-crumb-ico" )}Dashboard</a></li>
+		<li class="breadcrumb-item"><a href="#${site}">${esc( s.name )}</a></li>
+		${crumbs.map( ( c, i ) => i === crumbs.length - 1
+			? `<li class="breadcrumb-item active" aria-current="page" title="${esc( c[ 0 ] )}">${esc( c[ 0 ] )}</li>`
+			: `<li class="breadcrumb-item" title="${esc( c[ 0 ] )}"><a href="${c[ 1 ]}">${esc( c[ 0 ] )}</a></li>` ).join( "" )}
+	</ol></div></nav>
+	<nav class="bg-body border-bottom" aria-label="${esc( s.name )} sections"><div class="container d-flex align-items-center gap-3">
+		<ul class="nav nav-underline flex-nowrap d-none d-md-flex">
+			${sections.map( t => `<li class="nav-item"><a class="nav-link ${t === "Programs" ? "active" : ""}" href="${t === "Programs" ? `#${site}` : "#"}">${t}</a></li>` ).join( "" )}
+		</ul>
+		<span class="d-md-none fw-semibold py-2">Programs</span>
+		<div class="ms-auto flex-shrink-0 py-1">${actions}<a href="#" class="btn btn-sm btn-secondary">View History</a></div>
+	</div></nav>
+</header>
+<main class="container pb-5">
+	${flash ? `<div class="alert alert-success alert-dismissible" role="status">${esc( flash )}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>` : ""}
+	${body}
+</main>`;
+	}
+
+	function rowMenu( name, url, id ) {
+		return `<div class="dropdown admin-row-menu">
+			<button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( name )}" title="Actions">${icon( "admin-i-more" )}</button>
+			<div class="dropdown-menu admin-menu admin-row-menu-panel">
+				<a class="dropdown-item" href="${url}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</a>
+				<div class="dropdown-divider"></div>
+				<button type="button" class="dropdown-item admin-menu-danger" data-delete="${id}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button>
+			</div></div>`;
+	}
+
+	// ---- the list: /admin/{site}/programs
+	function listView( site ) {
+		const other = otherSite( site );
+		const programs = PROGRAMS.filter( p => p.site === site );
+		const groups = GROUPS.map( g => [ g, programs.filter( p => p.group === g ) ] ).filter( ( [ , list ] ) => list.length );
+		const body = `
+<h1 class="visually-hidden">Programs</h1>
+<div class="d-flex justify-content-end mb-2"><a href="#${site}/new" class="btn btn-sm btn-primary">Add Program</a></div>
+<div class="admin-table-card mb-4"><table class="admin-table">
+	<thead><tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Also at ${esc( other.name.replace( " Site", "" ) )}</th><th scope="col">Last Updated</th></tr></thead>
+	${groups.map( ( [ g, list ] ) => `<tbody>
+		<tr class="admin-group-row"><th colspan="5" scope="rowgroup">${g}</th></tr>
+		${list.map( p => {
+			const url = `#${site}/${p.id}`;
+			const partner = partnerOf( p );
+			return `<tr data-id="${p.id}" data-name="${esc( titleOf( p ) )}">
+				<td><div class="admin-cell-sort">
+					<button type="button" class="btn admin-drag-handle" aria-label="Move ${esc( titleOf( p ) )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "admin-i-grip" )}</button>
+					${rowMenu( titleOf( p ), url, p.id )}
+					<span><a href="${url}" class="admin-row-link">${esc( p.name )}</a>${p.variant ? ` <span class="text-body-secondary fw-normal">· ${esc( p.variant )}</span>` : ""}
+					${p.active ? "" : ` <span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Hidden</span>`}</span>
+				</div></td>
+				<td data-label="Cost">${esc( p.costText ?? "" )}</td>
+				<td data-label="Sessions">${p.sessions.length ? `${p.sessions.length} · ${span( p )}` : `<span class="text-body-secondary">None</span>`}</td>
+				<td data-label="Also at ${esc( other.name.replace( " Site", "" ) )}">${partner ? esc( titleOf( partner ) ) : `<span class="text-body-secondary">—</span>`}</td>
+				<td data-label="Last Updated"></td>
+			</tr>`;
+		} ).join( "" )}
+	</tbody>` ).join( "" )}
+</table></div>`;
+		return chrome( site, [ [ "Programs", `#${site}` ] ], body );
+	}
+
+	// ---- the editor: /admin/{site}/programs/{id}
+	const field = ( label, inner, cls = "col-md-6", help = "" ) =>
+		`<div class="${cls}"><label class="form-label">${label}</label>${inner}${help ? `<div class="form-text">${help}</div>` : ""}</div>`;
+	const text = ( path, value, attrs = "" ) => `<input class="form-control" data-bind="${path}" value="${esc( value ?? "" )}" ${attrs}>`;
+	const select = ( path, value, options ) => `<select class="form-select" data-bind="${path}">${options.map( ( [ v, t ] ) => `<option value="${esc( v )}" ${String( value ?? "" ) === String( v ) ? "selected" : ""}>${esc( t )}</option>` ).join( "" )}</select>`;
+	const removeBtn = ( action, label ) => `<button type="button" class="btn btn-outline-danger admin-remove-btn" data-act="${action}" aria-label="${esc( label )}" title="${esc( label )}">${icon( "admin-i-x" )}</button>`;
+
+	function detailsHtml( p ) {
+		const other = otherSite( p.site );
+		const otherPrograms = PROGRAMS.filter( o => o.site === other.code );
+		const otherShort = other.name.replace( " Site", "" );
+		return `
+<h2 class="h5 border-bottom pb-2">Program</h2>
+<div class="row g-3 mb-4">
+	${field( "Name", text( "name", p.name, `data-crumb` ) )}
+	${field( "Name in Find a Program", text( "listName", p.listName, `placeholder="${esc( p.name )}"` ), "col-md-6", "Only when the list needs a shorter name." )}
+	${field( "Group", select( "group", p.group, GROUPS.map( g => [ g, g ] ) ), "col-sm-6 col-lg-3" )}
+	${field( "Variant", text( "variant", p.variant, `placeholder="e.g. Evening"` ), "col-sm-6 col-lg-3", "When the site runs it more than one way." )}
+	${field( `Also at ${otherShort}`, select( "partner", p.partner, [ [ "", "None" ], ...otherPrograms.map( o => [ o.id, titleOf( o ) ] ) ] ), "col-lg-6",
+		`The public page's Indoor/Outdoor switch goes between these two. Each keeps its own text.` )}
+	<div class="col-12"><div class="form-check form-switch admin-switch"><input class="form-check-input" type="checkbox" role="switch" id="active" data-bind="active" ${p.active ? "checked" : ""}><label class="form-check-label" for="active">Show on the Public Site</label></div></div>
+</div>
+
+<h2 class="h5 border-bottom pb-2">Cost and Registration</h2>
+<div class="row g-3 mb-4">
+	${field( "Cost", text( "costText", p.costText, `placeholder="e.g. Per 9 Week Session: $144"` ), "col-lg-6", "As the program page shows it." )}
+	${field( "Price", `<div class="input-group"><span class="input-group-text">$</span><input class="form-control text-end" inputmode="decimal" data-bind="price" value="${p.priceCents == null ? "" : ( p.priceCents / 100 ).toFixed( 2 )}"></div>`, "col-sm-6 col-lg-3", "For Find a Program." )}
+	${field( "Per", text( "priceUnit", p.priceUnit, `placeholder="e.g. 9 Week Session"` ), "col-sm-6 col-lg-3", "Blank shows the price alone." )}
+	${field( "Registration Opens", `<input type="date" class="form-control" data-bind="registrationDate" value="${esc( p.registrationDate ?? "" )}">`, "col-sm-6 col-lg-3" )}
+	${field( "Registration Note", text( "registrationText", p.registrationText, `placeholder="e.g. Before each class day"` ), "col-sm-6 col-lg-3" )}
+	${field( "Register By Phone", text( "registerPhone", p.registerPhone, `placeholder="${esc( siteOf( p.site ).phone ?? "The site's phone" )}" inputmode="tel"` ), "col-sm-6 col-lg-3", "Blank uses the site's phone." )}
+	${field( "Membership", select( "membership", p.membership, MEMBERSHIP ), "col-sm-6 col-lg-3" )}
+	${field( "Membership Note", text( "membershipNote", p.membershipNote, `placeholder="e.g. Required for Advanced"` ), "col-lg-6" )}
+</div>`;
+	}
+
+	function staffText( path, title, value, rows ) {
+		return `<div class="admin-text-editor mb-4">
+	<div class="admin-text-input">
+		<div class="admin-text-head"><h2 class="h5">${title}</h2>
+			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-values" )}<span class="admin-btn-label">Data Values</span></button>
+			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-format" )}<span class="admin-btn-label">Formatting</span></button>
+		</div>
+		<textarea class="form-control" rows="${rows}" data-bind="${path}" data-preview="${path}">${esc( value ?? "" )}</textarea>
+	</div>
+	<div class="admin-text-preview">
+		<div class="admin-text-head"><h2 class="h5">Preview</h2></div>
+		<div class="proto-preview" data-preview-of="${path}">${md( value )}</div>
+	</div>
+</div>`;
+	}
+
+	function textHtml( p ) {
+		return staffText( "lede", "Description", p.lede, 5 ) + staffText( "notes", "Please Take Note", p.notes, 5 );
+	}
+
+	function levelsHtml( p ) {
+		return `
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Levels</h2>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="add-level">Add Level</button></div>
+${p.levels.length ? "" : `<p class="text-body-secondary">No levels. Programs without levels show their timetable by day only.</p>`}
+<div class="admin-form-rows mb-4">
+	${p.levels.map( ( l, i ) => `<div class="admin-form-row">
+		<button type="button" class="btn admin-drag-handle" aria-label="Move ${esc( l.name )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "admin-i-grip" )}</button>
+		<div class="row g-2 flex-grow-1">
+			<div class="col-md-4"><label class="form-label small mb-1">Name</label>${text( `levels.${i}.name`, l.name )}</div>
+			<div class="col-md-8"><label class="form-label small mb-1">Description</label><textarea class="form-control" rows="2" data-bind="levels.${i}.description">${esc( l.description ?? "" )}</textarea></div>
+		</div>
+		<div class="pt-4">${removeBtn( `remove-level:${i}`, `Remove ${l.name}` )}</div>
+	</div>` ).join( "" )}
+</div>`;
+	}
+
+	function timeline( p ) {
+		const all = p.sessions.flatMap( s => [ ...s.ranges, ...s.skips ] ).flat().filter( Boolean ).map( x => d( x ).getTime() );
+		if ( !all.length ) return "";
+		const min = Math.min( ...all ), max = Math.max( ...all ) + 864e5, width = max - min;
+		const pos = ( a, b ) => `left:${( d( a ) - min ) / width * 100}%;width:${Math.max( ( d( b ) - d( a ) + 864e5 ) / width * 100, .6 )}%`;
+		const months = [];
+		for ( let m = new Date( min ); m <= max; m.setMonth( m.getMonth() + 1, 1 ) ) months.push( m.toLocaleDateString( "en-US", { month: "short" } ) );
+		return `<div class="admin-timeline" aria-hidden="true">
+			${p.sessions.map( s => `<div class="admin-timeline-row"><span class="text-truncate">${esc( s.name )}</span><div class="admin-timeline-track">
+				${s.ranges.filter( r => r[ 0 ] && r[ 1 ] ).map( r => `<span class="admin-timeline-bar" style="${pos( r[ 0 ], r[ 1 ] )}"></span>` ).join( "" )}
+				${s.skips.filter( r => r[ 0 ] && r[ 1 ] ).map( r => `<span class="admin-timeline-skip" style="${pos( r[ 0 ], r[ 1 ] )}"></span>` ).join( "" )}
+			</div></div>` ).join( "" )}
+			<div class="admin-timeline-months"><span></span><div>${months.map( m => `<span>${m}</span>` ).join( "" )}</div></div>
+		</div>`;
+	}
+
+	function datesHtml( path, list, label ) {
+		return list.map( ( r, i ) => `<div class="admin-dates mb-1">
+			<input type="date" class="form-control" aria-label="${label} ${i + 1} first day" data-bind="${path}.${i}.0" value="${esc( r[ 0 ] ?? "" )}">
+			<span class="text-body-secondary">to</span>
+			<input type="date" class="form-control" aria-label="${label} ${i + 1} last day" data-bind="${path}.${i}.1" value="${esc( r[ 1 ] ?? "" )}">
+			${removeBtn( `remove-date:${path}:${i}`, `Remove these dates` )}
+		</div>` ).join( "" );
+	}
+
+	function sessionsHtml( p ) {
+		return `
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Sessions</h2>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="add-session">Add Session</button></div>
+${p.sessions.length ? timeline( p ) : `<p class="text-body-secondary">No sessions: the program runs all season (drop-in).</p>`}
+<div class="mb-4">
+	${p.sessions.map( ( s, i ) => `<div class="admin-session">
+		<div class="d-flex gap-2 align-items-end">
+			<div class="flex-grow-1"><label class="form-label small mb-1">Session</label>${text( `sessions.${i}.name`, s.name )}</div>
+			${removeBtn( `remove-session:${i}`, `Remove ${s.name}` )}
+		</div>
+		<div class="row g-3">
+			<div class="col-lg-6">
+				<div class="admin-subhead">Dates</div>
+				${datesHtml( `sessions.${i}.ranges`, s.ranges, "Dates" )}
+				<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="add-date:sessions.${i}.ranges">Add Dates</button>
+			</div>
+			<div class="col-lg-6">
+				<div class="admin-subhead">Skipped</div>
+				${s.skips.length ? "" : `<p class="small text-body-secondary mb-1">No days skipped.</p>`}
+				${datesHtml( `sessions.${i}.skips`, s.skips, "Skipped" )}
+				<button type="button" class="btn btn-sm btn-outline-primary mt-1" data-act="add-date:sessions.${i}.skips">Add Skipped Days</button>
+			</div>
+			<div class="col-12"><label class="form-label small mb-1">Note</label>${text( `sessions.${i}.note`, s.note, `placeholder="e.g. Watch for special junior events!"` )}</div>
+		</div>
+	</div>` ).join( "" )}
+</div>`;
+	}
+
+	function timetablesHtml( p ) {
+		const levels = [ [ "", "No level" ], ...p.levels.map( l => [ l.key, l.name ] ) ];
+		return `
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3"><h2 class="h5 mb-0">Timetable</h2>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="add-table">Add Timetable</button></div>
+<p class="small text-body-secondary">Type times like <code>4:00–5:00 PM</code> or <code>4-5, 5-6pm</code> (tidied to <code>4:00–5:00, 5:00–6:00 PM</code>); separate several with commas. A time without AM or PM takes the next one typed in the cell; with none, 7–11 is AM and 12–6 PM. Arrow keys move between cells.</p>
+${p.timetables.map( ( t, ti ) => `<div class="admin-tt-card">
+	<div class="d-flex gap-2 align-items-end">
+		<div class="flex-grow-1"><label class="form-label small mb-1">Title</label>${text( `timetables.${ti}.title`, t.title, `placeholder="e.g. Evening"` )}</div>
+		${p.timetables.length > 1 ? removeBtn( `remove-table:${ti}`, `Remove this timetable` ) : ""}
+	</div>
+	<div class="admin-tt-scroll"><table class="admin-tt" data-table="${ti}">
+		<thead><tr>
+			<th scope="col"><span class="small fw-semibold">Day</span></th>
+			${t.columns.map( ( c, ci ) => `<th scope="col"><div class="admin-tt-head">
+				<div class="admin-tt-headline">${text( `timetables.${ti}.columns.${ci}.label`, c.label, `aria-label="Column ${ci + 1} heading"` )}
+				${removeBtn( `remove-col:${ti}:${ci}`, `Remove the ${c.label} column` )}</div>
+				${p.levels.length ? `<select class="form-select form-select-sm" aria-label="Column ${ci + 1} level" data-bind="timetables.${ti}.columns.${ci}.levelKey">${levels.map( ( [ v, n ] ) => `<option value="${esc( v )}" ${( c.levelKey ?? "" ) === v ? "selected" : ""}>${esc( n )}</option>` ).join( "" )}</select>` : ""}
+			</div></th>` ).join( "" )}
+			<th scope="col"><button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-act="add-col:${ti}">Add Column</button></th>
+		</tr></thead>
+		<tbody>
+			${t.rows.map( ( r, ri ) => `<tr>
+				<th scope="row">${text( `timetables.${ti}.rows.${ri}.label`, r.label, `aria-label="Row ${ri + 1} label" data-cell-row="${ri}" data-cell-col="-1"` )}
+					<div class="admin-days" role="group" aria-label="Days for row ${ri + 1}">${DAYS.map( ( [ n, short, full ] ) => `<button type="button" class="admin-day" aria-pressed="${r.days.includes( n )}" title="${full}" aria-label="${full}" data-act="day:${ti}:${ri}:${n}">${short}</button>` ).join( "" )}</div></th>
+				${t.columns.map( ( c, ci ) => {
+					const value = formatCell( r.cells[ ci ] ?? [] );
+					return `<td><textarea class="form-control" rows="1" data-cell data-cell-row="${ri}" data-cell-col="${ci}" data-tt="${ti}" aria-label="${esc( r.label )}, ${esc( c.label )}" placeholder="No class">${esc( value )}</textarea></td>`;
+				} ).join( "" )}
+				<td>${removeBtn( `remove-row:${ti}:${ri}`, `Remove ${r.label}` )}</td>
+			</tr>` ).join( "" )}
+		</tbody>
+	</table></div>
+	<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-act="add-row:${ti}">Add Row</button>
+</div>` ).join( "" )}`;
+	}
+
+	function editorView( site, id ) {
+		const source = id === "new" ? null : PROGRAMS.find( p => p.id === +id && p.site === site );
+		if ( id !== "new" && !source ) return listView( site );
+		working ??= structuredClone( source ?? { id: 0, site, family: null, group: "Junior", variant: null, name: "", active: true, levels: [], sessions: [], timetables: [ { title: null, columns: [ { label: "Class" } ], rows: [ { label: "Monday", days: [ 1 ], cells: [ [] ] } ] } ] } );
+		working.partner ??= source ? partnerOf( source )?.id ?? "" : "";
+		const p = working;
+		const heading = source ? "Edit Program" : "Add Program";
+		const sections = [ [ "details", "Details", detailsHtml( p ) ], [ "text", "Text", textHtml( p ) ], [ "levels", "Levels", levelsHtml( p ) ], [ "sessions", "Sessions", sessionsHtml( p ) ], [ "timetable", "Timetable", timetablesHtml( p ) ] ];
+		const content = layout === "tabs"
+			? `<ul class="nav nav-tabs mb-3" role="tablist">${sections.map( ( [ k, t ], i ) => `<li class="nav-item" role="presentation"><button class="nav-link ${i ? "" : "active"}" data-bs-toggle="tab" data-bs-target="#tab-${k}" type="button" role="tab">${t}</button></li>` ).join( "" )}</ul>
+				<div class="tab-content mb-4">${sections.map( ( [ k, , html ], i ) => `<div class="tab-pane ${i ? "" : "show active"}" id="tab-${k}" role="tabpanel" data-section="${k}">${html}</div>` ).join( "" )}</div>`
+			: sections.map( ( [ k, , html ] ) => `<section class="mb-2" data-section="${k}">${html}</section>` ).join( "" );
+		const body = `<h1 class="visually-hidden">${heading}</h1>
+<form novalidate data-editor>
+	${content}
+	<div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Save</button><a href="#${site}" class="btn btn-secondary">Cancel</a></div>
+</form>`;
+		return chrome( site, [ [ "Programs", `#${site}` ], [ source ? titleOf( p ) || heading : p.name || heading, "" ] ], body );
+	}
+
+	// ---- binding and actions
+	const getPath = ( obj, path ) => path.split( "." ).reduce( ( o, k ) => o?.[ k ], obj );
+	function setPath( obj, path, value ) {
+		const keys = path.split( "." );
+		const last = keys.pop();
+		const target = keys.reduce( ( o, k ) => o[ k ], obj );
+		target[ last ] = value;
+	}
+
+	function rerender( section ) {
+		const box = document.querySelector( `[data-section="${section}"]` );
+		const html = { levels: levelsHtml, sessions: sessionsHtml, timetable: timetablesHtml }[ section ]( working );
+		box.innerHTML = html;
+		if ( section === "levels" ) document.querySelector( `[data-section="timetable"]` ).innerHTML = timetablesHtml( working );
+	}
+
+	function act( action ) {
+		const [ name, ...args ] = action.split( ":" );
+		const p = working;
+		const n = args.map( Number );
+		switch ( name ) {
+			case "add-level": p.levels.push( { key: `level-${Date.now()}`, name: "", description: "" } ); return rerender( "levels" );
+			case "remove-level": p.levels.splice( n[ 0 ], 1 ); return rerender( "levels" );
+			case "add-session": p.sessions.push( { name: `Session ${p.sessions.length + 1}`, ranges: [ [ "", "" ] ], skips: [], note: "" } ); return rerender( "sessions" );
+			case "remove-session": p.sessions.splice( n[ 0 ], 1 ); return rerender( "sessions" );
+			case "add-date": getPath( p, args[ 0 ] ).push( [ "", "" ] ); return rerender( "sessions" );
+			case "remove-date": getPath( p, args[ 0 ] ).splice( +args[ 1 ], 1 ); return rerender( "sessions" );
+			case "add-table": p.timetables.push( { title: "", columns: structuredClone( p.timetables[ 0 ]?.columns ?? [ { label: "Class" } ] ), rows: [ { label: "Monday", days: [ 1 ], cells: [] } ] } ); return rerender( "timetable" );
+			case "remove-table": p.timetables.splice( n[ 0 ], 1 ); return rerender( "timetable" );
+			case "add-col": { const t = p.timetables[ n[ 0 ] ]; t.columns.push( { label: `Column ${t.columns.length + 1}` } ); t.rows.forEach( r => r.cells.push( [] ) ); return rerender( "timetable" ); }
+			case "remove-col": { const t = p.timetables[ n[ 0 ] ]; t.columns.splice( n[ 1 ], 1 ); t.rows.forEach( r => r.cells.splice( n[ 1 ], 1 ) ); return rerender( "timetable" ); }
+			case "add-row": { const t = p.timetables[ n[ 0 ] ]; const last = t.rows[ t.rows.length - 1 ]; const next = DAYS.find( ( [ day ] ) => last && day === ( last.days[ 0 ] + 1 ) % 7 ); t.rows.push( { label: next?.[ 2 ] ?? "", days: next ? [ next[ 0 ] ] : [], cells: t.columns.map( () => [] ) } ); rerender( "timetable" ); return document.querySelector( `.admin-tt[data-table="${n[ 0 ]}"] tbody tr:last-child input` )?.focus(); }
+			case "remove-row": p.timetables[ n[ 0 ] ].rows.splice( n[ 1 ], 1 ); return rerender( "timetable" );
+			case "day": { const r = p.timetables[ n[ 0 ] ].rows[ n[ 1 ] ]; r.days = r.days.includes( n[ 2 ] ) ? r.days.filter( x => x !== n[ 2 ] ) : [ ...r.days, n[ 2 ] ]; const b = document.querySelector( `[data-act="${action}"]` ); b.setAttribute( "aria-pressed", r.days.includes( n[ 2 ] ) ); return; }
+		}
+	}
+
+	function wireEditor() {
+		const form = document.querySelector( "[data-editor]" );
+		if ( !form ) return;
+		form.addEventListener( "input", e => {
+			const el = e.target;
+			if ( el.dataset.bind ) setPath( working, el.dataset.bind, el.type === "checkbox" ? el.checked : el.value );
+			if ( el.dataset.preview ) document.querySelector( `[data-preview-of="${el.dataset.preview}"]` ).innerHTML = md( el.value );
+			if ( el.dataset.cell !== undefined ) {
+				const parsed = el.value.trim() === "" ? [] : parseCell( el.value );
+				el.classList.toggle( "is-invalid", parsed === null );
+				el.title = parsed === null ? "Enter times like 4:00–5:00 PM, separated by commas." : "";
+				if ( parsed ) working.timetables[ +el.dataset.tt ].rows[ +el.dataset.cellRow ].cells[ +el.dataset.cellCol ] = parsed;
+			}
+		} );
+		form.addEventListener( "change", e => {
+			const el = e.target;
+			if ( el.dataset.cell !== undefined && !el.classList.contains( "is-invalid" ) ) el.value = formatCell( working.timetables[ +el.dataset.tt ].rows[ +el.dataset.cellRow ].cells[ +el.dataset.cellCol ] );
+			if ( /^sessions\./.test( el.dataset.bind ?? "" ) && el.type === "date" ) document.querySelector( ".admin-timeline" )?.replaceWith( document.createRange().createContextualFragment( timeline( working ) ) );
+		} );
+		form.addEventListener( "click", e => {
+			const b = e.target.closest( "[data-act]" );
+			if ( b ) { e.preventDefault(); act( b.dataset.act ); }
+		} );
+		form.addEventListener( "keydown", e => {
+			const el = e.target;
+			if ( !el.matches?.( ".admin-tt input, .admin-tt textarea" ) || e.altKey || e.ctrlKey ) return;
+			const table = el.closest( ".admin-tt" );
+			let row = +el.dataset.cellRow, col = +el.dataset.cellCol;
+			const atStart = el.selectionStart === 0 && el.selectionEnd === 0, atEnd = el.selectionStart === el.value.length;
+			if ( e.key === "ArrowUp" ) row--;
+			else if ( e.key === "ArrowDown" || ( e.key === "Enter" && !e.shiftKey ) ) row++;
+			else if ( e.key === "ArrowLeft" && atStart ) col--;
+			else if ( e.key === "ArrowRight" && atEnd ) col++;
+			else return;
+			const next = table.querySelector( `[data-cell-row="${row}"][data-cell-col="${col}"]` );
+			e.preventDefault();
+			if ( next ) { next.focus(); next.select(); }
+		} );
+		form.addEventListener( "submit", e => {
+			e.preventDefault();
+			if ( form.querySelector( ".is-invalid" ) ) { form.querySelector( ".is-invalid" ).focus(); return; }
+			const p = working;
+			p.priceCents = p.price === undefined ? p.priceCents : p.price === "" ? null : Math.round( parseFloat( p.price ) * 100 );
+			const index = PROGRAMS.findIndex( x => x.id === p.id );
+			if ( index >= 0 ) PROGRAMS[ index ] = p; else PROGRAMS.push( { ...p, id: Math.max( ...PROGRAMS.map( x => x.id ) ) + 1 } );
+			flash = `Saved ${titleOf( p ) || "the program"}. (Prototype: kept until this page reloads.)`;
+			location.hash = p.site;
+		} );
+	}
+
+	function render() {
+		const [ site = "indoor", id ] = location.hash.replace( /^#/, "" ).split( "/" );
+		if ( !SITES.some( s => s.code === site ) ) { location.hash = "indoor"; return; }
+		if ( !id || ( working && id !== "new" && String( working.id ) !== id ) ) working = null;
+		app.innerHTML = SPRITE + ( id ? editorView( site, id ) : listView( site ) );
+		document.title = `${id ? ( id === "new" ? "Add Program" : "Edit Program" ) : "Programs"} · ${siteOf( site ).name} · RTC Staff`;
+		flash = "";
+		wireEditor();
+		document.querySelectorAll( "tr[data-id]" ).forEach( tr => tr.addEventListener( "click", e => {
+			if ( e.target.closest( "a, button, .dropdown-menu" ) ) return;
+			location.hash = `${site}/${tr.dataset.id}`;
+		} ) );
+		document.querySelectorAll( "[data-delete]" ).forEach( b => b.addEventListener( "click", () => {
+			const p = PROGRAMS.find( x => x.id === +b.dataset.delete );
+			if ( !confirm( `Delete This Program?\n\n${titleOf( p )} will no longer be listed. View History can restore it.` ) ) return;
+			PROGRAMS.splice( PROGRAMS.indexOf( p ), 1 );
+			flash = `Deleted ${titleOf( p )}. View History can restore it.`;
+			render();
+		} ) );
+		window.scrollTo( 0, 0 );
+	}
+
+	const SPRITE = `<svg class="d-none" aria-hidden="true">
+	<symbol id="admin-i-dash" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5" /><rect x="9" y="1" width="6" height="6" rx="1.5" /><rect x="1" y="9" width="6" height="6" rx="1.5" /><rect x="9" y="9" width="6" height="6" rx="1.5" /></symbol>
+	<symbol id="admin-i-more" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12.5" cy="8" r="1.3" /></symbol>
+	<symbol id="admin-i-grip" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="3.8" r="1.1" /><circle cx="10" cy="3.8" r="1.1" /><circle cx="6" cy="8" r="1.1" /><circle cx="10" cy="8" r="1.1" /><circle cx="6" cy="12.2" r="1.1" /><circle cx="10" cy="12.2" r="1.1" /></symbol>
+	<symbol id="admin-i-pencil" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.25 2.5 13.5 4.75 5.25 13H3v-2.25z" /><path d="m9.75 4 2.25 2.25" /></symbol>
+	<symbol id="admin-i-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 8.6a1 1 0 0 0 1 .9h4.3a1 1 0 0 0 1-.9l.6-8.6M6.75 6.75v4.5M9.25 6.75v4.5" /></symbol>
+	<symbol id="admin-i-values" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.25c-1.25 0-1.75.6-1.75 1.75v2.25c0 .9-.5 1.5-1.5 1.75 1 .25 1.5.85 1.5 1.75V12c0 1.15.5 1.75 1.75 1.75M10.5 2.25c1.25 0 1.75.6 1.75 1.75v2.25c0 .9.5 1.5 1.5 1.75-1 .25-1.5.85-1.5 1.75V12c0 1.15-.5 1.75-1.75 1.75" /></symbol>
+	<symbol id="admin-i-format" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5 6 3.5l3.5 9M3.75 9.5h4.5M11 7.25c.4-.5 1-.75 1.6-.75 1 0 1.65.6 1.65 1.6v4.4M14.25 10.25c-.6-.35-1.25-.5-1.9-.5-1 0-1.6.5-1.6 1.35 0 .8.55 1.4 1.45 1.4.95 0 1.6-.6 2.05-1.25" /></symbol>
+	<symbol id="admin-i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></symbol>
+</svg>`;
+
+	window.addEventListener( "hashchange", render );
+	render();
+
+	// ---- the review page around the frame
+	function outer() {
+		document.documentElement.dataset.mode = "outer";
+		const state = { site: "indoor", layout: "page", phone: false };
+		app.innerHTML = `<div class="container-fluid py-3 px-lg-4">
+	<div class="row g-4">
+		<div class="col-xl-3 order-xl-2">
+			<div class="proto-eyebrow">RTC prototype · for Terry's review</div>
+			<h1 class="h4 mt-1">Programs Admin</h1>
+			<p class="small">Each site's programs on that site's own pages, text included (RTC-03). On the real admin CSS, filled with the 22 imported programs. Edits are kept until the page reloads.</p>
+			<div class="proto-controls d-grid gap-2 mb-3">
+				<div class="btn-group btn-group-sm" role="group" aria-label="Site"><button class="btn btn-outline-primary active" data-site="indoor">Indoor</button><button class="btn btn-outline-primary" data-site="outdoor">Outdoor</button></div>
+				<div class="btn-group btn-group-sm" role="group" aria-label="Editor layout"><button class="btn btn-outline-primary active" data-layout="page">One Page</button><button class="btn btn-outline-primary" data-layout="tabs">Tabs</button></div>
+				<div class="btn-group btn-group-sm" role="group" aria-label="Width"><button class="btn btn-outline-primary active" data-phone="0">Desktop</button><button class="btn btn-outline-primary" data-phone="1">Phone</button></div>
+			</div>
+			<h2 class="h6">To decide</h2>
+			<ol class="small proto-notes ps-3">
+				<li><strong>Pairing the sites (ProgramFamily).</strong> Recommended: keep it, hidden from staff. The editor's <em>Also at Outdoor</em> picker sets it: picking a program pairs the two for the public page's Indoor/Outdoor switch; None gives the program its own page. Group and the URL slug come with it. The alternative is no pairing and no switch, each site's programs on their own.</li>
+				<li><strong>Editor layout.</strong> One long page with section headings (as Court Details), or tabs (switch above). Recommended: one page; tabs hide a section's errors and Save covers every tab anyway.</li>
+				<li><strong>Timetable cells are typed text</strong> ("4-5, 5-6pm"), tidied to "4:00–5:00, 5:00–6:00 PM" when you leave the cell; arrows and Enter move like a spreadsheet. The alternative is two 30-minute pickers per time, far slower for 20 to 30 cells. A column can name a level, so the public page can filter by level.</li>
+				<li><strong>Rows and days.</strong> A row has its own label ("Monday - Thursday", "Friday (Match Day)") and day buttons, so "today's classes" can still find it.</li>
+				<li><strong>Variants stay rows</strong> (Outdoor's Junior Development · Evening and · Saturday): each has its own sessions and timetable, so it's edited as its own program with a Variant name.</li>
+				<li><strong>The list</strong> is grouped Junior, Adult, Senior, reordering inside a group; <em>Also at</em> shows the pairing. Hidden programs keep a grey chip.</li>
+				<li><strong>Not shown here:</strong> History, the Usage pane and the Seasonal Maintenance checklist work as on the other checklist pages (Programs joins the checklist when built); Data Values and Formatting open their panes. A "Copy From Outdoor" action for the text can come later (RTC-07).</li>
+			</ol>
+		</div>
+		<div class="col-xl-9 order-xl-1"><div class="proto-wrap">
+			<div class="proto-frame"><div class="proto-bar"><span class="proto-url" id="proto-url"></span></div><iframe id="proto-iframe" title="Programs admin prototype"></iframe></div>
+		</div></div>
+	</div></div>`;
+		const frame = document.getElementById( "proto-iframe" );
+		const url = document.getElementById( "proto-url" );
+		const load = () => {
+			frame.src = `${location.pathname}?frame=1&layout=${state.layout}#${state.site}`;
+			document.querySelector( ".proto-wrap" ).classList.toggle( "is-phone", state.phone );
+		};
+		const showUrl = () => {
+			try {
+				const [ site, id ] = frame.contentWindow.location.hash.replace( /^#/, "" ).split( "/" );
+				url.textContent = `/rtc/admin/${site}/programs${id ? `/${id === "new" ? "" : id}` : ""}`.replace( /\/$/, "" );
+			} catch { url.textContent = "/rtc/admin/indoor/programs"; }
+		};
+		frame.addEventListener( "load", () => { showUrl(); frame.contentWindow.addEventListener( "hashchange", showUrl ); } );
+		app.addEventListener( "click", e => {
+			const b = e.target.closest( "[data-site], [data-layout], [data-phone]" );
+			if ( !b ) return;
+			b.parentElement.querySelectorAll( ".btn" ).forEach( x => x.classList.toggle( "active", x === b ) );
+			if ( b.dataset.site ) state.site = b.dataset.site;
+			if ( b.dataset.layout ) state.layout = b.dataset.layout;
+			if ( b.dataset.phone ) state.phone = b.dataset.phone === "1";
+			load();
+		} );
+		load();
+	}
+} )();
+</script>
+</body>
+</html>
