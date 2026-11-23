@@ -745,6 +745,11 @@ body.admin-dragging {
 	text-overflow: ellipsis;
 }
 
+/* Segoe UI's tall ascent sits a 1em line box's text low; uneven padding centres the capitals. */
+.admin-page-head .admin-chip {
+	padding-block: .3em .4em;
+}
+
 .admin-title-parent {
 	text-decoration: none;
 }

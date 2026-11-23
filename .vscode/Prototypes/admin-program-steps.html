@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Program Steps · Prototype</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/admin.css">
+<style>
+/* Prototype page around the frame */
+html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
+.proto-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--rtc-blue); }
+.proto-frame { overflow: hidden; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; box-shadow: 0 1px 3px rgba(11, 26, 58, .08); }
+.is-phone .proto-frame { width: 377px; max-width: 100%; margin-inline: auto; }
+.proto-bar { display: flex; align-items: center; gap: .75rem; padding: .375rem .75rem; background: var(--bs-secondary-bg); border-bottom: 1px solid var(--bs-border-color); font: .75rem/1.3 var(--bs-font-monospace); color: var(--bs-secondary-color); }
+.proto-bar .proto-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proto-frame iframe { display: block; width: 100%; height: calc(100vh - 3rem); min-height: 640px; border: 0; }
+.is-phone .proto-frame iframe { height: 760px; min-height: 0; }
+.proto-notes li + li { margin-top: .4rem; }
+.proto-controls .btn-group-sm > .btn { white-space: nowrap; }
+
+/* Would move to admin.css: a list's group heading rows */
+.admin-table > tbody > tr.admin-group-row > th { padding: .5rem .875rem; vertical-align: middle; text-align: start; border-top: 1px solid var(--bs-border-color-translucent); border-bottom: 1px solid var(--bs-border-color-translucent); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+@media (max-width: 767.98px) {
+	.admin-table > tbody > tr.admin-group-row { display: block; }
+	.admin-table > tbody > tr.admin-group-row > th { display: block; border-radius: .375rem; }
+}
+.admin-help { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; margin-left: .375rem; padding: 0; font-size: .6875rem; font-weight: 700; line-height: 1; color: var(--bs-secondary-color); background: transparent; border: 1px solid var(--bs-border-color); border-radius: 50%; }
+.admin-help:hover, .admin-help:focus-visible { color: var(--rtc-blue); border-color: var(--rtc-blue); }
+
+/* New: the steps bar */
+.admin-steps { margin-bottom: 1.75rem; }
+.admin-steps ol { display: flex; margin: 0; padding: 0; list-style: none; }
+.admin-step { position: relative; flex: 1 1 0; min-width: 0; text-align: center; }
+.admin-step::before { content: ""; position: absolute; top: 1rem; left: calc(-50% + 1.375rem); right: calc(50% + 1.375rem); height: 2px; background: var(--bs-border-color); }
+.admin-step:first-child::before { display: none; }
+.admin-step.is-reached::before { background: var(--rtc-blue); }
+.admin-step > a, .admin-step > span { display: inline-flex; flex-direction: column; align-items: center; gap: .375rem; max-width: 100%; font-size: .875rem; font-weight: 600; line-height: 1.2; text-decoration: none; color: var(--bs-secondary-color); }
+.admin-step-dot { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-size: .875rem; background: var(--bs-body-bg); border: 2px solid var(--bs-border-color); }
+.admin-step-dot svg { width: 1rem; height: 1rem; }
+.admin-step.is-done .admin-step-dot { color: #fff; background: var(--bs-success); border-color: var(--bs-success); }
+.admin-step.is-current > * { color: var(--rtc-blue); }
+.admin-step.is-current .admin-step-dot { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rtc-blue) 18%, transparent); }
+.admin-step > a:hover { color: var(--rtc-blue); }
+.admin-step > a:hover .admin-step-dot { border-color: var(--rtc-blue); }
+.admin-step.is-locked > span { opacity: .55; cursor: not-allowed; }
+.admin-step-label { overflow-wrap: anywhere; }
+
+/* New: rows edited in place (levels, sessions) */
+.admin-rows { margin-bottom: .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+.admin-rows-head { padding: .5rem .75rem; font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); border-bottom: 1px solid var(--bs-border-color); border-radius: .5rem .5rem 0 0; }
+.admin-row-item { padding: .75rem; }
+.admin-row-item + .admin-row-item { border-top: 1px solid var(--bs-border-color-translucent); }
+.admin-row-item.is-drop { box-shadow: inset 0 3px 0 var(--rtc-blue); }
+.admin-row-item .form-label { margin-bottom: .25rem; font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); }
+.admin-row-pad { width: 2.25rem; }
+/* Below lg each field has its label above it, so the grip and Remove drop to the first box's line. */
+@media (max-width: 991.98px) { .admin-row-side { padding-top: 1.5rem; } }
+.admin-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+.admin-dates .form-control { width: 8.75rem; }
+.admin-dates .admin-remove-btn { width: 1.875rem; height: calc(1.5em + .5rem + 2px); }
+.admin-remove-btn { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: calc(1.5em + .75rem + 2px); padding: 0; }
+.admin-remove-btn svg { width: .75rem; height: .75rem; }
+.admin-link-btn { padding: 0; font-size: .8125rem; font-weight: 600; background: none; border: 0; color: var(--rtc-blue); }
+.admin-link-btn:hover { text-decoration: underline; }
+
+/* New: schedule tabs on Sessions and Weekly Hours */
+.admin-sched-bar { display: flex; align-items: flex-end; gap: .75rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--bs-border-color); }
+.admin-sched-bar .nav-tabs { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; overflow-x: auto; overflow-y: hidden; margin-bottom: -1px; border-bottom: 0; scrollbar-width: thin; }
+/* As the built _ActionButton and buttons with icons size them */
+.admin-subnav-actions .btn, .admin-sched-bar > .btn, .btn-sm.btn-outline-danger { display: inline-flex; align-items: center; gap: .3rem; }
+.admin-subnav-actions .btn svg, .admin-sched-bar > .btn svg, .btn-sm.btn-outline-danger svg, .admin-subnav-actions .dropdown-toggle svg { width: 1rem; height: 1rem; flex: none; }
+.admin-sched-bar .nav-link { white-space: nowrap; font-weight: 600; }
+.admin-sched-bar > .btn { flex: none; margin-bottom: .375rem; margin-left: auto; }
+
+/* The approved session timeline */
+.admin-tl { padding: 1.75rem 0 .25rem; margin-bottom: 1rem; }
+.admin-tl-ruler { position: relative; height: 2.4rem; border-bottom: 2px solid var(--rtc-navy); }
+.admin-tl-tick { position: absolute; bottom: -2px; height: .55rem; border-left: 1px solid var(--rtc-navy); }
+.admin-tl-tick span { position: absolute; top: .75rem; left: 0; font-size: .74rem; color: var(--bs-secondary-color); transform: translateX(-50%); white-space: nowrap; }
+.admin-tl-bar { position: absolute; bottom: .6rem; height: 8px; background: #a9bbe2; }
+.admin-tl-bar.is-now { background: var(--rtc-blue); }
+.admin-tl-name { position: absolute; bottom: 1.25rem; font-weight: 700; font-size: .8rem; white-space: nowrap; color: var(--bs-secondary-color); }
+.admin-tl-name.is-now { color: var(--rtc-blue); }
+.admin-tl-today { position: absolute; bottom: -.55rem; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 10px solid #3BAB23; transform: translateX(-7px); }
+.admin-tl-legend { margin-top: 2.1rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.admin-tl-legend i { display: inline-block; width: 0; height: 0; margin-right: .35rem; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid #3BAB23; }
+@media (max-width: 575.98px) { .admin-tl-name, .admin-tl-tick:nth-child(even) span { display: none; } }
+
+/* The Weekly Hours grid, as built */
+.admin-tt-scroll { overflow-x: auto; border: 1px solid var(--bs-border-color); border-radius: .5rem; scrollbar-width: thin; }
+.admin-tt { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.admin-tt th, .admin-tt td { padding: .5rem .625rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color-translucent); }
+.admin-tt tbody tr:last-child > * { border-bottom: 0; }
+.admin-tt thead th { min-width: 9.5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; background: var(--bs-tertiary-bg); border-bottom-color: var(--bs-border-color); }
+.admin-tt thead th:first-child { min-width: 13rem; }
+.admin-tt thead th:not(:first-child) { text-align: center; }
+.admin-tt-dayline { display: flex; align-items: center; gap: .5rem; height: 1.5rem; }
+.admin-tt-day { font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.admin-tt-remove { padding: 0; font-size: .8125rem; font-weight: 700; color: var(--bs-danger); background: none; border: 0; cursor: pointer; }
+.admin-days { display: flex; gap: .1875rem; height: 1.625rem; margin-top: .25rem; }
+.admin-day { width: 1.625rem; height: 1.625rem; padding: 0; font-size: .6875rem; font-weight: 600; line-height: 1; border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
+.admin-day[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
+.admin-slots { display: flex; flex-direction: column; align-items: center; gap: .25rem; margin-top: 1.75rem; }
+.admin-slot-line { display: flex; align-items: center; gap: .25rem; }
+.admin-slot { display: inline-flex; align-items: center; height: 1.625rem; padding: 0 .5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; color: var(--rtc-blue); background: color-mix(in srgb, var(--rtc-blue) 8%, var(--bs-body-bg)); border: 1px solid color-mix(in srgb, var(--rtc-blue) 35%, transparent); border-radius: 1rem; font-variant-numeric: tabular-nums; }
+.admin-slot:hover, .admin-slot[aria-expanded="true"] { background: color-mix(in srgb, var(--rtc-blue) 16%, var(--bs-body-bg)); border-color: var(--rtc-blue); }
+.admin-slot-add { display: inline-grid; place-items: center; width: 1.625rem; height: 1.625rem; padding: 0; color: var(--bs-secondary-color); background: transparent; border: 1px dashed var(--bs-border-color); border-radius: 50%; }
+.admin-slot-add svg { width: .75rem; height: .75rem; }
+.admin-slot-add:hover { color: var(--rtc-blue); border-color: var(--rtc-blue); }
+.admin-slot-none { font-size: .8125rem; line-height: 1.625rem; color: var(--bs-secondary-color); }
+.admin-tp { position: absolute; z-index: 1050; width: 17rem; padding: .75rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .625rem; box-shadow: 0 .5rem 1.5rem rgba(11, 26, 58, .18); }
+.admin-tp-lens { display: flex; flex-wrap: wrap; gap: .25rem; }
+.admin-tp-lens .btn { padding: .2rem .5rem; font-size: .8125rem; }
+.admin-tp-lens .btn[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+( () => {
+	// ---- data, in the built schema's shape: levels are the Weekly Hours columns, cells keyed by level
+	const H = ( days, ...cells ) => ( { days, cells: cells.map( ( [ level, times ] ) => ( { level, times } ) ) } );
+	const S = ( name, from, to, skips = [], notes = "" ) => ( { name, ranges: [ [ from, to ] ], skips, notes } );
+	const QS_LEVELS = [
+		{ key: "quickstart-i", name: "Quickstart I", shortName: null, description: "Players have never played tennis. Players are introduced to tennis: forehand, backhand and volley. Focus on developing hand-eye coordination." },
+		{ key: "quickstart-ii", name: "Quickstart II", shortName: null, description: "Have completed Quickstart I. A continuation of the forehand, backhand, volley and hand-eye coordination introduced in QS1." }
+	];
+	const JD_LEVELS = [
+		{ key: "beginners", name: "Beginners", shortName: "Beginner", description: "Either completed QS series or are 6 years old. If over 6, can be new to tennis. Use the smaller orange pressure less balls." },
+		{ key: "advanced-beginner", name: "Advanced Beginner", shortName: "Adv Beginner", description: "Able to hit groundstrokes form the baseline. Knows mechanics of serve but misses a fair amount." },
+		{ key: "intermediate", name: "Intermediate", shortName: null, description: "Must be able to get their serve in 50% of the time. 1/2 hr out of basket working on strokes and 1/2 hr of point play." },
+		{ key: "advanced", name: "Advanced", shortName: null, description: "Continues to work on stroke development and also introduces more strategy." }
+	];
+	const INDOOR_SESSIONS = [ S( "Session 1", "2026-08-31", "2026-10-03", [ [ "2026-09-07", "2026-09-07" ] ] ), S( "Session 2", "2026-10-05", "2026-11-07" ),
+		{ name: "Session 3", ranges: [ [ "2026-11-09", "2026-11-21" ], [ "2026-11-30", "2026-12-19" ] ], skips: [], notes: "" },
+		S( "Session 4", "2027-01-04", "2027-02-06" ), S( "Session 5", "2027-02-08", "2027-03-13" ), S( "Session 6", "2027-03-15", "2027-04-17" ), S( "Session 7", "2027-04-19", "2027-05-22" ) ];
+	const OUTDOOR_QS_SESSIONS = [ S( "Session 1", "2026-06-08", "2026-06-11" ), S( "Session 2", "2026-06-15", "2026-06-18" ), S( "Session 3", "2026-06-22", "2026-06-25" ),
+		S( "Session 4", "2026-07-06", "2026-07-09" ), S( "Session 5", "2026-07-13", "2026-07-16" ), S( "Session 6", "2026-07-20", "2026-07-23" ) ];
+	const ALL = [ "details", "levels", "sessions", "hours" ];
+	const PROGRAMS = [
+		{ id: 1, site: "indoor", group: "Junior", name: "Quickstart", slug: "quickstart", priceCents: 6000, publicCents: null, priceUnit: "Session",
+			lede: "4-6y. Classes are 45 minutes. Uses large foam balls or red large low compression balls.", notes: "- Junior Rackets are provided at no charge",
+			levels: QS_LEVELS, schedules: [ { name: "Default Schedule", takeNote: "", sessions: INDOOR_SESSIONS,
+				hours: [ H( [ 1 ], [ "quickstart-i", [ [ "17:30", "18:15" ] ] ], [ "quickstart-ii", [ [ "18:15", "19:00" ] ] ] ), H( [ 6 ], [ "quickstart-i", [ [ "09:00", "09:45" ] ] ], [ "quickstart-ii", [ [ "09:45", "10:30" ] ] ] ) ] } ] },
+		{ id: 2, site: "indoor", group: "Junior", name: "Junior Development", slug: "junior-development", priceCents: 14400, publicCents: null, priceUnit: "9 Week Session", membership: "NotRequired",
+			lede: "", notes: "- Fees due upon registration. We cannot hold spots for players. There are no make up classes.",
+			levels: JD_LEVELS, schedules: [ { name: "Default Schedule", takeNote: "", sessions: [
+				S( "Session 1", "2026-08-31", "2026-10-31", [ [ "2026-09-07", "2026-09-07" ] ] ),
+				{ name: "Session 2", ranges: [ [ "2026-11-02", "2026-11-21" ], [ "2026-11-30", "2026-12-19" ], [ "2027-01-04", "2027-01-23" ] ], skips: [], notes: "**Watch for special junior events!**" },
+				S( "Session 3", "2027-01-25", "2027-03-27" ), S( "Session 4", "2027-03-29", "2027-05-29" ) ],
+				hours: [ H( [ 1 ], [ "beginners", [ [ "16:00", "17:00" ] ] ], [ "advanced-beginner", [ [ "16:00", "17:00" ] ] ], [ "intermediate", [ [ "17:00", "18:00" ] ] ], [ "advanced", [ [ "17:00", "18:00" ] ] ] ),
+					H( [ 2, 3 ], [ "beginners", [ [ "16:00", "17:00" ], [ "17:00", "18:00" ] ] ], [ "advanced-beginner", [ [ "16:00", "17:00" ], [ "17:00", "18:00" ] ] ], [ "intermediate", [ [ "18:00", "19:00" ] ] ], [ "advanced", [ [ "18:00", "19:00" ] ] ] ),
+					H( [ 6 ], [ "beginners", [ [ "09:00", "10:00" ], [ "10:00", "11:00" ] ] ], [ "advanced-beginner", [ [ "09:00", "10:00" ] ] ], [ "intermediate", [ [ "10:00", "11:00" ] ] ], [ "advanced", [ [ "10:00", "11:00" ] ] ] ) ] } ] },
+		{ id: 4, site: "indoor", group: "Adult", name: "Instructional Leagues", slug: "instructional-leagues", priceCents: 2000, publicCents: 3000, priceUnit: "Time",
+			lede: "These leagues provide fun, competitive and instructional opportunities for adults wishing to play tennis regularly.", notes: "- Weekly drop in, call each week to register: (507) 288-4851",
+			levels: [ { key: "usta-level-2-5", name: "USTA Level 2.5+", shortName: "2.5+", description: "" }, { key: "usta-level-3-0", name: "USTA Level 3.0+", shortName: "3.0+", description: "" },
+				{ key: "usta-level-3-5", name: "USTA Level 3.5+", shortName: "3.5+", description: "" }, { key: "usta-level-4-0", name: "USTA Level 4.0+", shortName: "4.0+", description: "" } ],
+			schedules: [
+				{ name: "Daytime", takeNote: "", sessions: [ S( "All Season", "2026-09-08", "2027-05-22", [ [ "2026-11-23", "2026-11-28" ], [ "2026-12-21", "2027-01-02" ] ] ) ],
+					hours: [ H( [ 1 ], [ "usta-level-3-5", [ [ "09:00", "10:30" ] ] ] ), H( [ 3 ], [ "usta-level-4-0", [ [ "10:30", "12:00" ] ] ] ) ] },
+				{ name: "Evening", takeNote: "", sessions: [ S( "All Season", "2026-09-08", "2027-05-22", [ [ "2026-11-23", "2026-11-28" ], [ "2026-12-21", "2027-01-02" ] ] ) ],
+					hours: [ H( [ 2 ], [ "usta-level-3-0", [ [ "19:00", "20:30" ] ] ] ), H( [ 3 ], [ "usta-level-2-5", [ [ "19:00", "20:30" ] ] ] ), H( [ 4 ], [ "usta-level-3-5", [ [ "19:00", "20:30" ] ] ] ) ] } ] },
+		{ id: 8, site: "indoor", group: "Adult", name: "Cardio-Tennis", slug: "cardio-tennis", priceCents: 1400, publicCents: 2400, priceUnit: "Time",
+			lede: "Great fitness class using tennis drills.", notes: "- Call ahead to sign up: (507) 288-4851.",
+			levels: [ { key: "cardio-tennis", name: "Cardio-Tennis", shortName: null, description: "" } ],
+			schedules: [ { name: "Default Schedule", takeNote: "", sessions: [], hours: [ H( [ 2 ], [ "cardio-tennis", [ [ "12:00", "13:00" ] ] ] ), H( [ 5 ], [ "cardio-tennis", [ [ "12:00", "13:00" ] ] ] ) ] } ] },
+		{ id: 10, site: "indoor", group: "Senior", name: "Senior Doubles", slug: "senior-doubles", priceCents: 900, publicCents: 1900, priceUnit: "Visit",
+			lede: "We welcome all seniors (generally 55y & over!) to participate in a variety of fun organized tennis groups.", notes: "- Call RTC Indoor 2 days before playing to reserve your spot.\n- Prices are plus tax.",
+			levels: [ { key: "senior-doubles", name: "Senior Doubles", shortName: null, description: "" } ],
+			schedules: [ { name: "Default Schedule", takeNote: "", sessions: [ S( "All Season", "2026-09-14", "2027-05-29" ) ],
+				hours: [ H( [ 1, 3, 5 ], [ "senior-doubles", [ [ "09:00", "11:00" ] ] ] ) ] } ] },
+		{ id: 11, site: "outdoor", group: "Junior", name: "Quickstart", slug: "quickstart", priceCents: 5200, publicCents: null, priceUnit: "Session",
+			lede: "4-6y. Classes are 45 minutes.", notes: "- All fees must be paid at the time of registration",
+			levels: QS_LEVELS, schedules: [
+				{ name: "Daytime", takeNote: "", sessions: OUTDOOR_QS_SESSIONS, hours: [ H( [ 1, 2, 3, 4 ], [ "quickstart-i", [ [ "09:00", "09:45" ] ] ], [ "quickstart-ii", [ [ "09:45", "10:30" ] ] ] ) ] },
+				{ name: "Evening", takeNote: "", sessions: OUTDOOR_QS_SESSIONS, hours: [ H( [ 1, 2, 3, 4 ], [ "quickstart-i", [ [ "17:30", "18:15" ] ] ], [ "quickstart-ii", [ [ "18:15", "19:00" ] ] ] ) ] } ] },
+		{ id: 13, site: "outdoor", group: "Junior", name: "Junior Development", slug: "junior-development", priceCents: 10600, publicCents: null, priceUnit: "Session",
+			lede: "", notes: "- Meet at Indoor site on rainy days - call 281-6186 with questions\n- All fees must be paid at the time of registration",
+			levels: JD_LEVELS, schedules: [
+				{ name: "Daytime", takeNote: "", sessions: [ S( "Session 1", "2026-06-08", "2026-06-18" ), S( "Session 2", "2026-06-22", "2026-07-02" ), S( "Session 3", "2026-07-06", "2026-07-16" ),
+					S( "Session 4", "2026-07-20", "2026-07-30" ), S( "Session 5", "2026-08-03", "2026-08-13" ), S( "Session 6", "2026-08-17", "2026-08-20", [], "$53 for 1 week" ) ],
+					hours: [ H( [ 1, 2, 3, 4 ], [ "beginners", [ [ "09:00", "10:00" ] ] ], [ "advanced-beginner", [ [ "10:00", "11:00" ] ] ], [ "intermediate", [ [ "11:00", "12:00" ] ] ], [ "advanced", [ [ "12:00", "13:00" ] ] ] ) ] },
+				{ name: "Evening", takeNote: "- Classes meet Mondays & Wednesdays or Tuesdays & Thursdays", sessions: [ S( "Session 1", "2026-06-08", "2026-07-02" ), S( "Session 2", "2026-07-06", "2026-07-30" ), S( "Session 3", "2026-08-03", "2026-08-20", [], "$80 for 3 weeks" ) ],
+					hours: [ H( [ 1, 3 ], [ "beginners", [ [ "17:30", "18:30" ] ] ], [ "advanced-beginner", [ [ "18:30", "19:30" ] ] ] ), H( [ 2, 4 ], [ "intermediate", [ [ "17:30", "18:30" ] ] ], [ "advanced", [ [ "18:30", "19:30" ] ] ] ) ] },
+				{ name: "Saturday", takeNote: "", sessions: [ S( "All Summer", "2026-06-13", "2026-08-08", [ [ "2026-07-04", "2026-07-04" ] ] ) ],
+					hours: [ H( [ 6 ], [ "beginners", [ [ "09:00", "10:00" ] ] ], [ "advanced-beginner", [ [ "09:00", "10:00" ] ] ], [ "intermediate", [ [ "10:00", "11:00" ] ] ], [ "advanced", [ [ "10:00", "11:00" ] ] ] ) ] } ] },
+		{ id: 20, site: "outdoor", group: "Adult", name: "Cardio-Tennis", slug: "cardio-tennis", priceCents: 1400, publicCents: 2400, priceUnit: "Time",
+			lede: "Great fitness class using tennis drills.", notes: "- Registration: Before attending each class - check in at clubhouse desk.",
+			levels: [ { key: "cardio-tennis", name: "Cardio-Tennis", shortName: null, description: "" } ],
+			schedules: [ { name: "Default Schedule", takeNote: "", sessions: [], hours: [ H( [ 1 ], [ "cardio-tennis", [ [ "18:00", "19:00" ] ] ] ), H( [ 2 ], [ "cardio-tennis", [ [ "12:00", "13:00" ] ] ] ) ] } ] },
+		{ id: 30, site: "outdoor", group: "Junior", name: "Kids' Camp", slug: "kids-camp", priceCents: 15000, publicCents: null, priceUnit: "Week", active: false, done: [ "details" ],
+			lede: "Half-day summer camp: tennis, games and swimming breaks.", notes: "",
+			levels: [], schedules: [ { name: "Default Schedule", takeNote: "", sessions: [], hours: [ H( [ 1 ], ) ] } ] }
+	];
+	PROGRAMS.forEach( p => { p.shortName ??= null; p.membership ??= ""; p.active ??= true; p.done = new Set( p.done ?? ALL ); p.schedules = structuredClone( p.schedules ); p.levels = structuredClone( p.levels ); } );
+
+	const SITES = [ { code: "indoor", name: "Indoor Site" }, { code: "outdoor", name: "Outdoor Site" } ];
+	const params = new URLSearchParams( location.search );
+	const app = document.getElementById( "app" );
+	const esc = s => String( s ?? "" ).replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } )[ c ] );
+	const clone = o => structuredClone( o );
+	const GROUPS = [ "Junior", "Adult", "Senior" ];
+	const WEEK = [ 1, 2, 3, 4, 5, 6, 0 ];
+	const DAY = { 0: [ "Sun", "Sunday", "S" ], 1: [ "Mon", "Monday", "M" ], 2: [ "Tue", "Tuesday", "T" ], 3: [ "Wed", "Wednesday", "W" ], 4: [ "Thu", "Thursday", "T" ], 5: [ "Fri", "Friday", "F" ], 6: [ "Sat", "Saturday", "S" ] };
+	const MEMBERSHIP = [ [ "", "Not Shown" ], [ "Required", "Required" ], [ "NotRequired", "Not Required" ] ];
+	const STEPS = [ [ "details", "Details" ], [ "levels", "Levels" ], [ "sessions", "Sessions" ], [ "hours", "Weekly Hours" ] ];
+	const LIST_RULE = `Enter a list, one item per line starting with "- ", or leave it blank.`;
+	const SHORT_TIP = "Used when space is limited. Blank uses the Name.";
+	const icon = ( id, cls = "" ) => `<svg class="${cls}" aria-hidden="true"><use href="#${id}" /></svg>`;
+
+	if ( params.get( "frame" ) !== "1" ) { outer(); return; }
+
+	// ---- times and dates
+	const mins = t => { const [ h, m ] = t.split( ":" ).map( Number ); return h * 60 + m; };
+	const hm = n => `${String( Math.floor( n / 60 ) ).padStart( 2, "0" )}:${String( n % 60 ).padStart( 2, "0" )}`;
+	const clock = n => `${( Math.floor( n / 60 ) + 11 ) % 12 + 1}:${String( n % 60 ).padStart( 2, "0" )}`;
+	const pmOf = n => n >= 720;
+	const showRange = ( [ a, b ] ) => { const s = mins( a ), e = mins( b ); return `${clock( s )}${pmOf( s ) === pmOf( e ) ? "" : pmOf( s ) ? " PM" : " AM"}–${clock( e )} ${pmOf( e ) ? "PM" : "AM"}`; };
+	function dayName( days ) {
+		const sorted = WEEK.filter( x => days.includes( x ) );
+		if ( !sorted.length ) return "No days";
+		if ( sorted.length === 1 ) return DAY[ sorted[ 0 ] ][ 1 ];
+		const runs = [];
+		for ( const x of sorted ) {
+			const last = runs[ runs.length - 1 ];
+			if ( last && WEEK.indexOf( x ) === WEEK.indexOf( last[ last.length - 1 ] ) + 1 ) last.push( x ); else runs.push( [ x ] );
+		}
+		return runs.map( r => r.length >= 3 ? `${DAY[ r[ 0 ] ][ 0 ]}–${DAY[ r[ r.length - 1 ] ][ 0 ]}` : r.map( x => DAY[ x ][ 0 ] ).join( ", " ) ).join( ", " );
+	}
+	const d = iso => new Date( `${iso}T12:00:00` );
+	const fmtDate = ( iso, year = true ) => iso ? d( iso ).toLocaleDateString( "en-US", year ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" } ) : "";
+	const spanOf = sessions => {
+		const all = sessions.flatMap( s => s.ranges ).flat().filter( Boolean ).sort();
+		return all.length ? `${fmtDate( all[ 0 ] )} – ${fmtDate( all[ all.length - 1 ] )}` : "";
+	};
+	const slug = s => s.toLowerCase().replace( /'/g, "" ).replace( /[^a-z0-9]+/g, "-" ).replace( /^-|-$/g, "" );
+	const dollars = c => c == null ? "" : ( c / 100 ).toFixed( 2 );
+	const cents = v => v === "" || v == null || isNaN( parseFloat( v ) ) ? null : Math.round( parseFloat( v ) * 100 );
+	const money = c => `$${( c / 100 ).toFixed( 2 ).replace( /\.00$/, "" )}`;
+	function costLine( member, pub, per ) {
+		if ( member == null ) return "";
+		const amount = pub == null ? ( member === 0 ? "Free" : money( member ) ) : `${member === 0 ? "Members free" : `${money( member )}/member`}, ${money( pub )}/public`;
+		return per ? `Per ${per}: ${amount}` : amount;
+	}
+	const peek = ( row, key ) => row.cells.find( c => c.level === key )?.times ?? [];
+	function timesOf( row, key ) {
+		let cell = row.cells.find( c => c.level === key );
+		if ( !cell ) row.cells.push( cell = { level: key, times: [] } );
+		return cell.times;
+	}
+	const getPath = ( obj, path ) => path.split( "." ).reduce( ( o, k ) => o?.[ k ], obj );
+	function setPath( obj, path, value ) {
+		const keys = path.split( "." );
+		const last = keys.pop();
+		keys.reduce( ( o, k ) => o[ k ], obj )[ last ] = value;
+	}
+	const hasTimes = p => p.schedules.some( s => s.hours.some( r => r.cells.some( c => c.times.length ) ) );
+	const missing = p => [ p.levels.length ? null : "Levels", hasTimes( p ) ? null : "Weekly Hours" ].filter( Boolean );
+
+	// A small stand-in for StaffText: bold, italics, links and the [text](bold; italics; underline; color: red) commands.
+	function md( text ) {
+		if ( !text ) return `<p class="text-body-secondary fst-italic">Nothing yet.</p>`;
+		const styles = { bold: "font-weight:700", italics: "font-style:italic", underline: "text-decoration:underline" };
+		const command = ( inner, list ) => {
+			const css = list.split( ";" ).map( x => x.trim() ).filter( Boolean ).map( part => { const [ key, value ] = part.split( /\s*:\s*/ ); return key === "color" && value ? `color:${value}` : styles[ key ]; } );
+			return css.every( Boolean ) ? `<span style="${css.join( ";" )}">${inner}</span>` : null;
+		};
+		const inline = s => esc( s )
+			.replace( /\[([^\]]+)\]\(([^)]+)\)/g, ( all, inner, target ) => /^(https?:|tel:|mailto:|\/)/.test( target ) ? `<a href="#">${inner}</a>` : command( inner, target ) ?? all )
+			.replace( /\*\*(.+?)\*\*/g, "<strong>$1</strong>" )
+			.replace( /(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>" );
+		return text.split( /\n{2,}/ ).map( block => {
+			const lines = block.split( "\n" );
+			return lines.every( l => /^\s*- /.test( l ) ) ? `<ul>${lines.map( l => `<li>${inline( l.replace( /^\s*- /, "" ) )}</li>` ).join( "" )}</ul>` : `<p>${lines.map( inline ).join( "<br>" )}</p>`;
+		} ).join( "" );
+	}
+	const isList = text => !String( text ?? "" ).trim() || text.split( "\n" ).filter( l => l.trim() ).every( l => /^\s*- \S/.test( l ) );
+	const notesPreview = ( notes, takeNote ) => `<h4 class="h6 mb-2">Please Take Note</h4>${md( [ notes, takeNote ].filter( x => x && x.trim() ).join( "\n" ) )}`;
+
+	// ---- state: one step at a time; the step's form is the whole program's copy, and Save keeps that step's part
+	let flash = "";
+	let ed = null;
+	const blankSchedule = name => ( { name, takeNote: "", sessions: [], hours: [ { days: [ 1 ], cells: [] } ] } );
+	const editable = p => ( { ...clone( { ...p, done: null } ), price: dollars( p.priceCents ), publicPrice: dollars( p.publicCents ) } );
+	const saved = () => PROGRAMS.find( p => p.id === ed.id );
+	function reachable( p, step ) {
+		if ( !p ) return step === "details";
+		return step === "details" || step === "levels" || p.levels.length > 0;
+	}
+	function openEditor( site, id, step ) {
+		const adding = id.startsWith( "new" );
+		const p = adding ? null : PROGRAMS.find( x => x.id === +id && x.site === site );
+		if ( !adding && !p ) return false;
+		if ( !ALL.includes( step ) || !reachable( p, step ) ) step = "details";
+		const group = GROUPS.find( g => id === `new-${g}` ) ?? "Junior";
+		const base = p ?? { id: 0, site, group, name: "", slug: "", shortName: null, active: false, membership: "", lede: "", notes: "", priceCents: null, publicCents: null, priceUnit: "", levels: [], schedules: [ blankSchedule( "Default Schedule" ) ] };
+		ed = { site, route: id, id: base.id, step, draft: editable( base ), dirty: false, errors: [], tab: Math.min( ed?.id === base.id ? ed.tab : 0, base.schedules.length - 1 ), slugTouched: false };
+		return true;
+	}
+	const cur = () => ed.draft.schedules[ ed.tab ];
+
+	// ---- chrome: the admin layout as built (top bar, crumbs, page bar)
+	function chrome( site, crumbs, title, chips, body, actions = "" ) {
+		const s = SITES.find( x => x.code === site );
+		const parent = crumbs.at( -2 ) ?? [ s.name, `#${site}` ];
+		return `
+<header class="sticky-top mb-4">
+	<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff"><div class="container">
+		<div class="d-flex align-items-center gap-2 admin-brand"><a href="#" class="admin-dash-link lh-1 p-1" title="Dashboard" aria-label="Dashboard"><svg width="20" height="20" aria-hidden="true"><use href="#admin-i-dash" /></svg></a><span class="navbar-brand mb-0">RTC Staff: ${esc( s.name )}</span></div>
+		<div class="d-none d-md-flex align-items-center gap-2 ms-auto"><span class="navbar-text">Terry Aney</span><button type="button" class="btn btn-sm btn-court">Sign out</button></div>
+		<div class="d-md-none ms-auto"><button type="button" class="btn admin-profile-btn" aria-label="Terry Aney" title="Terry Aney">${icon( "admin-i-user" )}</button></div>
+	</div></nav>
+	<nav class="admin-crumbs" aria-label="Breadcrumb"><div class="container"><ol class="breadcrumb mb-0">
+		<li class="breadcrumb-item admin-crumb-fit"><a href="#">${icon( "admin-i-dash", "admin-crumb-ico" )}Dashboard</a></li>
+		<li class="breadcrumb-item"><a href="#${site}">${esc( s.name )}</a></li>
+		${crumbs.map( ( [ text, href ], i ) => i === crumbs.length - 1
+			? `<li class="breadcrumb-item active" aria-current="page" title="${esc( text )}">${esc( text )}</li>`
+			: `<li class="breadcrumb-item" title="${esc( text )}"><a href="${href}">${esc( text )}</a></li>` ).join( "" )}
+	</ol></div></nav>
+	<nav class="bg-body border-bottom admin-subnav" aria-label="Page"><div class="container d-flex align-items-center gap-3" data-subnav>
+		<div class="admin-page-head"><h1 class="admin-page-title" title="${esc( title )}"><a href="${parent[ 1 ]}" class="admin-title-parent">${esc( parent[ 0 ] )}</a>: <span data-page-title>${esc( title )}</span></h1>${chips}</div>
+		<div class="flex-shrink-0 py-1 d-flex gap-2 admin-subnav-actions">${actions}<a href="#" class="btn btn-sm btn-secondary" title="View History">${icon( "admin-i-history" )}<span class="admin-btn-label">View History</span></a></div>
+	</div></nav>
+</header>
+<main class="container pb-5">
+	${flash ? `<div class="alert alert-success alert-dismissible" role="status">${esc( flash )}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>` : ""}
+	${body}
+</main>
+<div class="modal fade" id="guard" tabindex="-1" aria-labelledby="guard-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+	<div class="modal-header"><h2 class="modal-title fs-5" id="guard-title">Leave Without Saving?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+	<div class="modal-body">You have changes on this step that aren't saved.</div>
+	<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Stay on this page</button><button type="button" class="btn btn-outline-danger" data-guard-leave>Leave without saving</button></div>
+</div></div></div>`;
+	}
+
+	const chip = ( text, tone = "neutral", tip = "" ) => `<span class="badge rounded-pill admin-chip admin-chip-${tone} flex-shrink-0" ${tip ? `tabindex="0" data-bs-toggle="tooltip" data-bs-title="${esc( tip )}"` : ""}>${esc( text )}</span>`;
+	function statusChips( p ) {
+		if ( !p ) return "";
+		const gaps = missing( p );
+		if ( gaps.length ) return chip( "Incomplete", "warning", `Still to do: ${gaps.join( " and " )}. It stays Disabled until they're done.` );
+		return p.active ? "" : chip( "Disabled", "neutral", "Hidden from the public site. Turn on Enabled in its row menu on Programs." );
+	}
+	const grip = name => `<button type="button" class="btn admin-drag-handle" data-grip aria-label="Move ${esc( name )}" title="Drag to reorder (Alt+↑ / Alt+↓)">${icon( "admin-i-grip" )}</button>`;
+	const helpTip = tip => `<button type="button" class="admin-help" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="${esc( tip )}" aria-label="About this field">?</button>`;
+	const field = ( label, inner, cls = "col-md-6", help = "", tip = "" ) =>
+		`<div class="${cls}">${tip ? `<div class="admin-label-row"><label class="form-label">${label}</label>${helpTip( tip )}</div>` : `<label class="form-label">${label}</label>`}${inner}${help ? `<div class="form-text">${help}</div>` : ""}</div>`;
+	const text = ( path, value, attrs = "" ) => `<input class="form-control" data-bind="${path}" value="${esc( value ?? "" )}" ${attrs}>`;
+	const select = ( path, value, options ) => `<select class="form-select" data-bind="${path}">${options.map( ( [ v, t ] ) => `<option value="${esc( v )}" ${String( value ?? "" ) === String( v ) ? "selected" : ""}>${esc( t )}</option>` ).join( "" )}</select>`;
+	const removeBtn = ( act, label ) => `<button type="button" class="btn btn-outline-danger admin-remove-btn" data-act="${act}" aria-label="${esc( label )}" title="${esc( label )}">${icon( "admin-i-x" )}</button>`;
+	const moneyBox = ( path, value ) => `<div class="input-group"><span class="input-group-text">$</span><input class="form-control text-end" inputmode="decimal" data-bind="${path}" data-cost value="${esc( value ?? "" )}"></div>`;
+	const panelButtons = `<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-values" )}<span class="admin-btn-label">Data Values</span></button>
+			<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn">${icon( "admin-i-format" )}<span class="admin-btn-label">Formatting</span></button>`;
+	function staffText( path, title, value, rows, help = "", list = false, takeNote = null ) {
+		return `<div class="admin-text-editor mb-4">
+	<div class="admin-text-input">
+		<div class="admin-text-head"><h3 class="h5">${title}</h3>${panelButtons}</div>
+		<textarea class="form-control ${list && !isList( value ) ? "is-invalid" : ""}" rows="${rows}" data-bind="${path}" ${takeNote == null ? `data-preview="${path}"` : "data-takenote"} ${list ? "data-list" : ""}>${esc( value ?? "" )}</textarea>
+		${list ? `<div class="invalid-feedback">${LIST_RULE}</div>` : ""}
+		${help ? `<div class="form-text">${help}</div>` : ""}
+	</div>
+	<div class="admin-text-preview">
+		<div class="admin-text-head"><h3 class="h5">${takeNote == null ? "Preview" : "Full Schedule Preview"}</h3></div>
+		<div class="admin-text-preview-body" ${takeNote == null ? `data-preview-of="${path}"` : "data-takenote-preview"}>${takeNote == null ? md( value ) : notesPreview( takeNote, value )}</div>
+	</div>
+</div>`;
+	}
+	const errorsHtml = () => ed.errors.length
+		? `<div class="alert alert-danger mt-3" role="alert" data-errors><p class="mb-1">Please review the ${ed.errors.length} ${ed.errors.length === 1 ? "issue" : "issues"} and try again.</p>
+			<ul class="mb-0">${ed.errors.map( ( [ label, message ], i ) => `<li><a href="#" data-act="error:${i}">${esc( label )}: ${esc( message )}</a></li>` ).join( "" )}</ul></div>`
+		: "";
+	function buttons() {
+		const last = ed.step === "hours";
+		return `<div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-primary" data-act="save">${last ? "Save and Finish" : "Save and Continue"}</button><button type="button" class="btn btn-secondary" data-act="leave">Leave</button></div>${errorsHtml()}`;
+	}
+
+	// ---- the list
+	function listView( site ) {
+		const programs = PROGRAMS.filter( p => p.site === site );
+		const groups = GROUPS.map( g => [ g, programs.filter( p => p.group === g ) ] ).filter( ( [ , list ] ) => list.length );
+		const add = `<div class="dropdown"><button type="button" class="btn btn-sm btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">${icon( "admin-i-plus" )}<span class="admin-btn-label">Add Program</span></button>
+			<div class="dropdown-menu dropdown-menu-end admin-menu">${GROUPS.map( g => `<a class="dropdown-item" href="#${site}/new-${g}">${g} Program</a>` ).join( "" )}</div></div>`;
+		const body = `
+<p class="small text-body-secondary">The built page's Program Details form (Programs Start, Registration Opens, Registration Closes) sits above this table; it's left out of the prototype.</p>
+<div class="admin-table-card mb-4"><table class="admin-table">
+	<thead><tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Last Updated</th></tr></thead>
+	${groups.map( ( [ g, list ] ) => `<tbody>
+		<tr class="admin-group-row"><th colspan="4" scope="rowgroup">${g} Programs</th></tr>
+		${list.map( p => {
+			const sessions = p.schedules.flatMap( s => s.sessions );
+			const gaps = missing( p );
+			const enabled = gaps.length
+				? `<span class="d-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Finish ${gaps.join( " and " )} first."><button type="button" class="dropdown-item" disabled><svg class="admin-menu-ico" aria-hidden="true"></svg>Enabled</button></span>`
+				: `<button type="button" class="dropdown-item" data-act="toggle-enabled:${p.id}" aria-pressed="${p.active}"><svg class="admin-menu-ico" aria-hidden="true">${p.active ? `<use href="#admin-i-check" />` : ""}</svg>Enabled</button>`;
+			return `<tr data-id="${p.id}">
+				<td><div class="admin-cell-sort">${grip( p.name )}
+					<div class="dropdown admin-row-menu"><button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( p.name )}" title="Actions">${icon( "admin-i-more" )}</button>
+						<div class="dropdown-menu admin-menu admin-row-menu-panel"><a class="dropdown-item" href="#${site}/${p.id}">${icon( "admin-i-pencil", "admin-menu-ico" )}Edit</a>${enabled}
+							<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-act="delete-program:${p.id}">${icon( "admin-i-trash", "admin-menu-ico" )}Delete</button></div></div>
+					<span><a href="#${site}/${p.id}" class="admin-row-link">${esc( p.name )}</a> ${statusChips( p )}</span>
+				</div></td>
+				<td data-label="Cost">${esc( costLine( p.priceCents, p.publicCents, p.priceUnit ) )}</td>
+				<td data-label="Sessions">${p.schedules.length > 1 ? `${p.schedules.length} schedules · ${spanOf( sessions )}` : sessions.length ? `${sessions.length} · ${spanOf( sessions )}` : `<span class="text-body-secondary">None</span>`}</td>
+				<td data-label="Last Updated"></td>
+			</tr>`;
+		} ).join( "" )}
+	</tbody>` ).join( "" )}
+</table></div>`;
+		return chrome( site, [ [ "Programs", `#${site}` ] ], "Programs", "", body, add );
+	}
+
+	// ---- the steps bar
+	function stepsBar() {
+		const p = saved();
+		const current = ALL.indexOf( ed.step );
+		return `<nav class="admin-steps" aria-label="Program steps"><ol>${STEPS.map( ( [ key, label ], i ) => {
+			const open = reachable( p, key );
+			const done = p && ( key === "details" || ( key === "levels" && p.levels.length > 0 ) || ( key === "sessions" && p.done.has( "sessions" ) ) || ( key === "hours" && hasTimes( p ) ) );
+			const cls = [ i === current ? "is-current" : done ? "is-done" : "", i <= current || done ? "is-reached" : "", open ? "" : "is-locked" ].join( " " );
+			const dot = `<span class="admin-step-dot">${done && i !== current ? icon( "admin-i-check" ) : i + 1}</span><span class="admin-step-label">${label}</span>`;
+			if ( i === current ) return `<li class="admin-step ${cls}"><span aria-current="step">${dot}</span></li>`;
+			if ( !open ) return `<li class="admin-step ${cls}"><span tabindex="0" data-bs-toggle="tooltip" data-bs-title="${p ? "Add a level first." : "Save Details first."}">${dot}</span></li>`;
+			return `<li class="admin-step ${cls}"><a href="#${ed.site}/${ed.id}/${key}">${dot}</a></li>`;
+		} ).join( "" )}</ol></nav>`;
+	}
+
+	// ---- step 1: Details
+	function detailsStep() {
+		const p = ed.draft;
+		const adding = ed.id === 0;
+		const url = adding
+			? field( "URL", `<div class="input-group"><span class="input-group-text">/${ed.site}/programs/</span>${text( "slug", p.slug, "data-slug" )}</div>`, "col-md-6", "Filled from the Name. It can't change after you save." )
+			: `<div class="col-md-6"><div class="form-label">URL</div><div class="form-control-plaintext">/${ed.site}/programs/${esc( p.slug )}</div><div class="form-text">Set when the program was added; it doesn't change with the name.</div></div>`;
+		return `
+<div class="row g-3 mb-4">
+	${field( "Name", text( "name", p.name, "data-name" ) )}
+	${field( "Short Name", text( "shortName", p.shortName, `placeholder="${esc( p.name )}"` ), "col-md-6", "", SHORT_TIP )}
+	${url}
+</div>
+<h3 class="h5 border-bottom pb-2">Cost and Membership</h3>
+<div class="row g-3 mb-4">
+	${field( "Price", moneyBox( "price", p.price ), "col-sm-6 col-lg-3", "Members' price, or everyone's." )}
+	${field( "Public Price", moneyBox( "publicPrice", p.publicPrice ), "col-sm-6 col-lg-3", "Only when the public pays more." )}
+	${field( "Per", text( "priceUnit", p.priceUnit, `placeholder="e.g. 9 Week Session" data-cost` ), "col-sm-6 col-lg-3", "Blank shows the price alone." )}
+	<div class="col-sm-6 col-lg-3"><div class="form-label">Shown As</div><div class="form-control-plaintext fw-semibold" data-cost-line>${esc( costLine( cents( p.price ), cents( p.publicPrice ), p.priceUnit ) ) || `<span class="text-body-secondary fw-normal">No cost line</span>`}</div></div>
+	${field( "Membership", select( "membership", p.membership, MEMBERSHIP ), "col-sm-6 col-lg-3" )}
+</div>
+${staffText( "lede", "Description", p.lede, 4 )}
+${staffText( "notes", "Take Note List", p.notes, 4, `Optional markdown list (<code>- Item</code>) shown under Please Take Note on the program's page. See 'Formatting' for guidance.`, true )}
+${buttons()}`;
+	}
+
+	// ---- step 2: Levels, edited in place
+	function levelsStep() {
+		const levels = ed.draft.levels;
+		return `
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><p class="small text-body-secondary mb-0 me-auto">Each level is a column in every schedule's Weekly Hours, in this order.</p>
+	<button type="button" class="btn btn-sm btn-primary" data-act="level-add">Add Level</button></div>
+${levels.length ? `<div class="admin-rows" data-rows="levels">
+	<div class="admin-rows-head d-none d-lg-block"><div class="row g-2"><div class="col-auto"><div class="admin-row-pad"></div></div><div class="col-lg-3">Name</div><div class="col-lg-2">Short Name ${helpTip( SHORT_TIP )}</div><div class="col-lg">Description</div><div class="col-auto"><div class="admin-row-pad"></div></div></div></div>
+	${levels.map( ( l, i ) => `<div class="admin-row-item" data-row="${i}"><div class="row g-2 align-items-start">
+		<div class="col-auto admin-row-side">${grip( l.name || "level" )}</div>
+		<div class="col col-lg-3"><label class="form-label d-lg-none">Name</label>${text( `levels.${i}.name`, l.name, `aria-label="Level ${i + 1} name"` )}</div>
+		<div class="col-auto order-lg-last admin-row-side">${removeBtn( `level-remove:${i}`, `Remove ${l.name || "this level"}` )}</div>
+		<div class="col-12 col-lg-2"><label class="form-label d-lg-none">Short Name</label>${text( `levels.${i}.shortName`, l.shortName, `placeholder="${esc( l.name )}" aria-label="Level ${i + 1} short name"` )}</div>
+		<div class="col-12 col-lg"><label class="form-label d-lg-none">Description</label><textarea class="form-control" rows="2" data-bind="levels.${i}.description" aria-label="Level ${i + 1} description">${esc( l.description )}</textarea></div>
+	</div></div>` ).join( "" )}
+</div>` : `<p class="text-body-secondary">No levels yet. A program needs at least one; a program with one class type gets one level, often named after the program.</p>`}
+${buttons()}`;
+	}
+
+	// ---- schedule tabs, on Sessions and Weekly Hours
+	function scheduleBar( canAdd ) {
+		const list = ed.draft.schedules;
+		const tabs = list.length > 1
+			? `<ul class="nav nav-tabs" role="tablist">${list.map( ( s, i ) => `<li class="nav-item" role="presentation"><button type="button" class="nav-link ${i === ed.tab ? "active" : ""}" role="tab" aria-selected="${i === ed.tab}" data-act="tab:${i}" data-tab-name="${i}">${esc( s.name || "Unnamed" )}</button></li>` ).join( "" )}</ul>`
+			: "";
+		if ( !tabs && !canAdd ) return "";
+		return `<div class="admin-sched-bar">${tabs}${canAdd ? `<button type="button" class="btn btn-sm btn-outline-primary" data-act="sched-add">${icon( "admin-i-plus" )} Add Schedule</button>` : ""}</div>`;
+	}
+
+	function timelineHtml( sessions ) {
+		const ranges = sessions.flatMap( s => s.ranges ).filter( r => r[ 0 ] && r[ 1 ] );
+		if ( !ranges.length ) return "";
+		const s0 = d( ranges.map( r => r[ 0 ] ).sort()[ 0 ] ), s1 = d( ranges.map( r => r[ 1 ] ).sort().at( -1 ) ), span = s1 - s0 || 1;
+		const today = new Date();
+		const pc = x => ( ( x - s0 ) / span * 100 ).toFixed( 2 );
+		let ticks = "", bars = "", names = "";
+		const m = new Date( s0.getFullYear(), s0.getMonth() + ( s0.getDate() > 1 ? 1 : 0 ), 1 );
+		while ( m <= s1 ) { ticks += `<span class="admin-tl-tick" style="left:${pc( m )}%"><span>${m.toLocaleDateString( "en-US", { month: "short" } )}</span></span>`; m.setMonth( m.getMonth() + 1 ); }
+		sessions.forEach( ses => {
+			const own = ses.ranges.filter( r => r[ 0 ] && r[ 1 ] );
+			if ( !own.length ) return;
+			const a0 = d( own[ 0 ][ 0 ] ), b1 = d( own.at( -1 )[ 1 ] );
+			const now = today >= a0 && today <= b1;
+			own.forEach( ( [ a, b ] ) => { bars += `<span class="admin-tl-bar${now ? " is-now" : ""}" style="left:${pc( d( a ) )}%;width:calc(${pc( d( b ) ) - pc( d( a ) )}% - 2px)"></span>`; } );
+			names += `<span class="admin-tl-name${now ? " is-now" : ""}" style="left:${pc( a0 )}%">${esc( ses.name.replace( /^Session\s*/i, "S" ) )}</span>`;
+		} );
+		const inSeason = today >= s0 && today <= s1;
+		return `<div class="admin-tl" aria-hidden="true"><div class="admin-tl-ruler">${ticks}${bars}${names}${inSeason ? `<span class="admin-tl-today" style="left:${pc( today )}%"></span>` : ""}</div>
+			${inSeason ? `<div class="admin-tl-legend"><i></i>Today, ${today.toLocaleDateString( "en-US", { month: "long", day: "numeric" } )}</div>` : ""}</div>`;
+	}
+
+	// A session's only Dates row has no Remove: a session needs dates.
+	function datesHtml( path, list, label, required = false ) {
+		return list.map( ( r, i ) => `<div class="admin-dates mb-1">
+			<input type="date" class="form-control form-control-sm" aria-label="${label} ${i + 1} first day" data-bind="${path}.${i}.0" value="${esc( r[ 0 ] ?? "" )}">
+			<span class="text-body-secondary small">to</span>
+			<input type="date" class="form-control form-control-sm" aria-label="${label} ${i + 1} last day" data-bind="${path}.${i}.1" value="${esc( r[ 1 ] ?? "" )}">
+			${required && list.length === 1 ? "" : removeBtn( `date-remove:${path}:${i}`, `Remove these ${label.toLowerCase()}` )}
+		</div>` ).join( "" );
+	}
+
+	// ---- step 3: Sessions, per schedule, edited in place
+	function sessionsStep() {
+		const s = cur();
+		const t = ed.tab;
+		const multi = ed.draft.schedules.length > 1;
+		const named = multi
+			? `<div class="row g-3 mb-4 align-items-end">${field( "Schedule Name", text( `schedules.${t}.name`, s.name, `placeholder="e.g. Daytime" data-sched-name="${t}"` ), "col-md-6", "The tab's name on the program's public page." )}
+				<div class="col-md-6 text-md-end"><button type="button" class="btn btn-sm btn-outline-danger" data-act="sched-delete">${icon( "admin-i-trash" )} Delete ${esc( s.name || "This" )} Schedule</button></div></div>`
+			: `<p class="small text-body-secondary">One schedule, so the public page shows no schedule names. <b>Add Schedule</b> when the program runs more than one way (e.g. Daytime, Evening, Saturday).</p>`;
+		return `${scheduleBar( true )}
+${named}
+${staffText( `schedules.${t}.takeNote`, "Take Note List", s.takeNote, 3, `Optional markdown list (<code>- Item</code>) appended to the program's notes${multi ? " for this schedule" : ""}. See 'Formatting' for guidance.`, true, saved().notes ?? "" )}
+<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-2"><h3 class="h5 mb-0">Sessions</h3>
+	<button type="button" class="btn btn-sm btn-primary ms-auto" data-act="session-add">Add Session</button></div>
+${s.sessions.length ? `${timelineHtml( s.sessions )}
+<div class="admin-rows">
+	<div class="admin-rows-head d-none d-lg-block"><div class="row g-2"><div class="col-lg-2">Session</div><div class="col-lg">Dates</div><div class="col-lg">Skipped</div><div class="col-auto"><div class="admin-row-pad"></div></div></div></div>
+	${s.sessions.map( ( x, i ) => {
+		const p = `schedules.${t}.sessions.${i}`;
+		return `<div class="admin-row-item"><div class="row g-2 align-items-start">
+		<div class="col col-lg-2"><label class="form-label d-lg-none">Session</label><input class="form-control form-control-sm" data-bind="${p}.name" value="${esc( x.name )}" aria-label="Session ${i + 1} name"></div>
+		<div class="col-auto order-lg-last admin-dates admin-row-side">${removeBtn( `session-remove:${i}`, `Remove ${x.name || "this session"}` )}</div>
+		<div class="col-12 col-lg"><label class="form-label d-lg-none">Dates</label>${datesHtml( `${p}.ranges`, x.ranges, "Dates", true )}<button type="button" class="admin-link-btn" data-act="date-add:${p}.ranges">+ Add Dates</button></div>
+		<div class="col-12 col-lg"><label class="form-label d-lg-none">Skipped</label>${datesHtml( `${p}.skips`, x.skips, "Skipped days" )}<button type="button" class="admin-link-btn" data-act="date-add:${p}.skips">+ Add Skipped Days</button></div>
+		<div class="col-12 order-lg-last"><textarea class="form-control form-control-sm" rows="1" data-bind="${p}.notes" placeholder="Additional Notes (optional)" aria-label="Session ${i + 1} additional notes">${esc( x.notes )}</textarea></div>
+	</div></div>`;
+	} ).join( "" )}
+</div>
+<p class="small text-body-secondary">Sessions are put in date order when you save.</p>`
+	: `<p class="text-body-secondary">No sessions: it runs all season (drop-in).</p>`}
+${buttons()}`;
+	}
+
+	// ---- step 4: Weekly Hours, per schedule
+	function cellHtml( times, r, key ) {
+		const chips = times.map( ( x, i ) => `<button type="button" class="admin-slot" data-slot="${r}:${key}:${i}" aria-expanded="false" aria-label="${showRange( x )}, change">${showRange( x )}</button>` );
+		const add = `<button type="button" class="admin-slot-add" data-act="slot-add:${r}:${key}" aria-label="Add a time" title="Add a time">${icon( "admin-i-plus" )}</button>`;
+		if ( !chips.length ) return `<div class="admin-slots"><div class="admin-slot-line"><span class="admin-slot-none">No class</span>${add}</div></div>`;
+		return `<div class="admin-slots">${chips.map( ( c, i ) => i === chips.length - 1 ? `<div class="admin-slot-line">${c}${add}</div>` : c ).join( "" )}</div>`;
+	}
+	function hoursStep() {
+		const s = cur();
+		const levels = ed.draft.levels;
+		return `${scheduleBar( false )}
+<p class="small text-body-secondary">One column per level, in the order on Levels. Click <b>+</b> to add a time and a time to change its start and length. A level with no times here is left off ${ed.draft.schedules.length > 1 ? "this schedule" : "the schedule"} on the public page.</p>
+<div class="admin-tt-scroll"><table class="admin-tt">
+	<thead><tr><th scope="col">Days</th>${levels.map( l => `<th scope="col" title="${esc( l.name )}">${esc( l.shortName || l.name )}</th>` ).join( "" )}</tr></thead>
+	<tbody>${s.hours.map( ( row, ri ) => `<tr>
+		<th scope="row">
+			<div class="admin-tt-dayline"><span class="admin-tt-day" data-day-name="${ri}">${esc( dayName( row.days ) )}</span><button type="button" class="admin-tt-remove" data-act="row-remove:${ri}">Remove</button></div>
+			<div class="admin-days" role="group" aria-label="Days for row ${ri + 1}">${WEEK.map( n => `<button type="button" class="admin-day" aria-pressed="${row.days.includes( n )}" title="${DAY[ n ][ 1 ]}" aria-label="${DAY[ n ][ 1 ]}" data-act="day:${ri}:${n}">${DAY[ n ][ 2 ]}</button>` ).join( "" )}</div>
+		</th>
+		${levels.map( l => `<td>${cellHtml( peek( row, l.key ), ri, l.key )}</td>` ).join( "" )}
+	</tr>` ).join( "" )}</tbody>
+</table></div>
+<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-act="row-add">Add Row</button>
+${buttons()}`;
+	}
+
+	// ---- saving a step
+	function fail() { draw(); document.querySelector( "[data-errors]" )?.scrollIntoView( { block: "center" } ); }
+	const next = step => ALL[ ALL.indexOf( step ) + 1 ];
+	function goStep( step ) { location.hash = `${ed.site}/${ed.id}/${step}`; }
+
+	function saveDetails() {
+		const p = ed.draft;
+		const adding = ed.id === 0;
+		ed.errors = [];
+		if ( !p.name.trim() ) ed.errors.push( [ "Name", "Enter the program's name.", "[data-name]" ] );
+		if ( adding ) {
+			p.slug = slug( p.slug || p.name );
+			if ( !p.slug ) ed.errors.push( [ "URL", "Enter the program's URL: letters, numbers and dashes.", "[data-slug]" ] );
+			else if ( PROGRAMS.some( x => x.site === ed.site && x.slug === p.slug ) ) ed.errors.push( [ "URL", "Another program already uses this URL.", "[data-slug]" ] );
+		}
+		if ( !isList( p.notes ) ) ed.errors.push( [ "Take Note List", LIST_RULE, "[data-bind='notes']" ] );
+		if ( ed.errors.length ) return fail();
+		if ( adding && !confirm( `This program's public page will be /${ed.site}/programs/${p.slug}.\n\nIt won't change when the name changes later.` ) ) return;
+
+		const fields = { name: p.name.trim(), shortName: p.shortName || null, slug: p.slug, priceCents: cents( p.price ), publicCents: cents( p.publicPrice ), priceUnit: p.priceUnit, membership: p.membership, lede: p.lede, notes: p.notes };
+		if ( adding ) {
+			const made = { ...clone( p ), ...fields, id: Math.max( ...PROGRAMS.map( x => x.id ) ) + 1, active: false, done: new Set( [ "details" ] ) };
+			delete made.price;
+			delete made.publicPrice;
+			PROGRAMS.push( made );
+			ed.id = made.id;
+			flash = `Added ${made.name}. It stays Disabled until its levels and weekly hours are done.`;
+		}
+		else if ( ed.dirty ) { Object.assign( saved(), fields ); flash = "Saved Details."; }
+		goStep( "levels" );
+	}
+
+	function saveLevels() {
+		const p = saved();
+		const levels = ed.draft.levels;
+		ed.errors = [];
+		if ( !levels.length ) ed.errors.push( [ "Levels", "Add at least one level.", "[data-act='level-add']" ] );
+		levels.forEach( ( l, i ) => { if ( !l.name.trim() ) ed.errors.push( [ `Level ${i + 1}`, "Enter the level's name.", `[data-bind='levels.${i}.name']` ] ); } );
+		const names = levels.map( l => l.name.trim().toLowerCase() );
+		levels.forEach( ( l, i ) => { if ( l.name.trim() && names.indexOf( names[ i ] ) !== i ) ed.errors.push( [ l.name, "Two levels can't share a name.", `[data-bind='levels.${i}.name']` ] ); } );
+		if ( ed.errors.length ) return fail();
+
+		const kept = new Set( levels.filter( l => !l._new ).map( l => l.key ) );
+		const gone = p.levels.filter( l => !kept.has( l.key ) )
+			.map( l => [ l.name, p.schedules.filter( s => s.hours.some( r => peek( r, l.key ).length ) ).map( s => s.name ) ] ).filter( ( [ , where ] ) => where.length );
+		if ( gone.length && !confirm( `${gone.map( ( [ level, where ] ) => `${level} has class times in ${where.join( ", " )}. They're removed with it.` ).join( "\n" )}\n\nSave anyway?` ) ) return;
+
+		if ( ed.dirty ) {
+			const used = new Set( p.levels.map( l => l.key ) );
+			p.levels = levels.map( l => {
+				if ( !l._new ) return { key: l.key, name: l.name.trim(), shortName: l.shortName || null, description: l.description };
+				let key = slug( l.name ), n = 2;
+				while ( used.has( key ) ) key = `${slug( l.name )}-${n++}`;
+				used.add( key );
+				return { key, name: l.name.trim(), shortName: l.shortName || null, description: l.description };
+			} );
+			const keys = new Set( p.levels.map( l => l.key ) );
+			p.schedules.forEach( s => s.hours.forEach( r => { r.cells = r.cells.filter( c => keys.has( c.level ) ); } ) );
+			flash = "Saved Levels.";
+		}
+		p.done.add( "levels" );
+		goStep( "sessions" );
+	}
+
+	function saveSessions() {
+		const list = ed.draft.schedules;
+		ed.errors = [];
+		list.forEach( ( s, t ) => {
+			const where = list.length > 1 ? `${s.name || `Schedule ${t + 1}`} › ` : "";
+			const at = sel => [ t, sel ];
+			if ( list.length > 1 && !s.name.trim() ) ed.errors.push( [ `${where}Schedule Name`, "Enter the schedule's name.", at( `[data-bind='schedules.${t}.name']` ) ] );
+			if ( !isList( s.takeNote ) ) ed.errors.push( [ `${where}Take Note List`, LIST_RULE, at( `[data-bind='schedules.${t}.takeNote']` ) ] );
+			const spans = [];
+			s.sessions.forEach( ( x, i ) => {
+				const label = `${where}${x.name || `Session ${i + 1}`}`;
+				if ( !x.name.trim() ) ed.errors.push( [ label, "Enter the session's name.", at( `[data-bind='schedules.${t}.sessions.${i}.name']` ) ] );
+				x.ranges.forEach( ( [ a, b ], j ) => {
+					if ( !a || !b || b < a ) ed.errors.push( [ label, "Enter each first and last day, the last on or after the first.", at( `[data-bind='schedules.${t}.sessions.${i}.ranges.${j}.0']` ) ] );
+					else spans.push( [ a, b, x.name ] );
+				} );
+				if ( !x.ranges.length ) ed.errors.push( [ label, "Add the session's dates.", at( `[data-act='date-add:schedules.${t}.sessions.${i}.ranges']` ) ] );
+				x.skips = x.skips.filter( ( [ a, b ] ) => a || b );
+			} );
+			spans.sort( ( a, b ) => a[ 0 ].localeCompare( b[ 0 ] ) );
+			spans.forEach( ( x, i ) => { if ( i && x[ 0 ] <= spans[ i - 1 ][ 1 ] && x[ 2 ] !== spans[ i - 1 ][ 2 ] ) ed.errors.push( [ `${where}Sessions`, `Sessions can't share dates (${spans[ i - 1 ][ 2 ]} and ${x[ 2 ]}).`, at( "[data-act='session-add']" ) ] ); } );
+		} );
+		if ( ed.errors.length ) return fail();
+
+		const p = saved();
+		if ( ed.dirty ) {
+			const first = x => x.ranges.map( r => r[ 0 ] ).sort()[ 0 ] ?? "";
+			p.schedules = list.map( s => ( { name: list.length > 1 ? s.name.trim() : s.name || "Default Schedule", takeNote: s.takeNote, sessions: [ ...s.sessions ].sort( ( a, b ) => first( a ).localeCompare( first( b ) ) ), hours: s.hours } ) );
+			flash = "Saved Sessions.";
+		}
+		p.done.add( "sessions" );
+		goStep( "hours" );
+	}
+
+	function saveHours() {
+		const list = ed.draft.schedules;
+		ed.errors = [];
+		list.forEach( ( s, t ) => s.hours.forEach( ( r, i ) => {
+			if ( !r.days.length ) ed.errors.push( [ `${list.length > 1 ? `${s.name} › ` : ""}Row ${i + 1}`, "Pick at least one day.", [ t, `[data-act='day:${i}:1']` ] ] );
+		} ) );
+		if ( !list.some( s => s.hours.some( r => r.cells.some( c => c.times.length ) ) ) ) ed.errors.push( [ "Weekly Hours", "Add at least one class time.", [ ed.tab, ".admin-slot-add" ] ] );
+		if ( ed.errors.length ) return fail();
+
+		const p = saved();
+		const wasIncomplete = missing( p ).length > 0;
+		p.schedules.forEach( ( s, i ) => { s.hours = list[ i ].hours; } );
+		p.done.add( "hours" );
+		flash = wasIncomplete
+			? `${p.name} is complete. It's still Disabled: turn on Enabled in its row menu when it should show on the public site.`
+			: ed.dirty ? `Saved ${p.name}'s Weekly Hours.` : "";
+		const site = ed.site;
+		ed = null;
+		location.hash = site;
+	}
+
+	// ---- actions
+	function guard( then ) {
+		if ( !ed?.dirty ) return then();
+		const modal = bootstrap.Modal.getOrCreateInstance( document.getElementById( "guard" ) );
+		document.querySelector( "[data-guard-leave]" ).onclick = () => { modal.hide(); ed.dirty = false; then(); };
+		modal.show();
+	}
+	function act( action, el ) {
+		const [ name, ...args ] = action.split( ":" );
+		const n = args.map( Number );
+		switch ( name ) {
+			case "delete-program": {
+				const p = PROGRAMS.find( x => x.id === n[ 0 ] );
+				if ( !confirm( `Delete This Program?\n\n${p.name} will no longer be listed. View History can restore it.` ) ) return;
+				PROGRAMS.splice( PROGRAMS.indexOf( p ), 1 ); flash = `Deleted ${p.name}. View History can restore it.`; return render();
+			}
+			case "toggle-enabled": {
+				const p = PROGRAMS.find( x => x.id === n[ 0 ] );
+				p.active = !p.active;
+				flash = p.active ? `${p.name} is enabled: it shows on the public site.` : `${p.name} is disabled: it's hidden from the public site until it's enabled again.`;
+				return render();
+			}
+			case "leave": { const site = ed.site; return guard( () => { ed = null; location.hash = site; } ); }
+			case "save": return { details: saveDetails, levels: saveLevels, sessions: saveSessions, hours: saveHours }[ ed.step ]();
+			case "error": {
+				const [ , , target ] = ed.errors[ n[ 0 ] ];
+				const [ tab, sel ] = Array.isArray( target ) ? target : [ ed.tab, target ];
+				if ( tab !== ed.tab ) { ed.tab = tab; draw(); }
+				const t = document.querySelector( sel );
+				t?.scrollIntoView( { block: "center" } );
+				return t?.focus( { preventScroll: true } );
+			}
+			case "level-add": {
+				const list = ed.draft.levels;
+				list.push( { key: `new-${Date.now()}`, name: "", shortName: null, description: "", _new: true } );
+				ed.dirty = true; ed.focus = `[data-bind='levels.${list.length - 1}.name']`; return draw();
+			}
+			case "level-remove": ed.draft.levels.splice( n[ 0 ], 1 ); ed.dirty = true; return draw();
+			case "tab": ed.tab = n[ 0 ]; return draw();
+			case "sched-add": {
+				const list = ed.draft.schedules;
+				list.push( blankSchedule( "" ) );
+				ed.tab = list.length - 1; ed.dirty = true; ed.focus = `[data-sched-name="${ed.tab}"]`; return draw();
+			}
+			case "sched-delete": {
+				const s = cur();
+				if ( !confirm( `Delete the ${s.name || "unnamed"} schedule?\n\nIts sessions and weekly hours go with it when you save this step. Leave without saving keeps it.` ) ) return;
+				ed.draft.schedules.splice( ed.tab, 1 ); ed.tab = Math.max( 0, ed.tab - 1 ); ed.dirty = true; return draw();
+			}
+			case "session-add": {
+				const s = cur();
+				const last = s.sessions.flatMap( x => x.ranges ).map( r => r[ 1 ] ).filter( Boolean ).sort().at( -1 );
+				s.sessions.push( { name: `Session ${s.sessions.length + 1}`, ranges: [ [ "", "" ] ], skips: [], notes: "" } );
+				const sel = `[data-bind='schedules.${ed.tab}.sessions.${s.sessions.length - 1}.ranges.0.0']`;
+				ed.dirty = true; ed.focus = sel; draw();
+				const box = document.querySelector( sel );
+				if ( last && box ) box.title = `The last session ends ${fmtDate( last )}.`;
+				return;
+			}
+			case "session-remove": cur().sessions.splice( n[ 0 ], 1 ); ed.dirty = true; return draw();
+			case "date-add": getPath( ed.draft, args[ 0 ] ).push( [ "", "" ] ); ed.dirty = true; return draw();
+			case "date-remove": getPath( ed.draft, args[ 0 ] ).splice( +args[ 1 ], 1 ); ed.dirty = true; return draw();
+			case "row-add": {
+				const rows = cur().hours;
+				const lastDay = rows.at( -1 )?.days.map( x => WEEK.indexOf( x ) ).sort().at( -1 );
+				rows.push( { days: lastDay == null ? [ 1 ] : [ WEEK[ ( lastDay + 1 ) % 7 ] ], cells: [] } );
+				ed.dirty = true; return draw();
+			}
+			case "row-remove": {
+				const row = cur().hours[ n[ 0 ] ];
+				const count = row.cells.reduce( ( t, c ) => t + c.times.length, 0 );
+				if ( count && !confirm( `Remove ${dayName( row.days )}?\n\nIts ${count} class ${count === 1 ? "time goes" : "times go"} with it.` ) ) return;
+				cur().hours.splice( n[ 0 ], 1 ); ed.dirty = true; return draw();
+			}
+			case "day": {
+				const r = cur().hours[ n[ 0 ] ];
+				r.days = r.days.includes( n[ 1 ] ) ? r.days.filter( x => x !== n[ 1 ] ) : [ ...r.days, n[ 1 ] ];
+				el.setAttribute( "aria-pressed", r.days.includes( n[ 1 ] ) );
+				document.querySelector( `[data-day-name="${n[ 0 ]}"]` ).textContent = dayName( r.days );
+				ed.dirty = true; return;
+			}
+			case "slot-add": {
+				const r = n[ 0 ], key = args[ 1 ];
+				const rows = cur().hours, times = timesOf( rows[ r ], key );
+				const levels = ed.draft.levels, before = levels.slice( 0, levels.findIndex( l => l.key === key ) ).reverse();
+				let slot;
+				if ( times.length ) { const [ a, b ] = times.at( -1 ); const len = mins( b ) - mins( a ); slot = [ b, hm( Math.min( mins( b ) + len, 23 * 60 ) ) ]; }
+				else slot = before.map( l => peek( rows[ r ], l.key ) ).find( x => x.length )?.[ 0 ]
+					?? rows.slice( 0, r ).reverse().map( x => peek( x, key ) ).find( x => x.length )?.[ 0 ]
+					?? [ "16:00", "17:00" ];
+				times.push( [ ...slot ] ); ed.dirty = true;
+				draw();
+				return openPicker( document.querySelector( `[data-slot="${r}:${key}:${times.length - 1}"]` ) );
+			}
+		}
+	}
+
+	// ---- the time picker: start and length
+	const STARTS = Array.from( { length: ( 22 - 6 ) * 4 + 1 }, ( _, i ) => 6 * 60 + i * 15 );
+	const LENGTHS = [ [ 45, "45m" ], [ 60, "1h" ], [ 90, "90m" ], [ 120, "2h" ] ];
+	const ampm = x => `${clock( x )} ${pmOf( x ) ? "PM" : "AM"}`;
+	function closePicker() {
+		document.querySelector( ".admin-tp" )?.remove();
+		document.querySelectorAll( '.admin-slot[aria-expanded="true"]' ).forEach( b => b.setAttribute( "aria-expanded", "false" ) );
+	}
+	function openPicker( chipEl ) {
+		closePicker();
+		if ( !chipEl ) return;
+		const [ r, key, i ] = chipEl.dataset.slot.split( ":" );
+		const cell = timesOf( cur().hours[ +r ], key );
+		const slot = cell[ +i ];
+		const length = () => mins( slot[ 1 ] ) - mins( slot[ 0 ] );
+		const panel = document.createElement( "div" );
+		panel.className = "admin-tp";
+		panel.setAttribute( "role", "dialog" );
+		panel.setAttribute( "aria-label", "Class time" );
+		panel.innerHTML = `<div class="row g-2">
+			<div class="col-6"><label class="form-label small mb-1" for="tp-start">Start</label><select class="form-select form-select-sm" id="tp-start" data-tp="start">${STARTS.map( x => `<option value="${x}" ${x === mins( slot[ 0 ] ) ? "selected" : ""}>${ampm( x )}</option>` ).join( "" )}</select></div>
+			<div class="col-6 small text-body-secondary d-flex align-items-end pb-1" data-tp-ends>Ends ${ampm( mins( slot[ 1 ] ) )}</div>
+			<div class="col-12"><div class="form-label small mb-1">Length</div><div class="admin-tp-lens">${LENGTHS.map( ( [ m, t ] ) => `<button type="button" class="btn btn-outline-secondary" data-tp-len="${m}" aria-pressed="${m === length()}">${t}</button>` ).join( "" )}</div></div>
+		</div>
+		<div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-danger me-auto" data-tp-remove>Remove</button><button type="button" class="btn btn-sm btn-primary" data-tp-done>Done</button></div>`;
+		document.body.append( panel );
+		const box = chipEl.getBoundingClientRect();
+		panel.style.left = `${Math.max( 8, Math.min( box.left + scrollX, scrollX + document.documentElement.clientWidth - panel.offsetWidth - 8 ) )}px`;
+		panel.style.top = `${box.bottom + scrollY + 6}px`;
+		chipEl.setAttribute( "aria-expanded", "true" );
+		const set = ( start, minutes ) => {
+			slot[ 0 ] = hm( start ); slot[ 1 ] = hm( start + minutes );
+			panel.querySelector( "[data-tp-ends]" ).textContent = `Ends ${ampm( start + minutes )}`;
+			panel.querySelectorAll( "[data-tp-len]" ).forEach( b => b.setAttribute( "aria-pressed", +b.dataset.tpLen === minutes ) );
+			chipEl.textContent = showRange( slot );
+			cell.sort( ( a, b ) => mins( a[ 0 ] ) - mins( b[ 0 ] ) );
+			ed.dirty = true;
+		};
+		panel.addEventListener( "change", () => set( +panel.querySelector( '[data-tp="start"]' ).value, length() ) );
+		panel.addEventListener( "click", e => {
+			const lenBtn = e.target.closest( "[data-tp-len]" );
+			if ( lenBtn ) set( mins( slot[ 0 ] ), +lenBtn.dataset.tpLen );
+			if ( e.target.closest( "[data-tp-remove]" ) ) { cell.splice( cell.indexOf( slot ), 1 ); ed.dirty = true; draw(); }
+			if ( e.target.closest( "[data-tp-done]" ) ) { draw(); document.querySelector( `[data-slot="${r}:${key}:${cell.indexOf( slot )}"]` )?.focus( { preventScroll: true } ); }
+		} );
+		panel.querySelector( "select" ).focus( { preventScroll: true } );
+	}
+
+	// ---- reordering levels: drag the grip, or Alt+↑ / Alt+↓ on it
+	function moveLevel( from, to ) {
+		const list = ed.draft.levels;
+		if ( to < 0 || to >= list.length || from === to ) return;
+		list.splice( to, 0, ...list.splice( from, 1 ) );
+		ed.dirty = true; draw();
+		document.querySelectorAll( "[data-rows='levels'] [data-grip]" )[ to ]?.focus();
+	}
+	let dragFrom = null;
+	function wireDrag() {
+		const rows = document.querySelector( "[data-rows='levels']" );
+		if ( !rows ) return;
+		rows.addEventListener( "pointerdown", e => { const g = e.target.closest( "[data-grip]" ); if ( g ) g.closest( "[data-row]" ).draggable = true; } );
+		rows.addEventListener( "dragstart", e => { dragFrom = +e.target.closest( "[data-row]" ).dataset.row; e.dataTransfer.effectAllowed = "move"; } );
+		rows.addEventListener( "dragover", e => {
+			const row = e.target.closest( "[data-row]" );
+			if ( dragFrom == null || !row ) return;
+			e.preventDefault();
+			rows.querySelectorAll( ".is-drop" ).forEach( x => x.classList.remove( "is-drop" ) );
+			row.classList.add( "is-drop" );
+		} );
+		rows.addEventListener( "drop", e => { const row = e.target.closest( "[data-row]" ); if ( row ) { e.preventDefault(); moveLevel( dragFrom, +row.dataset.row ); } dragFrom = null; } );
+		rows.addEventListener( "dragend", () => { dragFrom = null; rows.querySelectorAll( "[draggable]" ).forEach( x => x.draggable = false ); rows.querySelectorAll( ".is-drop" ).forEach( x => x.classList.remove( "is-drop" ) ); } );
+		rows.addEventListener( "keydown", e => {
+			const g = e.target.closest( "[data-grip]" );
+			if ( !g || !e.altKey || ![ "ArrowUp", "ArrowDown" ].includes( e.key ) ) return;
+			e.preventDefault();
+			const from = +g.closest( "[data-row]" ).dataset.row;
+			moveLevel( from, from + ( e.key === "ArrowUp" ? -1 : 1 ) );
+		} );
+	}
+
+	// ---- side by side, a text box and its preview take the taller one's height
+	let syncFrame = 0;
+	const heights = new ResizeObserver( () => syncHeights() );
+	function syncHeights() {
+		cancelAnimationFrame( syncFrame );
+		syncFrame = requestAnimationFrame( () => {
+			const wide = matchMedia( "(min-width: 992px)" ).matches;
+			document.querySelectorAll( ".admin-text-editor" ).forEach( box => {
+				const input = box.querySelector( "textarea" ), preview = box.querySelector( ".admin-text-preview-body" );
+				input.style.minHeight = preview.style.minHeight = "";
+				if ( wide ) input.style.minHeight = preview.style.minHeight = `${Math.max( input.offsetHeight, preview.offsetHeight )}px`;
+			} );
+		} );
+	}
+
+	// ---- binding
+	function onInput( e ) {
+		const el = e.target;
+		if ( el.dataset.bind ) {
+			setPath( ed.draft, el.dataset.bind, el.value );
+			ed.dirty = true;
+			if ( el.dataset.list === undefined ) el.classList.remove( "is-invalid" );
+		}
+		if ( el.dataset.list !== undefined ) el.classList.toggle( "is-invalid", !isList( el.value ) );
+		if ( el.dataset.preview ) { document.querySelector( `[data-preview-of="${el.dataset.preview}"]` ).innerHTML = md( el.value ); syncHeights(); }
+		if ( el.dataset.takenote !== undefined ) { document.querySelector( "[data-takenote-preview]" ).innerHTML = notesPreview( saved().notes, el.value ); syncHeights(); }
+		if ( el.dataset.schedName !== undefined ) { const tab = document.querySelector( `[data-tab-name="${el.dataset.schedName}"]` ); if ( tab ) tab.textContent = el.value || "Unnamed"; }
+		if ( el.dataset.slug !== undefined ) ed.slugTouched = true;
+		if ( el.dataset.cost !== undefined ) {
+			const p = ed.draft;
+			document.querySelector( "[data-cost-line]" ).innerHTML = esc( costLine( cents( p.price ), cents( p.publicPrice ), p.priceUnit ) ) || `<span class="text-body-secondary fw-normal">No cost line</span>`;
+		}
+	}
+
+	function wire() {
+		app.addEventListener( "input", e => { if ( ed ) onInput( e ); } );
+		app.addEventListener( "change", e => {
+			const el = e.target;
+			if ( !ed || el.dataset.name === undefined ) return;
+			const title = document.querySelector( "[data-page-title]" );
+			if ( title ) title.textContent = el.value.trim() || "Add Program";
+			const box = document.querySelector( "[data-slug]" );
+			if ( box && !ed.slugTouched ) { box.value = ed.draft.slug = slug( el.value ); }
+		} );
+		app.addEventListener( "click", e => {
+			const slotEl = e.target.closest( "[data-slot]" );
+			if ( slotEl ) { e.preventDefault(); return slotEl.getAttribute( "aria-expanded" ) === "true" ? closePicker() : openPicker( slotEl ); }
+			const b = e.target.closest( "[data-act]" );
+			if ( b && !b.disabled ) { e.preventDefault(); return act( b.dataset.act, b ); }
+			const link = e.target.closest( "a[href^='#']" );
+			if ( link && ed?.dirty ) { e.preventDefault(); const href = link.getAttribute( "href" ); return guard( () => { location.hash = href.slice( 1 ); } ); }
+			const listRow = e.target.closest( "tr[data-id]" );
+			if ( listRow && !e.target.closest( "a, button, .dropdown-menu" ) ) location.hash = `${location.hash.replace( /^#/, "" ).split( "/" )[ 0 ] || "indoor"}/${listRow.dataset.id}`;
+		} );
+		document.addEventListener( "mousedown", e => { if ( !e.target.closest( ".admin-tp, [data-slot], [data-act^='slot-add']" ) ) closePicker(); } );
+		document.addEventListener( "keydown", e => {
+			if ( e.key === "Escape" && document.querySelector( ".admin-tp" ) ) { const open = document.querySelector( '.admin-slot[aria-expanded="true"]' ); closePicker(); open?.focus(); }
+		} );
+		window.addEventListener( "resize", () => syncHeights() );
+		window.addEventListener( "beforeunload", e => { if ( ed?.dirty ) e.preventDefault(); } );
+	}
+
+	function afterDraw() {
+		document.querySelectorAll( '[data-bs-toggle="tooltip"]' ).forEach( t => bootstrap.Tooltip.getOrCreateInstance( t ) );
+		document.querySelectorAll( '[data-bs-toggle="popover"]' ).forEach( t => bootstrap.Popover.getOrCreateInstance( t ) );
+		flash = "";
+	}
+	function clearOverlays() {
+		closePicker();
+		document.querySelectorAll( ".modal-backdrop, .popover, .tooltip" ).forEach( x => x.remove() );
+		document.body.classList.remove( "modal-open" );
+		document.body.style.removeProperty( "overflow" );
+	}
+
+	function draw( scroll = "keep" ) {
+		const y = scrollY;
+		clearOverlays();
+		const p = saved();
+		const title = ed.draft.name || p?.name || "Add Program";
+		const body = { details: detailsStep, levels: levelsStep, sessions: sessionsStep, hours: hoursStep }[ ed.step ]();
+		const group = chip( `${( p ?? ed.draft ).group} Program` );
+		app.innerHTML = SPRITE + chrome( ed.site, [ [ "Programs", `#${ed.site}` ], [ p?.name || "Add Program", `#${ed.site}/${ed.route}` ] ], title, group + statusChips( p ), stepsBar() + body );
+		document.title = `${STEPS.find( ( [ k ] ) => k === ed.step )[ 1 ]} · ${title} · ${SITES.find( s => s.code === ed.site ).name} · RTC Staff`;
+		afterDraw();
+		ed.errors.forEach( ( [ , , target ] ) => { const sel = Array.isArray( target ) ? ( target[ 0 ] === ed.tab ? target[ 1 ] : null ) : target; const t = sel && document.querySelector( sel ); if ( t?.matches( "input, textarea" ) ) t.classList.add( "is-invalid" ); } );
+		heights.disconnect();
+		document.querySelectorAll( ".admin-text-editor textarea, .admin-text-editor .admin-text-preview-body" ).forEach( x => heights.observe( x ) );
+		syncHeights();
+		wireDrag();
+		scrollTo( 0, scroll === "top" ? 0 : y );
+		const focus = ed.focus ? document.querySelector( ed.focus ) : scroll === "top" && ed.id === 0 ? document.querySelector( "[data-name]" ) : null;
+		if ( ed.focus ) focus?.scrollIntoView( { block: "center" } );
+		focus?.focus( { preventScroll: true } );
+		ed.focus = null;
+	}
+
+	function render() {
+		const [ site = "indoor", id, step = "details" ] = location.hash.replace( /^#/, "" ).split( "/" );
+		if ( !SITES.some( s => s.code === site ) ) { location.hash = "indoor"; return; }
+		if ( id ) {
+			if ( !openEditor( site, id, step ) ) { location.hash = site; return; }
+			ed.route = String( ed.id || id );
+			return draw( "top" );
+		}
+		ed = null;
+		clearOverlays();
+		app.innerHTML = SPRITE + listView( site );
+		document.title = `Programs · ${SITES.find( s => s.code === site ).name} · RTC Staff`;
+		afterDraw();
+		scrollTo( 0, 0 );
+	}
+
+	const SPRITE = `<svg class="d-none" aria-hidden="true">
+	<symbol id="admin-i-dash" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5" /><rect x="9" y="1" width="6" height="6" rx="1.5" /><rect x="1" y="9" width="6" height="6" rx="1.5" /><rect x="9" y="9" width="6" height="6" rx="1.5" /></symbol>
+	<symbol id="admin-i-more" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12.5" cy="8" r="1.3" /></symbol>
+	<symbol id="admin-i-grip" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="3.8" r="1.1" /><circle cx="10" cy="3.8" r="1.1" /><circle cx="6" cy="8" r="1.1" /><circle cx="10" cy="8" r="1.1" /><circle cx="6" cy="12.2" r="1.1" /><circle cx="10" cy="12.2" r="1.1" /></symbol>
+	<symbol id="admin-i-pencil" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.25 2.5 13.5 4.75 5.25 13H3v-2.25z" /><path d="m9.75 4 2.25 2.25" /></symbol>
+	<symbol id="admin-i-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 8.6a1 1 0 0 0 1 .9h4.3a1 1 0 0 0 1-.9l.6-8.6M6.75 6.75v4.5M9.25 6.75v4.5" /></symbol>
+	<symbol id="admin-i-values" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.25c-1.25 0-1.75.6-1.75 1.75v2.25c0 .9-.5 1.5-1.5 1.75 1 .25 1.5.85 1.5 1.75V12c0 1.15.5 1.75 1.75 1.75M10.5 2.25c1.25 0 1.75.6 1.75 1.75v2.25c0 .9.5 1.5 1.5 1.75-1 .25-1.5.85-1.5 1.75V12c0 1.15-.5 1.75-1.75 1.75" /></symbol>
+	<symbol id="admin-i-format" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5 6 3.5l3.5 9M3.75 9.5h4.5M11 7.25c.4-.5 1-.75 1.6-.75 1 0 1.65.6 1.65 1.6v4.4M14.25 10.25c-.6-.35-1.25-.5-1.9-.5-1 0-1.6.5-1.6 1.35 0 .8.55 1.4 1.45 1.4.95 0 1.6-.6 2.05-1.25" /></symbol>
+	<symbol id="admin-i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></symbol>
+	<symbol id="admin-i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10" /></symbol>
+	<symbol id="admin-i-user" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3" /><path d="M2.25 14.25c.4-3 2.75-4.75 5.75-4.75s5.35 1.75 5.75 4.75z" /></symbol>
+	<symbol id="admin-i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5" /></symbol>
+	<symbol id="admin-i-history" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.75h2.75M8 5v3.25l2.25 1.5" /></symbol>
+</svg>`;
+
+	wire();
+	window.addEventListener( "hashchange", () => render() );
+	render();
+
+	// ---- the review page around the frame
+	function outer() {
+		document.documentElement.dataset.mode = "outer";
+		const state = { site: "indoor", phone: false };
+		app.innerHTML = `<div class="container-fluid py-3 px-lg-4">
+	<div class="row g-4">
+		<div class="col-xl-3 order-xl-2">
+			<div class="proto-eyebrow">RTC prototype · for Terry's review · round 4</div>
+			<h1 class="h4 mt-1">Program Editor in Steps</h1>
+			<p class="small">The program editor as four steps, each its own page with one Save: <b>Details</b>, <b>Levels</b>, <b>Sessions</b>, <b>Weekly Hours</b>. On the real admin CSS; edits last until the page reloads. The earlier one-page editor is still in <code>admin-programs.html</code>.</p>
+			<div class="proto-controls d-grid gap-2 mb-3">
+				<div class="btn-group btn-group-sm" role="group" aria-label="Site"><button class="btn btn-outline-primary active" data-site="indoor">Indoor</button><button class="btn btn-outline-primary" data-site="outdoor">Outdoor</button></div>
+				<div class="btn-group btn-group-sm" role="group" aria-label="Width"><button class="btn btn-outline-primary active" data-phone="0">Desktop</button><button class="btn btn-outline-primary" data-phone="1">Phone</button></div>
+			</div>
+			<p class="small mb-1"><strong>Good ones to open:</strong> Indoor › Instructional Leagues (Daytime and Evening tabs), Outdoor › Junior Development (three schedules), Outdoor › Kids' Camp (added, Details only: Incomplete), and Add Program from the list.</p>
+			<h2 class="h6 mt-3">How It Works</h2>
+			<ol class="small proto-notes ps-3">
+				<li><strong>Steps bar</strong> under the page bar. Adding a program, only Details is open; <b>Save and Continue</b> saves the step and opens the next. A saved program's steps are links, so you go straight to the one you need; a step with no changes just moves on.</li>
+				<li><strong>Leave</strong> goes back to Programs, asking first when the step has changes. Moving to another step with changes asks the same.</li>
+				<li><strong>Incomplete:</strong> a program with no level or no class time is Disabled, with an amber <b>Incomplete</b> chip (its tooltip says what's left) and its row menu's Enabled greyed out. Finishing doesn't enable it: you turn on Enabled when it should go public.</li>
+				<li><strong>Levels</strong> are rows you type in, with Remove; no level view, Done or Undo (Leave is the undo). Drag the grip (or Alt+↑/↓) to reorder. Removing a level that has class times asks on Save, naming the schedules.</li>
+				<li><strong>Sessions:</strong> each session is a row (name, dates, skipped days, additional notes), put in date order on Save; no dragging. With two or more schedules, tabs pick the schedule, with its Name and Delete above its Take Note List; <b>Add Schedule</b> is here only. One Save covers every schedule; errors name the schedule and jump to its tab.</li>
+				<li><strong>Weekly Hours:</strong> the built grid, with the same tabs. One Save covers every schedule. <b>Save and Finish</b> returns to Programs.</li>
+			</ol>
+			<h2 class="h6 mt-3">What This Removes from the Built Editor</h2>
+			<p class="small">The view switch and its <code>#</code> URLs, the level and session views with Done and Undo and the New/Edited/Deleted states, two forms on one page, the leave-this-view prompts and the scroll restoring. Each step is a plain Razor page with one form; only the Weekly Hours grid keeps its script.</p>
+			<h2 class="h6">To Decide</h2>
+			<ol class="small proto-notes ps-3">
+				<li>Finishing leaves a new program Disabled until Enabled is turned on in its row menu. Or should the last step offer <b>Save and Enable</b>?</li>
+				<li>A level's Description has no preview in its row (they're plain sentences today). OK, or a Preview toggle under it?</li>
+				<li>A schedule with no class times is left off the public page and doesn't make the program Incomplete; only no times at all does. OK?</li>
+				<li>Schedules stay in the order they were added (the tabs' order on the public page). Reordering tabs when needed later?</li>
+				<li><b>Leave</b> replaces Cancel on these steps; every other form keeps Cancel. OK?</li>
+			</ol>
+		</div>
+		<div class="col-xl-9 order-xl-1"><div class="proto-wrap">
+			<div class="proto-frame"><div class="proto-bar"><span class="proto-url" id="proto-url"></span></div><iframe id="proto-iframe" title="Program steps prototype"></iframe></div>
+		</div></div>
+	</div></div>`;
+		const frame = document.getElementById( "proto-iframe" );
+		const url = document.getElementById( "proto-url" );
+		const load = () => {
+			frame.src = `${location.pathname}?frame=1#${state.site}`;
+			document.querySelector( ".proto-wrap" ).classList.toggle( "is-phone", state.phone );
+		};
+		const showUrl = () => {
+			try {
+				const [ site, id, step ] = frame.contentWindow.location.hash.replace( /^#/, "" ).split( "/" );
+				url.textContent = `/rtc/admin/${site}/programs${id ? `/program/${id}${step && step !== "details" ? `/${step}` : ""}` : ""}`;
+			} catch { url.textContent = "/rtc/admin/indoor/programs"; }
+		};
+		frame.addEventListener( "load", () => { showUrl(); frame.contentWindow.addEventListener( "hashchange", showUrl ); } );
+		app.addEventListener( "click", e => {
+			const b = e.target.closest( "[data-site], [data-phone]" );
+			if ( !b ) return;
+			b.parentElement.querySelectorAll( ".btn" ).forEach( x => x.classList.toggle( "active", x === b ) );
+			if ( b.dataset.site ) state.site = b.dataset.site;
+			if ( b.dataset.phone ) state.phone = b.dataset.phone === "1";
+			load();
+		} );
+		load();
+	}
+} )();
+</script>
+</body>
+</html>
