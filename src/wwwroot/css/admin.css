@@ -650,6 +650,59 @@ body.admin-dragging {
 	min-width: 100%;
 }
 
+.admin-modal-title-icon { display: flex; align-items: center; gap: .5rem; }
+.admin-modal-title-icon svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--rtc-blue); }
+
+/* A list of steps, all shown at once, with the steps bar's dots (the AI Brochure Import dialog). */
+.admin-step-list { margin: 0; padding: 0; list-style: none; }
+.admin-step-item { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: 1rem; padding-bottom: 1.5rem; }
+.admin-step-item:last-child { padding-bottom: 0; }
+.admin-step-item::before { content: ""; position: absolute; top: 2.25rem; bottom: .25rem; left: calc(1rem - 1px); width: 2px; background: var(--bs-border-color); }
+.admin-step-item:last-child::before { display: none; }
+.admin-step-item > .admin-step-dot { color: var(--rtc-navy); border-color: var(--rtc-navy); font-weight: 600; }
+.admin-step-item.is-done > .admin-step-dot { color: #fff; background: var(--bs-success); border-color: var(--bs-success); }
+.admin-step-body { min-width: 0; padding-top: .25rem; }
+.admin-step-title { margin: 0 0 .25rem; font-size: 1rem; font-weight: 600; }
+.admin-step-text { margin-bottom: .625rem; font-size: .875rem; color: var(--bs-secondary-color); }
+.admin-step-text:last-child { margin-bottom: 0; }
+.admin-step-text code { font-size: .8125rem; }
+.admin-import-pick { max-width: 34rem; }
+
+/* A text action: link colour, no underline, an icon after its text. */
+.admin-action-link { display: inline-flex; align-items: center; gap: .25rem; font-weight: 600; color: var(--rtc-blue); text-decoration: none; }
+.admin-action-link:hover { color: var(--rtc-navy); }
+.admin-action-link svg { width: .9375rem; height: .9375rem; flex: none; }
+.admin-action-link code { color: inherit; }
+
+/* Text with a copy button in its corner. */
+.admin-copy-box { position: relative; padding: .75rem 2.75rem .75rem .875rem; font: .875rem/1.5 var(--bs-font-monospace); white-space: pre-wrap; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+.admin-copy-btn { position: absolute; top: .375rem; right: .375rem; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; color: var(--bs-secondary-color); background: none; border: 0; border-radius: .375rem; }
+.admin-copy-btn:hover, .admin-copy-btn:focus-visible { color: var(--rtc-blue); background: var(--bs-secondary-bg); }
+.admin-copy-btn svg { width: 1.125rem; height: 1.125rem; }
+.admin-copy-btn.is-copied { color: var(--bs-success); }
+
+/* The file drop box (Shared/_FileDrop). */
+.admin-filedrop { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem 1.5rem; background: color-mix(in srgb, var(--rtc-blue) 5%, var(--bs-body-bg)); border: 1.5px dashed color-mix(in srgb, var(--rtc-blue) 30%, var(--bs-border-color)); border-radius: .875rem; transition: background-color .15s, border-color .15s; }
+.admin-filedrop.is-over { background: color-mix(in srgb, var(--rtc-blue) 11%, var(--bs-body-bg)); border-color: var(--rtc-blue); }
+.admin-filedrop-icon { flex: none; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; color: var(--rtc-blue); background: var(--bs-body-bg); border-radius: .75rem; box-shadow: 0 1px 3px rgba(11, 26, 58, .1); }
+.admin-filedrop-icon svg { width: 1.5rem; height: 1.5rem; }
+.admin-filedrop-body { flex: 1; min-width: 0; }
+.admin-filedrop-title { margin: 0 0 .125rem; font-size: 1rem; font-weight: 700; color: var(--rtc-navy); }
+.admin-filedrop-text { margin: 0 0 .375rem; font-size: .875rem; color: var(--bs-secondary-color); }
+.admin-filedrop-limits { margin: 0; font-size: .75rem; color: var(--bs-secondary-color); }
+.admin-filedrop-action { flex: none; }
+.admin-filedrop-files { margin: 0; padding: 0; list-style: none; }
+.admin-filedrop-file { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; font-size: .875rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+.admin-filedrop-file + .admin-filedrop-file { margin-top: .375rem; }
+.admin-filedrop-file svg { width: 1rem; height: 1rem; flex: none; color: var(--rtc-blue); }
+.admin-filedrop-name { min-width: 0; overflow-wrap: anywhere; }
+.admin-filedrop-file .btn-close { margin-left: auto; font-size: .625rem; }
+.admin-filedrop-error { margin-top: .5rem; font-size: .8125rem; color: var(--bs-danger); }
+@media (max-width: 575.98px) {
+	.admin-filedrop { flex-wrap: wrap; }
+	.admin-filedrop-action, .admin-filedrop-action .btn { width: 100%; }
+}
+
 .admin-code-line {
 	display: block;
 	padding-right: 1rem;
@@ -1723,7 +1776,7 @@ thead.admin-locked { opacity: 1; }
 }
 
 /* Text links: rtc-blue and bold, lighter navy on hover, no underline; grid row names keep their own look (Terry, 2026-11-23) */
-main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a),
+main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link, .admin-action-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a),
 .admin-title-parent {
 	color: var(--rtc-blue);
 	font-weight: 700;
@@ -1731,7 +1784,7 @@ main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step
 	cursor: pointer;
 }
 
-main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a):hover,
+main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link, .admin-action-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a):hover,
 .admin-title-parent:hover {
 	color: #1d3266;
 	text-decoration: none;

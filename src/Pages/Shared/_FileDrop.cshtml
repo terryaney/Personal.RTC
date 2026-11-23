@@ -1,0 +1,17 @@
+@model Rtc.Web.Pages.Admin.FileDrop
+<div data-filedrop="@Model.Id" data-filedrop-max-bytes="@Model.MaxBytes" data-filedrop-max-files="@Model.MaxFiles" data-filedrop-extensions="@string.Join( ",", Model.Extensions )">
+	<div class="admin-filedrop" data-filedrop-box>
+		<div class="admin-filedrop-icon"><svg aria-hidden="true"><use href="#admin-i-upload" /></svg></div>
+		<div class="admin-filedrop-body">
+			<p class="admin-filedrop-title">@Model.Title</p>
+			<p class="admin-filedrop-text">@Model.Text</p>
+			<p class="admin-filedrop-limits">@Model.Limits</p>
+		</div>
+		<div class="admin-filedrop-action">
+			<button type="button" class="btn btn-primary" data-filedrop-browse>Browse Files</button>
+			<input type="file" accept="@Model.Accept" multiple="@( Model.MaxFiles > 1 )" hidden data-filedrop-input>
+		</div>
+	</div>
+	<ul class="admin-filedrop-files" data-filedrop-files hidden></ul>
+	<div class="admin-filedrop-error" role="alert" data-filedrop-error hidden></div>
+</div>

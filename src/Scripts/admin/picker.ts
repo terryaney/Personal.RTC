@@ -80,8 +80,8 @@ const build = ( select: HTMLSelectElement ) => {
 	select.after( host );
 	select.hidden = true;
 	// Flipped above the button, the menu's top (and its search box) would sit under the sticky header; it opens below and the page scrolls to it.
-	// In a table card, which scrolls sideways, an absolutely placed menu is clipped; fixed placement lifts it out (as row menus do).
-	const inTable = !!host.closest( ".admin-table-card" );
+	// In a table card or a scrolling dialog body, an absolutely placed menu is clipped; fixed placement lifts it out (as row menus do).
+	const inTable = !!host.closest( ".admin-table-card, .modal-dialog-scrollable" );
 	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle, {
 		popperConfig: config => ( {
 			...config,

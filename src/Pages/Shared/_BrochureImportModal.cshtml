@@ -1,0 +1,68 @@
+@model Rtc.Web.Pages.Admin.Maintenance.BrochureImport
+@using Rtc.Web.Pages.Admin.Maintenance
+@{
+	var rules = BrochurePrompt.RulesFileName( Model.SiteCode );
+	var results = BrochurePrompt.FileName( Model.SiteCode );
+}
+<div class="modal fade" id="@Model.ModalId" tabindex="-1" aria-labelledby="@(Model.ModalId)-title" aria-hidden="true"
+	 data-brochure-import data-rules-name="@rules">
+	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title fs-5 admin-modal-title-icon" id="@(Model.ModalId)-title"><svg aria-hidden="true"><use href="#admin-i-ai" /></svg>AI Brochure Import · @Model.SiteName</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<ol class="admin-step-list">
+					<li class="admin-step-item" data-import-step="rules">
+						<span class="admin-step-dot">1</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Download Rules</h3>
+							<p class="admin-step-text">Download the <a href="@Url.Page( "/Admin/Maintenance/Index", "Rules", new { site = Model.SiteCode } )" download="@rules" class="admin-action-link" data-import-rules><code>@rules</code><svg aria-hidden="true"><use href="#admin-i-download" /></svg></a> file to use with your preferred AI tool. It lists the @Model.SiteName draft's rows as they are now, so download it again after adding or renaming rows.</p>
+						</div>
+					</li>
+					<li class="admin-step-item" data-import-step="brochure">
+						<span class="admin-step-dot">2</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Download Brochure</h3>
+							<p class="admin-step-text">If you need the brochure from the site's documents, pick it here and download it.</p>
+							<div class="d-flex gap-2 align-items-start admin-import-pick">
+								<div class="flex-grow-1 min-w-0">
+									<select class="form-select" aria-label="Brochure" data-picker data-picker-search="Search documents" data-import-brochure>
+										@foreach ( var document in Model.PickerDocuments )
+										{
+											<option value="@Url.Content( $"~/{document.FilePath}" )" data-file-name="@document.FileName" data-note="@document.FileName">@document.Title</option>
+										}
+									</select>
+								</div>
+								<a href="#" class="btn btn-outline-primary admin-panel-btn flex-shrink-0" download data-import-download><svg aria-hidden="true"><use href="#admin-i-download" /></svg>Download</a>
+							</div>
+						</div>
+					</li>
+					<li class="admin-step-item" data-import-step="ai">
+						<span class="admin-step-dot">3</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Work with AI</h3>
+							<p class="admin-step-text" data-import-ai-text></p>
+							<div class="admin-copy-box"><span data-import-prompt></span><button type="button" class="admin-copy-btn" aria-label="Copy the prompt" title="Copy the prompt" data-import-copy><svg aria-hidden="true"><use href="#admin-i-copy" /></svg></button></div>
+						</div>
+					</li>
+					<li class="admin-step-item" data-import-step="upload">
+						<span class="admin-step-dot">4</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Upload Results</h3>
+							<p class="admin-step-text">Upload the <code>@results</code> file your AI gave back, to bring its values into the @Model.SiteName draft. Nothing is saved until you confirm the changes.</p>
+							<partial name="_FileDrop" model="Model.Drop" />
+							<a href="#" class="admin-action-link small mt-2" data-import-paste-toggle>Paste the JSON instead</a>
+							<textarea class="form-control font-monospace small mt-2" rows="5" placeholder="Paste the JSON your AI gave back" aria-label="The AI's JSON" hidden data-import-paste></textarea>
+						</div>
+					</li>
+				</ol>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="button" class="btn btn-primary" disabled data-import-process>Process Results</button>
+			</div>
+		</div>
+	</div>
+</div>

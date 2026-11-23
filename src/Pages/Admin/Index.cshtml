@@ -78,7 +78,7 @@
 						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null ? null
 							: [ new( "Seasonal Maintenance Mode", Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, "admin-i-tools", $"Put {site.Name} in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.", "Start Seasonal Maintenance?", "Start" ) ];
 						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null ? null
-							: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ) ];
+							: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ) ];
 						<tr>
 							<td>
 								<div class="admin-cell-sort">
@@ -103,6 +103,9 @@
 							<td class="text-end">
 								@if ( checklist is not null )
 								{
+									<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" aria-label="AI Brochure Import" title="AI Brochure Import">
+										<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
+									</button>
 									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 								}
 								@if ( site.Code == AdminSite.Club )
@@ -148,6 +151,11 @@
 		</div>
 	</section>
 </div>
+
+@foreach ( var import in Model.Imports )
+{
+	<partial name="_BrochureImportModal" model="import" />
+}
 
 @section Panels {
 	@foreach ( var checklist in Model.Checklists )

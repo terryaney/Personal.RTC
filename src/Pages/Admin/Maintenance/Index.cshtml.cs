@@ -26,7 +26,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 			await db.SaveChangesAsync();
 		}
 
-		TempData[ "Message" ] = $"{site.Name} is in Seasonal Maintenance Mode. Its Checklist is on the dashboard and on each {site.Name} page.";
+		TempData[ "Message" ] = $"{site.Name} is in Seasonal Maintenance Mode. Its Checklist is on the {site.Name} dashboard.";
 
 		return RedirectToPage( "/Admin/Index" );
 	}
@@ -85,6 +85,18 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 			tables = changes.Select( c => new { label = c.Label, text = c.Text } ),
 			broken = broken.Select( l => new { title = l.Title, isCode = l.IsCode, tokens = l.Tokens.Select( t => new { name = t.Name, newName = t.NewName } ) } )
 		} );
+	}
+
+	/// <returns>For the AI Brochure Import dialog: the rules built from the site's draft rows, as a Markdown file to download.</returns>
+	public async Task<IActionResult> OnGetRulesAsync()
+	{
+		var site = await LoadSiteAsync();
+		if ( site.MaintenanceStartedAt is null || !drafts.Exists( site.Code ) ) return NotFound();
+
+		await using var draft = drafts.OpenDraft( site.Code );
+		var rules = await BrochurePrompt.BuildAsync( draft, site.Code );
+
+		return File( System.Text.Encoding.UTF8.GetBytes( rules ), "text/markdown", BrochurePrompt.RulesFileName( site.Code ) );
 	}
 
 	/// <returns>The broken-token list as a Markdown checklist to download.</returns>

@@ -20,6 +20,9 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 	public Maintenance.MaintenanceChecklist? ChecklistFor( string code ) => Checklists.FirstOrDefault( c => c.SiteCode == code );
 
+	/// <summary>The AI Brochure Import dialog of each site in Seasonal Maintenance Mode.</summary>
+	public IReadOnlyList<Maintenance.BrochureImport> Imports { get; private set; } = [];
+
 	public IReadOnlyList<Update> LiveNow { get; private set; } = [];
 
 	public IReadOnlyList<Update> EndingThisWeek { get; private set; } = [];
@@ -100,6 +103,12 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		}
 
 		Checklists = checklists;
+
+		if ( checklists.Count > 0 )
+		{
+			var documents = await db.Documents.AsNoTracking().ToListAsync();
+			Imports = [ .. checklists.Select( c => new Maintenance.BrochureImport( c, documents, allSites.Single( s => s.Code == c.SiteCode ).BrochureDocumentId ) ) ];
+		}
 
 		var updates = await db.Updates.AsNoTracking()
 			.Where( u => !u.IsDeleted && ( u.ShowUntil == null || u.ShowUntil >= Today ) )

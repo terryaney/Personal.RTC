@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Brochure Import · Prototype</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/admin.css">
+<style>
+/* Prototype page */
+body { background: var(--bs-tertiary-bg); }
+.proto-eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--rtc-blue); }
+.proto-notes li + li { margin-top: .35rem; }
+
+/* Would move to admin.css: a list of steps, all shown at once */
+.admin-step-list { margin: 0; padding: 0; list-style: none; }
+.admin-step-item { position: relative; display: grid; grid-template-columns: 2rem 1fr; column-gap: 1rem; padding-bottom: 1.5rem; }
+.admin-step-item:last-child { padding-bottom: 0; }
+.admin-step-item::before { content: ""; position: absolute; top: 2.25rem; bottom: .25rem; left: calc(1rem - 1px); width: 2px; background: var(--bs-border-color); }
+.admin-step-item:last-child::before { display: none; }
+.admin-step-item > .admin-step-dot { color: var(--rtc-navy); border-color: var(--rtc-navy); font-weight: 600; }
+.admin-step-item.is-done > .admin-step-dot { color: #fff; background: var(--bs-success); border-color: var(--bs-success); }
+.admin-step-body { min-width: 0; padding-top: .25rem; }
+.admin-step-title { margin: 0 0 .25rem; font-size: 1rem; font-weight: 600; }
+.admin-step-text { margin-bottom: .625rem; font-size: .875rem; color: var(--bs-secondary-color); }
+.admin-step-text:last-child { margin-bottom: 0; }
+.admin-step-text code { font-size: .8125rem; }
+.admin-copy-inline { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin: -.25rem 0 -.25rem .125rem; padding: 0; vertical-align: middle; color: var(--bs-secondary-color); background: none; border: 0; border-radius: .375rem; }
+.admin-copy-inline:hover, .admin-copy-inline:focus-visible { color: var(--rtc-blue); background: var(--bs-secondary-bg); }
+.admin-copy-inline svg { width: .9375rem; height: .9375rem; }
+.admin-copy-inline.is-copied { color: var(--bs-success); }
+
+/* Would move to admin.css: a text box with a copy button in its corner */
+.admin-copy-box { position: relative; padding: .75rem 3rem .75rem .875rem; font: .875rem/1.5 var(--bs-font-monospace); white-space: pre-wrap; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+.admin-copy-box > .admin-copy-inline { position: absolute; top: .5rem; right: .5rem; width: 2rem; height: 2rem; margin: 0; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
+.admin-copy-box > .admin-copy-inline svg { width: 1rem; height: 1rem; }
+
+/* Would move to admin.css: the file drop box, a partial shared with the media library */
+.admin-filedrop { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem 1.5rem; background: color-mix(in srgb, var(--rtc-blue) 5%, var(--bs-body-bg)); border: 1.5px dashed color-mix(in srgb, var(--rtc-blue) 30%, var(--bs-border-color)); border-radius: .875rem; transition: background-color .15s, border-color .15s; }
+.admin-filedrop.is-over { background: color-mix(in srgb, var(--rtc-blue) 11%, var(--bs-body-bg)); border-color: var(--rtc-blue); }
+.admin-filedrop-icon { flex: none; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; color: var(--rtc-blue); background: var(--bs-body-bg); border-radius: .75rem; box-shadow: 0 1px 3px rgba(11, 26, 58, .1); }
+.admin-filedrop-icon svg { width: 1.5rem; height: 1.5rem; }
+.admin-filedrop-body { flex: 1; min-width: 0; }
+.admin-filedrop-title { margin: 0 0 .125rem; font-size: 1rem; font-weight: 700; color: var(--rtc-navy); }
+.admin-filedrop-text { margin: 0 0 .375rem; font-size: .875rem; color: var(--bs-secondary-color); }
+.admin-filedrop-limits { margin: 0; font-size: .75rem; color: var(--bs-secondary-color); opacity: .85; }
+.admin-filedrop-action { flex: none; text-align: center; }
+.admin-filedrop-file { display: flex; align-items: center; gap: .625rem; margin-top: .75rem; padding: .5rem .75rem; font-size: .875rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+.admin-filedrop-file svg { width: 1rem; height: 1rem; flex: none; color: var(--rtc-blue); }
+.admin-filedrop-file .btn-close { margin-left: auto; font-size: .625rem; }
+.admin-filedrop-error { margin-top: .5rem; font-size: .8125rem; color: var(--bs-danger); }
+@media (max-width: 575.98px) {
+	.admin-filedrop { flex-wrap: wrap; }
+	.admin-filedrop-action { width: 100%; }
+	.admin-filedrop-action .btn { width: 100%; }
+}
+
+/* Would move to admin.css: the confirm table */
+.admin-confirm-summary { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-bottom: .875rem; font-size: .875rem; }
+.admin-confirm-summary strong { color: var(--rtc-navy); }
+.admin-table > tbody > tr.admin-group-row > th { padding: .5rem .875rem; vertical-align: middle; text-align: start; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+.admin-group-row .form-check-input { margin: 0 .5rem 0 0; vertical-align: -.125rem; }
+.admin-cell-tick { width: 2.5rem; }
+.admin-cell-tick .form-check-input { margin: 0; }
+.admin-old { color: var(--bs-secondary-color); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bs-secondary-color) 60%, transparent); }
+.admin-new { font-weight: 600; color: var(--rtc-navy); }
+.admin-chip-unsure { display: inline-block; margin-top: .25rem; padding: .0625rem .5rem; font-size: .6875rem; font-weight: 600; color: #7a4d00; background: #fff3cd; border: 1px solid #ffe08a; border-radius: 1rem; }
+.admin-unsure-reason { margin-top: .25rem; font-size: .75rem; color: #7a4d00; }
+tr.is-off td:not(.admin-cell-tick) { opacity: .5; }
+.admin-not-imported { font-size: .875rem; }
+.admin-not-imported li + li { margin-top: .375rem; }
+.modal.is-busy .modal-content { pointer-events: none; }
+.modal.is-busy .modal-body { opacity: .55; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+	<symbol id="admin-i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.5" /><path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" /></symbol>
+	<symbol id="admin-i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7" /></symbol>
+	<symbol id="admin-i-download" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.75 7.5 8 10.75 11.25 7.5M2.75 13.25h10.5" /></symbol>
+	<symbol id="admin-i-upload" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5V2.75M3.75 7 8 2.75 12.25 7" /></symbol>
+	<symbol id="admin-i-file" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.25 1.75h-5a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5v-7.25zM9.25 1.75v3.5a.5.5 0 0 0 .5.5h3.5" /></symbol>
+	<symbol id="admin-i-ai" viewBox="0 0 640 640" fill="currentColor"><path d="M64 304C64 358.4 83.3 408.6 115.9 448.9L67.1 538.3C65.1 542 64 546.2 64 550.5C64 564.6 75.4 576 89.5 576C93.5 576 97.3 575.4 101 573.9L217.4 524C248.8 536.9 283.5 544 320 544C461.4 544 576 436.5 576 304C576 171.5 461.4 64 320 64C178.6 64 64 171.5 64 304zM158 471.9C167.3 454.8 165.4 433.8 153.2 418.7C127.1 386.4 112 346.8 112 304C112 200.8 202.2 112 320 112C437.8 112 528 200.8 528 304C528 407.2 437.8 496 320 496C289.8 496 261.3 490.1 235.7 479.6C223.8 474.7 210.4 474.8 198.6 479.9L140 504.9L158 471.9zM208 336C225.7 336 240 321.7 240 304C240 286.3 225.7 272 208 272C190.3 272 176 286.3 176 304C176 321.7 190.3 336 208 336zM352 304C352 286.3 337.7 272 320 272C302.3 272 288 286.3 288 304C288 321.7 302.3 336 320 336C337.7 336 352 321.7 352 304zM432 336C449.7 336 464 321.7 464 304C464 286.3 449.7 272 432 272C414.3 272 400 286.3 400 304C400 321.7 414.3 336 432 336z" /></symbol>
+</svg>
+
+<div class="container py-4" style="max-width: 72rem">
+	<p class="proto-eyebrow mb-1">Prototype · AI Brochure Import</p>
+	<h1 class="h3 mb-2">The AI dialog in four steps, then Confirm Changes</h1>
+	<p class="text-body-secondary mb-3">On the real admin CSS. The downloads and the upload are simulated: nothing leaves the page. Drop any <code>.json</code> file on step 4 (or click Use Sample File) to reach the confirm state; its rows are sample data, not read from the file.</p>
+	<div class="d-flex flex-wrap gap-2 mb-4">
+		<button type="button" class="btn btn-primary admin-panel-btn" data-bs-toggle="modal" data-bs-target="#ai-import"><svg aria-hidden="true"><use href="#admin-i-ai" /></svg>Open the Indoor AI Dialog</button>
+	</div>
+
+	<div class="row g-4">
+		<div class="col-lg-7">
+			<h2 class="h6">The file drop box on its own (shared partial)</h2>
+			<p class="small text-body-secondary">The media library would pass its own title, text, types, size and count; the AI dialog passes one <code>.json</code> file.</p>
+			<div class="admin-filedrop">
+				<div class="admin-filedrop-icon"><svg aria-hidden="true"><use href="#admin-i-upload" /></svg></div>
+				<div class="admin-filedrop-body">
+					<p class="admin-filedrop-title">Add a New Image to the Site</p>
+					<p class="admin-filedrop-text">Drop files here or select them from your computer.</p>
+					<p class="admin-filedrop-limits">JPEG, PNG, GIF, WebP, PDF · Up to 5 MB each · Up to 20 files</p>
+				</div>
+				<div class="admin-filedrop-action"><button type="button" class="btn btn-primary">Browse Files</button></div>
+			</div>
+		</div>
+		<div class="col-lg-5">
+			<h2 class="h6">Notes</h2>
+			<ul class="small proto-notes ps-3">
+				<li><strong>Where files were saved:</strong> a browser never tells the page where a download went, only that it started. The dialog knows the file names it gave, so step 3 names those.</li>
+				<li><strong>Step dots</strong> turn green with a check once that step's action is done (a download, a dropped file). They don't lock or order anything.</li>
+				<li><strong>The prompt</strong> is one sentence; the rules file holds everything else, including "give me the JSON as a file to download".</li>
+				<li><strong>Paste instead:</strong> a free AI often answers with the JSON in the chat rather than a file. "Paste the JSON instead" in step 4 takes that text.</li>
+				<li><strong>Confirm Changes</strong> is one table grouped by checklist section, each row ticked by default; AI-unsure rows say why. Rows the site doesn't have are listed under it and go in the import report.</li>
+			</ul>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="ai-import" tabindex="-1" aria-labelledby="ai-import-title" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg" data-size>
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="ai-import-title">AI Brochure Import · Indoor Site</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+
+			<div class="modal-body" data-state="steps">
+				<ol class="admin-step-list">
+					<li class="admin-step-item" data-step="rules">
+						<span class="admin-step-dot">1</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Download Rules</h3>
+							<p class="admin-step-text">Download the <a href="#" data-download-rules><code>indoor-rules.md</code></a> file to use with your preferred AI tool. It lists the Indoor draft's rows as they are now, so download it again after adding or renaming rows.</p>
+						</div>
+					</li>
+					<li class="admin-step-item" data-step="brochure">
+						<span class="admin-step-dot">2</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Download Brochure</h3>
+							<p class="admin-step-text">If you need the brochure from the site's documents, pick it here and download it.</p>
+							<div class="d-flex gap-2 align-items-start" style="max-width: 34rem">
+								<select class="form-select" aria-label="Brochure" data-brochure>
+									<option value="Indoor_Brochure.pdf" selected>Indoor Brochure 2026–2027 · Indoor_Brochure.pdf</option>
+									<option value="Outdoor_Brochure.pdf">Outdoor Brochure 2026 · Outdoor_Brochure.pdf</option>
+									<option value="City_Championships_Entry.pdf">City Championships Entry Form · City_Championships_Entry.pdf</option>
+									<option value="Junior_Ice_Cream_Entry.pdf">Junior Ice Cream Tournament Entry Form · Junior_Ice_Cream_Entry.pdf</option>
+								</select>
+								<button type="button" class="btn btn-outline-primary admin-panel-btn flex-shrink-0" data-download-brochure><svg aria-hidden="true"><use href="#admin-i-download" /></svg>Download</button>
+							</div>
+						</div>
+					</li>
+					<li class="admin-step-item" data-step="ai">
+						<span class="admin-step-dot">3</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Work with AI</h3>
+							<p class="admin-step-text" data-ai-text></p>
+							<div class="admin-copy-box"><span data-prompt></span><button type="button" class="admin-copy-inline" aria-label="Copy the prompt" title="Copy the prompt" data-copy-prompt><svg aria-hidden="true"><use href="#admin-i-copy" /></svg></button></div>
+						</div>
+					</li>
+					<li class="admin-step-item" data-step="upload">
+						<span class="admin-step-dot">4</span>
+						<div class="admin-step-body">
+							<h3 class="admin-step-title">Upload Results</h3>
+							<p class="admin-step-text">Upload the <code>indoor-brochure.json</code> file your AI gave back, to bring its values into the Indoor draft. Nothing is saved until you confirm the changes.</p>
+							<div class="admin-filedrop" data-filedrop>
+								<div class="admin-filedrop-icon"><svg aria-hidden="true"><use href="#admin-i-upload" /></svg></div>
+								<div class="admin-filedrop-body">
+									<p class="admin-filedrop-title">Add the AI's Results</p>
+									<p class="admin-filedrop-text">Drop the file here or select it from your computer.</p>
+									<p class="admin-filedrop-limits">JSON · Up to 1 MB · 1 file</p>
+								</div>
+								<div class="admin-filedrop-action">
+									<button type="button" class="btn btn-primary" data-browse>Browse Files</button>
+									<input type="file" accept=".json,application/json" hidden data-file-input>
+								</div>
+							</div>
+							<div class="admin-filedrop-file" hidden data-file-chip><svg aria-hidden="true"><use href="#admin-i-file" /></svg><span data-file-name></span><span class="text-body-secondary small" data-file-size></span><button type="button" class="btn-close" aria-label="Remove the file" data-file-remove></button></div>
+							<div class="d-flex flex-wrap gap-3 mt-2 small">
+								<a href="#" data-paste-toggle>Paste the JSON instead</a>
+								<a href="#" data-sample>Use Sample File</a>
+							</div>
+							<textarea class="form-control font-monospace small mt-2" rows="5" placeholder="Paste the JSON your AI gave back" hidden data-paste></textarea>
+						</div>
+					</li>
+				</ol>
+			</div>
+
+			<div class="modal-body" data-state="confirm" hidden>
+				<div class="admin-confirm-summary">
+					<span><strong>8</strong> changes found</span>
+					<span><strong>1</strong> the AI wasn't sure of</span>
+					<span><strong>7</strong> matched nothing on the site</span>
+					<span class="text-body-secondary">23 values already match the draft</span>
+				</div>
+				<div class="admin-table-card">
+					<table class="admin-table">
+						<thead>
+							<tr><th scope="col" class="admin-cell-tick"><span class="visually-hidden">Import</span></th><th scope="col">Value</th><th scope="col">Draft Now</th><th scope="col">From the Brochure</th></tr>
+						</thead>
+						<tbody data-confirm-rows></tbody>
+					</table>
+				</div>
+
+				<h3 class="h6 mt-4 mb-2">Not Imported: Nothing on the Site Matches These</h3>
+				<p class="small text-body-secondary mb-2">They go in the import report, <code>rtc.draft.indoor.md</code>, with the AI's suggestion for each.</p>
+				<ul class="admin-not-imported ps-3 mb-0">
+					<li><strong>Open hours</strong> (Site Details): Open 8AM–10PM starting Aug. 31, 2026. <span class="text-body-secondary">Add open hours 8:00–22:00 from August 31, 2026.</span></li>
+					<li><strong>Private Lessons</strong> (Other): Members $40 / half hour, $80 / hour; public $45, $90.</li>
+					<li><strong>APD twice per week</strong> (Programs): $376 per 9-week session. <span class="text-body-secondary">Add a second price for attending twice a week.</span></li>
+					<li><strong>Saturday Afternoon Live</strong> (Programs): Saturdays 2–3:30 PM, $16 member / $26 public, begins October 3.</li>
+					<li class="text-body-secondary">…and 3 more</li>
+				</ul>
+			</div>
+
+			<div class="modal-body" data-state="done" hidden>
+				<div class="alert alert-success mb-0" role="status"><strong>7 changes saved to the Indoor draft.</strong> Each is in its page's View History. The import report, <a href="#" class="alert-link">rtc.draft.indoor.md</a>, lists what wasn't imported.</div>
+			</div>
+
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary me-auto" hidden data-back>Back</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-close>Close</button>
+				<button type="button" class="btn btn-primary" disabled data-process>Process Results</button>
+				<button type="button" class="btn btn-success" hidden data-apply>Apply Changes</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+const modal = document.getElementById( "ai-import" );
+const q = selector => modal.querySelector( selector );
+const state = { rules: false, brochure: null, file: null };
+
+const sample = [
+	{ section: "Membership", rows: [
+		{ value: "Dues › Junior · Price", now: "$26 / month", new: "$28 / month" },
+		{ value: "Dues › Senior 65 and up · Price", now: "$30 / month", new: "$30 / month", unsure: "The brochure says “Senior / Couple” with no age; matched to Senior 65 and up and Senior Couple.", same: true }
+	] },
+	{ section: "Court Details", rows: [
+		{ value: "Rates › Permanent Court Time · Available", now: "Sep 8, 2026 – May 15, 2027", new: "Sep 7, 2027 – May 13, 2028" },
+		{ value: "Rates › Prime-Time · Per Hour", now: "$30", new: "$32" }
+	] },
+	{ section: "Programs", rows: [
+		{ value: "Program Details · Programs Start", now: "Aug 31, 2026", new: "Aug 30, 2027" },
+		{ value: "Program Details · Registration Opens", now: "Aug 10, 2026", new: "Aug 9, 2027" },
+		{ value: "Junior Development · Price", now: "$144 per 9 Week Session", new: "$150 per 9 Week Session" },
+		{ value: "Junior Development › Default Schedule · Sessions", now: "4 sessions, Aug 31, 2026 – May 29, 2027", new: "4 sessions, Aug 30, 2027 – May 27, 2028; skips Sep 6" },
+		{ value: "Junior Development › Default Schedule · Weekly Hours", now: "6 rows, 4 levels", new: "5 rows, 4 levels (Tuesday and Wednesday joined)", unsure: "Thursday's Advanced time reads 6:00-7::00p; used 6:00–7:00 PM." }
+	] }
+];
+
+function renderPrompt() {
+	const rulesName = state.rules ? "indoor-rules.md" : "rules file";
+	const brochure = state.brochure;
+	q( "[data-prompt]" ).textContent = `Read the attached ${rulesName} and follow it to process the attached ${brochure ? `${brochure} brochure` : "brochure"}.`;
+
+	const text = q( "[data-ai-text]" );
+	text.replaceChildren();
+	const add = ( ...parts ) => parts.forEach( p => text.append( p ) );
+	const named = name => {
+		const code = document.createElement( "code" );
+		code.textContent = name;
+		return [ code, copyButton( name, `Copy ${name}` ) ];
+	};
+	add( "Start a new AI chat, attach " );
+	add( ...( state.rules ? named( "indoor-rules.md" ) : [ "the rules file from step 1" ] ) );
+	add( " and " );
+	add( ...( brochure ? named( brochure ) : [ "the current brochure" ] ) );
+	add( ", and paste in the prompt below." );
+}
+
+function copyButton( value, label ) {
+	const button = document.createElement( "button" );
+	button.type = "button";
+	button.className = "admin-copy-inline";
+	button.title = button.ariaLabel = label;
+	button.innerHTML = '<svg aria-hidden="true"><use href="#admin-i-copy" /></svg>';
+	button.addEventListener( "click", () => copy( button, value ) );
+	return button;
+}
+
+async function copy( button, value ) {
+	await navigator.clipboard?.writeText( value ).catch( () => {} );
+	button.classList.add( "is-copied" );
+	button.querySelector( "use" ).setAttribute( "href", "#admin-i-check" );
+	setTimeout( () => {
+		button.classList.remove( "is-copied" );
+		button.querySelector( "use" ).setAttribute( "href", "#admin-i-copy" );
+	}, 1500 );
+}
+
+function markDone( step, done = true ) {
+	const item = q( `[data-step="${step}"]` );
+	item.classList.toggle( "is-done", done );
+	const dot = item.querySelector( ".admin-step-dot" );
+	dot.innerHTML = done ? '<svg aria-hidden="true"><use href="#admin-i-check" /></svg>' : String( [ ...item.parentElement.children ].indexOf( item ) + 1 );
+}
+
+function setFile( name, size ) {
+	state.file = name;
+	q( "[data-file-chip]" ).hidden = !name;
+	q( "[data-file-name]" ).textContent = name ?? "";
+	q( "[data-file-size]" ).textContent = size ? `${Math.max( 1, Math.round( size / 1024 ) )} KB` : "";
+	q( "[data-filedrop]" ).hidden = !!name;
+	q( "[data-process]" ).disabled = !name && !q( "[data-paste]" ).value.trim();
+	markDone( "upload", !!name );
+}
+
+function show( view ) {
+	modal.querySelectorAll( "[data-state]" ).forEach( body => body.hidden = body.dataset.state !== view );
+	q( "[data-size]" ).classList.toggle( "modal-xl", view === "confirm" );
+	q( "[data-process]" ).hidden = view !== "steps";
+	q( "[data-apply]" ).hidden = view !== "confirm";
+	q( "[data-back]" ).hidden = view !== "confirm";
+	q( "[data-close]" ).textContent = view === "confirm" ? "Cancel" : "Close";
+	q( "#ai-import-title" ).textContent = view === "confirm" ? "Confirm Changes · Indoor Site" : "AI Brochure Import · Indoor Site";
+}
+
+function renderConfirm() {
+	const body = q( "[data-confirm-rows]" );
+	body.replaceChildren();
+	sample.forEach( ( group, g ) => {
+		const head = document.createElement( "tr" );
+		head.className = "admin-group-row";
+		head.innerHTML = `<th colspan="4"><input class="form-check-input" type="checkbox" checked aria-label="Import every ${group.section} change" data-group="${g}">${group.section}</th>`;
+		body.append( head );
+		group.rows.forEach( row => {
+			if ( row.same ) return;
+			const tr = document.createElement( "tr" );
+			tr.dataset.groupRow = g;
+			tr.innerHTML = `<td class="admin-cell-tick"><input class="form-check-input" type="checkbox" checked aria-label="Import ${row.value}"></td>`
+				+ `<td>${row.value}${row.unsure ? `<div><span class="admin-chip-unsure">AI unsure</span></div><div class="admin-unsure-reason">${row.unsure}</div>` : ""}</td>`
+				+ `<td data-label="Draft Now"><span class="admin-old">${row.now}</span></td>`
+				+ `<td data-label="From the Brochure"><span class="admin-new">${row.new}</span></td>`;
+			body.append( tr );
+		} );
+	} );
+	updateApply();
+}
+
+function updateApply() {
+	const ticks = [ ...q( "[data-confirm-rows]" ).querySelectorAll( "tr[data-group-row] input" ) ];
+	ticks.forEach( box => box.closest( "tr" ).classList.toggle( "is-off", !box.checked ) );
+	q( "[data-confirm-rows]" ).querySelectorAll( "[data-group]" ).forEach( head => {
+		const rows = ticks.filter( box => box.closest( "tr" ).dataset.groupRow === head.dataset.group );
+		head.checked = rows.every( box => box.checked );
+		head.indeterminate = !head.checked && rows.some( box => box.checked );
+	} );
+	const count = ticks.filter( box => box.checked ).length;
+	q( "[data-apply]" ).textContent = `Apply ${count} Change${count === 1 ? "" : "s"}`;
+	q( "[data-apply]" ).disabled = count === 0;
+}
+
+q( "[data-download-rules]" ).addEventListener( "click", e => {
+	e.preventDefault();
+	state.rules = true;
+	markDone( "rules" );
+	renderPrompt();
+} );
+q( "[data-download-brochure]" ).addEventListener( "click", () => {
+	state.brochure = q( "[data-brochure]" ).value;
+	markDone( "brochure" );
+	renderPrompt();
+} );
+q( "[data-copy-prompt]" ).addEventListener( "click", e => copy( e.currentTarget, q( "[data-prompt]" ).textContent ) );
+
+const drop = q( "[data-filedrop]" );
+const input = q( "[data-file-input]" );
+q( "[data-browse]" ).addEventListener( "click", () => input.click() );
+input.addEventListener( "change", () => input.files[ 0 ] && setFile( input.files[ 0 ].name, input.files[ 0 ].size ) );
+drop.addEventListener( "dragover", e => { e.preventDefault(); drop.classList.add( "is-over" ); } );
+drop.addEventListener( "dragleave", () => drop.classList.remove( "is-over" ) );
+drop.addEventListener( "drop", e => {
+	e.preventDefault();
+	drop.classList.remove( "is-over" );
+	const file = e.dataTransfer.files[ 0 ];
+	if ( file ) setFile( file.name, file.size );
+} );
+q( "[data-file-remove]" ).addEventListener( "click", () => { input.value = ""; setFile( null ); } );
+q( "[data-sample]" ).addEventListener( "click", e => { e.preventDefault(); setFile( "indoor-brochure.json", 31500 ); } );
+q( "[data-paste-toggle]" ).addEventListener( "click", e => {
+	e.preventDefault();
+	const paste = q( "[data-paste]" );
+	paste.hidden = !paste.hidden;
+	if ( !paste.hidden ) paste.focus();
+} );
+q( "[data-paste]" ).addEventListener( "input", () => q( "[data-process]" ).disabled = !state.file && !q( "[data-paste]" ).value.trim() );
+
+q( "[data-process]" ).addEventListener( "click", () => {
+	const button = q( "[data-process]" );
+	modal.classList.add( "is-busy" );
+	button.disabled = true;
+	button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Reading the Results…';
+	setTimeout( () => {
+		modal.classList.remove( "is-busy" );
+		button.textContent = "Process Results";
+		button.disabled = false;
+		renderConfirm();
+		show( "confirm" );
+	}, 900 );
+} );
+q( "[data-confirm-rows]" ).addEventListener( "change", e => {
+	if ( e.target.dataset.group !== undefined ) {
+		q( "[data-confirm-rows]" ).querySelectorAll( `tr[data-group-row="${e.target.dataset.group}"] input` ).forEach( box => box.checked = e.target.checked );
+	}
+	updateApply();
+} );
+q( "[data-back]" ).addEventListener( "click", () => show( "steps" ) );
+q( "[data-apply]" ).addEventListener( "click", () => {
+	show( "done" );
+	q( "[data-process]" ).hidden = true;
+	q( "[data-close]" ).textContent = "Close";
+} );
+modal.addEventListener( "hidden.bs.modal", () => show( "steps" ) );
+
+renderPrompt();
+</script>
+</body>
+</html>

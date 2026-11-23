@@ -20,6 +20,8 @@ public sealed record MaintenanceChecklist( string SiteCode, string SiteName, Dat
 	/// <summary>The Cancel / Discard / Apply dialog, opened from the pane and the dashboard's row menu.</summary>
 	public string LeaveModalId => $"{PaneId}-leave";
 
+	public string ImportModalId => $"{PaneId}-ai";
+
 	/// <summary>The cookie set by "Don't ask me again"; it holds <see cref="StartedAt"/>, so the next time the site enters the mode asks again.</summary>
 	public string NoAskCookie => $"rtc-checklist-noask-{SiteCode}";
 
