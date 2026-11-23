@@ -1,4 +1,5 @@
 import { postJson } from "./dom.js";
+import { setLeaveCheck } from "./unsaved-guard.js";
 
 interface TableChanges {
 	label: string;
@@ -150,7 +151,8 @@ async function check( pane: HTMLElement, page: string, done: boolean ): Promise<
 	return true;
 }
 
-// After a save on a checklist page that isn't ticked, the layout renders this modal to offer ticking it.
+// The layout renders this modal on an unticked checklist section: after the section page's own Save it asks at once;
+// after a save elsewhere in the section it asks when a link, Sign out or Back leaves the section.
 function startAskModal(): void {
 	const modalElement = document.getElementById( "checklist-ask-modal" );
 	const pane = document.querySelector<HTMLElement>( `[data-panel-pane="${modalElement?.dataset.checklistAsk}"]` );
@@ -160,17 +162,94 @@ function startAskModal(): void {
 	const modal = bootstrap.Modal.getOrCreateInstance( modalElement );
 	const noAsk = modalElement.querySelector<HTMLInputElement>( "[data-no-ask]" );
 	const mark = modalElement.querySelector<HTMLButtonElement>( "[data-checklist-mark]" );
+	const notYet = modalElement.querySelector<HTMLButtonElement>( "[data-bs-dismiss=modal].btn" );
+	let answered: ( () => void ) | null = null;
+	let closed: ( () => void ) | null = null;
 
+	const answer = () => {
+		const action = answered;
+		answered = closed = null;
+		forgetEdits( modalElement );
+		modal.hide();
+		action?.();
+	};
+
+	// Marking done after a save returns to the site's dashboard; when leaving, the link already says where to go.
+	const leavingAsk = modalElement.dataset.checklistAskOn === "leave";
 	mark?.addEventListener( "click", async () => {
 		mark.disabled = true;
 		await check( pane, page, true );
-		modal.hide();
+		if ( !leavingAsk && modalElement.dataset.dashboardUrl ) {
+			saveNoAsk();
+			location.href = modalElement.dataset.dashboardUrl;
+			return;
+		}
+		answer();
+	} );
+	notYet?.addEventListener( "click", e => {
+		if ( !answered ) return;
+
+		e.stopPropagation();
+		answer();
 	} );
 
-	modalElement.addEventListener( "hide.bs.modal", () => {
-		if ( !noAsk?.checked ) return;
+	function saveNoAsk(): void {
+		if ( !noAsk?.checked || !modalElement ) return;
 		document.cookie = `${modalElement.dataset.noAskCookie}=${modalElement.dataset.noAskValue}; path=/; max-age=31536000; samesite=lax`;
+	}
+	modalElement.addEventListener( "hide.bs.modal", saveNoAsk );
+	modalElement.addEventListener( "hidden.bs.modal", () => {
+		const action = closed;
+		answered = closed = null;
+		action?.();
 	} );
 
-	modal.show();
+	if ( !leavingAsk ) {
+		modal.show();
+		return;
+	}
+
+	const sectionPath = ( modalElement.dataset.sectionPath ?? "" ).toLowerCase();
+	const inSection = ( url: URL ) => {
+		const path = url.pathname.toLowerCase();
+		return url.origin === location.origin && ( path === sectionPath || path.startsWith( `${sectionPath}/` ) );
+	};
+	let asked = false;
+
+	setLeaveCheck( {
+		needed: url => {
+			if ( asked ) return false;
+			if ( url ) return !inSection( url );
+
+			// The browser doesn't say where Back goes; a page reached from the section most likely goes back into it.
+			const referrer = document.referrer ? new URL( document.referrer ) : null;
+			return !referrer || !inSection( referrer );
+		},
+		ask: ( go, stay ) => {
+			answered = () => {
+				asked = true;
+				go();
+			};
+			closed = stay;
+
+			// Another modal (unsaved changes) may still be closing; Bootstrap can't open a second until it has.
+			if ( document.body.classList.contains( "modal-open" ) ) {
+				document.addEventListener( "hidden.bs.modal", () => modal.show(), { once: true } );
+			}
+			else {
+				modal.show();
+			}
+		}
+	} );
+}
+
+/** Takes this section off the cookie of sections edited since they were last asked about. */
+function forgetEdits( modalElement: HTMLElement ): void {
+	const name = modalElement.dataset.editedCookie;
+	if ( !name ) return;
+
+	const rest = modalElement.dataset.editedRest ?? "";
+	document.cookie = rest
+		? `${name}=${rest}; path=/; samesite=lax`
+		: `${name}=; path=/; max-age=0; samesite=lax`;
 }

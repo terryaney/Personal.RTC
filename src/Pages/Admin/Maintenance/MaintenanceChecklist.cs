@@ -29,6 +29,31 @@ public sealed record MaintenanceChecklist( string SiteCode, string SiteName, Dat
 	public bool AskAfterSave( HttpRequest request ) =>
 		Current is { Done: false } && request.Cookies[ NoAskCookie ] != NoAskValue;
 
+	/// <summary>The browser-session cookie listing the sections whose child pages saved a change in this mode: <see cref="NoAskValue"/>, then each section's <see cref="SiteSections.Section.Folder"/>, joined by dots so nothing needs escaping.</summary>
+	public string EditedCookie => $"rtc-checklist-edited-{SiteCode}";
+
+	public IReadOnlyList<string> EditedFolders( HttpRequest request ) =>
+		request.Cookies[ EditedCookie ]?.Split( '.' ) is [ var started, .. var folders ] && started == NoAskValue ? folders : [];
+
+	/// <returns>The cookie's value listing <paramref name="folders"/>; empty when there are none.</returns>
+	public string EditedValue( IEnumerable<string> folders )
+	{
+		var list = folders.Distinct().ToList();
+		return list.Count == 0 ? "" : string.Join( '.', [ NoAskValue, .. list ] );
+	}
+
+	public void WriteEdited( HttpResponse response, IEnumerable<string> folders )
+	{
+		var value = EditedValue( folders );
+		if ( value.Length == 0 )
+		{
+			response.Cookies.Delete( EditedCookie, new() { Path = "/" } );
+			return;
+		}
+
+		response.Cookies.Append( EditedCookie, value, new() { Path = "/", SameSite = SameSiteMode.Lax } );
+	}
+
 	/// <returns>Null when the site isn't in Seasonal Maintenance Mode.</returns>
 	public static async Task<MaintenanceChecklist?> LoadAsync( RtcDbContext db, string siteCode, string? currentPage )
 	{

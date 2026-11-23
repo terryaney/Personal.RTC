@@ -23,6 +23,7 @@ builder.Services.AddRazorPages( options =>
 {
 	options.Conventions.AuthorizeFolder( "/Admin", nameof( StaffRole.Admin ) );
 	options.Conventions.AddFolderApplicationModelConvention( "/Admin", model => model.Filters.Add( new RuleMessagesFilter() ) );
+	options.Conventions.AddFolderApplicationModelConvention( "/Admin", model => model.Filters.Add( new Rtc.Web.Pages.Admin.Maintenance.ChecklistEditsFilter() ) );
 } );
 
 var app = builder.Build();

@@ -61,10 +61,14 @@
 	</section>
 
 	<section class="col-12" aria-label="Site areas">
+		@{
+			var todayName = Model.Sites.FirstOrDefault( s => s.Code == Model.SeasonToday )?.Name.Replace( " Site", "" ) ?? Model.SeasonToday;
+			var turns = Model.SeasonTurns.Select( t => $"{t.SiteName.Replace( " Site", "" )} from {t.From:MMMM d} (opens {t.Opens:MMMM d})" ).ToList();
+		}
 		<div class="admin-table-card">
 			<table class="admin-table">
 				<thead>
-					<tr><th scope="col">Site Area</th><th scope="col">Last Updated</th><th scope="col"><span class="visually-hidden">Checklist</span></th></tr>
+					<tr><th scope="col">Site Area</th><th scope="col">Last Updated</th><th scope="col"><span class="visually-hidden">Maintenance</span></th></tr>
 				</thead>
 				<tbody>
 					@foreach ( var site in Model.Sites )
@@ -99,7 +103,7 @@
 							<td class="text-end">
 								@if ( checklist is not null )
 								{
-									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
+									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 								}
 								@if ( site.Code == AdminSite.Club )
 								{
@@ -116,25 +120,31 @@
 								}
 							</td>
 						</tr>
+						@if ( site.Code == AdminSite.Club )
+						{
+							<tr class="admin-callout-row admin-callout-row-no-grip">
+								<td colspan="3">
+									<div class="alert alert-info admin-row-callout mb-0" role="note">
+										<svg class="admin-row-callout-ico" aria-hidden="true"><use href="#admin-i-info" /></svg>
+										<div>
+											<strong>Current Season</strong> decides which site's programs the public site shows first.
+											@if ( turns.Count == 0 )
+											{
+												<text>Auto: neither site has a Registration Opens date, so Indoor is current.</text>
+											}
+											else
+											{
+												<text>Auto makes a site current @CurrentSeason.LeadDays days before its registration opens: @string.Join( "; ", turns ).</text>
+											}
+											Today: <strong>@todayName</strong>@( Model.SeasonPicked is null ? " (Auto)" : " (picked)" ).
+										</div>
+									</div>
+								</td>
+							</tr>
+						}
 					}
 				</tbody>
 			</table>
-		</div>
-		@{
-			var todayName = Model.Sites.FirstOrDefault( s => s.Code == Model.SeasonToday )?.Name.Replace( " Site", "" ) ?? Model.SeasonToday;
-			var turns = Model.SeasonTurns.Select( t => $"{t.SiteName.Replace( " Site", "" )} from {t.From:MMMM d} (opens {t.Opens:MMMM d})" ).ToList();
-		}
-		<div class="alert alert-info small mt-3 mb-0">
-			<strong>Current Season</strong> decides which site's programs the public site shows first.
-			@if ( turns.Count == 0 )
-			{
-				<text>Auto: neither site has a Registration Opens date, so Indoor is current.</text>
-			}
-			else
-			{
-				<text>Auto makes a site current @CurrentSeason.LeadDays days before its registration opens: @string.Join( "; ", turns ).</text>
-			}
-			Today: <strong>@todayName</strong>@( Model.SeasonPicked is null ? " (Auto)" : " (picked)" ).
 		</div>
 	</section>
 </div>

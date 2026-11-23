@@ -6,7 +6,14 @@ public static class SiteSections
 	/// <param name="ChildTables">Tables whose rows the page lists and edits; their history shows in the page's history.</param>
 	/// <param name="Checklist">What the Seasonal Maintenance checklist says to update on the page; null keeps the page off the checklist.</param>
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol beside the section on its area's dashboard.</param>
-	public sealed record Section( string Page, string Title, IReadOnlyList<string> ChildTables, string? Checklist = null, string Icon = "admin-i-text" );
+	public sealed record Section( string Page, string Title, IReadOnlyList<string> ChildTables, string? Checklist = null, string Icon = "admin-i-text" )
+	{
+		/// <returns>True when <paramref name="page"/> is in this section's folder: the section page or one of its child pages.</returns>
+		public bool Holds( string? page ) => page?.StartsWith( Page[ ..( Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) == true;
+
+		/// <summary>The section's folder under <c>/Admin</c> ("CourtDetails").</summary>
+		public string Folder => Page.Split( '/' )[ 2 ];
+	}
 
 	public static readonly IReadOnlyList<Section> All =
 	[

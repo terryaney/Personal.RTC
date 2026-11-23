@@ -726,6 +726,23 @@ body.admin-dragging {
 	top: 1px;
 }
 
+.admin-panel-btn .badge {
+	position: relative;
+	top: 1px;
+}
+
+.admin-badge-primary {
+	color: #fff;
+	background-color: var(--rtc-blue);
+}
+
+.admin-panel-btn:hover .admin-badge-primary,
+.admin-panel-btn:active .admin-badge-primary,
+.admin-panel-btn[aria-expanded="true"] .admin-badge-primary {
+	color: var(--rtc-blue);
+	background-color: #fff;
+}
+
 @media (max-width: 575.98px) {
 	.admin-btn-label {
 		display: none;
@@ -1569,11 +1586,13 @@ thead.admin-locked { opacity: 1; }
 /* Programs list: a program's warning callout, under its row from the name to the last column */
 .admin-table > tbody > tr:has(+ tr.admin-callout-row) > td { border-bottom: 0; }
 .admin-table > tbody > tr.admin-callout-row > td { padding: 0 .875rem .75rem 4.25rem; }
+.admin-table > tbody > tr.admin-callout-row.admin-callout-row-no-grip > td { padding-left: 3rem; }
 .admin-table > tbody > tr.admin-callout-row:hover > td { background-color: transparent; }
 .admin-row-callout { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem .75rem; font-size: .875rem; }
 .admin-row-callout-ico { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; }
 @media (max-width: 767.98px) {
-	.admin-table > tbody > tr.admin-callout-row > td { padding-left: .875rem; }
+	.admin-table > tbody > tr.admin-callout-row > td,
+	.admin-table > tbody > tr.admin-callout-row.admin-callout-row-no-grip > td { padding-left: .875rem; }
 }
 
 /* The approved session timeline (prototype-3's), on admin colours */

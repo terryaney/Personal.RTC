@@ -10,7 +10,7 @@
 	var page = ViewContext.RouteData.Values[ "page" ] as string;
 	var ownerPage = page == Rtc.Web.Pages.Admin.History.HistoryOwners.HistoryPage ? Context.GetEndpoint()?.Metadata.GetMetadata<Rtc.Web.Pages.Admin.History.HistoryOwner>()?.Page : page;
 	var sections = isAdmin && site is not null
-		? SiteSections.ForArea( site ).Select( s => ( Section: s, Active: ownerPage?.StartsWith( s.Page[ ..( s.Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) == true ) ).ToList()
+		? SiteSections.ForArea( site ).Select( s => ( Section: s, Active: s.Holds( ownerPage ) ) ).ToList()
 		: [];
 	var activeSection = sections.FirstOrDefault( s => s.Active ).Section;
 	var crumbs = new List<Crumb>();
@@ -43,8 +43,9 @@
 	var showChecklist = checklist is not null && page == Rtc.Web.Pages.Admin.Area.IndexModel.PageName;
 	var pageCrumb = crumbs.Count > 0 ? crumbs[ ^1 ] : null;
 	var backCrumb = crumbs.Count > 1 ? crumbs[ ^2 ] : null;
+	var askNow = TempData[ Rtc.Web.Pages.Admin.Maintenance.ChecklistEditsFilter.AskNowKey ] is true;
 	var askChecklist = checklist is not null && checklist.AskAfterSave( Context.Request )
-		&& TempData.Peek( "Message" ) is string saved && saved != Rtc.Web.Pages.Admin.History.ContentHistoryWriter.NothingChanged;
+		&& ( askNow || checklist.EditedFolders( Context.Request ).Contains( checklist.Current!.Section.Folder ) );
 }
 @functions {
 	private static Microsoft.AspNetCore.Html.IHtmlContent CrumbText( Crumb crumb ) => crumb.ShortText is null
@@ -147,7 +148,7 @@
 							}
 							@if ( showChecklist )
 							{
-								<partial name="_PanelButton" model='new PanelButton( checklist!.PaneId, "Checklist", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
+								<partial name="_PanelButton" model='new PanelButton( checklist!.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 							}
 							@await RenderSectionAsync( "SubNavHistory", required: false )
 						</div>
@@ -198,7 +199,9 @@
 	{
 		var current = checklist!.Current!;
 		<div class="modal fade" id="checklist-ask-modal" tabindex="-1" aria-labelledby="checklist-ask-title" aria-hidden="true"
-			 data-checklist-ask="@checklist.PaneId" data-checklist-page="@current.Section.Page"
+			 data-checklist-ask="@checklist.PaneId" data-checklist-page="@current.Section.Page" data-checklist-ask-on="@( askNow ? "save" : "leave" )"
+			 data-section-path="@Url.Page( current.Section.Page, new { site } )" data-dashboard-url="@Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site } )" data-edited-cookie="@checklist.EditedCookie"
+			 data-edited-rest="@checklist.EditedValue( checklist.EditedFolders( Context.Request ).Where( f => f != current.Section.Folder ) )"
 			 data-no-ask-cookie="@checklist.NoAskCookie" data-no-ask-value="@checklist.NoAskValue">
 			<div class="modal-dialog modal-dialog-centered">
 				<div class="modal-content">
@@ -206,7 +209,7 @@
 						<h2 class="modal-title fs-5" id="checklist-ask-title">Mark @current.Section.Title Done?</h2>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 					</div>
-					<div class="modal-body">You saved a change on @current.Section.Title. Tick it on the @checklist.SiteName Seasonal Maintenance checklist?</div>
+					<div class="modal-body">@( askNow ? "You saved a change on" : "You saved changes on" ) @current.Section.Title. Mark it <b>done</b> on the @checklist.SiteName Seasonal Maintenance checklist@( askNow ? "" : " before you go" )?</div>
 					<div class="modal-footer">
 						<div class="form-check form-switch me-auto">
 							<input class="form-check-input" type="checkbox" role="switch" id="checklist-no-ask" data-no-ask />
