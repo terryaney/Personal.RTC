@@ -1,0 +1,32 @@
+@model Rtc.Web.Pages.Admin.Programs.ProgramStepModel.TextBox
+@{
+	var invalid = Model.Name is not null && ViewData.ModelState[ Model.Name ]?.Errors.Count > 0;
+}
+<div class="admin-text-editor">
+	<div class="admin-text-input">
+		<div class="admin-text-head">
+			<h3 class="h5"><label for="@Model.Id">@Model.Title</label></h3>
+			<partial name="_PanelButton" model="PanelButton.DataValues" />
+			<partial name="_PanelButton" model="PanelButton.Formatting" />
+		</div>
+		<textarea id="@Model.Id" name="@Model.Name" class="form-control @( invalid ? "is-invalid" : null )" rows="@Model.Rows" data-staff-text-input data-staff-text-before="@Model.Before">@Model.Value</textarea>
+		@if ( Model.Name is not null )
+		{
+			@Html.ValidationMessage( Model.Name )
+		}
+		@if ( Model.Help is not null )
+		{
+			<div class="form-text">@Html.Raw( Model.Help )</div>
+		}
+	</div>
+	<div class="admin-text-preview">
+		<div class="admin-text-head"><h3 class="h5" id="@Model.Id-preview">@Model.PreviewTitle</h3></div>
+		<div class="admin-text-preview-body" role="region" aria-labelledby="@Model.Id-preview" data-staff-text-preview>@Html.Raw( Model.Preview.Html )</div>
+		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+			@foreach ( var problem in Model.Preview.Problems )
+			{
+				<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+			}
+		</ul>
+	</div>
+</div>

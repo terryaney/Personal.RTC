@@ -31,7 +31,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
 	/// <param name="Sessions">"7 · Aug 31, 2026 – May 22, 2027", or "3 schedules · …".</param>
-	public sealed record ProgramRow( int Id, string Name, bool Enabled, string Cost, string Sessions, DateTime? LastChangedAt, string? LastChangedBy );
+	/// <param name="Warnings">The callout under the row: what keeps it incomplete, and schedules with no class times.</param>
+	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, DateTime? LastChangedAt, string? LastChangedBy );
 
 	[BindProperty]
 	public ProgramDetailsInput Input { get; set; } = new();
@@ -129,6 +130,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
 		if ( await Listed( SiteCode ).SingleOrDefaultAsync( p => p.Id == id ) is not { } program ) return NotFound();
 
+		if ( !program.Active && !ProgramChecks.IsComplete( program ) )
+		{
+			TempData[ "Error" ] = $"{program.Name} can't be enabled until it has {string.Join( " and ", ProgramChecks.Missing( program ) )}.";
+			return RedirectToPage( new { site = SiteCode } );
+		}
+
 		program.Active = !program.Active;
 		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
 		await db.SaveChangesAsync();
@@ -190,7 +197,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[
 			.. Enum.GetValues<ProgramGroup>()
 				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Program.Group == g ).Select( p => new ProgramRow(
-					p.Program.Id, p.Program.Name, p.Program.Active, ProgramCost.Line( p.Program ), SessionsText( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy
+					p.Program.Id, p.Program.Name, p.Program.Active, ProgramChecks.IsComplete( p.Program ), ProgramCost.Line( p.Program ), SessionsText( p.Program ), ProgramChecks.Warnings( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy
 				) ) ] ) )
 				.Where( g => g.Item2.Count > 0 )
 		];

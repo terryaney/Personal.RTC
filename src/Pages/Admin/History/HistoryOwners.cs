@@ -27,12 +27,10 @@ public static class HistoryOwners
 		new( "/Admin/Membership/Index", nameof( Site ) ),
 		new( "/Admin/ProShop/Index", nameof( Site ) ),
 		new( "/Admin/Programs/Index", nameof( Site ) ),
-		new( "/Admin/Programs/Program", nameof( SiteProgram ), async ( db, url, values, ownerUrl ) =>
-		{
-			var id = Id( values, "id" );
-			var name = await db.SitePrograms.Where( p => p.Id == id ).Select( p => p.Name ).SingleOrDefaultAsync();
-			return name is null ? null : [ new( name, ownerUrl ) ];
-		} ),
+		new( "/Admin/Programs/Program", nameof( SiteProgram ), ProgramCrumbs ),
+		new( "/Admin/Programs/Levels", nameof( SiteProgram ), ProgramCrumbs ),
+		new( "/Admin/Programs/Schedules", nameof( SiteProgram ), ProgramCrumbs ),
+		new( "/Admin/Programs/Hours", nameof( SiteProgram ), ProgramCrumbs ),
 		new( "/Admin/WhatsNew/Index", nameof( Update ) ),
 		new( "/Admin/Events/Index", nameof( Event ) ),
 		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>
@@ -103,6 +101,14 @@ public static class HistoryOwners
 			];
 		} )
 	];
+
+	/// <summary>Every step of the program editor shows the program's whole history.</summary>
+	private static async Task<IReadOnlyList<Crumb>?> ProgramCrumbs( RtcDbContext db, IUrlHelper url, RouteValueDictionary values, string ownerUrl )
+	{
+		var id = Id( values, "id" );
+		var name = await db.SitePrograms.Where( p => p.Id == id ).Select( p => p.Name ).SingleOrDefaultAsync();
+		return name is null ? null : [ new( name, ownerUrl ) ];
+	}
 
 	/// <returns>The current page's history URL.</returns>
 	public static string? HistoryUrl( this IUrlHelper url ) => url.Page( null ) is { } page ? $"{page}/{Segment}" : null;

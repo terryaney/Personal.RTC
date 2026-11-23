@@ -37,19 +37,26 @@ const build = ( select: HTMLSelectElement ) => {
 			note.textContent = option.dataset.note;
 			label.append( note );
 		}
+		if ( option.dataset.chip ) {
+			item.append( chipOf( option.dataset.chip, option.dataset.chipTone ) );
+		}
 		item.setAttribute( "aria-selected", String( option.value === select.value ) );
 		menu.insertBefore( item, before );
 		return item;
 	};
 
-	for ( const option of select.options ) {
-		if ( option.value === "" && !optional ) continue;
+	const fill = () => {
+		const end = menu.querySelector( ".admin-picker-none" );
+		for ( const option of select.options ) {
+			if ( option.value === "" && !optional ) continue;
 
-		addItem( option );
-		if ( option.value === "" && select.options.length > 1 ) {
-			menu.insertAdjacentHTML( "beforeend", '<hr class="dropdown-divider" aria-hidden="true">' );
+			addItem( option, end );
+			if ( option.value === "" && select.options.length > 1 ) {
+				menu.insertBefore( Object.assign( document.createElement( "hr" ), { className: "dropdown-divider", ariaHidden: "true" } ), end );
+			}
 		}
-	}
+	};
+	fill();
 
 	// The id moves to the button so the label and the error list's links reach it.
 	toggle.id = select.id || `admin-picker-${++count}`;
@@ -167,6 +174,9 @@ const build = ( select: HTMLSelectElement ) => {
 	const sync = () => {
 		const chosen = select.selectedOptions[ 0 ];
 		text.textContent = chosen?.text ?? "";
+		if ( chosen?.dataset.chip ) {
+			text.append( " ", chipOf( chosen.dataset.chip, chosen.dataset.chipTone ) );
+		}
 		toggle.classList.toggle( "admin-picker-empty", !chosen || chosen.value === "" );
 		menu.querySelectorAll<HTMLElement>( "[role=option]" ).forEach( item => item.setAttribute( "aria-selected", String( item.dataset.value === select.value ) ) );
 	};
@@ -259,8 +269,17 @@ const build = ( select: HTMLSelectElement ) => {
 	} );
 
 	select.addEventListener( "change", sync );
+	// A page that changes the select's options dispatches this to redraw the menu.
+	select.addEventListener( "picker:refresh", () => {
+		menu.querySelectorAll( "[role=option], .dropdown-divider" ).forEach( node => node.remove() );
+		fill();
+		sync();
+	} );
 	sync();
 };
+
+// An option's data-chip, e.g. "Edited", shown after its text in the menu and the button; data-chip-tone picks its colour (warning by default).
+const chipOf = ( text: string, tone = "warning" ) => Object.assign( document.createElement( "span" ), { className: `badge rounded-pill admin-chip admin-chip-${tone} admin-picker-chip`, textContent: text } );
 
 export function startPickers(): void {
 	// Bootstrap closes a menu on Escape from a capturing document listener, so this runs first on window: the first Escape only clears the search.

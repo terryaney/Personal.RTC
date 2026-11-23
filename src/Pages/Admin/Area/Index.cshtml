@@ -25,7 +25,7 @@
 					<td class="admin-area-section">
 						<div class="admin-cell-sort">
 							<partial name="_RowMenu" model="@( new RowMenu( row.Title, row.Url, EditLabel: "Manage" ) )" />
-							<a href="@row.Url" class="admin-row-link">@row.Title</a>
+							<span class="admin-section-ico" aria-hidden="true"><svg><use href="#@row.Icon" /></svg></span><a href="@row.Url" class="admin-row-link">@row.Title</a>
 						</div>
 					</td>
 					<td data-label="Summary" class="text-body-secondary">@foreach ( var ( part, i ) in row.Summary.Split( " · " ).Select( ( p, i ) => ( p, i ) ) ) {@if ( i > 0 ) {<text> · </text>}<span class="text-nowrap">@part</span>}</td>

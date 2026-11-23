@@ -1,0 +1,47 @@
+@model Rtc.Web.Pages.Admin.Programs.SchedulesModel.SchedulePane
+@{
+	var prefix = $"Input.Schedules[{Model.Index}]";
+	var id = $"Input_Schedules_{Model.Index}__";
+	var nameInvalid = ViewData.ModelState[ $"{prefix}.Name" ]?.Errors.Count > 0;
+	var notesShown = !string.IsNullOrWhiteSpace( Model.Input.TakeNote ) || ViewData.ModelState[ $"{prefix}.TakeNote" ]?.Errors.Count > 0;
+}
+<section class="admin-sched-pane" data-schedule-pane hidden="@( !Model.Shown )">
+	<input type="hidden" name="@( prefix ).Index" value="@Model.Input.Index" />
+	<input type="hidden" name="@( prefix ).Deleted" value="@( Model.Input.Deleted ? "true" : "false" )" data-schedule-deleted />
+	<div class="alert alert-danger admin-sched-deleted-note" data-schedule-deleted-note hidden="@( !Model.Input.Deleted )">
+		<span>Deleted when you save, with its sessions and weekly hours.</span>
+		<button type="button" class="btn btn-sm btn-outline-secondary" data-schedule-undo>Undo</button>
+	</div>
+	<div data-schedule-body inert="@Model.Input.Deleted" class="@( Model.Input.Deleted ? "admin-locked" : null )">
+		<div class="mb-4">
+			<label for="@( id )Name" class="form-label">Name</label>
+			<div class="admin-sched-name-line">
+				<input id="@( id )Name" name="@( prefix ).Name" value="@Model.Input.Name" class="form-control @( nameInvalid ? "is-invalid" : null )" maxlength="100" placeholder="e.g. Daytime" data-schedule-name />
+				<button type="button" class="btn btn-outline-danger" data-schedule-delete>Delete Schedule</button>
+			</div>
+			@Html.ValidationMessage( $"{prefix}.Name" )
+			<button type="button" class="admin-text-link admin-notes-link" data-take-note-open hidden="@notesShown">+ Add Additional Notes</button>
+		</div>
+
+		<div class="mb-4" data-take-note-box hidden="@( !notesShown )"><partial name="_ProgramText" model="@( new Rtc.Web.Pages.Admin.Programs.ProgramStepModel.TextBox( $"{id}TakeNote", "Take Note List", $"{prefix}.TakeNote", Model.Input.TakeNote, Model.TakeNotePreview, 3, Rtc.Web.Pages.Admin.Programs.SchedulesModel.ListHelp, "Full Schedule Preview", Model.ProgramNotes ?? "" ) )" /></div>
+
+		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2" id="@( id )Sessions">
+			<h3 class="h5 mb-0">Sessions</h3>
+			<button type="button" class="btn btn-sm btn-primary ms-auto" data-row-add>Add Session</button>
+		</div>
+		<div data-timeline></div>
+		<div class="admin-table-card mt-3 mb-2" data-rows-card>
+			<table class="admin-table admin-edit-grid admin-sessions">
+				<colgroup><col class="admin-sessions-name" /><col class="admin-sessions-dates" /><col class="admin-sessions-dates" /><col /><col class="admin-sessions-changes" /></colgroup>
+				<thead>
+					<tr><th scope="col">Session</th><th scope="col">Dates</th><th scope="col">Skipped</th><th scope="col">Additional Notes</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr>
+				</thead>
+				<tbody data-rows></tbody>
+			</table>
+		</div>
+		<p class="text-body-secondary mt-3" data-rows-none hidden>No sessions: it runs all season (drop-in).</p>
+		@Html.ValidationMessage( $"{prefix}.Sessions" )
+		<p class="small text-body-secondary">Sessions are put in date order when you save.</p>
+		<div hidden data-schedule-fields></div>
+	</div>
+</section>

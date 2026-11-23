@@ -1,0 +1,30 @@
+@model Rtc.Web.Pages.Admin.Programs.ProgramStepModel
+@{
+	var links = Model.StepLinks();
+	var current = (int)Model.CurrentStep;
+}
+<nav class="admin-steps" aria-label="Program steps">
+	<ol>
+		@for ( var i = 0; i < links.Count; i++ )
+		{
+			var link = links[ i ];
+			var state = i == current ? "is-current" : link.Done ? "is-done" : "";
+			var reached = i <= current || link.Done ? "is-reached" : "";
+			var locked = link.Url is null ? "is-locked" : "";
+			<li class="admin-step @state @reached @locked">
+				@if ( i == current )
+				{
+					<span aria-current="step"><span class="admin-step-dot">@( i + 1 )</span><span class="admin-step-label">@link.Label</span></span>
+				}
+				else if ( link.Url is null )
+				{
+					<span tabindex="0" data-bs-toggle="tooltip" data-bs-title="@link.LockedTip"><span class="admin-step-dot">@( i + 1 )</span><span class="admin-step-label">@link.Label</span></span>
+				}
+				else
+				{
+					<a href="@link.Url" class="admin-step-link"><span class="admin-step-dot">@if ( link.Done ) {<svg aria-hidden="true"><use href="#admin-i-check" /></svg><span class="visually-hidden">Done: </span>} else {@( i + 1 )}</span><span class="admin-step-label">@link.Label</span></a>
+				}
+			</li>
+		}
+	</ol>
+</nav>

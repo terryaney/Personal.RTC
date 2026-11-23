@@ -1,0 +1,10 @@
+@model Rtc.Web.Pages.Admin.Programs.ProgramStepModel
+<span class="badge rounded-pill admin-chip admin-chip-neutral flex-shrink-0">@Model.ProgramGroup Program</span>
+@if ( Model.Current is { Active: false } program )
+{
+	var missing = Rtc.Web.Pages.Admin.Programs.ProgramChecks.Missing( program );
+	var tip = missing.Count > 0
+		? $"Hidden from the public site. It stays Disabled until it has {string.Join( " and ", missing )}."
+		: "Hidden from the public site. Save and Enable on Weekly Hours, or Enabled in the Programs list's row menu, shows it.";
+	<span class="badge rounded-pill admin-chip admin-chip-neutral flex-shrink-0" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@tip">Disabled</span>
+}

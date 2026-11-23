@@ -1,0 +1,131 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Rtc.Web.Pages.Admin.Forms;
+
+namespace Rtc.Web.Pages.Admin.Programs;
+
+/// <summary>The program editor's last step: every schedule's Weekly Hours, one tab each, saved together.</summary>
+public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
+{
+	public sealed class HoursInput
+	{
+		public const string HoursRule = "Each row needs at least one day, each time must end after it starts, and the program needs at least one class time.";
+
+		[Rule( HoursRule ), Display( Name = "Weekly Hours" )]
+		public List<ScheduleHoursInput> Schedules { get; set; } = [];
+	}
+
+	public sealed class ScheduleHoursInput
+	{
+		/// <summary>The schedule's position; posted so a schedule with no rows still binds.</summary>
+		public int Index { get; set; }
+
+		public List<HoursRowInput> Rows { get; set; } = [];
+	}
+
+	public sealed class HoursRowInput
+	{
+		public List<DayOfWeek> Days { get; set; } = [];
+		public List<HoursCellInput> Cells { get; set; } = [];
+	}
+
+	public sealed class HoursCellInput
+	{
+		public string? LevelKey { get; set; }
+		public List<TimeRangeInput> Times { get; set; } = [];
+	}
+
+	public sealed class TimeRangeInput
+	{
+		public TimeOnly? Start { get; set; }
+		public TimeOnly? End { get; set; }
+	}
+
+	[BindProperty]
+	public HoursInput Input { get; set; } = new();
+
+	/// <summary>Save and Enable: the program shows on the public site once saved complete.</summary>
+	[BindProperty]
+	public bool Enable { get; set; }
+
+	public override Step CurrentStep => Step.WeeklyHours;
+
+	public async Task<IActionResult> OnGetAsync()
+	{
+		if ( await LoadAsync() is not { } program ) return NotFound();
+		if ( program.Levels.Count == 0 ) return RedirectToPage( "/Admin/Programs/Levels", new { site = SiteCode, id = program.Id } );
+
+		Input.Schedules = [ .. program.Schedules.Select( ( s, i ) => new ScheduleHoursInput
+		{
+			Index = i,
+			Rows = [ .. s.Hours.Select( r => new HoursRowInput
+			{
+				Days = r.Days,
+				Cells = [ .. r.Cells.Select( c => new HoursCellInput { LevelKey = c.LevelKey, Times = [ .. c.Times.Select( t => new TimeRangeInput { Start = t.Start, End = t.End } ) ] } ) ]
+			} ) ]
+		} ) ];
+
+		return Page();
+	}
+
+	public async Task<IActionResult> OnPostAsync()
+	{
+		if ( await LoadAsync() is not { } program ) return NotFound();
+
+		if ( !Input.Schedules.Select( s => s.Index ).SequenceEqual( Enumerable.Range( 0, program.Schedules.Count ) ) )
+		{
+			TempData[ "Error" ] = StaleSchedules;
+			return RedirectToPage();
+		}
+
+		var rows = Input.Schedules.SelectMany( s => s.Rows ).ToList();
+		if ( rows.Any( r => r.Days.Count == 0 || r.Cells.Any( c => c.Times.Any( t => t.Start is not { } start || t.End is not { } end || end <= start ) ) )
+			|| !rows.Any( r => r.Cells.Any( c => c.Times.Count > 0 ) ) )
+		{
+			AddError( nameof( Input.Schedules ), HoursInput.HoursRule );
+		}
+
+		if ( !ModelState.IsValid ) return Page();
+
+		var levelKeys = program.Levels.Select( l => l.Key ).ToHashSet();
+		var wasComplete = ProgramChecks.IsComplete( program );
+		program.Schedules = [ .. program.Schedules.Select( ( s, i ) => s with
+		{
+			Hours = [ .. Input.Schedules[ i ].Rows.Select( r => new HoursRow
+			{
+				Days = [ .. r.Days.Distinct().OrderBy( d => ( (int)d + 6 ) % 7 ) ],
+				Cells = [ .. r.Cells
+					.Where( c => c.LevelKey is not null && levelKeys.Contains( c.LevelKey ) && c.Times.Count > 0 )
+					.Select( c => new HoursCell { LevelKey = c.LevelKey!, Times = [ .. c.Times.Select( t => new TimeRange { Start = t.Start!.Value, End = t.End!.Value } ).OrderBy( t => t.Start ) ] } ) ]
+			} ) ]
+		} ) ];
+
+		if ( Enable )
+		{
+			program.Active = true;
+		}
+
+		await SaveAsync( program, Enable
+			? $"Saved {program.Name}. It's enabled: it shows on the public site."
+			: !wasComplete && !program.Active
+				? $"{program.Name} is complete. It's still Disabled: Enabled in its row menu shows it on the public site."
+				: $"Saved {program.Name}'s weekly hours." );
+
+		return Continue( program );
+	}
+
+	/// <summary>The levels (the grid's columns) and every schedule's rows, as posted or as saved.</summary>
+	public string EditorJson() => JsonSerializer.Serialize( new
+	{
+		levels = Current!.Levels.Select( l => new { key = l.Key, name = l.Name, label = l.ShortName ?? l.Name } ),
+		schedules = Input.Schedules.Select( s => new
+		{
+			rows = s.Rows.Select( r => new
+			{
+				days = r.Days,
+				cells = r.Cells.Select( c => new { levelKey = c.LevelKey, times = c.Times.Select( t => new { start = t.Start, end = t.End } ) } )
+			} )
+		} )
+	}, JsonSerializerOptions.Web );
+}

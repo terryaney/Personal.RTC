@@ -87,6 +87,25 @@
 	vertical-align: -.1rem;
 }
 
+.admin-section-ico {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	margin-inline: .125rem .25rem;
+	color: var(--rtc-blue);
+}
+
+.admin-section-ico svg {
+	width: 1.375rem;
+	height: 1.375rem;
+}
+
+[data-bs-theme="dark"] .admin-section-ico {
+	color: var(--bs-link-color);
+}
+
 .admin-dash-link {
 	color: var(--rtc-white);
 }
@@ -699,6 +718,14 @@ body.admin-dragging {
 	flex: none;
 }
 
+/* Centred on the line box, an icon sits a pixel above the label's capitals. */
+.admin-panel-btn svg,
+.admin-add-btn svg,
+.admin-btn-icon svg {
+	position: relative;
+	top: 1px;
+}
+
 @media (max-width: 575.98px) {
 	.admin-btn-label {
 		display: none;
@@ -796,10 +823,10 @@ main h2.h5 {
 }
 
 .admin-submenu-chevron {
-	width: .75rem;
-	height: .75rem;
+	flex: none;
+	width: 1rem;
+	height: 1rem;
 	margin-left: auto;
-	padding-left: .25rem;
 }
 
 .admin-submenu-panel {
@@ -1452,15 +1479,105 @@ main h2.h5 {
 	font-size: .875rem;
 	color: var(--bs-secondary-color);
 }
-/* Program editor: a session's dates */
-.admin-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
-.admin-dates .form-control { width: 10.5rem; }
-.admin-remove-btn { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: calc(1.5em + .75rem + 2px); padding: 0; }
-.admin-remove-btn svg { width: .75rem; height: .75rem; }
-.admin-subhead { margin: .75rem 0 .375rem; font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); }
+/* Program editor: the steps bar */
+.admin-steps { margin-bottom: 1.75rem; }
+.admin-steps ol { display: flex; margin: 0; padding: 0; list-style: none; }
+.admin-step { position: relative; flex: 1 1 0; min-width: 0; text-align: center; }
+.admin-step::before { content: ""; position: absolute; top: 1rem; left: calc(-50% + 1.375rem); right: calc(50% + 1.375rem); height: 2px; background: var(--bs-border-color); }
+.admin-step:first-child::before { display: none; }
+.admin-step.is-reached::before { background: var(--rtc-navy); }
+.admin-step > a, .admin-step > span { display: inline-flex; flex-direction: column; align-items: center; gap: .375rem; max-width: 100%; font-size: .875rem; font-weight: 600; line-height: 1.2; text-decoration: none; color: var(--bs-secondary-color); }
+.admin-step-dot { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-size: .875rem; background: var(--bs-body-bg); border: 2px solid var(--bs-border-color); }
+.admin-step-dot svg { width: 1rem; height: 1rem; }
+.admin-step.is-done .admin-step-dot { color: #fff; background: var(--bs-success); border-color: var(--bs-success); }
+.admin-step.is-current > * { color: var(--rtc-navy); }
+.admin-step.is-current .admin-step-dot { color: #fff; background: var(--rtc-navy); border-color: var(--rtc-navy); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rtc-navy) 18%, transparent); }
+.admin-step > a:hover { color: var(--rtc-navy); }
+.admin-step > a:hover .admin-step-dot { border-color: var(--rtc-navy); }
+.admin-step.is-locked > span { opacity: .55; cursor: not-allowed; }
+.admin-step-label { overflow-wrap: anywhere; }
+
+/* Program editor: schedule tabs */
+.admin-sched-head { margin-bottom: 1.5rem; padding-bottom: .75rem; border-bottom: 2px solid var(--rtc-navy); }
+.admin-sched-head:has(+ [data-schedule-one]:not([hidden])) { margin-bottom: .375rem; }
+.admin-sched-bar { display: flex; align-items: center; gap: .75rem; }
+.admin-sched-pick { display: flex; align-items: center; gap: .75rem; width: calc(25% + 5.5rem); min-width: 0; }
+.admin-sched-pick-label { flex: none; font-weight: 700; }
+.admin-sched-pick > .admin-picker { flex: 1 1 auto; min-width: 0; }
+.admin-sched-pick .admin-picker-toggle .admin-picker-chip { margin-left: .25rem; }
+.admin-picker-menu .admin-picker-chip { margin-left: auto; }
+.admin-sched-bar > .admin-add-btn { display: inline-flex; align-items: center; gap: .375rem; flex: none; margin-left: auto; }
+.admin-add-btn svg { flex: none; width: 1rem; height: 1rem; }
+.admin-sched-name-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.admin-sched-name-line > .form-control { flex: 0 1 calc(50% - .625rem); min-width: 12rem; }
+.admin-sched-name-line > [data-schedule-delete] { flex: none; margin-left: auto; }
+.admin-notes-link { display: block; margin-top: .5rem; }
+.admin-sched-deleted-note { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+@media (max-width: 767.98px) {
+	.admin-sched-pick { flex: 1 1 auto; width: auto; }
+}
+
+/* Program editor: a grid row edited in place, with the rest of the page dimmed and inert until Cancel or Done */
+.admin-table > tbody > tr.admin-row-edit > td { padding: 1rem .875rem; background-color: color-mix(in srgb, var(--rtc-navy) 4%, var(--bs-body-bg)); box-shadow: inset 3px 0 0 var(--rtc-navy); }
+.admin-row-edit .admin-panel-btn {
+	--bs-btn-color: var(--rtc-blue);
+	--bs-btn-border-color: var(--rtc-blue);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: var(--rtc-blue);
+	--bs-btn-hover-border-color: var(--rtc-blue);
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: #1d3266;
+	--bs-btn-active-border-color: #1d3266;
+}
+/* These widths are repeated in .admin-session-edit-cols so the editor lines up with the grid's columns; change both together. */
+.admin-sessions { table-layout: fixed; }
+.admin-sessions-name { width: 26%; }
+.admin-sessions-dates { width: 14rem; }
+.admin-sessions-changes { width: 9.5rem; }
+.admin-sessions > tbody > tr.admin-row-edit > td { padding: .3125rem 0 .875rem; }
+.admin-session-edit-cols { display: grid; grid-template-columns: 26% 14rem 14rem 1fr; align-items: start; }
+.admin-session-edit-cols > * { min-width: 0; padding-inline: .875rem; }
+/* Puts the input's text where the row's name was: past the row menu, less the input's own padding. */
+.admin-session-edit-cols > .admin-session-edit-name, .admin-session-edit-notes { padding-left: calc(2.25rem - 1px); }
+.admin-session-edit-buttons { display: flex; align-items: center; gap: .5rem; }
+.admin-session-edit-notes { padding-top: .75rem; padding-right: .875rem; }
+@media (max-width: 767.98px) {
+	.admin-sessions > tbody > tr.admin-row-edit > td { padding: .875rem; }
+	.admin-session-edit-cols { grid-template-columns: 1fr; gap: .5rem; }
+	.admin-session-edit-cols > *, .admin-session-edit-cols > .admin-session-edit-name, .admin-session-edit-notes { padding-inline: 0; }
+}
+.admin-row-edit-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
+.admin-row-edit-field { flex: 1 1 calc(40% - .75rem); min-width: 12rem; }
+.admin-row-edit-field .form-label { margin-bottom: .25rem; font-size: .8125rem; font-weight: 600; }
+/* Every label box is one height, so the inputs, the first chip line and Cancel and Done share a line. */
+.admin-row-edit-field > .form-label, .admin-row-edit-field > .admin-label-row { display: flex; align-items: center; height: 1.5rem; margin-bottom: .25rem; }
+.admin-row-edit-field > .admin-label-row > .form-label { margin-bottom: 0; }
+.admin-row-edit-name { flex: 0 1 14rem; }
+.admin-row-edit-chips { flex: 0 1 12rem; min-width: 10rem; }
+.admin-row-edit-buttons { display: flex; gap: .5rem; margin-left: auto; padding-top: 1.75rem; }
+.admin-locked { opacity: .45; transition: opacity .15s; }
+thead.admin-locked { opacity: 1; }
+/* One chip per line, + after the last; the first line is an input's height so it sits level with the row's inputs. */
+.admin-chips { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.admin-chips > .admin-slot-line:first-child { min-height: calc(1.5em + .75rem + 2px); }
+.btn.admin-text-link, button.admin-text-link { padding: 0; font-size: .875rem; font-weight: 600; color: var(--rtc-blue); text-decoration: none; background: none; border: 0; }
+.btn.admin-text-link:hover, button.admin-text-link:hover { color: #1d3266; }
+.admin-dp { width: 22rem; }
+.admin-dp-days { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.admin-dp-days > * { min-width: 0; }
+
+/* Programs list: a program's warning callout, under its row from the name to the last column */
+.admin-table > tbody > tr:has(+ tr.admin-callout-row) > td { border-bottom: 0; }
+.admin-table > tbody > tr.admin-callout-row > td { padding: 0 .875rem .75rem 4.25rem; }
+.admin-table > tbody > tr.admin-callout-row:hover > td { background-color: transparent; }
+.admin-row-callout { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem .75rem; font-size: .875rem; }
+.admin-row-callout-ico { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; }
+@media (max-width: 767.98px) {
+	.admin-table > tbody > tr.admin-callout-row > td { padding-left: .875rem; }
+}
 
 /* The approved session timeline (prototype-3's), on admin colours */
-.admin-tl { padding: 1.75rem 0 .25rem; margin-bottom: 1rem; }
+.admin-tl { padding: .25rem 0 .25rem; margin-bottom: 1rem; }
 .admin-tl-ruler { position: relative; height: 2.4rem; border-bottom: 2px solid var(--rtc-navy); }
 .admin-tl-tick { position: absolute; bottom: -2px; height: .55rem; border-left: 1px solid var(--rtc-navy); }
 .admin-tl-tick span { position: absolute; top: .75rem; left: 0; font-size: .74rem; color: var(--bs-secondary-color); transform: translateX(-50%); white-space: nowrap; }
@@ -1482,12 +1599,15 @@ main h2.h5 {
 .admin-tt thead th:first-child { min-width: 13rem; }
 .admin-tt thead th:not(:first-child) { text-align: center; }
 .admin-tt td { text-align: center; }
-/* One time per line, + after the last; the block is centred and its lines start together. */
-.admin-tt td > .admin-slots { display: inline-flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; text-align: start; }
+/* One time per line, + after the last; the + hangs outside the block so the times alone centre under the header. */
+.admin-tt td > .admin-slots { display: inline-flex; flex-direction: column; flex-wrap: nowrap; align-items: center; }
 .admin-slot-line { display: flex; align-items: center; gap: .25rem; }
-.admin-tt-dayline { display: flex; align-items: center; gap: .5rem; height: 1.5rem; }
+.admin-tt td .admin-slot-line { position: relative; }
+.admin-tt td .admin-slot-line > .admin-slot-add { position: absolute; left: calc(100% + .25rem); }
+.admin-tt tbody td { padding-inline: 2.125rem; }
+.admin-tt-dayline { display: flex; align-items: baseline; gap: .5rem; height: 1.5rem; }
 .admin-tt-day { font-size: .875rem; font-weight: 600; white-space: nowrap; }
-.admin-tt-remove { padding: 0; font-size: .8125rem; font-weight: 700; color: var(--bs-danger); background: none; border: 0; cursor: pointer; }
+.admin-tt-remove { padding: 0; font-size: .875rem; font-weight: 600; line-height: inherit; color: var(--bs-danger); background: none; border: 0; cursor: pointer; }
 .admin-days { display: flex; gap: .1875rem; height: 1.625rem; margin-top: .25rem; }
 .admin-day { width: 1.625rem; height: 1.625rem; padding: 0; font-size: .6875rem; font-weight: 600; line-height: 1; border-radius: 50%; color: var(--bs-secondary-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); }
 .admin-day[aria-pressed="true"] { color: #fff; background: var(--rtc-blue); border-color: var(--rtc-blue); }
@@ -1502,6 +1622,10 @@ main h2.h5 {
 .admin-slot-add svg { width: .75rem; height: .75rem; }
 .admin-slot-add:hover { color: var(--rtc-blue); border-color: var(--rtc-blue); }
 .admin-slot-none { font-size: .8125rem; line-height: 1.625rem; color: var(--bs-secondary-color); }
+.admin-tp-backdrop { position: fixed; inset: 0; z-index: 1049; }
+.admin-tp-actions { display: flex; gap: .5rem; margin-top: 1rem; }
+/* The label's ink sits half a pixel low in a small button, which rounds to a visible pixel. */
+.admin-tp-actions > .btn { padding-top: calc(var(--bs-btn-padding-y) - 1px); padding-bottom: calc(var(--bs-btn-padding-y) + 1px); }
 .admin-tp { position: absolute; z-index: 1050; width: 17rem; padding: .75rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .625rem; box-shadow: 0 .5rem 1.5rem rgba(11, 26, 58, .18); }
 .admin-tp-lens { display: flex; flex-wrap: wrap; gap: .25rem; }
 .admin-tp-lens .btn { padding: .2rem .5rem; font-size: .8125rem; }
@@ -1512,3 +1636,85 @@ main h2.h5 {
 	padding-top: .75rem;
 	border-top: 1px solid var(--bs-border-color-translucent);
 }
+
+/* rtc-navy is Bootstrap's primary in admin (Terry, 2026-11-22) */
+:root {
+	--bs-primary: #0b1a3a;
+	--bs-primary-rgb: 11, 26, 58;
+	--bs-primary-text-emphasis: #0b1a3a;
+	--bs-primary-bg-subtle: #e2e6ee;
+	--bs-primary-border-subtle: #aab3c7;
+	--bs-link-color: #032d91;
+	--bs-link-color-rgb: 3, 45, 145;
+	--bs-link-hover-color: #1d3266;
+	--bs-link-hover-color-rgb: 29, 50, 102;
+	--bs-focus-ring-color: rgba(11, 26, 58, .25);
+}
+
+/* Buttons are rtc-blue (rtc-navy reads as black on one) and darken to a lighter navy on hover (Terry, 2026-11-23). */
+.btn-primary {
+	--bs-btn-bg: var(--rtc-blue);
+	--bs-btn-border-color: var(--rtc-blue);
+	--bs-btn-hover-bg: #1d3266;
+	--bs-btn-hover-border-color: #1d3266;
+	--bs-btn-active-bg: #1d3266;
+	--bs-btn-active-border-color: #1d3266;
+	--bs-btn-disabled-bg: var(--rtc-blue);
+	--bs-btn-disabled-border-color: var(--rtc-blue);
+	--bs-btn-focus-shadow-rgb: 3, 45, 145;
+}
+
+.btn-outline-primary {
+	--bs-btn-color: var(--rtc-blue);
+	--bs-btn-border-color: var(--rtc-blue);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: var(--rtc-blue);
+	--bs-btn-hover-border-color: var(--rtc-blue);
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: #1d3266;
+	--bs-btn-active-border-color: #1d3266;
+	--bs-btn-disabled-color: var(--rtc-blue);
+	--bs-btn-disabled-border-color: var(--rtc-blue);
+	--bs-btn-focus-shadow-rgb: 3, 45, 145;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+	border-color: #7f8aa3;
+	box-shadow: 0 0 0 .25rem rgba(11, 26, 58, .2);
+}
+
+.form-check-input:checked {
+	background-color: var(--rtc-navy);
+	border-color: var(--rtc-navy);
+}
+
+.nav-pills {
+	--bs-nav-pills-link-active-bg: var(--rtc-navy);
+}
+
+.dropdown-menu {
+	--bs-dropdown-link-active-bg: var(--rtc-navy);
+}
+
+.progress,
+.progress-stacked {
+	--bs-progress-bar-bg: var(--rtc-navy);
+}
+
+/* Text links: rtc-blue and bold, lighter navy on hover, no underline; grid row names keep their own look (Terry, 2026-11-23) */
+main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a),
+.admin-title-parent {
+	color: var(--rtc-blue);
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a):hover,
+.admin-title-parent:hover {
+	color: #1d3266;
+	text-decoration: none;
+}
+

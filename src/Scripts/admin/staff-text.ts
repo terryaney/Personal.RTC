@@ -12,6 +12,30 @@ interface Editor {
 	problems: HTMLElement;
 }
 
+// Insert goes to the text box used last.
+let lastInput: HTMLTextAreaElement | null = null;
+
+const editorIn = ( box: Element ) => ( {
+	input: box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" ),
+	preview: box.querySelector<HTMLElement>( "[data-staff-text-preview]" ),
+	problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
+} );
+
+const watch = ( url: string, form: HTMLFormElement, editor: Editor ) => {
+	startPreview( url, form, editor );
+	lastInput ??= editor.input;
+	editor.input.addEventListener( "focus", () => { lastInput = editor.input; } );
+};
+
+// An .admin-text-editor added to a data-staff-text form after the page loaded (a schedule added on the page).
+export function addStaffTextEditor( box: Element ): void {
+	const form = box.closest<HTMLFormElement>( "form[data-staff-text]" );
+	const editor = editorIn( box );
+	if ( form?.dataset.staffText && editor.input && editor.preview && editor.problems ) {
+		watch( form.dataset.staffText, form, editor as Editor );
+	}
+}
+
 // A form with data-staff-text (the Preview handler's URL) re-renders each .admin-text-editor's preview on the server as staff type, so it matches the public page.
 export function startStaffText(): void {
 	const editors = [ ...document.querySelectorAll<HTMLFormElement>( "form[data-staff-text]" ) ].flatMap( form => {
@@ -30,14 +54,11 @@ export function startStaffText(): void {
 	} );
 	if ( editors.length === 0 ) return;
 
-	// Insert goes to the text box used last.
-	let input = editors[ 0 ].input;
-	editors.forEach( editor => editor.input.addEventListener( "focus", () => { input = editor.input; } ) );
-
 	// The Data Values pane sits in the side panel, outside the form.
 	document.addEventListener( "click", async e => {
 		const button = closest( e.target, "[data-insert]" );
-		if ( !button ) return;
+		const input = lastInput;
+		if ( !button || !input ) return;
 
 		input.setRangeText( `[${button.dataset.insert}](value)`, input.selectionStart, input.selectionEnd, "end" );
 		input.dispatchEvent( new Event( "input", { bubbles: true } ) );

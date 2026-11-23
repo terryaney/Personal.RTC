@@ -1,0 +1,69 @@
+@page "/admin/{site:adminsite}/programs/program/{id:int}/schedules"
+@model Rtc.Web.Pages.Admin.Programs.SchedulesModel
+@{
+	ViewData[ "Title" ] = $"{Model.Current!.Name} Schedules";
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+}
+
+@section TitleChips {
+	<partial name="_ProgramChips" />
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<partial name="_ProgramSteps" />
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl" data-program-step="schedules">
+	<div class="admin-sched-head">
+		<div class="admin-sched-bar">
+			<partial name="_SchedulePick" model='Model.Panes.Select( pane => pane.Input.Name ?? "" ).ToList()' />
+			<button type="button" class="btn btn-outline-primary admin-add-btn" data-schedule-add title="Add Schedule"><svg aria-hidden="true"><use href="#admin-i-plus" /></svg><span class="admin-btn-label">Add Schedule</span></button>
+		</div>
+	</div>
+
+	<p class="small text-body-secondary mb-4" hidden="@( Model.Panes.Count > 1 )" data-schedule-one><b>Add Schedule</b> when the program runs more than one way (e.g. Daytime, Evening, Saturday); the public page shows schedule names only then.</p>
+
+	<div data-sched-panes>
+		@foreach ( var pane in Model.Panes )
+		{
+			<partial name="_SchedulePane" model="pane" />
+		}
+	</div>
+
+	<div class="admin-row-editor admin-session-edit" data-row-editor hidden>
+		<div class="admin-session-edit-cols">
+			<div class="admin-session-edit-name">
+				<input id="session-name" class="form-control" maxlength="100" aria-label="Session" data-edit-input="name" />
+				<span class="text-danger small" data-edit-error="name" hidden>Enter 1 to 100 characters.</span>
+				<button type="button" class="admin-text-link admin-notes-link" data-notes-open>+ Add Additional Notes</button>
+			</div>
+			<div>
+				<div class="admin-chips" role="group" aria-label="Dates" data-chips="ranges"></div>
+				<span class="text-danger small" data-edit-error="ranges" hidden>Add the session's dates.</span>
+			</div>
+			<div>
+				<div class="admin-chips" role="group" aria-label="Skipped" data-chips="skips"></div>
+			</div>
+			<div class="admin-session-edit-buttons">
+				<button type="button" class="btn btn-secondary ms-auto" data-row-cancel>Cancel</button>
+				<button type="button" class="btn btn-primary" data-row-done>Done</button>
+			</div>
+		</div>
+		<div class="admin-session-edit-notes" data-notes-box hidden><partial name="_ProgramText" model="@( new SchedulesModel.TextBox( "session-notes", "Additional Notes", null, null, new( "", [] ), 2 ) )" /></div>
+	</div>
+
+	<partial name="_StepButtons" />
+</form>
+
+<template data-schedule-template>
+	<partial name="_SchedulePane" model="@( new SchedulesModel.SchedulePane( "__i__", new SchedulesModel.ScheduleInput(), new( "", [] ), true, Model.Current!.Notes ) )" />
+</template>
+
+<script type="application/json" data-program-data>@Html.Raw( Model.EditorJson().Replace( "</", "<\\/" ) )</script>
+
+@section Panels {
+	<partial name="_DataValuesPane" model="Model.Values" />
+	<partial name="_FormattingPane" />
+}

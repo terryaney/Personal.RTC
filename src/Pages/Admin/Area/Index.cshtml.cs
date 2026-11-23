@@ -9,7 +9,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	public const string PageName = "/Admin/Area/Index";
 
 	/// <param name="Summary">A short count or fact line for the section; empty when there's nothing to say.</param>
-	public sealed record SectionRow( string Title, string Url, string Summary );
+	public sealed record SectionRow( string Title, string Url, string Summary, string Icon );
 
 	/// <summary>Set to <c>live</c> on a site in Seasonal Maintenance Mode to summarize live instead of the draft.</summary>
 	[BindProperty( SupportsGet = true )]
@@ -40,7 +40,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		foreach ( var section in SiteSections.ForArea( code ) )
 		{
 			var summary = site is null ? await ClubSummaryAsync( data, section.Page ) : await SiteSummaryAsync( data, site, section.Page );
-			rows.Add( new( section.Title, Url.Page( section.Page, new { site = code } )!, summary ) );
+			rows.Add( new( section.Title, Url.Page( section.Page, new { site = code } )!, summary, section.Icon ) );
 		}
 
 		Sections = rows;

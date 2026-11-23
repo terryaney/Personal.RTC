@@ -1,0 +1,44 @@
+@page "/admin/{site:adminsite}/programs/program/{id:int}/weekly-hours"
+@model Rtc.Web.Pages.Admin.Programs.HoursModel
+@{
+	ViewData[ "Title" ] = $"{Model.Current!.Name} Weekly Hours";
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	var schedules = Model.Current!.Schedules;
+}
+
+@section TitleChips {
+	<partial name="_ProgramChips" />
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<partial name="_ProgramSteps" />
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-program-step="hours">
+	@if ( schedules.Count > 1 )
+	{
+		<div class="admin-sched-head">
+			<div class="admin-sched-bar"><partial name="_SchedulePick" model="schedules.Select( s => s.Name ).ToList()" /></div>
+		</div>
+	}
+	<p class="small text-body-secondary">One column per level, in the order on Levels. Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the nearest time to its left or above. Click a time to change its start and length. A level with no times is left off @( schedules.Count > 1 ? "that schedule" : "the schedule" ) on the public page.</p>
+
+	<div id="Input_Schedules" data-sched-panes>
+		@for ( var i = 0; i < schedules.Count; i++ )
+		{
+			<section class="admin-sched-pane" data-schedule-pane data-name="@schedules[ i ].Name" hidden="@( i > 0 )">
+				<input type="hidden" name="Input.Schedules[@i].Index" value="@i" />
+				<div data-hours></div>
+				<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-row-add>Add Day(s)</button>
+				<div hidden data-schedule-fields></div>
+			</section>
+		}
+	</div>
+	<span asp-validation-for="Input.Schedules"></span>
+
+	<partial name="_StepButtons" />
+</form>
+
+<script type="application/json" data-program-data>@Html.Raw( Model.EditorJson().Replace( "</", "<\\/" ) )</script>

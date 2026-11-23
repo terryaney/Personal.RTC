@@ -5,23 +5,24 @@ public static class SiteSections
 {
 	/// <param name="ChildTables">Tables whose rows the page lists and edits; their history shows in the page's history.</param>
 	/// <param name="Checklist">What the Seasonal Maintenance checklist says to update on the page; null keeps the page off the checklist.</param>
-	public sealed record Section( string Page, string Title, IReadOnlyList<string> ChildTables, string? Checklist = null );
+	/// <param name="Icon">The <c>_AdminIcons</c> symbol beside the section on its area's dashboard.</param>
+	public sealed record Section( string Page, string Title, IReadOnlyList<string> ChildTables, string? Checklist = null, string Icon = "admin-i-text" );
 
 	public static readonly IReadOnlyList<Section> All =
 	[
-		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [], "Name, contact details and brochure" ),
-		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee" ),
-		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates" ),
-		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ], "Stringing and string prices" ),
-		new( "/Admin/Programs/Index", Programs.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteProgram ) ], "Programs start, registration dates, prices, levels, schedules and sessions" ),
+		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [], "Name, contact details and brochure", "admin-i-list" ),
+		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee", "admin-i-address-book" ),
+		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates", "admin-i-court" ),
+		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ) ], "Stringing and string prices", "admin-i-store" ),
+		new( "/Admin/Programs/Index", Programs.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteProgram ) ], "Programs start, registration dates, prices, levels, schedules and sessions", "admin-i-users" ),
 		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
 
 	/// <summary>The club-wide pages, under <c>/admin/club/</c>.</summary>
 	public static readonly IReadOnlyList<Section> Club =
 	[
-		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ] ),
-		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ] )
+		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ], Icon: "admin-i-bullhorn" ),
+		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ], Icon: "admin-i-trophy" )
 	];
 
 	/// <summary>The sub-nav for a site: Page Text only when <see cref="PageBlocks"/> has blocks for it.</summary>

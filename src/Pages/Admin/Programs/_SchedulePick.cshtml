@@ -1,0 +1,10 @@
+@model IReadOnlyList<string>
+<div class="admin-sched-pick" data-schedule-pick-box hidden="@( Model.Count < 2 )">
+	<label for="schedule-pick" class="admin-sched-pick-label">Schedule</label>
+	<select id="schedule-pick" class="form-select" data-picker data-schedule-pick>
+		@for ( var i = 0; i < Model.Count; i++ )
+		{
+			<option value="@i">@Model[ i ]</option>
+		}
+	</select>
+</div>

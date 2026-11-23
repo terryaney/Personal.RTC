@@ -26,7 +26,6 @@
 }
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" class="mb-4">
-	<h2 class="h5 border-bottom pb-2">Program Details</h2>
 	<div class="row g-3 mb-3">
 		<div class="col-sm-6 col-lg-4">
 			<div class="admin-label-row">
@@ -76,7 +75,7 @@ else
 					@foreach ( var row in rows )
 					{
 						var editUrl = Url.Page( "/Admin/Programs/Program", new { site = Model.SiteCode, id = row.Id } )!;
-						var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Programs/Index", "Enabled", new { site = Model.SiteCode, id = row.Id } )!, row.Enabled ) };
+						var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Programs/Index", "Enabled", new { site = Model.SiteCode, id = row.Id } )!, row.Enabled, row.Complete || row.Enabled ? null : "Finish its levels and weekly hours first." ) };
 						var moveTo = new RowMenu.Submenu( "Move To", "admin-i-move", [ .. groups.Where( g => g != group ).Select( g => new RowMenu.SubmenuItem( $"{g} Programs", Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode, id = row.Id, group = g } )! ) ) ] );
 						<tr data-id="@row.Id" data-name="@row.Name">
 							<td>
@@ -96,6 +95,22 @@ else
 							<td data-label="Sessions">@row.Sessions</td>
 							<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
 						</tr>
+						@if ( row.Warnings.Count > 0 )
+						{
+							<tr class="admin-callout-row" data-row-follows>
+								<td colspan="4">
+									<div class="alert alert-warning admin-row-callout mb-0" role="note">
+										<svg class="admin-row-callout-ico" aria-hidden="true"><use href="#admin-i-warning" /></svg>
+										<ul class="list-unstyled mb-0">
+											@foreach ( var warning in row.Warnings )
+											{
+												<li>@warning</li>
+											}
+										</ul>
+									</div>
+								</td>
+							</tr>
+						}
 					}
 				</tbody>
 			}

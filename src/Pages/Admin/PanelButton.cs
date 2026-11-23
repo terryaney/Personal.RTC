@@ -9,7 +9,7 @@ public sealed record PanelButton( string Pane, string Label, string Icon, string
 {
 	public static readonly PanelButton DataValues = new( "values", "Data Values", "admin-i-values" );
 
-	public static readonly PanelButton Formatting = new( "formatting", "Formatting Examples", "admin-i-format" );
+	public static readonly PanelButton Formatting = new( "formatting", "Formatting", "admin-i-format" );
 
 	public static PanelButton Usage( DataKeyUsage usage ) => new( UsagePane, "Usage", "admin-i-usage", usage.Cards.Count.ToString( System.Globalization.CultureInfo.InvariantCulture ), true );
 

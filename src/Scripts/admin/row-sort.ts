@@ -10,6 +10,10 @@ export function startRowSort(): void {
 
 	const rowsOf = ( body: HTMLElement ) => [ ...body.children ].filter( ( row ): row is HTMLTableRowElement => row.matches( "tr[data-id]" ) );
 
+	// A tr[data-row-follows] (a program's callout) belongs to the row before it and moves with it.
+	const followerOf = ( row: Element ) => row.nextElementSibling?.matches( "tr[data-row-follows]" ) ? row.nextElementSibling as HTMLTableRowElement : null;
+	const tail = ( row: Element ) => followerOf( row ) ?? row;
+
 	const save = async ( body: HTMLElement, row: HTMLTableRowElement ) => {
 		const rows = rowsOf( body );
 		announcer.textContent = `${row.dataset.name} moved to position ${rows.indexOf( row ) + 1} of ${rows.length}.`;
@@ -66,6 +70,7 @@ export function startRowSort(): void {
 		const moveUrl = table?.dataset.sortMove;
 		const bodies = moveUrl && table ? [ ...table.querySelectorAll<HTMLElement>( "tbody[data-sort-group]" ) ] : [ body ];
 		const from = rowsOf( body ).indexOf( moved );
+		const follower = followerOf( moved );
 		const others = () => bodies.flatMap( rowsOf ).filter( row => row !== moved );
 		event.preventDefault();
 
@@ -79,6 +84,9 @@ export function startRowSort(): void {
 		placeholder.innerHTML = `<td colspan="${moved.cells.length}"></td>`;
 		placeholder.cells[ 0 ].style.height = `${rect.height}px`;
 		moved.before( placeholder );
+		if ( follower ) {
+			follower.hidden = true;
+		}
 
 		moved.classList.add( "admin-is-dragging" );
 		Object.assign( moved.style, { width: `${rect.width}px`, left: `${rect.left}px`, top: `${rect.top}px` } );
@@ -102,12 +110,12 @@ export function startRowSort(): void {
 			const heading = next?.parentElement?.querySelector( "tr.admin-group-row" );
 
 			if ( !next ) {
-				( rows.at( -1 ) ?? moved ).after( placeholder );
+				tail( rows.at( -1 ) ?? moved ).after( placeholder );
 			}
 			// Above the next group's heading, the row lands at the end of the group before it.
 			else if ( previous && heading && previous.parentElement !== next.parentElement && y < heading.getBoundingClientRect().bottom ) {
-				if ( placeholder.previousElementSibling !== previous ) {
-					previous.after( placeholder );
+				if ( placeholder.previousElementSibling !== tail( previous ) ) {
+					tail( previous ).after( placeholder );
 				}
 			}
 			else if ( placeholder.nextElementSibling !== next ) {
@@ -151,6 +159,10 @@ export function startRowSort(): void {
 				placeholder.before( moved );
 			}
 			placeholder.remove();
+			if ( follower ) {
+				moved.after( follower );
+				follower.hidden = false;
+			}
 			moved.classList.remove( "admin-is-dragging" );
 			for ( const property of [ "top", "left", "width", "display" ] ) {
 				moved.style.removeProperty( property );
@@ -204,11 +216,15 @@ export function startRowSort(): void {
 		const neighbour: HTMLTableRowElement | undefined = rows[ rows.indexOf( row ) + ( e.key === "ArrowUp" ? -1 : 1 ) ];
 		if ( !neighbour ) return;
 
+		const follower = followerOf( row );
 		if ( e.key === "ArrowUp" ) {
 			neighbour.before( row );
 		}
 		else {
-			neighbour.after( row );
+			tail( neighbour ).after( row );
+		}
+		if ( follower ) {
+			row.after( follower );
 		}
 		save( body, row );
 	} );

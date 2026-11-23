@@ -1,0 +1,71 @@
+@page "/admin/{site:adminsite}/programs/program/{id:int}/levels"
+@model Rtc.Web.Pages.Admin.Programs.LevelsModel
+@{
+	ViewData[ "Title" ] = $"{Model.Current!.Name} Levels";
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+}
+
+@section TitleChips {
+	<partial name="_ProgramChips" />
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<partial name="_ProgramSteps" />
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl" data-program-step="levels">
+	<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="Input_Levels">
+		<p class="small text-body-secondary mb-0 me-auto">Each level is a column in every schedule's Weekly Hours, in this order. Changes are kept on this page until you save.</p>
+		<button type="button" class="btn btn-sm btn-primary" data-row-add>Add Level</button>
+	</div>
+	<div class="admin-table-card mb-2">
+		<table class="admin-table admin-edit-grid">
+			<thead>
+				<tr><th scope="col">Level</th><th scope="col">Short Name</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr>
+			</thead>
+			<tbody data-sort-url="" data-rows>
+				@foreach ( var row in Model.LevelRows )
+				{
+					<partial name="_LevelRow" model="row" />
+				}
+			</tbody>
+		</table>
+	</div>
+	<p class="text-body-secondary" data-rows-none hidden="@( Model.LevelRows.Count > 0 )">No levels yet. A program needs at least one; a program with one class type gets one level, often named after the program.</p>
+	<span asp-validation-for="Input.Levels"></span>
+
+	<div class="admin-row-editor" data-row-editor hidden>
+		<div class="admin-row-edit-head">
+			<div class="admin-row-edit-field">
+				<label for="level-name" class="form-label">Name</label>
+				<input id="level-name" class="form-control" maxlength="100" data-edit-input="name" />
+				<span class="text-danger small" data-edit-error="name" hidden>Enter 1 to 100 characters, not used by another level.</span>
+			</div>
+			<div class="admin-row-edit-field">
+				<div class="admin-label-row">
+					<label for="level-short" class="form-label">Short Name</label>
+					<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used when space is limited, such as the Weekly Hours headings. Blank uses the Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
+				</div>
+				<input id="level-short" class="form-control" maxlength="50" data-edit-input="shortName" />
+			</div>
+			<div class="admin-row-edit-buttons">
+				<button type="button" class="btn btn-secondary" data-row-cancel>Cancel</button>
+				<button type="button" class="btn btn-primary" data-row-done>Done</button>
+			</div>
+		</div>
+		<div class="mt-3"><partial name="_ProgramText" model="@( new LevelsModel.TextBox( "level-description", "Description", null, null, new( "", [] ), 3 ) )" /></div>
+	</div>
+
+	<partial name="_StepButtons" />
+</form>
+
+<template data-row-template>
+	<partial name="_LevelRow" model="@( new LevelsModel.LevelRow( 0, new LevelsModel.LevelInput { State = "new" }, null, [] ) )" />
+</template>
+
+@section Panels {
+	<partial name="_DataValuesPane" model="Model.Values" />
+	<partial name="_FormattingPane" />
+}
