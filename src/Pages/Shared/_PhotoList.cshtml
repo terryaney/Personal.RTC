@@ -1,0 +1,54 @@
+@using Rtc.Web.Pages.Admin
+@model PhotoLists.View
+@{
+	var owner = Model.Owner;
+}
+<div class="border-bottom pb-2 mb-3">
+	<h2 class="h5 mb-1">@owner.Heading</h2>
+	<p class="small text-body-secondary mb-0">@owner.Description</p>
+</div>
+@if ( Model.Rows.Count == 0 )
+{
+	<p class="text-body-secondary mb-3">No photos yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-3">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Photo</th><th scope="col" class="text-end"><span class="visually-hidden">Remove</span></th></tr>
+			</thead>
+			<tbody data-sort-url="@Url.Page( null, "SortPhotos", Model.Route )">
+				@foreach ( var photo in Model.Rows )
+				{
+					<tr data-id="@photo.Id" data-name="@photo.FileName">
+						<td>
+							<div class="admin-cell-sort">
+								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @photo.FileName" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+								<img class="admin-photo-thumb" src="@Url.Content( $"~/{photo.Thumb}" )" alt="" />
+								<span class="admin-picker-label">
+									<span>@photo.FileName</span>
+									@if ( photo.Caption is not null )
+									{
+										<span class="admin-picker-note">@photo.Caption</span>
+									}
+								</span>
+							</div>
+						</td>
+						<td class="text-end">
+							<form method="post" asp-page-handler="RemovePhoto" asp-all-route-data="Model.Route"
+								  data-confirm="@photo.FileName will no longer show @owner.Where. View History can restore it." data-confirm-title="Remove This Photo?" data-confirm-button="Remove" data-confirm-tone="danger">
+								<input type="hidden" name="photoId" value="@photo.Id" />
+								<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+							</form>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+<form method="post" asp-page-handler="AddPhoto" asp-all-route-data="Model.Route">
+	<label for="@Model.Picker.ElementId" class="form-label">Add a Photo</label>
+	<partial name="_ImagePicker" model="Model.Picker" />
+</form>

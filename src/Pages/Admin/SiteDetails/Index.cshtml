@@ -51,3 +51,10 @@
 
 	<partial name="_FormButtons" />
 </form>
+
+@foreach ( var photos in Model.Photos )
+{
+	<div class="mt-5">
+		<partial name="_PhotoList" model="photos" />
+	</div>
+}

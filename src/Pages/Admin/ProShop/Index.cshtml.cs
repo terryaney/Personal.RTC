@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.ProShop;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Pro Shop";
 
@@ -23,6 +23,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public IReadOnlyList<GroupRow> Services { get; private set; } = [];
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+
+	public PhotoLists.View? ShopPhotos { get; private set; }
 
 	public async Task OnGetAsync()
 	{
@@ -59,7 +61,25 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		Services = [ .. rows.Where( r => r.Code is not null ).Select( r => r.Row ) ];
 
 		Usage = await DataKeyUsage.LoadAsync( db, uses, Title, [ .. groups.Where( g => g.Key is not null ).Select( g => $"{SiteCode}.{g.Key}." ) ], Request.PathBase );
+		ShopPhotos = await PhotoLists.LoadAsync( db, media, await ShopListAsync(), new Dictionary<string, string> { [ AdminSite.RouteKey ] = SiteCode } );
 	}
+
+	public async Task<IActionResult> OnPostAddPhotoAsync( PhotoLists.PhotoInput photoInput )
+	{
+		await PhotoLists.AddAsync( db, media, await ShopListAsync(), photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+
+		return RedirectToPage();
+	}
+
+	public async Task<IActionResult> OnPostRemovePhotoAsync( int photoId )
+	{
+		if ( !await PhotoLists.RemoveAsync( db, await ShopListAsync(), photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
+
+		return RedirectToPage();
+	}
+
+	public async Task<IActionResult> OnPostSortPhotosAsync( [FromBody] int[] ids ) =>
+		await PhotoLists.SortAsync( db, await ShopListAsync(), ids, TempData );
 
 	public Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids ) =>
 		SortAsync( SiteGroups( AdminSite.FromRoute( HttpContext )! ).Where( g => g.Code == null ), ids );
@@ -101,6 +121,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 
 		return new NoContentResult();
+	}
+
+	private async Task<PhotoLists.Owner> ShopListAsync()
+	{
+		var code = AdminSite.FromRoute( HttpContext );
+
+		return new( PhotoList.Shop, await db.Sites.SingleAsync( s => s.Code == code ) );
 	}
 
 	/// <summary>The site's groups that aren't deleted: the shop's and the built-in services.</summary>

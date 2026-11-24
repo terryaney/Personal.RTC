@@ -73,6 +73,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		var today = ClubTime.Today( time );
 		switch ( page )
 		{
+			case "/Admin/HomePage/Index":
+				return Count( await data.Photos.CountAsync( p => p.List == PhotoList.Home && p.Active ), "carousel photo", "carousel photos" );
 			case "/Admin/WhatsNew/Index":
 				var updates = data.Updates.Where( u => !u.IsDeleted );
 				return Join(

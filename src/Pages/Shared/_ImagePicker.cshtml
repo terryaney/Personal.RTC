@@ -1,8 +1,7 @@
-@using Microsoft.AspNetCore.Mvc.Rendering
 @using Rtc.Web.Pages.Admin
 @model ImagePicker
 @{
-	var id = TagBuilder.CreateSanitizedId( Model.Name, "_" );
+	var id = Model.ElementId;
 	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
 	var picked = Model.Picked is { } image
 		? new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) }

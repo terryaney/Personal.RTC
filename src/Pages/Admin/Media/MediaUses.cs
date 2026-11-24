@@ -6,9 +6,7 @@ namespace Rtc.Web.Pages.Admin.Media;
 /// <summary>Where images are used on live: image fields, which keep an image from being deleted, and active photo-list entries.</summary>
 public static class MediaUses
 {
-	public const string HomePageTitle = "Home Page";
-
-	/// <param name="Url">The admin page that edits the use; null when that page isn't built yet.</param>
+	/// <param name="Url">The admin page that edits the use.</param>
 	/// <param name="IsField">An image field (a site, pro, update or occurrence picture) rather than a photo list.</param>
 	public sealed record Use( string Text, string? Url, bool IsField );
 
@@ -48,7 +46,7 @@ public static class MediaUses
 		{
 			uses.Add( ( p.MediaFileId, p.List switch
 			{
-				PhotoList.Home => new( $"{HomePageTitle} · At the Club carousel", null, false ),
+				PhotoList.Home => new( $"{HomePage.IndexModel.Title} · At the Club carousel", url.Page( "/Admin/HomePage/Index", new { site = AdminSite.Club } ), false ),
 				PhotoList.Hero => new( $"{p.Site!.Name} · Hero Photos", url.Page( "/Admin/SiteDetails/Index", new { site = p.Site.Code } ), false ),
 				PhotoList.SitePage => new( $"{p.Site!.Name} · Site Page Photos", url.Page( "/Admin/SiteDetails/Index", new { site = p.Site.Code } ), false ),
 				PhotoList.Shop => new( $"{p.Site!.Name} · Pro Shop · Shop Photos", url.Page( "/Admin/ProShop/Index", new { site = p.Site.Code } ), false ),

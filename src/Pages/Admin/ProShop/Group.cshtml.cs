@@ -17,9 +17,6 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	/// <param name="UsedIn">The page texts and code that use the item's values.</param>
 	public sealed record ItemRow( int Id, string Label, string? Price, string? Note, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
-	/// <param name="Thumb">The image's URL for the list, its 600px copy when there is one.</param>
-	public sealed record PhotoRow( int Id, string FileName, string? Caption, string Thumb );
-
 	[EditsTable( nameof( PriceGroup ) )]
 	public sealed class GroupInput
 	{
@@ -34,15 +31,6 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown, Display( Name = "Text" )]
 		public string? Body { get; set; }
-	}
-
-	[EditsTable( nameof( Photo ) )]
-	public sealed class PhotoInput
-	{
-		public const string ImageRule = "Choose an image from the media library that this service doesn't show yet.";
-
-		[Rule( ImageRule ), Display( Name = "Image" )]
-		public int? MediaFileId { get; set; }
 	}
 
 	[BindProperty( SupportsGet = true )]
@@ -61,7 +49,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	public IReadOnlyList<ItemRow> Items { get; private set; } = [];
 
-	public IReadOnlyList<PhotoRow> Photos { get; private set; } = [];
+	/// <summary>The service's photo list; null unless the group is built in.</summary>
+	public PhotoLists.View? Photos { get; private set; }
 
 	/// <summary>The page texts and code that use the group's saved key; while there are any, the key can't change.</summary>
 	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
@@ -72,9 +61,6 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
 
 	public StaffText.Result BodyPreview { get; private set; } = new( "", [] );
-
-	/// <summary>The Photos list's add row; null unless the group is built in.</summary>
-	public ImagePicker? PhotoPicker { get; private set; }
 
 	public string PreviewUrl => Url.Page( "/Admin/ProShop/Group", "Preview", new { site = SiteCode } )!;
 
@@ -215,48 +201,11 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		return RedirectToPage( new { site = SiteCode, id = group.Id } );
 	}
 
-	/// <summary>Adds a library image to a built-in group's photos, last; one it showed before and lost to Remove comes back.</summary>
-	public async Task<IActionResult> OnPostAddPhotoAsync( PhotoInput photoInput )
+	public async Task<IActionResult> OnPostAddPhotoAsync( PhotoLists.PhotoInput photoInput )
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		var image = photoInput.MediaFileId is { } id ? await media.FindAsync( id ) : null;
-		var photos = db.Photos.Where( p => p.List == PhotoList.Service && p.PriceGroupId == group.Id );
-
-		if ( image is null || await photos.AnyAsync( p => p.Active && p.MediaFileId == image.Id ) )
-		{
-			TempData[ "Error" ] = PhotoInput.ImageRule;
-			return RedirectToPage( new { site = SiteCode, id = group.Id } );
-		}
-
-		var lastSort = await photos.Where( p => p.Active ).MaxAsync( p => (int?)p.Sort ) ?? 0;
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var photo = await photos.FirstOrDefaultAsync( p => p.MediaFileId == image.Id );
-
-		if ( photo is null )
-		{
-			photo = new Photo
-			{
-				MediaFileId = image.Id,
-				List = PhotoList.Service,
-				PriceGroup = group,
-				Sort = lastSort + 1,
-				Active = true
-			};
-			db.Photos.Add( photo );
-			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, photo, IndexModel.Title, PhotoName( image.FileName ), changedBy, ClubTime.Now( time ) );
-		}
-		else
-		{
-			photo.Active = true;
-			photo.Sort = lastSort + 1;
-			ContentHistoryWriter.AddChanges( db, photo, IndexModel.Title, PhotoName( image.FileName ), changedBy, ClubTime.Now( time ) );
-		}
-
-		await db.SaveChangesAsync();
-
-		TempData[ "Message" ] = $"Added {image.FileName} to the {group.Name} photos.";
+		await PhotoLists.AddAsync( db, media, new( PhotoList.Service, Group: group ), photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
 
 		return RedirectToPage( new { site = SiteCode, id = group.Id } );
 	}
@@ -265,16 +214,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		var photo = await db.Photos.Include( p => p.MediaFile ).SingleOrDefaultAsync( p => p.Id == photoId && p.PriceGroupId == group.Id && p.Active );
-
-		if ( photo is null ) return NotFound();
-
-		var fileName = photo.MediaFile.FileName;
-		photo.Active = false;
-		ContentHistoryWriter.AddChanges( db, photo, IndexModel.Title, PhotoName( fileName ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
-		await db.SaveChangesAsync();
-
-		TempData[ "Message" ] = $"Removed {fileName} from the {group.Name} photos. View History can restore it.";
+		if ( !await PhotoLists.RemoveAsync( db, new( PhotoList.Service, Group: group ), photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
 
 		return RedirectToPage( new { site = SiteCode, id = group.Id } );
 	}
@@ -283,20 +223,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		var photos = await db.Photos.Where( p => p.PriceGroupId == group.Id && p.Active ).ToListAsync();
-
-		if ( !RowOrder.Apply( photos, ids, p => p.Id, ( p, sort ) => p.Sort = sort ) )
-		{
-			TempData[ "Error" ] = RowOrder.StaleMessage;
-			return new ConflictResult();
-		}
-
-		await db.SaveChangesAsync();
-
-		return new NoContentResult();
+		return await PhotoLists.SortAsync( db, new( PhotoList.Service, Group: group ), ids, TempData );
 	}
-
-	private static string PhotoName( string fileName ) => $"Photo: {fileName}";
 
 	private StaffText.Result Render( string? text ) =>
 		StaffText.Render( text, DataValues.ByName( Values ), preview: true, Request.PathBase );
@@ -335,16 +263,9 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		if ( IsBuiltIn )
 		{
 			Values = await DataValues.LoadAsync( db );
-			PhotoPicker = await ImagePicker.LoadAsync( media, nameof( PhotoInput.MediaFileId ), null, MediaFolder.ProShopCode, MediaFolder.ProShopCode, addSelected: true );
-			Photos =
-			[
-				.. ( await db.Photos.AsNoTracking()
-					.Where( p => p.PriceGroupId == group.Id && p.Active )
-					.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
-					.Select( p => new { p.Id, p.MediaFile.FileName, p.MediaFile.Caption, Thumb = p.MediaFile.ThumbPath ?? p.MediaFile.FilePath } )
-					.ToListAsync() )
-					.Select( p => new PhotoRow( p.Id, p.FileName, p.Caption, Url.Content( $"~/{p.Thumb}" ) ) )
-			];
+			Photos = await PhotoLists.LoadAsync( db, media, new( PhotoList.Service, Group: group ),
+				new Dictionary<string, string> { [ AdminSite.RouteKey ] = SiteCode, [ "id" ] = group.Id.ToString( CultureInfo.InvariantCulture ) }
+			);
 		}
 
 		return group;

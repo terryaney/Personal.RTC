@@ -1,0 +1,14 @@
+@page "/admin/{site:adminclub}/home-page"
+@model Rtc.Web.Pages.Admin.HomePage.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+@if ( Model.Photos is not null )
+{
+	<partial name="_PhotoList" model="Model.Photos" />
+}

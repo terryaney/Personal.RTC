@@ -31,6 +31,7 @@ public static class HistoryOwners
 		new( "/Admin/Programs/Levels", nameof( SiteProgram ), ProgramCrumbs ),
 		new( "/Admin/Programs/Schedules", nameof( SiteProgram ), ProgramCrumbs ),
 		new( "/Admin/Programs/Hours", nameof( SiteProgram ), ProgramCrumbs ),
+		new( "/Admin/HomePage/Index", nameof( Photo ) ),
 		new( "/Admin/WhatsNew/Index", nameof( Update ) ),
 		new( "/Admin/Events/Index", nameof( Event ) ),
 		new( "/Admin/Pros/Index", nameof( Pro ) ),

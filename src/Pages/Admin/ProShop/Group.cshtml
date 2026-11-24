@@ -119,56 +119,11 @@ else
 		</div>
 	}
 
-	@if ( Model.IsBuiltIn )
+	@if ( Model.Photos is not null )
 	{
-		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
-			<h2 class="h5 mb-0">Photos</h2>
+		<div class="mt-5">
+			<partial name="_PhotoList" model="Model.Photos" />
 		</div>
-		@if ( Model.Photos.Count == 0 )
-		{
-			<p class="text-body-secondary mb-3">No photos yet. The service's page shows none, one image, or a carousel from two.</p>
-		}
-		else
-		{
-			<div class="admin-table-card mb-3">
-				<table class="admin-table">
-					<thead>
-						<tr><th scope="col">Photo</th><th scope="col" class="text-end"><span class="visually-hidden">Remove</span></th></tr>
-					</thead>
-					<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Group", "SortPhotos", new { site = Model.SiteCode, id = Model.Id } )">
-						@foreach ( var photo in Model.Photos )
-						{
-							<tr data-id="@photo.Id" data-name="@photo.FileName">
-								<td>
-									<div class="admin-cell-sort">
-										<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @photo.FileName" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-										<img class="admin-photo-thumb" src="@photo.Thumb" alt="" />
-										<span class="admin-picker-label">
-											<span>@photo.FileName</span>
-											@if ( photo.Caption is not null )
-											{
-												<span class="admin-picker-note">@photo.Caption</span>
-											}
-										</span>
-									</div>
-								</td>
-								<td class="text-end">
-									<form method="post" asp-page-handler="RemovePhoto" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id"
-										  data-confirm="@photo.FileName will no longer show on the @Model.SavedName page. View History can restore it." data-confirm-title="Remove This Photo?" data-confirm-button="Remove" data-confirm-tone="danger">
-										<input type="hidden" name="photoId" value="@photo.Id" />
-										<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-									</form>
-								</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		}
-		<form method="post" asp-page-handler="AddPhoto" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id" class="mb-4">
-			<label for="MediaFileId" class="form-label">Add a Photo</label>
-			<partial name="_ImagePicker" model="Model.PhotoPicker" />
-		</form>
 	}
 }
 

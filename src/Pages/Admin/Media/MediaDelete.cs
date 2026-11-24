@@ -17,7 +17,7 @@ public static class MediaDelete
 		foreach ( var photo in await db.Photos.Include( p => p.PriceGroup ).Where( p => p.MediaFileId == image.Id && p.Active ).ToListAsync() )
 		{
 			photo.Active = false;
-			ContentHistoryWriter.AddChanges( db, photo, ListPageTitle( photo.List ), $"Photo: {image.FileName}", changedBy, changedAt, HistoryAction.Deleted );
+			ContentHistoryWriter.AddChanges( db, photo, PhotoLists.PageTitle( photo.List ), PhotoLists.ItemName( photo.List, image.FileName ), changedBy, changedAt, HistoryAction.Deleted );
 		}
 
 		await db.SaveChangesAsync();
@@ -25,12 +25,4 @@ public static class MediaDelete
 
 		return null;
 	}
-
-	/// <returns>The admin page that edits a photo list, which its History cards name.</returns>
-	public static string ListPageTitle( PhotoList list ) => list switch
-	{
-		PhotoList.Home => MediaUses.HomePageTitle,
-		PhotoList.Hero or PhotoList.SitePage => SiteDetails.IndexModel.Title,
-		_ => ProShop.IndexModel.Title
-	};
 }

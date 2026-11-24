@@ -76,3 +76,10 @@ else
 		</table>
 	</div>
 }
+
+@if ( Model.ShopPhotos is not null )
+{
+	<div class="mt-5">
+		<partial name="_PhotoList" model="Model.ShopPhotos" />
+	</div>
+}

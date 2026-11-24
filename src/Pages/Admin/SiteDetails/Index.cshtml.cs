@@ -10,7 +10,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.SiteDetails;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Details";
 
@@ -46,6 +46,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public IReadOnlyList<SelectListItem> Documents { get; private set; } = [];
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+
+	/// <summary>The site's Hero Photos and Site Page Photos, each with its own forms outside the details' Save.</summary>
+	public IReadOnlyList<PhotoLists.View> Photos { get; private set; } = [];
+
+	private static readonly PhotoList[] Lists = [ PhotoList.Hero, PhotoList.SitePage ];
 
 	private IReadOnlyList<DataValues.Use> uses = [];
 
@@ -97,10 +102,40 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToPage();
 	}
 
+	public async Task<IActionResult> OnPostAddPhotoAsync( PhotoList list, PhotoLists.PhotoInput photoInput )
+	{
+		if ( !Lists.Contains( list ) ) return NotFound();
+
+		await PhotoLists.AddAsync( db, media, new( list, await SiteAsync() ), photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+
+		return RedirectToPage();
+	}
+
+	public async Task<IActionResult> OnPostRemovePhotoAsync( PhotoList list, int photoId )
+	{
+		if ( !Lists.Contains( list ) || !await PhotoLists.RemoveAsync( db, new( list, await SiteAsync() ), photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
+
+		return RedirectToPage();
+	}
+
+	public async Task<IActionResult> OnPostSortPhotosAsync( PhotoList list, [FromBody] int[] ids )
+	{
+		if ( !Lists.Contains( list ) ) return NotFound();
+
+		return await PhotoLists.SortAsync( db, new( list, await SiteAsync() ), ids, TempData );
+	}
+
+	private Task<Site> SiteAsync()
+	{
+		var code = AdminSite.FromRoute( HttpContext );
+
+		return db.Sites.SingleAsync( s => s.Code == code );
+	}
+
 	private async Task<Site> LoadAsync()
 	{
 		var code = AdminSite.FromRoute( HttpContext );
-		var site = await db.Sites.SingleAsync( s => s.Code == code );
+		var site = await SiteAsync();
 		SiteCode = site.Code;
 
 		Documents = await db.Documents.AsNoTracking()
@@ -113,6 +148,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			[ $"{code}.site.phone" ],
 			Request.PathBase
 		);
+
+		var photos = new List<PhotoLists.View>();
+		foreach ( var list in Lists )
+		{
+			photos.Add( await PhotoLists.LoadAsync( db, media, new( list, site ), new Dictionary<string, string> { [ AdminSite.RouteKey ] = site.Code } ) );
+		}
+
+		Photos = photos;
 
 		return site;
 	}

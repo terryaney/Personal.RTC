@@ -76,7 +76,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 
 			rows = db.ContentHistory.Where( h =>
 				( h.TableName == nameof( Site ) && h.RowId == siteId && ( title == null || h.PageTitle == title ) )
-				|| ( children.Contains( h.TableName ) && h.SiteId == siteId )
+				|| ( children.Contains( h.TableName ) && h.SiteId == siteId && ( h.TableName != nameof( Photo ) || h.PageTitle == title ) )
 			);
 		}
 		else if ( RowId is null && siteId is null && SiteSections.Find( Owner.Page ) is { } clubSection && clubSection.ChildTables.Contains( Table ) )
