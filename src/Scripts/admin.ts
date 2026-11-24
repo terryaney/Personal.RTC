@@ -18,6 +18,7 @@ import { startSubnavFit } from "./admin/subnav.js";
 import { startProgramEditor } from "./admin/program-editor.js";
 import { startSlugFields } from "./admin/slug-field.js";
 import { startMediaUploads } from "./admin/media-upload.js";
+import { startMediaBatches } from "./admin/media-batch.js";
 import { startBanners } from "./shared/banner.js";
 
 scrollToFormErrors();
@@ -49,4 +50,5 @@ startSubnavFit();
 startProgramEditor();
 startSlugFields();
 startMediaUploads();
+startMediaBatches();
 startBanners();

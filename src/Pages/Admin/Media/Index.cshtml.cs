@@ -13,6 +13,12 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 	public const int PageSize = 48;
 
+	public const int MaxBatch = 25;
+
+	/// <param name="Total">How many images the batch named.</param>
+	/// <param name="Issues">Why each image not deleted was refused.</param>
+	public sealed record BatchResult( int Deleted, int Total, IReadOnlyList<string> Issues );
+
 	/// <param name="LastUpload">The occurrence's newest image's upload time.</param>
 	public sealed record EventRow( int EventId, int OccurrenceId, bool IsRecurring, string Name, DateOnly? FirstDate, DateOnly? LastDate, int Images, DateTime LastUpload );
 
@@ -25,6 +31,16 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 	[BindProperty( SupportsGet = true, Name = "p" )]
 	public int PageNumber { get; set; } = 1;
+
+	/// <summary>Batch delete mode, kept across a search so its selection stays shown.</summary>
+	[BindProperty( SupportsGet = true, Name = "batch" )]
+	public bool Batch { get; set; }
+
+	/// <summary>The batch's selected image ids, comma separated; a search keeps showing them.</summary>
+	[BindProperty( SupportsGet = true, Name = "sel" )]
+	public string? Selected { get; set; }
+
+	public IReadOnlyList<int> SelectedIds { get; private set; } = [];
 
 	public IReadOnlyList<MediaFolder> Folders { get; private set; } = [];
 
@@ -60,7 +76,17 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		if ( Folder is null || PageNumber < 1 ) return NotFound();
 
 		Show = Folder.Code;
-		var images = MediaLibrary.Matching( db.MediaFiles.AsNoTracking().Where( m => m.FolderId == Folder.Id && !m.IsDeleted ), Query );
+		var inFolder = db.MediaFiles.AsNoTracking().Where( m => m.FolderId == Folder.Id && !m.IsDeleted );
+		var images = MediaLibrary.Matching( inFolder, Query );
+		SelectedIds = Batch ? ParseIds( Selected ) : [];
+
+		if ( SelectedIds.Count > 0 )
+		{
+			var matching = images.Select( m => m.Id );
+			var selected = SelectedIds;
+			images = inFolder.Where( m => matching.Contains( m.Id ) || selected.Contains( m.Id ) );
+		}
+
 		Total = await images.CountAsync();
 
 		if ( PageNumber > Pages ) return NotFound();
@@ -104,6 +130,30 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 		return RedirectToPage( new { site = AdminSite.Club, show = Show, q = Query, p = PageNumber > 1 ? PageNumber : (int?)null } );
 	}
+
+	/// <summary>Deletes up to <see cref="MaxBatch"/> images, each as a card's Delete would; images a field uses are refused and listed.</summary>
+	public async Task<IActionResult> OnPostDeleteBatchAsync( [FromBody] int[] ids )
+	{
+		if ( ids.Length is 0 or > MaxBatch ) return BadRequest();
+
+		var images = await db.MediaFiles.Where( m => ids.Contains( m.Id ) && !m.IsDeleted ).OrderBy( m => m.FileName ).ToListAsync();
+		var uses = await MediaUses.ForAsync( db, Url, [ .. images.Select( m => m.Id ) ] );
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var issues = new List<string>();
+
+		foreach ( var image in images )
+		{
+			if ( await MediaDelete.DeleteAsync( db, drafts, image, uses[ image.Id ], changedBy, ClubTime.Now( time ) ) is { } refusal )
+			{
+				issues.Add( refusal );
+			}
+		}
+
+		return new JsonResult( new BatchResult( images.Count - issues.Count, ids.Length, issues ) );
+	}
+
+	private static IReadOnlyList<int> ParseIds( string? ids ) =>
+		[ .. ( ids ?? "" ).Split( ',', StringSplitOptions.RemoveEmptyEntries ).Select( s => int.TryParse( s, out var id ) ? id : 0 ).Where( id => id > 0 ).Distinct().Take( MaxBatch ) ];
 
 	/// <returns>The URL of the grid's page <paramref name="pageNumber"/> under the current search.</returns>
 	public string PageUrl( int pageNumber ) =>

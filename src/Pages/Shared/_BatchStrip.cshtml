@@ -1,0 +1,36 @@
+@model (string Noun, int Total)
+@{
+	var max = Rtc.Web.Pages.Admin.Media.IndexModel.MaxBatch;
+}
+<div class="admin-grid-actions">
+	<button type="button" class="admin-grid-batch-link" disabled="@( Model.Total == 0 )" data-batch-start>Delete @( Model.Noun )s…</button>
+	<div class="admin-batch" role="group" aria-label="Delete @( Model.Noun )s" data-batch-strip hidden>
+		<span class="admin-batch-pick">
+			<span class="admin-batch-label">Delete @( Model.Noun )s:</span>
+			<span class="form-check">
+				<input class="form-check-input" type="checkbox" id="batch-all" data-batch-all />
+				<label class="form-check-label" for="batch-all" data-batch-count>All, 0 selected</label>
+			</span>
+		</span>
+		<button type="button" class="btn btn-sm btn-danger" disabled data-batch-delete>Delete</button>
+		<button type="button" class="btn btn-sm btn-secondary" data-batch-cancel>Cancel</button>
+		<span class="admin-batch-max" data-batch-max hidden>Max of @max @( Model.Noun.ToLowerInvariant() )s allowed.</span>
+	</div>
+</div>
+
+<div class="modal fade" id="batch-modal" tabindex="-1" aria-labelledby="batch-title" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="batch-title" data-batch-title></h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-batch-x></button>
+			</div>
+			<div class="modal-body" data-batch-body></div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-batch-dialog-cancel>Cancel</button>
+				<button type="button" class="btn btn-danger" data-batch-ok>Continue</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" hidden data-batch-close>Close</button>
+			</div>
+		</div>
+	</div>
+</div>

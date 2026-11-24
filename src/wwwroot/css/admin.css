@@ -736,6 +736,28 @@ body.admin-dragging {
 .admin-grid-search .admin-grid-clear { border-left: 0; border-right: 0; color: var(--bs-secondary-color); cursor: pointer; }
 .admin-grid-search .admin-grid-clear:is(:hover, :focus-visible, :active) { color: var(--bs-secondary-color); }
 
+/* Media: batch delete on a grid (Shared/_BatchStrip). */
+.admin-grid-actions { display: flex; align-items: center; min-height: 1.75rem; margin: .125rem 0 .625rem; font-size: .875rem; }
+.admin-grid-batch-link { padding: 0; font-size: .875rem; font-weight: 600; color: var(--bs-danger); background: none; border: 0; }
+.admin-grid-batch-link:is(:hover, :focus-visible) { color: var(--bs-danger-text-emphasis); text-decoration: underline; }
+.admin-grid-batch-link:disabled { opacity: .5; }
+.admin-grid-batch-link[hidden], .admin-batch[hidden] { display: none; }
+.admin-batch { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 1rem; }
+.admin-batch-label { font-weight: 600; color: var(--bs-danger); }
+.admin-batch-pick { display: flex; align-items: center; gap: .5rem; }
+.admin-batch .form-check { display: flex; align-items: center; gap: .375rem; min-height: 0; margin: 0; padding: 0; }
+.admin-batch .form-check-input { float: none; margin: 0; }
+.admin-batch-max { font-weight: 600; color: var(--bs-danger); }
+.admin-media-select { display: none; position: absolute; top: .5rem; left: .5rem; z-index: 2; place-items: center; width: 1.75rem; height: 1.75rem; color: #fff; background: rgba(11, 26, 58, .45); border-radius: 50%; }
+.admin-media-select svg { width: 1.5rem; height: 1.5rem; }
+.admin-media-grid.is-batch .admin-media-select { display: grid; }
+.admin-media-grid.is-batch .admin-media-card { cursor: pointer; }
+.admin-media-grid.is-batch :is(.stretched-link, .admin-media-tools) { display: none; }
+.admin-media-card.is-selected { border-color: var(--bs-danger); box-shadow: 0 0 0 2px var(--bs-danger); }
+.admin-media-card.is-selected .admin-media-select { background: var(--bs-danger); }
+.admin-media-card.is-selected img { opacity: .8; }
+#batch-modal.is-busy .modal-body { opacity: .6; }
+
 /* Confirm Changes, the AI Brochure Import dialog's second view. */
 /* In the modal header, between the title and the close button. */
 .admin-confirm-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .25rem 1.25rem; padding-left: 1rem; font-size: .8125rem; }

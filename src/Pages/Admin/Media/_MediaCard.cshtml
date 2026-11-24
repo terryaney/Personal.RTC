@@ -1,6 +1,7 @@
 @model Rtc.Web.Pages.Admin.Media.MediaCard
 <div class="admin-media-card" data-id="@Model.Id">
 	<a href="@Model.EditUrl" class="stretched-link" aria-label="Open @Model.FileName"></a>
+	<span class="admin-media-select" aria-hidden="true"><svg><use href="#admin-i-circle" /></svg></span>
 	<img src="@Model.Thumb" alt="" loading="lazy" />
 	@if ( Model.IsNew )
 	{
