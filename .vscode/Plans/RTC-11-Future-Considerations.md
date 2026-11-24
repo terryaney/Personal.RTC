@@ -3,7 +3,7 @@
 Started 2026-11-19. Features dropped, or built and hidden, that may be worth bringing back. Each entry says why it's out, what bringing it back takes, and anything kept for it. Nothing here is planned work until Terry moves it to a plan.
 
 ## Staff-edited service text (`Service.Body`)
-**Dropped 2026-11-19 (Terry).** Private Lessons, Parties and Birthday Parties change rarely, so their wording goes in each service's public page code; staff manage only the prices (the service's price groups). No admin page showed the text.
+**Brought back 2026-11-23 (Terry)** as `PriceGroup.Body` on the built-in service groups (RTC-07 log 2026-11-23); the approved copy below seeds it. **Dropped 2026-11-19 (Terry).** Private Lessons, Parties and Birthday Parties change rarely, so their wording goes in each service's public page code; staff manage only the prices (the service's price groups). No admin page showed the text.
 
 **Bring back when** the club wants to change that wording more often than Terry can: add `Body` (markdown) back to `Service`, mark its Input property `[Markdown]`, and give `/admin/lessons` the Page Text editor (textarea, live preview, Data Values) above the price groups. History then shows its Before/After text cards with no further work.
 

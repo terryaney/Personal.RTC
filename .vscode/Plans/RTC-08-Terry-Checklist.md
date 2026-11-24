@@ -8,7 +8,7 @@ Refreshed 2026-11-23 (thirty-sixth pass). This is the only list of what's waitin
 Nothing.
 
 ## Next from Claude (in this order)
-Nothing queued; pick from Later when you're ready.
+1. **Services as built-in Pro Shop groups** (RTC-03 Pro Shop row; RTC-07 log 2026-11-23; RTC-11 approved copy): drop `Service`; `PriceGroup.Code` and `Body`; `Photo.PriceGroupId`; the Services section on Pro Shop with Text/Preview and Photos on built-in groups; importer and AI import rules updated. The public service pages come with the public pages.
 
 ## Later (not blocking)
 - **Media management:** its own planning session, delayed as long as possible (RTC-03 Media). It brings uploads (photos, documents, an event's entry form), folders, and which images the picker lists first.
@@ -19,7 +19,7 @@ Nothing queued; pick from Later when you're ready.
 - `Pro.Bio` uses the staff text editor when its admin page is built, marked `[Markdown]` and added to the use scan (`DataValues.LoadUsesAsync`). `Update.Body`, `Event.Body` and the program texts are done.
 - Staff help pages, one per admin page, once the admin pages settle (RTC-03).
 - **Event galleries:** 10 to 30 photos per occurrence (`Photo.EventOccurrenceId`), uploaded once media management exists; maybe a home page "recent activity" carousel drawn from events that allow it (Terry, 2026-11-21; to design).
-- Pro Shop and Birthday Parties photos: placed once those pages exist (RTC-07, 2026-11-16).
+- The old Pro Shop carousel (3 photos): placed once the public Pro Shop page exists (RTC-07, 2026-11-16 and 2026-11-23).
 - The club's questions (RTC-10) and its page-by-page review (RTC-09) wait until the public site is in beta and you've reviewed it.
 - A member list for bookings (RTC-04) may start as a fake list behind the picker, with free text for guests.
 - Picker extras when a page needs them: groups with headers, multi-select, icons, typed text (RTC-05 pattern 14).
