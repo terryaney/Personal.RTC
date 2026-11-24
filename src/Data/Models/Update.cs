@@ -6,7 +6,8 @@ public class Update
 	public required string Title { get; set; }
 	public string? Label { get; set; }
 	public string? Body { get; set; }
-	public string? ImagePath { get; set; }
+	public int? ImageId { get; set; }
+	public MediaFile? Image { get; set; }
 	public DateOnly? ShowFrom { get; set; }
 	public DateOnly? ShowUntil { get; set; }
 	public bool IsFeatured { get; set; }

@@ -21,6 +21,6 @@ foreach ( var group in db.PriceGroups.AsNoTracking().Where( g => codes.Contains(
 		.Dump( $"Prices: {group.Name}" );
 
 	db.Photos.AsNoTracking().Where( p => p.PriceGroupId == group.Id && p.Active ).OrderBy( p => p.Sort )
-		.Select( p => new { p.FilePath, p.Caption } )
+		.Select( p => new { p.MediaFile.FilePath, p.MediaFile.Caption } )
 		.Dump( $"Photos: {group.Name}" );
 }

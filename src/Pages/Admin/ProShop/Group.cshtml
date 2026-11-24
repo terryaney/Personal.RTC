@@ -169,11 +169,11 @@ else
 			<label for="photo-file" class="form-label">Add a Photo</label>
 			<div class="d-flex align-items-stretch gap-2">
 				<div class="flex-grow-1 admin-min-w-0">
-					<select id="photo-file" name="FilePath" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.ImagesUrl : null )">
+					<select id="photo-file" name="MediaFileId" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.ImagesUrl : null )">
 						<option value="">Choose an image</option>
 						@foreach ( var image in Model.Images.Images )
 						{
-							<option value="@image.Path" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
+							<option value="@image.Id" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
 						}
 					</select>
 				</div>

@@ -41,8 +41,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		public const string ImageRule = "Choose an image from the media library that this service doesn't show yet.";
 
-		[StringLength( 500 ), Rule( ImageRule ), Display( Name = "Image" )]
-		public string? FilePath { get; set; }
+		[Rule( ImageRule ), Display( Name = "Image" )]
+		public int? MediaFileId { get; set; }
 	}
 
 	[BindProperty( SupportsGet = true )]
@@ -221,11 +221,10 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		var path = Text( photoInput.FilePath );
-		var image = path is null ? null : ( await media.ImagesAsync() ).FirstOrDefault( i => i.Path == path );
-		var photos = db.Photos.Where( p => p.PriceGroupId == group.Id );
+		var image = photoInput.MediaFileId is { } id ? await media.FindAsync( id ) : null;
+		var photos = db.Photos.Where( p => p.List == PhotoList.Service && p.PriceGroupId == group.Id );
 
-		if ( image is null || await photos.AnyAsync( p => p.Active && p.FilePath == image.Path ) )
+		if ( image is null || await photos.AnyAsync( p => p.Active && p.MediaFileId == image.Id ) )
 		{
 			TempData[ "Error" ] = PhotoInput.ImageRule;
 			return RedirectToPage( new { site = SiteCode, id = group.Id } );
@@ -233,15 +232,14 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		var lastSort = await photos.Where( p => p.Active ).MaxAsync( p => (int?)p.Sort ) ?? 0;
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var photo = await photos.FirstOrDefaultAsync( p => p.FilePath == image.Path );
+		var photo = await photos.FirstOrDefaultAsync( p => p.MediaFileId == image.Id );
 
 		if ( photo is null )
 		{
 			photo = new Photo
 			{
-				FilePath = image.Path,
-				ThumbPath = image.ThumbPath == image.Path ? null : image.ThumbPath,
-				Caption = image.Caption,
+				MediaFileId = image.Id,
+				List = PhotoList.Service,
 				PriceGroup = group,
 				Sort = lastSort + 1,
 				Active = true
@@ -268,11 +266,11 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		var photo = await db.Photos.SingleOrDefaultAsync( p => p.Id == photoId && p.PriceGroupId == group.Id && p.Active );
+		var photo = await db.Photos.Include( p => p.MediaFile ).SingleOrDefaultAsync( p => p.Id == photoId && p.PriceGroupId == group.Id && p.Active );
 
 		if ( photo is null ) return NotFound();
 
-		var fileName = Path.GetFileName( photo.FilePath );
+		var fileName = photo.MediaFile.FileName;
 		photo.Active = false;
 		ContentHistoryWriter.AddChanges( db, photo, IndexModel.Title, PhotoName( fileName ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
 		await db.SaveChangesAsync();
@@ -300,7 +298,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	}
 
 	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { path = i.Path, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
+		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
 
 	private static string PhotoName( string fileName ) => $"Photo: {fileName}";
 
@@ -347,8 +345,9 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 				.. ( await db.Photos.AsNoTracking()
 					.Where( p => p.PriceGroupId == group.Id && p.Active )
 					.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
+					.Select( p => new { p.Id, p.MediaFile.FileName, p.MediaFile.Caption, Thumb = p.MediaFile.ThumbPath ?? p.MediaFile.FilePath } )
 					.ToListAsync() )
-					.Select( p => new PhotoRow( p.Id, Path.GetFileName( p.FilePath ), p.Caption, Url.Content( $"~/{p.ThumbPath ?? p.FilePath}" ) ) )
+					.Select( p => new PhotoRow( p.Id, p.FileName, p.Caption, Url.Content( $"~/{p.Thumb}" ) ) )
 			];
 		}
 

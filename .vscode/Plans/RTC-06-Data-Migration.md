@@ -27,8 +27,8 @@ Phase 1 in [RTC-02](RTC-02-Platform-Migration.md#phases), before any admin or pu
 | `Programs` (13) | Code, name, `Description[]`, per site: registration, cost, `Sessions`, `Schedules`, `Notes` | `SiteProgram`, one row per site | See Programs below |
 | `Pages/Pros/*.cshtml` (7) | Hand-written bios | `Pro` | Entered by hand or scraped once |
 | `Pages/Facilities/*.cshtml`, `Index`, `About` | Page copy around config values | `PageText`, `Site.Summary`, `Site.Tagline` | Copied by hand once, as markdown. Only blocks staff need to change |
-| `wwwroot/img` (29) | Gallery, facility and pro photos | `Photo`, `Site.PhotoPath`, `Pro.PhotoPath` | Resized through the same upload code as staff photos. Old image URLs aren't kept |
-| `wwwroot/documents` (15) | Brochures and entry forms | `Document` | 14 imported (Raise the Net is retired) to `media/{yyyy}/{FileName}`, yyyy from the file's date. Same file names, so `/documents/*.pdf` URLs don't change. Approved titles. The two brochures link to `Site.BrochureDocument` |
+| `wwwroot/img` (29) | Gallery, facility and pro photos | `MediaFolder` (seeded), `MediaFile`, `Photo` lists, `Site.PhotoId`, `Pro.PhotoId`, `Update.ImageId` | Resized through the same upload code as staff photos, into `media/{folder}/` with a thumb each. The folder map and seeded lists are RTC-03 Media plan's "Import" (2026-11-24). Old image URLs aren't kept |
+| `wwwroot/documents` (15) | Brochures and entry forms | `Document` | 14 imported (Raise the Net is retired) to `media/documents/{FileName}` (2026-11-24, replacing `media/{yyyy}/`). Same file names, so `/documents/*.pdf` URLs don't change. Approved titles. The two brochures link to `Site.BrochureDocument` |
 | `Models/AdModel.cs` | Title, URL, file | Not carried over | Check it isn't used on a live page before dropping |
 
 ### Programs

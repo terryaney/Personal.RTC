@@ -28,8 +28,8 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		[Rule( ShowUntilRule ), Display( Name = "Show Until" )]
 		public DateOnly? ShowUntil { get; set; }
 
-		[StringLength( 500 ), Rule( MediaLibrary.PickRule ), Display( Name = "Image" )]
-		public string? ImagePath { get; set; }
+		[Rule( MediaLibrary.PickRule ), Display( Name = "Image" )]
+		public int? ImageId { get; set; }
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Additional Notes" )]
 		public string? Body { get; set; }
@@ -90,14 +90,14 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 				EventOccurrenceId = update.EventOccurrenceId,
 				ShowFrom = update.ShowFrom,
 				ShowUntil = update.ShowUntil,
-				ImagePath = update.ImagePath,
+				ImageId = update.ImageId,
 				Body = update.Body
 			};
 		}
 
 		Preview = Render( Input.Body );
 		Section = await SectionAsync();
-		Images = await media.PickerAsync( Text( Input.ImagePath ) );
+		Images = await media.PickerAsync( Input.ImageId );
 
 		return Page();
 	}
@@ -123,9 +123,9 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			AddError( nameof( Input.Body ), StaffText.Rule );
 		}
 
-		if ( Text( Input.ImagePath ) is { } image && !await media.ExistsAsync( image ) )
+		if ( Input.ImageId is { } image && !await media.ExistsAsync( image ) )
 		{
-			AddError( nameof( Input.ImagePath ), MediaLibrary.PickRule );
+			AddError( nameof( Input.ImageId ), MediaLibrary.PickRule );
 		}
 
 		if ( Input.ShowFrom > showUntil )
@@ -136,7 +136,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		if ( !ModelState.IsValid )
 		{
 			Section = await SectionAsync();
-			Images = await media.PickerAsync( Text( Input.ImagePath ) );
+			Images = await media.PickerAsync( Input.ImageId );
 			return Page();
 		}
 
@@ -156,7 +156,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		update.Body = body;
 		update.ShowFrom = Input.ShowFrom;
 		update.ShowUntil = showUntil;
-		update.ImagePath = Text( Input.ImagePath );
+		update.ImageId = Input.ImageId;
 
 		var name = UpdateLinks.EventName( linked );
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
@@ -188,7 +188,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	}
 
 	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { path = i.Path, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
+		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
 
 	public async Task<IActionResult> OnPostWhatsNewAsync()
 	{
@@ -225,7 +225,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			BannerText = Current?.BannerText,
 			BannerLinkText = Current?.BannerLinkText,
 			BannerLinkUrl = Current?.BannerLinkUrl,
-			ImagePath = Text( Input.ImagePath ),
+			ImageId = Input.ImageId,
 			Sort = Current?.Sort ?? await UpdatePreview.NextSortAsync( db )
 		} );
 	}

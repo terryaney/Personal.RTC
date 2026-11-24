@@ -40,11 +40,11 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		PriceItemImport.Import( source, priceGroups, db, report );
 		var documents = DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
 		var events = EventImport.Import( source, sites, documents, db, report );
-		UpdateImport.Import( source, events, db, report );
+		var prosByPhoto = ProImport.Import( importOptions.Value.PagesPath, db, report );
+		var media = MediaImport.Import( importOptions.Value.ImagesPath, importOptions.Value.PagesPath, dataPath, sites, priceGroups, prosByPhoto, db, report );
+		UpdateImport.Import( source, events, media, db, report );
 		SiteProgramImport.Import( source, sites, db, report );
 		ClubSettingsSeed.Seed( db, report );
-		var prosByPhoto = ProImport.Import( importOptions.Value.PagesPath, db, report );
-		PhotoImport.Import( importOptions.Value.ImagesPath, importOptions.Value.PagesPath, dataPath, sites, priceGroups, prosByPhoto, db, report );
 		PageTextSeed.Seed( sites, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );

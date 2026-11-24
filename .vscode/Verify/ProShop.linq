@@ -5,7 +5,7 @@
   <Namespace>Rtc.Web.Data</Namespace>
 </Query>
 
-// Compare with the old Pro Shop page (/rtc/Facilities/ProShop), Strings section.
+// Compare with the old Pro Shop page (/rtc/Facilities/ProShop): the Strings section and the carousel.
 var db = new RtcDbContext( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite( RtcDbContext.ConnectionString( @"C:\BTR.Databases\RTC" ) ).Options );
 
 string Money( int? cents ) => cents is null ? "" : cents % 100 == 0 ? $"${cents / 100}" : $"${cents / 100m:0.00}";
@@ -19,3 +19,7 @@ foreach ( var group in groups )
 		.Select( p => new { p.Label, Price = Money( p.PriceCents ), p.Note } )
 		.Dump( $"{group.Site.Name}: {group.Name}" );
 }
+
+db.Photos.AsNoTracking().Where( p => p.List == PhotoList.Shop && p.Active ).OrderBy( p => p.SiteId ).ThenBy( p => p.Sort )
+	.Select( p => new { Site = p.Site!.Name, p.MediaFile.FilePath, p.MediaFile.Caption } )
+	.Dump( "Shop photos (the old page's carousel)" );

@@ -35,21 +35,21 @@
 		<span asp-validation-for="EntryFormDocumentId"></span>
 	</div>
 	<div class="col-lg-6" data-image-field>
-		<label asp-for="ImagePath" class="form-label"></label>
+		<label asp-for="ImageId" class="form-label"></label>
 		<div class="d-flex align-items-stretch gap-2">
 			<div class="flex-grow-1 admin-min-w-0">
-				<select asp-for="ImagePath" class="form-select" data-picker data-picker-search="@( form.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( form.Images.HasMore ? form.ImagesUrl : null )">
+				<select asp-for="ImageId" class="form-select" data-picker data-picker-search="@( form.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( form.Images.HasMore ? form.ImagesUrl : null )">
 					<option value="">Choose an image</option>
 					@foreach ( var image in form.Images.Images )
 					{
-						<option value="@image.Path" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
+						<option value="@image.Id" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
 					}
 				</select>
 			</div>
 			<button type="button" class="btn btn-danger flex-shrink-0" data-image-clear hidden>Remove Image</button>
 		</div>
 		<img class="admin-image-thumb" alt="" data-image-thumb hidden />
-		<span asp-validation-for="ImagePath"></span>
+		<span asp-validation-for="ImageId"></span>
 	</div>
 </div>
 

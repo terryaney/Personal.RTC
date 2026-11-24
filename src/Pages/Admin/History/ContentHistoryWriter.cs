@@ -76,10 +76,10 @@ public static class ContentHistoryWriter
 		} );
 	}
 
-	/// <returns>The row's own <c>SiteId</c>, else its loaded required parent's (a <see cref="PriceItem"/>'s group), else a photo's loaded price group's; null for club-wide rows, including an event or photo whose <c>SiteId</c> only says where it is.</returns>
+	/// <returns>The row's own <c>SiteId</c>, else its loaded required parent's (a <see cref="PriceItem"/>'s group), else a photo's loaded price group's; null for club-wide rows, including an event whose <c>SiteId</c> only says where it is.</returns>
 	private static int? SiteIdOf( EntityEntry entry )
 	{
-		if ( entry.Entity is Photo photo ) return photo.PriceGroup?.SiteId;
+		if ( entry.Entity is Photo photo ) return photo.SiteId ?? photo.PriceGroup?.SiteId;
 
 		if ( entry.Entity is Event or EventOccurrence ) return null;
 

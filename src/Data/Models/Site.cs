@@ -10,7 +10,8 @@ public class Site
 	public string? Address { get; set; }
 	public string? MapUrl { get; set; }
 	public string? Phone { get; set; }
-	public string? PhotoPath { get; set; }
+	public int? PhotoId { get; set; }
+	public MediaFile? Photo { get; set; }
 	public DateOnly? ProgramsStart { get; set; }
 	public DateOnly? RegistrationOpens { get; set; }
 	public DateOnly? RegistrationCloses { get; set; }

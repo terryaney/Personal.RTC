@@ -41,8 +41,8 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		[Range( 1950, 2100 ), Rule( "Enter a year like 2002, or leave it blank." ), Display( Name = "At RTC Since" )]
 		public int? StartYear { get; set; }
 
-		[StringLength( 500 ), Rule( MediaLibrary.PickRule ), Display( Name = "Photo" ), EditsColumn( nameof( Pro.PhotoPath ) )]
-		public string? PhotoPath { get; set; }
+		[Rule( MediaLibrary.PickRule ), Display( Name = "Photo" )]
+		public int? PhotoId { get; set; }
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown]
 		public string? Bio { get; set; }
@@ -86,7 +86,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		}
 		else
 		{
-			Input = new ProInput { Name = pro.Name, Role = pro.Role, Birthplace = pro.Birthplace, Resides = pro.Resides, Education = pro.Education, StartYear = pro.StartYear, PhotoPath = pro.PhotoPath, Bio = pro.Bio };
+			Input = new ProInput { Name = pro.Name, Role = pro.Role, Birthplace = pro.Birthplace, Resides = pro.Resides, Education = pro.Education, StartYear = pro.StartYear, PhotoId = pro.PhotoId, Bio = pro.Bio };
 		}
 
 		await LoadFormAsync();
@@ -107,9 +107,9 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 			AddError( nameof( Input.Slug ), ProInput.SlugRule );
 		}
 
-		if ( Text( Input.PhotoPath ) is { } photo && !await media.ExistsAsync( photo ) )
+		if ( Input.PhotoId is { } photo && !await media.ExistsAsync( photo ) )
 		{
-			AddError( nameof( Input.PhotoPath ), MediaLibrary.PickRule );
+			AddError( nameof( Input.PhotoId ), MediaLibrary.PickRule );
 		}
 
 		await LoadFormAsync();
@@ -136,7 +136,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		pro.Resides = Text( Input.Resides );
 		pro.Education = Text( Input.Education );
 		pro.StartYear = Input.StartYear;
-		pro.PhotoPath = Text( Input.PhotoPath );
+		pro.PhotoId = Input.PhotoId;
 		pro.Bio = Text( Input.Bio );
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
@@ -170,7 +170,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 	}
 
 	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { path = i.Path, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
+		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
 
 	private void AddError( string property, string message ) =>
 		ModelState.AddModelError( $"{nameof( Input )}.{property}", message );
@@ -180,7 +180,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 
 	private async Task LoadFormAsync()
 	{
-		Images = await media.PickerAsync( Text( Input.PhotoPath ) );
+		Images = await media.PickerAsync( Input.PhotoId );
 		BioPreview = Render( Text( Input.Bio ) );
 	}
 

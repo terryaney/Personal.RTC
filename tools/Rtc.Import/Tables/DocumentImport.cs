@@ -1,4 +1,3 @@
-using System.Globalization;
 using Rtc.Import.Report;
 
 namespace Rtc.Import.Tables;
@@ -51,16 +50,15 @@ public static class DocumentImport
 				continue;
 			}
 
-			var year = File.GetLastWriteTime( file ).Year.ToString( CultureInfo.InvariantCulture );
-			var filePath = $"media/{year}/{fileName}";
-			var target = Path.Combine( dataPath, "media", year, fileName );
+			var filePath = $"media/documents/{fileName}";
+			var target = Path.Combine( dataPath, "media", "documents", fileName );
 			Directory.CreateDirectory( Path.GetDirectoryName( target )! );
 			File.Copy( file, target );
 
-			var document = new Document { FileName = fileName, Title = title, FilePath = filePath };
+			var document = new Document { FileName = fileName, Title = title, FilePath = filePath, Bytes = new FileInfo( file ).Length };
 			db.Documents.Add( document );
 			imported.Add( fileName, document );
-			table.Row( fileName, title, filePath, new FileInfo( file ).Length );
+			table.Row( fileName, title, filePath, document.Bytes );
 		}
 
 		foreach ( var missing in titles.Keys.Where( k => !imported.ContainsKey( k ) && !files.Any( f => Path.GetFileName( f ).Equals( k, StringComparison.OrdinalIgnoreCase ) ) ) )

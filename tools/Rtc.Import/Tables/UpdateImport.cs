@@ -9,7 +9,7 @@ public static class UpdateImport
 	/// <param name="EventTitle">Set for an update that is a card for an event; its text comes from the event.</param>
 	/// <param name="Differences">Source line prefix → how Terry resolved its difference from the linked event; listed under Moved.</param>
 	/// <param name="Banner">Set for the update in the home page's announce strip, as the approved prototype shows it.</param>
-	/// <param name="ImagePath">A library photo shown on the update's card; a mock until staff can upload one.</param>
+	/// <param name="ImageFile">The old img file of the library photo shown on the update's card; a mock until staff pick one.</param>
 	private sealed record Approved(
 		string Title,
 		string? Body = null,
@@ -18,7 +18,7 @@ public static class UpdateImport
 		string? ShowUntilReason = null,
 		Dictionary<string, string>? Differences = null,
 		Banner? Banner = null,
-		string? ImagePath = null );
+		string? ImageFile = null );
 
 	private sealed record Banner( string Text, string LinkText, string LinkUrl );
 
@@ -64,7 +64,7 @@ public static class UpdateImport
 			Sign up at the front desk or call 507-288-4851.
 			""",
 			Banner: new( "1st Saturday of each month, 3:30–4:30pm. Members and public welcome.", "Sign up: (507) 288-4851", "tel:+15072884851" ),
-			ImagePath: "media/2021/Gallery.HomeImage1.jpg" )
+			ImageFile: "Gallery.HomeImage1.jpg" )
 	};
 
 	private static readonly Dictionary<string, string> notImported = new()
@@ -75,7 +75,7 @@ public static class UpdateImport
 		[ "Raise the Net at Kutzky Park" ] = "Raise the Net is retired (Terry, 2026-11-16)"
 	};
 
-	public static void Import( RtcSettings source, IReadOnlyDictionary<string, EventOccurrence> events, RtcDbContext db, ImportReport report )
+	public static void Import( RtcSettings source, IReadOnlyDictionary<string, EventOccurrence> events, IReadOnlyDictionary<string, MediaFile> media, RtcDbContext db, ImportReport report )
 	{
 		var table = report.Table( "Update", sourceRows: source.Updates.Length, "Sort", "Title", "ShowFrom", "ShowUntil", "Event", "Body" );
 
@@ -120,7 +120,7 @@ public static class UpdateImport
 				BannerText = copy.Banner?.Text,
 				BannerLinkText = copy.Banner?.LinkText,
 				BannerLinkUrl = copy.Banner?.LinkUrl,
-				ImagePath = copy.ImagePath,
+				Image = copy.ImageFile is { } file ? media.GetValueOrDefault( file ) : null,
 				Sort = ++sort
 			};
 
@@ -129,9 +129,13 @@ public static class UpdateImport
 				table.Moved( where, "(prototype-3-court-lines.html announce strip)", $"Banner: {copy.Banner.Text} · {copy.Banner.LinkText} → {copy.Banner.LinkUrl}" );
 			}
 
-			if ( copy.ImagePath is not null )
+			if ( row.Image is not null )
 			{
-				table.Moved( where, "(no image on the old site)", $"Image: {copy.ImagePath}, a mock to show the card picture until uploads exist (Terry, 2026-11-20)" );
+				table.Moved( where, "(no image on the old site)", $"Image: {row.Image.FilePath}, a mock to show the card picture until staff pick one (Terry, 2026-11-20)" );
+			}
+			else if ( copy.ImageFile is not null )
+			{
+				table.NotParsed( where, copy.ImageFile, "Mock image not imported; the update has no image" );
 			}
 
 			if ( copy.ShowUntil is not null )

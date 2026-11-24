@@ -25,6 +25,10 @@ new
 
 new { Address = Util.WithStyle( site.Address, "white-space: pre-wrap" ), site.Phone, site.MapUrl, HomePageSummary = site.Summary }.Dump( "Address block (Facility tab) and home page panel" );
 
+db.Photos.AsNoTracking().Where( p => p.SiteId == site.Id && p.List == PhotoList.SitePage && p.Active ).OrderBy( p => p.Sort )
+	.Select( p => new { p.MediaFile.FilePath, p.MediaFile.Caption } )
+	.Dump( "Site page photos (the old page's carousel or photo)" );
+
 var hours = db.SeasonHours.AsNoTracking().Where( h => h.Season.SiteId == site.Id ).ToList();
 foreach ( var season in db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site.Id ).OrderBy( s => s.FirstDate ).ToList() )
 {

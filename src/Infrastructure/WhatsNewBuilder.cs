@@ -45,6 +45,8 @@ public static class WhatsNewBuilder
 			updates.Add( editing );
 		}
 
+		var imageIds = updates.Where( u => u.ImageId is not null ).Select( u => u.ImageId!.Value ).Distinct().ToList();
+		var images = await db.MediaFiles.AsNoTracking().Where( m => imageIds.Contains( m.Id ) ).ToDictionaryAsync( m => m.Id, m => m.FilePath );
 		var ordered = updates.OrderBy( u => u.Sort ).ThenBy( u => u.Id == 0 ? int.MaxValue : u.Id ).ToList();
 		var lead = editing is { IsFeatured: true } ? editing : ordered.FirstOrDefault( u => u.IsFeatured && u != editing );
 
@@ -55,7 +57,7 @@ public static class WhatsNewBuilder
 			isLead ? update.FeatureFigure : null,
 			isLead ? update.FeatureFigureNote : null,
 			update.EventOccurrence is { } linked ? Details( linked, values, preview, pathBase ) : null,
-			update.ImagePath is { } image ? $"{pathBase}/{image}" : null
+			update.ImageId is { } id && images.TryGetValue( id, out var image ) ? $"{pathBase}/{image}" : null
 		);
 
 		BannerLine ToBanner( Update update )

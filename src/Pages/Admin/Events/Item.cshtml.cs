@@ -241,7 +241,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	}
 
 	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { path = i.Path, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
+		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
 
 	/// <returns>"Adult Doubles Tournament · Aug 7–9, 2026", History's name for an occurrence.</returns>
 	public static string OccurrenceName( Event linked, EventOccurrence occurrence ) =>
@@ -256,7 +256,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	private async Task LoadFormAsync()
 	{
 		var documents = await db.Documents.AsNoTracking().OrderBy( d => d.Title ).Select( d => new OccurrenceForm.Option( d.Id, d.Title ) ).ToListAsync();
-		Form = new( documents, await media.PickerAsync( Text( Occurrence.ImagePath ) ), HandlerUrl( Url, "Images" ), Render( Text( Occurrence.Body ) ) );
+		Form = new( documents, await media.PickerAsync( Occurrence.ImageId ), HandlerUrl( Url, "Images" ), Render( Text( Occurrence.Body ) ) );
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 

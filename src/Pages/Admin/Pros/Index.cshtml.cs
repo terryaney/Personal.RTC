@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Pros;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Pros";
 
@@ -25,7 +25,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 				p.Id,
 				p.Name,
 				p.Role,
-				p.PhotoPath,
+				Photo = p.Photo == null ? null : p.Photo.ThumbPath ?? p.Photo.FilePath,
 				p.StartYear,
 				p.Resides,
 				p.Active,
@@ -37,12 +37,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			} )
 			.ToListAsync();
 
-		var thumbs = ( await media.ImagesAsync() ).ToDictionary( i => i.Path, i => i.ThumbPath );
-
 		Pros =
 		[
 			.. pros.Select( p => new ProRow(
-				p.Id, p.Name, p.Role, p.PhotoPath is null ? null : Url.Content( $"~/{thumbs.GetValueOrDefault( p.PhotoPath, p.PhotoPath )}" ),
+				p.Id, p.Name, p.Role, p.Photo is null ? null : Url.Content( $"~/{p.Photo}" ),
 				p.StartYear, p.Resides, p.Active, p.Last?.ChangedAt, p.Last?.ChangedBy
 			) )
 		];

@@ -1,86 +1,62 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Rtc.Web.Infrastructure;
 
-/// <summary>The images in <c>{DataPath}/media/{yyyy}/</c> that staff can pick for a page; served at <c>/media</c>.</summary>
-public sealed class MediaLibrary( IOptions<RtcOptions> options, RtcDbContext db )
+/// <summary>The <see cref="MediaFile"/> images staff can pick for a page; their files are served at <c>/media</c>.</summary>
+public sealed class MediaLibrary( RtcDbContext db )
 {
-	/// <param name="Path">Relative to <c>DataPath</c>, as rows store it, e.g. <c>media/2021/Gallery.HomeImage1.jpg</c>.</param>
+	/// <param name="Path">Relative to <c>DataPath</c>, e.g. <c>media/indoor/Gallery.HomeImage1.jpg</c>.</param>
 	/// <param name="ThumbPath">The 600px copy's path, or <paramref name="Path"/> when there is none.</param>
-	/// <param name="Caption">The photo library's caption; null when it has none.</param>
-	public sealed record Image( string Path, string ThumbPath, string FileName, string? Caption );
+	/// <param name="Caption">The image's caption; null when it has none.</param>
+	public sealed record Image( int Id, string Path, string ThumbPath, string FileName, string? Caption );
 
 	public const string PickRule = "Choose an image from the media library, or remove it.";
 
-	/// <summary>How many images a picker lists before searching the server; which ones come first is still to decide.</summary>
+	/// <summary>How many images a picker lists before searching the server.</summary>
 	public const int PickerSize = 100;
 
 	/// <param name="Images">The first <see cref="PickerSize"/> images, plus <paramref name="current"/>'s when it isn't among them.</param>
 	/// <param name="HasMore">The library holds images the list leaves out, so the picker's search asks the server.</param>
 	public sealed record PickerList( IReadOnlyList<Image> Images, bool HasMore );
 
-	/// <param name="current">The field's image path, kept in the list so the picker can show it.</param>
-	public async Task<PickerList> PickerAsync( string? current )
+	/// <param name="current">The field's image id, kept in the list so the picker can show it.</param>
+	public async Task<PickerList> PickerAsync( int? current )
 	{
-		var all = await ImagesAsync();
-		var first = all.Take( PickerSize ).ToList();
+		var first = await ToImages( Library().Take( PickerSize + 1 ) );
+		var hasMore = first.Count > PickerSize;
+		first = first.Take( PickerSize ).ToList();
 
-		if ( current is not null && !first.Any( i => i.Path == current ) && all.FirstOrDefault( i => i.Path == current ) is { } picked )
+		if ( current is { } id && first.All( i => i.Id != id ) && await FindAsync( id ) is { } picked )
 		{
 			first.Insert( 0, picked );
 		}
 
-		return new( first, all.Count > first.Count );
+		return new( first, hasMore );
 	}
 
-	/// <returns>Up to <paramref name="take"/> images whose file name or caption holds every word of <paramref name="search"/>.</returns>
+	/// <returns>Up to <paramref name="take"/> images, newest first, whose file name or caption holds every word of <paramref name="search"/>.</returns>
 	public async Task<IReadOnlyList<Image>> SearchAsync( string? search, int take = 25 )
 	{
-		var words = ( search ?? "" ).Split( ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries );
+		var images = Library();
 
-		return
-		[
-			.. ( await ImagesAsync() )
-				.Where( i => words.All( w => i.FileName.Contains( w, StringComparison.OrdinalIgnoreCase ) || i.Caption?.Contains( w, StringComparison.OrdinalIgnoreCase ) == true ) )
-				.Take( take )
-		];
+		foreach ( var word in ( search ?? "" ).Split( ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ) )
+		{
+			var pattern = $"%{word.Replace( @"\", @"\\" ).Replace( "%", @"\%" ).Replace( "_", @"\_" )}%";
+			images = images.Where( m => EF.Functions.Like( m.FileName, pattern, @"\" ) || EF.Functions.Like( m.Caption, pattern, @"\" ) );
+		}
+
+		return await ToImages( images.Take( take ) );
 	}
 
-	public async Task<bool> ExistsAsync( string path ) => ( await ImagesAsync() ).Any( i => i.Path == path );
+	/// <returns>The image, or null when there's no such image or it's deleted.</returns>
+	public async Task<Image?> FindAsync( int id ) => ( await ToImages( Library().Where( m => m.Id == id ) ) ).SingleOrDefault();
 
-	private static readonly string[] extensions = [ ".jpg", ".jpeg", ".png", ".webp" ];
+	public async Task<bool> ExistsAsync( int id ) => await Library().AnyAsync( m => m.Id == id );
 
-	/// <returns>Every image, newest year first, then by file name.</returns>
-	public async Task<IReadOnlyList<Image>> ImagesAsync()
-	{
-		var media = System.IO.Path.Combine( options.Value.DataPath, "media" );
-		if ( !Directory.Exists( media ) ) return [];
+	/// <returns>Every image not deleted, newest upload first.</returns>
+	private IQueryable<MediaFile> Library() =>
+		db.MediaFiles.AsNoTracking().Where( m => !m.IsDeleted ).OrderByDescending( m => m.UploadedAt ).ThenByDescending( m => m.Id );
 
-		var captions = ( await db.Photos.AsNoTracking()
-			.Where( p => p.Caption != null )
-			.OrderBy( p => p.Id )
-			.Select( p => new { p.FilePath, p.Caption } )
-			.ToListAsync() )
-			.DistinctBy( p => p.FilePath, StringComparer.OrdinalIgnoreCase )
-			.ToDictionary( p => p.FilePath, p => p.Caption!, StringComparer.OrdinalIgnoreCase );
-
-		return
-		[
-			.. Directory.EnumerateDirectories( media )
-				.OrderByDescending( year => year, StringComparer.Ordinal )
-				.SelectMany( year => Directory.EnumerateFiles( year )
-					.Where( file => extensions.Contains( System.IO.Path.GetExtension( file ), StringComparer.OrdinalIgnoreCase ) )
-					.Select( file =>
-					{
-						var yearName = System.IO.Path.GetFileName( year );
-						var name = System.IO.Path.GetFileName( file );
-						var path = $"media/{yearName}/{name}";
-						var thumb = File.Exists( System.IO.Path.Combine( year, "thumbs", name ) ) ? $"media/{yearName}/thumbs/{name}" : path;
-
-						return new Image( path, thumb, name, captions.GetValueOrDefault( path ) );
-					} )
-					.OrderBy( image => image.FileName, StringComparer.OrdinalIgnoreCase ) )
-		];
-	}
+	private static async Task<List<Image>> ToImages( IQueryable<MediaFile> files ) =>
+		await files.Select( m => new Image( m.Id, m.FilePath, m.ThumbPath ?? m.FilePath, m.FileName, m.Caption ) ).ToListAsync();
 }

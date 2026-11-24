@@ -26,6 +26,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<MembershipDue> MembershipDues => Set<MembershipDue>();
 	public DbSet<PriceGroup> PriceGroups => Set<PriceGroup>();
 	public DbSet<PriceItem> PriceItems => Set<PriceItem>();
+	public DbSet<MediaFolder> MediaFolders => Set<MediaFolder>();
+	public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
 	public DbSet<Photo> Photos => Set<Photo>();
 	public DbSet<Document> Documents => Set<Document>();
 	public DbSet<Update> Updates => Set<Update>();
@@ -44,6 +46,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<MembershipPeriod>().HaveConversion<string>();
 		configurationBuilder.Properties<CourtRateKind>().HaveConversion<string>();
 		configurationBuilder.Properties<HistoryAction>().HaveConversion<string>();
+		configurationBuilder.Properties<PhotoList>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -91,10 +94,29 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			JsonColumn( b.Property( p => p.Schedules ) );
 		} );
 
+		modelBuilder.Entity<MediaFolder>().HasIndex( f => f.Code ).IsUnique();
+
+		modelBuilder.Entity<MediaFile>( b =>
+		{
+			b.HasIndex( m => m.FilePath ).IsUnique();
+			b.HasOne( m => m.EventOccurrence ).WithMany().HasForeignKey( m => m.EventOccurrenceId );
+			b.ToTable( t => t.HasCheckConstraint( "CK_MediaFile_FolderOrOccurrence", "( FolderId IS NULL ) <> ( EventOccurrenceId IS NULL )" ) );
+		} );
+
+		modelBuilder.Entity<EventOccurrence>().HasOne( o => o.Image ).WithMany().HasForeignKey( o => o.ImageId );
+		modelBuilder.Entity<Site>().HasOne( s => s.Photo ).WithMany().HasForeignKey( s => s.PhotoId );
+		modelBuilder.Entity<Pro>().HasOne( p => p.Photo ).WithMany().HasForeignKey( p => p.PhotoId );
+		modelBuilder.Entity<Update>().HasOne( u => u.Image ).WithMany().HasForeignKey( u => u.ImageId );
+
 		modelBuilder.Entity<Photo>( b =>
 		{
-			b.HasOne( p => p.HeroSite ).WithMany().HasForeignKey( p => p.HeroSiteId );
 			b.HasOne( p => p.Site ).WithMany().HasForeignKey( p => p.SiteId );
+			b.ToTable( t => t.HasCheckConstraint(
+				"CK_Photo_ListOwner",
+				"( List IN ( 'Hero', 'SitePage', 'Shop' ) AND SiteId IS NOT NULL AND PriceGroupId IS NULL )"
+				+ " OR ( List = 'Service' AND PriceGroupId IS NOT NULL AND SiteId IS NULL )"
+				+ " OR ( List = 'Home' AND SiteId IS NULL AND PriceGroupId IS NULL )"
+			) );
 		} );
 
 		foreach ( var entityType in modelBuilder.Model.GetEntityTypes() )

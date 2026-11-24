@@ -7,7 +7,8 @@ public class Pro
 	public required string Slug { get; set; }
 	public required string Name { get; set; }
 	public string? Role { get; set; }
-	public string? PhotoPath { get; set; }
+	public int? PhotoId { get; set; }
+	public MediaFile? Photo { get; set; }
 	public string? Birthplace { get; set; }
 	public string? Resides { get; set; }
 	public string? Education { get; set; }

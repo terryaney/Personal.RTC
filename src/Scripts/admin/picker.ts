@@ -1,7 +1,7 @@
 import { closest } from "./dom.js";
 
 interface MediaImage {
-	path: string;
+	id: number;
 	fileName: string;
 	caption: string | null;
 	thumb: string;
@@ -131,9 +131,10 @@ const build = ( select: HTMLSelectElement ) => {
 			searched.add( query );
 			const found: MediaImage[] = await fetch( `${moreUrl}&q=${encodeURIComponent( query )}` ).then( r => r.ok ? r.json() : [], () => [] );
 			for ( const image of found ) {
-				if ( [ ...select.options ].some( o => o.value === image.path ) ) continue;
+				const value = String( image.id );
+				if ( [ ...select.options ].some( o => o.value === value ) ) continue;
 
-				const option = new Option( image.fileName, image.path );
+				const option = new Option( image.fileName, value );
 				if ( image.caption ) {
 					option.dataset.note = image.caption;
 				}

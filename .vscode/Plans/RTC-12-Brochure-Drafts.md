@@ -26,7 +26,9 @@ The brochure tables for that site:
 - `PriceGroup`, `PriceItem` (the Pro Shop and the service price groups are Indoor rows)
 - `SiteProgram`
 
-Never drafted, always saved to live: `Update`, `EventSeries`, `Event`, `Photo`, `Document`, `Pro`, `PageText`, `SiteException`, `Court`, `ClubSettings`, the booking tables, and files in `media/`.
+`Photo` is drafted too, owned through its `SiteId` or its price group's site; a Home list photo has no site and always saves to live (2026-11-24).
+
+Never drafted, always saved to live: `Update`, `EventSeries`, `Event`, `MediaFolder`, `MediaFile` (an upload while a draft is open is copied into it with the same id; RTC-07, 2026-11-24), `Document`, `Pro`, `PageText`, `SiteException`, `Court`, `ClubSettings`, the booking tables, and files in `media/`.
 
 **Accepted trade-off:** `Site` holds contact details (phone, address) next to brochure values (guest fee). With the whole row in the draft, a contact change made during a draft waits for publish, or Terry makes it in both places.
 

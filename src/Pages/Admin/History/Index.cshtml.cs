@@ -132,7 +132,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		{
 			if ( await FindEntryAsync( h ) is not { } current ) continue;
 
-			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) )
+			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) or nameof( Pro ) )
 			{
 				names ??= await RowNamesAsync();
 			}
@@ -265,9 +265,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	private async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<int, string>>> RowNamesAsync()
 	{
 		var documents = await db.Documents.AsNoTracking().ToDictionaryAsync( d => d.Id, d => d.Title );
+		var images = await db.MediaFiles.AsNoTracking().ToDictionaryAsync( m => m.Id, m => m.FileName );
 
 		return new Dictionary<string, IReadOnlyDictionary<int, string>>
 		{
+			[ nameof( Update.ImageId ) ] = images,
+			[ nameof( Pro.PhotoId ) ] = images,
 			[ nameof( Update.EventOccurrenceId ) ] = ( await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).ToListAsync() ).ToDictionary( o => o.Id, WhatsNew.UpdateLinks.EventName ),
 			[ nameof( Event.SiteId ) ] = await db.Sites.AsNoTracking().ToDictionaryAsync( s => s.Id, s => s.Name ),
 			[ nameof( EventOccurrence.EntryFormDocumentId ) ] = documents,

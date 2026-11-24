@@ -29,8 +29,8 @@ public sealed class OccurrenceInput
 	[StringLength( 150 ), Rule( "Use 150 characters or fewer, or leave it blank." ), Display( Name = "Cost" ), EditsColumn( nameof( EventOccurrence.CostText ) )]
 	public string? CostText { get; set; }
 
-	[StringLength( 500 ), Rule( MediaLibrary.PickRule ), Display( Name = "Thumbnail" ), EditsColumn( nameof( EventOccurrence.ImagePath ) )]
-	public string? ImagePath { get; set; }
+	[Rule( MediaLibrary.PickRule ), Display( Name = "Thumbnail" )]
+	public int? ImageId { get; set; }
 
 	[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), Markdown]
 	public string? Body { get; set; }
@@ -42,7 +42,7 @@ public sealed class OccurrenceInput
 		EntryFormDocumentId = occurrence.EntryFormDocumentId,
 		EntryDeadline = occurrence.EntryDeadline,
 		CostText = occurrence.CostText,
-		ImagePath = occurrence.ImagePath,
+		ImageId = occurrence.ImageId,
 		Body = occurrence.Body
 	};
 
@@ -53,7 +53,7 @@ public sealed class OccurrenceInput
 		occurrence.EntryFormDocumentId = EntryFormDocumentId;
 		occurrence.EntryDeadline = EntryDeadline;
 		occurrence.CostText = Text( CostText );
-		occurrence.ImagePath = Text( ImagePath );
+		occurrence.ImageId = ImageId;
 		occurrence.Body = Text( Body );
 	}
 
@@ -82,9 +82,9 @@ public sealed class OccurrenceInput
 			AddError( nameof( EntryFormDocumentId ), DocumentRule );
 		}
 
-		if ( Text( ImagePath ) is { } image && !await media.ExistsAsync( image ) )
+		if ( ImageId is { } image && !await media.ExistsAsync( image ) )
 		{
-			AddError( nameof( ImagePath ), MediaLibrary.PickRule );
+			AddError( nameof( ImageId ), MediaLibrary.PickRule );
 		}
 	}
 }
