@@ -23,7 +23,8 @@ export function startMediaUploads(): void {
 			error.textContent = refused;
 
 			const pending = files.map( file => ( { file, card: placeholder( file ) } ) );
-			pending.slice().reverse().forEach( p => grid.prepend( p.card ) );
+			if ( host.hasAttribute( "data-media-append" ) ) pending.forEach( p => grid.append( p.card ) );
+			else pending.slice().reverse().forEach( p => grid.prepend( p.card ) );
 			host.querySelector<HTMLElement>( "[data-media-empty]" )?.setAttribute( "hidden", "" );
 
 			for ( const { file, card } of pending ) {
@@ -74,7 +75,9 @@ function count( host: HTMLElement ): void {
 	const heading = host.querySelector<HTMLElement>( "[data-media-count]" );
 	if ( !heading ) return;
 
+	const noun = host.dataset.mediaNoun ?? "Image";
 	const total = Number( heading.dataset.mediaCount ?? "0" ) + 1;
 	heading.dataset.mediaCount = String( total );
-	heading.textContent = `${total} ${total === 1 ? "Image" : "Images"}${heading.dataset.mediaFound ?? ""}`;
+	heading.textContent = `${total} ${total === 1 ? noun : `${noun}s`}${heading.dataset.mediaFound ?? ""}`;
+	host.querySelector<HTMLButtonElement>( "[data-batch-start]" )?.removeAttribute( "disabled" );
 }

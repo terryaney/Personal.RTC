@@ -1,0 +1,61 @@
+@page "/admin/{site:adminclub}/events/event/{eventId:int}/occurrences/{id:int}/gallery"
+@model Rtc.Web.Pages.Admin.Events.GalleryModel
+@{
+	var occurrence = Model.Occurrence;
+	ViewData[ "Title" ] = $"{GalleryModel.Title} · {Model.Place}";
+	ViewData[ Crumb.ViewDataKey ] = GalleryModel.Crumbs( Url, occurrence, null );
+	ViewData[ Crumb.TitleViewDataKey ] = GalleryModel.Title;
+	ViewData[ Crumb.HeadingViewDataKey ] = new PageHeading( new Crumb( occurrence.Event.Title, GalleryModel.EventUrl( Url, occurrence.EventId ) ), GalleryModel.Heading( occurrence ) );
+	var noun = Model.Total == 1 ? GalleryModel.Noun : $"{GalleryModel.Noun}s";
+	var found = Model.Query is null ? "" : " Found";
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<p class="small text-body-secondary">This occurrence's own photos, shown on its event page in this order. They're also in the image picker under the event.</p>
+
+<div data-media-upload="@Url.Page( GalleryModel.PageName, "Upload", new { site = AdminSite.Club, eventId = Model.EventId, id = Model.Id } )" data-media-append data-media-noun="@GalleryModel.Noun"
+	 data-media-batch="@Url.Page( GalleryModel.PageName, "DeleteBatch", new { site = AdminSite.Club, eventId = Model.EventId, id = Model.Id } )" data-batch-place="@Model.Place" data-batch-noun="@GalleryModel.Noun"
+	 data-batch-on="@( Model.Batch ? "true" : null )" data-batch-selected="@string.Join( ",", Model.SelectedIds )">
+	@Html.AntiForgeryToken()
+	<partial name="_FileDrop" model="Model.Drop" />
+
+	<div class="admin-grid-head mt-4">
+		<div class="admin-grid-count">
+			<h2 class="h6" data-media-count="@Model.Total" data-media-found="@found">@Model.Total @noun@found</h2>
+			<span class="small text-body-secondary">@( Model.Sortable ? "Drag to order" : "Clear the search to drag" )</span>
+		</div>
+		<form method="get" class="input-group input-group-sm admin-grid-search" role="search">
+			<input class="form-control" name="q" value="@Model.Query" placeholder="Search the Gallery" aria-label="Search the Gallery" />
+			@if ( Model.Query is not null )
+			{
+				<a href="@Model.ClearUrl" class="btn admin-grid-clear" title="Clear the search" aria-label="Clear the search"><svg aria-hidden="true"><use href="#admin-i-clear" /></svg></a>
+			}
+			<button type="submit" class="btn admin-grid-go" title="Search" aria-label="Search"><svg aria-hidden="true"><use href="#admin-i-search" /></svg></button>
+		</form>
+	</div>
+
+	<partial name="_BatchStrip" model="( Noun: GalleryModel.Noun, Total: Model.Total )" />
+
+	<p class="text-body-secondary" data-media-empty hidden="@( Model.Cards.Count > 0 )">@( Model.Query is null ? "No photos yet." : $"No photos match “{Model.Query}”." )</p>
+	<div class="admin-media-grid" data-media-grid data-card-sort="@( Model.Sortable ? Url.Page( GalleryModel.PageName, "Sort", new { site = AdminSite.Club, eventId = Model.EventId, id = Model.Id, p = Model.PageNumber > 1 ? Model.PageNumber : (int?)null } ) : null )">
+		@foreach ( var card in Model.Cards )
+		{
+			<partial name="/Pages/Admin/Media/_MediaCard.cshtml" model="card" />
+		}
+	</div>
+
+	@if ( Model.Pages > 1 )
+	{
+		<nav class="d-flex justify-content-center mt-4" aria-label="Photo pages">
+			<ul class="pagination pagination-sm mb-0">
+				@for ( var p = 1; p <= Model.Pages; p++ )
+				{
+					<li class="page-item@( p == Model.PageNumber ? " active" : "" )"><a class="page-link" href="@Model.PageUrl( p )" aria-current="@( p == Model.PageNumber ? "page" : null )">@p</a></li>
+				}
+			</ul>
+		</nav>
+	}
+</div>

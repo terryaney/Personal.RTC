@@ -17,7 +17,27 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 	public sealed record Result( MediaFile? Image, string? Problem );
 
 	/// <summary>Checks the file by its content, resizes it into <paramref name="folder"/> with a 600px thumb, adds its row and copies the row into open drafts.</summary>
-	public async Task<Result> SaveImageAsync( IFormFile file, MediaFolder folder, string uploadedBy, string? caption = null )
+	public Task<Result> SaveImageAsync( IFormFile file, MediaFolder folder, string uploadedBy, string? caption = null ) =>
+		SaveAsync( file, folder.Code, image => image.FolderId = folder.Id, uploadedBy, caption );
+
+	/// <summary>Saves the image as <see cref="SaveImageAsync(IFormFile, MediaFolder, string, string?)"/> does, into the occurrence's gallery, last in its order.</summary>
+	public async Task<Result> SaveImageAsync( IFormFile file, EventOccurrence occurrence, string uploadedBy, string? caption = null )
+	{
+		var last = await db.MediaFiles.Where( m => m.EventOccurrenceId == occurrence.Id ).MaxAsync( m => (int?)m.Sort ) ?? 0;
+
+		return await SaveAsync( file, GalleryDirectory( occurrence.Id ), image =>
+		{
+			image.EventOccurrenceId = occurrence.Id;
+			image.Sort = last + 1;
+		}, uploadedBy, caption );
+	}
+
+	/// <returns>The gallery's directory under <c>media/</c>.</returns>
+	public static string GalleryDirectory( int occurrenceId ) => $"events/{occurrenceId}";
+
+	/// <param name="directory">The folder's code, or <see cref="GalleryDirectory"/>.</param>
+	/// <param name="owner">Sets the row's folder, or its occurrence and place in the gallery.</param>
+	private async Task<Result> SaveAsync( IFormFile file, string directory, Action<MediaFile> owner, string uploadedBy, string? caption )
 	{
 		var name = Path.GetFileName( file.FileName );
 
@@ -41,7 +61,7 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 			extension = original;
 		}
 
-		var ( fileName, filePath, thumbPath ) = await FreeNameAsync( folder.Code, $"{Stem( name )}.{extension}" );
+		var ( fileName, filePath, thumbPath ) = await FreeNameAsync( directory, $"{Stem( name )}.{extension}" );
 
 		ResizedImage full;
 		try
@@ -58,7 +78,6 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 
 		var image = new MediaFile
 		{
-			FolderId = folder.Id,
 			FileName = fileName,
 			FilePath = filePath,
 			ThumbPath = thumbPath,
@@ -70,6 +89,7 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 			UploadedBy = uploadedBy,
 			UploadedAt = ClubTime.Now( time )
 		};
+		owner( image );
 		db.MediaFiles.Add( image );
 		await db.SaveChangesAsync();
 		await drafts.SyncMediaFilesAsync( [ image.Id ] );
@@ -149,8 +169,8 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 		return stem.Length == 0 ? "image" : stem;
 	}
 
-	/// <returns><paramref name="name"/> in <c>media/{folder}/</c>, or with <c>-2</c>, <c>-3</c>… when a row (deleted ones too) or a file already has it.</returns>
-	private async Task<(string FileName, string FilePath, string ThumbPath)> FreeNameAsync( string folder, string name )
+	/// <returns><paramref name="name"/> in <c>media/{directory}/</c>, or with <c>-2</c>, <c>-3</c>… when a row (deleted ones too) or a file already has it.</returns>
+	private async Task<(string FileName, string FilePath, string ThumbPath)> FreeNameAsync( string directory, string name )
 	{
 		var stem = Path.GetFileNameWithoutExtension( name );
 		var extension = Path.GetExtension( name );
@@ -158,8 +178,8 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 		for ( var n = 1; ; n++ )
 		{
 			var fileName = n == 1 ? name : $"{stem}-{n}{extension}";
-			var filePath = $"media/{folder}/{fileName}";
-			var thumbPath = $"media/{folder}/thumbs/{fileName}";
+			var filePath = $"media/{directory}/{fileName}";
+			var thumbPath = $"media/{directory}/thumbs/{fileName}";
 
 			if ( !File.Exists( Full( filePath ) ) && !File.Exists( Full( thumbPath ) ) && !await db.MediaFiles.AnyAsync( m => m.FilePath == filePath ) )
 			{

@@ -8,4 +8,10 @@ public sealed record Crumb( string Text, string? Url, string? ShortText = null )
 
 	/// <summary>The current page's crumb text when it differs from <c>ViewData["Title"]</c>, e.g. the update being edited.</summary>
 	public const string TitleViewDataKey = "CrumbTitle";
+
+	/// <summary>A <see cref="PageHeading"/> for a page bar title that isn't the last two crumbs.</summary>
+	public const string HeadingViewDataKey = "PageHeading";
 }
+
+/// <summary>The page bar's title, "{Parent}: {Title}", when the crumbs don't make it (a gallery's dates).</summary>
+public sealed record PageHeading( Crumb Parent, string Title );

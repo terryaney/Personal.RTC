@@ -84,6 +84,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 			var children = clubSection.ChildTables;
 			rows = db.ContentHistory.Where( h => children.Contains( h.TableName ) && h.SiteId == null );
 		}
+		else if ( Owner.Page == Events.GalleryModel.PageName && RowId is not null )
+		{
+			var imageIds = db.MediaFiles.Where( m => m.EventOccurrenceId == RowId ).Select( m => m.Id );
+
+			rows = db.ContentHistory.Where( h => h.SiteId == null && h.TableName == nameof( MediaFile ) && imageIds.Contains( h.RowId ) );
+		}
 		else if ( Table == nameof( Event ) && RowId is not null )
 		{
 			var occurrenceIds = db.EventOccurrences.Where( o => o.EventId == RowId ).Select( o => o.Id );

@@ -66,6 +66,12 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	/// <summary>The saved event with its occurrences; null when adding.</summary>
 	public Event? Current { get; private set; }
 
+	/// <summary>A saved one-time event's occurrence, whose Gallery the page bar opens; null otherwise.</summary>
+	public EventOccurrence? GalleryOccurrence { get; private set; }
+
+	/// <summary>How many images <see cref="GalleryOccurrence"/>'s gallery holds.</summary>
+	public int GalleryCount { get; private set; }
+
 	public bool IsRecurring => Current?.IsRecurring ?? Recurring;
 
 	public string Heading => Id is not null ? EditHeading : IsRecurring ? AddRecurringHeading : AddOneTimeHeading;
@@ -263,6 +269,12 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		Values = await DataValues.LoadAsync( db );
 		Sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).Select( s => new OccurrenceForm.Option( s.Id, s.Name ) ).ToListAsync();
 		Current = Id is null ? null : await db.Events.Include( e => e.Occurrences.Where( o => !o.IsDeleted ) ).SingleOrDefaultAsync( e => e.Id == Id && !e.IsDeleted );
+		GalleryOccurrence = Current is { IsRecurring: false } ? Current.Occurrences.FirstOrDefault() : null;
+
+		if ( GalleryOccurrence is not null )
+		{
+			GalleryCount = await GalleryModel.CountAsync( db, GalleryOccurrence.Id );
+		}
 
 		if ( Current is { IsRecurring: true } )
 		{

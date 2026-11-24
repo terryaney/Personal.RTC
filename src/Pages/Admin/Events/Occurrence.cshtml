@@ -7,6 +7,13 @@
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( Model.Event.Title, Model.EventUrl( Url ) ) };
 }
 
+@section SubNavActions {
+	@if ( Model.Current is not null )
+	{
+		<partial name="_ActionButton" model="GalleryModel.Button( Url, Model.EventId, Model.Current.Id, Model.GalleryCount )" />
+	}
+}
+
 @section SubNavHistory {
 	@if ( Model.Current is not null )
 	{

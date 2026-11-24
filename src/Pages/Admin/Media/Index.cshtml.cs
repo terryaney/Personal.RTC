@@ -31,7 +31,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	public sealed record BatchResult( int Deleted, int Total, IReadOnlyList<string> Issues );
 
 	/// <param name="LastUpload">The occurrence's newest image's upload time.</param>
-	public sealed record EventRow( int EventId, int OccurrenceId, bool IsRecurring, string Name, DateOnly? FirstDate, DateOnly? LastDate, int Images, DateTime LastUpload );
+	public sealed record EventRow( int EventId, int OccurrenceId, string Name, DateOnly? FirstDate, DateOnly? LastDate, int Images, DateTime LastUpload );
 
 	/// <summary>A folder's code, <see cref="EventsShow"/> or <see cref="DocumentsShow"/>; blank shows the first folder.</summary>
 	[BindProperty( SupportsGet = true, Name = "show" )]
@@ -95,16 +95,8 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 		if ( Folder is null || PageNumber < 1 ) return NotFound();
 
 		Show = Folder.Code;
-		var inFolder = db.MediaFiles.AsNoTracking().Where( m => m.FolderId == Folder.Id && !m.IsDeleted );
-		var images = MediaLibrary.Matching( inFolder, Query );
 		SelectedIds = Batch ? ParseIds( Selected ) : [];
-
-		if ( SelectedIds.Count > 0 )
-		{
-			var matching = images.Select( m => m.Id );
-			var selected = SelectedIds;
-			images = inFolder.Where( m => matching.Contains( m.Id ) || selected.Contains( m.Id ) );
-		}
+		var images = Shown( db.MediaFiles.AsNoTracking().Where( m => m.FolderId == Folder.Id && !m.IsDeleted ), Query, SelectedIds );
 
 		Total = await images.CountAsync();
 
@@ -115,9 +107,23 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 			.Skip( ( PageNumber - 1 ) * PageSize ).Take( PageSize )
 			.ToListAsync();
 		var uses = await MediaUses.ForAsync( db, Url, [ .. page.Select( m => m.Id ) ] );
-		Cards = [ .. page.Select( m => MediaCard.From( m, [ .. uses[ m.Id ] ], Url, false, Show, Query, PageNumber ) ) ];
+		Cards = [ .. page.Select( m => MediaCard.From( m, [ .. uses[ m.Id ] ], Url, false, DeleteUrl( m.Id ) ) ) ];
 
 		return Page();
+	}
+
+	/// <param name="images">The folder's or gallery's images that aren't deleted.</param>
+	/// <param name="selected">A batch's selected images, shown whether or not they match.</param>
+	/// <returns>The images a grid shows under its search.</returns>
+	public static IQueryable<MediaFile> Shown( IQueryable<MediaFile> images, string? query, IReadOnlyList<int> selected )
+	{
+		var matching = MediaLibrary.Matching( images, query );
+
+		if ( selected.Count == 0 ) return matching;
+
+		var ids = matching.Select( m => m.Id );
+
+		return images.Where( m => ids.Contains( m.Id ) || selected.Contains( m.Id ) );
 	}
 
 	/// <summary>Saves one dropped image into the folder shown; the page's script sends each file on its own.</summary>
@@ -133,7 +139,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 		if ( result.Image is not { } image ) return BadRequest( new { message = result.Problem } );
 
-		return Partial( "_MediaCard", MediaCard.From( image, [], Url, true, folder.Code, null, 1 ) );
+		return Partial( "_MediaCard", MediaCard.From( image, [], Url, true, DeleteUrl( image.Id ) ) );
 	}
 
 	/// <summary>The image picker's list (<c>Shared/_ImagePicker</c>) under its filter and search, every image field's on the site.</summary>
@@ -182,19 +188,8 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 		if ( ids.Length is 0 or > MaxBatch ) return BadRequest();
 
 		var images = await db.MediaFiles.Where( m => ids.Contains( m.Id ) && !m.IsDeleted ).OrderBy( m => m.FileName ).ToListAsync();
-		var uses = await MediaUses.ForAsync( db, Url, [ .. images.Select( m => m.Id ) ] );
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var issues = new List<string>();
 
-		foreach ( var image in images )
-		{
-			if ( await MediaDelete.DeleteAsync( db, drafts, image, uses[ image.Id ], changedBy, ClubTime.Now( time ) ) is { } refusal )
-			{
-				issues.Add( refusal );
-			}
-		}
-
-		return new JsonResult( new BatchResult( images.Count - issues.Count, ids.Length, issues ) );
+		return new JsonResult( await MediaDelete.BatchAsync( db, drafts, Url, images, ids.Length, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) );
 	}
 
 	/// <summary>Soft-deletes a document nothing uses; its URL stops working until History restores it.</summary>
@@ -265,8 +260,12 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	private object PickerJson( MediaLibrary.Image image ) =>
 		new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) };
 
-	private static IReadOnlyList<int> ParseIds( string? ids ) =>
+	/// <returns>A batch's selected image ids from the URL's <c>sel</c>, up to <see cref="MaxBatch"/>.</returns>
+	public static IReadOnlyList<int> ParseIds( string? ids ) =>
 		[ .. ( ids ?? "" ).Split( ',', StringSplitOptions.RemoveEmptyEntries ).Select( s => int.TryParse( s, out var id ) ? id : 0 ).Where( id => id > 0 ).Distinct().Take( MaxBatch ) ];
+
+	private string DeleteUrl( int id ) =>
+		Url.Page( "/Admin/Media/Index", "Delete", new { site = AdminSite.Club, id, show = Show, q = Query, p = PageNumber > 1 ? PageNumber : (int?)null } )!;
 
 	/// <returns>The URL of the grid's page <paramref name="pageNumber"/> under the current search.</returns>
 	public string PageUrl( int pageNumber ) =>
@@ -318,7 +317,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 				.Select( o => ( Occurrence: o, Gallery: galleries.Single( g => g.Id == o.Id ) ) )
 				.OrderByDescending( r => r.Occurrence.FirstDate )
 				.Select( r => new EventRow(
-					r.Occurrence.EventId, r.Occurrence.Id, r.Occurrence.Event.IsRecurring,
+					r.Occurrence.EventId, r.Occurrence.Id,
 					$"{r.Occurrence.Event.Title} · {r.Occurrence.FirstDate?.Year}",
 					r.Occurrence.FirstDate, r.Occurrence.LastDate, r.Gallery.Count, r.Gallery.Last
 				) )

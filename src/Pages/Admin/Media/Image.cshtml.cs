@@ -44,9 +44,25 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 	public string DeleteConfirm { get; private set; } = "";
 
 	/// <summary>The folder's or the occurrence's name, the page's parent.</summary>
-	public string ParentName => Image.Folder?.Name ?? $"{Image.EventOccurrence!.Event.Title} · {Image.EventOccurrence.FirstDate?.Year}";
+	public string ParentName => Parent( Url, Image ).Text;
 
-	public string ParentUrl => Url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = Image.Folder?.Code ?? IndexModel.EventsShow } )!;
+	public string ParentUrl => Parent( Url, Image ).Url!;
+
+	/// <summary>The image's folder in Media, or its occurrence's gallery; Media's Events view once the occurrence or its event is deleted.</summary>
+	/// <param name="image">With its folder, or its occurrence and event, loaded.</param>
+	public static Crumb Parent( IUrlHelper url, MediaFile image )
+	{
+		if ( image.EventOccurrence is { } occurrence )
+		{
+			var name = $"{occurrence.Event.Title} · {occurrence.FirstDate?.Year}";
+
+			return occurrence.IsDeleted || occurrence.Event.IsDeleted
+				? new( name, url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = IndexModel.EventsShow } ) )
+				: new( name, Events.GalleryModel.UrlFor( url, occurrence.EventId, occurrence.Id ) );
+		}
+
+		return new( image.Folder!.Name, url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = image.Folder.Code } ) );
+	}
 
 	public async Task<IActionResult> OnGetAsync()
 	{

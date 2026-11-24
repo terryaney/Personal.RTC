@@ -46,14 +46,7 @@ public static class HistoryOwners
 		{
 			var id = Id( values, "id" );
 			var image = await db.MediaFiles.AsNoTracking().Include( m => m.Folder ).Include( m => m.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( m => m.Id == id );
-			if ( image is null ) return null;
-
-			var parent = image.Folder?.Name ?? $"{image.EventOccurrence!.Event.Title} · {image.EventOccurrence.FirstDate?.Year}";
-			return
-			[
-				new( parent, url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = image.Folder?.Code ?? Media.IndexModel.EventsShow } ) ),
-				new( image.FileName, ownerUrl )
-			];
+			return image is null ? null : [ Media.ImageModel.Parent( url, image ), new( image.FileName, ownerUrl ) ];
 		} ),
 		new( "/Admin/Media/Document", nameof( Document ), async ( db, url, values, ownerUrl ) =>
 		{
@@ -107,6 +100,13 @@ public static class HistoryOwners
 				new( occurrence.Event.Title, url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = eventId } ) ),
 				new( occurrence.FirstDate is { } first ? $"{first.Year}" : Events.OccurrenceModel.EditHeading, ownerUrl )
 			];
+		} ),
+		new( Events.GalleryModel.PageName, nameof( MediaFile ), async ( db, url, values, ownerUrl ) =>
+		{
+			var eventId = Id( values, "eventId" );
+			var id = Id( values, "id" );
+			var occurrence = await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).SingleOrDefaultAsync( o => o.Id == id && o.EventId == eventId );
+			return occurrence is null ? null : Events.GalleryModel.Crumbs( url, occurrence, new( Events.GalleryModel.Title, ownerUrl ) );
 		} ),
 		new( "/Admin/PageText/Block", nameof( Data.PageText ), async ( db, url, values, ownerUrl ) =>
 		{

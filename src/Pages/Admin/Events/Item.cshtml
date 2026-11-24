@@ -6,6 +6,13 @@
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Events/Index", new { site = AdminSite.Club } );
 }
 
+@section SubNavActions {
+	@if ( Model.GalleryOccurrence is not null )
+	{
+		<partial name="_ActionButton" model="GalleryModel.Button( Url, Model.GalleryOccurrence.EventId, Model.GalleryOccurrence.Id, Model.GalleryCount )" />
+	}
+}
+
 @section SubNavHistory {
 	@if ( Model.Current is not null )
 	{

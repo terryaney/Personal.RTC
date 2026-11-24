@@ -718,6 +718,12 @@ body.admin-dragging {
 .admin-media-tools form { margin-left: auto; }
 .admin-media-delete { padding: 0; font-weight: 700; color: var(--bs-danger); background: none; border: 0; }
 .admin-media-delete:is(:hover, :focus-visible) { text-decoration: underline; }
+.admin-media-card .btn.admin-drag-handle { --bs-btn-bg: rgba(255, 255, 255, .9); --bs-btn-hover-bg: #fff; --bs-btn-active-bg: #fff; position: absolute; top: .375rem; left: .375rem; z-index: 2; width: 1.75rem; height: 1.75rem; margin: 0; border-radius: .375rem; }
+.admin-media-grid.is-batch .admin-drag-handle { display: none; }
+.admin-media-card.admin-is-dragging { position: fixed; }
+.admin-card-placeholder { border: 1px dashed var(--rtc-blue); border-radius: .75rem; background-color: rgba(3, 45, 145, .05); }
+.admin-media-card.admin-is-arrived { animation: admin-arrive 1.4s cubic-bezier(.16, 1, .3, 1); }
+@media (prefers-reduced-motion: reduce) { .admin-media-card.admin-is-arrived { animation: none; } }
 .admin-media-preview { width: 100%; max-height: 28rem; object-fit: contain; background: var(--bs-secondary-bg); border-radius: .75rem; }
 .admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .75rem 0 0; font-size: .8125rem; }
 .admin-facts dt { font-weight: 600; color: var(--bs-secondary-color); }

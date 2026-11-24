@@ -33,6 +33,9 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 	/// <summary>The saved occurrence; null when adding.</summary>
 	public EventOccurrence? Current { get; private set; }
 
+	/// <summary>How many images the saved occurrence's gallery holds.</summary>
+	public int GalleryCount { get; private set; }
+
 	public string Heading => Id is null ? AddHeading : EditHeading;
 
 	/// <summary>The saved occurrence's year, so the crumb names it.</summary>
@@ -123,6 +126,11 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 
 		Event = linked;
 		Current = Id is null ? null : linked.Occurrences.SingleOrDefault( o => o.Id == Id );
+
+		if ( Current is not null )
+		{
+			GalleryCount = await GalleryModel.CountAsync( db, Current.Id );
+		}
 
 		return Id is null || Current is not null;
 	}

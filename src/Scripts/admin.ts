@@ -2,6 +2,7 @@ import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startA
 import { startPickers } from "./admin/picker.js";
 import { startConfirm } from "./admin/confirm.js";
 import { startRowSort } from "./admin/row-sort.js";
+import { startCardSort } from "./admin/card-sort.js";
 import { startRowMenus } from "./admin/row-menu.js";
 import { startStaffText, startHistoryPreview } from "./admin/staff-text.js";
 import { startUnsavedGuard } from "./admin/unsaved-guard.js";
@@ -28,6 +29,7 @@ startNumberBoxes();
 startPickers();
 startConfirm();
 startRowSort();
+startCardSort();
 startRowMenus();
 startHistoryPreview();
 startStaffText();

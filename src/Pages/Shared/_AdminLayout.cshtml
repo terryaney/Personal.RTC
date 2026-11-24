@@ -41,8 +41,9 @@
 	var usage = ViewData[ PanelButton.UsageViewData ] as DataKeyUsage;
 	var hasPanel = checklist is not null || usage is not null || IsSectionDefined( "Panels" );
 	var showChecklist = checklist is not null && page == Rtc.Web.Pages.Admin.Area.IndexModel.PageName;
-	var pageCrumb = crumbs.Count > 0 ? crumbs[ ^1 ] : null;
-	var backCrumb = crumbs.Count > 1 ? crumbs[ ^2 ] : null;
+	var heading = ViewData[ Crumb.HeadingViewDataKey ] as PageHeading;
+	var pageCrumb = heading is not null ? new Crumb( heading.Title, null ) : crumbs.Count > 0 ? crumbs[ ^1 ] : null;
+	var backCrumb = heading is not null ? heading.Parent : crumbs.Count > 1 ? crumbs[ ^2 ] : null;
 	var askNow = TempData[ Rtc.Web.Pages.Admin.Maintenance.ChecklistEditsFilter.AskNowKey ] is true;
 	var askChecklist = checklist is not null && checklist.AskAfterSave( Context.Request )
 		&& ( askNow || checklist.EditedFolders( Context.Request ).Contains( checklist.Current!.Section.Folder ) );
