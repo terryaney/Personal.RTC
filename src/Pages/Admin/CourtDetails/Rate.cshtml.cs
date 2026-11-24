@@ -11,6 +11,8 @@ namespace Rtc.Web.Pages.Admin.CourtDetails;
 
 public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
+	public sealed record PreviewRequest( string? Text );
+
 	public sealed class WindowInput
 	{
 		public const string DaysRule = "Pick at least one day.";
@@ -41,7 +43,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
-		[StringLength( 2000 ), Rule( "Use 2,000 characters or fewer." )]
+		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown]
 		public string? Description { get; set; }
 
 		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Per Hour" ), EditsColumn( nameof( CourtRate.HourlyCents ) )]
@@ -78,6 +80,12 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	/// <summary>The side panel's Usage pane: every location using the row's key or values; null for a new row.</summary>
 	public DataKeyUsage? PanelUsage { get; private set; }
+
+	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
+
+	public StaffText.Result DescriptionPreview { get; private set; } = new( "", [] );
+
+	public string PreviewUrl => Url.Page( "/Admin/CourtDetails/Rate", "Preview", new { site = SiteCode } )!;
 
 	private IReadOnlyList<DataValues.Use> uses = [];
 	private string? valuePrefix;
@@ -116,6 +124,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 			AvailableFrom = rate.AvailableFrom,
 			AvailableUntil = rate.AvailableUntil
 		};
+		DescriptionPreview = Render( Text( Input.Description ) );
 
 		return Page();
 	}
@@ -139,6 +148,13 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( key is not null && await others.AnyAsync( r => r.Key == key ) || rate is not null && KeyUsedIn.Count > 0 && key != rate.Key )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", RateInput.KeyRule );
+		}
+
+		DescriptionPreview = Render( Text( Input.Description ) );
+
+		if ( DescriptionPreview.Blocks )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Description )}", StaffText.Rule );
 		}
 
 		if ( HasAvailability && Input.AvailableFrom > Input.AvailableUntil )
@@ -232,9 +248,21 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
 	}
 
+	public async Task<IActionResult> OnPostPreviewAsync( [FromBody] PreviewRequest request )
+	{
+		Values = await DataValues.LoadAsync( db );
+		var result = Render( request.Text );
+
+		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	private StaffText.Result Render( string? text ) =>
+		StaffText.Render( text, DataValues.ByName( Values ), preview: true, Request.PathBase );
+
 	private async Task<CourtRate?> LoadAsync()
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		Values = await DataValues.LoadAsync( db );
 
 		if ( Id is null ) return null;
 

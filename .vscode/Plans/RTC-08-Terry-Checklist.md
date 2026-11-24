@@ -1,17 +1,16 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-23 (thirty-fifth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-23 (thirty-sixth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** RTC-12 ("Approved"): the AI Brochure Import dialog's steps, Confirm Changes, Apply, the review tabs and Claude's decisions approved, with your question answered there (values with no admin page stay on Not Imported until their page exists); RTC-05 pattern 23 (the file drop box approved); [RTC-13](RTC-13-AI-Import-Review.md), new, the guide any session follows for import ideas, audits and checking an AI's JSON. Your chat tweaks of 2026-11-23 (AI Unsure as the second tab, tabs with only the bottom accent, Apply kept in view but disabled off Changes, **Review AI Processing Notes** last in the row menu, pressed menu items staying light) are in RTC-12, "Review with tabs".
+**Last review's answers were recorded in:** RTC-07 log 2026-11-23 (Court Rate Description as staff text approved, after the save test on Outdoor's Court Time). The database was reimported fresh afterwards, which also removed the Indoor draft and its import files.
 
 ## Waiting on you
 Nothing.
 
 ## Next from Claude (in this order)
-1. **Court Rate Description as staff text** (RTC-07 log 2026-11-22): markdown with value tokens, the Text and Preview editor on the rate page, History text cards, and the use scan.
+Nothing queued; pick from Later when you're ready.
 
 ## Later (not blocking)
-- **ChatGPT's Indoor results** (`Downloads\indoor-brochure.json`, ChatGPT free): checked with RTC-13 section 3 whenever you say "read RTC-13".
 - **Media management:** its own planning session, delayed as long as possible (RTC-03 Media). It brings uploads (photos, documents, an event's entry form), folders, and which images the picker lists first.
 - **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).
 - **Preview of a draft** on the public site, once the public pages exist (RTC-12).

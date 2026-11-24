@@ -14,7 +14,7 @@
 	}
 }
 
-<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl">
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">
 			<div class="admin-label-row">
@@ -32,10 +32,27 @@
 			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
 			<span asp-validation-for="Input.Key"></span>
 		</div>
-		<div class="col-12">
-			<label asp-for="Input.Description" class="form-label"></label>
-			<textarea asp-for="Input.Description" class="form-control" rows="4"></textarea>
+	</div>
+
+	<div class="admin-text-editor mb-4">
+		<div class="admin-text-input">
+			<div class="admin-text-head">
+				<h2 class="h5"><label asp-for="Input.Description"></label></h2>
+				<partial name="_PanelButton" model="PanelButton.DataValues" />
+				<partial name="_PanelButton" model="PanelButton.Formatting" />
+			</div>
+			<textarea asp-for="Input.Description" class="form-control" rows="4" data-staff-text-input></textarea>
 			<span asp-validation-for="Input.Description"></span>
+		</div>
+		<div class="admin-text-preview">
+			<div class="admin-text-head"><h2 class="h5" id="description-preview">Preview</h2></div>
+			<div class="admin-text-preview-body" role="region" aria-labelledby="description-preview" data-staff-text-preview>@Html.Raw( Model.DescriptionPreview.Html )</div>
+			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+				@foreach ( var problem in Model.DescriptionPreview.Problems )
+				{
+					<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+				}
+			</ul>
 		</div>
 	</div>
 
@@ -125,3 +142,8 @@
 
 	<partial name="_FormButtons" />
 </form>
+
+@section Panels {
+	<partial name="_DataValuesPane" model="Model.Values" />
+	<partial name="_FormattingPane" />
+}

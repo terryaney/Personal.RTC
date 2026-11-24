@@ -130,12 +130,17 @@ public static class DataValues
 	/// <summary>Every token used in a saved text, with the text's name, and every name site code uses (from the build's scan).</summary>
 	public static async Task<IReadOnlyList<Use>> LoadUsesAsync( RtcDbContext db )
 	{
-		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them; only the draft site's program texts come from the draft.
+		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them; only the draft site's program and rate texts come from the draft.
 		if ( db.DraftSite is { } draftSite )
 		{
 			await using var live = db.OpenLive();
 			var liveUses = await LoadUsesAsync( live );
-			return [ .. liveUses.Where( u => !u.Location.Id.StartsWith( $"program:{draftSite}:", StringComparison.Ordinal ) ), .. await ProgramUsesAsync( db ) ];
+			return
+			[
+				.. liveUses.Where( u => !u.Location.Id.StartsWith( $"program:{draftSite}:", StringComparison.Ordinal ) && !u.Location.Id.StartsWith( $"rate:{draftSite}:", StringComparison.Ordinal ) ),
+				.. await ProgramUsesAsync( db, draftSite ),
+				.. await RateUsesAsync( db, draftSite )
+			];
 		}
 
 		var texts = await db.PageTexts.AsNoTracking()
@@ -184,17 +189,39 @@ public static class DataValues
 				return StaffText.TokenNames( e.Body ).Distinct().Select( name => new Use( name, location ) );
 			} ),
 			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) ),
-			.. await ProgramUsesAsync( db )
+			.. await ProgramUsesAsync( db ),
+			.. await RateUsesAsync( db )
+		];
+	}
+
+	public const string RateKind = "Court Rate";
+
+	/// <param name="siteCode">Only this site's rates; null for every site.</param>
+	private static async Task<IReadOnlyList<Use>> RateUsesAsync( RtcDbContext db, string? siteCode = null )
+	{
+		var rates = await db.CourtRates.AsNoTracking()
+			.Where( r => !r.IsDeleted && r.Description != null && r.Description != "" && ( siteCode == null || r.Site.Code == siteCode ) )
+			.Select( r => new { r.Id, r.Name, SiteCode = r.Site.Code, Description = r.Description! } )
+			.ToListAsync();
+
+		return
+		[
+			.. rates.SelectMany( r =>
+			{
+				var location = new UseLocation( $"rate:{r.SiteCode}:{r.Id}", RateKind, $"{SiteLabel( r.SiteCode )} › {r.Name}", "Description", r.Description, null );
+				return StaffText.TokenNames( r.Description ).Distinct().Select( name => new Use( name, location ) );
+			} )
 		];
 	}
 
 	public const string ProgramKind = "Program";
 
+	/// <param name="siteCode">Only this site's programs; null for every site.</param>
 	/// <returns>The uses in programs' texts: Description, Take Note Lists, level descriptions and session notes, each its own location.</returns>
-	private static async Task<IReadOnlyList<Use>> ProgramUsesAsync( RtcDbContext db )
+	private static async Task<IReadOnlyList<Use>> ProgramUsesAsync( RtcDbContext db, string? siteCode = null )
 	{
 		var programs = await db.SitePrograms.AsNoTracking()
-			.Where( p => !p.IsDeleted )
+			.Where( p => !p.IsDeleted && ( siteCode == null || p.Site.Code == siteCode ) )
 			.Select( p => new { p.Id, p.Name, SiteCode = p.Site.Code, p.Lede, p.Notes, p.Levels, p.Schedules } )
 			.ToListAsync();
 
