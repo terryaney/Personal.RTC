@@ -40,16 +40,17 @@ public static class BrochurePrompt
 		- **Money.** Dollars as a number without "$" (24, 24.5). Ignore "+ tax", "(+tax)" and "prices subject to sales tax". "FREE" is 0. A percent is a number (5% OFF is 5).
 		- **Member and public prices.** The member price is `price`. A different public (non-member) price is `publicPrice`; with one price for everyone, `publicPrice` is null.
 		- **Days.** Full English names ("Monday"). "M/Tu/W/Th" is Monday to Thursday; "Mon-Fri" is Monday to Friday; "Sat/Sun" is Saturday and Sunday.
-		- **Times.** 24-hour "HH:mm": "4:00-5:00p" is 16:00 to 17:00, "10:30a-Noon" is 10:30 to 12:00. A time with no a or p takes it from the other end of its range. Fix obvious typos ("7::00p") and list each fix in `review.unsure`.
+		- **Times.** 24-hour "HH:mm": "4:00-5:00p" is 16:00 to 17:00, "10:30a-Noon" is 10:30 to 12:00. A time with no a or p takes it from the other end of its range. Fix obvious typos ("7::00p") and list each fix in `review.unsure`, saying what the brochure reads and what you corrected it to.
 		- **Sessions.** A session is one or more date ranges with optional skipped dates: "Nov. 9-21 & Nov 30-Dec. 19" is two ranges; "(skip 9/7)" is a skip. A note that a holiday or week has no classes ("NO group lessons on Labor Day (9/7)", "No Class on July 4th") adds a skip to each session it falls in, for every program it names (every program when it names none). A detail about one session ("$80 for 3 weeks") is that session's `notes`.
 		- **Shared session lists.** One session list may serve several programs ("JD & APD SCHEDULE", "ADULT SCHEDULE"). Give it in full under each program it serves.
-		- **Weekly hours.** One row per set of days with the same class times; each cell is one level's times on those days, named by the level's key. A level written inside a time ("9:00-10:30a (3.5+)") is that level's cell. A program with one level uses that level's key for every time.
+		- **Weekly hours.** One row per set of days with the same class times; each cell is one level's times on those days, named by the level's key. A level written inside a time ("9:00-10:30a (3.5+)") is that level's cell. A program with one level uses that level's key for every time. A cell can list several times, one per line; give every one. Read a grid by its column headings: an empty cell is no class for that level, and the times beside it stay in their own column. Join days into one row only when every level's times match.
+		- **Rate times.** Give a rate's `times` only when the brochure states its hours. A rate offered on a day with no hours ("on Sundays") has null `times` and a `review.unsure` entry.
 		- **Schedules.** When a program has more than one schedule, put each session and time in the schedule whose name fits it (Daytime, Evening, Saturday).
 		- **Lists replace.** A schedule's `sessions` and `hours` replace the site's, so give every session and weekly time the brochure shows for that schedule, not only what changed. When the brochure shows none for a schedule, set them to null.
 		- **Matching.** Copy each row's `match` exactly from "What {{name}} Has". Match a row only when the brochure clearly means the same thing under the same or a similar name ("Senior / Couple" is "Senior Couple"; "Big Dogs" is the level `big-dog`). When the brochure's name differs in a way a reader would notice ("Junior" for "Student"), put the brochure's name in `label` and add a `review.unsure` entry; otherwise `label` is null.
 		- **Conflicting prices.** When the brochure gives a listed row's price twice and they differ (a membership price repeated in a program's notes), use the one in the row's own table and list the other in `review.unsure` for that row, not in `unmatched`.
 		- **Not stated.** A value the brochure doesn't state is null, which keeps the site's value. Never invent a value or carry one over from the list below. Leave out rows the brochure doesn't mention.
-		- **Not wanted.** Descriptions of programs and levels, policies, staff, sponsors, and events and tournaments. Anything else with a price, date or time that matches no row goes in `unmatched`, such as open hours, a price for a service not listed, or a second price a row has no field for ("$376 to attend twice per week").
+		- **Not wanted.** Descriptions of programs and levels, policies, staff, sponsors, and events and tournaments. Anything else with a price, date or time that matches no row goes in `unmatched`, such as open hours, a price for a service not listed, a discount, a drop-in price, a punch-card offer, or a second price a row has no field for ("$376 to attend twice per week").
 
 
 		""";
@@ -104,7 +105,7 @@ public static class BrochurePrompt
 	private static IEnumerable<string> RateFields( CourtRateKind kind ) => kind switch
 	{
 		CourtRateKind.Standard or CourtRateKind.Prime => [ "`hourly`", "`times`" ],
-		CourtRateKind.Pct => [ "`hourly`", "`availableFrom`", "`availableUntil`" ],
+		CourtRateKind.Pct => [ "`hourly`", "`availableFrom`", "`availableUntil`", "not its season's note (excluded dates such as \"Dec. 25-31 not included\"), which the site keeps as written and which isn't `unmatched`" ],
 		_ => [ "`hourly`", "`purchase`", "`priceNote`", "`times`", "`availableFrom`", "`availableUntil`" ]
 	};
 
@@ -172,7 +173,7 @@ public static class BrochurePrompt
 		  },
 		  "unmatched": [ { "section": "Membership", "label": "Junior Summer", "details": "$85 per season", "suggestion": "Add a due named Junior Summer, $85 per Season." } ],
 		  "review": {
-		    "unsure": [ { "section": "Programs", "match": "junior-development", "field": "hours", "reason": "Thursday's Advanced time reads 6:00-7::00p; used 18:00 to 19:00." } ],
+		    "unsure": [ { "section": "Programs", "match": "junior-development", "field": "hours", "reason": "Thursday's Advanced time reads 6:00-7::00p; corrected to 6:00–7:00 PM." } ],
 		    "notes": []
 		  }
 		}
@@ -182,6 +183,8 @@ public static class BrochurePrompt
 		- Dates are "YYYY-MM-DD". A skip of one day has the same `first` and `last`.
 		- `unmatched[].section` is one of Site Details, Membership, Court Details, Pro Shop, Programs or Other: the section above whose rows it's most like, or Other when none is (private lessons, birthday parties); `details` is what the brochure says and `suggestion` what staff might add or change.
 		- `review.unsure` lists each value you aren't sure of, a typo you fixed, or a row matched under another name; `review.notes` is anything else staff should know.
+		- Text staff read (`unmatched` details and suggestions, `review` reasons and notes) gives times as "6:00–7:00 PM" and dates as "September 7, 2026", never the 24-hour or YYYY-MM-DD forms used for values.
+		- Before answering, compare each weekly-hours day with the brochure time by time, and check that every typo you fixed is in `review.unsure`.
 		- Return JSON only, with no comments.
 		""";
 }

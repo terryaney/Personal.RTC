@@ -30,5 +30,6 @@ public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? D
 
 	/// <summary>A menu item that opens a modal already on the page.</summary>
 	/// <param name="ModalId">The modal's element id, without <c>#</c>.</param>
-	public sealed record DialogAction( string Label, string ModalId, string Icon );
+	/// <param name="Review">Opens the AI Brochure Import modal at its review instead of its steps.</param>
+	public sealed record DialogAction( string Label, string ModalId, string Icon, bool Review = false );
 }

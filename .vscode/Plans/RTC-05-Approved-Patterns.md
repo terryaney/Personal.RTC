@@ -363,5 +363,15 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **Completeness:** a program needs a level and a class time (`ProgramChecks`); a new one is saved Disabled, and Enabled is refused until it's complete.
 - **Session editor columns:** the sessions grid has fixed column widths, and the editor's columns match them with no labels of their own, so the row reads as turned into inputs.
 
+## 23. File drop box (approved 2026-11-23)
+**What:** the one box for choosing files to upload: an icon tile, title, text, the accepted types, size and count limits, and **Browse Files**, with dropping onto it working the same. First used by the AI Brochure Import's Upload Results step; the media library reuses it.
+
+**Example files:** `Pages/Admin/FileDrop.cs` (Id, Title, Text, Extensions, MaxMegabytes, MaxFiles), `Pages/Shared/_FileDrop.cshtml`, `Scripts/admin/file-drop.ts`.
+
+**Decisions:**
+- The page passes the values in; the partial shows them, so a box never promises what the page won't take.
+- A wrong type or a file too large is refused with a red line naming it. A one-file box replaces its file; a several-file box adds up to its limit and hides once full. Each file shows as a row with its size and an X.
+- `filesOf( box )` gives the chosen files and `filedrop:change` fires on every change; the page uploads them itself.
+
 ## Developer setup
 - F5 in VS Code: **Rtc.Web with Chrome** or **with Edge** (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`, opens `/admin`) and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

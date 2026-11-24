@@ -77,8 +77,11 @@
 						var checklist = Model.ChecklistFor( site.Code );
 						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null ? null
 							: [ new( "Seasonal Maintenance Mode", Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, "admin-i-tools", $"Put {site.Name} in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.", "Start Seasonal Maintenance?", "Start" ) ];
+						var hasReview = Model.Imports.FirstOrDefault( i => i.SiteCode == site.Code ) is { HasReview: true };
 						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null ? null
-							: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ) ];
+							: hasReview
+								? [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ), new( "Review AI Processing Notes", checklist.ImportModalId, "admin-i-notes", Review: true ) ]
+								: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ) ];
 						<tr>
 							<td>
 								<div class="admin-cell-sort">
@@ -103,9 +106,25 @@
 							<td class="text-end">
 								@if ( checklist is not null )
 								{
-									<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" aria-label="AI Brochure Import" title="AI Brochure Import">
-										<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
-									</button>
+									@if ( hasReview )
+									{
+										<div class="dropdown d-inline-block">
+											<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn dropdown-toggle" data-bs-toggle="dropdown" data-fixed-menu aria-expanded="false" aria-label="AI Brochure Import" title="AI Brochure Import">
+												<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
+											</button>
+											<div class="dropdown-menu dropdown-menu-end admin-menu">
+												<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-ai" /></svg>Read Values from Brochure</button>
+												<div class="dropdown-divider"></div>
+												<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" data-import-review><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-notes" /></svg>Review Processing Notes</button>
+											</div>
+										</div>
+									}
+									else
+									{
+										<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" aria-label="AI Brochure Import" title="AI Brochure Import">
+											<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
+										</button>
+									}
 									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 								}
 								@if ( site.Code == AdminSite.Club )

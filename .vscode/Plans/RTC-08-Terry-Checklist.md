@@ -1,21 +1,17 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-23 (thirty-third pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-23 (thirty-fifth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** RTC-12 (the prototype's tweaks, "Prototype review"; the prompt became the rules file, so the old prompt item is replaced by item 1), RTC-05 pattern 21 (the mark-done prompt approved; the Checklist chip approved; entering now says "Its Checklist is on the {Site} dashboard.", changed in `Maintenance/Index.cshtml.cs`), RTC-03 (the Current Season callout row approved). Your chat answers of 2026-11-23 (the comment-dots AI icon; the AI's part ends with the JSON; your first test of the Indoor prompt) are in RTC-12.
+**Last review's answers were recorded in:** RTC-12 ("Approved"): the AI Brochure Import dialog's steps, Confirm Changes, Apply, the review tabs and Claude's decisions approved, with your question answered there (values with no admin page stay on Not Imported until their page exists); RTC-05 pattern 23 (the file drop box approved); [RTC-13](RTC-13-AI-Import-Review.md), new, the guide any session follows for import ideas, audits and checking an AI's JSON. Your chat tweaks of 2026-11-23 (AI Unsure as the second tab, tabs with only the bottom accent, Apply kept in view but disabled off Changes, **Review AI Processing Notes** last in the row menu, pressed menu items staying light) are in RTC-12, "Review with tabs".
 
 ## Waiting on you
-1. **AI Brochure Import dialog, steps built** (RTC-12, "Built" and "The file drop box"; `_BrochureImportModal.cshtml`, `BrochureImport.cs`, `brochure-import.ts`, `_FileDrop.cshtml`, `FileDrop.cs`, `file-drop.ts`, the `Rules` handler; your prototype tweaks applied): the AI button or the row menu's **AI Brochure Import** opens the four steps. Checked in the preview on the Indoor draft: the rules download (`indoor-rules.md`), the picker with search choosing another document, step 3 naming the downloaded files, a `.txt` dropped refused, a `.json` dropped shown as a row with Process Results turned on, and pasted JSON doing the same. Process Results does nothing yet. Try downloading the rules and brochure in your browser, and the prompt's copy button. Look OK? → 
-2. **The file drop box as a pattern** (RTC-05 pattern 23 once approved): the partial, its model and script, for the media library to reuse. OK as the pattern? → 
-3. **Decisions Claude made to keep moving** (recorded in RTC-12): rows match by name, since most Data Value Keys are blank; levels, program text and descriptions aren't extracted; open hours and Private Lessons prices go to `unmatched` (no admin page edits them yet); a value the brochure doesn't state is null and keeps the draft's; the AI button is on the main dashboard's row only, not the area dashboard. OK? → 
+Nothing.
 
 ## Next from Claude (in this order)
-1. **AI Brochure Import, the rest** (RTC-12; moved ahead of Court Rate Description, Terry 2026-11-23; pieces 1 and 2, the file drop box and the steps, are built), in reviewable pieces:
-   3. Reading the results (Confirm Changes as prototyped, with your tweaks: every unmatched row listed plus the `{site}-not-imported.md` download, tick boxes centred on the first line): `BrochureFile` records for the JSON, and a `Read` handler that compares the file (or pasted JSON) with the draft and returns the changes, the AI-unsure marks and the rows that matched nothing. Nothing is kept on the server between Process and Apply: Apply posts the JSON again with the ticked changes.
-   4. Applying: the ticked values saved to the draft as normal saves (History rows), and the import report `rtc.draft.{site}.md` next to the draft, viewable and downloadable until Apply or Discard, with the values-to-correct report.
-2. **Court Rate Description as staff text** (RTC-07 log 2026-11-22): markdown with value tokens, the Text and Preview editor on the rate page, History text cards, and the use scan.
+1. **Court Rate Description as staff text** (RTC-07 log 2026-11-22): markdown with value tokens, the Text and Preview editor on the rate page, History text cards, and the use scan.
 
 ## Later (not blocking)
+- **ChatGPT's Indoor results** (`Downloads\indoor-brochure.json`, ChatGPT free): checked with RTC-13 section 3 whenever you say "read RTC-13".
 - **Media management:** its own planning session, delayed as long as possible (RTC-03 Media). It brings uploads (photos, documents, an event's entry form), folders, and which images the picker lists first.
 - **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).
 - **Preview of a draft** on the public site, once the public pages exist (RTC-12).

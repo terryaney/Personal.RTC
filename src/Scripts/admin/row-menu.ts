@@ -2,7 +2,7 @@ import { closest } from "./dom.js";
 
 export function startRowMenus(): void {
 	// The table card scrolls sideways, which would clip an absolutely placed menu.
-	document.querySelectorAll( "[data-row-menu]" ).forEach( button => bootstrap.Dropdown.getOrCreateInstance( button, {
+	document.querySelectorAll( "[data-row-menu], [data-fixed-menu]" ).forEach( button => bootstrap.Dropdown.getOrCreateInstance( button, {
 		popperConfig: config => ( { ...config, strategy: "fixed" } )
 	} ) );
 

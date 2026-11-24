@@ -2,7 +2,8 @@ namespace Rtc.Web.Pages.Admin.Maintenance;
 
 /// <summary>The AI Brochure Import dialog of a site in Seasonal Maintenance Mode.</summary>
 /// <param name="BrochureDocumentId">The site's Brochure, listed first in the document picker.</param>
-public sealed record BrochureImport( MaintenanceChecklist Checklist, IReadOnlyList<Document> Documents, int? BrochureDocumentId )
+/// <param name="HasReview">Results have been processed or applied, so the dialog can open on their review.</param>
+public sealed record BrochureImport( MaintenanceChecklist Checklist, IReadOnlyList<Document> Documents, int? BrochureDocumentId, bool HasReview )
 {
 	public string ModalId => Checklist.ImportModalId;
 

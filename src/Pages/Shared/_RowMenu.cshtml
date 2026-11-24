@@ -33,7 +33,7 @@
 			}
 			@foreach ( var dialog in Model.Dialogs ?? [] )
 			{
-				<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@dialog.ModalId"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@dialog.Icon" /></svg>@dialog.Label</button>
+				<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@dialog.ModalId" data-import-review="@( dialog.Review ? "" : null )"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@dialog.Icon" /></svg>@dialog.Label</button>
 			}
 		}
 		@if ( Model.Flyout is { } flyout )

@@ -14,6 +14,7 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 	public const string LiveFileName = "rtc.db";
 	private const string DraftPrefix = "rtc.draft.";
 	private const string DraftSuffix = ".db";
+	private const string NotesSuffix = ".json";
 
 	/// <summary>How far a draft's next ids start above any id live or another draft has handed out.</summary>
 	private const int IdGap = 50;
@@ -51,6 +52,12 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 
 	public bool Exists( string siteCode ) => File.Exists( PathFor( siteCode ) );
 
+	/// <summary>The AI's brochure results last processed and not yet applied; deleted by their Apply, by the draft's Apply or Discard, and by a new mode.</summary>
+	public string ProcessedPath( string siteCode ) => Path.Combine( DataPath, $"{DraftPrefix}{siteCode}.processed{NotesSuffix}" );
+
+	/// <summary>What the last AI Brochure Import applied to the draft, for reviewing afterwards; deleted like <see cref="ProcessedPath"/> and by the next Process.</summary>
+	public string AppliedPath( string siteCode ) => Path.Combine( DataPath, $"{DraftPrefix}{siteCode}.applied{NotesSuffix}" );
+
 	/// <param name="siteCode">The site whose draft to open; null for live.</param>
 	public string ConnectionString( string? siteCode ) => RtcDbContext.ConnectionString( DataPath, siteCode is null ? LiveFileName : FileName( siteCode ) );
 
@@ -76,7 +83,7 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 	{
 		SqliteConnection.ClearAllPools();
 
-		foreach ( var file in Directory.EnumerateFiles( dataPath, $"{DraftPrefix}*{DraftSuffix}" ) )
+		foreach ( var file in Directory.EnumerateFiles( dataPath, $"{DraftPrefix}*{DraftSuffix}" ).Concat( Directory.EnumerateFiles( dataPath, $"{DraftPrefix}*{NotesSuffix}" ) ) )
 		{
 			File.Delete( file );
 		}
@@ -128,9 +135,12 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		LogDraftCreated( siteCode );
 	}
 
-	/// <summary>Deletes the site's draft, if any; live is unchanged.</summary>
+	/// <summary>Deletes the site's draft and its AI import files, if any; live is unchanged.</summary>
 	public void Discard( string siteCode )
 	{
+		File.Delete( ProcessedPath( siteCode ) );
+		File.Delete( AppliedPath( siteCode ) );
+
 		var path = PathFor( siteCode );
 		if ( !File.Exists( path ) ) return;
 

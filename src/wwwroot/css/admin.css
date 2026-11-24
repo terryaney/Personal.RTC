@@ -703,6 +703,57 @@ body.admin-dragging {
 	.admin-filedrop-action, .admin-filedrop-action .btn { width: 100%; }
 }
 
+/* Confirm Changes, the AI Brochure Import dialog's second view. */
+/* In the modal header, between the title and the close button. */
+.admin-confirm-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .25rem 1.25rem; padding-left: 1rem; font-size: .8125rem; }
+.admin-confirm-summary[hidden] { display: none; }
+.admin-callout { --admin-callout-tone: var(--bs-secondary-color); display: inline-flex; align-items: baseline; gap: .3125rem; white-space: nowrap; }
+.admin-callout strong { font-size: 1.375rem; font-weight: 700; line-height: 1; color: var(--admin-callout-tone); }
+.admin-callout-success { --admin-callout-tone: var(--bs-success); }
+.admin-callout-warning { --admin-callout-tone: color-mix(in srgb, var(--bs-warning) 75%, #000); }
+[data-bs-theme="dark"] .admin-callout-warning { --admin-callout-tone: var(--bs-warning); }
+.admin-cell-tick { width: 2.5rem; }
+/* A 1em box on a 1.5 line: .25em down centres it on the row's first line. */
+.admin-cell-tick .form-check-input { margin: .25em 0 0; }
+.admin-group-tick { display: inline-flex; align-items: center; gap: .5rem; margin: 0; cursor: pointer; }
+.admin-group-tick .form-check-input { margin: 0; font-size: 1rem; }
+.admin-old { color: var(--bs-secondary-color); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bs-secondary-color) 60%, transparent); }
+.admin-new { font-weight: 600; color: var(--bs-emphasis-color); }
+.admin-unsure-alert { margin: .5rem 0 0; padding: .5rem .75rem; font-size: .8125rem; }
+.admin-unsure-alert ul { margin: .25rem 0; padding-left: 1.125rem; }
+.admin-confirm-table.is-applied .admin-cell-tick { display: none; }
+.admin-unsure-list { margin: 0; padding-left: 1.25rem; font-size: .875rem; }
+.admin-unsure-list > li + li { margin-top: .75rem; }
+.admin-unsure-list ul { margin: .25rem 0; padding-left: 1.125rem; color: var(--bs-secondary-color); }
+
+/* A dialog's tabs under its header, after KCC's tab band: icon, label and an optional count. */
+.admin-tab-band { display: flex; flex: none; gap: .25rem; padding: 0 .75rem; overflow-x: auto; background: var(--bs-tertiary-bg); border-bottom: 1px solid var(--bs-border-color); scrollbar-width: thin; }
+.admin-tab-band[hidden] { display: none; }
+.admin-tab { display: inline-flex; flex: none; align-items: center; gap: .5rem; padding: .625rem .75rem; font-size: .875rem; font-weight: 600; white-space: nowrap; color: var(--bs-secondary-color); background: none; border: 0; box-shadow: inset 0 -2px 0 transparent; }
+.admin-tab[hidden] { display: none; }
+.admin-tab > svg { flex: none; width: 1rem; height: 1rem; }
+.admin-tab:hover { color: var(--bs-emphasis-color); }
+/* Focus shows as a tint, never a box: the bottom accent is the tab's only edge. */
+.admin-tab:focus { outline: 0; }
+.admin-tab:focus-visible { color: var(--bs-emphasis-color); background: color-mix(in srgb, var(--rtc-blue) 10%, transparent); }
+.admin-tab.is-active { color: var(--bs-emphasis-color); box-shadow: inset 0 -2px 0 var(--rtc-blue); }
+.admin-tab-count { --bs-badge-padding-y: .2em; --bs-badge-padding-x: .5em; font-weight: 600; color: var(--bs-body-color); background: color-mix(in srgb, var(--bs-secondary-color) 25%, var(--bs-body-bg)); }
+.admin-table > tbody > tr.is-off > td:not(.admin-cell-tick) { opacity: .5; }
+.admin-details-toggle { display: inline-block; margin-top: .25rem; font-size: .8125rem; }
+.admin-table > tbody > tr:has(+ tr.admin-details-row:not([hidden])) > td { border-bottom: 0; }
+.admin-table > tbody > tr.admin-details-row > td { padding-top: 0; }
+/* A change and its open details highlight as one row. */
+.admin-table > tbody > tr:has(+ tr.admin-details-row:not([hidden]):hover) > td,
+.admin-table > tbody > tr:hover + tr.admin-details-row > td { background-color: var(--bs-tertiary-bg); }
+.admin-details-table { font-size: .8125rem; }
+.admin-details-table > thead > tr > th { width: 50%; }
+.admin-details-table > tbody > tr > td,
+.admin-details-table > tbody > tr:hover > td { padding: .5rem .875rem; background-color: var(--bs-body-bg); }
+.admin-not-imported { margin: 0; padding-left: 1.25rem; font-size: .875rem; }
+.admin-not-imported li + li { margin-top: .375rem; }
+.modal.is-busy .modal-content { pointer-events: none; }
+.modal.is-busy .modal-body { opacity: .55; }
+
 .admin-code-line {
 	display: block;
 	padding-right: 1rem;
@@ -1766,7 +1817,7 @@ thead.admin-locked { opacity: 1; }
 	--bs-nav-pills-link-active-bg: var(--rtc-navy);
 }
 
-.dropdown-menu {
+.dropdown-menu:not(.admin-menu) {
 	--bs-dropdown-link-active-bg: var(--rtc-navy);
 }
 

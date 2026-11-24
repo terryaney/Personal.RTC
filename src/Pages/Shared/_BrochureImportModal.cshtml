@@ -3,16 +3,32 @@
 @{
 	var rules = BrochurePrompt.RulesFileName( Model.SiteCode );
 	var results = BrochurePrompt.FileName( Model.SiteCode );
+	var notImported = BrochureReport.NotImportedFileName( Model.SiteCode );
+	var notes = BrochureReport.NotesFileName( Model.SiteCode );
 }
 <div class="modal fade" id="@Model.ModalId" tabindex="-1" aria-labelledby="@(Model.ModalId)-title" aria-hidden="true"
-	 data-brochure-import data-rules-name="@rules">
-	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+	 data-brochure-import data-rules-name="@rules" data-site-name="@Model.SiteName"
+	 data-read-url="@Url.Page( "/Admin/Maintenance/Index", "Read", new { site = Model.SiteCode } )"
+	 data-review-url="@Url.Page( "/Admin/Maintenance/Index", "Review", new { site = Model.SiteCode } )"
+	 data-import-url="@Url.Page( "/Admin/Maintenance/Index", "Import", new { site = Model.SiteCode } )">
+	<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg" data-import-size>
 		<div class="modal-content">
 			<div class="modal-header">
-				<h2 class="modal-title fs-5 admin-modal-title-icon" id="@(Model.ModalId)-title"><svg aria-hidden="true"><use href="#admin-i-ai" /></svg>AI Brochure Import · @Model.SiteName</h2>
-				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				<h2 class="modal-title fs-5 admin-modal-title-icon" id="@(Model.ModalId)-title"><svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span data-import-title>AI Brochure Import · @Model.SiteName</span></h2>
+				<div class="admin-confirm-summary ms-auto" hidden data-import-summary></div>
+				<button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
-			<div class="modal-body">
+			<div class="admin-tab-band" role="tablist" aria-label="Review sections" hidden data-import-tabs>
+				<button type="button" role="tab" class="admin-tab" data-import-tab="changes"><svg aria-hidden="true"><use href="#admin-i-changes" /></svg><span data-import-tab-label>Changes</span></button>
+				<button type="button" role="tab" class="admin-tab" data-import-tab="unsure"><svg aria-hidden="true"><use href="#admin-i-unsure" /></svg><span>AI Unsure</span><span class="badge rounded-pill admin-tab-count" data-import-tab-count></span></button>
+				<button type="button" role="tab" class="admin-tab" data-import-tab="unmatched"><svg aria-hidden="true"><use href="#admin-i-not-imported" /></svg><span>Not Imported</span><span class="badge rounded-pill admin-tab-count" data-import-tab-count></span></button>
+				<button type="button" role="tab" class="admin-tab" data-import-tab="notes"><svg aria-hidden="true"><use href="#admin-i-notes" /></svg><span>AI Notes</span><span class="badge rounded-pill admin-tab-count" data-import-tab-count></span></button>
+			</div>
+			<div class="modal-body" data-import-view="steps">
+				@if ( Model.HasReview )
+				{
+					<p class="small text-body-secondary">Results from an earlier upload are here to review: <a href="#" class="admin-action-link" data-import-open-review>Review Processing Notes</a></p>
+				}
 				<ol class="admin-step-list">
 					<li class="admin-step-item" data-import-step="rules">
 						<span class="admin-step-dot">1</span>
@@ -55,13 +71,49 @@
 							<partial name="_FileDrop" model="Model.Drop" />
 							<a href="#" class="admin-action-link small mt-2" data-import-paste-toggle>Paste the JSON instead</a>
 							<textarea class="form-control font-monospace small mt-2" rows="5" placeholder="Paste the JSON your AI gave back" aria-label="The AI's JSON" hidden data-import-paste></textarea>
+							<div class="admin-filedrop-error" role="alert" hidden data-import-error></div>
 						</div>
 					</li>
 				</ol>
 			</div>
+			<div class="modal-body" data-import-view="review" hidden>
+				<div class="alert alert-danger" role="alert" hidden data-import-apply-error></div>
+				<div class="alert alert-warning" role="alert" hidden data-import-warning></div>
+				<section role="tabpanel" data-import-panel="changes">
+					<div class="alert alert-success" role="status" hidden data-import-applied-note></div>
+					<div class="admin-table-card" data-import-table>
+						<table class="admin-table admin-confirm-table">
+							<thead>
+								<tr><th scope="col" class="admin-cell-tick"><span class="visually-hidden">Import</span></th><th scope="col">Value</th><th scope="col">Draft Now</th><th scope="col">From the Brochure</th></tr>
+							</thead>
+							<tbody data-import-rows></tbody>
+						</table>
+					</div>
+					<p class="text-body-secondary mb-0" hidden data-import-no-changes></p>
+				</section>
+				<section role="tabpanel" hidden data-import-panel="unmatched">
+					<p class="small text-body-secondary mb-2">Nothing in the @Model.SiteName draft matches these. Download the list, with the AI's suggestion for each: <a href="@Url.Page( "/Admin/Maintenance/Index", "NotImported", new { site = Model.SiteCode } )" download="@notImported" class="admin-action-link" data-import-file><code>@notImported</code><svg aria-hidden="true"><use href="#admin-i-download" /></svg></a>.</p>
+					<ul class="admin-not-imported" data-import-unmatched></ul>
+					<div hidden data-import-not-mentioned-block>
+						<h3 class="h6 mt-4 mb-2">In the Draft, Not in the Brochure</h3>
+						<p class="small text-body-secondary mb-2">Left as they are. Check whether each still belongs.</p>
+						<ul class="admin-not-imported" data-import-not-mentioned></ul>
+					</div>
+				</section>
+				<section role="tabpanel" hidden data-import-panel="notes">
+					<p class="small text-body-secondary mb-2">What the AI noted while reading the brochure. Download them: <a href="@Url.Page( "/Admin/Maintenance/Index", "Notes", new { site = Model.SiteCode } )" download="@notes" class="admin-action-link" data-import-file><code>@notes</code><svg aria-hidden="true"><use href="#admin-i-download" /></svg></a>.</p>
+					<ul class="admin-not-imported" data-import-notes></ul>
+				</section>
+				<section role="tabpanel" hidden data-import-panel="unsure">
+					<p class="small text-body-secondary mb-2">The AI wasn't sure of these applied values. Check each one and correct it if needed; each page opens in a new tab.</p>
+					<ul class="admin-unsure-list" data-import-unsure></ul>
+				</section>
+			</div>
 			<div class="modal-footer">
-				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="button" class="btn btn-secondary me-auto" hidden data-import-back>Back</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-import-close>Close</button>
 				<button type="button" class="btn btn-primary" disabled data-import-process>Process Results</button>
+				<button type="button" class="btn btn-success" hidden data-import-apply>Apply Changes</button>
 			</div>
 		</div>
 	</div>
