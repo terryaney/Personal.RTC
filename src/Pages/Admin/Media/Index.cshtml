@@ -10,6 +10,10 @@
 	{
 		<partial name="_ActionButton" model='new ActionButton( AddDocumentModel.Heading, Url.Page( "/Admin/Media/AddDocument", new { site = AdminSite.Club } ), "admin-i-plus" )' />
 	}
+	else if ( Model.Folder is not null )
+	{
+		<span class="admin-touch-only"><partial name="_ActionButton" model='new ActionButton( "Add From Camera", Url.Page( "/Admin/Media/Add", new { site = AdminSite.Club } ), "admin-i-camera" )' /></span>
+	}
 }
 
 @section SubNavHistory {

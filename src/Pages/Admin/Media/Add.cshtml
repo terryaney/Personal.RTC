@@ -1,0 +1,68 @@
+@page "/admin/{site:adminclub}/media/add"
+@model Rtc.Web.Pages.Admin.Media.AddModel
+@{
+	ViewData[ "Title" ] = AddModel.Heading;
+}
+
+<form class="admin-phone" novalidate data-guard data-phone-add="@Url.Page( "/Admin/Media/Add", "Upload", new { site = AdminSite.Club } )"
+	  data-phone-extensions="@string.Join( ",", MediaUploads.Extensions )" data-phone-max-bytes="@( MediaUploads.MaxMegabytes * 1024L * 1024L )" data-phone-max-files="@MediaUploads.MaxFilesPerDrop">
+	@Html.AntiForgeryToken()
+	<input type="hidden" name="photos" value="0" data-phone-count />
+
+	<fieldset class="admin-phone-form" data-phone-form>
+		<input type="file" id="phone-camera" accept="image/*" capture="environment" hidden data-phone-input />
+		<input type="file" id="phone-library" accept="@string.Join( ",", AddModel.Accept )" multiple hidden data-phone-input />
+
+		<div class="admin-phone-empty" data-phone-empty>
+			<label for="phone-camera" class="admin-phone-shot" role="button" tabindex="0"><svg aria-hidden="true"><use href="#admin-i-camera" /></svg>Take a Photo</label>
+			<label for="phone-library" class="admin-phone-choose" role="button" tabindex="0">or choose from your photos</label>
+		</div>
+
+		<div data-phone-set hidden>
+			<div class="admin-phone-carousel">
+				<div class="admin-phone-shot"><img alt="" data-phone-img /></div>
+				<button type="button" class="admin-phone-nav is-prev" aria-label="Previous photo" data-phone-step="-1"><svg aria-hidden="true"><use href="#admin-i-chevron-bold" /></svg></button>
+				<button type="button" class="admin-phone-nav is-next" aria-label="Next photo" data-phone-step="1"><svg aria-hidden="true"><use href="#admin-i-chevron-bold" /></svg></button>
+				<button type="button" class="btn-close admin-phone-remove" aria-label="Remove this photo" data-phone-remove></button>
+			</div>
+			<div class="admin-phone-dots" data-phone-dots></div>
+			<div class="admin-phone-bar">
+				<span class="text-body-secondary" data-phone-position></span>
+				<span>
+					<label for="phone-camera" class="admin-phone-add me-3" role="button" tabindex="0"><svg aria-hidden="true"><use href="#admin-i-camera" /></svg> Take Another</label>
+					<label for="phone-library" class="admin-phone-add" role="button" tabindex="0">Choose</label>
+				</span>
+			</div>
+			<div class="admin-phone-problem" data-phone-problem hidden></div>
+		</div>
+
+		<div class="admin-filedrop-error mt-0" role="alert" data-phone-error hidden></div>
+
+		<div>
+			<label for="phone-caption" class="form-label">Caption <span class="text-body-secondary fw-normal" data-phone-which></span></label>
+			<input id="phone-caption" class="form-control form-control-lg" placeholder="What's happening?" maxlength="@IndexModel.CaptionLength" autocomplete="off" disabled data-phone-caption />
+		</div>
+
+		<div>
+			<label for="phone-to" class="form-label">Goes To</label>
+			<select id="phone-to" class="form-select" data-picker data-picker-class="admin-picker-lg" data-phone-to>
+				@foreach ( var destination in Model.Destinations )
+				{
+					<option value="@destination.Value" data-note="@destination.Dates" data-chip="@( destination.Today ? "Today" : null )" data-chip-tone="success"
+							data-url="@destination.Url" data-done="@destination.DoneName">@destination.Name</option>
+				}
+			</select>
+			<div class="form-text">@( Model.EventToday ? "Today's event gallery, unless you pick another." : "No event today: filed in Miscellaneous, on no page until staff place it." )</div>
+		</div>
+
+		<div class="alert alert-danger mb-0" role="alert" data-phone-status hidden></div>
+
+		<button type="button" class="btn btn-primary btn-lg" disabled data-phone-publish>Publish</button>
+	</fieldset>
+
+	<div class="admin-phone-done" data-phone-done hidden>
+		<div class="alert alert-success mb-0" role="status" data-phone-done-text></div>
+		<button type="button" class="btn btn-primary btn-lg" data-phone-again>Add More Photos</button>
+		<a href="@Url.Page( "/Admin/Media/Index", new { site = AdminSite.Club } )" class="small">Go to Media</a>
+	</div>
+</form>

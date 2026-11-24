@@ -20,6 +20,7 @@ import { startProgramEditor } from "./admin/program-editor.js";
 import { startSlugFields } from "./admin/slug-field.js";
 import { startMediaUploads } from "./admin/media-upload.js";
 import { startMediaBatches } from "./admin/media-batch.js";
+import { startPhoneAdd } from "./admin/phone-add.js";
 import { startDocumentPickers, startDocumentForms } from "./admin/documents.js";
 import { startBanners } from "./shared/banner.js";
 
@@ -54,6 +55,7 @@ startProgramEditor();
 startSlugFields();
 startMediaUploads();
 startMediaBatches();
+startPhoneAdd();
 startDocumentPickers();
 startDocumentForms();
 startBanners();

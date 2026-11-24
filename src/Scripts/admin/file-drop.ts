@@ -42,6 +42,21 @@ export function startFileDrops(): void {
 	} );
 }
 
+/** Why a file can't be added: its type (HEIC named as such) or its size; null when it can. */
+export function fileProblem( file: File, extensions: string[], maxBytes: number ): string | null {
+	const extension = file.name.includes( "." ) ? file.name.split( "." ).pop()?.toLowerCase() ?? "" : "";
+	if ( ( extension === "heic" || extension === "heif" ) && !extensions.includes( extension ) ) {
+		return `${file.name}: HEIC photos aren't accepted. Save it as a JPEG and try again.`;
+	}
+	if ( extensions.length > 0 && !extensions.includes( extension ) ) {
+		return `${file.name} isn't a ${extensions.map( e => e.toUpperCase() ).join( ", " )} file.`;
+	}
+	if ( maxBytes > 0 && file.size > maxBytes ) {
+		return `${file.name} is larger than ${Math.round( maxBytes / 1048576 )} MB.`;
+	}
+	return null;
+}
+
 function add( drop: HTMLElement, files: File[] ): void {
 	if ( files.length === 0 ) return;
 
@@ -51,20 +66,9 @@ function add( drop: HTMLElement, files: File[] ): void {
 	const problems: string[] = [];
 
 	const accepted = files.filter( file => {
-		const extension = file.name.includes( "." ) ? file.name.split( "." ).pop()?.toLowerCase() ?? "" : "";
-		if ( ( extension === "heic" || extension === "heif" ) && !extensions.includes( extension ) ) {
-			problems.push( `${file.name}: HEIC photos aren't accepted. Save it as a JPEG and try again.` );
-			return false;
-		}
-		if ( extensions.length > 0 && !extensions.includes( extension ) ) {
-			problems.push( `${file.name} isn't a ${extensions.map( e => e.toUpperCase() ).join( ", " )} file.` );
-			return false;
-		}
-		if ( maxBytes > 0 && file.size > maxBytes ) {
-			problems.push( `${file.name} is larger than ${Math.round( maxBytes / 1048576 )} MB.` );
-			return false;
-		}
-		return true;
+		const problem = fileProblem( file, extensions, maxBytes );
+		if ( problem ) problems.push( problem );
+		return !problem;
 	} );
 
 	// A box for one file replaces its file; a box for several adds up to its limit.
