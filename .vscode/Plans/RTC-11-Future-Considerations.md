@@ -43,3 +43,8 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 - [**FREE**](color:red) ball machine rental with paid court time for members, [indoor.site.ball-machine-fee](value) for public. Easy to use and great for practicing strokes
 - Subject to sales tax and may be charged to account
 ```
+
+## Staff media folders
+**Not built (Terry, 2026-11-24).** The media folders are fixed (Indoor, Outdoor, Pros, Pro Shop, Miscellaneous) and changed only by Terry in the database; search by folder, event and caption covers a library of a few hundred images.
+
+**Bring back when** staff need their own grouping: an admin for `MediaFolder` rows (add, rename, delete when empty), listed after the fixed folders. Renaming one moves its files on disk, since disk mirrors the folders.

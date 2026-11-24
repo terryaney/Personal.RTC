@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media · Prototype</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/admin.css">
+<style>
+/* Prototype page */
+body { background: var(--bs-tertiary-bg); }
+.proto-bar { position: sticky; top: 0; z-index: 1040; background: #0b1a3a; color: #fff; font-size: .8125rem; }
+.proto-bar .btn { --bs-btn-padding-y: .25rem; --bs-btn-padding-x: .625rem; --bs-btn-font-size: .8125rem; }
+.proto-bar .btn-outline-light.active { color: #0b1a3a; background: #fff; }
+.proto-notes { font-size: .8125rem; }
+.proto-notes li + li { margin-top: .35rem; }
+.proto-frame { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; }
+.proto-frame .admin-topbar { border-radius: .7rem .7rem 0 0; }
+.proto-frame > header { position: static !important; }
+.proto-caption { font-size: .8125rem; font-weight: 600; color: var(--bs-secondary-color); }
+
+/* Would move to admin.css: shown only on touch-first devices (phones and tablets) */
+.admin-touch-only { display: none; }
+@media (hover: none) and (pointer: coarse) { .admin-touch-only { display: inline-block; } }
+body.proto-touch .admin-touch-only { display: inline-block; }
+
+/* Would move to admin.css: the media grid */
+.admin-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1rem; }
+.admin-media-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; text-align: start; color: inherit; text-decoration: none; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.admin-media-card:is(:hover, :focus-within) { border-color: var(--rtc-blue); box-shadow: 0 2px 8px rgba(11, 26, 58, .12); }
+.admin-media-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--bs-secondary-bg); }
+.admin-media-card-body { padding: .5rem .625rem .375rem; font-size: .8125rem; }
+.admin-media-name { font-weight: 600; color: var(--rtc-navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-media-caption { color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-media-card .admin-chip { position: absolute; top: .5rem; right: .5rem; }
+.admin-media-card.is-uploading img { opacity: .45; }
+.admin-media-card .spinner-border { position: absolute; top: calc(37.5% - .75rem); left: calc(50% - .75rem); }
+.admin-media-card.is-dragging { opacity: .4; }
+.admin-media-card .admin-drag-handle { position: absolute; top: .375rem; right: .375rem; z-index: 2; background: rgba(255, 255, 255, .9); border-radius: .375rem; }
+.admin-media-tools { position: relative; z-index: 2; display: flex; gap: .75rem; padding: 0 .625rem .5rem; font-size: .8125rem; }
+.admin-media-tools a:last-child { margin-left: auto; }
+.admin-media-preview { width: 100%; max-height: 28rem; object-fit: contain; background: var(--bs-secondary-bg); border-radius: .75rem; }
+.admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .75rem 0 0; font-size: .8125rem; }
+.admin-facts dt { font-weight: 600; color: var(--bs-secondary-color); }
+.admin-facts dd { margin: 0; }
+
+/* Would move to admin.css: the grid's toolbar and batch delete */
+.admin-grid-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.admin-grid-head h2 { margin: 0; }
+.admin-grid-count { display: flex; align-items: baseline; gap: .5rem; }
+.admin-grid-search { max-width: 20rem; margin-left: auto; }
+.admin-grid-search .btn { display: grid; place-items: center; padding-inline: .5rem; background: var(--bs-body-bg); border: var(--bs-border-width) solid var(--bs-border-color); }
+.admin-grid-search .btn svg { width: .9375rem; height: .9375rem; }
+.admin-grid-search .btn:is(:hover, :focus-visible, :active) { background: var(--bs-body-bg); border-color: var(--bs-border-color); }
+.admin-grid-search .admin-grid-go { color: var(--rtc-blue); }
+.admin-grid-search .admin-grid-go:is(:hover, :focus-visible) { color: #1d3266; }
+.admin-grid-search .form-control:has(+ .admin-grid-clear) { border-right: 0; }
+.admin-grid-search .admin-grid-clear { border-left: 0; border-right: 0; color: var(--bs-secondary-color); cursor: pointer; }
+.admin-grid-search .admin-grid-clear:is(:hover, :focus-visible, :active) { color: var(--bs-secondary-color); }
+.admin-grid-actions { display: flex; align-items: center; min-height: 1.75rem; margin: .125rem 0 .625rem; font-size: .875rem; }
+.admin-grid-batch-link { padding: 0; font-size: .875rem; font-weight: 600; color: var(--bs-danger); background: none; border: 0; }
+.admin-grid-batch-link:is(:hover, :focus-visible) { color: var(--bs-danger-text-emphasis); text-decoration: underline; }
+.admin-grid-batch-link:disabled { opacity: .5; }
+.admin-batch { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 1rem; }
+.admin-batch-label { font-weight: 600; color: var(--bs-danger); }
+.admin-batch-pick { display: flex; align-items: center; gap: .5rem; }
+.admin-batch .form-check { display: flex; align-items: center; gap: .375rem; min-height: 0; margin: 0; padding: 0; }
+.admin-batch .form-check-input { float: none; margin: 0; }
+.admin-batch-max { font-weight: 600; color: var(--bs-danger); }
+.admin-media-grid.is-batch .admin-media-card { cursor: pointer; }
+.admin-media-select { position: absolute; top: .5rem; left: .5rem; z-index: 2; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; color: #fff; background: rgba(11, 26, 58, .45); border-radius: 50%; }
+.admin-media-select svg { width: 1.5rem; height: 1.5rem; }
+.admin-media-card.is-selected { border-color: var(--bs-danger); box-shadow: 0 0 0 2px var(--bs-danger); }
+.admin-media-card.is-selected .admin-media-select { background: var(--bs-danger); }
+.admin-media-card.is-selected img { opacity: .8; }
+#batch-modal.is-busy .modal-body { opacity: .6; }
+
+/* Would move to admin.css: a picker or input with buttons in line; the buttons stretch to its height */
+.admin-inline { display: flex; align-items: stretch; gap: .5rem; }
+.admin-inline > .admin-inline-grow { flex: 1; min-width: 0; }
+@media (min-width: 768px) { .admin-inline > .admin-inline-half { flex: 0 1 50%; } }
+.admin-inline > .btn { flex: none; display: inline-flex; align-items: center; gap: .375rem; }
+.admin-inline > .btn svg { width: 1rem; height: 1rem; }
+@media (max-width: 767.98px) { .admin-inline > .btn .admin-inline-label { display: none; } }
+.admin-thumb-btn { position: relative; flex: none; width: 3.5rem; padding: 0; border: 0; border-radius: .375rem; overflow: hidden; }
+.admin-thumb-btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.admin-thumb-pop { width: 12rem; aspect-ratio: 3 / 2; object-fit: cover; border-radius: .375rem; }
+.popover:has(.admin-thumb-pop) { --bs-popover-max-width: none; }
+
+/* Would move to admin.css: pickers with thumbnails or a second line */
+.admin-picker-toggle.admin-picker-one { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.admin-img-panel { width: min(30rem, 92vw); padding: .5rem; }
+.admin-img-panel-filters { display: flex; gap: .5rem; padding: .25rem .25rem .5rem; }
+.admin-img-panel-list { max-height: 20rem; overflow-y: auto; }
+.admin-img-row { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .375rem .5rem; text-align: start; background: none; border: 0; border-radius: .375rem; }
+.admin-img-row:is(:hover, :focus-visible) { background: var(--bs-tertiary-bg); }
+.admin-img-row img { width: 3rem; height: 2.25rem; flex: none; object-fit: cover; border-radius: .25rem; background: var(--bs-secondary-bg); }
+.admin-img-row[aria-selected="true"] .admin-picker-dot { background: var(--rtc-navy); box-shadow: 0 0 6px color-mix(in srgb, var(--rtc-navy) 70%, transparent); }
+.admin-doc-menu { width: max-content; min-width: 100%; max-width: min(40rem, calc(100vw - 2rem)); }
+.admin-doc-menu .dropdown-item { display: flex; align-items: flex-start; white-space: normal; }
+.admin-doc-menu .admin-picker-dot { margin-top: .5rem; }
+.admin-doc-menu .admin-picker-note { display: block; overflow-wrap: anywhere; }
+
+/* Phone frame */
+.proto-phone { width: 390px; max-width: 100%; margin: 0 auto; background: var(--bs-body-bg); border: 10px solid #1c2333; border-radius: 2.25rem; overflow: hidden; box-shadow: 0 8px 30px rgba(11, 26, 58, .25); }
+.proto-phone-screen { min-height: 720px; display: flex; flex-direction: column; }
+.admin-phone-shot { display: grid; place-items: center; gap: .5rem; width: 100%; aspect-ratio: 4 / 3; color: var(--rtc-blue); background: color-mix(in srgb, var(--rtc-blue) 6%, var(--bs-body-bg)); border: 2px dashed color-mix(in srgb, var(--rtc-blue) 35%, var(--bs-border-color)); border-radius: 1rem; font-weight: 700; }
+.admin-phone-shot > svg { width: 2.5rem; height: 2.5rem; }
+.admin-phone-shot img { width: 100%; height: 100%; object-fit: cover; border-radius: .875rem; }
+.admin-phone-carousel { position: relative; }
+.admin-phone-carousel .admin-phone-shot { border-style: solid; }
+.admin-phone-nav { position: absolute; top: 50%; translate: 0 -50%; display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; color: #fff; background: rgba(11, 26, 58, .78); border: 0; border-radius: 50%; box-shadow: 0 1px 6px rgba(0, 0, 0, .3); }
+.admin-phone-nav svg { width: 1.375rem; height: 1.375rem; }
+.admin-phone-nav.is-prev { left: .625rem; } .admin-phone-nav.is-prev svg { rotate: 180deg; }
+.admin-phone-nav.is-next { right: .625rem; }
+.admin-phone-remove { position: absolute; top: .625rem; right: .625rem; width: 1.25rem; height: 1.25rem; padding: .5rem; background-color: #fff; border-radius: 50%; opacity: 1; box-shadow: 0 1px 4px rgba(11, 26, 58, .35); }
+.admin-phone-dots { display: flex; justify-content: center; gap: .375rem; margin-top: .5rem; }
+.admin-phone-dots button { width: .5rem; height: .5rem; padding: 0; background: var(--bs-border-color); border: 0; border-radius: 50%; }
+.admin-phone-dots button.active { background: var(--rtc-blue); }
+.proto-phone .btn-lg { --bs-btn-padding-y: .875rem; }
+</style>
+</head>
+<body>
+
+<div id="icons"></div>
+<!-- Would move to _AdminIcons: Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+	<symbol id="proto-i-search" viewBox="0 0 640 640" fill="currentColor"><path d="M480 272C480 317.9 465.1 360.3 440 394.7L566.6 521.4C579.1 533.9 579.1 554.2 566.6 566.7C554.1 579.2 533.8 579.2 521.3 566.7L394.7 440C360.3 465.1 317.9 480 272 480C157.1 480 64 386.9 64 272C64 157.1 157.1 64 272 64C386.9 64 480 157.1 480 272zM272 416C351.5 416 416 351.5 416 272C416 192.5 351.5 128 272 128C192.5 128 128 192.5 128 272C128 351.5 192.5 416 272 416z"/></symbol>
+	<symbol id="proto-i-clear" viewBox="0 0 640 640" fill="currentColor"><path d="M320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320C64 461.4 178.6 576 320 576zM231 231C240.4 221.6 255.6 221.6 264.9 231L319.9 286L374.9 231C384.3 221.6 399.5 221.6 408.8 231C418.1 240.4 418.2 255.6 408.8 264.9L353.8 319.9L408.8 374.9C418.2 384.3 418.2 399.5 408.8 408.8C399.4 418.1 384.2 418.2 374.9 408.8L319.9 353.8L264.9 408.8C255.5 418.2 240.3 418.2 231 408.8C221.7 399.4 221.6 384.2 231 374.9L286 319.9L231 264.9C221.6 255.5 221.6 240.3 231 231z"/></symbol>
+	<symbol id="proto-i-circle" viewBox="0 0 640 640" fill="currentColor"><path d="M528 320C528 205.1 434.9 112 320 112C205.1 112 112 205.1 112 320C112 434.9 205.1 528 320 528C434.9 528 528 434.9 528 320zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320z"/></symbol>
+	<symbol id="proto-i-circle-check" viewBox="0 0 640 640" fill="currentColor"><path d="M320 576C178.6 576 64 461.4 64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576zM320 112C205.1 112 112 205.1 112 320C112 434.9 205.1 528 320 528C434.9 528 528 434.9 528 320C528 205.1 434.9 112 320 112zM390.7 233.9C398.5 223.2 413.5 220.8 424.2 228.6C434.9 236.4 437.3 251.4 429.5 262.1L307.4 430.1C303.3 435.8 296.9 439.4 289.9 439.9C282.9 440.4 276 437.9 271.1 433L215.2 377.1C205.8 367.7 205.8 352.5 215.2 343.2C224.6 333.9 239.8 333.8 249.1 343.2L285.1 379.2L390.7 234z"/></symbol>
+	<symbol id="proto-i-upload" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.25V2.5M4.75 5.75 8 2.5l3.25 3.25M2.5 10v2.25a1.25 1.25 0 0 0 1.25 1.25h8.5a1.25 1.25 0 0 0 1.25-1.25V10" /></symbol>
+	<symbol id="proto-i-camera" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 5.25a1 1 0 0 1 1-1h1.9l1.1-1.5h3.5l1.1 1.5h1.9a1 1 0 0 1 1 1v6.75a1 1 0 0 1-1 1H3.25a1 1 0 0 1-1-1z" /><circle cx="8" cy="8.5" r="2.4" /></symbol>
+	<symbol id="proto-i-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5" /></symbol>
+	<symbol id="proto-i-gallery" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5" /><circle cx="5.75" cy="6.25" r="1.1" /><path d="m2.5 12 3.75-3.5 2.5 2.25 2-1.75 2.75 2.5" /></symbol>
+</svg>
+
+<div class="proto-bar py-2">
+	<div class="container d-flex flex-wrap align-items-center gap-2">
+		<strong class="me-2">Prototype · Media</strong>
+		<div class="d-flex flex-wrap gap-1" data-views>
+			<button type="button" class="btn btn-outline-light" data-view="folder">Media: Folders</button>
+			<button type="button" class="btn btn-outline-light" data-view="image">An Image</button>
+			<button type="button" class="btn btn-outline-light" data-view="events">Media: Events</button>
+			<button type="button" class="btn btn-outline-light" data-view="documents">Documents</button>
+			<button type="button" class="btn btn-outline-light" data-view="document">A Document</button>
+			<button type="button" class="btn btn-outline-light" data-view="occurrence">Occurrence and Gallery</button>
+			<button type="button" class="btn btn-outline-light" data-view="fields">Image Field and Photo List</button>
+			<button type="button" class="btn btn-outline-light" data-view="phone">Phone: Add a Club Photo</button>
+		</div>
+		<div class="form-check form-switch mb-0 ms-auto"><input class="form-check-input" type="checkbox" role="switch" id="proto-touch" onchange="document.body.classList.toggle( 'proto-touch', this.checked )"><label class="form-check-label" for="proto-touch">Simulate touch</label></div>
+	</div>
+</div>
+
+<div class="container py-4" style="max-width: 80rem">
+	<div class="row g-4">
+		<div class="col-xl-9"><div id="view"></div></div>
+		<div class="col-xl-3">
+			<h2 class="h6">Notes</h2>
+			<ul class="proto-notes ps-3" id="notes"></ul>
+			<p class="small text-body-secondary">On the real admin CSS. Uploads, searches and deletes are simulated: dropped files show from your browser only, nothing is sent. The images are placeholders named after the imported files.</p>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header"><h2 class="modal-title fs-5" id="confirm-title"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+			<div class="modal-body" data-confirm-body></div>
+			<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-confirm-cancel>Cancel</button><button type="button" class="btn btn-primary" data-confirm-ok></button></div>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="batch-modal" tabindex="-1" aria-labelledby="batch-title" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header"><h2 class="modal-title fs-5" id="batch-title"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-batch-x></button></div>
+			<div class="modal-body" data-batch-body></div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-batch-cancel>Cancel</button>
+				<button type="button" class="btn btn-danger" data-batch-ok>Continue</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" hidden data-batch-close>Close</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="upload-modal" tabindex="-1" aria-labelledby="upload-title" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header"><h2 class="modal-title fs-5" id="upload-title">Upload New Image</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+			<div class="modal-body">
+				<div data-upload-drop></div>
+				<label class="form-label mt-3" for="upload-caption">Caption</label>
+				<input class="form-control" id="upload-caption" data-upload-caption>
+				<p class="form-text mb-0" data-upload-where></p>
+			</div>
+			<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" disabled data-upload-ok>Upload and Pick</button></div>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="doc-modal" tabindex="-1" aria-labelledby="doc-title" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header"><h2 class="modal-title fs-5" id="doc-title"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+			<div class="modal-body" data-doc-body></div>
+			<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" disabled data-doc-ok></button></div>
+		</div>
+	</div>
+</div>
+
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+const folders = [
+	{ code: "indoor", name: "Indoor" },
+	{ code: "outdoor", name: "Outdoor" },
+	{ code: "pros", name: "Pros" },
+	{ code: "pro-shop", name: "Pro Shop" },
+	{ code: "misc", name: "Miscellaneous" }
+];
+
+function tile( label, hue ) {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 55% 62%)"/><stop offset="1" stop-color="hsl(${hue + 30} 50% 38%)"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3"><rect x="60" y="60" width="280" height="180"/><path d="M60 150h280M200 60v180M95 60v180M305 60v180"/></g><text x="200" y="285" text-anchor="middle" font-family="system-ui" font-size="16" fill="rgba(255,255,255,.9)">${label}</text></svg>`;
+	return "data:image/svg+xml;charset=utf-8," + encodeURIComponent( svg );
+}
+
+let nextId = 1;
+const img = ( folder, file, caption, hue, uses = [], extra = {} ) => ( { id: nextId++, folder, file, caption, src: tile( file, hue ), uses, uploaded: "Nov 16, 2026 (import)", by: "Import", taken: null, size: "1479 × 986 · 240 KB", ...extra } );
+const field = text => ( { kind: "field", text } );
+const list = text => ( { kind: "list", text } );
+
+const images = [
+	img( "indoor", "Facility.Indoor.jpg", "RTC Indoor Site", 215, [ field( "Indoor Site · Site Photo" ), list( "Home Page · At the Club carousel" ) ] ),
+	img( "indoor", "Gallery.HomeImage1.jpg", "RTC Indoor Site - Courts", 205, [ list( "Home Page · At the Club carousel" ), list( "Indoor Site · Site Page Photos" ) ] ),
+	img( "indoor", "Gallery.HomeImage3.jpg", "RTC Indoor Site - Courts", 225, [ list( "Home Page · At the Club carousel" ), list( "Indoor Site · Site Page Photos" ) ] ),
+	img( "indoor", "Gallery.IndoorImage2.jpg", "RTC Indoor Site - Balcony", 195, [ list( "Indoor Site · Site Page Photos" ) ] ),
+	img( "outdoor", "Facility.Outdoor.png", "RTC Outdoor Site - Courts", 110, [ field( "Outdoor Site · Site Photo" ), list( "Home Page · At the Club carousel" ), list( "Outdoor Site · Site Page Photos" ) ], { size: "800 × 517 · 801 KB" } ),
+	img( "outdoor", "Update.Summer.League.jpg", null, 95, [ list( "Outdoor Site · Site Page Photos" ) ] ),
+	...[ [ "001-t.butorac.jpg", "Tim Butorac" ], [ "007-j.heiden.jpg", "Josh Heiden" ], [ "008-j.kauss.jpg", "John Kauss" ], [ "011-e.grabowski.jpg", "Erich Grabowski" ], [ "012-j.butorac.jpg", "Jeff Butorac" ], [ "014-d.lee.jpg", "Dang Lee" ], [ "k.Staniszewska.jpg", "Korni Staniszewska" ] ]
+		.map( ( [ file, name ], i ) => img( "pros", file, null, 20 + i * 12, [ field( `Pros · ${name} · Photo` ) ], { size: "300 × 400 · 40 KB" } ) ),
+	img( "pro-shop", "Gallery.ProShopImage1.jpg", "RTC Indoor Site Pro Shop", 330, [ list( "Indoor Site · Pro Shop · Shop Photos" ) ] ),
+	img( "pro-shop", "Gallery.ProShopImage2.jpg", "RTC Indoor Site Pro Shop", 345, [ list( "Indoor Site · Pro Shop · Shop Photos" ) ] ),
+	img( "pro-shop", "Gallery.ProShopImage3.jpg", "RTC Indoor Site Pro Shop", 0, [ list( "Indoor Site · Pro Shop · Shop Photos" ) ] ),
+	img( "pro-shop", "Birthday-Parties.jpg", null, 40, [ list( "Indoor Site · Pro Shop · Birthday Parties photos" ) ], { size: "1000 × 667 · 101 KB" } )
+];
+
+const occurrences = [
+	{ id: 1, name: "Rochester City Tennis Championships", year: 2026, first: "2026-07-17", last: "2026-07-19", today: false, images: [], entryForm: "Rochester_City_Tennis_Championships.pdf" },
+	{ id: 2, name: "Junior Ice Cream Tournament", year: 2026, first: "2026-11-23", last: "2026-11-24", today: true, images: [], entryForm: "Ice_Cream_Tournament.pdf" }
+];
+for ( let i = 0; i < 12; i++ ) {
+	occurrences[ 0 ].images.push( img( null, `IMG_${4012 + i}.jpg`, i === 0 ? "Men's open final" : null, 140 + i * 9, [], { occurrence: 1, uploaded: "Jul 19, 2026 4:12 PM", by: "Front Desk", taken: "2026-07-19", size: "2000 × 1500 · 610 KB" } ) );
+}
+images.push( ...occurrences[ 0 ].images );
+occurrences[ 0 ].images[ 0 ].uses.push( field( "Events · Rochester City Tennis Championships · 2026 · Thumbnail" ) );
+occurrences[ 0 ].thumb = occurrences[ 0 ].images[ 0 ].id;
+
+const documents = [
+	[ "Indoor_Brochure.pdf", "Indoor Brochure", "292 KB", [ "Indoor Site · Brochure" ] ],
+	[ "Outdoor_Brochure.pdf", "Outdoor Brochure", "190 KB", [ "Outdoor Site · Brochure" ] ],
+	[ "Rochester_City_Tennis_Championships.pdf", "Rochester City Tennis Championships Entry Form", "104 KB", [ "Rochester City Tennis Championships · 2026 · Entry Form", "Rochester City Tennis Championships · 2025 · Entry Form" ] ],
+	[ "Adult_Doubles_Tournament.pdf", "Adult Doubles Tournament Entry Form", "57 KB", [ "Adult Doubles Tournament · 2026 · Entry Form" ] ],
+	[ "Ice_Cream_Tournament.pdf", "Ice Cream Tournament", "164 KB", [ "Junior Ice Cream Tournament · 2026 · Entry Form" ] ],
+	[ "July_4_Family_Tournament.pdf", "July 4th Family Tournament", "538 KB", [] ],
+	[ "Holiday_Tournament.pdf", "Holiday Tournament", "522 KB", [] ],
+	[ "Outdoor_Membership_Agreement.pdf", "Outdoor Membership Agreement", "73 KB", [] ],
+	[ "Adult_Tennis_Camp.pdf", "Adult Tennis Camp", "339 KB", [] ],
+	[ "Spring_Break_Schedule.pdf", "Spring Break Schedule", "141 KB", [] ],
+	[ "Family_Day_USTA.pdf", "USTA Family Day", "119 KB", [] ],
+	[ "Swing_Kutzky_Registration.pdf", "Swing Kutzky Registration", "798 KB", [] ],
+	[ "2020_Turkey_Tennis.pdf", "Turkey Tennis 2020", "238 KB", [] ],
+	[ "JobOpportunity_PerforamnceSpecialist.pdf", "Job Opportunity: Performance Specialist", "184 KB", [] ]
+].map( ( [ file, title, size, uses ] ) => ( { file, title, size, uses } ) );
+
+const state = { view: "folder", folder: "indoor", imageId: 1, occurrenceId: 1, docFile: "Indoor_Brochure.pdf", proPhoto: null, sitePage: [ 2, 4, 3 ], phoneEventToday: true, phoneShots: [], phoneAt: 0, grids: {} };
+const $ = ( s, r = document ) => r.querySelector( s );
+const esc = s => String( s ?? "" ).replace( /[&<>"]/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } )[ c ] );
+const folderName = code => folders.find( f => f.code === code )?.name;
+const byId = id => images.find( i => i.id === id );
+const occOf = i => occurrences.find( o => o.id === i.occurrence );
+const where = i => i.occurrence ? `${occOf( i ).name} · ${occOf( i ).year}` : folderName( i.folder );
+const shortDate = iso => new Date( iso + "T12:00" ).toLocaleDateString( "en-US", { month: "short", day: "numeric" } );
+const MAX_BATCH = 25;
+const PAGE_SIZE = 48;
+
+// ---- Shell
+function shell( { area = "Rochester Tennis Connection", crumbs, title, parent, actions = "", body } ) {
+	const crumbHtml = [ `<li class="breadcrumb-item"><a href="#"><svg class="admin-crumb-ico" aria-hidden="true"><use href="#admin-i-dash" /></svg>Dashboard</a></li>`, ...crumbs.map( ( c, i ) => i === crumbs.length - 1 ? `<li class="breadcrumb-item active">${esc( c )}</li>` : `<li class="breadcrumb-item"><a href="#">${esc( c )}</a></li>` ) ].join( "" );
+	return `<div class="proto-frame"><header class="mb-4">
+		<nav class="navbar admin-topbar"><div class="container"><div class="d-flex align-items-center gap-2 admin-brand"><a href="#" class="admin-dash-link lh-1 p-1"><svg width="20" height="20" aria-hidden="true"><use href="#admin-i-dash" /></svg></a><span class="navbar-brand mb-0">RTC Staff: ${esc( area )}</span></div><span class="navbar-text ms-auto d-none d-md-inline">Front Desk</span></div></nav>
+		<nav class="admin-crumbs"><div class="container"><ol class="breadcrumb mb-0">${crumbHtml}</ol></div></nav>
+		<nav class="bg-body border-bottom admin-subnav"><div class="container d-flex align-items-center gap-3"><div class="admin-page-head"><h1 class="admin-page-title">${parent ? `<a href="#" class="admin-title-parent">${esc( parent )}</a>: ` : ""}<span>${esc( title )}</span></h1></div>
+		<div class="flex-shrink-0 py-1 d-flex gap-2 admin-subnav-actions">${actions}</div></div></nav>
+	</header><main class="container pb-4">${body}</main></div>`;
+}
+const actionBtn = ( label, icon, attrs = "", tone = "btn-outline-primary" ) => `<button type="button" class="btn btn-sm ${tone} admin-panel-btn" ${attrs}><svg aria-hidden="true"><use href="#${icon}" /></svg><span class="admin-btn-label">${label}</span></button>`;
+const historyBtn = () => `<a href="#" class="btn btn-sm btn-secondary admin-panel-btn"><svg aria-hidden="true"><use href="#admin-i-history" /></svg><span class="admin-btn-label">View History</span></a>`;
+const dropBox = ( id, title, text, limits ) => `<div data-filedrop="${id}"><div class="admin-filedrop" data-filedrop-box>
+	<div class="admin-filedrop-icon"><svg aria-hidden="true"><use href="#proto-i-upload" /></svg></div>
+	<div class="admin-filedrop-body"><p class="admin-filedrop-title">${title}</p><p class="admin-filedrop-text">${text}</p><p class="admin-filedrop-limits">${limits}</p></div>
+	<div class="admin-filedrop-action"><button type="button" class="btn btn-primary" data-filedrop-browse>Browse Files</button><input type="file" hidden data-filedrop-input></div>
+	</div><div class="admin-filedrop-error" role="alert" data-filedrop-error hidden></div></div>`;
+const imageLimits = "JPEG, PNG, WebP · Up to 15 MB each · Up to 30 files";
+const chip = ( text, tone = "neutral" ) => `<span class="badge rounded-pill admin-chip admin-chip-${tone}">${text}</span>`;
+const usesChip = n => n ? chip( `${n} Use${n === 1 ? "" : "s"}`, "success" ) : chip( "Not Used" );
+
+function mediaPicker( active ) {
+	const all = [ ...folders.map( f => [ f.code, f.name ] ), null, [ "events", "Events" ], [ "documents", "Documents" ] ];
+	const item = entry => entry ? `<button type="button" class="dropdown-item" role="option" aria-selected="${entry[ 0 ] === active}" data-tab="${entry[ 0 ]}"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">${entry[ 1 ]}</span></button>` : '<hr class="dropdown-divider">';
+	const label = all.find( e => e && e[ 0 ] === active )[ 1 ];
+	return `<div class="admin-sched-pick mb-4"><label class="admin-sched-pick-label" id="media-pick-label">Show</label>
+		<div class="dropdown admin-picker" style="min-width: 14rem"><button type="button" class="form-select admin-picker-toggle" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-labelledby="media-pick-label" aria-expanded="false"><span>${label}</span></button>
+		<div class="dropdown-menu admin-menu admin-picker-menu" role="listbox">${all.map( item ).join( "" )}</div></div></div>`;
+}
+
+// ---- A grid of images with server search, paging and batch delete (folders and galleries)
+function gridOf( key ) { return state.grids[ key ] ??= { query: "", shown: null, batch: false, selected: new Set(), page: 1 }; }
+const matches = ( i, q ) => !q || `${i.file} ${i.caption ?? ""}`.toLowerCase().includes( q.toLowerCase() );
+function gridSearch( key, all, query ) {
+	const g = gridOf( key );
+	g.query = query.trim();
+	g.page = 1;
+	g.shown = g.query ? new Set( all.filter( i => matches( i, g.query ) || g.selected.has( i.id ) ).map( i => i.id ) ) : null;
+}
+function gridItems( key, all ) {
+	const g = gridOf( key );
+	return all.filter( i => !i.deleted && ( !g.shown || g.shown.has( i.id ) ) );
+}
+
+function card( i, g, { drag = false } = {} ) {
+	const selected = g.selected.has( i.id );
+	const status = i.isNew ? chip( "New", "success" ) : i.uses.length || i.occurrence ? "" : chip( "Not Used" );
+	return `<div class="admin-media-card${i.uploading ? " is-uploading" : ""}${selected ? " is-selected" : ""}" data-id="${i.id}" ${drag && !g.batch ? 'draggable="true"' : ""} ${g.batch ? `role="checkbox" aria-checked="${selected}" tabindex="0" aria-label="Select ${esc( i.file )}"` : ""}>
+		${g.batch ? `<span class="admin-media-select" aria-hidden="true"><svg><use href="#proto-i-${selected ? "circle-check" : "circle"}" /></svg></span>` : `<a href="#" class="stretched-link" data-open="${i.id}" aria-label="Open ${esc( i.file )}"></a>`}
+		<img src="${i.src}" alt="">${i.uploading ? '<span class="spinner-border text-primary" aria-hidden="true"></span>' : ""}${status}
+		${drag && !g.batch ? `<button type="button" class="btn admin-drag-handle" aria-label="Move ${esc( i.file )}" title="Drag to reorder (Alt+← / Alt+→)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>` : ""}
+		<div class="admin-media-card-body"><div class="admin-media-name" title="${esc( i.file )}">${esc( i.file )}</div><div class="admin-media-caption">${esc( i.caption ?? "No caption" )}</div></div>
+		${g.batch ? "" : `<div class="admin-media-tools"><a href="#" data-open="${i.id}">Edit</a><a href="#" class="text-danger" data-delete-one="${i.id}">Delete</a></div>`}</div>`;
+}
+
+function gridHtml( key, all, { noun = "Image", drag = false, order = "Newest first", place, searchLabel = place } ) {
+	const g = gridOf( key );
+	const items = gridItems( key, all );
+	const pages = Math.max( 1, Math.ceil( items.length / PAGE_SIZE ) );
+	const pageItems = items.slice( ( g.page - 1 ) * PAGE_SIZE, g.page * PAGE_SIZE );
+	const n = g.selected.size;
+	const shownSelectable = pageItems.filter( i => !i.uploading );
+	const allChecked = shownSelectable.length > 0 && shownSelectable.every( i => g.selected.has( i.id ) );
+	const plural = c => `${c} ${noun}${c === 1 ? "" : "s"}`;
+	const batchStrip = `<div class="admin-batch" role="group" aria-label="Delete ${noun}s">
+		<span class="admin-batch-pick"><span class="admin-batch-label">Delete ${noun}s:</span>
+		<span class="form-check"><input class="form-check-input" type="checkbox" id="batch-all-${key}" ${allChecked ? "checked" : ""} data-batch-all data-indeterminate="${!allChecked && n > 0}"><label class="form-check-label" for="batch-all-${key}">All, ${n} selected</label></span></span>
+		<button type="button" class="btn btn-sm btn-danger" ${n ? "" : "disabled"} data-batch-delete>Delete</button>
+		<button type="button" class="btn btn-sm btn-secondary" data-batch-cancel-strip>Cancel</button>
+		${n >= MAX_BATCH ? `<span class="admin-batch-max">Max of ${MAX_BATCH} ${noun.toLowerCase()}s allowed.</span>` : ""}</div>`;
+	return `<div data-grid-host="${key}" data-place="${esc( place )}" data-noun="${noun}">
+		<div class="admin-grid-head">
+			<div class="admin-grid-count"><h2 class="h6">${g.query ? `${plural( items.length )} Found` : plural( items.length )}</h2><span class="small text-body-secondary">${order}</span></div>
+			<form class="input-group input-group-sm admin-grid-search" role="search" data-grid-search>
+				<input class="form-control" placeholder="Search ${esc( searchLabel )}" aria-label="Search ${esc( searchLabel )}" value="${esc( g.query )}" data-grid-q>
+				${g.query ? `<button type="button" class="btn admin-grid-clear" title="Clear the search" aria-label="Clear the search" data-grid-clear><svg aria-hidden="true"><use href="#proto-i-clear" /></svg></button>` : ""}
+				<button type="submit" class="btn admin-grid-go" title="Search" aria-label="Search"><svg aria-hidden="true"><use href="#proto-i-search" /></svg></button>
+			</form>
+		</div>
+		<div class="admin-grid-actions">${g.batch ? batchStrip : `<button type="button" class="admin-grid-batch-link" ${items.length ? "" : "disabled"} data-batch-start>Delete ${noun}s…</button>`}</div>
+		${pageItems.length ? `<div class="admin-media-grid${g.batch ? " is-batch" : ""}" data-grid ${drag ? "data-sortable" : ""}>${pageItems.map( i => card( i, g, { drag } ) ).join( "" )}</div>` : `<p class="text-body-secondary">${g.query ? `No ${noun.toLowerCase()}s match “${esc( g.query )}”.` : `No ${noun.toLowerCase()}s yet.`}</p>`}
+		${pages > 1 ? `<nav class="d-flex justify-content-center mt-4" aria-label="${noun} pages"><ul class="pagination pagination-sm mb-0">${Array.from( { length: pages }, ( _, p ) => `<li class="page-item${p + 1 === g.page ? " active" : ""}"><a class="page-link" href="#" data-page="${p + 1}">${p + 1}</a></li>` ).join( "" )}</ul></nav>` : ""}
+	</div>`;
+}
+
+function wireGrid( key, all, { onOrder } = {} ) {
+	const host = $( `[data-grid-host="${key}"]` );
+	if ( !host ) return;
+	const g = gridOf( key );
+	const place = host.dataset.place;
+	const noun = host.dataset.noun;
+	host.querySelector( "[data-grid-search]" ).addEventListener( "submit", e => { e.preventDefault(); gridSearch( key, all(), host.querySelector( "[data-grid-q]" ).value ); render(); } );
+	host.querySelector( "[data-grid-clear]" )?.addEventListener( "click", () => { gridSearch( key, all(), "" ); render(); } );
+	host.querySelectorAll( "[data-page]" ).forEach( a => a.addEventListener( "click", e => { e.preventDefault(); g.page = +a.dataset.page; render(); } ) );
+	host.querySelector( "[data-batch-start]" )?.addEventListener( "click", () => { g.batch = true; g.selected.clear(); render(); } );
+	host.querySelector( "[data-batch-cancel-strip]" )?.addEventListener( "click", () => { endBatch( key, all() ); render(); } );
+	const allBox = host.querySelector( "[data-batch-all]" );
+	if ( allBox ) {
+		allBox.indeterminate = allBox.dataset.indeterminate === "true";
+		allBox.addEventListener( "change", () => {
+			const shown = [ ...host.querySelectorAll( "[data-grid] .admin-media-card" ) ].map( c => +c.dataset.id );
+			if ( allBox.checked ) shown.forEach( id => g.selected.size < MAX_BATCH && g.selected.add( id ) );
+			else shown.forEach( id => g.selected.delete( id ) );
+			render();
+		} );
+	}
+	if ( g.batch ) {
+		host.querySelectorAll( "[data-grid] .admin-media-card" ).forEach( c => {
+			const toggle = () => {
+				const id = +c.dataset.id;
+				if ( g.selected.has( id ) ) g.selected.delete( id );
+				else if ( g.selected.size < MAX_BATCH ) g.selected.add( id );
+				render();
+			};
+			c.addEventListener( "click", toggle );
+			c.addEventListener( "keydown", e => { if ( e.key === " " || e.key === "Enter" ) { e.preventDefault(); toggle(); } } );
+		} );
+	}
+	host.querySelector( "[data-batch-delete]" )?.addEventListener( "click", () => openBatchDelete( key, all, noun, place ) );
+	host.querySelectorAll( "[data-delete-one]" ).forEach( a => a.addEventListener( "click", e => { e.preventDefault(); deleteOne( byId( +a.dataset.deleteOne ) ); } ) );
+	if ( onOrder && !g.batch ) wireSort( host.querySelector( "[data-sortable]" ), onOrder );
+}
+
+function endBatch( key, all ) {
+	const g = gridOf( key );
+	g.batch = false;
+	g.selected.clear();
+	gridSearch( key, all, g.query );
+}
+
+function deleteOne( i ) {
+	const f = i.uses.find( u => u.kind === "field" );
+	if ( f ) return confirmBox( "Can't Delete This Image", `<p>${esc( i.file )} is used as ${esc( f.text )}. Pick another image there first.</p>`, null );
+	const lists = i.uses.filter( u => u.kind === "list" );
+	confirmBox( "Delete This Image?", `<p>${esc( i.file )} will be deleted${lists.length ? " and removed from:" : "."}</p>${lists.length ? `<ul>${lists.map( u => `<li>${esc( u.text )}</li>` ).join( "" )}</ul>` : ""}<p class="mb-0">View History can restore it.</p>`, "Delete", "btn-danger", () => { i.deleted = true; render(); } );
+}
+
+// ---- Batch delete dialog: static backdrop, dismissed only by Cancel, Continue's result, Close or the X
+const batchModal = new bootstrap.Modal( "#batch-modal" );
+let batchKey = null, batchAll = null;
+function openBatchDelete( key, all, noun, place ) {
+	batchKey = key;
+	batchAll = all;
+	const g = gridOf( key );
+	const n = g.selected.size;
+	const m = $( "#batch-modal" );
+	m.classList.remove( "is-busy" );
+	$( "#batch-title" ).textContent = `Delete ${n} ${noun}${n === 1 ? "" : "s"}?`;
+	$( "[data-batch-body]" ).innerHTML = `<p>Are you sure you want to delete ${n} ${noun.toLowerCase()}${n === 1 ? "" : "s"} from <strong>${esc( place )}</strong>? Photo lists that show them lose them.</p><p class="mb-0 small text-body-secondary">View History can restore each one.</p>`;
+	m.querySelectorAll( "[data-batch-cancel], [data-batch-ok], [data-batch-x]" ).forEach( b => { b.hidden = false; b.disabled = false; } );
+	$( "[data-batch-close]" ).hidden = true;
+	$( "[data-batch-ok]" ).textContent = "Continue";
+	batchModal.show();
+}
+$( "[data-batch-ok]" ).addEventListener( "click", () => {
+	const m = $( "#batch-modal" );
+	const g = gridOf( batchKey );
+	m.classList.add( "is-busy" );
+	m.querySelectorAll( "[data-batch-cancel], [data-batch-ok], [data-batch-x]" ).forEach( b => b.disabled = true );
+	$( "[data-batch-ok]" ).innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Deleting…';
+	setTimeout( () => {
+		const picked = [ ...g.selected ].map( byId );
+		const failed = picked.filter( i => i.uses.some( u => u.kind === "field" ) );
+		picked.filter( i => !failed.includes( i ) ).forEach( i => i.deleted = true );
+		m.classList.remove( "is-busy" );
+		if ( !failed.length ) { batchModal.hide(); return; }
+		$( "[data-batch-body]" ).innerHTML = `<div class="alert alert-danger mb-0" role="alert"><p class="mb-2"><strong>${picked.length - failed.length} of ${picked.length} deleted. Please review the ${failed.length} issue${failed.length === 1 ? "" : "s"}:</strong></p><ul class="mb-0">${failed.map( i => `<li>${esc( i.file )}: used as ${esc( i.uses.find( u => u.kind === "field" ).text )}. Pick another image there first.</li>` ).join( "" )}</ul></div>`;
+		m.querySelectorAll( "[data-batch-cancel], [data-batch-ok]" ).forEach( b => b.hidden = true );
+		$( "[data-batch-x]" ).disabled = false;
+		$( "[data-batch-close]" ).hidden = false;
+	}, 900 );
+} );
+$( "#batch-modal" ).addEventListener( "hidden.bs.modal", () => {
+	if ( !batchKey ) return;
+	endBatch( batchKey, batchAll() );
+	batchKey = null;
+	render();
+} );
+
+// ---- Views
+const folderImages = () => images.filter( i => i.folder === state.folder ).slice().reverse();
+
+const views = {
+	folder() {
+		const name = folderName( state.folder );
+		const key = `folder:${state.folder}`;
+		return {
+			html: shell( { crumbs: [ "Rochester Tennis Connection", "Media" ], parent: "Rochester Tennis Connection", title: "Media", actions: `<span class="admin-touch-only">${actionBtn( "Add From Camera", "proto-i-camera", 'data-go="phone"' )}</span>` + historyBtn(), body:
+				mediaPicker( state.folder )
+				+ dropBox( "folder", `Add Images to ${name}`, `Drop images here or select them from your computer. They're filed in ${name}.`, imageLimits )
+				+ `<div class="mt-4">${gridHtml( key, folderImages(), { place: name } )}</div>` } ),
+			notes: [
+				"<strong>Show</strong> picker (always a picker, never tabs): the fixed folders, then Events and Documents.",
+				"<strong>Add From Camera</strong> (camera icon) opens the phone page. It shows only on touch-first devices, phones and tablets (<code>(hover: none) and (pointer: coarse)</code>, CSS only); <code>/admin/club/media/add</code> works on any device. Tick <strong>Simulate touch</strong> in the bar above to see it here.",
+				"<strong>Search</strong> runs on the server over the whole folder, not just this page: type, then Enter or the magnifier. The ⓧ clears it. 48 images a page, with a pager under the grid when there are more.",
+				"<strong>Edit</strong> opens the image's page; <strong>Delete</strong> confirms (refused while a field uses it).",
+				"<strong>Delete Images…</strong> turns on batch mode: tapping an image selects it (circle, then check), the strip counts them, All selects every image shown, up to 25. Selected images stay shown when you search again; an unselected one leaves only on the next search. Try selecting Facility.Indoor.jpg with others to see the issue summary."
+			],
+			wire() {
+				wireTabs();
+				wireDrop( $( '[data-filedrop="folder"]' ), { multiple: true, accept: "image", onFiles: files => uploadInto( files, () => ( { folder: state.folder } ), key ) } );
+				wireGrid( key, folderImages );
+			}
+		};
+	},
+
+	image() {
+		const i = byId( state.imageId );
+		const fieldUse = i.uses.find( u => u.kind === "field" );
+		const del = fieldUse
+			? `<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Used as ${esc( fieldUse.text )}. Pick another image there first.">${actionBtn( "Delete", "admin-i-trash", "disabled", "btn-outline-danger" )}</span>`
+			: actionBtn( "Delete", "admin-i-trash", "data-delete", "btn-outline-danger" );
+		const folderOptions = i.occurrence ? `<option>${esc( where( i ) )} (event)</option>` : folders.map( f => `<option value="${f.code}"${f.code === i.folder ? " selected" : ""}>${f.name}</option>` ).join( "" );
+		return {
+			html: shell( { crumbs: [ "Rochester Tennis Connection", "Media", where( i ), i.file ], parent: where( i ), title: i.file, actions: del + historyBtn(), body: `
+				<div class="row g-4">
+					<div class="col-lg-6"><img class="admin-media-preview" src="${i.src}" alt="">
+						<dl class="admin-facts"><dt>Stored</dt><dd>${i.size} (2000px max, 600px thumb)</dd><dt>Uploaded</dt><dd>${esc( i.uploaded )} · ${esc( i.by )}</dd><dt>File</dt><dd><code>media/${i.occurrence ? `events/${i.occurrence}` : i.folder}/${esc( i.file )}</code></dd></dl></div>
+					<div class="col-lg-6">
+						<div class="mb-3"><label class="form-label" for="cap">Caption</label><textarea class="form-control" id="cap" rows="2">${esc( i.caption ?? "" )}</textarea><div class="form-text">Shown with the image wherever it appears.</div></div>
+						<div class="mb-3"><label class="form-label" for="fold">Folder</label><select class="form-select" id="fold" ${i.occurrence ? "disabled" : ""}>${folderOptions}</select>${i.occurrence ? '<div class="form-text">An event\'s image stays with its occurrence.</div>' : ""}</div>
+						<div class="mb-3"><label class="form-label" for="taken">Taken On</label><input type="date" class="form-control" id="taken" style="max-width: 12rem" value="${esc( i.taken ?? "" )}"><div class="form-text">Filled from the photo when it has a date.</div></div>
+						<div class="d-flex gap-2"><button type="button" class="btn btn-primary">Save</button><button type="button" class="btn btn-secondary">Cancel</button></div>
+					</div>
+				</div>
+				<h2 class="h6 mt-4">Used On</h2>
+				${i.uses.length ? `<div class="admin-table-card"><table class="admin-table"><thead><tr><th>Where</th><th style="width: 10rem">Kind</th></tr></thead><tbody>${i.uses.map( u => `<tr><td><a href="#" class="admin-row-link">${esc( u.text )}</a></td><td data-label="Kind">${u.kind === "field" ? "Image field" : "Photo list"}</td></tr>` ).join( "" )}</tbody></table></div>` : '<p class="text-body-secondary">Not used on any page.</p>'}` } ),
+			notes: [
+				"<strong>One caption per image</strong>, shown in every list that uses it.",
+				"<strong>Folder:</strong> picking another folder and saving moves the file on disk (<code>media/{folder}/</code>) and updates this row; nothing that uses it changes.",
+				"<strong>Taken On</strong> is a date input like First Day on events, filled from the photo's date when it has one.",
+				"<strong>Delete</strong> is disabled while an image field uses it (tooltip names the field). Otherwise it confirms, listing the photo lists it leaves; History restores it."
+			],
+			wire() { $( "[data-delete]" )?.addEventListener( "click", () => deleteOne( i ) ); }
+		};
+	},
+
+	events() {
+		const rows = occurrences.filter( o => o.images.some( i => !i.deleted ) ).map( o => `<tr><td><a href="#" class="admin-row-link" data-occ="${o.id}">${esc( o.name )} · ${o.year}</a></td><td data-label="Dates">${shortDate( o.first )} – ${shortDate( o.last )}</td><td data-label="Images">${o.images.filter( i => !i.deleted ).length}</td><td data-label="Last Upload">Jul 19, 2026 4:12 PM</td></tr>` ).join( "" );
+		return {
+			html: shell( { crumbs: [ "Rochester Tennis Connection", "Media" ], parent: "Rochester Tennis Connection", title: "Media", actions: historyBtn(), body: mediaPicker( "events" ) + `
+				<p class="text-body-secondary small">Event images belong to their occurrence and are managed on its Gallery page. Occurrences with images, newest first:</p>
+				<div class="admin-table-card"><table class="admin-table"><thead><tr><th>Occurrence</th><th style="width: 22%">Dates</th><th style="width: 10%">Images</th><th style="width: 22%">Last Upload</th></tr></thead><tbody>${rows}</tbody></table></div>` } ),
+			notes: [ "<strong>Read-only list:</strong> each row opens the occurrence's Gallery page.", "Only occurrences with images are listed; an occurrence with none uploads from its own Gallery page." ],
+			wire() { wireTabs(); document.querySelectorAll( "[data-occ]" ).forEach( a => a.addEventListener( "click", e => { e.preventDefault(); state.occurrenceId = +a.dataset.occ; go( "occurrence", "#gallery" ); } ) ); }
+		};
+	},
+
+	documents() {
+		const rows = documents.filter( d => !d.deleted ).map( d => `<tr data-doc="${esc( d.file )}"><td><div class="admin-cell-sort">
+			<div class="dropdown admin-row-menu"><button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-label="Actions for ${esc( d.title )}"><svg aria-hidden="true"><use href="#admin-i-more" /></svg></button>
+			<div class="dropdown-menu admin-menu admin-row-menu-panel"><a class="dropdown-item" href="#" data-doc-open><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-pencil" /></svg>Edit</a><a class="dropdown-item" href="#" data-doc-open><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-repeat" /></svg>Update File</a><a class="dropdown-item" href="#" target="_blank"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-file" /></svg>Open PDF</a>
+			<div class="dropdown-divider"></div>${d.uses.length ? `<span class="d-block" tabindex="0" title="Used as ${esc( d.uses[ 0 ] )}. Pick another document there first."><button type="button" class="dropdown-item admin-menu-danger" disabled><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>Delete</button></span>` : `<button type="button" class="dropdown-item admin-menu-danger" data-doc-delete><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>Delete</button>`}</div></div>
+			<span><a href="#" class="admin-row-link" data-doc-open>${esc( d.title )}</a><span class="d-block small text-body-secondary fw-normal">/documents/${esc( d.file )} ${usesChip( d.uses.length )}</span></span></div></td>
+			<td data-label="Size">${d.size}</td><td data-label="Last Updated">Nov 16, 2026 9:00 AM</td></tr>` ).join( "" );
+		return {
+			html: shell( { crumbs: [ "Rochester Tennis Connection", "Media" ], parent: "Rochester Tennis Connection", title: "Media", actions: actionBtn( "Add Document", "admin-i-plus", "data-add-doc" ) + historyBtn(), body: mediaPicker( "documents" ) + `
+				<div class="admin-table-card"><table class="admin-table"><thead><tr><th>Document</th><th style="width: 10%">Size</th><th style="width: 22%">Last Updated</th></tr></thead><tbody>${rows}</tbody></table></div>` } ),
+			notes: [
+				"<strong>PDFs only,</strong> the <code>Document</code> table. Title, then the URL with a chip counting its uses; where it's used is listed on the document's page.",
+				"<strong>Row menu:</strong> Edit, Update File (both open the document's page), Open PDF, Delete. Delete is disabled while a brochure or entry form uses it; otherwise soft, History restores.",
+				"No drag order: documents are listed by title."
+			],
+			wire() {
+				wireTabs();
+				document.querySelectorAll( "[data-doc-open]" ).forEach( a => a.addEventListener( "click", e => { e.preventDefault(); state.docFile = a.closest( "tr" ).dataset.doc; go( "document" ); } ) );
+				document.querySelectorAll( "[data-doc-delete]" ).forEach( b => b.addEventListener( "click", () => { const d = documents.find( x => x.file === b.closest( "tr" ).dataset.doc ); confirmBox( "Delete This Document?", `<p><strong>${esc( d.title )}</strong> will be deleted, and <code>/documents/${esc( d.file )}</code> will stop working. View History can restore it.</p>`, "Delete", "btn-danger", () => { d.deleted = true; go( "documents" ); } ); } ) );
+				$( "[data-add-doc]" ).addEventListener( "click", () => { state.docFile = null; go( "document" ); } );
+			}
+		};
+	},
+
+	document() {
+		const d = documents.find( x => x.file === state.docFile );
+		const adding = !d;
+		return {
+			html: shell( { crumbs: [ "Rochester Tennis Connection", "Media", "Documents", adding ? "Add Document" : d.title ], parent: "Documents", title: adding ? "Add Document" : d.title, actions: adding ? "" : historyBtn(), body: `
+				<div style="max-width: 46rem">
+				${adding ? "" : `<p class="mb-3">URL: <a href="#" target="_blank">/documents/${esc( d.file )}</a> <span class="text-body-secondary small">· ${d.size}</span> ${usesChip( d.uses.length )}</p>`}
+				<h2 class="h6">${adding ? "PDF" : "Update File"}</h2>
+				${adding ? "" : '<p class="small text-body-secondary mb-2">The URL stays the same, so printed and shared links get the new file. View History can put back this one.</p>'}
+				${dropBox( "doc", adding ? "Add the PDF" : "Upload Updated PDF", "Drop the file here or select it from your computer.", "PDF · Up to 15 MB · 1 file" )}
+				<div class="admin-filedrop-files mt-2" data-doc-file></div>
+				<div class="row g-3 mt-1">
+					<div class="col-12"><label class="form-label" for="dtitle">Title</label><input class="form-control" id="dtitle" value="${esc( d?.title ?? "" )}" data-doc-title></div>
+					${adding ? `<div class="col-12"><label class="form-label" for="dname">URL</label><div class="input-group"><span class="input-group-text">/documents/</span><input class="form-control" id="dname" data-doc-name placeholder="Filled from the PDF's name"></div><div class="form-text">Set once: it never changes after Save, so links keep working.</div></div>` : ""}
+				</div>
+				<div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-primary" data-doc-save>Save</button><button type="button" class="btn btn-secondary" data-go="documents">Cancel</button></div>
+				</div>
+				${adding ? "" : `<h2 class="h6 mt-4">Used On</h2>${d.uses.length ? `<div class="admin-table-card"><table class="admin-table"><thead><tr><th>Where</th><th style="width: 10rem">Kind</th></tr></thead><tbody>${d.uses.map( u => `<tr><td><a href="#" class="admin-row-link">${esc( u )}</a></td><td data-label="Kind">${u.endsWith( "Brochure" ) ? "Brochure" : "Entry form"}</td></tr>` ).join( "" )}</tbody></table></div>` : '<p class="text-body-secondary">Not used on any page. Links typed in staff text aren\'t tracked.</p>'}`}` } ),
+			notes: adding ? [
+				"<strong>Add Document:</strong> drop the PDF; the URL fills from its name (spaces become <code>_</code>; letters, numbers, <code>-</code> and <code>_</code> only), like a program's URL. Save asks “Save This Document's URL?” with the full path.",
+				"Title is what pickers (Brochure, Entry Form) and the list show."
+			] : [
+				"<strong>Upload Updated PDF</strong> keeps the row and the URL; the new file is written beside the old (<code>Indoor_Brochure-2.pdf</code> on disk), and History's Restore puts the old one back.",
+				"The chip after the URL counts its uses; <strong>Used On</strong> lists them, as on an image's page."
+			],
+			wire() {
+				wireDrop( $( '[data-filedrop="doc"]' ), { multiple: false, accept: "pdf", onFiles: files => {
+					const f = files[ 0 ];
+					$( "[data-doc-file]" ).innerHTML = `<div class="admin-filedrop-file"><svg aria-hidden="true"><use href="#admin-i-file" /></svg><span class="admin-filedrop-name">${esc( f.name )}</span><span class="text-body-secondary small">${Math.max( 1, Math.round( f.size / 1024 ) )} KB</span></div>`;
+					const name = $( "[data-doc-name]" );
+					if ( name && !name.value ) name.value = f.name.replace( /\s+/g, "_" ).replace( /[^\w.\-]/g, "" );
+					const title = $( "[data-doc-title]" );
+					if ( !title.value ) title.value = f.name.replace( /\.pdf$/i, "" ).replace( /[_-]+/g, " " );
+				} } );
+				$( "[data-doc-save]" ).addEventListener( "click", () => {
+					const name = $( "[data-doc-name]" );
+					if ( name ) confirmBox( "Save This Document's URL?", `<p>This document's public URL will be <code>/documents/${esc( name.value || "…" )}</code>. It won't change later.</p>`, "Save", "btn-primary", () => go( "documents" ) );
+					else go( "documents" );
+				} );
+			}
+		};
+	},
+
+	occurrence() {
+		const o = occurrences.find( x => x.id === state.occurrenceId );
+		const key = `occ:${o.id}`;
+		const galleryAll = () => o.images;
+		const count = o.images.filter( i => !i.deleted ).length;
+		return {
+			html: `<p class="proto-caption mb-2">1. The occurrence editor (as built, with the new Thumbnail and Entry Form rows)</p>`
+				+ shell( { crumbs: [ "Rochester Tennis Connection", "Events", o.name, String( o.year ) ], parent: o.name, title: String( o.year ), actions: actionBtn( `Gallery (${count})`, "proto-i-gallery", 'data-scroll="#gallery"' ) + historyBtn(), body: `
+				<div class="row g-3">
+					<div class="col-sm-6 col-lg-3"><label class="form-label" for="ofirst">First Day</label><input type="date" class="form-control" id="ofirst" value="${o.first}"></div>
+					<div class="col-sm-6 col-lg-3"><label class="form-label" for="olast">Last Day</label><input type="date" class="form-control" id="olast" value="${o.last}"></div>
+					<div class="col-12"><label class="form-label">Thumbnail</label>${imageField( "thumb", { filter: key, selected: o.thumb ?? null, noUpload: true, half: true } )}</div>
+					<div class="col-12"><label class="form-label" id="entry-label">Entry Form</label>${docField( o )}</div>
+				</div>
+				<p class="small text-body-secondary mt-3 mb-0">…Cost, Entry Deadline, Text and Preview, Save and Cancel as built.</p>` } )
+				+ `<p class="proto-caption mt-4 mb-2" id="gallery">2. The occurrence's Gallery page (<code>…/occurrences/{id}/gallery</code>)</p>`
+				+ shell( { crumbs: [ "Rochester Tennis Connection", "Events", o.name, String( o.year ), "Gallery" ], parent: o.name, title: `${o.year}, ${shortDate( o.first )} – ${shortDate( o.last )}`, actions: historyBtn(), body: `
+				<p class="small text-body-secondary">This occurrence's own photos, shown on its event page in this order. They're also in the image picker under the event.</p>
+				${dropBox( "gallery", "Add Photos to the Gallery", "Drop photos here or select them from your computer or phone.", imageLimits )}
+				<div class="mt-4">${gridHtml( key, galleryAll(), { noun: "Photo", drag: true, order: "Drag to order", place: `${o.name} · ${o.year}`, searchLabel: "the Gallery" } )}</div>` } ),
+			notes: [
+				"<strong>The gallery is its own page</strong>, opened by <strong>Gallery (N)</strong> in the occurrence's page bar (and from Media: Events). Its title carries the dates, as you asked: “{event}: {year}, Jul 17 – Jul 19”. The occurrence editor keeps First Day and Last Day as editable dates, as built.",
+				"<strong>Thumbnail</strong> is as wide as Entry Form (half from <code>md</code>), opens on this occurrence's photos with the picked one first, and its thumbnail button shows the picture in a popover. No Upload New: drop the photo in the gallery, then pick it.",
+				"<strong>Entry Form</strong> shows only the title; its list adds the file name as a muted second line, right-aligned under the chevron, as wide as its longest line (up to the screen). On a phone a long line wraps rather than scrolling sideways.",
+				"<strong>Update Form</strong> replaces the picked PDF's file and keeps its URL (warns when other occurrences use it); <strong>Upload New</strong> adds a new document and picks it.",
+				"<strong>Gallery</strong> has the same search, Edit/Delete and Delete Photos… batch mode as a folder; dragging is off in batch mode. Try batch-deleting IMG_4012.jpg (the thumbnail) with others."
+			],
+			wire() {
+				wireImageFields();
+				wireDocField( o );
+				document.querySelectorAll( "[data-scroll]" ).forEach( b => b.addEventListener( "click", () => $( b.dataset.scroll ).scrollIntoView( { behavior: "smooth" } ) ) );
+				wireDrop( $( '[data-filedrop="gallery"]' ), { multiple: true, accept: "image", onFiles: files => uploadInto( files, () => ( { folder: null, occurrence: o.id } ), key, o.images ) } );
+				wireGrid( key, galleryAll, { onOrder: ids => o.images.sort( ( a, b ) => ( ids.indexOf( a.id ) + 1 || 1e6 ) - ( ids.indexOf( b.id ) + 1 || 1e6 ) ) } );
+			}
+		};
+	},
+
+	fields() {
+		const listRows = state.sitePage.map( byId ).map( i => `<tr data-id="${i.id}"><td><div class="admin-cell-sort"><button type="button" class="btn admin-drag-handle" aria-label="Move"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button><img class="admin-photo-thumb" src="${i.src}" alt=""><span class="admin-picker-label"><span>${esc( i.file )}</span>${i.caption ? `<span class="admin-picker-note">${esc( i.caption )}</span>` : ""}</span></div></td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-list-remove="${i.id}">Remove</button></td></tr>` ).join( "" );
+		return {
+			html: `<p class="proto-caption mb-2">1. An image field: Pro editor · Photo</p>` + shell( { crumbs: [ "Rochester Tennis Connection", "Pros", "Dang Lee" ], parent: "Pros", title: "Dang Lee", actions: historyBtn(), body: `
+				<div class="row g-3"><div class="col-lg-6"><label class="form-label">Name</label><input class="form-control" value="Dang Lee" disabled></div><div class="col-lg-6"><label class="form-label">Role</label><input class="form-control" value="" disabled></div>
+				<div class="col-lg-6"><label class="form-label">Photo</label>${imageField( "pro", { filter: "pros", selected: state.proPhoto ?? images.find( i => i.file === "014-d.lee.jpg" ).id, uploadFolder: "pros" } )}</div></div>
+				<p class="small text-body-secondary mt-2 mb-0">…Birthplace, Resides, Bio and the rest as built.</p>` } )
+				+ `<p class="proto-caption mt-4 mb-2">2. A photo list: Indoor Site Details · Site Page Photos</p>` + shell( { area: "Indoor Site", crumbs: [ "Indoor Site", "Details" ], parent: "Indoor Site", title: "Details", actions: historyBtn(), body: `
+				<p class="small text-body-secondary">…the Details fields as built, then:</p>
+				<h2 class="h5 mb-1">Site Page Photos</h2><p class="small text-body-secondary">The carousel on the Indoor page, in this order. Hero Photos is a second list like it.</p>
+				<div class="admin-table-card mb-3"><table class="admin-table"><thead><tr><th>Photo</th><th class="text-end"><span class="visually-hidden">Remove</span></th></tr></thead><tbody>${listRows}</tbody></table></div>
+				<label class="form-label">Add a Photo</label>
+				${imageField( "list", { filter: "indoor", selected: null, uploadFolder: "indoor", after: '<button type="button" class="btn btn-primary" title="Add Selected" data-list-add><svg aria-hidden="true"><use href="#admin-i-plus" /></svg><span class="admin-inline-label">Add Selected</span></button>' } )}` } ),
+			notes: [
+				"<strong>Every image picker:</strong> one line of text at standard height; the picked image is first in its list with the dot; a thumbnail button right after the picker shows the picture (12rem, as the old preview) in a popover. Other buttons follow it (Upload New, Add Selected).",
+				"<strong>The picker opens on the page's own folder</strong> (Pro photo → Pros, Indoor lists → Indoor), newest first. The Folder/Event filter switches to All, any folder, or an event; search covers file name, caption and event title.",
+				"<strong>Upload New</strong>: one image and a caption, filed in the page's folder, then picked (or added last to the list). A photo list's row is picker, thumbnail, <strong>Add Selected</strong>, Upload New.",
+				"Below <code>md</code> the buttons drop to their icons. Which folder each field opens on is provisional; Terry reviews every image field after the build."
+			],
+			wire() {
+				wireImageFields();
+				$( "[data-list-add]" ).addEventListener( "click", () => {
+					const id = +$( '[data-imgfield="list"]' ).dataset.value || 0;
+					if ( id && !state.sitePage.includes( id ) ) { state.sitePage.push( id ); render(); }
+				} );
+				document.querySelectorAll( "[data-list-remove]" ).forEach( b => b.addEventListener( "click", () => confirmBox( "Remove This Photo?", `<p>${esc( byId( +b.dataset.listRemove ).file )} will no longer show on the Indoor page. View History can restore it.</p>`, "Remove", "btn-danger", () => { state.sitePage = state.sitePage.filter( x => x !== +b.dataset.listRemove ); render(); } ) ) );
+			}
+		};
+	},
+
+	phone() {
+		const today = occurrences.find( o => o.today );
+		const dest = state.phoneEventToday
+			? [ `occ:${today.id}|${today.name} · ${today.year} (today)`, ...occurrences.filter( o => !o.today ).map( o => `occ:${o.id}|${o.name} · ${o.year}` ), ...folders.map( f => `${f.code}|${f.name}` ) ]
+			: [ ...folders.filter( f => f.code === "misc" ).map( f => `${f.code}|${f.name}` ), ...occurrences.map( o => `occ:${o.id}|${o.name} · ${o.year}` ), ...folders.filter( f => f.code !== "misc" ).map( f => `${f.code}|${f.name}` ) ];
+		const shots = state.phoneShots;
+		state.phoneAt = Math.min( state.phoneAt, Math.max( 0, shots.length - 1 ) );
+		const at = state.phoneAt;
+		const cur = shots[ at ];
+		const n = shots.length;
+		const picker = ( attrs, capture ) => `<input type="file" accept="image/*" ${capture ? 'capture="environment"' : "multiple"} hidden ${attrs}>`;
+		const top = n
+			? `<div class="admin-phone-carousel"><div class="admin-phone-shot"><img src="${cur.src}" alt=""></div>
+				${n > 1 ? `<button type="button" class="admin-phone-nav is-prev" aria-label="Previous photo" data-step="-1"><svg aria-hidden="true"><use href="#proto-i-chevron" /></svg></button><button type="button" class="admin-phone-nav is-next" aria-label="Next photo" data-step="1"><svg aria-hidden="true"><use href="#proto-i-chevron" /></svg></button>` : ""}
+				<button type="button" class="btn-close admin-phone-remove" aria-label="Remove this photo" data-shot-remove></button></div>
+				${n > 1 ? `<div class="admin-phone-dots">${shots.map( ( s, i ) => `<button type="button" class="${i === at ? "active" : ""}" aria-label="Photo ${i + 1}" data-dot="${i}"></button>` ).join( "" )}</div>` : ""}
+				<div class="d-flex justify-content-between align-items-center small" style="margin-top: -.5rem"><span class="text-body-secondary">Photo ${at + 1} of ${n}</span>
+				<span><label class="text-primary fw-semibold me-3" role="button"><svg width="16" height="16" aria-hidden="true"><use href="#proto-i-camera" /></svg> Take Another${picker( "data-camera", true )}</label><label class="text-primary fw-semibold" role="button">Choose${picker( "data-library", false )}</label></span></div>`
+			: `<label class="admin-phone-shot"><svg aria-hidden="true"><use href="#proto-i-camera" /></svg>Take a Photo${picker( "data-camera", true )}</label>
+				<label class="text-center small" style="margin-top: -.5rem"><span class="text-primary text-decoration-underline" role="button">or choose from your photos</span>${picker( "data-library", false )}</label>`;
+		return {
+			html: `<div class="d-flex justify-content-center gap-2 mb-3"><div class="btn-group btn-group-sm" role="group"><input type="radio" class="btn-check" name="today" id="t1" ${state.phoneEventToday ? "checked" : ""} data-today="1"><label class="btn btn-outline-primary" for="t1">An event is on today</label><input type="radio" class="btn-check" name="today" id="t0" ${state.phoneEventToday ? "" : "checked"} data-today="0"><label class="btn btn-outline-primary" for="t0">No event today</label></div></div>
+			<div class="proto-phone"><div class="proto-phone-screen">
+				<nav class="navbar admin-topbar"><div class="container"><span class="navbar-brand mb-0">RTC Staff</span><span class="ms-auto navbar-text small">FD</span></div></nav>
+				${state.phonePublished
+					? `<div class="p-3 text-center d-flex flex-column gap-3 flex-grow-1 justify-content-center">
+						<div class="alert alert-success mb-0" role="status">${state.phonePublished}</div>
+						<button type="button" class="btn btn-primary btn-lg" data-again>Add More Photos</button>
+						<a href="#" class="small" data-go="folder">Go to Media</a></div>`
+					: `<div class="p-3 d-flex flex-column gap-3 flex-grow-1">
+						<h1 class="h5 mb-0 text-center" style="color: var(--rtc-navy)">Add Club Photos</h1>
+						${top}
+						<div><label class="form-label" for="pcap">Caption${n > 1 ? ` <span class="text-body-secondary fw-normal">(photo ${at + 1})</span>` : ""}</label><input class="form-control form-control-lg" id="pcap" placeholder="What's happening?" value="${esc( cur?.caption ?? "" )}" ${n ? "" : "disabled"} data-pcap></div>
+						<div><label class="form-label" for="pdest">Goes To</label><select class="form-select form-select-lg" id="pdest" data-pdest>${dest.map( d => { const [ v, t ] = d.split( "|" ); return `<option value="${v}"${v === state.phoneDest ? " selected" : ""}>${esc( t )}</option>`; } ).join( "" )}</select>
+							<div class="form-text">${state.phoneEventToday ? "Today's event gallery, unless you pick another." : "No event today: filed in Miscellaneous, on no page until staff place it."}</div></div>
+						<button type="button" class="btn btn-primary btn-lg mt-auto" ${n ? "" : "disabled"} data-publish>${n > 1 ? `Publish ${n} Photos` : "Publish"}</button>
+					</div>`}
+			</div></div>`,
+			notes: [
+				"<strong>Three taps for one photo:</strong> Take a Photo (camera; or choose from photos), type a caption, Publish. Goes To is already set.",
+				"<strong>Several photos:</strong> Take Another or Choose (several at once) adds to the set. Move with the ‹ › buttons or the dots; each photo has its own caption and an X to drop it. Publish says how many.",
+				"<strong>Goes To</strong> applies to the whole set: an occurrence running today first (its gallery); otherwise Miscellaneous.",
+				"<strong>Add More Photos</strong> (after publishing) starts a new set.",
+				"<strong>On the phone the browser sends a JPEG</strong> even for an iPhone HEIC photo; the server resizes it, keeps the date taken and strips GPS.",
+				"Route: <code>/admin/club/media/add</code>; also Media's page-bar button on phones."
+			],
+			wire() {
+				document.querySelectorAll( "[data-today]" ).forEach( r => r.addEventListener( "change", () => { state.phoneEventToday = r.dataset.today === "1"; state.phoneDest = null; render(); } ) );
+				const add = input => input?.addEventListener( "change", () => {
+					const before = shots.length;
+					[ ...input.files ].forEach( f => shots.push( { src: URL.createObjectURL( f ), caption: "" } ) );
+					if ( shots.length > before ) state.phoneAt = before;
+					render();
+				} );
+				add( $( "[data-camera]" ) );
+				add( $( "[data-library]" ) );
+				$( "[data-pcap]" )?.addEventListener( "input", e => { if ( cur ) cur.caption = e.target.value; } );
+				$( "[data-pdest]" )?.addEventListener( "change", e => state.phoneDest = e.target.value );
+				document.querySelectorAll( "[data-step]" ).forEach( b => b.addEventListener( "click", () => { state.phoneAt = ( at + +b.dataset.step + n ) % n; render(); } ) );
+				document.querySelectorAll( "[data-dot]" ).forEach( b => b.addEventListener( "click", () => { state.phoneAt = +b.dataset.dot; render(); } ) );
+				$( "[data-shot-remove]" )?.addEventListener( "click", () => { shots.splice( at, 1 ); render(); } );
+				$( "[data-publish]" )?.addEventListener( "click", () => {
+					const sel = $( "[data-pdest]" );
+					const destName = sel.selectedOptions[ 0 ].text.replace( " (today)", "" );
+					state.phonePublished = `<strong>Published ${n} photo${n === 1 ? "" : "s"}.</strong> Added to ${sel.value.startsWith( "occ:" ) ? `the ${esc( destName )} gallery` : esc( destName )}.`;
+					render();
+				} );
+				$( "[data-again]" )?.addEventListener( "click", () => { state.phoneShots = []; state.phoneAt = 0; state.phonePublished = null; render(); } );
+			}
+		};
+	}
+};
+
+// ---- Image field: picker (one line) + thumbnail button + optional buttons
+const uploadBtn = ( attrs, label = "Upload New" ) => `<button type="button" class="btn btn-outline-primary" title="${label}" ${attrs}><svg aria-hidden="true"><use href="#proto-i-upload" /></svg><span class="admin-inline-label">${label}</span></button>`;
+const toggleText = s => s ? esc( s.file ) : '<span class="text-body-secondary">Choose an image</span>';
+const thumbBtn = ( key, s ) => `<button type="button" class="btn admin-thumb-btn" aria-label="Show the picture" ${s ? "" : "hidden"} data-thumb-btn="${key}" data-name="${esc( s?.file ?? "" )}"><img src="${s?.src ?? ""}" alt=""></button>`;
+
+function imageField( key, { filter, selected, uploadFolder, noUpload, half, after = "" } ) {
+	const s = selected ? byId( selected ) : null;
+	return `<div class="admin-inline"><div class="dropdown admin-picker admin-img-picker admin-inline-grow${half ? " admin-inline-half" : ""}" data-imgfield="${key}" data-value="${selected ?? ""}" data-filter="${filter}">
+		<button type="button" class="form-select admin-picker-toggle admin-picker-one" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">${toggleText( s )}</button>
+		<div class="dropdown-menu admin-menu admin-img-panel"><div class="admin-img-panel-filters"><select class="form-select form-select-sm" style="max-width: 13rem" aria-label="Folder or event" data-filter-select>
+			<option value="all">All Images</option><optgroup label="Folders">${folders.map( f => `<option value="${f.code}">${f.name}</option>` ).join( "" )}</optgroup><optgroup label="Events">${occurrences.map( o => `<option value="occ:${o.id}">${esc( o.name )} · ${o.year}</option>` ).join( "" )}</optgroup></select>
+			<input class="form-control form-control-sm" placeholder="Search" data-filter-search></div><div class="admin-img-panel-list" data-filter-list></div></div></div>
+		${thumbBtn( key, s )}${after}${noUpload ? "" : uploadBtn( `data-upload-for="${key}" data-upload-folder="${uploadFolder ?? ""}"` )}</div>`;
+}
+
+function wireImageFields() {
+	document.querySelectorAll( "[data-imgfield]" ).forEach( field => {
+		const sel = field.querySelector( "[data-filter-select]" );
+		const search = field.querySelector( "[data-filter-search]" );
+		const listEl = field.querySelector( "[data-filter-list]" );
+		sel.value = field.dataset.filter;
+		const row = i => `<button type="button" class="admin-img-row" data-pick="${i.id}" aria-selected="${String( i.id === +field.dataset.value )}"><span class="admin-picker-dot" aria-hidden="true"></span><img src="${i.src}" alt=""><span class="admin-picker-label"><span>${esc( i.file )}</span><span class="admin-picker-note">${esc( i.caption ?? where( i ) )}</span></span></button>`;
+		const draw = () => {
+			const q = search.value.toLowerCase();
+			const f = sel.value;
+			const picked = byId( +field.dataset.value );
+			const shown = images.filter( i => !i.deleted && i !== picked && ( f === "all" || ( f.startsWith( "occ:" ) ? i.occurrence === +f.slice( 4 ) : i.folder === f ) ) )
+				.filter( i => !q || `${i.file} ${i.caption ?? ""} ${where( i )}`.toLowerCase().includes( q ) ).reverse();
+			listEl.innerHTML = ( picked && !picked.deleted ? row( picked ) + ( shown.length ? '<hr class="dropdown-divider">' : "" ) : "" )
+				+ ( shown.length ? shown.map( row ).join( "" ) : picked ? "" : '<div class="admin-picker-none px-2 py-3 text-body-secondary small">No images here. Try All Images or another folder.</div>' );
+		};
+		sel.addEventListener( "change", draw );
+		search.addEventListener( "input", draw );
+		listEl.addEventListener( "click", e => {
+			const b = e.target.closest( "[data-pick]" );
+			if ( b ) { setField( field, +b.dataset.pick ); draw(); }
+		} );
+		draw();
+	} );
+	document.querySelectorAll( "[data-thumb-btn]" ).forEach( wireThumb );
+	document.querySelectorAll( "[data-upload-for]" ).forEach( b => b.addEventListener( "click", () => openUpload( b.dataset.uploadFor, b.dataset.uploadFolder || null ) ) );
+}
+
+function wireThumb( btn ) {
+	bootstrap.Popover.getInstance( btn )?.dispose();
+	new bootstrap.Popover( btn, { html: true, sanitize: false, trigger: "click", placement: "bottom", title: () => esc( btn.dataset.name ), content: () => `<img class="admin-thumb-pop" src="${btn.querySelector( "img" ).src}" alt="">` } );
+}
+document.addEventListener( "click", e => {
+	document.querySelectorAll( "[data-thumb-btn]" ).forEach( b => { if ( !b.contains( e.target ) ) bootstrap.Popover.getInstance( b )?.hide(); } );
+} );
+document.addEventListener( "keydown", e => { if ( e.key === "Escape" ) document.querySelectorAll( "[data-thumb-btn]" ).forEach( b => bootstrap.Popover.getInstance( b )?.hide() ); } );
+
+function setField( field, id ) {
+	field.dataset.value = id;
+	const i = byId( id );
+	field.querySelector( ".admin-picker-toggle" ).innerHTML = toggleText( i );
+	const btn = $( `[data-thumb-btn="${field.dataset.imgfield}"]` );
+	if ( btn ) { btn.querySelector( "img" ).src = i.src; btn.dataset.name = i.file; btn.hidden = false; wireThumb( btn ); }
+	bootstrap.Dropdown.getOrCreateInstance( field.querySelector( ".admin-picker-toggle" ) ).hide();
+	if ( field.dataset.imgfield === "pro" ) state.proPhoto = id;
+	if ( field.dataset.imgfield === "thumb" ) occurrences.find( o => o.id === state.occurrenceId ).thumb = id;
+}
+
+// ---- Entry Form: a picker with the file name as a second line, then Update Form and Upload New
+function docField( o ) {
+	const docs = documents.filter( d => !d.deleted );
+	const cur = docs.find( d => d.file === o.entryForm );
+	const item = d => `<button type="button" class="dropdown-item" role="option" aria-selected="${d === cur}" data-doc-pick="${esc( d?.file ?? "" )}"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">${d ? `${esc( d.title )}<small class="admin-picker-note">${esc( d.file )}</small>` : "None"}</span></button>`;
+	return `<div class="admin-inline"><div class="dropdown admin-picker admin-inline-grow admin-inline-half">
+		<button type="button" class="form-select admin-picker-toggle admin-picker-one" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-labelledby="entry-label" aria-expanded="false">${cur ? esc( cur.title ) : '<span class="text-body-secondary">None</span>'}</button>
+		<div class="dropdown-menu dropdown-menu-end admin-menu admin-picker-menu admin-doc-menu" role="listbox">${item( null )}<hr class="dropdown-divider">${docs.map( item ).join( "" )}</div></div>
+		<button type="button" class="btn btn-outline-primary" title="Update Form" data-update-form ${cur ? "" : "disabled"}><svg aria-hidden="true"><use href="#admin-i-repeat" /></svg><span class="admin-inline-label">Update Form</span></button>
+		${uploadBtn( "data-new-form" )}</div>`;
+}
+
+function wireDocField( o ) {
+	document.querySelectorAll( "[data-doc-pick]" ).forEach( b => b.addEventListener( "click", () => { o.entryForm = b.dataset.docPick || null; render(); } ) );
+	$( "[data-update-form]" )?.addEventListener( "click", () => openDoc( "update", documents.find( d => d.file === o.entryForm ) ) );
+	$( "[data-new-form]" )?.addEventListener( "click", () => openDoc( "new", null, file => { o.entryForm = file; render(); } ) );
+}
+
+// ---- Upload New (image) dialog
+const uploadModal = new bootstrap.Modal( "#upload-modal" );
+let uploadTarget = null, uploadFile = null;
+function openUpload( key, folder ) {
+	uploadTarget = { key, folder };
+	uploadFile = null;
+	const box = $( "[data-upload-drop]" );
+	box.innerHTML = dropBox( "one", "Add an Image", "Drop it here or select it.", "JPEG, PNG, WebP · Up to 15 MB · 1 file" ) + '<div class="admin-filedrop-files mt-2" data-one-file></div>';
+	$( "[data-upload-caption]" ).value = "";
+	$( "[data-upload-ok]" ).disabled = true;
+	$( "[data-upload-ok]" ).textContent = key === "list" ? "Upload and Add" : "Upload and Pick";
+	$( "[data-upload-where]" ).textContent = `Filed in ${folderName( folder )}.`;
+	wireDrop( box.querySelector( "[data-filedrop]" ), { multiple: false, accept: "image", onFiles: files => {
+		uploadFile = files[ 0 ];
+		$( "[data-one-file]" ).innerHTML = `<div class="admin-filedrop-file"><img src="${URL.createObjectURL( uploadFile )}" alt="" style="width:3rem;height:2.25rem;object-fit:cover;border-radius:.25rem"><span class="admin-filedrop-name">${esc( uploadFile.name )}</span></div>`;
+		$( "[data-upload-ok]" ).disabled = false;
+	} } );
+	uploadModal.show();
+}
+$( "[data-upload-ok]" ).addEventListener( "click", () => {
+	const t = uploadTarget;
+	const i = { id: nextId++, folder: t.folder, file: uploadFile.name.replace( /\s+/g, "-" ), caption: $( "[data-upload-caption]" ).value || null, src: URL.createObjectURL( uploadFile ), uses: [], uploaded: "Just now", by: "Front Desk", taken: null, size: "Resized on the server", isNew: true };
+	images.push( i );
+	uploadModal.hide();
+	if ( t.key === "list" ) { state.sitePage.push( i.id ); render(); return; }
+	setField( $( `[data-imgfield="${t.key}"]` ), i.id );
+	document.querySelectorAll( "[data-imgfield] [data-filter-select]" ).forEach( s => s.dispatchEvent( new Event( "change" ) ) );
+} );
+
+// ---- Update Form / Upload New (a document) dialog
+const docModal = new bootstrap.Modal( "#doc-modal" );
+let docDone = null;
+function openDoc( mode, doc, onDone ) {
+	const update = mode === "update";
+	const others = update ? doc.uses.filter( u => !u.startsWith( `${occurrences.find( o => o.id === state.occurrenceId ).name} · ${occurrences.find( o => o.id === state.occurrenceId ).year}` ) ) : [];
+	$( "#doc-title" ).textContent = update ? "Update Form" : "Upload New Document";
+	$( "[data-doc-body]" ).innerHTML = ( update
+		? `<p class="small">Replaces the file of <strong>${esc( doc.title )}</strong>. Its URL, <code>/documents/${esc( doc.file )}</code>, stays the same; View History can put back the current file.</p>${others.length ? `<div class="alert alert-warning small py-2">Also used by ${others.map( esc ).join( ", " )}; they'll show the new file too.</div>` : ""}`
+		: "" )
+		+ dropBox( "docm", update ? "Upload Updated PDF" : "Add the PDF", "Drop the file here or select it.", "PDF · Up to 15 MB · 1 file" ) + '<div class="admin-filedrop-files mt-2" data-docm-file></div>'
+		+ ( update ? "" : `<label class="form-label mt-3" for="dm-title">Title</label><input class="form-control" id="dm-title" data-dm-title>
+			<label class="form-label mt-3" for="dm-name">URL</label><div class="input-group"><span class="input-group-text">/documents/</span><input class="form-control" id="dm-name" data-dm-name></div><div class="form-text">Set once; it never changes.</div>` );
+	const ok = $( "[data-doc-ok]" );
+	ok.textContent = update ? "Update File" : "Upload and Pick";
+	ok.disabled = true;
+	docDone = () => {
+		if ( update ) return;
+		const file = $( "[data-dm-name]" ).value;
+		documents.unshift( { file, title: $( "[data-dm-title]" ).value || file, size: "New", uses: [] } );
+		onDone?.( file );
+	};
+	wireDrop( $( '[data-filedrop="docm"]' ), { multiple: false, accept: "pdf", onFiles: files => {
+		const f = files[ 0 ];
+		$( "[data-docm-file]" ).innerHTML = `<div class="admin-filedrop-file"><svg aria-hidden="true"><use href="#admin-i-file" /></svg><span class="admin-filedrop-name">${esc( f.name )}</span></div>`;
+		if ( !update ) {
+			$( "[data-dm-name]" ).value ||= f.name.replace( /\s+/g, "_" ).replace( /[^\w.\-]/g, "" );
+			$( "[data-dm-title]" ).value ||= f.name.replace( /\.pdf$/i, "" ).replace( /[_-]+/g, " " );
+		}
+		ok.disabled = false;
+	} } );
+	docModal.show();
+}
+$( "[data-doc-ok]" ).addEventListener( "click", () => { docModal.hide(); docDone?.(); } );
+
+// ---- Shared bits
+function wireDrop( host, { multiple, accept, onFiles } ) {
+	if ( !host ) return;
+	const box = host.querySelector( "[data-filedrop-box]" );
+	const input = host.querySelector( "[data-filedrop-input]" );
+	const error = host.querySelector( "[data-filedrop-error]" );
+	input.multiple = multiple;
+	input.accept = accept === "pdf" ? ".pdf" : ".jpg,.jpeg,.png,.webp";
+	const take = files => {
+		const ok = [], bad = [];
+		[ ...files ].slice( 0, multiple ? 30 : 1 ).forEach( f => {
+			const ext = f.name.split( "." ).pop().toLowerCase();
+			const fits = accept === "pdf" ? ext === "pdf" : [ "jpg", "jpeg", "png", "webp" ].includes( ext );
+			if ( ext === "heic" || ext === "heif" ) bad.push( `${f.name}: HEIC photos aren't accepted. Save it as a JPEG and try again.` );
+			else if ( !fits ) bad.push( `${f.name}: only ${accept === "pdf" ? "PDF" : "JPEG, PNG or WebP"} files.` );
+			else if ( f.size > 15 * 1024 * 1024 ) bad.push( `${f.name}: larger than 15 MB.` );
+			else ok.push( f );
+		} );
+		error.hidden = !bad.length;
+		error.innerHTML = bad.map( esc ).join( "<br>" );
+		if ( ok.length ) onFiles( ok );
+	};
+	host.querySelector( "[data-filedrop-browse]" ).addEventListener( "click", () => input.click() );
+	input.addEventListener( "change", () => { take( input.files ); input.value = ""; } );
+	box.addEventListener( "dragover", e => { e.preventDefault(); box.classList.add( "is-over" ); } );
+	box.addEventListener( "dragleave", () => box.classList.remove( "is-over" ) );
+	box.addEventListener( "drop", e => { e.preventDefault(); box.classList.remove( "is-over" ); take( e.dataTransfer.files ); } );
+}
+
+function uploadInto( files, placement, key, alsoInto ) {
+	const g = gridOf( key );
+	const added = files.map( f => {
+		const i = { id: nextId++, ...placement( f ), file: f.name.replace( /\s+/g, "-" ), caption: null, src: URL.createObjectURL( f ), uses: [], uploaded: "Just now", by: "Front Desk", taken: f.lastModified ? new Date( f.lastModified ).toISOString().slice( 0, 10 ) : null, size: "Resized on the server", uploading: true, isNew: true };
+		images.push( i );
+		alsoInto?.push( i );
+		g.shown?.add( i.id );
+		return i;
+	} );
+	render();
+	setTimeout( () => { added.forEach( i => i.uploading = false ); render(); }, 900 );
+}
+
+function wireSort( grid, onOrder ) {
+	if ( !grid ) return;
+	let dragged = null;
+	grid.addEventListener( "dragstart", e => { dragged = e.target.closest( ".admin-media-card" ); dragged?.classList.add( "is-dragging" ); } );
+	grid.addEventListener( "dragend", () => { dragged?.classList.remove( "is-dragging" ); onOrder( [ ...grid.children ].map( c => +c.dataset.id ) ); dragged = null; } );
+	grid.addEventListener( "dragover", e => {
+		e.preventDefault();
+		const over = e.target.closest( ".admin-media-card" );
+		if ( !dragged || !over || over === dragged ) return;
+		const r = over.getBoundingClientRect();
+		grid.insertBefore( dragged, e.clientX > r.left + r.width / 2 ? over.nextSibling : over );
+	} );
+}
+
+const confirmModal = new bootstrap.Modal( "#confirm-modal" );
+let confirmAction = null;
+function confirmBox( title, body, button, tone = "btn-primary", action = null ) {
+	$( "#confirm-title" ).textContent = title;
+	$( "[data-confirm-body]" ).innerHTML = body;
+	const ok = $( "[data-confirm-ok]" );
+	ok.hidden = !button;
+	ok.textContent = button ?? "";
+	ok.className = `btn ${tone}`;
+	$( "[data-confirm-cancel]" ).textContent = button ? "Cancel" : "Close";
+	confirmAction = action;
+	confirmModal.show();
+}
+$( "[data-confirm-ok]" ).addEventListener( "click", () => { confirmModal.hide(); confirmAction?.(); } );
+
+function wireTabs() {
+	document.querySelectorAll( "[data-tab]" ).forEach( a => a.addEventListener( "click", e => {
+		e.preventDefault();
+		const t = a.dataset.tab;
+		if ( t === "events" || t === "documents" ) go( t );
+		else { state.folder = t; go( "folder" ); }
+	} ) );
+}
+
+function go( view, anchor ) {
+	state.view = view;
+	render();
+	if ( anchor ) $( anchor )?.scrollIntoView();
+	else window.scrollTo( { top: 0 } );
+}
+
+function render() {
+	document.querySelectorAll( ".popover" ).forEach( p => p.remove() );
+	const v = views[ state.view ]();
+	$( "#view" ).innerHTML = v.html;
+	$( "#notes" ).innerHTML = v.notes.map( n => `<li>${n}</li>` ).join( "" );
+	document.querySelectorAll( "[data-views] [data-view]" ).forEach( b => b.classList.toggle( "active", b.dataset.view === state.view ) );
+	v.wire?.();
+	document.querySelectorAll( "#view [data-open]" ).forEach( a => a.addEventListener( "click", e => { e.preventDefault(); state.imageId = +a.dataset.open; go( "image" ); } ) );
+	document.querySelectorAll( "#view [data-go]" ).forEach( a => a.addEventListener( "click", e => { e.preventDefault(); go( a.dataset.go ); } ) );
+	document.querySelectorAll( '#view [data-bs-toggle="tooltip"]' ).forEach( t => bootstrap.Tooltip.getOrCreateInstance( t ) );
+}
+
+document.querySelectorAll( "[data-views] [data-view]" ).forEach( b => b.addEventListener( "click", () => go( b.dataset.view ) ) );
+
+fetch( "../../src/Pages/Shared/_AdminIcons.cshtml" )
+	.then( r => r.text() )
+	.then( t => { $( "#icons" ).innerHTML = t.replace( /@@/g, "@" ); } )
+	.catch( () => {} )
+	.finally( render );
+</script>
+</body>
+</html>

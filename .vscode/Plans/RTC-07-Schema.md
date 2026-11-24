@@ -12,7 +12,7 @@ This document is the source of truth for tables. Where RTC-02, RTC-04 or RTC-06 
 - **Dates and times:** `DateOnly` and `TimeOnly`, local time (America/Chicago).
 - **Text staff write:** markdown, in columns with no suffix (`Body`, `Lede`, `Bio`). Edited in a plain textarea with a live preview, no toolbar. Rendered with Markdig, raw HTML off, links limited to http, https, tel and mailto; PDF and external links open in a new tab. Underline, colour and value tokens use link-shaped commands, `[text](underline; color: red)` and `[key](value)` (decision log, 2026-11-16).
 - **JSON columns:** only for structured data the site computes with: a program's `Levels`, `Sessions` and `Timetables`. Mapped to C# records with EF Core's `ToJson()`.
-- **Files:** stored under `Rtc:DataPath/media/{yyyy}/{FileName}` so they're readable on disk; a name already used that year gets a `-2`, `-3`… suffix, so a replaced file keeps its old version for Restore. The row keeps `FilePath` relative to `Rtc:DataPath` (and `ThumbPath` for images). No separate media table.
+- **Files (2026-11-24):** stored under `Rtc:DataPath/media/{folder}/{FileName}`, mirroring the media folders so they're readable on disk (`media/events/{occurrence id}/` for event images, `media/documents/` for PDFs); a name already used there gets a `-2`, `-3`… suffix, so a replaced file keeps its old version for Restore. Images are `MediaFile` rows and PDFs `Document` rows, each keeping `FilePath` relative to `Rtc:DataPath` (and `ThumbPath` for images). Other rows link to an image by `MediaFile` id, never by path.
 - **Content rows:** `Active` (hide without deleting), `Sort`, `UpdatedBy`, `UpdatedAt`. Every admin save writes `ContentHistory` first (RTC-03).
 - **Sites:** two rows, Indoor and Outdoor. Every site-owned table has `SiteId`, and every site admin page has the site in its URL (`/admin/indoor/…`, 2026-11-17).
 - **No migrations until the schema is frozen** (go-live or UAT). Until then the importer drops and recreates the database on every run. The first EF migration is created at the freeze.
@@ -45,7 +45,7 @@ erDiagram
     string Address
     string MapUrl
     string Phone
-    string PhotoPath
+    int PhotoId FK "MediaFile"
     date ProgramsStart
     date RegistrationOpens
     date RegistrationCloses
@@ -237,27 +237,50 @@ erDiagram
   Document |o--o{ Site : brochure
   Document |o--o{ EventOccurrence : "entry form"
   Site |o--o{ Event : where
-  Site |o--o{ Photo : "hero pool"
-  Site |o--o{ Photo : "site page"
-  EventOccurrence |o--o{ Photo : gallery
+  MediaFolder |o--o{ MediaFile : files
+  EventOccurrence |o--o{ MediaFile : "gallery (owns)"
+  MediaFile ||--o{ Photo : "shown in lists"
+  Site |o--o{ Photo : "hero, site page, shop lists"
   PriceGroup |o--o{ Photo : "service photos"
+  MediaFile |o--o{ Site : photo
+  MediaFile |o--o{ Pro : photo
+  MediaFile |o--o{ Update : image
+  MediaFile |o--o{ EventOccurrence : thumbnail
   EventOccurrence |o--o{ Update : "card for"
   Event ||--|{ EventOccurrence : "dates, each year"
   Site {
     int Id PK
     string Code UK
   }
-  Photo {
+  MediaFolder {
     int Id PK
-    string FilePath
+    string Code UK "disk folder: indoor, outdoor, pros, pro-shop, misc"
+    string Name
+    int Sort
+  }
+  MediaFile {
+    int Id PK
+    int FolderId FK "null when an occurrence owns it"
+    int EventOccurrenceId FK "null when in a folder"
+    string FileName
+    string FilePath UK
     string ThumbPath
     string Caption
-    date TakenOn
-    bool ShowOnHome
-    int HeroSiteId FK "null"
-    int SiteId FK "null"
-    int EventOccurrenceId FK "null"
-    int PriceGroupId FK "null"
+    date TakenOn "null"
+    int Width
+    int Height
+    int Bytes
+    int Sort "gallery order"
+    string UploadedBy
+    datetime UploadedAt
+    bool IsDeleted
+  }
+  Photo {
+    int Id PK
+    int MediaFileId FK
+    string List "Home, Hero, SitePage, Shop, Service"
+    int SiteId FK "Hero, SitePage, Shop"
+    int PriceGroupId FK "Service"
     int Sort
     bool Active
   }
@@ -266,13 +289,15 @@ erDiagram
     string FileName UK "keeps /documents URL"
     string Title
     string FilePath
+    int Bytes
+    bool IsDeleted
   }
   Update {
     int Id PK
     string Title
     string Label
     string Body "markdown"
-    string ImagePath
+    int ImageId FK "MediaFile, null"
     date ShowFrom
     date ShowUntil
     bool IsFeatured
@@ -303,7 +328,7 @@ erDiagram
     date EntryDeadline
     string CostText
     string Body "markdown"
-    string ImagePath "thumbnail, optional"
+    int ImageId FK "thumbnail, MediaFile, null"
     bool IsDeleted
   }
   Pro {
@@ -311,7 +336,7 @@ erDiagram
     string Slug UK
     string Name
     string Role
-    string PhotoPath
+    int PhotoId FK "MediaFile, null"
     string Birthplace
     string Resides
     string Education
@@ -379,9 +404,11 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 |---|---|
 | `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home banner strip (several may; 2026-11-20). `EventOccurrenceId` gives one of an event's dates a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped. `IsDeleted` soft-deletes it (2026-11-19) |
 | `Event` | What stays the same each time (Terry, 2026-11-21): title, who and where (a site or `LocationText`). `IsRecurring` is set when it's added (**Add One-Time Event** or **Add Recurring Event**) and never changes. Every event has at least one occurrence; a one-time event has exactly one. Kept after it passes, so past events stay as an archive with no public page yet |
-| `EventOccurrence` | One time the event happens: dates, entry form, entry deadline, cost (`CostText`, free text), text (`Body`; a new occurrence starts with the previous one's text) and an optional thumbnail (`ImagePath`). Its photo gallery is `Photo.EventOccurrenceId` (10 to 30 photos; uploads wait for media management). Occurrences are added by hand, usually once a year; there's no "repeat until" |
-| `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventOccurrenceId` (that occurrence's gallery), `PriceGroupId` (a built-in service group's photos, in `Sort` order; a service page shows none, one, or a carousel from two). `Active` false hides it; a removed service photo keeps its `PriceGroupId` so History can restore it. Each placement is its own row, so one library image can be placed more than once |
-| `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
+| `EventOccurrence` | One time the event happens: dates, entry form, entry deadline, cost (`CostText`, free text), text (`Body`; a new occurrence starts with the previous one's text) and an optional thumbnail (`ImageId`). Its gallery is the `MediaFile` rows it owns (`MediaFile.EventOccurrenceId`; 10 to 30 photos), uploaded on its page (2026-11-24). Occurrences are added by hand, usually once a year; there's no "repeat until" |
+| `MediaFolder` | The fixed image folders (Indoor, Outdoor, Pros, Pro Shop, Miscellaneous), seeded by the importer and changed only by Terry in the database; staff can't add, rename or delete them (2026-11-24). `Code` is the disk folder under `media/` |
+| `MediaFile` | One image in the library (2026-11-24). In exactly one folder (`FolderId`) or owned by one event occurrence (`EventOccurrenceId`, its gallery, in `Sort` order), never both. `Caption` is the one caption every list shows; `TakenOn` comes from the photo's EXIF date on upload. `FilePath` is unique. `IsDeleted` soft-deletes it, files kept on disk; one used by a field (`Site.PhotoId`, `Pro.PhotoId`, `Update.ImageId`, `EventOccurrence.ImageId`) can't be deleted |
+| `Photo` | An image shown in an explicit, ordered photo list (2026-11-24, replacing the placement columns): `List` is `Home` (the home At the Club carousel), `Hero` (that site's hero pool, random pick per request; one photo in the pool pins it), `SitePage` (that site's page), `Shop` (that site's Pro Shop page) or `Service` (a built-in service group, `PriceGroupId`; a service page shows none, one, or a carousel from two). `SiteId` is set for Hero, SitePage and Shop. `Active` false hides it and keeps the row, so History can restore it and adding the same image again brings it back. A list is never "every image in a folder" |
+| `Document` | Public PDFs only (2026-11-24). `/documents/{FileName}` keeps today's URLs; `FileName` is set when added and never changes. Replacing the file keeps the row and its URL, writing the new file beside the old. `IsDeleted` soft-deletes it |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once. `Slug` (`/pros/{slug}`) is set when a pro is added and never changes; unique among every pro, deleted ones too, so an old link never points at someone else. `Active` shows a pro on the public site (a new pro starts disabled); `IsDeleted` soft-deletes it (2026-11-23). `Birthplace`, `Resides`, `Education` and `StartYear` (a year, "At RTC Since") are fields; `Bio` is the one staff text, its sections started with `#` (2026-11-24) |
 | `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`SiteId`, `Page`, `BlockKey`); `SiteId` is null for club-wide blocks. Blocks are listed in code (`PageBlocks`) and seeded by the importer. None are listed today (2026-11-19), so the table is empty |
 | `MaintenanceCheck` | A ticked item on a site's Seasonal Maintenance checklist (RTC-12): `Page` is the item's admin page from `SiteSections`. Only exists while `Site.MaintenanceStartedAt` is set; cleared on entering or leaving the mode. Always on live, never in a draft |
@@ -394,14 +421,14 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Feature | Data |
 |---|---|
 | Hero status, availability lines, 14-day link | `SiteSeason`, `SeasonHours`, `SiteException`, bookings |
-| Hero photo | `Photo.HeroSiteId` pool |
+| Hero photo | `Photo` rows in that site's `Hero` list |
 | Rain banner | `Booking.MovedInside` |
 | Home announce strip | `Update.ShowAsBanner` |
 | This week at RTC | Computed: timetable rows inside active sessions, session starts, events, closures |
 | What's new and its featured figure | `Update` |
 | Find a program | `SiteProgram.ListName`, `PriceCents`, `PriceUnit` (member price, site in season) |
 | Two sites, one club | `Site` (photo, address, phone, court rate, guest fee), `SiteSeason` (hours) |
-| At the club carousel | `Photo.ShowOnHome` |
+| At the club carousel | `Photo` rows in the `Home` list |
 | Program key facts and "Also for…" | `SiteProgram` |
 | Session timeline and table | `SiteProgram.Sessions` |
 | Levels and weekly class times | `SiteProgram.Levels`, `SiteProgram.Timetables` |
@@ -537,3 +564,10 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-24 | Pros (Terry, reviewing the Pros page): one **Bio** per pro; `Highlights` is dropped, since for most pros it repeats the Bio's Teaching Experience section, which the public Pros page can show (the three cards that differ are on RTC-09). Bio sections start with `#`: staff never type `###` (RTC-05 pattern 18), and the importer writes `#`. The fact lines become fields: `Birthplace`, `Resides`, `Education`, plus `StartYear` ("At RTC Since", a year, blank until staff fill it); any other fact line (Dang Lee's "Playing Experience: More than 10 Years") becomes a Bio section. The admin list shows At RTC Since and Resides |
 | 2026-11-24 | Idea (Terry), for the Pros public prototype: the pro page could split the Bio into its `#` sections for a fresh layout, rather than staff editing a fixed text box per section; at worst it renders the Bio as one block |
 | 2026-11-24 | Approved (Terry): Pros (`/admin/club/pros`), as built with the 2026-11-24 changes above, and Claude's decisions with it: `Pro` gains `IsDeleted` (Delete and Restore, like every list); the slug is unique among every pro, deleted ones too (unfiltered index), so an old `/pros/{slug}` link never shows someone else; a new pro starts disabled; the URL fill is the shared `Scripts/admin/slug-field.ts` (RTC-05 pattern 25); the editor route is `/pros/pro/{id}`. Korni Staniszewska's Resides (Rochester, MN) is a fact Terry supplied, added by the importer (`ProImport.addedFacts`) |
+| 2026-11-24 | **Media plan (Terry, grilling session; RTC-03 Media plan).** A `MediaFile` table replaces "No `Media` table" (2026-11-16): folders, one caption per image and event-owned images belong to the file, not to where it's shown. `MediaFolder` holds the fixed folders (Indoor, Outdoor, Pros, Pro Shop, Miscellaneous), seeded and changed only by Terry in the database; no staff folders (RTC-11). Files mirror the folders on disk (`media/{folder}/`, `media/events/{occurrence id}/`, `media/documents/`), replacing `media/{yyyy}/`; a folder move moves the files and updates the row |
+| 2026-11-24 | Image fields become foreign keys to `MediaFile` (links are foreign keys): `Site.PhotoPath` → `PhotoId`, `Pro.PhotoPath` → `PhotoId`, `Update.ImagePath` → `ImageId`, `EventOccurrence.ImagePath` → `ImageId` (Terry) |
+| 2026-11-24 | `Photo` becomes an entry in an explicit, ordered photo list: `MediaFileId`, `List` (`Home`, `Hero`, `SitePage`, `Shop`, `Service`), `SiteId`, `PriceGroupId`, `Sort`, `Active`. Dropped: `FilePath`, `ThumbPath`, `Caption` and `TakenOn` (on `MediaFile`), `ShowOnHome`, `HeroSiteId` (now `List`), `EventOccurrenceId` (an occurrence's gallery is the images it owns, its own uploads only). New: a site's `Shop` list for its Pro Shop page. Lists are managed on their owning pages: Home Page (club), Site Details (Hero, Site Page), Pro Shop (Shop, services) (Terry) |
+| 2026-11-24 | `Document` stays its own table, PDFs only, gaining `Bytes` and `IsDeleted`. `FileName` is set when added (filled from the upload) and never changes; Replace writes the new file beside the old (`-2`) and keeps the URL, so History can restore the old file (Terry) |
+| 2026-11-24 | Deleting an image is soft; it's refused while a field uses it (`Site.PhotoId`, `Pro.PhotoId`, `Update.ImageId`, `EventOccurrence.ImageId`), and its photo-list entries are set inactive with it (Terry) |
+| 2026-11-24 | Import (Terry): folders from the map in RTC-03 Media plan; Gallery.HomeImage2, 4, 5, 6, 7 and Gallery.IndoorImage1 aren't imported (7 and IndoorImage1 repeat Facility.Outdoor and HomeImage1); Update.Summer.League is imported into Outdoor. Lists seeded: Home = Facility.Outdoor, HomeImage3, HomeImage1, Facility.Indoor; Indoor page = HomeImage1, IndoorImage2, HomeImage3; Outdoor page = Facility.Outdoor, Update.Summer.League; Indoor Shop = ProShopImage1–3; Birthday Parties = Birthday-Parties. Replaces the 2026-11-16 "Pro Shop carousel stays unplaced" rows |
+| 2026-11-24 | Claude's decisions (Terry to review): `MediaFile` is never a brochure draft table: an upload during Seasonal Maintenance Mode writes the file and its row to live and copies the row, same id, into each open draft, so a draft's `Photo` rows can point at it; `Photo` stays a draft table, owned through its site or price group. `MediaFile.Sort` orders only an occurrence's gallery. Facility.Indoor's place in the seeded home carousel is last. The upload limit of 30 files is per drop |
