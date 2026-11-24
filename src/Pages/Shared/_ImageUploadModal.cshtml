@@ -1,0 +1,21 @@
+@using Rtc.Web.Pages.Admin
+<div class="modal fade" id="image-upload-modal" tabindex="-1" aria-labelledby="image-upload-title" aria-hidden="true" data-image-upload-modal>
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="image-upload-title">Upload New Image</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<partial name="_FileDrop" model="ImagePicker.UploadDrop" />
+				<label class="form-label mt-3" for="image-upload-caption">Caption</label>
+				<input class="form-control" id="image-upload-caption" maxlength="@Rtc.Web.Pages.Admin.Media.IndexModel.CaptionLength" autocomplete="off" data-image-upload-caption />
+				<p class="form-text mb-0" data-image-upload-where></p>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-primary" disabled data-image-upload-ok></button>
+			</div>
+		</div>
+	</div>
+</div>

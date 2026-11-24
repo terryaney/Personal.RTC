@@ -64,21 +64,9 @@
 			<span asp-validation-for="Input.StartYear"></span>
 		</div>
 		<div class="w-100 m-0"></div>
-		<div class="col-lg-6" data-image-field>
+		<div class="col-lg-6">
 			<label asp-for="Input.PhotoId" class="form-label"></label>
-			<div class="d-flex align-items-stretch gap-2">
-				<div class="flex-grow-1 admin-min-w-0">
-					<select asp-for="Input.PhotoId" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.ImagesUrl : null )">
-						<option value="">Choose a photo</option>
-						@foreach ( var image in Model.Images.Images )
-						{
-							<option value="@image.Id" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
-						}
-					</select>
-				</div>
-				<button type="button" class="btn btn-danger flex-shrink-0" data-image-clear hidden>Remove Photo</button>
-			</div>
-			<img class="admin-image-thumb admin-image-portrait" alt="" data-image-thumb hidden />
+			<partial name="_ImagePicker" model="Model.Photo" />
 			<span asp-validation-for="Input.PhotoId"></span>
 		</div>
 	</div>

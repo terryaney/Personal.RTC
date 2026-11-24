@@ -48,21 +48,9 @@
 			<span asp-validation-for="Input.ShowUntil"></span>
 		</div>
 		<div class="w-100 m-0"></div>
-		<div class="col-lg-6" data-image-field>
+		<div class="col-lg-6">
 			<label asp-for="Input.ImageId" class="form-label"></label>
-			<div class="d-flex align-items-stretch gap-2">
-				<div class="flex-grow-1 admin-min-w-0">
-					<select asp-for="Input.ImageId" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.HandlerUrl( Url, "Images" ) : null )">
-						<option value="">Choose an image</option>
-						@foreach ( var image in Model.Images.Images )
-						{
-							<option value="@image.Id" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
-						}
-					</select>
-				</div>
-				<button type="button" class="btn btn-danger flex-shrink-0" data-image-clear hidden>Remove Image</button>
-			</div>
-			<img class="admin-image-thumb" alt="" data-image-thumb hidden />
+			<partial name="_ImagePicker" model="Model.ImageField" />
 			<span asp-validation-for="Input.ImageId"></span>
 		</div>
 	</div>

@@ -105,16 +105,13 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
 
-	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
-
 	private StaffText.Result Render( string? body ) =>
 		StaffText.Render( body, DataValues.ByName( Values ), preview: true, Request.PathBase );
 
 	private async Task LoadFormAsync()
 	{
 		var documents = await db.Documents.AsNoTracking().OrderBy( d => d.Title ).Select( d => new OccurrenceForm.Option( d.Id, d.Title ) ).ToListAsync();
-		Form = new( documents, await media.PickerAsync( Occurrence.ImageId ), HandlerUrl( Url, "Images" ), Render( Text( Occurrence.Body ) ) );
+		Form = new( documents, await Occurrence.ThumbnailPickerAsync( media, Id ), Render( Text( Occurrence.Body ) ) );
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 

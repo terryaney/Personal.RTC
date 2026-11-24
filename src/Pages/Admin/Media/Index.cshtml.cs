@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
-public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts, TimeProvider time, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Media";
 
@@ -14,6 +14,9 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 	public const int PageSize = 48;
 
 	public const int MaxBatch = 25;
+
+	/// <summary>The longest caption, as the image page allows.</summary>
+	public const int CaptionLength = 300;
 
 	/// <param name="Total">How many images the batch named.</param>
 	/// <param name="Issues">Why each image not deleted was refused.</param>
@@ -117,6 +120,32 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		return Partial( "_MediaCard", MediaCard.From( image, [], Url, true, folder.Code, null, 1 ) );
 	}
 
+	/// <summary>The image picker's list (<c>Shared/_ImagePicker</c>) under its filter and search, every image field's on the site.</summary>
+	/// <param name="picked">The field's image, which the picker shows first itself.</param>
+	public async Task<IActionResult> OnGetPickAsync( string? filter, int? picked )
+	{
+		var list = await media.PickAsync( filter, Query, picked );
+
+		return new JsonResult( new { images = list.Images.Select( PickerJson ), more = list.HasMore } );
+	}
+
+	/// <summary>The image picker's Upload New: one image and its caption, filed in <paramref name="folder"/>.</summary>
+	/// <returns>The new image for the picker, or 400 with the reason it was refused.</returns>
+	public async Task<IActionResult> OnPostPickUploadAsync( IFormFile? file, string? folder, string? caption )
+	{
+		var into = await db.MediaFolders.SingleOrDefaultAsync( f => f.Code == folder );
+
+		if ( into is null ) return NotFound();
+		if ( file is null ) return BadRequest( new { message = "Choose an image to upload." } );
+		if ( caption?.Trim().Length > CaptionLength ) return BadRequest( new { message = $"Use {CaptionLength} characters or fewer for the caption." } );
+
+		var result = await uploads.SaveImageAsync( file, into, User.FindFirstValue( ClaimTypes.Email )!, caption );
+
+		if ( result.Image is null ) return BadRequest( new { message = result.Problem } );
+
+		return new JsonResult( PickerJson( ( await media.FindAsync( result.Image.Id ) )! ) );
+	}
+
 	public async Task<IActionResult> OnPostDeleteAsync( int id )
 	{
 		var image = await db.MediaFiles.SingleOrDefaultAsync( m => m.Id == id && !m.IsDeleted );
@@ -151,6 +180,9 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 		return new JsonResult( new BatchResult( images.Count - issues.Count, ids.Length, issues ) );
 	}
+
+	private object PickerJson( MediaLibrary.Image image ) =>
+		new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) };
 
 	private static IReadOnlyList<int> ParseIds( string? ids ) =>
 		[ .. ( ids ?? "" ).Split( ',', StringSplitOptions.RemoveEmptyEntries ).Select( s => int.TryParse( s, out var id ) ? id : 0 ).Where( id => id > 0 ).Distinct().Take( MaxBatch ) ];

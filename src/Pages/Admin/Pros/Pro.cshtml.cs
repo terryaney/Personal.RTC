@@ -59,7 +59,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
 
-	public MediaLibrary.PickerList Images { get; private set; } = new( [], false );
+	public ImagePicker Photo { get; private set; } = null!;
 
 	public StaffText.Result BioPreview { get; private set; } = new( "", [] );
 
@@ -75,8 +75,6 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 	public string PublicPathPrefix => $"{Request.PathBase}/pros/";
 
 	public string PreviewUrl => Url.Page( "/Admin/Pros/Pro", "Preview", new { site = AdminSite.Club } )!;
-
-	public string ImagesUrl => Url.Page( "/Admin/Pros/Pro", "Images", new { site = AdminSite.Club } )!;
 
 	public async Task<IActionResult> OnGetAsync()
 	{
@@ -169,9 +167,6 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
 
-	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
-
 	private void AddError( string property, string message ) =>
 		ModelState.AddModelError( $"{nameof( Input )}.{property}", message );
 
@@ -180,7 +175,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 
 	private async Task LoadFormAsync()
 	{
-		Images = await media.PickerAsync( Input.PhotoId );
+		Photo = await ImagePicker.LoadAsync( media, $"{nameof( Input )}.{nameof( Input.PhotoId )}", Input.PhotoId, MediaFolder.ProsCode, MediaFolder.ProsCode );
 		BioPreview = Render( Text( Input.Bio ) );
 	}
 

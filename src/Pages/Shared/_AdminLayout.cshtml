@@ -255,6 +255,11 @@
 		</div>
 	</div>
 
+	@if ( Context.Items.ContainsKey( ImagePicker.UploadModalKey ) )
+	{
+		<partial name="_ImageUploadModal" />
+	}
+
 	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
 	<script type="module" src="~/js/admin.js" asp-append-version="true"></script>

@@ -1,12 +1,5 @@
 import { closest } from "./dom.js";
 
-interface MediaImage {
-	id: number;
-	fileName: string;
-	caption: string | null;
-	thumb: string;
-}
-
 const printable = ( e: KeyboardEvent ) => e.key.length === 1 && e.key !== " " && !e.altKey && !e.ctrlKey && !e.metaKey;
 let count = 0;
 
@@ -111,12 +104,7 @@ const build = ( select: HTMLSelectElement ) => {
 		menu.insertAdjacentHTML( "beforeend", '<div class="admin-picker-none" hidden>No matches.</div>' );
 		const none = menu.lastElementChild as HTMLDivElement;
 
-		// data-picker-more (a handler URL taking ?q=) is set when the list leaves images out: after a pause in typing, a search asks it and merges in what's missing.
-		const moreUrl = select.dataset.pickerMore;
-		const searched = new Set<string>();
-		let timer = 0;
-
-		const filter = () => {
+		input.addEventListener( "input", () => {
 			const words = input.value.toLowerCase().split( /\s+/ ).filter( Boolean );
 			let shown = 0;
 			menu.querySelectorAll<HTMLElement>( "[role=option]" ).forEach( item => {
@@ -124,40 +112,7 @@ const build = ( select: HTMLSelectElement ) => {
 				item.hidden = !match;
 				shown += match ? 1 : 0;
 			} );
-			return { words, shown };
-		};
-
-		const ask = async ( query: string ) => {
-			searched.add( query );
-			const found: MediaImage[] = await fetch( `${moreUrl}&q=${encodeURIComponent( query )}` ).then( r => r.ok ? r.json() : [], () => [] );
-			for ( const image of found ) {
-				const value = String( image.id );
-				if ( [ ...select.options ].some( o => o.value === value ) ) continue;
-
-				const option = new Option( image.fileName, value );
-				if ( image.caption ) {
-					option.dataset.note = image.caption;
-				}
-				option.dataset.thumb = image.thumb;
-				select.add( option );
-				addItem( option, none );
-			}
-			if ( input.value.trim().toLowerCase() === query ) {
-				none.hidden = filter().shown > 0;
-				none.textContent = "No matches.";
-			}
-		};
-
-		input.addEventListener( "input", () => {
-			clearTimeout( timer );
-			const { words, shown } = filter();
-			const query = words.join( " " );
-			const asking = !!moreUrl && query.replace( /\s/g, "" ).length >= 3 && !searched.has( query );
-			none.textContent = asking ? "Searching the media library…" : "No matches.";
 			none.hidden = shown > 0;
-			if ( asking ) {
-				timer = setTimeout( () => ask( query ), 500 );
-			}
 		} );
 
 		input.addEventListener( "keydown", e => {

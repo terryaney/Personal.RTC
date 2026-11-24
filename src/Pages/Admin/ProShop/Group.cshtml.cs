@@ -73,11 +73,10 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	public StaffText.Result BodyPreview { get; private set; } = new( "", [] );
 
-	public MediaLibrary.PickerList Images { get; private set; } = new( [], false );
+	/// <summary>The Photos list's add row; null unless the group is built in.</summary>
+	public ImagePicker? PhotoPicker { get; private set; }
 
 	public string PreviewUrl => Url.Page( "/Admin/ProShop/Group", "Preview", new { site = SiteCode } )!;
-
-	public string ImagesUrl => Url.Page( "/Admin/ProShop/Group", "Images", new { site = SiteCode, id = Id } )!;
 
 	private IReadOnlyList<DataValues.Use> uses = [];
 	private string? valuePrefix;
@@ -297,9 +296,6 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		return new NoContentResult();
 	}
 
-	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
-
 	private static string PhotoName( string fileName ) => $"Photo: {fileName}";
 
 	private StaffText.Result Render( string? text ) =>
@@ -339,7 +335,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		if ( IsBuiltIn )
 		{
 			Values = await DataValues.LoadAsync( db );
-			Images = await media.PickerAsync( null );
+			PhotoPicker = await ImagePicker.LoadAsync( media, nameof( PhotoInput.MediaFileId ), null, MediaFolder.ProShopCode, MediaFolder.ProShopCode, addSelected: true );
 			Photos =
 			[
 				.. ( await db.Photos.AsNoTracking()

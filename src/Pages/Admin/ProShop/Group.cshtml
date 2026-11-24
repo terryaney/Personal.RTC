@@ -165,22 +165,9 @@ else
 				</table>
 			</div>
 		}
-		<form method="post" asp-page-handler="AddPhoto" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id" class="mb-4" data-image-field>
-			<label for="photo-file" class="form-label">Add a Photo</label>
-			<div class="d-flex align-items-stretch gap-2">
-				<div class="flex-grow-1 admin-min-w-0">
-					<select id="photo-file" name="MediaFileId" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.ImagesUrl : null )">
-						<option value="">Choose an image</option>
-						@foreach ( var image in Model.Images.Images )
-						{
-							<option value="@image.Id" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
-						}
-					</select>
-				</div>
-				<button type="button" class="btn btn-outline-secondary flex-shrink-0" data-image-clear hidden>Clear</button>
-				<button type="submit" class="btn btn-primary flex-shrink-0">Add Photo</button>
-			</div>
-			<img class="admin-image-thumb" alt="" data-image-thumb hidden />
+		<form method="post" asp-page-handler="AddPhoto" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id" class="mb-4">
+			<label for="MediaFileId" class="form-label">Add a Photo</label>
+			<partial name="_ImagePicker" model="Model.PhotoPicker" />
 		</form>
 	}
 }

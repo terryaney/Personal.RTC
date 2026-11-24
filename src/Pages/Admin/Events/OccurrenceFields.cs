@@ -57,6 +57,14 @@ public sealed class OccurrenceInput
 		occurrence.Body = Text( Body );
 	}
 
+	/// <summary>The Thumbnail picker, opening on the occurrence's own images; it has no Upload New, since they're added to its gallery.</summary>
+	/// <param name="occurrenceId">The saved occurrence; null when adding.</param>
+	public Task<ImagePicker> ThumbnailPickerAsync( MediaLibrary media, int? occurrenceId ) =>
+		ImagePicker.LoadAsync(
+			media, $"{OccurrenceForm.Prefix}.{nameof( ImageId )}", ImageId,
+			occurrenceId is { } id ? MediaLibrary.EventFilter( id ) : MediaLibrary.AllFilter, uploadFolder: null, half: true
+		);
+
 	/// <summary>Adds the rules the attributes can't check to <paramref name="modelState"/> under <c>Occurrence.*</c>.</summary>
 	public async Task ValidateAsync( ModelStateDictionary modelState, IReadOnlyList<OccurrenceForm.Option> documents, StaffText.Result preview, MediaLibrary media )
 	{
@@ -90,8 +98,7 @@ public sealed class OccurrenceInput
 }
 
 /// <summary>What <c>_OccurrenceFields</c> needs besides the fields, passed in <c>ViewData[ ViewDataKey ]</c>.</summary>
-/// <param name="ImagesUrl">The page's Images handler, which searches all media when the picker lists only some.</param>
-public sealed record OccurrenceForm( IReadOnlyList<OccurrenceForm.Option> Documents, MediaLibrary.PickerList Images, string ImagesUrl, StaffText.Result Preview )
+public sealed record OccurrenceForm( IReadOnlyList<OccurrenceForm.Option> Documents, ImagePicker Thumbnail, StaffText.Result Preview )
 {
 	public const string ViewDataKey = "OccurrenceForm";
 

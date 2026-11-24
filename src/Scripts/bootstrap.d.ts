@@ -38,7 +38,17 @@ declare namespace bootstrap {
 		hide(): void;
 	}
 
+	interface PopoverOptions {
+		trigger?: string;
+		placement?: "top" | "bottom" | "left" | "right" | "auto";
+		html?: boolean;
+		customClass?: string;
+		title?: () => Element;
+		content?: () => Element;
+	}
+
 	class Popover extends Tooltip {
+		constructor( element: Element, options?: PopoverOptions );
 		static getOrCreateInstance( element: Element ): Popover;
 		static getInstance( element: Element ): Popover | null;
 		/** The popover's element while it's shown, else null. Not in Bootstrap's documented API. */

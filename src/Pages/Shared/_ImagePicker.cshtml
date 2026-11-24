@@ -1,0 +1,63 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using Rtc.Web.Pages.Admin
+@model ImagePicker
+@{
+	var id = TagBuilder.CreateSanitizedId( Model.Name, "_" );
+	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
+	var picked = Model.Picked is { } image
+		? new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) }
+		: null;
+
+	if ( Model.UploadFolder is not null )
+	{
+		Context.Items[ ImagePicker.UploadModalKey ] = true;
+	}
+}
+<div class="admin-inline" data-image-picker="@Url.Page( "/Admin/Media/Index", "Pick", new { site = AdminSite.Club } )"
+	 data-image-picked="@System.Text.Json.JsonSerializer.Serialize( picked )" data-image-optional="@( Model.AddSelected ? null : "true" )">
+	<input type="hidden" name="@Model.Name" value="@Model.Picked?.Id" data-image-value />
+	<div class="dropdown admin-picker admin-inline-grow@( Model.Half ? " admin-inline-half" : "" )">
+		<button type="button" id="@id" class="form-select admin-picker-toggle@( Model.Picked is null ? " admin-picker-empty" : "" )@( invalid ? " input-validation-error" : "" )"
+				aria-invalid="@( invalid ? "true" : null )" aria-haspopup="listbox" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">@( Model.Picked?.FileName ?? "Choose an image" )</button>
+		<div class="dropdown-menu admin-menu admin-img-panel">
+			<div class="admin-img-panel-filters">
+				<select class="form-select form-select-sm" aria-label="Folder or event" data-image-filter>
+					<option value="@MediaLibrary.AllFilter" selected="@( Model.Filter == MediaLibrary.AllFilter )">All Images</option>
+					<optgroup label="Folders">
+						@foreach ( var folder in Model.Filters.Folders )
+						{
+							<option value="@folder.Value" selected="@( Model.Filter == folder.Value )">@folder.Name</option>
+						}
+					</optgroup>
+					@if ( Model.Filters.Events.Count > 0 )
+					{
+						<optgroup label="Events">
+							@foreach ( var occurrence in Model.Filters.Events )
+							{
+								<option value="@occurrence.Value" selected="@( Model.Filter == occurrence.Value )">@occurrence.Name</option>
+							}
+						</optgroup>
+					}
+				</select>
+				<input type="search" class="form-control form-control-sm" placeholder="Search" aria-label="Search images" autocomplete="off" data-image-search />
+			</div>
+			<div class="admin-img-panel-list" role="listbox" aria-labelledby="@id" data-image-list></div>
+		</div>
+	</div>
+	<button type="button" class="btn admin-thumb-btn" aria-label="Show the picture" hidden="@( Model.Picked is null )" data-image-thumb>
+		<img src="@picked?.thumb" alt="" />
+	</button>
+	@if ( Model.AddSelected )
+	{
+		<button type="submit" class="btn btn-primary" title="Add Selected" data-image-add>
+			<svg aria-hidden="true"><use href="#admin-i-plus" /></svg><span class="admin-inline-label">Add Selected</span>
+		</button>
+	}
+	@if ( Model.UploadFolder is { } folderToFill )
+	{
+		<button type="button" class="btn btn-outline-primary" title="Upload New" data-image-upload="@Url.Page( "/Admin/Media/Index", "PickUpload", new { site = AdminSite.Club } )"
+				data-image-upload-folder="@folderToFill.Value" data-image-upload-where="@folderToFill.Name">
+			<svg aria-hidden="true"><use href="#admin-i-upload" /></svg><span class="admin-inline-label">Upload New</span>
+		</button>
+	}
+</div>

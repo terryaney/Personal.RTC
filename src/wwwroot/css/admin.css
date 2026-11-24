@@ -758,6 +758,31 @@ body.admin-dragging {
 .admin-media-card.is-selected img { opacity: .8; }
 #batch-modal.is-busy .modal-body { opacity: .6; }
 
+/* A picker or input with buttons in line: the buttons stretch to its height and drop to their icons below md. */
+.admin-inline { display: flex; align-items: stretch; gap: .5rem; }
+.admin-inline > .admin-inline-grow { flex: 1; min-width: 0; }
+@media (min-width: 768px) { .admin-inline > .admin-inline-half { flex: 0 1 50%; } }
+.admin-inline > .btn:not(.admin-thumb-btn) { flex: none; display: inline-flex; align-items: center; gap: .375rem; }
+.admin-inline > .btn svg { width: 1rem; height: 1rem; }
+@media (max-width: 767.98px) { .admin-inline > .btn .admin-inline-label { display: none; } }
+
+/* The image picker (Shared/_ImagePicker): its panel of thumbnails, and the thumbnail button with its popover. */
+.admin-thumb-btn { position: relative; flex: none; width: 3.5rem; padding: 0; border: 0; border-radius: .375rem; overflow: hidden; }
+.admin-thumb-btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.admin-thumb-popover { --bs-popover-max-width: none; }
+.admin-thumb-popover .popover-header { max-width: 13.5rem; overflow-wrap: anywhere; font-size: .875rem; }
+.admin-thumb-pop { display: block; width: 12rem; max-height: 16rem; object-fit: contain; border-radius: .375rem; }
+.admin-img-panel { width: min(30rem, 92vw); padding: .5rem; }
+.admin-img-panel-filters { display: flex; gap: .5rem; padding: .25rem .25rem .5rem; }
+.admin-img-panel-filters .form-select { flex: 0 1 13rem; min-width: 0; }
+.admin-img-panel-list { max-height: 20rem; overflow-y: auto; }
+.admin-img-panel-list[aria-busy="true"] { opacity: .6; }
+.admin-menu .admin-img-row { gap: .5rem; padding: .375rem .5rem; white-space: normal; }
+.admin-img-row img, .admin-img-none { width: 3rem; height: 2.25rem; flex: none; object-fit: cover; border-radius: .25rem; background: var(--bs-secondary-bg); }
+.admin-img-row .admin-picker-label { overflow-wrap: anywhere; }
+.admin-img-row[aria-selected="true"] .admin-picker-dot { background: var(--rtc-navy); box-shadow: 0 0 6px color-mix(in srgb, var(--rtc-navy) 70%, transparent); }
+[data-bs-theme="dark"] .admin-img-row[aria-selected="true"] .admin-picker-dot { background: var(--bs-link-color); box-shadow: 0 0 6px color-mix(in srgb, var(--bs-link-color) 70%, transparent); }
+
 /* Confirm Changes, the AI Brochure Import dialog's second view. */
 /* In the modal header, between the title and the close button. */
 .admin-confirm-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .25rem 1.25rem; padding-left: 1rem; font-size: .8125rem; }
@@ -1633,16 +1658,6 @@ main h2.h5 {
 	min-width: 0;
 }
 
-.admin-image-thumb {
-	display: block;
-	width: 12rem;
-	aspect-ratio: 3 / 2;
-	margin-top: .5rem;
-	object-fit: cover;
-	border: 1px solid var(--bs-border-color);
-	border-radius: .375rem;
-}
-
 .admin-photo-thumb {
 	flex-shrink: 0;
 	width: 6rem;
@@ -1650,12 +1665,6 @@ main h2.h5 {
 	object-fit: cover;
 	border: 1px solid var(--bs-border-color);
 	border-radius: .25rem;
-}
-
-.admin-image-portrait {
-	width: 9rem;
-	aspect-ratio: 4 / 5;
-	object-position: top;
 }
 
 .admin-pro-thumb {

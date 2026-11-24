@@ -45,7 +45,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
 
-	public MediaLibrary.PickerList Images { get; private set; } = new( [], false );
+	public ImagePicker ImageField { get; private set; } = null!;
 
 	public StaffText.Result Preview { get; private set; } = new( "", [] );
 
@@ -86,7 +86,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 		Preview = Render( Input.Body );
 		Section = await SectionAsync();
-		Images = await media.PickerAsync( Input.ImageId );
+		ImageField = await LoadImageFieldAsync();
 
 		return Page();
 	}
@@ -118,7 +118,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		if ( !ModelState.IsValid )
 		{
 			Section = await SectionAsync();
-			Images = await media.PickerAsync( Input.ImageId );
+			ImageField = await LoadImageFieldAsync();
 			return Page();
 		}
 
@@ -165,15 +165,15 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
 
-	public async Task<IActionResult> OnGetImagesAsync( string? q ) =>
-		new JsonResult( ( await media.SearchAsync( q ) ).Select( i => new { id = i.Id, fileName = i.FileName, caption = i.Caption, thumb = Url.Content( $"~/{i.ThumbPath}" ) } ) );
-
 	public async Task<IActionResult> OnPostWhatsNewAsync()
 	{
 		await LoadAsync();
 
 		return Partial( "_WhatsNewPreview", await SectionAsync() );
 	}
+
+	private Task<ImagePicker> LoadImageFieldAsync() =>
+		ImagePicker.LoadAsync( media, $"{nameof( Input )}.{nameof( Input.ImageId )}", Input.ImageId, MediaFolder.MiscCode, MediaFolder.MiscCode );
 
 	private void AddError( string property, string message ) =>
 		ModelState.AddModelError( $"{nameof( Input )}.{property}", message );
