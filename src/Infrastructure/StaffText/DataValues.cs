@@ -42,7 +42,7 @@ public static class DataValues
 		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
 		var dues = await db.MembershipDues.AsNoTracking().Where( d => !d.IsDeleted && d.Key != null ).OrderBy( d => d.Sort ).ToListAsync();
 		var rates = await db.CourtRates.AsNoTracking().Where( r => !r.IsDeleted && r.Key != null ).OrderBy( r => r.Sort ).ToListAsync();
-		var groups = await db.PriceGroups.AsNoTracking().Where( g => !g.IsDeleted && g.Key != null ).OrderBy( g => g.ServiceId != null ).ThenBy( g => g.Sort ).ToListAsync();
+		var groups = await db.PriceGroups.AsNoTracking().Where( g => !g.IsDeleted && g.Key != null ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
 		var groupIds = groups.Select( g => g.Id ).ToList();
 		var items = await db.PriceItems.AsNoTracking().Where( i => !i.IsDeleted && i.Key != null && groupIds.Contains( i.PriceGroupId ) ).OrderBy( i => i.Sort ).ToListAsync();
 		var values = new List<Value>();
@@ -130,16 +130,18 @@ public static class DataValues
 	/// <summary>Every token used in a saved text, with the text's name, and every name site code uses (from the build's scan).</summary>
 	public static async Task<IReadOnlyList<Use>> LoadUsesAsync( RtcDbContext db )
 	{
-		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them; only the draft site's program and rate texts come from the draft.
+		// Staff texts are never drafted, so a draft request reads them from live, where staff keep editing them; only the draft site's program, rate and price group texts come from the draft.
 		if ( db.DraftSite is { } draftSite )
 		{
 			await using var live = db.OpenLive();
 			var liveUses = await LoadUsesAsync( live );
+			string[] drafted = [ $"program:{draftSite}:", $"rate:{draftSite}:", $"group:{draftSite}:" ];
 			return
 			[
-				.. liveUses.Where( u => !u.Location.Id.StartsWith( $"program:{draftSite}:", StringComparison.Ordinal ) && !u.Location.Id.StartsWith( $"rate:{draftSite}:", StringComparison.Ordinal ) ),
+				.. liveUses.Where( u => !drafted.Any( d => u.Location.Id.StartsWith( d, StringComparison.Ordinal ) ) ),
 				.. await ProgramUsesAsync( db, draftSite ),
-				.. await RateUsesAsync( db, draftSite )
+				.. await RateUsesAsync( db, draftSite ),
+				.. await GroupUsesAsync( db, draftSite )
 			];
 		}
 
@@ -190,7 +192,28 @@ public static class DataValues
 			} ),
 			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) ),
 			.. await ProgramUsesAsync( db ),
-			.. await RateUsesAsync( db )
+			.. await RateUsesAsync( db ),
+			.. await GroupUsesAsync( db )
+		];
+	}
+
+	public const string ProShopKind = "Pro Shop";
+
+	/// <param name="siteCode">Only this site's groups; null for every site.</param>
+	private static async Task<IReadOnlyList<Use>> GroupUsesAsync( RtcDbContext db, string? siteCode = null )
+	{
+		var groups = await db.PriceGroups.AsNoTracking()
+			.Where( g => !g.IsDeleted && g.Body != null && g.Body != "" && ( siteCode == null || g.Site.Code == siteCode ) )
+			.Select( g => new { g.Id, g.Name, SiteCode = g.Site.Code, Body = g.Body! } )
+			.ToListAsync();
+
+		return
+		[
+			.. groups.SelectMany( g =>
+			{
+				var location = new UseLocation( $"group:{g.SiteCode}:{g.Id}", ProShopKind, $"{SiteLabel( g.SiteCode )} › {g.Name}", null, g.Body, null );
+				return StaffText.TokenNames( g.Body ).Distinct().Select( name => new Use( name, location ) );
+			} )
 		];
 	}
 

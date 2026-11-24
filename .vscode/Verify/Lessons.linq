@@ -10,14 +10,17 @@ var db = new RtcDbContext( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite
 
 string Money( int? cents ) => cents is null ? "" : cents % 100 == 0 ? $"${cents / 100}" : $"${cents / 100m:0.00}";
 
-foreach ( var service in db.Services.AsNoTracking().Where( s => s.Code == "privates" ).ToList() )
-{
-	new { service.Title, service.Active, Text = Util.WithStyle( service.Body, "white-space: pre-wrap" ) }.Dump( "Service" );
+string[] codes = [ PriceGroup.PrivatesCode ];
 
-	foreach ( var group in db.PriceGroups.AsNoTracking().Where( g => g.ServiceId == service.Id ).OrderBy( g => g.Sort ).ToList() )
-	{
-		db.PriceItems.AsNoTracking().Where( p => p.PriceGroupId == group.Id ).OrderBy( p => p.Sort ).AsEnumerable()
-			.Select( p => new { p.Label, Price = Money( p.PriceCents ), p.Note } )
-			.Dump( $"Prices: {group.Name}" );
-	}
+foreach ( var group in db.PriceGroups.AsNoTracking().Where( g => codes.Contains( g.Code ) && !g.IsDeleted ).OrderBy( g => g.Sort ).ToList() )
+{
+	new { group.Name, group.Code, group.Key, Text = Util.WithStyle( group.Body, "white-space: pre-wrap" ) }.Dump( "Service" );
+
+	db.PriceItems.AsNoTracking().Where( p => p.PriceGroupId == group.Id && !p.IsDeleted ).OrderBy( p => p.Sort ).AsEnumerable()
+		.Select( p => new { p.Label, Price = Money( p.PriceCents ), p.Note } )
+		.Dump( $"Prices: {group.Name}" );
+
+	db.Photos.AsNoTracking().Where( p => p.PriceGroupId == group.Id && p.Active ).OrderBy( p => p.Sort )
+		.Select( p => new { p.FilePath, p.Caption } )
+		.Dump( $"Photos: {group.Name}" );
 }

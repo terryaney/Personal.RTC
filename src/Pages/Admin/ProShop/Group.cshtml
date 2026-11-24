@@ -20,8 +20,8 @@
 	}
 }
 
-<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
-	<h2 class="h5 border-bottom pb-2">Group</h2>
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl">
+	<h2 class="h5 border-bottom pb-2">@( Model.IsBuiltIn ? "Service" : "Group" )</h2>
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">
 			<div class="admin-label-row">
@@ -40,6 +40,31 @@
 			<span asp-validation-for="Input.Key"></span>
 		</div>
 	</div>
+
+	@if ( Model.IsBuiltIn )
+	{
+		<div class="admin-text-editor mb-4">
+			<div class="admin-text-input">
+				<div class="admin-text-head">
+					<h2 class="h5"><label asp-for="Input.Body"></label></h2>
+					<partial name="_PanelButton" model="PanelButton.DataValues" />
+					<partial name="_PanelButton" model="PanelButton.Formatting" />
+				</div>
+				<textarea asp-for="Input.Body" class="form-control" rows="8" data-staff-text-input></textarea>
+				<span asp-validation-for="Input.Body"></span>
+			</div>
+			<div class="admin-text-preview">
+				<div class="admin-text-head"><h2 class="h5" id="body-preview">Preview</h2></div>
+				<div class="admin-text-preview-body" role="region" aria-labelledby="body-preview" data-staff-text-preview>@Html.Raw( Model.BodyPreview.Html )</div>
+				<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+					@foreach ( var problem in Model.BodyPreview.Problems )
+					{
+						<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+					}
+				</ul>
+			</div>
+		</div>
+	}
 
 	<partial name="_FormButtons" />
 </form>
@@ -92,5 +117,78 @@ else
 				</tbody>
 			</table>
 		</div>
+	}
+
+	@if ( Model.IsBuiltIn )
+	{
+		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5">
+			<h2 class="h5 mb-0">Photos</h2>
+		</div>
+		@if ( Model.Photos.Count == 0 )
+		{
+			<p class="text-body-secondary mb-3">No photos yet. The service's page shows none, one image, or a carousel from two.</p>
+		}
+		else
+		{
+			<div class="admin-table-card mb-3">
+				<table class="admin-table">
+					<thead>
+						<tr><th scope="col">Photo</th><th scope="col" class="text-end"><span class="visually-hidden">Remove</span></th></tr>
+					</thead>
+					<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Group", "SortPhotos", new { site = Model.SiteCode, id = Model.Id } )">
+						@foreach ( var photo in Model.Photos )
+						{
+							<tr data-id="@photo.Id" data-name="@photo.FileName">
+								<td>
+									<div class="admin-cell-sort">
+										<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @photo.FileName" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+										<img class="admin-photo-thumb" src="@photo.Thumb" alt="" />
+										<span class="admin-picker-label">
+											<span>@photo.FileName</span>
+											@if ( photo.Caption is not null )
+											{
+												<span class="admin-picker-note">@photo.Caption</span>
+											}
+										</span>
+									</div>
+								</td>
+								<td class="text-end">
+									<form method="post" asp-page-handler="RemovePhoto" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id"
+										  data-confirm="@photo.FileName will no longer show on the @Model.SavedName page. View History can restore it." data-confirm-title="Remove This Photo?" data-confirm-button="Remove" data-confirm-tone="danger">
+										<input type="hidden" name="photoId" value="@photo.Id" />
+										<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+		<form method="post" asp-page-handler="AddPhoto" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id" class="mb-4" data-image-field>
+			<label for="photo-file" class="form-label">Add a Photo</label>
+			<div class="d-flex align-items-stretch gap-2">
+				<div class="flex-grow-1 admin-min-w-0">
+					<select id="photo-file" name="FilePath" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.ImagesUrl : null )">
+						<option value="">Choose an image</option>
+						@foreach ( var image in Model.Images.Images )
+						{
+							<option value="@image.Path" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
+						}
+					</select>
+				</div>
+				<button type="button" class="btn btn-outline-secondary flex-shrink-0" data-image-clear hidden>Clear</button>
+				<button type="submit" class="btn btn-primary flex-shrink-0">Add Photo</button>
+			</div>
+			<img class="admin-image-thumb" alt="" data-image-thumb hidden />
+		</form>
+	}
+}
+
+@section Panels {
+	@if ( Model.IsBuiltIn )
+	{
+		<partial name="_DataValuesPane" model="Model.Values" />
+		<partial name="_FormattingPane" />
 	}
 }

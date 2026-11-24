@@ -32,6 +32,7 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		new( nameof( CourtRate ), "Court rates", "{1}.SiteId", true ),
 		new( nameof( PriceGroup ), "Price groups", "{1}.SiteId", true ),
 		new( nameof( PriceItem ), "Price items", "(SELECT g.SiteId FROM {0}.PriceGroup g WHERE g.Id = {1}.PriceGroupId)", true ),
+		new( nameof( Photo ), "Service photos", "(SELECT g.SiteId FROM {0}.PriceGroup g WHERE g.Id = {1}.PriceGroupId)", false ),
 		new( nameof( SiteProgram ), "Programs", "{1}.SiteId", false )
 	];
 

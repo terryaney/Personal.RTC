@@ -36,8 +36,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var seasons = SiteSeasonImport.Import( source, sites, db, report );
 		SeasonHoursImport.Import( seasons, db, report );
 		MembershipDueImport.Import( source, sites, db, report );
-		var services = ServiceImport.Import( source, sites, db, report );
-		var priceGroups = PriceGroupSeed.Seed( sites, services, db, report );
+		var priceGroups = PriceGroupSeed.Seed( source, sites, db, report );
 		PriceItemImport.Import( source, priceGroups, db, report );
 		var documents = DocumentImport.Import( importOptions.Value.DocumentsPath, dataPath, sites, db, report );
 		var events = EventImport.Import( source, sites, documents, db, report );
@@ -45,7 +44,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		SiteProgramImport.Import( source, sites, db, report );
 		ClubSettingsSeed.Seed( db, report );
 		var prosByPhoto = ProImport.Import( importOptions.Value.PagesPath, db, report );
-		PhotoImport.Import( importOptions.Value.ImagesPath, importOptions.Value.PagesPath, dataPath, sites, prosByPhoto, db, report );
+		PhotoImport.Import( importOptions.Value.ImagesPath, importOptions.Value.PagesPath, dataPath, sites, priceGroups, prosByPhoto, db, report );
 		PageTextSeed.Seed( sites, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );

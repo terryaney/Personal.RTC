@@ -1573,6 +1573,15 @@ main h2.h5 {
 	border-radius: .375rem;
 }
 
+.admin-photo-thumb {
+	flex-shrink: 0;
+	width: 6rem;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+	border: 1px solid var(--bs-border-color);
+	border-radius: .25rem;
+}
+
 .admin-picker-label {
 	display: flex;
 	flex-direction: column;

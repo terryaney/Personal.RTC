@@ -277,7 +277,7 @@ public sealed partial class BrochureChanges
 
 	private async Task CompareProShopAsync( RtcDbContext draft, Site site, BrochureFile.ProShopPart? file )
 	{
-		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id && g.ServiceId == null && !g.IsDeleted ).OrderBy( g => g.Sort ).ToListAsync();
+		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id && !g.IsDeleted ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
 		var groupIds = groups.Select( g => g.Id ).ToList();
 		var items = await draft.PriceItems.Where( i => groupIds.Contains( i.PriceGroupId ) && !i.IsDeleted ).OrderBy( i => i.Sort ).ToListAsync();
 		var mentioned = new HashSet<object>();

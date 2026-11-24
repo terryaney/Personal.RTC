@@ -57,10 +57,13 @@ public sealed class MediaLibrary( IOptions<RtcOptions> options, RtcDbContext db 
 		var media = System.IO.Path.Combine( options.Value.DataPath, "media" );
 		if ( !Directory.Exists( media ) ) return [];
 
-		var captions = await db.Photos.AsNoTracking()
+		var captions = ( await db.Photos.AsNoTracking()
 			.Where( p => p.Caption != null )
+			.OrderBy( p => p.Id )
 			.Select( p => new { p.FilePath, p.Caption } )
-			.ToDictionaryAsync( p => p.FilePath, p => p.Caption!, StringComparer.OrdinalIgnoreCase );
+			.ToListAsync() )
+			.DistinctBy( p => p.FilePath, StringComparer.OrdinalIgnoreCase )
+			.ToDictionary( p => p.FilePath, p => p.Caption!, StringComparer.OrdinalIgnoreCase );
 
 		return
 		[

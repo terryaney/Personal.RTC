@@ -55,7 +55,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			$"{site.BookingWindowDays}-day booking window"
 		),
 		"/Admin/ProShop/Index" => Join(
-			Count( await ProShopGroups( data, site.Id ).CountAsync(), "group", "groups" ),
+			Count( await ProShopGroups( data, site.Id ).CountAsync( g => g.Code == null ), "group", "groups" ),
+			await ProShopGroups( data, site.Id ).CountAsync( g => g.Code != null ) is > 0 and var services ? Count( services, "service", "services" ) : null,
 			Count( await data.PriceItems.CountAsync( i => !i.IsDeleted && ProShopGroups( data, site.Id ).Any( g => g.Id == i.PriceGroupId ) ), "item", "items" )
 		),
 		"/Admin/Programs/Index" => Join(
@@ -90,7 +91,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	}
 
 	private static IQueryable<PriceGroup> ProShopGroups( RtcDbContext data, int siteId ) =>
-		data.PriceGroups.Where( g => g.SiteId == siteId && g.ServiceId == null && !g.IsDeleted );
+		data.PriceGroups.Where( g => g.SiteId == siteId && !g.IsDeleted );
 
 	private static string Count( int count, string one, string many ) => $"{count} {( count == 1 ? one : many )}";
 

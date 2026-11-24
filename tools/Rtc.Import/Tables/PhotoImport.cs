@@ -6,7 +6,7 @@ namespace Rtc.Import.Tables;
 
 public static partial class PhotoImport
 {
-	private enum Placement { Home, IndoorSite, Library }
+	private enum Placement { Home, IndoorSite, Library, Service }
 
 	/// <summary>Old pages whose carousel becomes `Photo` rows, in this order.</summary>
 	private static readonly (string Page, Placement Placement, string? Note)[] carousels =
@@ -22,9 +22,10 @@ public static partial class PhotoImport
 		[ "Facility.Outdoor.png" ] = "outdoor"
 	};
 
-	private static readonly Dictionary<string, string> libraryPhotos = new( StringComparer.OrdinalIgnoreCase )
+	/// <summary>Images placed on a built-in service group, by the group's code.</summary>
+	private static readonly Dictionary<string, string> servicePhotos = new( StringComparer.OrdinalIgnoreCase )
 	{
-		[ "Birthday-Parties.jpg" ] = "shown on the old Parties page; Service has no photo, so it's in the photo library with no placement"
+		[ "Birthday-Parties.jpg" ] = PriceGroup.BirthdaysCode
 	};
 
 	private const string Layout = "part of the site layout, not the photo library";
@@ -49,7 +50,7 @@ public static partial class PhotoImport
 	};
 
 	public static void Import(
-		string imagesPath, string pagesPath, string dataPath, SeededSites sites, IReadOnlyDictionary<string, Pro> prosByPhoto,
+		string imagesPath, string pagesPath, string dataPath, SeededSites sites, SeededPriceGroups groups, IReadOnlyDictionary<string, Pro> prosByPhoto,
 		RtcDbContext db, ImportReport report )
 	{
 		var files = Directory.GetFiles( imagesPath, "*", SearchOption.AllDirectories )
@@ -89,12 +90,14 @@ public static partial class PhotoImport
 			}
 		}
 
-		foreach ( var ( file, reason ) in libraryPhotos )
+		PriceGroup[] serviceGroups = [ groups.PrivateLessons, groups.Parties, groups.BirthdayParties ];
+		foreach ( var ( file, code ) in servicePhotos )
 		{
 			if ( remaining.Remove( file ) )
 			{
-				table.Moved( $"img/{file}", file, reason );
-				AddPhoto( new Photo { FilePath = "", Active = true }, file, Placement.Library, sorts, imagesPath, dataPath, db, table );
+				var group = serviceGroups.Single( g => g.Code == code );
+				table.Moved( $"img/{file}", file, $"Shown on the old Parties page; placed on the {group.Name} price group (RTC-07, 2026-11-23)" );
+				AddPhoto( new Photo { FilePath = "", PriceGroup = group, Active = true }, file, Placement.Service, sorts, imagesPath, dataPath, db, table );
 			}
 		}
 
@@ -141,7 +144,7 @@ public static partial class PhotoImport
 			table.NotParsed( $"img/{file}", file, "No placement or reason in the step; not imported" );
 		}
 
-		var listed = sitePhotos.Keys.Concat( libraryPhotos.Keys ).Concat( notImported.Keys );
+		var listed = sitePhotos.Keys.Concat( servicePhotos.Keys ).Concat( notImported.Keys );
 		foreach ( var missing in listed.Where( k => !files.Contains( k, StringComparer.OrdinalIgnoreCase ) ) )
 		{
 			table.NotParsed( "img", missing, "Named in the step but the file is missing" );
@@ -161,7 +164,7 @@ public static partial class PhotoImport
 		photo.ThumbPath = full.ThumbPath;
 		db.Photos.Add( photo );
 		table.Row(
-			placement switch { Placement.Home => "Home carousel", Placement.IndoorSite => "Indoor site page", _ => "Library" },
+			placement switch { Placement.Home => "Home carousel", Placement.IndoorSite => "Indoor site page", Placement.Service => $"{photo.PriceGroup!.Name} price group", _ => "Library" },
 			photo.Sort, file, photo.Caption, photo.FilePath, photo.ThumbPath,
 			$"{full.Image.Width}×{full.Image.Height}, {full.Image.Bytes / 1024} KB" );
 	}

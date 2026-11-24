@@ -138,7 +138,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
 
-		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == GroupId && g.Site.Code == SiteCode && g.ServiceId == null && !g.IsDeleted );
+		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == GroupId && g.Site.Code == SiteCode && !g.IsDeleted );
 
 		if ( group is null ) return null;
 

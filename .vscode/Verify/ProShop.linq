@@ -10,8 +10,8 @@ var db = new RtcDbContext( new DbContextOptionsBuilder<RtcDbContext>().UseSqlite
 
 string Money( int? cents ) => cents is null ? "" : cents % 100 == 0 ? $"${cents / 100}" : $"${cents / 100m:0.00}";
 
-var groups = db.PriceGroups.AsNoTracking().Include( g => g.Site ).Where( g => g.ServiceId == null ).OrderBy( g => g.Site.Code ).ThenBy( g => g.Sort ).ToList();
-var items = db.PriceItems.AsNoTracking().Where( p => p.PriceGroup.ServiceId == null ).ToList();
+var groups = db.PriceGroups.AsNoTracking().Include( g => g.Site ).Where( g => g.Code == null ).OrderBy( g => g.Site.Code ).ThenBy( g => g.Sort ).ToList();
+var items = db.PriceItems.AsNoTracking().Where( p => p.PriceGroup.Code == null ).ToList();
 
 foreach ( var group in groups )
 {

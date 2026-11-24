@@ -62,7 +62,7 @@ public static class BrochurePrompt
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted && r.Kind != CourtRateKind.NoCharge && r.Kind != CourtRateKind.Custom )
 			.OrderBy( r => r.Sort )
 			.ToListAsync();
-		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id && g.ServiceId == null && !g.IsDeleted ).OrderBy( g => g.Sort ).ToListAsync();
+		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id && !g.IsDeleted ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
 		var groupIds = groups.Select( g => g.Id ).ToList();
 		var items = await draft.PriceItems.Where( i => groupIds.Contains( i.PriceGroupId ) && !i.IsDeleted ).OrderBy( i => i.Sort ).ToListAsync();
 		var programs = ( await draft.SitePrograms.Where( p => p.SiteId == site.Id && !p.IsDeleted ).ToListAsync() )
@@ -181,7 +181,7 @@ public static class BrochurePrompt
 
 		- `brochure.site` is "Indoor", "Outdoor", "Both" or "Other". When it isn't {{name}} or Both, return only the `brochure` block.
 		- Dates are "YYYY-MM-DD". A skip of one day has the same `first` and `last`.
-		- `unmatched[].section` is one of Site Details, Membership, Court Details, Pro Shop, Programs or Other: the section above whose rows it's most like, or Other when none is (private lessons, birthday parties); `details` is what the brochure says and `suggestion` what staff might add or change.
+		- `unmatched[].section` is one of Site Details, Membership, Court Details, Pro Shop, Programs or Other: the section above whose rows it's most like, or Other when none is; `details` is what the brochure says and `suggestion` what staff might add or change.
 		- `review.unsure` lists each value you aren't sure of, a typo you fixed, or a row matched under another name; `review.notes` is anything else staff should know.
 		- Text staff read (`unmatched` details and suggestions, `review` reasons and notes) gives times as "6:00–7:00 PM" and dates as "September 7, 2026", never the 24-hour or YYYY-MM-DD forms used for values.
 		- Before answering, compare each weekly-hours day with the brochure time by time, and check that every typo you fixed is in `review.unsure`.

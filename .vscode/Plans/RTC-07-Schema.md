@@ -166,8 +166,6 @@ erDiagram
   Site ||--o{ MembershipDue : charges
   Site ||--o{ PriceGroup : lists
   PriceGroup ||--o{ PriceItem : holds
-  Service |o--o{ PriceGroup : "its prices"
-  Site ||--o{ Service : offers
   Site {
     int Id PK
     string Code UK
@@ -216,7 +214,8 @@ erDiagram
     int SiteId FK
     string Name "unique per site (not deleted)"
     string Key "token name, unique per site (not deleted)"
-    int ServiceId FK "null = Pro Shop"
+    string Code "privates, parties, birthdays; null = staff group"
+    string Body "markdown, built-in groups only"
     bool IsDeleted
     int Sort
   }
@@ -230,14 +229,6 @@ erDiagram
     bool IsDeleted
     int Sort
   }
-  Service {
-    int Id PK
-    int SiteId FK
-    string Code "privates, parties, birthdays"
-    string Title
-    int Sort
-    bool Active
-  }
 ```
 
 ### Content and files
@@ -249,6 +240,7 @@ erDiagram
   Site |o--o{ Photo : "hero pool"
   Site |o--o{ Photo : "site page"
   EventOccurrence |o--o{ Photo : gallery
+  PriceGroup |o--o{ Photo : "service photos"
   EventOccurrence |o--o{ Update : "card for"
   Event ||--|{ EventOccurrence : "dates, each year"
   Site {
@@ -265,6 +257,7 @@ erDiagram
     int HeroSiteId FK "null"
     int SiteId FK "null"
     int EventOccurrenceId FK "null"
+    int PriceGroupId FK "null"
     int Sort
     bool Active
   }
@@ -372,9 +365,8 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `MembershipDue` | Indoor six dues per month, Outdoor four per season. Outdoor's "Guest Fee" row moves to `Site.GuestFeeCents`. **The first table the importer builds** (RTC-06 step 3) |
-| `PriceGroup` | One price table on a page: the Pro Shop's "Stringing Services" and "Strings" (`ServiceId` null), and one per service ("Private Lessons", "Parties", "Birthday Parties", `ServiceId` set). `Key` is an optional token name. Seeded on Indoor |
+| `PriceGroup` | One price table: the Pro Shop's own groups ("Stringing Services", "Strings"; `Code` null, staff add and delete them) and the built-in service groups ("Private Lessons", "Parties", "Birthday Parties"; `Code` `privates`, `parties`, `birthdays`, unique per site among groups not deleted; can't be deleted). Only a built-in group has `Body` (markdown staff text, seeded from RTC-11's approved copy) and photos (`Photo.PriceGroupId`); its public page finds it by `Code`. `Key` is an optional token name. Seeded on Indoor |
 | `PriceItem` | A row in a price group. The one stringing policy line that isn't a price is a text-only row (`PriceCents` null); policy lines that repeat prices are dropped. `Key` is an optional token name. `Sort` starts at 1 per group |
-| `Service` | A whole page: Private Lessons, Parties, Birthdays. Title only; the wording is in the page's code (RTC-11) and its prices are the `PriceGroup` rows pointing at it. Not listed in Find a program. Imported into Indoor |
 
 Pages built from these tables show every row grouped by site, with no hard-coded site. With only Indoor rows they look like today.
 
@@ -384,7 +376,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home banner strip (several may; 2026-11-20). `EventOccurrenceId` gives one of an event's dates a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped. `IsDeleted` soft-deletes it (2026-11-19) |
 | `Event` | What stays the same each time (Terry, 2026-11-21): title, who and where (a site or `LocationText`). `IsRecurring` is set when it's added (**Add One-Time Event** or **Add Recurring Event**) and never changes. Every event has at least one occurrence; a one-time event has exactly one. Kept after it passes, so past events stay as an archive with no public page yet |
 | `EventOccurrence` | One time the event happens: dates, entry form, entry deadline, cost (`CostText`, free text), text (`Body`; a new occurrence starts with the previous one's text) and an optional thumbnail (`ImagePath`). Its photo gallery is `Photo.EventOccurrenceId` (10 to 30 photos; uploads wait for media management). Occurrences are added by hand, usually once a year; there's no "repeat until" |
-| `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventOccurrenceId` (that occurrence's gallery) |
+| `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventOccurrenceId` (that occurrence's gallery), `PriceGroupId` (a built-in service group's photos, in `Sort` order; a service page shows none, one, or a carousel from two). `Active` false hides it; a removed service photo keeps its `PriceGroupId` so History can restore it. Each placement is its own row, so one library image can be placed more than once |
 | `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once |
 | `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`SiteId`, `Page`, `BlockKey`); `SiteId` is null for club-wide blocks. Blocks are listed in code (`PageBlocks`) and seeded by the importer. None are listed today (2026-11-19), so the table is empty |
@@ -412,7 +404,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Please take note | `SiteProgram.Notes` |
 | Hours tables | `SiteSeason`, `SeasonHours` |
 | Dues and stringing price lists | `MembershipDue`, `PriceItem` |
-| Lessons and parties pages | `Service` |
+| Lessons and parties pages | The built-in `PriceGroup` found by `Code`: `Body`, its `PriceItem` rows and its photos |
 | Events, pros | `Event`, `Pro` |
 | Facility page season banner | `Site.ProgramsStart`, `RegistrationOpens`, `BrochureDocumentId` |
 
@@ -536,3 +528,5 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-23 | Approved (Terry): Court Rate Description as staff text, as built (the row above), after a save tested on Outdoor's Court Time |
 | 2026-11-23 | Services become built-in Pro Shop price groups (Terry): `Service` is dropped; `PriceGroup` gains `Code` (fixed: `privates`, `parties`, `birthdays`; null for a staff group; a group with a code is built in and can't be deleted) and `Body` (markdown staff text, edited only on built-in groups; brings back RTC-11's `Service.Body`). The admin shows them in a Services section on Pro Shop; the public Services page finds one by its `Code`. Parties and Birthday Parties stay two groups (RTC-10 asks the club whether to merge them). Each service has its own public Razor page (Terry, the same day), finding its group by `Code` |
 | 2026-11-23 | Service photos (Terry): `Photo` gains a placement `PriceGroupId` (that group's photos, in `Sort` order), like `EventOccurrenceId`. A service page shows none, one image, or a carousel from two. The importer places the old Birthday Parties image on the `birthdays` group; the old Pro Shop carousel stays unplaced until the public Pro Shop page is built |
+| 2026-11-23 | Approved (Terry): Services as built-in Pro Shop groups, as built (the two rows above), after preview checks and a Seasonal Maintenance test (a draft's service photo edits stayed off live until Apply, which carried them and their History). `PriceGroup.Code` is unique per site among groups not deleted. RTC-11's service text entry is removed, since `Body` now holds that copy (the importer seeds it in `PriceGroupSeed`) |
+| 2026-11-23 | Approved (Terry), Claude's decisions with the services: each placement is its own `Photo` row (adding a library image to a service makes a new row copying the library caption); Remove sets `Active` false and keeps `PriceGroupId`, so History restores it, and adding the same image again brings that row back; photo add and remove are History cards ("Photo: {file}") on the group and on Pro Shop's history, and reordering isn't recorded, like every list; `Photo` is a brochure draft table, owned through its price group; Pro Shop's checklist line reads "Stringing, string and service prices"; `MediaLibrary` tolerates two `Photo` rows for one file; the LINQPad checks read the service groups by `Code` |

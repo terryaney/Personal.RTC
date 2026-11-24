@@ -94,10 +94,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		else if ( Table == nameof( PriceGroup ) && RowId is not null )
 		{
 			var itemIds = db.PriceItems.Where( i => i.PriceGroupId == RowId ).Select( i => i.Id );
+			var photoIds = db.Photos.Where( p => p.PriceGroupId == RowId ).Select( p => p.Id );
 
 			rows = db.ContentHistory.Where( h => h.SiteId == siteId && (
 				( h.TableName == nameof( PriceGroup ) && h.RowId == RowId )
 				|| ( h.TableName == nameof( PriceItem ) && itemIds.Contains( h.RowId ) )
+				|| ( h.TableName == nameof( Photo ) && photoIds.Contains( h.RowId ) )
 			) );
 		}
 		else if ( ContentHistoryWriter.FindTable( db, Table ) is not null && RowId is not null )

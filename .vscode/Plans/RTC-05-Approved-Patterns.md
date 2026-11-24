@@ -66,13 +66,13 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 - A step whose rows the next step needs returns them, as `SiteSeed` does (`SiteSeasonImport` returns `ImportedSeason` records for `SeasonHoursImport`).
 
 ## 5. Importer: services, price groups and approved copy (approved 2026-11-16)
-**What:** Batch C of pattern 2: Privates, Parties and Birthdays into `Service`, their cost lines into `PriceItem`, and `PriceGroup` linking every price table to its page.
+**What:** Batch C of pattern 2: Privates, Parties and Birthdays as built-in `PriceGroup` rows (`Code` and `Body`; `Service` was dropped 2026-11-23, RTC-07), their cost lines into `PriceItem`.
 
-**Example files:** `tools/Rtc.Import/Tables/ServiceImport.cs`, `tools/Rtc.Import/Tables/PriceGroupSeed.cs`, `tools/Rtc.Import/Tables/PriceItemImport.cs`
+**Example files:** `tools/Rtc.Import/Tables/PriceGroupSeed.cs`, `tools/Rtc.Import/Tables/PriceItemImport.cs`
 
 **Decisions:**
-- **Links are foreign keys** (RTC-07 conventions). A group of rows sharing a text value becomes its own table; the importer links rows through navigation properties (`PriceGroup = groups.Strings`, `Service = services.Privates`).
-- **Run order** where rows link to each other: `ServiceImport` returns `SeededServices`, `PriceGroupSeed` returns `SeededPriceGroups`, then `PriceItemImport` uses them.
+- **Links are foreign keys** (RTC-07 conventions). A group of rows sharing a text value becomes its own table; the importer links rows through navigation properties (`PriceGroup = groups.Strings`, `PriceGroup = group` on a service photo).
+- **Run order** where rows link to each other: `PriceGroupSeed` returns `SeededPriceGroups`, then `PriceItemImport` and `PhotoImport` use them.
 - **Approved copy:** when Terry approves rewritten text, the step stores it as a constant and lists the source text under **Moved** as "Replaced by approved copy (RTC-07, date)". The wording isn't otherwise changed on the way in.
 - **Cost lines to rows:** each source line must match a strict shape for its service (`$N/hr or $N/30 minutes for Who` gives two rows; `$N for who` gives one, label as typed). Anything else is **Not parsed**. A cost line added where no shape is mapped (Parties) is **Not parsed** until it's mapped.
 - **Placeholders:** a value with no source that Terry supplies until the club confirms it is a constant in the step and listed under **Guesses**, so it's cleared before sign-off. A row Terry approves with no price (Parties "Site rental", note "Call for details") is a text-only row, not a Guess.
@@ -372,6 +372,20 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - The page passes the values in; the partial shows them, so a box never promises what the page won't take.
 - A wrong type or a file too large is refused with a red line naming it. A one-file box replaces its file; a several-file box adds up to its limit and hides once full. Each file shows as a row with its size and an X.
 - `filesOf( box )` gives the chosen files and `filedrop:change` fires on every change; the page uploads them itself.
+
+## 24. Photos placed on a row, and built-in rows (approved 2026-11-23)
+**What:** a row's own photo list, picked from the media library: first used by the built-in service groups on Pro Shop (`Photo.PriceGroupId`); event galleries (`Photo.EventOccurrenceId`) follow it. Built-in rows sit in their own section of a list page.
+
+**Example files:** `Pages/Admin/ProShop/Group.cshtml(.cs)` (Photos list, `OnPostAddPhotoAsync`, `OnPostRemovePhotoAsync`, `OnPostSortPhotosAsync`, `OnGetImagesAsync`), `Pages/Admin/ProShop/Index.cshtml(.cs)` (Services section), `tools/Rtc.Import/Tables/PriceGroupSeed.cs`.
+
+**Decisions:**
+- **Placement rows:** each placement is its own `Photo` row with the placement's foreign key; adding a library image makes a new row copying the library caption. `MediaLibrary` reads captions tolerating several rows per file.
+- **Add:** a form under the list with the image picker (`data-image-field`, `data-picker`, the page's own `OnGetImagesAsync` for search) and **Add Photo**; an image already shown is refused with the page's error message. It's added last.
+- **Remove:** a **Remove** button per row with the confirm dialog; it sets `Active` false and keeps the placement, so History's Restore brings it back, and adding the same image again reactivates that row.
+- **Order:** drag or Alt+↑/↓ (`row-sort.ts`, its own `data-sort-url`); not recorded in History, like every list.
+- **History:** add and remove are cards titled "Photo: {file}" on the owning row's history and its section's (the section lists `Photo` in `ChildTables`); `ContentHistoryWriter` takes a photo's site from its placed row.
+- **Drafts:** a placement on a drafted table's row makes `Photo` a draft table, owned through that row (`BrochureDrafts.Tables`).
+- **Built-in rows:** fixed by a `Code` (null for staff rows), listed after the staff rows under their own `h2`, marked **Built in**, with no Delete and their own drag order; only they get the extra editors (staff text, photos).
 
 ## Developer setup
 - F5 in VS Code: **Rtc.Web with Chrome** or **with Edge** (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`, opens `/admin`) and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

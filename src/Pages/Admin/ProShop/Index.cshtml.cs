@@ -10,13 +10,17 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Pro Shop";
 
-	/// <summary>A price group; <paramref name="LastChangedAt"/> is the latest save on the group or its items, null when none since the import.</summary>
+	/// <summary>A price group; <paramref name="LastChangedAt"/> is the latest save on the group, its items or its photos, null when none since the import.</summary>
 	/// <param name="UsedIn">The page texts and code that use the group's or its items' values.</param>
 	public sealed record GroupRow( int Id, string Name, int ItemCount, DateTime? LastChangedAt, string? LastChangedBy, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	public string SiteCode { get; private set; } = "";
 
+	/// <summary>The shop's own groups, which staff add and delete.</summary>
 	public IReadOnlyList<GroupRow> Groups { get; private set; } = [];
+
+	/// <summary>The built-in service groups, which can't be deleted.</summary>
+	public IReadOnlyList<GroupRow> Services { get; private set; } = [];
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
@@ -25,7 +29,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
 
 		var uses = await DataValues.LoadUsesAsync( db );
-		var groups = await ProShopGroups( SiteCode )
+		var groups = await SiteGroups( SiteCode )
 			.AsNoTracking()
 			.OrderBy( g => g.Sort ).ThenBy( g => g.Id )
 			.Select( g => new
@@ -33,46 +37,39 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				g.Id,
 				g.Name,
 				g.Key,
+				g.Code,
 				ItemCount = db.PriceItems.Count( i => i.PriceGroupId == g.Id && !i.IsDeleted ),
 				Last = db.ContentHistory
 					.Where( h => ( h.TableName == nameof( PriceGroup ) && h.RowId == g.Id )
-						|| ( h.TableName == nameof( PriceItem ) && db.PriceItems.Any( i => i.Id == h.RowId && i.PriceGroupId == g.Id ) ) )
+						|| ( h.TableName == nameof( PriceItem ) && db.PriceItems.Any( i => i.Id == h.RowId && i.PriceGroupId == g.Id ) )
+						|| ( h.TableName == nameof( Photo ) && db.Photos.Any( p => p.Id == h.RowId && p.PriceGroupId == g.Id ) ) )
 					.OrderByDescending( h => h.ChangedAt )
 					.Select( h => new { h.ChangedAt, h.ChangedBy } )
 					.FirstOrDefault()
 			} )
-			.Select( g => new { g.Id, g.Name, g.Key, g.ItemCount, LastChangedAt = g.Last == null ? (DateTime?)null : g.Last.ChangedAt, LastChangedBy = g.Last == null ? null : g.Last.ChangedBy } )
+			.Select( g => new { g.Id, g.Name, g.Key, g.Code, g.ItemCount, LastChangedAt = g.Last == null ? (DateTime?)null : g.Last.ChangedAt, LastChangedBy = g.Last == null ? null : g.Last.ChangedBy } )
 			.ToListAsync();
 
-		Groups =
-		[
-			.. groups.Select( g => new GroupRow(
-				g.Id, g.Name, g.ItemCount, g.LastChangedAt, g.LastChangedBy,
-				DataValues.UsedUnder( uses, g.Key is null ? null : $"{SiteCode}.{g.Key}." )
-			) )
-		];
+		var rows = groups.Select( g => ( g.Code, Row: new GroupRow(
+			g.Id, g.Name, g.ItemCount, g.LastChangedAt, g.LastChangedBy,
+			DataValues.UsedUnder( uses, g.Key is null ? null : $"{SiteCode}.{g.Key}." )
+		) ) ).ToList();
+
+		Groups = [ .. rows.Where( r => r.Code is null ).Select( r => r.Row ) ];
+		Services = [ .. rows.Where( r => r.Code is not null ).Select( r => r.Row ) ];
 
 		Usage = await DataKeyUsage.LoadAsync( db, uses, Title, [ .. groups.Where( g => g.Key is not null ).Select( g => $"{SiteCode}.{g.Key}." ) ], Request.PathBase );
 	}
 
-	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )
-	{
-		var groups = await ProShopGroups( AdminSite.FromRoute( HttpContext )! ).ToListAsync();
+	public Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids ) =>
+		SortAsync( SiteGroups( AdminSite.FromRoute( HttpContext )! ).Where( g => g.Code == null ), ids );
 
-		if ( !RowOrder.Apply( groups, ids, g => g.Id, ( g, sort ) => g.Sort = sort ) )
-		{
-			TempData[ "Error" ] = RowOrder.StaleMessage;
-			return new ConflictResult();
-		}
-
-		await db.SaveChangesAsync();
-
-		return new NoContentResult();
-	}
+	public Task<IActionResult> OnPostSortServicesAsync( [FromBody] int[] ids ) =>
+		SortAsync( SiteGroups( AdminSite.FromRoute( HttpContext )! ).Where( g => g.Code != null ), ids );
 
 	public async Task<IActionResult> OnPostDeleteAsync( int id )
 	{
-		var group = await ProShopGroups( AdminSite.FromRoute( HttpContext )! ).SingleOrDefaultAsync( g => g.Id == id );
+		var group = await SiteGroups( AdminSite.FromRoute( HttpContext )! ).SingleOrDefaultAsync( g => g.Id == id && g.Code == null );
 
 		if ( group is null ) return NotFound();
 
@@ -91,7 +88,22 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public static string Items( int count ) => count == 1 ? "1 item" : $"{count} items";
 
-	/// <summary>The site's groups shown on Pro Shop: not deleted and not a service's.</summary>
-	private IQueryable<PriceGroup> ProShopGroups( string siteCode ) =>
-		db.PriceGroups.Where( g => g.Site.Code == siteCode && g.ServiceId == null && !g.IsDeleted );
+	private async Task<IActionResult> SortAsync( IQueryable<PriceGroup> listed, int[] ids )
+	{
+		var groups = await listed.ToListAsync();
+
+		if ( !RowOrder.Apply( groups, ids, g => g.Id, ( g, sort ) => g.Sort = sort ) )
+		{
+			TempData[ "Error" ] = RowOrder.StaleMessage;
+			return new ConflictResult();
+		}
+
+		await db.SaveChangesAsync();
+
+		return new NoContentResult();
+	}
+
+	/// <summary>The site's groups that aren't deleted: the shop's and the built-in services.</summary>
+	private IQueryable<PriceGroup> SiteGroups( string siteCode ) =>
+		db.PriceGroups.Where( g => g.Site.Code == siteCode && !g.IsDeleted );
 }

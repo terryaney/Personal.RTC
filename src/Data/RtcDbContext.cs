@@ -26,7 +26,6 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<MembershipDue> MembershipDues => Set<MembershipDue>();
 	public DbSet<PriceGroup> PriceGroups => Set<PriceGroup>();
 	public DbSet<PriceItem> PriceItems => Set<PriceItem>();
-	public DbSet<Service> Services => Set<Service>();
 	public DbSet<Photo> Photos => Set<Photo>();
 	public DbSet<Document> Documents => Set<Document>();
 	public DbSet<Update> Updates => Set<Update>();
@@ -58,6 +57,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		{
 			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
 			b.HasIndex( g => new { g.SiteId, g.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( g => new { g.SiteId, g.Code } ).IsUnique().HasFilter( "IsDeleted = 0" );
 		} );
 
 		modelBuilder.Entity<PriceItem>( b =>

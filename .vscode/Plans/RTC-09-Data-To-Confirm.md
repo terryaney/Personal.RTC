@@ -59,4 +59,4 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 | What | Stored | Why it's unsure | Fix in |
 |---|---|---|---|
 | Pro Shop carousel photos (3) and the Birthday Parties photo | In the photo library, no placement | Placement decided when those pages exist | Photos |
-| Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Service page code (copy in RTC-11) |
+| Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Each service group's Text on Pro Shop (`PriceGroup.Body`) |

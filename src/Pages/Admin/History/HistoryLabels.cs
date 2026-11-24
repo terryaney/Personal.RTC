@@ -13,7 +13,8 @@ public static class HistoryLabels
 	{
 		[ "EventOccurrenceId" ] = "Event",
 		[ "IsDeleted" ] = "Deleted",
-		[ "Sort" ] = "Order"
+		[ "Sort" ] = "Order",
+		[ "ThumbPath" ] = "Thumbnail"
 	};
 
 	/// <returns>The field's label, or the column's code name when no form edits it.</returns>

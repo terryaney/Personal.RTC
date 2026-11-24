@@ -14,6 +14,10 @@ public class Photo
 	public Site? Site { get; set; }
 	public int? EventOccurrenceId { get; set; }
 	public EventOccurrence? EventOccurrence { get; set; }
+	/// <summary>A built-in service group whose page shows the photo, in <see cref="Sort"/> order.</summary>
+	public int? PriceGroupId { get; set; }
+	public PriceGroup? PriceGroup { get; set; }
 	public int Sort { get; set; }
+	/// <summary>False hides the photo from its placement; a removed service photo keeps its group so History can restore it.</summary>
 	public bool Active { get; set; }
 }
