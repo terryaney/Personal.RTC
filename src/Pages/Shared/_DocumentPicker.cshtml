@@ -1,0 +1,24 @@
+@using Rtc.Web.Pages.Admin
+@model DocumentPicker
+@{
+	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
+	Context.Items[ DocumentPicker.UploadModalKey ] = true;
+}
+<div class="admin-inline" data-document-picker data-document-upload="@Url.Page( "/Admin/Media/Index", "DocumentUpload", new { site = AdminSite.Club } )"
+	 data-document-replace="@Url.Page( "/Admin/Media/Index", "DocumentReplace", new { site = AdminSite.Club } )">
+	<select id="@Model.ElementId" name="@Model.Name" class="form-select@( invalid ? " input-validation-error" : "" )" data-picker="optional"
+			data-picker-class="admin-inline-grow admin-inline-half" data-picker-menu="dropdown-menu-end admin-doc-menu" data-document-select>
+		<option value="">None</option>
+		@foreach ( var option in Model.Options )
+		{
+			<option value="@option.Id" selected="@( option.Id == Model.Picked )" data-note="@option.FileName" data-uses="@System.Text.Json.JsonSerializer.Serialize( option.OtherUses )">@option.Title</option>
+		}
+	</select>
+	<button type="button" class="btn btn-outline-primary" title="@Model.UpdateLabel" disabled="@( Model.Picked is null )" data-document-update="@Model.UpdateLabel">
+		<svg aria-hidden="true"><use href="#admin-i-repeat" /></svg><span class="admin-inline-label">@Model.UpdateLabel</span>
+	</button>
+	<button type="button" class="btn btn-outline-primary" title="Upload New" data-document-new>
+		<svg aria-hidden="true"><use href="#admin-i-upload" /></svg><span class="admin-inline-label">Upload New</span>
+	</button>
+</div>
+<div class="form-text" role="status" data-document-status hidden></div>

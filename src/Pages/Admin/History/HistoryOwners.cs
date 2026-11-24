@@ -55,6 +55,16 @@ public static class HistoryOwners
 				new( image.FileName, ownerUrl )
 			];
 		} ),
+		new( "/Admin/Media/Document", nameof( Document ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var title = await db.Documents.Where( d => d.Id == id ).Select( d => d.Title ).SingleOrDefaultAsync();
+			return title is null ? null :
+			[
+				new( Media.DocumentModel.DocumentsCrumb, url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = Media.IndexModel.DocumentsShow } ) ),
+				new( title, ownerUrl )
+			];
+		} ),
 		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>
 		{
 			var id = Id( values, "id" );

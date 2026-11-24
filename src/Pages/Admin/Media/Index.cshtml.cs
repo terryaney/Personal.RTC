@@ -2,14 +2,22 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
-public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentUploads documents, BrochureDrafts drafts, TimeProvider time, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Media";
 
 	public const string EventsShow = "events";
+
+	public const string DocumentsShow = "documents";
+
+	/// <param name="Uses">How many brochures and entry forms use it.</param>
+	/// <param name="DeleteRefusal">Why Delete is refused while something uses it; null when it can be deleted.</param>
+	/// <param name="LastChangedAt">The latest save to the document; null when no one has saved it since the import.</param>
+	public sealed record DocumentRow( Document Document, int Uses, string? DeleteRefusal, DateTime? LastChangedAt, string? LastChangedBy );
 
 	public const int PageSize = 48;
 
@@ -25,7 +33,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 	/// <param name="LastUpload">The occurrence's newest image's upload time.</param>
 	public sealed record EventRow( int EventId, int OccurrenceId, bool IsRecurring, string Name, DateOnly? FirstDate, DateOnly? LastDate, int Images, DateTime LastUpload );
 
-	/// <summary>A folder's code, or <see cref="EventsShow"/>; blank shows the first folder.</summary>
+	/// <summary>A folder's code, <see cref="EventsShow"/> or <see cref="DocumentsShow"/>; blank shows the first folder.</summary>
 	[BindProperty( SupportsGet = true, Name = "show" )]
 	public string? Show { get; set; }
 
@@ -47,7 +55,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 	public IReadOnlyList<MediaFolder> Folders { get; private set; } = [];
 
-	/// <summary>The folder shown; null on the Events view.</summary>
+	/// <summary>The folder shown; null on the Events and Documents views.</summary>
 	public MediaFolder? Folder { get; private set; }
 
 	public IReadOnlyList<MediaCard> Cards { get; private set; } = [];
@@ -58,6 +66,8 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 	public int Pages => Math.Max( 1, (int)Math.Ceiling( Total / (double)PageSize ) );
 
 	public IReadOnlyList<EventRow> Events { get; private set; } = [];
+
+	public IReadOnlyList<DocumentRow> Documents { get; private set; } = [];
 
 	public FileDrop Drop => new(
 		"media", $"Add Images to {Folder!.Name}", $"Drop images here or select them from your computer. They're filed in {Folder.Name}.",
@@ -71,6 +81,12 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		if ( Show == EventsShow )
 		{
 			Events = await EventRowsAsync();
+			return Page();
+		}
+
+		if ( Show == DocumentsShow )
+		{
+			Documents = await DocumentRowsAsync();
 			return Page();
 		}
 
@@ -181,6 +197,71 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		return new JsonResult( new BatchResult( images.Count - issues.Count, ids.Length, issues ) );
 	}
 
+	/// <summary>Soft-deletes a document nothing uses; its URL stops working until History restores it.</summary>
+	public async Task<IActionResult> OnPostDeleteDocumentAsync( int id )
+	{
+		var document = await db.Documents.SingleOrDefaultAsync( d => d.Id == id && !d.IsDeleted );
+
+		if ( document is null ) return NotFound();
+
+		if ( DocumentUses.DeleteRefusal( ( await DocumentUses.ForAsync( db, Url, drafts ) )[ id ] ) is { } refusal )
+		{
+			TempData[ "Error" ] = refusal;
+		}
+		else
+		{
+			document.IsDeleted = true;
+			ContentHistoryWriter.AddChanges( db, document, Title, document.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+			await db.SaveChangesAsync();
+			await drafts.SyncDocumentsAsync( [ document.Id ] );
+			TempData[ "Message" ] = $"Deleted {document.Title}. View History can restore it.";
+		}
+
+		return Redirect( ShowUrl( DocumentsShow ) );
+	}
+
+	/// <summary>A document picker's Upload New: a new document with its own URL.</summary>
+	/// <returns>The new document for the picker, or 400 with the reason it was refused.</returns>
+	public async Task<IActionResult> OnPostDocumentUploadAsync( IFormFile? file, string? title, string? fileName )
+	{
+		var name = DocumentUploads.NormalizeFileName( fileName );
+
+		if ( file is null ) return BadRequest( new { message = "Choose a PDF to upload." } );
+		if ( string.IsNullOrWhiteSpace( title ) || title.Trim().Length > DocumentUploads.TitleLength ) return BadRequest( new { message = $"Title: {DocumentUploads.TitleRule}" } );
+		if ( !await documents.FileNameFreeAsync( name ) ) return BadRequest( new { message = $"File Name: {DocumentUploads.FileNameRule}" } );
+
+		var upload = await DocumentUploads.ReadAsync( file );
+
+		if ( upload.Bytes is null ) return BadRequest( new { message = upload.Problem } );
+
+		var document = await documents.AddAsync( upload.Bytes, title.Trim(), name, Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+
+		return new JsonResult( DocumentJson( document ) );
+	}
+
+	/// <summary>A document picker's Update: a new file for the document, keeping its URL.</summary>
+	/// <returns>The document, or 400 with the reason the file was refused.</returns>
+	public async Task<IActionResult> OnPostDocumentReplaceAsync( int id, IFormFile? file )
+	{
+		var document = await db.Documents.SingleOrDefaultAsync( d => d.Id == id && !d.IsDeleted );
+
+		if ( document is null ) return NotFound();
+		if ( file is null ) return BadRequest( new { message = "Choose a PDF to upload." } );
+
+		var upload = await DocumentUploads.ReadAsync( file );
+
+		if ( upload.Bytes is null ) return BadRequest( new { message = upload.Problem } );
+
+		await documents.ReplaceAsync( document, upload.Bytes );
+		ContentHistoryWriter.AddChanges( db, document, Title, document.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await db.SaveChangesAsync();
+		await drafts.SyncDocumentsAsync( [ document.Id ] );
+
+		return new JsonResult( DocumentJson( document ) );
+	}
+
+	private static object DocumentJson( Document document ) => new { id = document.Id, title = document.Title, fileName = document.FileName };
+
 	private object PickerJson( MediaLibrary.Image image ) =>
 		new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) };
 
@@ -192,6 +273,31 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		Url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = Show, q = Query, p = pageNumber > 1 ? pageNumber : (int?)null } )!;
 
 	public string ShowUrl( string show ) => Url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show } )!;
+
+	/// <returns>The documents that aren't deleted, by title.</returns>
+	private async Task<IReadOnlyList<DocumentRow>> DocumentRowsAsync()
+	{
+		var uses = await DocumentUses.ForAsync( db, Url, drafts );
+		var rows = await db.Documents.AsNoTracking()
+			.Where( d => !d.IsDeleted )
+			.Select( d => new
+			{
+				Document = d,
+				Last = db.ContentHistory
+					.Where( h => h.TableName == nameof( Document ) && h.RowId == d.Id )
+					.OrderByDescending( h => h.ChangedAt )
+					.Select( h => new { h.ChangedAt, h.ChangedBy } )
+					.FirstOrDefault()
+			} )
+			.ToListAsync();
+
+		return
+		[
+			.. rows
+				.OrderBy( r => r.Document.Title, StringComparer.CurrentCultureIgnoreCase )
+				.Select( r => new DocumentRow( r.Document, uses[ r.Document.Id ].Count(), DocumentUses.DeleteRefusal( uses[ r.Document.Id ] ), r.Last?.ChangedAt, r.Last?.ChangedBy ) )
+		];
+	}
 
 	/// <returns>The occurrences that own images, newest first.</returns>
 	private async Task<IReadOnlyList<EventRow>> EventRowsAsync()

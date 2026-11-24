@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
@@ -43,7 +42,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	public string SiteCode { get; private set; } = "";
 
-	public IReadOnlyList<SelectListItem> Documents { get; private set; } = [];
+	public DocumentPicker Brochure { get; private set; } = null!;
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
@@ -69,13 +68,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			Address = site.Address,
 			MapUrl = site.MapUrl
 		};
+		await LoadBrochureAsync();
 	}
 
 	public async Task<IActionResult> OnPostAsync()
 	{
 		var site = await LoadAsync();
+		await LoadBrochureAsync();
 
-		if ( Input.BrochureDocumentId is { } documentId && !Documents.Any( d => d.Value == documentId.ToString() ) )
+		if ( Input.BrochureDocumentId is { } documentId && !Brochure.Has( documentId ) )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.BrochureDocumentId )}", SiteDetailsInput.BrochureRule );
 		}
@@ -125,6 +126,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		return await PhotoLists.SortAsync( db, new( list, await SiteAsync() ), ids, TempData );
 	}
 
+	private async Task LoadBrochureAsync() =>
+		Brochure = await DocumentPicker.LoadAsync(
+			db, Url, $"{nameof( Input )}.{nameof( Input.BrochureDocumentId )}", Input.BrochureDocumentId, "Update File", Media.DocumentUses.SiteKey( SiteCode )
+		);
+
 	private Task<Site> SiteAsync()
 	{
 		var code = AdminSite.FromRoute( HttpContext );
@@ -137,11 +143,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		var code = AdminSite.FromRoute( HttpContext );
 		var site = await SiteAsync();
 		SiteCode = site.Code;
-
-		Documents = await db.Documents.AsNoTracking()
-			.OrderBy( d => d.Title )
-			.Select( d => new SelectListItem( d.Title, d.Id.ToString() ) )
-			.ToListAsync();
 
 		uses = await DataValues.LoadUsesAsync( db );
 		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,

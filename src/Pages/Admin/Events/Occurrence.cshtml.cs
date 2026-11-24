@@ -63,7 +63,7 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 		if ( !await LoadAsync() ) return NotFound();
 
 		await LoadFormAsync();
-		await Occurrence.ValidateAsync( ModelState, Form.Documents, Form.Preview, media );
+		await Occurrence.ValidateAsync( ModelState, Form.EntryForm, Form.Preview, media );
 
 		if ( !ModelState.IsValid ) return Page();
 
@@ -110,8 +110,7 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 
 	private async Task LoadFormAsync()
 	{
-		var documents = await db.Documents.AsNoTracking().OrderBy( d => d.Title ).Select( d => new OccurrenceForm.Option( d.Id, d.Title ) ).ToListAsync();
-		Form = new( documents, await Occurrence.ThumbnailPickerAsync( media, Id ), Render( Text( Occurrence.Body ) ) );
+		Form = new( await Occurrence.EntryFormPickerAsync( db, Url, Id ), await Occurrence.ThumbnailPickerAsync( media, Id ), Render( Text( Occurrence.Body ) ) );
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 

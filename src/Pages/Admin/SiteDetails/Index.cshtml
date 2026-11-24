@@ -30,11 +30,9 @@
 			<input asp-for="Input.Tagline" class="form-control" />
 			<span asp-validation-for="Input.Tagline"></span>
 		</div>
-		<div class="col-md-6">
+		<div class="col-12">
 			<label asp-for="Input.BrochureDocumentId" class="form-label"></label>
-			<select asp-for="Input.BrochureDocumentId" asp-items="Model.Documents" class="form-select" data-picker="optional">
-				<option value="">None</option>
-			</select>
+			<partial name="_DocumentPicker" model="Model.Brochure" />
 			<span asp-validation-for="Input.BrochureDocumentId"></span>
 		</div>
 		<div class="col-md-6">

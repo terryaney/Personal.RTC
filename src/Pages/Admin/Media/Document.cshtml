@@ -1,0 +1,90 @@
+@page "/admin/{site:adminclub}/media/documents/{id:int}"
+@model Rtc.Web.Pages.Admin.Media.DocumentModel
+@{
+	ViewData[ "Title" ] = Model.Document.Title;
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( DocumentModel.DocumentsCrumb, Model.ListUrl ) };
+	ViewData[ "CancelUrl" ] = Model.ListUrl;
+	var document = Model.Document;
+	var publicPath = DocumentUploads.PublicPath( document.FileName );
+}
+
+@section SubNavActions {
+	@if ( Model.DeleteRefusal is not null )
+	{
+		<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@Model.DeleteRefusal">
+			<button type="button" class="btn btn-sm btn-outline-danger admin-panel-btn" aria-label="Delete" disabled><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
+		</span>
+	}
+	else
+	{
+		<form method="post" asp-page-handler="Delete" asp-route-site="@AdminSite.Club" asp-route-id="@Model.Id" class="d-inline-flex"
+			  data-confirm="@DocumentUses.DeleteConfirm( document )" data-confirm-title="Delete This Document?" data-confirm-button="Delete" data-confirm-tone="danger">
+			<button type="submit" class="btn btn-sm btn-outline-danger admin-panel-btn" title="Delete"><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
+		</form>
+	}
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<div class="admin-doc-page">
+	<p class="mb-3">
+		URL: <a href="@Url.Content( $"~{publicPath}" )" target="_blank">@publicPath</a>
+		<span class="text-body-secondary small">· @DocumentUploads.SizeText( document.Bytes )</span>
+		<span class="badge rounded-pill admin-chip admin-chip-@( Model.Uses.Count > 0 ? "success" : "neutral" ) ms-1">@DocumentUses.ChipText( Model.Uses.Count )</span>
+	</p>
+
+	<form method="post" enctype="multipart/form-data" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-document-form>
+		<h2 class="h6" id="@DocumentModel.UpdateFileId">Update File</h2>
+		<p class="small text-body-secondary mb-2">The URL stays the same, so printed and shared links get the new file. View History can put back this one.</p>
+		<div id="Input_File">
+			<partial name="_FileDrop" model="Model.Drop" />
+		</div>
+		<input type="file" accept=".pdf" hidden data-document-file data-name="Input.File" />
+		<span asp-validation-for="Input.File"></span>
+
+		<div class="mt-3 mb-4">
+			<label asp-for="Input.Title" class="form-label"></label>
+			<input asp-for="Input.Title" class="form-control" />
+			<div class="form-text">What the Brochure and Entry Form pickers and the Documents list show.</div>
+			<span asp-validation-for="Input.Title"></span>
+		</div>
+
+		<partial name="_FormButtons" />
+	</form>
+</div>
+
+<h2 class="h6 mt-4">Used On</h2>
+@if ( Model.Uses.Count == 0 )
+{
+	<p class="text-body-secondary">Not used on any page. Links typed in staff text aren't tracked.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Where</th><th scope="col" style="width: 10rem">Kind</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var use in Model.Uses )
+				{
+					<tr>
+						<td>
+							@if ( use.Url is null )
+							{
+								@use.Text
+							}
+							else
+							{
+								<a href="@use.Url" class="admin-row-link">@use.Text</a>
+							}
+						</td>
+						<td data-label="Kind">@( use.IsBrochure ? "Brochure" : "Entry Form" )</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

@@ -259,7 +259,14 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 	/// Copies live's rows for these images into every open draft, same ids, so a draft's photo lists can use a new upload and see edits;
 	/// a deleted image's list entries in the draft go inactive, as on live.
 	/// </summary>
-	public async Task SyncMediaFilesAsync( IReadOnlyCollection<int> ids )
+	public Task SyncMediaFilesAsync( IReadOnlyCollection<int> ids ) =>
+		SyncRowsAsync( nameof( MediaFile ), ids, idList => $"UPDATE main.\"{nameof( Photo )}\" SET Active = 0 WHERE MediaFileId IN ( SELECT Id FROM live.\"{nameof( MediaFile )}\" WHERE IsDeleted = 1 AND Id IN ( {idList} ) )" );
+
+	/// <summary>Copies live's rows for these documents into every open draft, same ids, so a draft's Brochure can use a new upload and sees edits.</summary>
+	public Task SyncDocumentsAsync( IReadOnlyCollection<int> ids ) => SyncRowsAsync( nameof( Document ), ids, null );
+
+	/// <param name="after">SQL to run in each draft after the copy, given the id list; null for none.</param>
+	private async Task SyncRowsAsync( string table, IReadOnlyCollection<int> ids, Func<string, string>? after )
 	{
 		if ( ids.Count == 0 ) return;
 
@@ -270,13 +277,18 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 			await using var draft = await OpenAsync( path );
 			await ExecuteAsync( draft, "ATTACH DATABASE $path AS live", ( "$path", LivePath ) );
 
-			var columns = ( await ColumnsAsync( draft, nameof( MediaFile ) ) ).Select( c => $"\"{c}\"" ).ToList();
+			var columns = ( await ColumnsAsync( draft, table ) ).Select( c => $"\"{c}\"" ).ToList();
 			var list = string.Join( ", ", columns );
 			var updates = string.Join( ", ", columns.Where( c => c != "\"Id\"" ).Select( c => $"{c} = excluded.{c}" ) );
 
-			// An upsert, not INSERT OR REPLACE: a replace deletes the row first, which would cascade to the draft's Photo rows.
-			await ExecuteAsync( draft, $"INSERT INTO main.\"{nameof( MediaFile )}\" ( {list} ) SELECT {list} FROM live.\"{nameof( MediaFile )}\" WHERE Id IN ( {idList} ) ON CONFLICT ( Id ) DO UPDATE SET {updates}" );
-			await ExecuteAsync( draft, $"UPDATE main.\"{nameof( Photo )}\" SET Active = 0 WHERE MediaFileId IN ( SELECT Id FROM live.\"{nameof( MediaFile )}\" WHERE IsDeleted = 1 AND Id IN ( {idList} ) )" );
+			// An upsert, not INSERT OR REPLACE: a replace deletes the row first, which would cascade to the draft rows that point at it.
+			await ExecuteAsync( draft, $"INSERT INTO main.\"{table}\" ( {list} ) SELECT {list} FROM live.\"{table}\" WHERE Id IN ( {idList} ) ON CONFLICT ( Id ) DO UPDATE SET {updates}" );
+
+			if ( after is not null )
+			{
+				await ExecuteAsync( draft, after( idList ) );
+			}
+
 			await ExecuteAsync( draft, "DETACH DATABASE live" );
 		}
 	}

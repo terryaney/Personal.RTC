@@ -32,7 +32,7 @@ public static class SiteSections
 		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ], Icon: "admin-i-bullhorn" ),
 		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ], Icon: "admin-i-trophy" ),
 		new( "/Admin/Pros/Index", Pros.IndexModel.Title, [ nameof( Rtc.Web.Data.Pro ) ], Icon: "admin-i-circle-user" ),
-		new( "/Admin/Media/Index", Media.IndexModel.Title, [ nameof( Rtc.Web.Data.MediaFile ) ], Icon: "admin-i-image" )
+		new( "/Admin/Media/Index", Media.IndexModel.Title, [ nameof( Rtc.Web.Data.MediaFile ), nameof( Rtc.Web.Data.Document ) ], Icon: "admin-i-image" )
 	];
 
 	/// <summary>The sub-nav for a site: Page Text only when <see cref="PageBlocks"/> has blocks for it.</summary>

@@ -18,10 +18,11 @@ public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? D
 	/// <param name="IdField">The form field name the handler binds the row's id from.</param>
 	/// <param name="Label">The menu item's text, e.g. "Remove Update".</param>
 	/// <param name="Button">The confirm dialog's button text.</param>
-	public sealed record DeleteForm( string Handler, string IdField, int Id, string Confirm, string Title, string Label = "Delete", string Button = "Delete" );
+	/// <param name="DisabledTip">Set when the row can't be deleted now, saying why; the item is then disabled.</param>
+	public sealed record DeleteForm( string Handler, string IdField, int Id, string Confirm, string Title, string Label = "Delete", string Button = "Delete", string? DisabledTip = null );
 
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id, e.g. <c>admin-i-flag</c>.</param>
-	public sealed record Link( string Label, string Url, string Icon );
+	public sealed record Link( string Label, string Url, string Icon, bool NewTab = false );
 
 	/// <summary>A menu item that posts a form to <paramref name="Url"/> after the confirm dialog.</summary>
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>

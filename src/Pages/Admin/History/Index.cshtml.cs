@@ -236,6 +236,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 				{
 					await drafts.SyncMediaFilesAsync( [ restored.Id ] );
 				}
+				else if ( entry.Entity is Document document )
+				{
+					await drafts.SyncDocumentsAsync( [ document.Id ] );
+				}
 			}
 			catch ( DbUpdateException )
 			{
@@ -327,6 +331,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 		int id when names?.GetValueOrDefault( column )?.GetValueOrDefault( id ) is { } name => name,
 		string text => text,
 		bool flag => flag ? "Yes" : "No",
+		long bytes when column == nameof( Document.Bytes ) => DocumentUploads.SizeText( bytes ),
 		int cents when column.EndsWith( "Cents", StringComparison.Ordinal ) => ( cents / 100m ).ToString( "C", CultureInfo.GetCultureInfo( "en-US" ) ),
 		DateOnly date => date.ToString( "MMM d, yyyy", CultureInfo.InvariantCulture ),
 		TimeOnly clock => clock.ToString( "h:mm tt", CultureInfo.InvariantCulture ),

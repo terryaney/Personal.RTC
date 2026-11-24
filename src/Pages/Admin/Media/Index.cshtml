@@ -5,6 +5,13 @@
 	var noun = Model.Total == 1 ? "Image" : "Images";
 }
 
+@section SubNavActions {
+	@if ( Model.Show == IndexModel.DocumentsShow )
+	{
+		<partial name="_ActionButton" model='new ActionButton( AddDocumentModel.Heading, Url.Page( "/Admin/Media/AddDocument", new { site = AdminSite.Club } ), "admin-i-plus" )' />
+	}
+}
+
 @section SubNavHistory {
 	<partial name="_HistoryButton" />
 }
@@ -17,10 +24,58 @@
 			<option value="@folder.Code" selected="@( folder.Code == Model.Show )">@folder.Name</option>
 		}
 		<option value="@IndexModel.EventsShow" selected="@( Model.Show == IndexModel.EventsShow )">Events</option>
+		<option value="@IndexModel.DocumentsShow" selected="@( Model.Show == IndexModel.DocumentsShow )">Documents</option>
 	</select>
 </form>
 
-@if ( Model.Folder is null )
+@if ( Model.Show == IndexModel.DocumentsShow )
+{
+	@if ( Model.Documents.Count == 0 )
+	{
+		<p class="text-body-secondary">No documents yet.</p>
+	}
+	else
+	{
+		<div class="admin-table-card mb-4">
+			<table class="admin-table">
+				<thead>
+					<tr><th scope="col">Document</th><th scope="col" style="width: 10%">Size</th><th scope="col" style="width: 22%">Last Updated</th></tr>
+				</thead>
+				<tbody>
+					@foreach ( var row in Model.Documents )
+					{
+						var document = row.Document;
+						var editUrl = Url.Page( "/Admin/Media/Document", new { site = AdminSite.Club, id = document.Id } )!;
+						var publicUrl = Url.Content( $"~{DocumentUploads.PublicPath( document.FileName )}" );
+						var links = new[]
+						{
+							new RowMenu.Link( "Update File", $"{editUrl}#{DocumentModel.UpdateFileId}", "admin-i-repeat" ),
+							new RowMenu.Link( "Open PDF", publicUrl, "admin-i-file", NewTab: true )
+						};
+						var delete = new RowMenu.DeleteForm( "DeleteDocument", "id", document.Id, DocumentUses.DeleteConfirm( document ), "Delete This Document?", DisabledTip: row.DeleteRefusal );
+						<tr>
+							<td>
+								<div class="admin-cell-sort">
+									<partial name="_RowMenu" model="@( new RowMenu( document.Title, editUrl, delete, Links: links ) )" />
+									<span>
+										<a href="@editUrl" class="admin-row-link">@document.Title</a>
+										<span class="d-block small text-body-secondary fw-normal">
+											@DocumentUploads.PublicPath( document.FileName )
+											<span class="badge rounded-pill admin-chip admin-chip-@( row.Uses > 0 ? "success" : "neutral" ) ms-1">@DocumentUses.ChipText( row.Uses )</span>
+										</span>
+									</span>
+								</div>
+							</td>
+							<td data-label="Size">@DocumentUploads.SizeText( document.Bytes )</td>
+							<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+else if ( Model.Folder is null )
 {
 	<p class="text-body-secondary small">Event images belong to their occurrence and are managed on its page. Occurrences with images, newest first:</p>
 	@if ( Model.Events.Count == 0 )

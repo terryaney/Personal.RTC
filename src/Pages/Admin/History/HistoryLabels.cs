@@ -11,6 +11,7 @@ public static class HistoryLabels
 
 	private static readonly Dictionary<string, string> sharedColumns = new()
 	{
+		[ "Bytes" ] = "Size",
 		[ "EventOccurrenceId" ] = "Event",
 		[ "FileName" ] = "File Name",
 		[ "FilePath" ] = "File",

@@ -96,7 +96,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			case "/Admin/Media/Index":
 				return Join(
 					Count( await data.MediaFiles.CountAsync( m => !m.IsDeleted && m.FolderId != null ), "image", "images" ),
-					await data.MediaFiles.CountAsync( m => !m.IsDeleted && m.EventOccurrenceId != null ) is > 0 and var eventImages ? $"{eventImages} event images" : null
+					await data.MediaFiles.CountAsync( m => !m.IsDeleted && m.EventOccurrenceId != null ) is > 0 and var eventImages ? $"{eventImages} event images" : null,
+					Count( await data.Documents.CountAsync( d => !d.IsDeleted ), "document", "documents" )
 				);
 			default:
 				return "";

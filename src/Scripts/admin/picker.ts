@@ -12,6 +12,8 @@ const build = ( select: HTMLSelectElement ) => {
 	const text = toggle.firstElementChild as HTMLSpanElement;
 	const menu = host.lastElementChild as HTMLDivElement;
 	const optional = select.dataset.picker === "optional";
+	host.classList.add( ...( select.dataset.pickerClass ?? "" ).split( " " ).filter( Boolean ) );
+	menu.classList.add( ...( select.dataset.pickerMenu ?? "" ).split( " " ).filter( Boolean ) );
 
 	const addItem = ( option: HTMLOptionElement, before: Node | null = null ) => {
 		const item = document.createElement( "button" );

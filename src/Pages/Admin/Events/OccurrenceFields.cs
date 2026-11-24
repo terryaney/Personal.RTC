@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
@@ -65,8 +66,16 @@ public sealed class OccurrenceInput
 			occurrenceId is { } id ? MediaLibrary.EventFilter( id ) : MediaLibrary.AllFilter, uploadFolder: null, half: true
 		);
 
+	/// <summary>The Entry Form picker, with Update Form and Upload New.</summary>
+	/// <param name="occurrenceId">The saved occurrence; null when adding.</param>
+	public Task<DocumentPicker> EntryFormPickerAsync( RtcDbContext db, IUrlHelper url, int? occurrenceId ) =>
+		DocumentPicker.LoadAsync(
+			db, url, $"{OccurrenceForm.Prefix}.{nameof( EntryFormDocumentId )}", EntryFormDocumentId, "Update Form",
+			occurrenceId is { } id ? Media.DocumentUses.OccurrenceKey( id ) : null
+		);
+
 	/// <summary>Adds the rules the attributes can't check to <paramref name="modelState"/> under <c>Occurrence.*</c>.</summary>
-	public async Task ValidateAsync( ModelStateDictionary modelState, IReadOnlyList<OccurrenceForm.Option> documents, StaffText.Result preview, MediaLibrary media )
+	public async Task ValidateAsync( ModelStateDictionary modelState, DocumentPicker entryForm, StaffText.Result preview, MediaLibrary media )
 	{
 		void AddError( string property, string message ) => modelState.AddModelError( $"{OccurrenceForm.Prefix}.{property}", message );
 
@@ -85,7 +94,7 @@ public sealed class OccurrenceInput
 			AddError( nameof( EntryDeadline ), DeadlineRule );
 		}
 
-		if ( EntryFormDocumentId is { } documentId && documents.All( d => d.Id != documentId ) )
+		if ( EntryFormDocumentId is { } documentId && !entryForm.Has( documentId ) )
 		{
 			AddError( nameof( EntryFormDocumentId ), DocumentRule );
 		}
@@ -98,7 +107,7 @@ public sealed class OccurrenceInput
 }
 
 /// <summary>What <c>_OccurrenceFields</c> needs besides the fields, passed in <c>ViewData[ ViewDataKey ]</c>.</summary>
-public sealed record OccurrenceForm( IReadOnlyList<OccurrenceForm.Option> Documents, ImagePicker Thumbnail, StaffText.Result Preview )
+public sealed record OccurrenceForm( DocumentPicker EntryForm, ImagePicker Thumbnail, StaffText.Result Preview )
 {
 	public const string ViewDataKey = "OccurrenceForm";
 

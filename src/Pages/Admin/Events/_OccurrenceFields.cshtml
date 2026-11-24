@@ -23,15 +23,9 @@
 		<input asp-for="CostText" class="form-control" placeholder="e.g. $25 per player" />
 		<span asp-validation-for="CostText"></span>
 	</div>
-	<div class="col-lg-6">
+	<div class="col-12">
 		<label asp-for="EntryFormDocumentId" class="form-label"></label>
-		<select asp-for="EntryFormDocumentId" class="form-select" data-picker="optional">
-			<option value="">None</option>
-			@foreach ( var option in form.Documents )
-			{
-				<option value="@option.Id">@option.Text</option>
-			}
-		</select>
+		<partial name="_DocumentPicker" model="form.EntryForm" />
 		<span asp-validation-for="EntryFormDocumentId"></span>
 	</div>
 	<div class="col-12">

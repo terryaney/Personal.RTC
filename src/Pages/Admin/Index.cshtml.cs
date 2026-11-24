@@ -106,7 +106,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 		if ( checklists.Count > 0 )
 		{
-			var documents = await db.Documents.AsNoTracking().ToListAsync();
+			var documents = await db.Documents.AsNoTracking().Where( d => !d.IsDeleted ).ToListAsync();
 			Imports = [ .. checklists.Select( c => new Maintenance.BrochureImport( c, documents, allSites.Single( s => s.Code == c.SiteCode ).BrochureDocumentId, System.IO.File.Exists( drafts.ProcessedPath( c.SiteCode ) ) || System.IO.File.Exists( drafts.AppliedPath( c.SiteCode ) ) ) ) ];
 		}
 

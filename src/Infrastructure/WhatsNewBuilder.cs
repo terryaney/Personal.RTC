@@ -89,7 +89,7 @@ public static class WhatsNewBuilder
 			linked.Event.Site?.Name ?? linked.Event.LocationText,
 			linked.CostText,
 			linked.EntryDeadline,
-			linked.EntryFormDocument is { } form ? $"{pathBase}/{form.FilePath}" : null,
+			linked.EntryFormDocument is { IsDeleted: false } form ? $"{pathBase}{DocumentUploads.PublicPath( form.FileName )}" : null,
 			StaffText.Render( linked.Body, values, preview, pathBase ).Html
 		);
 	}

@@ -47,7 +47,7 @@
 									<select class="form-select" aria-label="Brochure" data-picker data-picker-search="Search documents" data-import-brochure>
 										@foreach ( var document in Model.PickerDocuments )
 										{
-											<option value="@Url.Content( $"~/{document.FilePath}" )" data-file-name="@document.FileName" data-note="@document.FileName">@document.Title</option>
+											<option value="@Url.Content( $"~{DocumentUploads.PublicPath( document.FileName )}" )" data-file-name="@document.FileName" data-note="@document.FileName">@document.Title</option>
 										}
 									</select>
 								</div>

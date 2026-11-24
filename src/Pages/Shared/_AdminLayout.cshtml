@@ -260,6 +260,11 @@
 		<partial name="_ImageUploadModal" />
 	}
 
+	@if ( Context.Items.ContainsKey( DocumentPicker.UploadModalKey ) )
+	{
+		<partial name="_DocumentUploadModal" />
+	}
+
 	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
 	<script type="module" src="~/js/admin.js" asp-append-version="true"></script>

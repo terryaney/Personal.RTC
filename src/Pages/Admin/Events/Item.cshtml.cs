@@ -127,7 +127,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		}
 		else
 		{
-			await Occurrence.ValidateAsync( ModelState, Form.Documents, Form.Preview, media );
+			await Occurrence.ValidateAsync( ModelState, Form.EntryForm, Form.Preview, media );
 		}
 
 		if ( !ModelState.IsValid ) return Page();
@@ -252,8 +252,8 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 	private async Task LoadFormAsync()
 	{
-		var documents = await db.Documents.AsNoTracking().OrderBy( d => d.Title ).Select( d => new OccurrenceForm.Option( d.Id, d.Title ) ).ToListAsync();
-		Form = new( documents, await Occurrence.ThumbnailPickerAsync( media, Current?.Occurrences.FirstOrDefault()?.Id ), Render( Text( Occurrence.Body ) ) );
+		var occurrenceId = Current?.Occurrences.FirstOrDefault()?.Id;
+		Form = new( await Occurrence.EntryFormPickerAsync( db, Url, occurrenceId ), await Occurrence.ThumbnailPickerAsync( media, occurrenceId ), Render( Text( Occurrence.Body ) ) );
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 

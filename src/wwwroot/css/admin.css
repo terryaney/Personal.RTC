@@ -783,6 +783,13 @@ body.admin-dragging {
 .admin-img-row[aria-selected="true"] .admin-picker-dot { background: var(--rtc-navy); box-shadow: 0 0 6px color-mix(in srgb, var(--rtc-navy) 70%, transparent); }
 [data-bs-theme="dark"] .admin-img-row[aria-selected="true"] .admin-picker-dot { background: var(--bs-link-color); box-shadow: 0 0 6px color-mix(in srgb, var(--bs-link-color) 70%, transparent); }
 
+/* The document picker (Shared/_DocumentPicker): a right-aligned menu as wide as its longest line, up to the screen, with the file name under each title. */
+.admin-doc-menu { width: max-content; min-width: 100%; max-width: min(40rem, calc(100vw - 2rem)); }
+.admin-doc-menu .dropdown-item { display: flex; align-items: flex-start; white-space: normal; }
+.admin-doc-menu .admin-picker-dot { margin-top: .5rem; }
+.admin-doc-menu .admin-picker-note { display: block; overflow-wrap: anywhere; }
+.admin-doc-page { max-width: 46rem; }
+
 /* Confirm Changes, the AI Brochure Import dialog's second view. */
 /* In the modal header, between the title and the close button. */
 .admin-confirm-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .25rem 1.25rem; padding-left: 1rem; font-size: .8125rem; }

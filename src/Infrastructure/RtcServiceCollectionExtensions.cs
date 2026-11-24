@@ -34,8 +34,34 @@ public static class RtcServiceCollectionExtensions
 		services.AddScoped<SiteValues>();
 		services.AddScoped<MediaLibrary>();
 		services.AddScoped<MediaUploads>();
+		services.AddScoped<DocumentUploads>();
 
 		return services;
+	}
+
+	/// <summary>Serves a document's current file at <c>/documents/{FileName}</c>, cached as <c>/media</c> is; a deleted or unknown document is a 404.</summary>
+	public static IEndpointRouteBuilder MapRtcDocuments( this IEndpointRouteBuilder endpoints )
+	{
+		endpoints.MapGet( "/documents/{fileName}", async Task<IResult> ( string fileName, RtcDbContext db, IOptions<RtcOptions> options, HttpContext http ) =>
+		{
+			var lower = fileName.ToLowerInvariant();
+			var document = await db.Documents.AsNoTracking()
+				.Where( d => !d.IsDeleted && d.FileName.ToLower() == lower )
+				.OrderBy( d => d.FileName == fileName ? 0 : 1 )
+				.FirstOrDefaultAsync();
+			var file = document is null ? null : new FileInfo( Path.Combine( options.Value.DataPath, document.FilePath ) );
+
+			if ( file is not { Exists: true } ) return Results.NotFound();
+
+			http.Response.Headers.CacheControl = "public, no-cache";
+
+			return TypedResults.PhysicalFile(
+				file.FullName, "application/pdf", lastModified: file.LastWriteTimeUtc,
+				entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue( $"\"{file.LastWriteTimeUtc.Ticks:x}-{file.Length:x}\"" ), enableRangeProcessing: true
+			);
+		} );
+
+		return endpoints;
 	}
 
 	/// <summary>Serves <c>{DataPath}/media</c> at <c>/media</c>; browsers keep a copy but check it each time, getting a 304 when it hasn't changed.</summary>

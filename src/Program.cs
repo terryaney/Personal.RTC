@@ -35,5 +35,6 @@ app.UseRateLimiter();
 
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
+app.MapRtcDocuments();
 
 app.Run();
