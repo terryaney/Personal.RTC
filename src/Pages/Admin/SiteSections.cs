@@ -29,7 +29,8 @@ public static class SiteSections
 	public static readonly IReadOnlyList<Section> Club =
 	[
 		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ], Icon: "admin-i-bullhorn" ),
-		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ], Icon: "admin-i-trophy" )
+		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ], Icon: "admin-i-trophy" ),
+		new( "/Admin/Pros/Index", Pros.IndexModel.Title, [ nameof( Rtc.Web.Data.Pro ) ], Icon: "admin-i-circle-user" )
 	];
 
 	/// <summary>The sub-nav for a site: Page Text only when <see cref="PageBlocks"/> has blocks for it.</summary>

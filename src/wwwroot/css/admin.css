@@ -1247,6 +1247,21 @@ main h2.h5 {
 	margin-bottom: 0;
 }
 
+:is(.admin-text-preview-body, .admin-history-preview) :is(h3, h4, h5, h6) {
+	margin: 1rem 0 .5rem;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	color: var(--rtc-navy);
+}
+
+:is(.admin-text-preview-body, .admin-history-preview) :is(h4, h5, h6) {
+	font-size: 1rem;
+}
+
+:is(.admin-text-preview-body, .admin-history-preview) > :is(h3, h4, h5, h6):first-child {
+	margin-top: 0;
+}
+
 .staff-text-problem {
 	padding: 0 .2em;
 	border-radius: .2rem;
@@ -1580,6 +1595,22 @@ main h2.h5 {
 	object-fit: cover;
 	border: 1px solid var(--bs-border-color);
 	border-radius: .25rem;
+}
+
+.admin-image-portrait {
+	width: 9rem;
+	aspect-ratio: 4 / 5;
+	object-position: top;
+}
+
+.admin-pro-thumb {
+	flex-shrink: 0;
+	width: 2.5rem;
+	height: 2.5rem;
+	object-fit: cover;
+	object-position: top;
+	border-radius: 50%;
+	border: 1px solid var(--bs-border-color);
 }
 
 .admin-picker-label {

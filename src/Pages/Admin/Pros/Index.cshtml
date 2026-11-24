@@ -1,0 +1,61 @@
+@page "/admin/{site:adminclub}/pros"
+@model Rtc.Web.Pages.Admin.Pros.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+
+@section SubNavActions {
+	<partial name="_ActionButton" model='new ActionButton( ProModel.AddHeading, Url.Page( "/Admin/Pros/Pro", new { site = AdminSite.Club } ), "admin-i-plus" )' />
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+@if ( Model.Pros.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No pros yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Pro</th><th scope="col" style="width: 9rem">At RTC Since</th><th scope="col" style="width: 20%">Resides</th><th scope="col" style="width: 25%">Last Updated</th></tr>
+			</thead>
+			<tbody data-sort-url="@Url.Page( "/Admin/Pros/Index", "Sort", new { site = AdminSite.Club } )">
+				@foreach ( var pro in Model.Pros )
+				{
+					var editUrl = Url.Page( "/Admin/Pros/Pro", new { site = AdminSite.Club, id = pro.Id } )!;
+					var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Pros/Index", "Enabled", new { site = AdminSite.Club, id = pro.Id } )!, pro.Enabled ) };
+					<tr data-id="@pro.Id" data-name="@pro.Name">
+						<td>
+							<div class="admin-cell-sort">
+								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @pro.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+								<partial name="_RowMenu" model="@( new RowMenu( pro.Name, editUrl, new( "Delete", "id", pro.Id, $"{pro.Name} will no longer be listed. View History can restore them.", "Delete This Pro?" ), Toggles: toggles ) )" />
+								@if ( pro.Photo is not null )
+								{
+									<img class="admin-pro-thumb" src="@pro.Photo" alt="" />
+								}
+								<span>
+									<a href="@editUrl" class="admin-row-link">@pro.Name</a>
+									@if ( !pro.Enabled )
+									{
+										<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1" data-bs-toggle="tooltip" data-bs-title="Hidden from the public site. Enabled in the row menu shows them.">Disabled</span>
+									}
+									@if ( pro.Role is not null )
+									{
+										<span class="d-block small text-body-secondary fw-normal">@pro.Role</span>
+									}
+								</span>
+							</div>
+						</td>
+						<td data-label="At RTC Since">@pro.StartYear</td>
+						<td data-label="Resides">@pro.Resides</td>
+						<td data-label="Last Updated"><partial name="_LastUpdated" model="( pro.LastChangedAt, pro.LastChangedBy )" /></td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

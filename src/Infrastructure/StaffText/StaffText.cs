@@ -6,6 +6,7 @@ using Markdig;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Renderers.Html.Inlines;
+using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
 namespace Rtc.Web.Infrastructure;
@@ -76,6 +77,13 @@ public static partial class StaffText
 		} );
 
 		var document = Markdown.Parse( text, pipeline );
+
+		// Staff text sits under its page's h1 and h2, so staff type "#" for a section heading and it renders as h3.
+		foreach ( var heading in document.Descendants<HeadingBlock>() )
+		{
+			heading.Level = Math.Min( heading.Level + 2, 6 );
+		}
+
 		using var writer = new StringWriter( CultureInfo.InvariantCulture );
 		var renderer = new HtmlRenderer( writer );
 		pipeline.Setup( renderer );

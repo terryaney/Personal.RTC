@@ -287,6 +287,7 @@ Each entry is a pattern Terry has reviewed and approved (RTC-00, "How the code g
 
 **Decisions:**
 - **One renderer:** `StaffText.Render( markdown, values, preview, pathBase )` serves the admin preview and, later, the public pages. Markdig with raw HTML off (typed HTML shows as text). Tokens are replaced before markdown, each value backslash-escaped so it can't add formatting, so a token works inside a command: `[Courts are [indoor.rates.court-time.hourly](value) an hour](bold)`. A command can't hold another command (markdown links don't nest).
+- **Section headings (Terry, 2026-11-24):** staff start a section with `#`, never `###`; the renderer shifts every heading down two levels (`#` → `<h3>`, capped at `<h6>`), since staff text sits under its page's `h1` and `h2`. The admin preview and History keep them modest (bold, navy, about body size); the Formatting pane lists **Section Heading**.
 - **Commands** `[text](bold; italics; underline; color: red)`: `;` between them, any CSS colour word or `#rgb`/`#rrggbb`. An unknown command or colour blocks Save.
 - **Links:** `https://`, `http://`, `tel:`, `mailto:` and site paths starting with `/` (prefixed with the path base). Other sites and PDFs open in a new tab. Pictures aren't allowed.
 - **Token names** (RTC-07, 2026-11-18): `{site}.site.{field}`, `{site}.dues.{key}.{field}`, `{site}.rates.{key}.{field}`, `{site}.{group}.name`, `{site}.{group}.{item}.{field}`; names match ignoring case. `DataValues.LoadAsync` lists every value of both sites with its group heading and label; only rows with a Data Value Key appear (an item needs its group's key too). One format per field (money "$24" / "$24.50", "10%", "August 31, 2026", "7 days"). **Rate times (Terry, 2026-11-19):** `.times` is every time joined ("Mon–Fri 4:00 PM–10:00 PM; Sat, Sun 8:00 AM–10:00 PM"); `.times.mon` … `.times.sun` is that day's hours ("8:00 AM–10:00 PM", blank on a day the rate doesn't run); `.days` lists the days, three or more in a row as a range ("Mon–Fri", "Mon–Sun", "Fri, Sun"), and `.days-full` the same with full names ("Monday–Friday") (approved 2026-11-19). A rate's When chip covers all of them.
@@ -386,6 +387,17 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **History:** add and remove are cards titled "Photo: {file}" on the owning row's history and its section's (the section lists `Photo` in `ChildTables`); `ContentHistoryWriter` takes a photo's site from its placed row.
 - **Drafts:** a placement on a drafted table's row makes `Photo` a draft table, owned through that row (`BrochureDrafts.Tables`).
 - **Built-in rows:** fixed by a `Code` (null for staff rows), listed after the staff rows under their own `h2`, marked **Built in**, with no Delete and their own drag order; only they get the extra editors (staff text, photos).
+
+## 25. URL slug for a row's public page (approved 2026-11-24)
+**What:** a row with its own public page (a program, a pro) gets a URL segment, its slug, when it's added; it never changes after, so shared links keep working (RTC-11 has the "change a slug" idea).
+
+**Example files:** `Scripts/admin/slug-field.ts`, `Pages/Admin/Pros/Pro.cshtml(.cs)`, `Pages/Admin/Programs/Program.cshtml(.cs)`.
+
+**Decisions:**
+- **Adding only:** the **URL** field (the public path as an input-group prefix) shows only when adding; a saved row shows "URL: …" under its Name.
+- **Fill and confirm:** the form carries `data-slug-prefix` (the public path) and `data-slug-noun` ("Program", "Pro"); `[data-slug-source]` (the Name) fills `[data-slug]` on leaving it until staff type their own, and Save asks "Save This {Noun}'s URL?" with the full path.
+- **Rule:** lowercase letters, numbers and dashes, up to 80. Unique per site among programs not deleted; among every pro, deleted ones too.
+- **Editor route:** `/{section}/{row}/{id?}` (`/pros/pro/{id}`, `/events/event/{id}`), since the list owns `/{section}`.
 
 ## Developer setup
 - F5 in VS Code: **Rtc.Web with Chrome** or **with Edge** (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`, opens `/admin`) and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

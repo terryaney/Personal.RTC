@@ -312,10 +312,14 @@ erDiagram
     string Name
     string Role
     string PhotoPath
-    string Highlights "markdown"
+    string Birthplace
+    string Resides
+    string Education
+    int StartYear "At RTC Since"
     string Bio "markdown"
     int Sort
     bool Active
+    bool IsDeleted
   }
   PageText {
     int Id PK
@@ -378,7 +382,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `EventOccurrence` | One time the event happens: dates, entry form, entry deadline, cost (`CostText`, free text), text (`Body`; a new occurrence starts with the previous one's text) and an optional thumbnail (`ImagePath`). Its photo gallery is `Photo.EventOccurrenceId` (10 to 30 photos; uploads wait for media management). Occurrences are added by hand, usually once a year; there's no "repeat until" |
 | `Photo` | The club photo library. Placements: `ShowOnHome` (home carousel), `HeroSiteId` (that site's hero pool, random pick per request; one photo in the pool pins it), `SiteId` (that site's page), `EventOccurrenceId` (that occurrence's gallery), `PriceGroupId` (a built-in service group's photos, in `Sort` order; a service page shows none, one, or a carousel from two). `Active` false hides it; a removed service photo keeps its `PriceGroupId` so History can restore it. Each placement is its own row, so one library image can be placed more than once |
 | `Document` | Public PDFs. `/documents/{FileName}` keeps today's URLs; replacing the file keeps the row |
-| `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once |
+| `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once. `Slug` (`/pros/{slug}`) is set when a pro is added and never changes; unique among every pro, deleted ones too, so an old link never points at someone else. `Active` shows a pro on the public site (a new pro starts disabled); `IsDeleted` soft-deletes it (2026-11-23). `Birthplace`, `Resides`, `Education` and `StartYear` (a year, "At RTC Since") are fields; `Bio` is the one staff text, its sections started with `#` (2026-11-24) |
 | `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`SiteId`, `Page`, `BlockKey`); `SiteId` is null for club-wide blocks. Blocks are listed in code (`PageBlocks`) and seeded by the importer. None are listed today (2026-11-19), so the table is empty |
 | `MaintenanceCheck` | A ticked item on a site's Seasonal Maintenance checklist (RTC-12): `Page` is the item's admin page from `SiteSections`. Only exists while `Site.MaintenanceStartedAt` is set; cleared on entering or leaving the mode. Always on live, never in a draft |
 | `ContentHistory` | One row per admin save: the fields it changed, before (`BeforeJson`) and after (`AfterJson`), for Restore this Change. `PageTitle` names the page, `ItemName` the child row (e.g. a rate), `Action` is Modified, Restored, Added or Deleted, and `SiteId` lets a page's history include its child rows |
@@ -530,3 +534,6 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-23 | Service photos (Terry): `Photo` gains a placement `PriceGroupId` (that group's photos, in `Sort` order), like `EventOccurrenceId`. A service page shows none, one image, or a carousel from two. The importer places the old Birthday Parties image on the `birthdays` group; the old Pro Shop carousel stays unplaced until the public Pro Shop page is built |
 | 2026-11-23 | Approved (Terry): Services as built-in Pro Shop groups, as built (the two rows above), after preview checks and a Seasonal Maintenance test (a draft's service photo edits stayed off live until Apply, which carried them and their History). `PriceGroup.Code` is unique per site among groups not deleted. RTC-11's service text entry is removed, since `Body` now holds that copy (the importer seeds it in `PriceGroupSeed`) |
 | 2026-11-23 | Approved (Terry), Claude's decisions with the services: each placement is its own `Photo` row (adding a library image to a service makes a new row copying the library caption); Remove sets `Active` false and keeps `PriceGroupId`, so History restores it, and adding the same image again brings that row back; photo add and remove are History cards ("Photo: {file}") on the group and on Pro Shop's history, and reordering isn't recorded, like every list; `Photo` is a brochure draft table, owned through its price group; Pro Shop's checklist line reads "Stringing, string and service prices"; `MediaLibrary` tolerates two `Photo` rows for one file; the LINQPad checks read the service groups by `Code` |
+| 2026-11-24 | Pros (Terry, reviewing the Pros page): one **Bio** per pro; `Highlights` is dropped, since for most pros it repeats the Bio's Teaching Experience section, which the public Pros page can show (the three cards that differ are on RTC-09). Bio sections start with `#`: staff never type `###` (RTC-05 pattern 18), and the importer writes `#`. The fact lines become fields: `Birthplace`, `Resides`, `Education`, plus `StartYear` ("At RTC Since", a year, blank until staff fill it); any other fact line (Dang Lee's "Playing Experience: More than 10 Years") becomes a Bio section. The admin list shows At RTC Since and Resides |
+| 2026-11-24 | Idea (Terry), for the Pros public prototype: the pro page could split the Bio into its `#` sections for a fresh layout, rather than staff editing a fixed text box per section; at worst it renders the Bio as one block |
+| 2026-11-24 | Approved (Terry): Pros (`/admin/club/pros`), as built with the 2026-11-24 changes above, and Claude's decisions with it: `Pro` gains `IsDeleted` (Delete and Restore, like every list); the slug is unique among every pro, deleted ones too (unfiltered index), so an old `/pros/{slug}` link never shows someone else; a new pro starts disabled; the URL fill is the shared `Scripts/admin/slug-field.ts` (RTC-05 pattern 25); the editor route is `/pros/pro/{id}`. Korni Staniszewska's Resides (Rochester, MN) is a fact Terry supplied, added by the importer (`ProImport.addedFacts`) |

@@ -42,6 +42,11 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 | Tim Butorac "1071-75" | "1971-75" | Typo fix guessed by Terry | Pros |
 | Josh Heiden, John Kauss typos | "that", "Healthclub", "White Bear Lake" | Fixed by Terry | Pros |
 | Pro roles | Empty | No source | Pros |
+| At RTC Since (all pros) | Empty | No source; a few Bios hint at it (Jeff Butorac "since 2002") | Pros |
+| Index card highlights that weren't the Teaching Experience section | Not imported (in the import report): Korni Staniszewska's card mixed in playing honors, Erich Grabowski's was a shorter pick, Dang Lee's was reworded | The public Pros page will show each Bio's Teaching Experience section instead (Terry, 2026-11-24) | Pros |
+| Dang Lee "Playing Experience: More than 10 Years" | A "Playing Experience" Bio section | It was a fact line; not one of the pro fields | Pros |
+| Korni Staniszewska Resides | Rochester, MN | Not on the old page; supplied by Terry (2026-11-24) | Pros |
+| Dang Lee Education | Empty | Not on the old page | Pros |
 
 ## Indoor and Outdoor pages, courts
 | What | Stored | Why it's unsure | Fix in |
@@ -58,5 +63,5 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 ## Pro Shop and parties
 | What | Stored | Why it's unsure | Fix in |
 |---|---|---|---|
-| Pro Shop carousel photos (3) and the Birthday Parties photo | In the photo library, no placement | Placement decided when those pages exist | Photos |
+| Pro Shop carousel photos (3) | In the photo library, no placement | Placement decided when the public Pro Shop page exists | Photos |
 | Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Each service group's Text on Pro Shop (`PriceGroup.Body`) |

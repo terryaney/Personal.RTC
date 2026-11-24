@@ -85,6 +85,12 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 					Count( await events.CountAsync(), "event", "events" ),
 					$"{await events.CountAsync( e => e.Occurrences.Any( o => !o.IsDeleted && o.LastDate >= today ) )} coming up"
 				);
+			case "/Admin/Pros/Index":
+				var pros = data.Pros.Where( p => !p.IsDeleted );
+				return Join(
+					Count( await pros.CountAsync(), "pro", "pros" ),
+					await pros.CountAsync( p => !p.Active ) is > 0 and var disabled ? $"{disabled} disabled" : null
+				);
 			default:
 				return "";
 		}

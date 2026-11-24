@@ -19,13 +19,13 @@
 <partial name="_ProgramSteps" />
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl" data-program-step="details"
-	  data-confirm-adding="@( Model.Current is null ? Model.PublicPathPrefix : null )">
+	  data-slug-prefix="@( Model.Current is null ? Model.PublicPathPrefix : null )" data-slug-noun="Program">
 	<input type="hidden" asp-for="Group" />
 
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">
 			<label asp-for="Input.Name" class="form-label"></label>
-			<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-program-name />
+			<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-slug-source />
 			<span asp-validation-for="Input.Name"></span>
 			@if ( Model.Current is not null )
 			{
@@ -46,7 +46,7 @@
 				<label asp-for="Input.Slug" class="form-label"></label>
 				<div class="input-group">
 					<span class="input-group-text">@Model.PublicPathPrefix</span>
-					<input asp-for="Input.Slug" class="form-control" placeholder="e.g. junior-development" autocapitalize="off" spellcheck="false" data-program-slug />
+					<input asp-for="Input.Slug" class="form-control" placeholder="e.g. junior-development" autocapitalize="off" spellcheck="false" data-slug />
 				</div>
 				<div class="form-text">The program's public page. Filled from the Name when you leave it; it can't change once the program is saved, so links people share keep working.</div>
 				<span asp-validation-for="Input.Slug"></span>

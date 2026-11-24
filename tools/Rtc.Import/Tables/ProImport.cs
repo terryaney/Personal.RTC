@@ -10,6 +10,9 @@ public static partial class ProImport
 
 	private sealed record Section( string Heading, string Content );
 
+	/// <summary>Fact lines that fill a <see cref="Pro"/> field instead of the Bio.</summary>
+	private static readonly HashSet<string> FactFields = new( [ "Birthplace", "Resides", "Education" ], StringComparer.OrdinalIgnoreCase );
+
 	/// <summary>Typo fixes Terry approved (2026-11-16), keyed by pro page; applied to its index card and its page.</summary>
 	private static readonly Dictionary<string, (string Typo, string Fix)[]> typoFixes = new( StringComparer.OrdinalIgnoreCase )
 	{
@@ -30,6 +33,12 @@ public static partial class ProImport
 		[ "Grabowski.Erich" ] = [ "Playing Experience" ]
 	};
 
+	/// <summary>Facts Terry supplied that the old page lacks, keyed by pro page; a fact the page has wins.</summary>
+	private static readonly Dictionary<string, (string Label, string Value)[]> addedFacts = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Staniszewska.Korni" ] = [ ( "Resides", "Rochester, MN" ) ]
+	};
+
 	/// <returns>The imported pros by their photo's file name in the old img/pros folder.</returns>
 	public static IReadOnlyDictionary<string, Pro> Import( string pagesPath, RtcDbContext db, ImportReport report )
 	{
@@ -40,7 +49,7 @@ public static partial class ProImport
 			.Where( p => p != "Index" )
 			.ToHashSet( StringComparer.OrdinalIgnoreCase );
 
-		var table = report.Table( "Pro", sourceRows: pages.Count, "Sort", "Slug", "Name", "Highlights", "Bio" );
+		var table = report.Table( "Pro", sourceRows: pages.Count, "Sort", "Slug", "Name", "Birthplace", "Resides", "Education", "Bio" );
 		var cards = CardPattern().Matches( File.ReadAllText( Path.Combine( folder, "Index.cshtml" ) ) )
 			.Select( m => new Card(
 				m.Groups[ "page" ].Value,
@@ -145,28 +154,44 @@ public static partial class ProImport
 				sections.Add( ( card.Name, section ) );
 			}
 
+			foreach ( var ( label, value ) in addedFacts.GetValueOrDefault( card.Page ) ?? [] )
+			{
+				if ( bio.Value.Facts.TryAdd( label, value ) )
+				{
+					table.Moved( where, $"{label}: {value}", "Not on the old page; added from Terry (2026-11-24)" );
+				}
+				else
+				{
+					table.NotParsed( where, $"{label}: {value}", "Terry's added fact is already on the old page; the page's value kept" );
+				}
+			}
+
 			var row = new Pro
 			{
 				Slug = Slug( card.Page ),
 				Name = card.Name,
-				Highlights = string.Join( "\n", highlights.Select( h => $"- {Markdown( h, $"Pros/Index.cshtml \"{card.Name}\"", table )}" ) ),
+				Birthplace = bio.Value.Facts.GetValueOrDefault( "Birthplace" ),
+				Resides = bio.Value.Facts.GetValueOrDefault( "Resides" ),
+				Education = bio.Value.Facts.GetValueOrDefault( "Education" ),
 				Bio = bio.Value.Markdown,
 				Sort = ++sort,
 				Active = true
 			};
 			db.Pros.Add( row );
 			byPhoto.Add( card.Photo, row );
-			table.Row( row.Sort, row.Slug, row.Name, row.Highlights, row.Bio );
+			table.Row( row.Sort, row.Slug, row.Name, row.Birthplace, row.Resides, row.Education, row.Bio );
+			table.Moved( $"Pros/Index.cshtml \"{card.Name}\"", string.Join( "\n", highlights.Select( h => $"- {Parse.PlainText( h )}" ) ),
+				"Not imported: the index card's highlights; one Bio per pro, whose Teaching Experience section the Pros page can show (Terry, 2026-11-23)" );
 		}
 
 		return byPhoto;
 	}
 
 	/// <param name="remove">Headings of sections to leave out; each one found is taken out of the set.</param>
-	/// <returns>Null when part of the profile doesn't match a known block; the reason is reported.</returns>
-	private static (string Markdown, List<Section> Sections)? Bio( string html, HashSet<string> remove, string where, TableReport table )
+	/// <returns>Null when part of the profile doesn't match a known block; the reason is reported. Facts are by label, for <see cref="FactFields"/> only; any other fact line becomes the Bio's first section.</returns>
+	private static (string Markdown, List<Section> Sections, Dictionary<string, string> Facts)? Bio( string html, HashSet<string> remove, string where, TableReport table )
 	{
-		var facts = new List<string>();
+		var facts = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
 		var blocks = new List<string>();
 		var sections = new List<Section>();
 		string? heading = null;
@@ -191,7 +216,7 @@ public static partial class ProImport
 					table.NotParsed( where, block.Value, "Expected \"Label: value\" before the first section; pro not imported" );
 					return null;
 				}
-				facts.Add( $"- **{fact.Groups[ "label" ].Value}:** {fact.Groups[ "value" ].Value}" );
+				facts[ fact.Groups[ "label" ].Value ] = fact.Groups[ "value" ].Value;
 			}
 			else if ( block.Groups[ "heading" ].Success )
 			{
@@ -226,12 +251,13 @@ public static partial class ProImport
 		EndSection();
 
 		var markdown = new StringBuilder();
-		if ( facts.Count > 0 )
+		foreach ( var ( label, value ) in facts.Where( f => !FactFields.Contains( f.Key ) ).Reverse() )
 		{
-			blocks.Insert( 0, string.Join( "\n", facts ) );
+			blocks.InsertRange( 0, [ $"# {label}", value ] );
+			table.Moved( where, $"{label}: {value}", "Moved into Bio as its own section; not a pro field (Terry, 2026-11-24)" );
 		}
 		markdown.AppendJoin( "\n\n", blocks );
-		return ( markdown.ToString(), sections );
+		return ( markdown.ToString(), sections, facts.Where( f => FactFields.Contains( f.Key ) ).ToDictionary( StringComparer.OrdinalIgnoreCase ) );
 
 		void EndSection()
 		{
@@ -247,7 +273,7 @@ public static partial class ProImport
 				return;
 			}
 			sections.Add( new Section( heading, text ) );
-			blocks.Add( $"### {heading}" );
+			blocks.Add( $"# {heading}" );
 			blocks.AddRange( content );
 			content.Clear();
 		}

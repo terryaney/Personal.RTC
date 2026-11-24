@@ -10,7 +10,6 @@ export function startProgramEditor(): void {
 
 	switch ( form.dataset.programStep ) {
 		case "details":
-			startSlug( form );
 			startCost( form );
 			break;
 		case "levels":
@@ -23,37 +22,6 @@ export function startProgramEditor(): void {
 			startHours( form );
 			break;
 	}
-}
-
-// Adding: the URL fills from the Name on leaving it, until staff type their own; Save confirms it, since it can't change later.
-function startSlug( form: HTMLFormElement ): void {
-	const slug = form.querySelector<HTMLInputElement>( "[data-program-slug]" );
-	const name = form.querySelector<HTMLInputElement>( "[data-program-name]" );
-	const prefix = form.dataset.confirmAdding;
-	if ( !slug || !name || prefix === undefined ) return;
-
-	const slugify = ( text: string ) => text.toLowerCase().replace( /['’]/g, "" ).replace( /[^a-z0-9]+/g, "-" ).replace( /^-|-$/g, "" );
-	const confirm = () => {
-		const value = slug.value.trim();
-		if ( value ) {
-			form.dataset.confirm = `This program's public page will be ${prefix}${value}. It won't change when the program's name changes later.`;
-			form.dataset.confirmTitle = "Save This Program's URL?";
-			form.dataset.confirmButton = "Save";
-		}
-		else {
-			delete form.dataset.confirm;
-		}
-	};
-	let filled = slug.value;
-
-	name.addEventListener( "change", () => {
-		if ( slug.value !== filled ) return;
-
-		slug.value = filled = slugify( name.value );
-		slug.dispatchEvent( new Event( "input", { bubbles: true } ) );
-	} );
-	slug.addEventListener( "input", confirm );
-	confirm();
 }
 
 // Shown As: the key facts' Cost line, as the server builds it (ProgramCost.Line).

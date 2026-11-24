@@ -157,6 +157,10 @@ public static class DataValues
 			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.Body != null && o.Body != "" )
 			.Select( o => new { o.Id, o.Event.Title, o.FirstDate, o.LastDate, Body = o.Body! } )
 			.ToListAsync();
+		var pros = await db.Pros.AsNoTracking()
+			.Where( p => !p.IsDeleted && p.Bio != null && p.Bio != "" )
+			.Select( p => new { p.Id, p.Name, Bio = p.Bio! } )
+			.ToListAsync();
 		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();
 
 		IEnumerable<string> FullNames( string name ) =>
@@ -189,6 +193,11 @@ public static class DataValues
 				var location = new UseLocation( $"occurrence:{e.Id}", EventKind, dates == "" ? e.Title : $"{e.Title} · {dates}", null, e.Body, null );
 
 				return StaffText.TokenNames( e.Body ).Distinct().Select( name => new Use( name, location ) );
+			} ),
+			.. pros.SelectMany( p =>
+			{
+				var location = new UseLocation( $"pro:{p.Id}", ProKind, p.Name, "Bio", p.Bio, null );
+				return StaffText.TokenNames( p.Bio ).Distinct().Select( name => new Use( name, location ) );
 			} ),
 			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) ),
 			.. await ProgramUsesAsync( db ),
@@ -273,6 +282,8 @@ public static class DataValues
 	public const string WhatsNewKind = "What's New";
 
 	public const string EventKind = "Event";
+
+	public const string ProKind = "Pro";
 
 	public const string ValueUsedNote ="Changing it changes what these show.";
 

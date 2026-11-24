@@ -16,6 +16,7 @@ import { startBrochureImports } from "./admin/brochure-import.js";
 import { startLiveCrumbs } from "./admin/crumbs.js";
 import { startSubnavFit } from "./admin/subnav.js";
 import { startProgramEditor } from "./admin/program-editor.js";
+import { startSlugFields } from "./admin/slug-field.js";
 import { startBanners } from "./shared/banner.js";
 
 scrollToFormErrors();
@@ -45,4 +46,5 @@ startBrochureImports();
 startLiveCrumbs();
 startSubnavFit();
 startProgramEditor();
+startSlugFields();
 startBanners();

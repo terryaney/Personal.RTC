@@ -1,0 +1,115 @@
+@page "/admin/{site:adminclub}/pros/pro/{id:int?}"
+@model Rtc.Web.Pages.Admin.Pros.ProModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Pros/Index", new { site = AdminSite.Club } );
+}
+
+@section SubNavHistory {
+	@if ( Model.Current is not null )
+	{
+		<partial name="_HistoryButton" />
+	}
+}
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl"
+	  data-slug-prefix="@( Model.Current is null ? Model.PublicPathPrefix : null )" data-slug-noun="Pro">
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Name" class="form-label"></label>
+			<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-slug-source />
+			<span asp-validation-for="Input.Name"></span>
+			@if ( Model.Current is not null )
+			{
+				<div class="form-text">URL: @Model.PublicPathPrefix@Model.Current.Slug</div>
+			}
+		</div>
+		<div class="col-md-6">
+			<label asp-for="Input.Role" class="form-label"></label>
+			<input asp-for="Input.Role" class="form-control" placeholder="e.g. Director of Tennis" />
+			<span asp-validation-for="Input.Role"></span>
+		</div>
+		@if ( Model.Current is null )
+		{
+			<div class="col-md-6">
+				<label asp-for="Input.Slug" class="form-label"></label>
+				<div class="input-group">
+					<span class="input-group-text">@Model.PublicPathPrefix</span>
+					<input asp-for="Input.Slug" class="form-control" placeholder="e.g. tim-butorac" autocapitalize="off" spellcheck="false" data-slug />
+				</div>
+				<div class="form-text">The pro's public page. Filled from the Name when you leave it; it can't change once the pro is saved, so links people share keep working.</div>
+				<span asp-validation-for="Input.Slug"></span>
+			</div>
+		}
+		<div class="w-100 m-0"></div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.Birthplace" class="form-label"></label>
+			<input asp-for="Input.Birthplace" class="form-control" placeholder="e.g. Osage, IA" />
+			<span asp-validation-for="Input.Birthplace"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.Resides" class="form-label"></label>
+			<input asp-for="Input.Resides" class="form-control" placeholder="e.g. Rochester, MN" />
+			<span asp-validation-for="Input.Resides"></span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<label asp-for="Input.Education" class="form-label"></label>
+			<input asp-for="Input.Education" class="form-control" placeholder="e.g. Gustavus Adolphus College class of '02" />
+			<span asp-validation-for="Input.Education"></span>
+		</div>
+		<div class="col-sm-6 col-lg-2">
+			<label asp-for="Input.StartYear" class="form-label"></label>
+			<input asp-for="Input.StartYear" type="text" inputmode="numeric" class="form-control" placeholder="e.g. 2002" />
+			<span asp-validation-for="Input.StartYear"></span>
+		</div>
+		<div class="w-100 m-0"></div>
+		<div class="col-lg-6" data-image-field>
+			<label asp-for="Input.PhotoPath" class="form-label"></label>
+			<div class="d-flex align-items-stretch gap-2">
+				<div class="flex-grow-1 admin-min-w-0">
+					<select asp-for="Input.PhotoPath" class="form-select" data-picker data-picker-search="@( Model.Images.HasMore ? "Search images (3 letters or more to search all media)" : "Search images" )" data-picker-more="@( Model.Images.HasMore ? Model.ImagesUrl : null )">
+						<option value="">Choose a photo</option>
+						@foreach ( var image in Model.Images.Images )
+						{
+							<option value="@image.Path" data-note="@image.Caption" data-thumb="@Url.Content( $"~/{image.ThumbPath}" )">@image.FileName</option>
+						}
+					</select>
+				</div>
+				<button type="button" class="btn btn-danger flex-shrink-0" data-image-clear hidden>Remove Photo</button>
+			</div>
+			<img class="admin-image-thumb admin-image-portrait" alt="" data-image-thumb hidden />
+			<span asp-validation-for="Input.PhotoPath"></span>
+		</div>
+	</div>
+
+	<div class="admin-text-editor mb-4">
+		<div class="admin-text-input">
+			<div class="admin-text-head">
+				<h2 class="h5"><label asp-for="Input.Bio"></label></h2>
+				<partial name="_PanelButton" model="PanelButton.DataValues" />
+				<partial name="_PanelButton" model="PanelButton.Formatting" />
+			</div>
+			<textarea asp-for="Input.Bio" class="form-control" rows="12" data-staff-text-input></textarea>
+			<div class="form-text">The pro's page. Start a section with <code># Teaching Experience</code>.</div>
+			<span asp-validation-for="Input.Bio"></span>
+		</div>
+		<div class="admin-text-preview">
+			<div class="admin-text-head"><h2 class="h5" id="bio-preview">Preview</h2></div>
+			<div class="admin-text-preview-body" role="region" aria-labelledby="bio-preview" data-staff-text-preview>@Html.Raw( Model.BioPreview.Html )</div>
+			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+				@foreach ( var problem in Model.BioPreview.Problems )
+				{
+					<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+				}
+			</ul>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>
+
+@section Panels {
+	<partial name="_DataValuesPane" model="Model.Values" />
+	<partial name="_FormattingPane" />
+}
