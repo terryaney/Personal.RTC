@@ -33,6 +33,7 @@ public static class RtcServiceCollectionExtensions
 		} );
 		services.AddScoped<SiteValues>();
 		services.AddScoped<MediaLibrary>();
+		services.AddScoped<MediaUploads>();
 
 		return services;
 	}

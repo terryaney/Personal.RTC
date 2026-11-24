@@ -37,15 +37,19 @@ public sealed class MediaLibrary( RtcDbContext db )
 	/// <returns>Up to <paramref name="take"/> images, newest first, whose file name or caption holds every word of <paramref name="search"/>.</returns>
 	public async Task<IReadOnlyList<Image>> SearchAsync( string? search, int take = 25 )
 	{
-		var images = Library();
+		return await ToImages( Matching( Library(), search ).Take( take ) );
+	}
 
+	/// <returns>The images whose file name or caption holds every word of <paramref name="search"/>, ignoring case; all of them when it's blank.</returns>
+	public static IQueryable<MediaFile> Matching( IQueryable<MediaFile> images, string? search )
+	{
 		foreach ( var word in ( search ?? "" ).Split( ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ) )
 		{
 			var pattern = $"%{word.Replace( @"\", @"\\" ).Replace( "%", @"\%" ).Replace( "_", @"\_" )}%";
 			images = images.Where( m => EF.Functions.Like( m.FileName, pattern, @"\" ) || EF.Functions.Like( m.Caption, pattern, @"\" ) );
 		}
 
-		return await ToImages( images.Take( take ) );
+		return images;
 	}
 
 	/// <returns>The image, or null when there's no such image or it's deleted.</returns>

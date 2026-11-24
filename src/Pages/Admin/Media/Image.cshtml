@@ -1,0 +1,114 @@
+@page "/admin/{site:adminclub}/media/image/{id:int}"
+@model Rtc.Web.Pages.Admin.Media.ImageModel
+@{
+	ViewData[ "Title" ] = Model.Image.FileName;
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( Model.ParentName, Model.ParentUrl ) };
+	ViewData[ "CancelUrl" ] = Model.ParentUrl;
+	var image = Model.Image;
+}
+
+@section SubNavActions {
+	@if ( Model.DeleteRefusal is not null )
+	{
+		<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@Model.DeleteRefusal">
+			<button type="button" class="btn btn-sm btn-outline-danger admin-panel-btn" aria-label="Delete" disabled><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
+		</span>
+	}
+	else
+	{
+		<form method="post" asp-page-handler="Delete" asp-route-site="@AdminSite.Club" asp-route-id="@Model.Id" class="d-inline-flex"
+			  data-confirm="@Model.DeleteConfirm" data-confirm-title="Delete This Image?" data-confirm-button="Delete" data-confirm-tone="danger">
+			<button type="submit" class="btn btn-sm btn-outline-danger admin-panel-btn" title="Delete"><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
+		</form>
+	}
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<div class="row g-4">
+	<div class="col-lg-6">
+		<img class="admin-media-preview" src="@Url.Content( $"~/{image.FilePath}" )" alt="" />
+		<dl class="admin-facts">
+			<dt>Stored</dt>
+			<dd>@image.Width × @image.Height · @( Math.Max( 1, image.Bytes / 1024 ) ) KB (2000px max, 600px thumb)</dd>
+			<dt>Uploaded</dt>
+			<dd>@image.UploadedAt.ToString( "MMM d, yyyy h:mm tt" ) · @image.UploadedBy</dd>
+			<dt>File</dt>
+			<dd><code>@image.FilePath</code></dd>
+		</dl>
+	</div>
+	<div class="col-lg-6">
+		<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+			<div class="mb-3">
+				<label asp-for="Input.Caption" class="form-label"></label>
+				<textarea asp-for="Input.Caption" class="form-control" rows="2"></textarea>
+				<div class="form-text">Shown with the image wherever it appears.</div>
+				<span asp-validation-for="Input.Caption"></span>
+			</div>
+			<div class="mb-3">
+				<label asp-for="Input.FolderId" class="form-label"></label>
+				@if ( image.Folder is null )
+				{
+					<select id="Input_FolderId" class="form-select" data-picker disabled>
+						<option>@Model.ParentName (event)</option>
+					</select>
+					<div class="form-text">An event's image stays with its occurrence.</div>
+				}
+				else
+				{
+					<select asp-for="Input.FolderId" class="form-select" data-picker>
+						@foreach ( var folder in Model.Folders )
+						{
+							<option value="@folder.Id">@folder.Name</option>
+						}
+					</select>
+					<div class="form-text">Saving with another folder moves the file there; pages that use it keep it.</div>
+				}
+				<span asp-validation-for="Input.FolderId"></span>
+			</div>
+			<div class="mb-4">
+				<label asp-for="Input.TakenOn" class="form-label"></label>
+				<input asp-for="Input.TakenOn" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control admin-date-input" />
+				<div class="form-text">Filled from the photo when it has a date.</div>
+				<span asp-validation-for="Input.TakenOn"></span>
+			</div>
+			<partial name="_FormButtons" />
+		</form>
+	</div>
+</div>
+
+<h2 class="h6 mt-4">Used On</h2>
+@if ( Model.Uses.Count == 0 )
+{
+	<p class="text-body-secondary">Not used on any page.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Where</th><th scope="col" style="width: 10rem">Kind</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var use in Model.Uses )
+				{
+					<tr>
+						<td>
+							@if ( use.Url is null )
+							{
+								@use.Text
+							}
+							else
+							{
+								<a href="@use.Url" class="admin-row-link">@use.Text</a>
+							}
+						</td>
+						<td data-label="Kind">@( use.IsField ? "Image field" : "Photo list" )</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

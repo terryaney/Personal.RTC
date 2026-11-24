@@ -17,6 +17,7 @@ import { startLiveCrumbs } from "./admin/crumbs.js";
 import { startSubnavFit } from "./admin/subnav.js";
 import { startProgramEditor } from "./admin/program-editor.js";
 import { startSlugFields } from "./admin/slug-field.js";
+import { startMediaUploads } from "./admin/media-upload.js";
 import { startBanners } from "./shared/banner.js";
 
 scrollToFormErrors();
@@ -47,4 +48,5 @@ startLiveCrumbs();
 startSubnavFit();
 startProgramEditor();
 startSlugFields();
+startMediaUploads();
 startBanners();

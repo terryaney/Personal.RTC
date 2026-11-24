@@ -52,6 +52,10 @@ function add( drop: HTMLElement, files: File[] ): void {
 
 	const accepted = files.filter( file => {
 		const extension = file.name.includes( "." ) ? file.name.split( "." ).pop()?.toLowerCase() ?? "" : "";
+		if ( ( extension === "heic" || extension === "heif" ) && !extensions.includes( extension ) ) {
+			problems.push( `${file.name}: HEIC photos aren't accepted. Save it as a JPEG and try again.` );
+			return false;
+		}
 		if ( extensions.length > 0 && !extensions.includes( extension ) ) {
 			problems.push( `${file.name} isn't a ${extensions.map( e => e.toUpperCase() ).join( ", " )} file.` );
 			return false;

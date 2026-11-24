@@ -40,6 +40,20 @@ public static class HistoryOwners
 			var name = await db.Pros.Where( p => p.Id == id ).Select( p => p.Name ).SingleOrDefaultAsync();
 			return name is null ? null : [ new( name, ownerUrl ) ];
 		} ),
+		new( "/Admin/Media/Index", nameof( MediaFile ) ),
+		new( "/Admin/Media/Image", nameof( MediaFile ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var image = await db.MediaFiles.AsNoTracking().Include( m => m.Folder ).Include( m => m.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( m => m.Id == id );
+			if ( image is null ) return null;
+
+			var parent = image.Folder?.Name ?? $"{image.EventOccurrence!.Event.Title} · {image.EventOccurrence.FirstDate?.Year}";
+			return
+			[
+				new( parent, url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = image.Folder?.Code ?? Media.IndexModel.EventsShow } ) ),
+				new( image.FileName, ownerUrl )
+			];
+		} ),
 		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>
 		{
 			var id = Id( values, "id" );

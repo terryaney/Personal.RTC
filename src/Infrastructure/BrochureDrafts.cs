@@ -255,6 +255,32 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		return changes;
 	}
 
+	/// <summary>
+	/// Copies live's rows for these images into every open draft, same ids, so a draft's photo lists can use a new upload and see edits;
+	/// a deleted image's list entries in the draft go inactive, as on live.
+	/// </summary>
+	public async Task SyncMediaFilesAsync( IReadOnlyCollection<int> ids )
+	{
+		if ( ids.Count == 0 ) return;
+
+		var idList = string.Join( ", ", ids.Select( id => id.ToString( CultureInfo.InvariantCulture ) ) );
+
+		foreach ( var path in Directory.EnumerateFiles( DataPath, $"{DraftPrefix}*{DraftSuffix}" ) )
+		{
+			await using var draft = await OpenAsync( path );
+			await ExecuteAsync( draft, "ATTACH DATABASE $path AS live", ( "$path", LivePath ) );
+
+			var columns = ( await ColumnsAsync( draft, nameof( MediaFile ) ) ).Select( c => $"\"{c}\"" ).ToList();
+			var list = string.Join( ", ", columns );
+			var updates = string.Join( ", ", columns.Where( c => c != "\"Id\"" ).Select( c => $"{c} = excluded.{c}" ) );
+
+			// An upsert, not INSERT OR REPLACE: a replace deletes the row first, which would cascade to the draft's Photo rows.
+			await ExecuteAsync( draft, $"INSERT INTO main.\"{nameof( MediaFile )}\" ( {list} ) SELECT {list} FROM live.\"{nameof( MediaFile )}\" WHERE Id IN ( {idList} ) ON CONFLICT ( Id ) DO UPDATE SET {updates}" );
+			await ExecuteAsync( draft, $"UPDATE main.\"{nameof( Photo )}\" SET Active = 0 WHERE MediaFileId IN ( SELECT Id FROM live.\"{nameof( MediaFile )}\" WHERE IsDeleted = 1 AND Id IN ( {idList} ) )" );
+			await ExecuteAsync( draft, "DETACH DATABASE live" );
+		}
+	}
+
 	/// <returns>The draft's latest save for the site, or null when it has none or there's no draft.</returns>
 	public async Task<(DateTime At, string By)?> LastChangeAsync( string siteCode )
 	{

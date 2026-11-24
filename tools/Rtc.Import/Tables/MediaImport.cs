@@ -225,6 +225,7 @@ public static partial class MediaImport
 			FilePath = filePath,
 			ThumbPath = thumbPath,
 			Caption = caption,
+			TakenOn = ExifDate.Read( File.ReadAllBytes( source ) ),
 			Width = full.Width,
 			Height = full.Height,
 			Bytes = full.Bytes,

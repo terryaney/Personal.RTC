@@ -14,6 +14,7 @@ export function askConfirm( options: ConfirmOptions ): Promise<boolean> {
 export function startConfirm(): void {
 	const modalElement = document.getElementById( "confirm-modal" );
 	const ok = modalElement?.querySelector<HTMLButtonElement>( "[data-confirm-ok]" );
+	const cancel = modalElement?.querySelector<HTMLButtonElement>( "[data-confirm-cancel]" );
 	const title = modalElement?.querySelector( "[data-confirm-title]" );
 	const body = modalElement?.querySelector( "[data-confirm-body]" );
 	if ( !modalElement || !ok || !title || !body ) return;
@@ -32,7 +33,10 @@ export function startConfirm(): void {
 	const show = ( options: ConfirmOptions, then: () => void, closed: () => void = () => { } ) => {
 		title.textContent = options.title;
 		body.textContent = options.body;
+		// No button: the dialog only explains why the action is refused, and closes.
 		ok.textContent = options.button;
+		ok.hidden = options.button === "";
+		if ( cancel ) cancel.textContent = options.button === "" ? "Close" : "Cancel";
 		const danger = options.danger === true;
 		modalElement.classList.toggle( "admin-modal-danger", danger );
 		ok.classList.toggle( "btn-danger", danger );

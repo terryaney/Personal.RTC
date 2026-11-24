@@ -1,0 +1,35 @@
+@model Rtc.Web.Pages.Admin.Media.MediaCard
+<div class="admin-media-card" data-id="@Model.Id">
+	<a href="@Model.EditUrl" class="stretched-link" aria-label="Open @Model.FileName"></a>
+	<img src="@Model.Thumb" alt="" loading="lazy" />
+	@if ( Model.IsNew )
+	{
+		<span class="badge rounded-pill admin-chip admin-chip-success">New</span>
+	}
+	else if ( Model.NotUsed )
+	{
+		<span class="badge rounded-pill admin-chip admin-chip-neutral">Not Used</span>
+	}
+	<div class="admin-media-card-body">
+		<div class="admin-media-name" title="@Model.FileName">@Model.FileName</div>
+		<div class="admin-media-caption">@( Model.Caption ?? "No caption" )</div>
+	</div>
+	<div class="admin-media-tools">
+		<a href="@Model.EditUrl">Edit</a>
+		@if ( Model.DeleteRefusal is not null )
+		{
+			<form method="post" asp-page="/Admin/Media/Index" asp-page-handler="Delete" asp-route-site="@AdminSite.Club" asp-route-id="@Model.Id"
+				  data-confirm="@Model.DeleteRefusal" data-confirm-title="Can't Delete This Image" data-confirm-button="">
+				<button type="submit" class="admin-media-delete">Delete</button>
+			</form>
+		}
+		else
+		{
+			<form method="post" asp-page="/Admin/Media/Index" asp-page-handler="Delete" asp-route-site="@AdminSite.Club" asp-route-id="@Model.Id"
+				  asp-route-show="@Model.Show" asp-route-q="@Model.Query" asp-route-p="@( Model.PageNumber > 1 ? Model.PageNumber : null )"
+				  data-confirm="@Model.DeleteConfirm" data-confirm-title="Delete This Image?" data-confirm-button="Delete" data-confirm-tone="danger">
+				<button type="submit" class="admin-media-delete">Delete</button>
+			</form>
+		}
+	</div>
+</div>

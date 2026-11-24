@@ -703,6 +703,39 @@ body.admin-dragging {
 	.admin-filedrop-action, .admin-filedrop-action .btn { width: 100%; }
 }
 
+/* Media: a folder's image grid, its search, and an image's page. */
+.admin-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1rem; }
+.admin-media-card { position: relative; display: flex; flex-direction: column; min-width: 0; color: inherit; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.admin-media-card:is(:hover, :focus-within) { border-color: var(--rtc-blue); box-shadow: 0 2px 8px rgba(11, 26, 58, .12); }
+.admin-media-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--bs-secondary-bg); }
+.admin-media-card-body { padding: .5rem .625rem .375rem; font-size: .8125rem; }
+.admin-media-name { font-weight: 600; color: var(--rtc-navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-media-caption { color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-media-card .admin-chip { position: absolute; top: .5rem; right: .5rem; }
+.admin-media-card.is-uploading img { opacity: .45; }
+.admin-media-card .spinner-border { position: absolute; top: calc(37.5% - .75rem); left: calc(50% - .75rem); }
+.admin-media-tools { position: relative; z-index: 2; display: flex; gap: .75rem; padding: 0 .625rem .5rem; font-size: .8125rem; }
+.admin-media-tools form { margin-left: auto; }
+.admin-media-delete { padding: 0; font-weight: 700; color: var(--bs-danger); background: none; border: 0; }
+.admin-media-delete:is(:hover, :focus-visible) { text-decoration: underline; }
+.admin-media-preview { width: 100%; max-height: 28rem; object-fit: contain; background: var(--bs-secondary-bg); border-radius: .75rem; }
+.admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .75rem 0 0; font-size: .8125rem; }
+.admin-facts dt { font-weight: 600; color: var(--bs-secondary-color); }
+.admin-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-date-input { max-width: 12rem; }
+.admin-grid-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.admin-grid-head h2 { margin: 0; }
+.admin-grid-count { display: flex; align-items: baseline; gap: .5rem; }
+.admin-grid-search { max-width: 20rem; margin-left: auto; }
+.admin-grid-search .btn { display: grid; place-items: center; padding-inline: .5rem; background: var(--bs-body-bg); border: var(--bs-border-width) solid var(--bs-border-color); }
+.admin-grid-search .btn svg { width: .9375rem; height: .9375rem; }
+.admin-grid-search .btn:is(:hover, :focus-visible, :active) { background: var(--bs-body-bg); border-color: var(--bs-border-color); }
+.admin-grid-search .admin-grid-go { color: var(--rtc-blue); }
+.admin-grid-search .admin-grid-go:is(:hover, :focus-visible) { color: #1d3266; }
+.admin-grid-search .form-control:has(+ .admin-grid-clear) { border-right: 0; }
+.admin-grid-search .admin-grid-clear { border-left: 0; border-right: 0; color: var(--bs-secondary-color); cursor: pointer; }
+.admin-grid-search .admin-grid-clear:is(:hover, :focus-visible, :active) { color: var(--bs-secondary-color); }
+
 /* Confirm Changes, the AI Brochure Import dialog's second view. */
 /* In the modal header, between the title and the close button. */
 .admin-confirm-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .25rem 1.25rem; padding-left: 1rem; font-size: .8125rem; }

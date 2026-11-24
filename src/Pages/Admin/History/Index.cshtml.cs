@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Rtc.Web.Pages.Admin.History;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads uploads, BrochureDrafts drafts ) : PageModel
 {
 	/// <summary>One field a save changed; <paramref name="Now"/> is set only when the field has changed again since.</summary>
 	/// <param name="Text">For staff text, the Before and After markdown with their previews; null for other fields.</param>
@@ -30,6 +30,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public int? RowId { get; set; }
 
 	public const int CardsPerPage = 25;
+
+	public const string MoveRestoreRefused = "Couldn't restore this change: another image now has that file name in that folder. Rename or move that image first.";
 
 	public const string PromotionRestoreRefused = "Couldn't restore this promotion: its event or occurrence is deleted. Restore that from Events' View History first.";
 
@@ -132,7 +134,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		{
 			if ( await FindEntryAsync( h ) is not { } current ) continue;
 
-			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) or nameof( Pro ) )
+			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) or nameof( Pro ) or nameof( MediaFile ) )
 			{
 				names ??= await RowNamesAsync();
 			}
@@ -204,6 +206,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			return RedirectToHistory();
 		}
 
+		if ( entry.Entity is MediaFile image && before.GetValueOrDefault( nameof( MediaFile.FilePath ) ) is string oldPath && oldPath != image.FilePath
+			&& !uploads.MoveBack( image, oldPath, before.GetValueOrDefault( nameof( MediaFile.ThumbPath ) ) as string ) )
+		{
+			TempData[ "Error" ] = MoveRestoreRefused;
+			return RedirectToHistory();
+		}
+
 		foreach ( var ( column, value ) in before )
 		{
 			entry.Property( column ).CurrentValue = value;
@@ -222,6 +231,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			{
 				await db.SaveChangesAsync();
 				TempData[ "Message" ] = $"Restored the change saved {snapshot.ChangedAt:MMM d, yyyy h:mm tt}.";
+
+				if ( entry.Entity is MediaFile restored )
+				{
+					await drafts.SyncMediaFilesAsync( [ restored.Id ] );
+				}
 			}
 			catch ( DbUpdateException )
 			{
@@ -271,6 +285,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		{
 			[ nameof( Update.ImageId ) ] = images,
 			[ nameof( Pro.PhotoId ) ] = images,
+			[ nameof( MediaFile.FolderId ) ] = await db.MediaFolders.AsNoTracking().ToDictionaryAsync( f => f.Id, f => f.Name ),
 			[ nameof( Update.EventOccurrenceId ) ] = ( await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).ToListAsync() ).ToDictionary( o => o.Id, WhatsNew.UpdateLinks.EventName ),
 			[ nameof( Event.SiteId ) ] = await db.Sites.AsNoTracking().ToDictionaryAsync( s => s.Id, s => s.Name ),
 			[ nameof( EventOccurrence.EntryFormDocumentId ) ] = documents,

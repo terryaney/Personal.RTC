@@ -1,0 +1,97 @@
+@page "/admin/{site:adminclub}/media"
+@model Rtc.Web.Pages.Admin.Media.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+	var noun = Model.Total == 1 ? "Image" : "Images";
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<form method="get" class="admin-sched-pick mb-4">
+	<label for="media-show" class="admin-sched-pick-label">Show</label>
+	<select id="media-show" name="show" class="form-select" data-picker data-autosubmit>
+		@foreach ( var folder in Model.Folders )
+		{
+			<option value="@folder.Code" selected="@( folder.Code == Model.Show )">@folder.Name</option>
+		}
+		<option value="@IndexModel.EventsShow" selected="@( Model.Show == IndexModel.EventsShow )">Events</option>
+	</select>
+</form>
+
+@if ( Model.Folder is null )
+{
+	<p class="text-body-secondary small">Event images belong to their occurrence and are managed on its page. Occurrences with images, newest first:</p>
+	@if ( Model.Events.Count == 0 )
+	{
+		<p class="text-body-secondary">No event images yet.</p>
+	}
+	else
+	{
+		<div class="admin-table-card mb-4">
+			<table class="admin-table">
+				<thead>
+					<tr><th scope="col">Occurrence</th><th scope="col" style="width: 22%">Dates</th><th scope="col" style="width: 10%">Images</th><th scope="col" style="width: 22%">Last Upload</th></tr>
+				</thead>
+				<tbody>
+					@foreach ( var row in Model.Events )
+					{
+						var url = row.IsRecurring
+							? Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = row.EventId, id = row.OccurrenceId } )
+							: Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = row.EventId } );
+						<tr>
+							<td><a href="@url" class="admin-row-link">@row.Name</a></td>
+							<td data-label="Dates">@row.FirstDate?.ToString( "MMM d" )@( row.LastDate != row.FirstDate ? $" – {row.LastDate:MMM d}" : "" )</td>
+							<td data-label="Images">@row.Images</td>
+							<td data-label="Last Upload">@row.LastUpload.ToString( "MMM d, yyyy h:mm tt" )</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+else
+{
+	<div data-media-upload="@Url.Page( "/Admin/Media/Index", "Upload", new { site = AdminSite.Club } )" data-media-show="@Model.Show">
+		@Html.AntiForgeryToken()
+		<partial name="_FileDrop" model="Model.Drop" />
+
+		<div class="admin-grid-head mt-4">
+			<div class="admin-grid-count">
+				<h2 class="h6" data-media-count="@Model.Total" data-media-found="@( Model.Query is null ? "" : " Found" )">@Model.Total @noun@( Model.Query is null ? "" : " Found" )</h2>
+				<span class="small text-body-secondary">Newest first</span>
+			</div>
+			<form method="get" class="input-group input-group-sm admin-grid-search" role="search">
+				<input type="hidden" name="show" value="@Model.Show" />
+				<input class="form-control" name="q" value="@Model.Query" placeholder="Search @Model.Folder.Name" aria-label="Search @Model.Folder.Name" />
+				@if ( Model.Query is not null )
+				{
+					<a href="@Model.ShowUrl( Model.Show! )" class="btn admin-grid-clear" title="Clear the search" aria-label="Clear the search"><svg aria-hidden="true"><use href="#admin-i-clear" /></svg></a>
+				}
+				<button type="submit" class="btn admin-grid-go" title="Search" aria-label="Search"><svg aria-hidden="true"><use href="#admin-i-search" /></svg></button>
+			</form>
+		</div>
+
+		<p class="text-body-secondary mt-3" data-media-empty hidden="@( Model.Cards.Count > 0 )">@( Model.Query is null ? "No images yet." : $"No images match “{Model.Query}”." )</p>
+		<div class="admin-media-grid mt-3" data-media-grid>
+			@foreach ( var card in Model.Cards )
+			{
+				<partial name="_MediaCard" model="card" />
+			}
+		</div>
+
+		@if ( Model.Pages > 1 )
+		{
+			<nav class="d-flex justify-content-center mt-4" aria-label="Image pages">
+				<ul class="pagination pagination-sm mb-0">
+					@for ( var p = 1; p <= Model.Pages; p++ )
+					{
+						<li class="page-item@( p == Model.PageNumber ? " active" : "" )"><a class="page-link" href="@Model.PageUrl( p )" aria-current="@( p == Model.PageNumber ? "page" : null )">@p</a></li>
+					}
+				</ul>
+			</nav>
+		}
+	</div>
+}
