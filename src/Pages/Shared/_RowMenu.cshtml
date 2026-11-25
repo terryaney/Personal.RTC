@@ -39,9 +39,9 @@
 		@if ( Model.Flyout is { } flyout )
 		{
 			<div class="dropdown-divider"></div>
-			<div class="admin-submenu">
-				<button type="button" class="dropdown-item admin-submenu-toggle" aria-haspopup="true" aria-expanded="false"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg>@flyout.Label<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
-				<div class="dropdown-menu admin-menu admin-submenu-panel">
+			<div class="admin-submenu" data-submenu>
+				<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg>@flyout.Label<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
+				<div class="dropdown-menu admin-menu admin-submenu-panel" data-submenu-panel>
 					@foreach ( var item in flyout.Items )
 					{
 						<form method="post" action="@item.Url" asp-antiforgery="true">

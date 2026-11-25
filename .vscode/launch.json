@@ -2,8 +2,29 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Rtc.Web with Chrome",
+      "name": "User Site (Chrome)",
       "presentation": { "order": 1 },
+      "type": "coreclr",
+      "request": "launch",
+      "logging": { "moduleLoad": false },
+      "preLaunchTask": "debug Rtc.Web",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5064"
+      },
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/",
+        "killOnServerStop": true
+      },
+      "stopAtEntry": false
+    },
+    {
+      "name": "Admin Dashboard (Chrome)",
+      "presentation": { "order": 2 },
       "type": "coreclr",
       "request": "launch",
       "logging": { "moduleLoad": false },
@@ -23,8 +44,29 @@
       "stopAtEntry": false
     },
     {
-      "name": "Rtc.Web with Edge",
-      "presentation": { "order": 2 },
+      "name": "User Site (Edge)",
+      "presentation": { "order": 3 },
+      "type": "coreclr",
+      "request": "launch",
+      "logging": { "moduleLoad": false },
+      "preLaunchTask": "debug Rtc.Web",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5064"
+      },
+      "serverReadyAction": {
+        "action": "debugWithEdge",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/",
+        "killOnServerStop": true
+      },
+      "stopAtEntry": false
+    },
+    {
+      "name": "Admin Dashboard (Edge)",
+      "presentation": { "order": 4 },
       "type": "coreclr",
       "request": "launch",
       "logging": { "moduleLoad": false },
@@ -45,7 +87,7 @@
     },
     {
       "name": "Rtc.Import",
-      "presentation": { "order": 3 },
+      "presentation": { "order": 5 },
       "type": "coreclr",
       "request": "launch",
       "logging": { "moduleLoad": false },

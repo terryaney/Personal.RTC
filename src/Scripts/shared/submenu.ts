@@ -1,0 +1,71 @@
+export function startSubmenus(): void {
+	document.addEventListener( "click", e => {
+		const toggle = closest<HTMLButtonElement>( e.target, "[data-submenu-toggle]" );
+		const submenu = toggle?.closest<HTMLElement>( "[data-submenu]" );
+		if ( !toggle || !submenu ) return;
+
+		// Captured and stopped here, or Bootstrap's own document click handler closes the whole dropdown first.
+		e.stopPropagation();
+		setOpen( submenu, !submenu.classList.contains( "is-open" ) );
+	}, true );
+
+	// Captured so the arrows reach a flyout before Bootstrap's dropdown handles them.
+	document.addEventListener( "keydown", e => {
+		const submenu = closest<HTMLElement>( e.target, "[data-submenu]" );
+		const toggle = submenu?.querySelector<HTMLButtonElement>( ":scope > [data-submenu-toggle]" );
+		const panel = submenu ? panelOf( submenu ) : null;
+		if ( !submenu || !toggle || !panel || !isFlyout( panel ) ) return;
+
+		if ( e.key === "ArrowRight" && e.target === toggle ) {
+			e.preventDefault();
+			e.stopPropagation();
+			setOpen( submenu, true );
+			panel.querySelector<HTMLElement>( ".dropdown-item" )?.focus();
+		}
+		else if ( e.key === "ArrowLeft" && e.target !== toggle ) {
+			e.preventDefault();
+			e.stopPropagation();
+			setOpen( submenu, false );
+			toggle.focus();
+		}
+	}, true );
+
+	// A flyout can also open on hover, which never passes through setOpen.
+	document.addEventListener( "pointerover", e => {
+		const submenu = closest<HTMLElement>( e.target, "[data-submenu]" );
+		if ( submenu ) place( submenu );
+	} );
+
+	document.addEventListener( "hidden.bs.dropdown", e => {
+		( e.target as Element | null )?.parentElement?.querySelectorAll<HTMLElement>( "[data-submenu].is-open" ).forEach( submenu => setOpen( submenu, false ) );
+	} );
+}
+
+function setOpen( submenu: HTMLElement, open: boolean ): void {
+	submenu.classList.toggle( "is-open", open );
+	submenu.querySelector( ":scope > [data-submenu-toggle]" )?.setAttribute( "aria-expanded", String( open ) );
+
+	if ( open ) place( submenu );
+}
+
+function place( submenu: HTMLElement ): void {
+	const panel = panelOf( submenu );
+	if ( !panel || !isFlyout( panel ) ) return;
+
+	submenu.classList.remove( "is-left" );
+	if ( panel.offsetParent !== null && panel.getBoundingClientRect().right > document.documentElement.clientWidth ) {
+		submenu.classList.add( "is-left" );
+	}
+}
+
+function panelOf( submenu: HTMLElement ): HTMLElement | null {
+	return submenu.querySelector<HTMLElement>( ":scope > [data-submenu-panel]" );
+}
+
+function isFlyout( panel: HTMLElement ): boolean {
+	return getComputedStyle( panel ).position === "absolute";
+}
+
+function closest<T extends Element>( target: EventTarget | null, selector: string ): T | null {
+	return target instanceof Element ? target.closest<T>( selector ) : null;
+}

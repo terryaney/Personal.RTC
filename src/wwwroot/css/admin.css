@@ -1075,15 +1075,23 @@ main h2.h5 {
 	margin-left: auto;
 }
 
+/* The panel's edge lands on the menu's own border, so the two read as one; its shadow is cut on that side. */
 .admin-submenu-panel {
 	top: calc(-1 * var(--bs-dropdown-padding-y, .5rem));
-	left: 100%;
-	margin-left: .125rem;
+	left: calc(100% + var(--bs-dropdown-padding-x));
+	margin: 0;
+	clip-path: inset(-2rem -2rem -2rem 0);
 }
 
-.admin-submenu:hover > .admin-submenu-panel,
-.admin-submenu.is-open > .admin-submenu-panel {
+.admin-submenu.is-open > .admin-submenu-panel,
+.admin-submenu[data-submenu-hover]:hover > .admin-submenu-panel {
 	display: block;
+}
+
+.admin-submenu.is-left > .admin-submenu-panel {
+	right: calc(100% + var(--bs-dropdown-padding-x));
+	left: auto;
+	clip-path: inset(-2rem 0 -2rem -2rem);
 }
 
 /* A list split into groups (Programs: Junior, Adult, Senior), one tbody each. */

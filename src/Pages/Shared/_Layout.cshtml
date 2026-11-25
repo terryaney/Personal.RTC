@@ -1,0 +1,115 @@
+@using Rtc.Web.Pages.Shared
+@inject RtcDbContext Db
+@inject TimeProvider Time
+@{
+	var chrome = await PublicLayout.LoadAsync( Db, Time );
+	var title = ViewData[ "Title" ] as string;
+	var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>@( title is null ? PublicLayout.ClubName : $"{title} · {PublicLayout.ClubName}" )</title>
+	@if ( ViewData[ "Description" ] is string description )
+	{
+		<meta name="description" content="@description" />
+	}
+	<link rel="icon" href="~/favicon.ico" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
+	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/rtc.css" asp-append-version="true" />
+	@await RenderSectionAsync( "Head", required: false )
+</head>
+<body>
+	<a class="visually-hidden-focusable rtc-skip" href="#main">Skip to content</a>
+
+	<div class="rtc-util">
+		<div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+			<span>
+				@for ( var i = 0; i < chrome.Sites.Count; i++ )
+				{
+					var site = chrome.Sites[ i ];
+					if ( i > 0 )
+					{
+						<text>&nbsp;&middot;&nbsp;</text>
+					}
+					<text>@site.ShortName </text>
+					if ( site.PhoneHref is not null )
+					{
+						<a href="@site.PhoneHref">@site.Phone</a>
+					}
+				}
+			</span>
+			<span class="d-none d-sm-inline">@chrome.TodayStatus</span>
+		</div>
+	</div>
+
+	<partial name="_PublicNav" model="chrome" />
+
+	<main id="main" tabindex="-1">
+		@RenderBody()
+	</main>
+
+	<footer class="rtc-footer">
+		<div class="container">
+			<div class="row g-4">
+				@foreach ( var site in chrome.Sites )
+				{
+					<div class="col-sm-6 col-lg-3">
+						<h2>@site.Name</h2>
+						<address>
+							@foreach ( var line in site.AddressLines )
+							{
+								<text>@line<br /></text>
+							}
+							@if ( site.PhoneHref is not null )
+							{
+								<a href="@site.PhoneHref">@site.Phone</a>
+							}
+						</address>
+					</div>
+				}
+				<div class="col-sm-6 col-lg-3">
+					<h2>Questions</h2>
+					<p class="mb-0">
+						<a href="mailto:@PublicLayout.Email">@PublicLayout.Email</a><br />
+						<a href="@PublicLayout.FacebookUrl" target="_blank" rel="noopener">Facebook</a> &middot; <a href="@PublicLayout.InstagramUrl" target="_blank" rel="noopener">Instagram</a>
+					</p>
+				</div>
+				@if ( chrome.Sites.Any( s => s.BrochureFileName is not null ) )
+				{
+					<div class="col-sm-6 col-lg-3">
+						<h2>Brochures</h2>
+						<p class="mb-0">
+							@foreach ( var site in chrome.Sites.Where( s => s.BrochureFileName is not null ) )
+							{
+								<a href="@Url.Content( $"~/documents/{site.BrochureFileName}" )" target="_blank" rel="noopener">@site.ShortName (PDF)</a><br />
+							}
+						</p>
+					</div>
+				}
+			</div>
+			<div class="rtc-footer-bottom">
+				<span>&copy; @chrome.Year @PublicLayout.ClubName</span>
+				@if ( signedIn )
+				{
+					<a href="~/admin">Staff dashboard</a>
+				}
+				else
+				{
+					<a href="~/login">Staff sign in</a>
+				}
+			</div>
+		</div>
+	</footer>
+
+	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
+	<script type="module" src="~/js/rtc.js" asp-append-version="true"></script>
+	@await RenderSectionAsync( "Scripts", required: false )
+</body>
+</html>

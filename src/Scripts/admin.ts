@@ -23,6 +23,7 @@ import { startMediaBatches } from "./admin/media-batch.js";
 import { startPhoneAdd } from "./admin/phone-add.js";
 import { startDocumentPickers, startDocumentForms } from "./admin/documents.js";
 import { startBanners } from "./shared/banner.js";
+import { startSubmenus } from "./shared/submenu.js";
 
 scrollToFormErrors();
 startRowLists();
@@ -32,6 +33,7 @@ startConfirm();
 startRowSort();
 startCardSort();
 startRowMenus();
+startSubmenus();
 startHistoryPreview();
 startStaffText();
 startUnsavedGuard();

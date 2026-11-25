@@ -1,0 +1,102 @@
+@using Rtc.Web.Pages.Shared
+@model PublicLayout
+@{
+	var nav = ViewData[ PublicLayout.NavViewData ] as string;
+
+	string Current( string item ) => nav == item ? "active" : "";
+	string? AriaCurrent( string item ) => nav == item ? "page" : null;
+
+	async Task Facilities()
+	{
+		<li><a class="dropdown-item" href="~/indoor">Indoor Site</a></li>
+		<li><a class="dropdown-item" href="~/outdoor">Outdoor Site</a></li>
+		<li><a class="dropdown-item" href="~/pro-shop">Pro Shop</a></li>
+		<li><hr class="dropdown-divider" /></li>
+		<li><a class="dropdown-item" href="~/parties">Parties &amp; Birthdays</a></li>
+	}
+
+	void ProgramLinks( PublicLayout.ProgramMenu menu )
+	{
+		if ( menu.Juniors.Count > 0 )
+		{
+			<li><h3 class="dropdown-header rtc-menu-group">Juniors</h3></li>
+			foreach ( var program in menu.Juniors )
+			{
+				<li><a class="dropdown-item" href="@Url.Content( $"~/{menu.Site.Code}/programs/{program.Slug}" )">@program.Name</a></li>
+			}
+		}
+		if ( menu.Adults.Count > 0 )
+		{
+			<li><h3 class="dropdown-header rtc-menu-group">Adults &amp; Seniors</h3></li>
+			foreach ( var program in menu.Adults )
+			{
+				<li><a class="dropdown-item" href="@Url.Content( $"~/{menu.Site.Code}/programs/{program.Slug}" )">@program.Name</a></li>
+			}
+		}
+	}
+
+	async Task Programs( string idPrefix )
+	{
+		<li><h3 class="dropdown-header">@Model.Current.Site.ShortName Programs</h3></li>
+		ProgramLinks( Model.Current );
+		<li><hr class="dropdown-divider" /></li>
+		<li><a class="dropdown-item" href="~/lessons">Private Lessons</a></li>
+		<li class="rtc-sub" data-submenu>
+			<button type="button" class="dropdown-item rtc-sub-toggle" data-submenu-toggle aria-expanded="false" aria-controls="@idPrefix-other-programs">@Model.Other.Site.ShortName Programs</button>
+			<ul class="list-unstyled rtc-submenu" id="@idPrefix-other-programs" data-submenu-panel>
+				@{ ProgramLinks( Model.Other ); }
+			</ul>
+		</li>
+	}
+}
+<nav class="navbar navbar-expand rtc-nav" aria-label="Main">
+	<div class="container">
+		<a class="navbar-brand py-2" href="~/">
+			<img src="~/img/logo.png" alt="" width="46" height="46" asp-append-version="true" />
+			<span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span>
+		</a>
+
+		<ul class="navbar-nav ms-auto d-none d-xl-flex rtc-nav-list">
+			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Home )" aria-current="@AriaCurrent( PublicLayout.Nav.Home )" href="~/">Home</a></li>
+			<li class="nav-item dropdown">
+				<button type="button" class="nav-link dropdown-toggle @Current( PublicLayout.Nav.Facilities )" data-bs-toggle="dropdown" aria-expanded="false">Facilities</button>
+				<ul class="dropdown-menu">
+					@{ await Facilities(); }
+				</ul>
+			</li>
+			<li class="nav-item dropdown">
+				<button type="button" class="nav-link dropdown-toggle @Current( PublicLayout.Nav.Programs )" data-bs-toggle="dropdown" aria-expanded="false">Programs</button>
+				<ul class="dropdown-menu rtc-programs-menu">
+					@{ await Programs( "nav" ); }
+				</ul>
+			</li>
+			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
+			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
+			<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+		</ul>
+
+		<div class="dropdown d-xl-none ms-auto rtc-menu">
+			<button type="button" class="btn rtc-menu-btn" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="Menu" title="Menu">
+				<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12.5" cy="8" r="1.3" /></svg>
+			</button>
+			<ul class="dropdown-menu dropdown-menu-end rtc-menu-panel">
+				<li><a class="dropdown-item @Current( PublicLayout.Nav.Home )" aria-current="@AriaCurrent( PublicLayout.Nav.Home )" href="~/">Home</a></li>
+				<li class="rtc-sub" data-submenu>
+					<button type="button" class="dropdown-item rtc-sub-toggle @Current( PublicLayout.Nav.Facilities )" data-submenu-toggle aria-expanded="false" aria-controls="menu-facilities">Facilities</button>
+					<ul class="list-unstyled rtc-submenu" id="menu-facilities" data-submenu-panel>
+						@{ await Facilities(); }
+					</ul>
+				</li>
+				<li class="rtc-sub" data-submenu>
+					<button type="button" class="dropdown-item rtc-sub-toggle @Current( PublicLayout.Nav.Programs )" data-submenu-toggle aria-expanded="false" aria-controls="menu-programs">Programs</button>
+					<ul class="list-unstyled rtc-submenu" id="menu-programs" data-submenu-panel>
+						@{ await Programs( "menu" ); }
+					</ul>
+				</li>
+				<li><a class="dropdown-item @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
+				<li><a class="dropdown-item @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
+				<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+			</ul>
+		</div>
+	</div>
+</nav>
