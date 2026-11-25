@@ -8,7 +8,7 @@ Refreshed 2026-11-24 (forty-first pass). This is the only list of what's waiting
 Nothing right now. Phase 3's first prototypes will come here for review.
 
 ## Next from Claude (in this order)
-1. **Phase 3:** the public layout and `rtc.css` from the Court Lines prototype, then Home, one of the three approved designs (RTC-00, 2026-11-16). Each later page goes to kat-frontend-design for prototypes first. Answer recorded in RTC-02 Phases.
+1. **Phase 3:** the public layout and `rtc.css` from the Court Lines prototype, then Home, one of the three approved designs (RTC-00, 2026-11-16). Each later page goes to kat-frontend-design for prototypes first. Answer recorded in RTC-02 Phases. The home hero's court availability counts read bookings, which come in Phase 4, so Phase 3 needs mock bookings; Terry has 2–3 photos of a real week's reservation sheets (late one day and the next couple of days). Claude asks for them before shaping the mock data, so it looks like a typical day.
 
 ## Later (not blocking)
 - **Image picker review:** Terry reviews every place an image is picked and may change which folder each opens on (RTC-03 Media plan).
