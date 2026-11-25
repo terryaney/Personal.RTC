@@ -49,6 +49,11 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 
 **Bring back when** staff need their own grouping: an admin for `MediaFolder` rows (add, rename, delete when empty), listed after the fixed folders. Renaming one moves its files on disk, since disk mirrors the folders.
 
+## Visitor season toggle
+**On hold (Terry, 2026-11-25).** The current season (Auto, or the site staff force, RTC-01) alone decides which site the Programs menu, Find a Program and the home hero show first.
+
+**Bring back when** visitors want to switch sites themselves: a toggle on Find a Program to the other site that also flips the Programs menu and the hero, remembered in that browser (a cookie or local storage; no account).
+
 ## Booking admin role
 **Not built (Terry, 2026-11-24).** Staff roles are a list of Admin, Content and Bookings (RTC-03); Bookings only makes bookings. A `BookingAdmin` entry would add to Bookings, not replace it.
 

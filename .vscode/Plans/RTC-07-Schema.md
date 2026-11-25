@@ -35,6 +35,7 @@ erDiagram
   Booking ||--o{ BookingPlayer : players
   Site ||--o{ CourtRate : prices
   CourtRate ||--o{ BookingPlayer : "charged at"
+  Member |o--o{ BookingPlayer : "plays as"
   Booking |o--o| Booking : "rain from"
   Site {
     int Id PK
@@ -120,7 +121,6 @@ erDiagram
     string GroupName
     string ProgramName
     string Instructor
-    bool HideNames
   }
   Booking {
     int Id PK
@@ -133,7 +133,6 @@ erDiagram
     string GroupName
     string ProgramName
     string Instructor
-    bool HideNames
     bool BallMachine
     bool MovedInside
     int RainFromBookingId FK "null"
@@ -150,11 +149,22 @@ erDiagram
   BookingPlayer {
     int Id PK
     int BookingId FK
+    int MemberId FK "null = guest"
     string Name
     bool IsMember
     int CourtRateId FK
     int RateCents "HourlyCents when booked"
     int Sort
+  }
+  Member {
+    int Id PK
+    string FirstName
+    string LastName
+    string Email "null; booking emails"
+    string Phone
+    bool NoCharge "defaults a player's rate to No Charge"
+    bool DisplayMyName "name on the public schedule"
+    bool Active
   }
 ```
 
@@ -415,7 +425,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `ContentHistory` | One row per admin save: the fields it changed, before (`BeforeJson`) and after (`AfterJson`), for Restore this Change. `PageTitle` names the page, `ItemName` the child row (e.g. a rate), `Action` is Modified, Restored, Added or Deleted, and `SiteId` lets a page's history include its child rows |
 
 ### Reservations (built in Phase 4)
-`BookingSeries`, `Booking`, `BookingSegment` and `BookingPlayer` as RTC-04 describes and the diagram shows. `Member` and the fee split come after reservations go live; until then `BookingPlayer` keeps the typed name and a member tick box. These tables aren't created in Phase 1.
+`BookingSeries`, `Booking`, `BookingSegment` and `BookingPlayer` as RTC-04 describes and the diagram shows. The approved booking dialog (2026-11-25) picks players from `Member` (email, No Charge, Display My Name), with typed guests kept by name and `MemberId` null; whether the member list exists at go-live is the club's call (RTC-10 question 3), asked again at the start of Phase 4. There's no booking count column: "busiest first" is a query. The fee split comes after reservations go live. These tables aren't created in Phase 1.
 
 ## Where the prototype's data comes from
 | Feature | Data |
@@ -581,3 +591,4 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-24 | Staff roles (Terry): each staff entry has a `Roles` array (was one `Role`), naming what each allows: `Admin` (everything), `Content` (every admin page and media uploads, not reservations), `Bookings` (bookings; was `Staff`). One role claim per entry; the `/admin` folder needs the `Content` policy (Admin or Content); the `Admin` policy stays for admin-only pages later; a `Bookings` policy comes with the reservation pages. A `BookingAdmin` entry may follow (RTC-11) |
 | 2026-11-24 | Terry's media review (RTC-08): steps 1 to 8 approved, the prototype's unasked choices confirmed (RTC-03), the patterns recorded in RTC-05 (12, 24 rewritten; 26 to 29 new). From his notes: Upload New's dialog has a **Folder** picker, the page's folder by default; the Entry Form and Brochure pickers list the picked document first with the dot (`data-picker-picked-first`); the image picker's Folder/Event filter became the admin picker, whose `<optgroup>`s now show as headers (Terry to look before it stays, RTC-08). Still open: whether `MediaFile` should be drafted (RTC-08) |
 | 2026-11-24 | Terry's answers to the media review's follow-ups: `MediaFile` stays undrafted, as built (drafting it would need an owner per site, file changes held until Apply and a draft view of Media, for little gain); the image picker's Folder/Event filter keeps the admin picker with group headers; a feature folder's non-page classes move into `Models/` and `Services/` with namespaces unchanged (RTC-05 pattern 16); the History card fix (each page shows only its own photo lists' cards) looked right |
+| 2026-11-25 | Court availability v2 approved as the Phase 4 design (Terry; RTC-04): `HideNames` leaves `Booking` and `BookingSeries`, since each member's `DisplayMyName` decides whether the public sees their name and guests' names never show; `Member` gains `Email`, `NoCharge` (defaults that player's rate) and `DisplayMyName`; `BookingPlayer.MemberId` links a picked member (null for a guest); no stored booking count, "busiest first" is a query over each member's non-cancelled bookings in a recent window; a PCT booking's `GroupName` is public and starts as "PCT"; the player rate picker never offers the PCT rate, filtered by the built-in rate's kind, not its name |

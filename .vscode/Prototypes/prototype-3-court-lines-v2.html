@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTC Court Lines v2: Court Availability</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* ==== rtc.css: the parts the Court availability screen uses ==== */
+:root {
+  --rtc-navy: #0b1a3a;
+  --rtc-blue: #032d91;
+  --rtc-blue-ink: #021f66;
+  --rtc-blue-tint: #e3eaf8;
+  --rtc-green: #3bab23;
+  --rtc-green-ink: #2a7a18;
+  --rtc-green-tint: #e4f3df;
+  --rtc-optic: #d8f13a;
+  --rtc-sand: #f5ead2;
+  --rtc-ochre: #9a6512;
+  --rtc-mist: #f2f5fa;
+  --rtc-line: #d5dce8;
+  --rtc-muted: #4a5670;
+  --rtc-white: #fff;
+
+  --bs-body-font-family: 'Archivo', system-ui, sans-serif;
+  --bs-body-color: var(--rtc-navy);
+  --bs-body-bg: var(--rtc-white);
+  --bs-emphasis-color: var(--rtc-navy);
+  --bs-secondary-color: var(--rtc-muted);
+  --bs-primary: var(--rtc-blue);
+  --bs-primary-rgb: 3, 45, 145;
+  --bs-success: var(--rtc-green-ink);
+  --bs-success-rgb: 42, 122, 24;
+  --bs-link-color: var(--rtc-blue);
+  --bs-link-color-rgb: 3, 45, 145;
+  --bs-link-hover-color: var(--rtc-blue-ink);
+  --bs-link-hover-color-rgb: 2, 31, 102;
+  --bs-border-color: var(--rtc-line);
+  --bs-border-radius: 3px;
+  --bs-border-radius-sm: 2px;
+  --bs-border-radius-lg: 3px;
+  --bs-focus-ring-color: rgba(59, 171, 35, .55);
+
+  /* Open and booked time (Open Times and the dialog's Court availability). v2's grey look by default. */
+  --open-bg: #e3e8f0;
+  --open-ink: var(--rtc-navy);
+  --booked-bg: repeating-linear-gradient(-45deg, #556075 0 6px, #626d82 6px 12px);
+  --booked-sm: repeating-linear-gradient(-45deg, #556075 0 3px, #626d82 3px 6px);
+}
+body.look-red {
+  --booked-bg: repeating-linear-gradient(-45deg, #a8372d 0 6px, #b9473c 6px 12px);
+  --booked-sm: repeating-linear-gradient(-45deg, #a8372d 0 3px, #b9473c 3px 6px);
+}
+body.look-old {
+  --open-bg: var(--rtc-green-ink);
+  --open-ink: #fff;
+  --booked-bg: repeating-linear-gradient(-45deg, #eef1f6 0 6px, #e2e7ef 6px 12px);
+  --booked-sm: repeating-linear-gradient(-45deg, #eef1f6 0 4px, #d5dce8 4px 8px);
+}
+body { font-stretch: 100%; -webkit-font-smoothing: antialiased; }
+a { text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--rtc-green); outline-offset: 2px; box-shadow: none !important; }
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus { box-shadow: none; }
+.form-control:focus, .form-select:focus { outline: 3px solid var(--rtc-green); outline-offset: 0; border-color: var(--rtc-navy); }
+
+h1, h2, h3, .rtc-display { font-stretch: 118%; font-weight: 800; letter-spacing: -.015em; line-height: 1.02; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); }
+h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -.005em; }
+.rtc-num { font-stretch: 87.5%; font-variant-numeric: tabular-nums; }
+.rtc-label { font-stretch: 87.5%; font-weight: 650; font-size: .75rem; letter-spacing: .09em; text-transform: uppercase; color: var(--rtc-muted); }
+.rtc-lede { font-size: 1.125rem; line-height: 1.55; color: var(--rtc-muted); max-width: 46rem; }
+
+.btn { --bs-btn-font-weight: 700; --bs-btn-padding-x: 1.1rem; --bs-btn-padding-y: .55rem; --bs-btn-border-width: 2px; font-stretch: 105%; }
+.btn-sm { --bs-btn-padding-y: .35rem; --bs-btn-padding-x: .8rem; --bs-btn-font-size: .85rem; }
+
+.rtc-icon-btn { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid transparent; background: transparent; color: var(--rtc-navy); cursor: pointer; flex: none; }
+.rtc-icon-btn:hover { border-color: currentColor; }
+.rtc-icon-btn:active { background: var(--rtc-mist); }
+.rtc-icon-btn svg { width: 1.2rem; height: 1.2rem; display: block; }
+.rtc-icon-btn--danger { color: #a3241a; }
+.rtc-icon-btn--danger:active { background: #fdecea; }
+
+.rtc-action, .rtc-action:hover, .rtc-action:focus { color: var(--rtc-blue); font-weight: 650; text-decoration: none; cursor: pointer; background: none; border: 0; padding: 0; }
+.rtc-action--danger, .rtc-action--danger:hover, .rtc-action--danger:focus { color: #a3241a; }
+.btn-primary { --bs-btn-bg: var(--rtc-blue); --bs-btn-border-color: var(--rtc-blue); --bs-btn-hover-bg: var(--rtc-blue-ink); --bs-btn-hover-border-color: var(--rtc-blue-ink); --bs-btn-active-bg: var(--rtc-navy); --bs-btn-active-border-color: var(--rtc-navy); }
+.btn-outline-primary { --bs-btn-color: var(--rtc-blue); --bs-btn-border-color: var(--rtc-blue); --bs-btn-hover-bg: var(--rtc-blue); --bs-btn-hover-border-color: var(--rtc-blue); --bs-btn-active-bg: var(--rtc-blue-ink); }
+.btn-check:checked + .btn-outline-primary { background: var(--rtc-blue); color: #fff; }
+.btn-danger { --bs-btn-bg: #a3241a; --bs-btn-border-color: #a3241a; --bs-btn-hover-bg: #7f1b13; --bs-btn-hover-border-color: #7f1b13; }
+
+.nav-tabs { --bs-nav-tabs-border-width: 0; --bs-nav-link-color: var(--rtc-muted); --bs-nav-link-hover-color: var(--rtc-navy); border-bottom: 1px solid var(--rtc-line); gap: 1.5rem; }
+.nav-tabs .nav-link { padding: .6rem 0; border: 0; border-bottom: 3px solid transparent; font-weight: 650; margin-bottom: -1px; }
+.nav-tabs .nav-link.active { color: var(--rtc-navy); background: none; border-bottom-color: var(--rtc-green); }
+
+.dropdown-menu { --bs-dropdown-border-radius: 0; --bs-dropdown-border-color: var(--rtc-navy); --bs-dropdown-box-shadow: none; --bs-dropdown-padding-y: .35rem; --bs-dropdown-link-color: var(--rtc-navy); --bs-dropdown-link-hover-bg: var(--rtc-mist); --bs-dropdown-link-active-bg: var(--rtc-blue); --bs-dropdown-item-padding-y: .5rem; --bs-dropdown-header-color: var(--rtc-muted); }
+.dropdown-header { font-stretch: 87.5%; font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+
+.form-label { font-weight: 650; font-size: .9rem; margin-bottom: .3rem; }
+.form-control, .form-select { border: 1.5px solid #9aa6bd; padding: .55rem .75rem; }
+/* The shorthand above drops Bootstrap's room for the chevron, so long text ran under it. */
+.form-select { padding-right: 2.25rem; }
+.form-text { color: var(--rtc-muted); }
+.form-check-input { border: 1.5px solid #9aa6bd; }
+.form-check-input:checked { background-color: var(--rtc-green-ink); border-color: var(--rtc-green-ink); }
+.form-switch { padding-left: 3.1em; }
+.form-switch .form-check-input { width: 2.4em; height: 1.3em; margin-left: -3.1em; margin-top: .12em; }
+
+.modal { --bs-modal-border-radius: 3px; --bs-modal-box-shadow: none; --bs-modal-border-color: var(--rtc-navy); --bs-modal-header-border-color: var(--rtc-line); --bs-modal-footer-border-color: var(--rtc-line); }
+.modal-content { border-top: 6px solid var(--rtc-blue); }
+.modal-backdrop { --bs-backdrop-bg: #0b1a3a; --bs-backdrop-opacity: .6; }
+
+/* Utility strip + navbar */
+.rtc-util { background: var(--rtc-navy); color: #c9d3e6; font-size: .8rem; font-stretch: 92%; }
+.rtc-util a { color: #fff; text-decoration: none; font-variant-numeric: tabular-nums; }
+.rtc-util a:hover { text-decoration: underline; }
+.rtc-nav { background: #fff; border-bottom: 1px solid var(--rtc-line); --bs-navbar-padding-y: 0; --bs-navbar-color: var(--rtc-navy); --bs-navbar-hover-color: var(--rtc-blue); --bs-navbar-active-color: var(--rtc-blue); position: sticky; top: 0; z-index: 1000; }
+.rtc-nav .navbar-brand { display: flex; align-items: center; gap: .6rem; }
+.rtc-nav .navbar-brand img { height: 46px; display: block; }
+.rtc-wordmark { display: flex; flex-direction: column; line-height: 1.02; font-stretch: 118%; font-weight: 800; font-size: 1.02rem; letter-spacing: -.005em; color: var(--rtc-blue); }
+.rtc-wordmark span + span { color: var(--rtc-green-ink); }
+@media (max-width: 575.98px) { .rtc-wordmark { font-size: .9rem; } .rtc-nav .navbar-brand img { height: 40px; } }
+.rtc-nav .nav-link { font-weight: 650; font-stretch: 105%; padding: 1.4rem .85rem !important; border-bottom: 3px solid transparent; }
+.rtc-nav .nav-link.active { border-bottom-color: var(--rtc-green); }
+.rtc-nav .nav-link.rtc-nav-cta { color: var(--rtc-blue); }
+.rtc-nav-cta .rtc-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--rtc-green); margin-right: .45rem; vertical-align: .08em; }
+@media (max-width: 1199.98px) {
+  .rtc-nav .nav-link { padding: .8rem 0 !important; border-bottom: 1px solid var(--rtc-line); }
+  .rtc-nav .nav-link.active { border-bottom-color: var(--rtc-line); box-shadow: inset 3px 0 0 var(--rtc-green); padding-left: .75rem !important; }
+  .rtc-nav .dropdown-menu { border: 0; padding-left: 1rem; }
+}
+
+/* Page header: v2 has no light rule under it; the heavy rule above the schedule is the only divider */
+.rtc-page-head { padding-top: clamp(1.75rem, 4vw, 3rem); }
+.rtc-crumbs { font-size: .85rem; color: var(--rtc-muted); margin-bottom: .75rem; }
+.rtc-crumbs a { color: var(--rtc-muted); }
+.rtc-seg .btn { --bs-btn-padding-y: .4rem; --bs-btn-padding-x: 1rem; --bs-btn-border-width: 2px; }
+
+/* Availability lines (the home hero's), reused for staff quick-book */
+.rtc-av { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.25rem; font-variant-numeric: tabular-nums; font-size: .92rem; font-weight: 600; }
+.rtc-av ul { list-style: none; margin: 0; padding: 0; }
+.rtc-av li { padding: .08rem 0; }
+.rtc-av .t { white-space: nowrap; }
+@media (max-width: 575.98px) { .rtc-av { gap: .5rem .75rem; } .rtc-av .w { display: none; } }
+.rtc-av-h { font-stretch: 87.5%; font-weight: 700; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; opacity: .75; margin-bottom: .2rem; }
+.rtc-av b { display: inline-block; min-width: 1.1em; font-size: 1.1rem; font-weight: 800; }
+.rtc-av li.is-none { opacity: .6; }
+
+/* COURT AVAILABILITY */
+.rtc-loc.nav-tabs { gap: 2rem; }
+.rtc-loc.nav-tabs .nav-link { font-stretch: 118%; font-weight: 800; font-size: 1.35rem; border-bottom-width: 4px; padding-bottom: .5rem; }
+.rtc-loc.nav-tabs .nav-link small { font-stretch: 87.5%; font-weight: 600; font-size: .8rem; color: var(--rtc-muted); margin-left: .3rem; }
+.rtc-loc .nav-link[data-loc=indoor].active { border-bottom-color: var(--rtc-blue); }
+.rtc-loc .nav-link[data-loc=outdoor].active { border-bottom-color: var(--rtc-green); }
+.rtc-week-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 2.5rem; margin-top: 1.1rem; }
+.rtc-week-main { flex: 1 1 24rem; max-width: 44rem; min-width: 0; }
+.rtc-weeknav { display: flex; align-items: stretch; gap: .4rem; margin-top: 1rem; }
+.rtc-wk-step { flex: none; width: 2.6rem; border: 2px solid var(--rtc-navy); background: #fff; color: var(--rtc-navy); font-weight: 800; font-size: 1.3rem; }
+.rtc-wk-step:hover:not(:disabled) { background: var(--rtc-navy); color: #fff; }
+.rtc-wk-step:disabled { border-color: var(--rtc-line); color: #b3bccd; }
+.rtc-weekpick { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--rtc-line); min-width: 0; }
+.rtc-weekpick button { background: #fff; border: 0; border-left: 1px solid var(--rtc-line); padding: .4rem .15rem .45rem; color: var(--rtc-navy); min-width: 0; }
+.rtc-weekpick button:first-child { border-left: 0; }
+.rtc-weekpick button span { display: block; font-stretch: 87.5%; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rtc-muted); }
+.rtc-weekpick button b { font-stretch: 118%; font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.rtc-weekpick button.is-today { box-shadow: inset 0 -4px 0 var(--rtc-green); }
+.rtc-weekpick button[aria-pressed=true] { background: var(--rtc-navy); color: #fff; }
+.rtc-weekpick button[aria-pressed=true] span { color: #c9d3e6; }
+.rtc-weekpick button:hover:not([aria-pressed=true]):not(:disabled) { background: var(--rtc-mist); }
+.rtc-weekpick button:disabled { color: #b3bccd; }
+.rtc-weekpick button:disabled span { color: #c8cfdb; }
+
+/* Staff quick-book, beside the week navigator */
+.rtc-qb { flex: 0 1 24rem; min-width: 0; }
+.rtc-qb .rtc-av { gap: .3rem 2rem; padding-bottom: .45rem; border-bottom: 1px solid var(--rtc-line); }
+.rtc-qb .rtc-av li { padding: .05rem 0; }
+.rtc-qb .rtc-action { display: inline-flex; align-items: baseline; gap: .25rem; font-weight: 600; white-space: nowrap; }
+.rtc-qb .rtc-action b { font-weight: 800; }
+.rtc-qb .rtc-action:not(:disabled):hover, .rtc-qb .rtc-action:focus-visible { color: var(--rtc-green-ink); }
+.rtc-qb .rtc-action:disabled { color: var(--rtc-muted); opacity: .6; cursor: default; }
+.rtc-qb .rtc-qb-other { display: block; margin: .45rem auto 0; font-size: .92rem; }
+@media (max-width: 575.98px) { .rtc-qb { flex-basis: 100%; } }
+/* Side by side, quick-book's rule sits on the week strip's bottom edge and Find Other Time hangs below it */
+@media (min-width: 992px) {
+  .rtc-week-row { display: grid; grid-template-columns: minmax(0, 44rem) minmax(18rem, 1fr); grid-template-rows: auto auto; gap: 0 2.5rem; }
+  .rtc-week-main { grid-area: 1 / 1; align-self: end; max-width: none; }
+  .rtc-qb { grid-area: 1 / 2 / span 2; display: grid; grid-template-rows: subgrid; }
+  .rtc-qb .rtc-av { align-self: end; }
+}
+
+/* The date on the left, the Full Schedule legend on the right, then the heavy rule */
+.rtc-day-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; margin: 1.1rem 0 .6rem; min-height: 1.75rem; }
+.rtc-day-label { font-weight: 750; font-stretch: 105%; font-variant-numeric: tabular-nums; }
+.rtc-day-label .is-today { color: var(--rtc-green-ink); }
+.rtc-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .85rem; list-style: none; padding: 0; margin: 0; }
+.rtc-legend li { display: flex; align-items: center; gap: .4rem; }
+.rtc-legend i { width: 1rem; height: 1rem; display: inline-block; border-left: 4px solid; }
+.rtc-open-list { border-top: 2px solid var(--rtc-navy); }
+
+/* Court timeline: every court's open time on one shared ruler, from now (or opening) to close */
+.rtc-ctl { --lab: 5.5rem; --act: 0px; }
+.rtc-ctl-ruler { position: relative; margin: 0 var(--act) 0 var(--lab); height: 2rem; border-bottom: 2px solid var(--rtc-navy); }
+.rtc-ctl-tick { position: absolute; bottom: -2px; height: .45rem; border-left: 1px solid var(--rtc-navy); }
+.rtc-ctl-tick span { position: absolute; bottom: .65rem; left: 0; transform: translateX(-50%); font-stretch: 87.5%; font-size: .74rem; color: var(--rtc-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rtc-ctl-tick.is-start span { transform: none; }
+.rtc-ctl-tick.is-end span { transform: translateX(-100%); }
+.rtc-ctl-ruler.has-now { height: 3.1rem; }
+.rtc-ctl-tick.is-now { height: 1.9rem; border-left: 2px solid var(--rtc-green-ink); }
+.rtc-ctl-tick.is-now span { bottom: 1.65rem; left: -2px; color: var(--rtc-green-ink); font-weight: 700; }
+.rtc-ctl-body { position: relative; }
+.rtc-ctl-lines { position: absolute; top: 0; bottom: 0; left: var(--lab); right: var(--act); pointer-events: none; z-index: 1; }
+.rtc-ctl-lines i { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(11, 26, 58, .18); }
+.rtc-ctl-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr) var(--act); align-items: center; padding: .3rem 0; border-bottom: 1px solid var(--rtc-line); }
+.rtc-ctl-row > b { font-stretch: 110%; font-weight: 800; font-size: .95rem; }
+.rtc-ctl-track { position: relative; height: 1.6rem; background: var(--booked-bg); }
+.rtc-ctl-open { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 .35rem; overflow: hidden; white-space: nowrap; font-stretch: 87.5%; font-weight: 700; font-size: .72rem; font-variant-numeric: tabular-nums; background: var(--open-bg); color: var(--open-ink); }
+.rtc-ctl-key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .8rem; color: var(--rtc-muted); margin-top: .6rem; }
+.rtc-ctl-key i { display: inline-block; width: 1.4rem; height: .75rem; vertical-align: -.05rem; margin-right: .35rem; background: var(--open-bg); box-shadow: inset 0 0 0 1px rgba(11, 26, 58, .12); }
+.rtc-ctl-key i.off { background: var(--booked-sm); }
+@media (max-width: 575.98px) { .rtc-ctl { --lab: 4.3rem; } .rtc-ctl-row > b { font-size: .85rem; } }
+
+/* Full schedule grid */
+.rtc-courts-wrap { overflow-x: auto; position: relative; border-top: 2px solid var(--rtc-navy); border-bottom: 2px solid var(--rtc-navy); }
+.rtc-court-grid { --slot: 30px; --head: 2.6rem; display: grid; position: relative; }
+.rtc-cg-head { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--rtc-navy); display: flex; align-items: center; justify-content: center; gap: .4rem; font-weight: 800; font-stretch: 110%; z-index: 2; }
+.rtc-cg-head small { font-stretch: 87.5%; font-weight: 600; color: var(--rtc-muted); }
+.rtc-cg-time { position: sticky; left: 0; background: #fff; z-index: 2; font-stretch: 87.5%; font-variant-numeric: tabular-nums; font-size: .78rem; color: var(--rtc-muted); padding: .15rem .5rem 0 0; text-align: right; border-right: 1px solid var(--rtc-navy); }
+.rtc-cg-time.is-hour { color: var(--rtc-navy); font-weight: 700; border-top: 1px solid var(--rtc-line); }
+.rtc-cg-cell { border-left: 1px solid var(--rtc-line); border-top: 1px dotted #e3e8f0; }
+.rtc-cg-cell.is-hour { border-top: 1px solid var(--rtc-line); }
+.is-staff .rtc-cg-cell { cursor: pointer; }
+.is-staff .rtc-cg-cell:hover { background: var(--rtc-green-tint); box-shadow: inset 0 0 0 2px var(--rtc-green); }
+.is-staff .rtc-cg-cell:hover::after { content: '+ Book'; font-size: .72rem; font-weight: 700; color: var(--rtc-green-ink); padding-left: .4rem; line-height: var(--slot); }
+.rtc-bk { margin: 2px 3px; padding: .3rem .5rem; border-left: 5px solid; font-size: .8rem; line-height: 1.25; overflow: hidden; z-index: 1; position: relative; }
+.rtc-bk b { display: block; font-weight: 700; font-stretch: 95%; overflow-wrap: anywhere; }
+.rtc-bk .t { font-stretch: 87.5%; font-variant-numeric: tabular-nums; color: var(--rtc-muted); }
+.rtc-bk .who { display: block; color: var(--rtc-navy); font-weight: 500; }
+.rtc-bk--member { background: var(--rtc-blue-tint); border-color: var(--rtc-blue); }
+.rtc-bk--pct { background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 6px, #d3ddf3 6px 12px); border-color: var(--rtc-navy); }
+.rtc-bk--class { background: var(--rtc-green-tint); border-color: var(--rtc-green-ink); }
+.rtc-bk--private { background: var(--rtc-sand); border-color: var(--rtc-ochre); }
+.rtc-bk--new { outline: 3px solid var(--rtc-optic); outline-offset: -3px; }
+.rtc-lg-member { border-color: var(--rtc-blue) !important; background: var(--rtc-blue-tint); }
+.rtc-lg-pct { border-color: var(--rtc-navy) !important; background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 3px, #c5d2ef 3px 6px); }
+.rtc-lg-class { border-color: var(--rtc-green-ink) !important; background: var(--rtc-green-tint); }
+.rtc-lg-private { border-color: var(--rtc-ochre) !important; background: var(--rtc-sand); }
+.rtc-cg-now { position: absolute; left: 4.5rem; right: 0; border-top: 2px solid var(--rtc-green); z-index: 3; pointer-events: none; top: calc(var(--head) + var(--now) * var(--slot)); }
+.rtc-cg-now span { position: absolute; left: -4.5rem; top: -.6rem; width: 4.3rem; text-align: right; font-size: .7rem; font-weight: 800; color: var(--rtc-green-ink); font-stretch: 87.5%; background: #fff; padding-right: .5rem; }
+.is-staff .rtc-bk { cursor: pointer; padding-right: 1.9rem; }
+.is-staff .rtc-bk:hover, .is-staff .rtc-bk:focus-visible { outline: 2px solid var(--rtc-navy); outline-offset: -2px; }
+.rtc-bk .rpt { font-size: .7rem; margin-left: .2rem; color: var(--rtc-muted); }
+.rtc-bk-del.rtc-icon-btn { position: absolute; top: 1px; right: 1px; width: 1.65rem; height: 1.65rem; border-width: 1.5px; }
+.rtc-bk-del.rtc-icon-btn svg { width: .95rem; height: .95rem; }
+.rtc-bk-del.rtc-icon-btn:hover { background: #fff; }
+.rtc-staff-bar { background: var(--rtc-navy); color: #fff; padding: .55rem 0; font-size: .9rem; }
+
+/* Picker: picker.ts's behaviour (RTC-05 pattern 14) on rtc.css's plain 1px dropdown */
+.rtc-pick { min-width: 0; }
+.rtc-pick-toggle { display: block; width: 100%; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+.rtc-pick-toggle:focus:not(:focus-visible) { outline: none; }
+#bPlayersTxt { display: block; overflow: hidden; text-overflow: ellipsis; }
+.rtc-pick-toggle.is-empty { color: #6b7487; }
+.rtc-pick-menu { --bs-dropdown-min-width: 100%; --bs-dropdown-padding-x: .3rem; --bs-dropdown-padding-y: .3rem; --bs-dropdown-item-padding-x: .55rem; --bs-dropdown-item-padding-y: .4rem; --bs-dropdown-link-active-bg: var(--rtc-blue-tint); --bs-dropdown-link-active-color: var(--rtc-navy); max-height: 20rem; overflow-y: auto; }
+.rtc-pick-menu .dropdown-item { display: flex; align-items: center; gap: .55rem; font-weight: 550; font-variant-numeric: tabular-nums; }
+.rtc-pick-menu .dropdown-item:hover, .rtc-pick-menu .dropdown-item:focus { background: var(--rtc-mist); color: var(--rtc-navy); }
+.rtc-pick-menu .dropdown-item[aria-selected=true] { font-weight: 750; }
+.rtc-pick-menu .dropdown-item:disabled { color: #9aa3b5; }
+.rtc-pick-menu .dropdown-header { padding: .5rem .55rem .2rem; }
+.rtc-pick-dot { flex: none; width: .45rem; height: .45rem; margin-inline: .25rem; border-radius: 50%; }
+.rtc-pick-menu [aria-selected=true] .rtc-pick-dot { background: var(--rtc-green); box-shadow: 0 0 6px 1px rgba(59, 171, 35, .75); }
+.rtc-pick-label { display: flex; flex-direction: column; min-width: 0; }
+.rtc-pick-label small { font-weight: 500; font-size: .78rem; color: var(--rtc-muted); white-space: normal; overflow-wrap: anywhere; }
+.rtc-pick-label.is-inline { flex-direction: row; align-items: baseline; gap: .3rem; }
+.rtc-pick-search { position: sticky; top: calc(var(--bs-dropdown-padding-y) * -1); z-index: 1; margin: calc(var(--bs-dropdown-padding-y) * -1) calc(var(--bs-dropdown-padding-x) * -1) .3rem; padding: .45rem; background: #fff; border-bottom: 1px solid var(--rtc-line); }
+.rtc-pick-none { padding: .4rem .55rem; font-weight: 700; color: #8a1c12; }
+.rtc-pick-foot { padding: .45rem .55rem .15rem; margin-top: .3rem; border-top: 1px solid var(--rtc-line); font-size: .78rem; color: var(--rtc-muted); white-space: normal; }
+/* The admin chip (admin.css), used as `badge rounded-pill admin-chip admin-chip-{tone}` */
+.admin-chip { --admin-chip-tone: var(--rtc-blue); display: inline-flex; align-items: center; flex: none; color: var(--admin-chip-tone); font-weight: 500; background: color-mix(in srgb, var(--admin-chip-tone) 10%, var(--bs-body-bg)); border: 1px solid color-mix(in srgb, var(--admin-chip-tone) 40%, transparent); }
+.admin-chip.admin-chip-success { --admin-chip-tone: var(--bs-success); color: var(--bs-success-text-emphasis); }
+.admin-chip.admin-chip-warning { --admin-chip-tone: var(--bs-warning); color: var(--bs-warning-text-emphasis); background: color-mix(in srgb, var(--admin-chip-tone) 22%, var(--bs-body-bg)); }
+.rtc-pick-menu .admin-chip { margin-left: auto; }
+/* Rates in the picker: each anchored player has its own rate picker */
+.rtc-pick-row { display: flex; align-items: center; gap: .4rem; }
+.rtc-pick-row > .dropdown-item { flex: 1 1 auto; min-width: 0; }
+#bPlayersPick .rtc-pick-row:hover, #bPlayersPick .rtc-pick-row:has(> .dropdown-item:focus) { background: var(--rtc-mist); }
+#bPlayersPick .rtc-pick-row > .dropdown-item:hover, #bPlayersPick .rtc-pick-row > .dropdown-item:focus { background: transparent; }
+.rtc-pick-menu:has(> .rtc-pick-cols) { width: max-content; max-width: calc(100vw - 1.5rem); }
+.rtc-pick-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rtc-pick-cols > div + div { margin-left: .3rem; padding-left: .3rem; border-left: 1px solid var(--rtc-line); }
+.rtc-pick-rate { flex: none; display: flex; align-items: center; gap: .3rem; padding: .2rem .25rem .2rem 0; }
+.rtc-pick-rate > .rtc-pick { width: 11rem; }
+.rtc-custom { width: 6.5rem; }
+.rtc-pick-rate .form-select { padding-block: .3rem; padding-left: .55rem; font-size: .85rem; }
+#bPlayersPick > .rtc-pick-menu { width: 100%; }
+#bPlayersPick > .rtc-pick-menu .dropdown-item { white-space: normal; }
+@media (max-width: 575.98px) {
+  .rtc-pick-row { flex-wrap: wrap; gap: 0; }
+  .rtc-pick-rate { flex: 1 1 100%; padding: 0 .55rem .4rem 2.2rem; }
+  .rtc-pick-rate > .rtc-pick { flex: 1 1 auto; width: auto; }
+}
+/* The players popover, as admin's list popovers (admin-popover-md) */
+.rtc-pop { --bs-popover-max-width: 26rem; --bs-popover-font-size: 1rem; --bs-popover-body-padding-y: .6rem; --bs-popover-body-padding-x: .85rem; }
+.rtc-pop .popover-body ul { margin: 0; padding-left: 1.1rem; }
+.rtc-pop .popover-body li + li { margin-top: .375rem; }
+
+/* Booking dialog */
+.rtc-preview-line { background: var(--rtc-mist); border-left: 4px solid var(--rtc-blue); padding: .6rem .8rem; font-size: .9rem; }
+.rtc-pubwrap { display: none; }
+.show-publine .rtc-pubwrap { display: block; }
+.rtc-conflict { border-left: 4px solid #b42318; background: #fdecea; padding: .6rem .8rem; font-size: .9rem; }
+.rtc-bk-when { display: grid; grid-template-columns: 9rem minmax(14rem, 22rem); gap: 1rem; align-items: start; }
+.rtc-len .btn { --bs-btn-padding-x: .55rem; --bs-btn-padding-y: .55rem; --bs-btn-font-size: .9rem; flex: 1; }
+@media (max-width: 575.98px) { .rtc-bk-when { grid-template-columns: 1fr; } }
+.rtc-suggest { background: var(--rtc-green-tint); border-left: 4px solid var(--rtc-green-ink); padding: .6rem .75rem; margin: .6rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-size: .92rem; }
+.rtc-suggest .btn { --bs-btn-padding-y: .25rem; --bs-btn-font-size: .85rem; margin-left: auto; }
+.rtc-suggest.is-none { background: #fdecea; border-left-color: #b42318; }
+.rtc-suggest.is-blank { background: var(--rtc-mist); border-left-color: var(--rtc-line); color: var(--rtc-muted); }
+.rtc-chain { display: grid; gap: .5rem; margin-top: .5rem; }
+.rtc-chain:empty { display: none; }
+.rtc-chain-then { font-weight: 650; font-size: .92rem; margin-top: .2rem; }
+.rtc-chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .65rem; padding: .6rem .75rem; background: var(--rtc-mist); border-left: 4px solid var(--rtc-green-ink); }
+.rtc-chain-row.is-then { border-left-color: var(--rtc-ochre); }
+.rtc-chain-row > b { font-weight: 750; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.rtc-chain-row > span { font-weight: 650; font-size: .92rem; }
+.rtc-chain-row .rtc-pick { min-width: 13rem; }
+.rtc-chain-x { color: #8a1c12; margin-left: auto; }
+@media (max-width: 575.98px) { .rtc-chain-row .rtc-pick { flex: 1 1 100%; } }
+.rtc-ball-col { display: flex; align-items: flex-end; }
+.rtc-ball-col .form-check { display: flex; align-items: center; gap: .5rem; min-height: calc(1.5em + 1.1rem + 3px); margin: 0; }
+.rtc-ball-col .form-check-input { margin-top: 0; }
+.rtc-avgrid-wrap { margin-top: 1rem; }
+.rtc-avgrid-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1rem; margin-bottom: .35rem; }
+.rtc-avgrid { display: grid; grid-template-columns: 4.2rem repeat(var(--n), minmax(0, 1fr)); column-gap: 3px; font-variant-numeric: tabular-nums; }
+.rtc-avgrid > b { text-align: center; font-size: .78rem; font-weight: 800; padding-bottom: .2rem; border-bottom: 2px solid var(--rtc-navy); }
+.rtc-avgrid > .t { font-stretch: 87.5%; font-size: .72rem; color: var(--rtc-muted); line-height: 1; padding-right: .4rem; text-align: right; transform: translateY(-.35rem); }
+.rtc-avgrid > .t.is-hour { color: var(--rtc-navy); font-weight: 700; }
+.rtc-avgrid > i { height: .9rem; background: var(--booked-sm); }
+.rtc-avgrid > i.is-open { background: var(--open-bg); }
+.rtc-avgrid > i.is-hour { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.rtc-rates { display: grid; margin-top: .6rem; }
+.rtc-rates:empty { display: none; }
+.rtc-player > .rtc-custom { grid-column: 2; width: auto; }
+.rtc-player > .rtc-player-rate { grid-column: 3; }
+.rtc-player { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 13rem; gap: .4rem .75rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--rtc-line); }
+.rtc-player:first-of-type { border-top: 1px solid var(--rtc-line); }
+.rtc-player-name { display: flex; align-items: center; gap: .45rem; min-width: 0; font-weight: 650; }
+@media (max-width: 575.98px) {
+  .rtc-player { grid-template-columns: 6.5rem minmax(0, 1fr); }
+  .rtc-player-name { grid-column: 1 / -1; }
+  .rtc-player > .rtc-custom { grid-column: 1; }
+  .rtc-player > .rtc-player-rate { grid-column: 2; }
+}
+.rtc-confirm { border: 2px solid #a3241a; border-left-width: 6px; background: #fdf3f2; padding: .9rem 1rem; margin-bottom: 1rem; }
+.rtc-series-note { background: var(--rtc-mist); border-left: 4px solid var(--rtc-navy); padding: .6rem .8rem; margin-bottom: 1rem; font-size: .92rem; }
+.rtc-del-modal { border-top-color: #a3241a !important; }
+.rtc-done-modal { border-top-color: var(--rtc-green-ink) !important; }
+/* A speech bubble under "Tell the caller", its arrow pointing up at the label */
+.rtc-done-say { position: relative; margin: .6rem 0 1rem; padding: .7rem .85rem; border: 1px solid var(--rtc-navy); background: #fff; }
+.rtc-done-say::before, .rtc-done-say::after { content: ''; position: absolute; left: 1rem; border-style: solid; border-color: transparent; }
+.rtc-done-say::before { top: -9px; border-width: 0 9px 9px; border-bottom-color: var(--rtc-navy); }
+.rtc-done-say::after { top: -8px; left: calc(1rem + 1px); border-width: 0 8px 8px; border-bottom-color: #fff; }
+.rtc-done-lead { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rtc-done-moves { list-style: none; margin: .5rem 0 0; padding: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rtc-done-moves li { padding: .3rem .6rem; border-left: 4px solid var(--rtc-ochre); background: var(--rtc-mist); }
+.rtc-done-moves li:first-child { border-left-color: var(--rtc-green-ink); }
+.rtc-done-moves li + li { margin-top: .3rem; }
+.rtc-done-facts { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); margin: 0; border-top: 1px solid var(--rtc-line); }
+.rtc-done-facts dt, .rtc-done-facts dd { margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--rtc-line); }
+.rtc-done-facts dt:last-of-type, .rtc-done-facts dd:last-of-type { border-bottom: 0; }
+.rtc-done-facts dt { font-stretch: 87.5%; font-weight: 650; font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; color: var(--rtc-muted); padding-top: .55rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ==== prototype-only chrome (not part of rtc.css) ==== */
+.proto-bar { background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .container-fluid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-bar .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-bar a { color: #c4cad6; }
+.proto-note { border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .6rem .8rem; margin: 1rem 0; }
+.proto-note b { font-weight: 700; }
+.no-notes .proto-note { display: none; }
+.proto-toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--rtc-navy); color: #fff; padding: .6rem 1rem; font-size: .9rem; z-index: 1200; display: none; max-width: calc(100% - 2rem); }
+.proto-toast.on { display: block; }
+</style>
+</head>
+<body class="look-grey">
+
+<div class="proto-bar">
+  <div class="container-fluid">
+    <span class="lbl">Prototype A v2 &middot; Court Availability</span>
+    <span class="grp" id="protoLook" role="group" aria-label="Open and booked look"><span class="k">Open/booked:</span><button type="button" data-look="grey" class="on" aria-pressed="true">New, grey</button><button type="button" data-look="red" aria-pressed="false">New, red</button><button type="button" data-look="old" aria-pressed="false">Old</button></span>
+    <span class="grp" id="protoRates" role="group" aria-label="Where player rates are picked"><span class="k">Rates:</span><button type="button" data-rates="picker" class="on" aria-pressed="true">In picker</button><button type="button" data-rates="rows" aria-pressed="false">Rows below</button></span>
+    <span class="grp" id="protoPub" role="group" aria-label="The public will see line"><span class="k">&ldquo;The public will see&rdquo;:</span><button type="button" data-pub="off" class="on" aria-pressed="true">Hidden</button><button type="button" data-pub="on" aria-pressed="false">Shown</button></span>
+    <span class="grp" id="protoClock" role="group" aria-label="Prototype time of day"><span class="k">Clock:</span><button type="button" data-now="940" class="on" aria-pressed="true">3:40pm</button><button type="button" data-now="1245" aria-pressed="false">8:45pm</button><button type="button" data-now="1290" aria-pressed="false">9:30pm</button></span>
+    <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
+    <a href="prototype-3-court-lines.html#courts">Original (v1)</a>
+  </div>
+</div>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a> &nbsp;&middot;&nbsp; Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am&ndash;10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand-xl rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="#" data-toast="Only Court availability is in v2. The original prototype has the other screens."><img src="https://www.rochestertennis.com/rtc/img/logo.png" alt=""><span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span></a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="#" data-toast="Only Court availability is in v2. The original prototype has the other screens.">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-toast="Only Court availability is in v2. The original prototype has the other screens.">Facilities</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-toast="Only Court availability is in v2. The original prototype has the other screens.">Programs</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-toast="Only Court availability is in v2. The original prototype has the other screens.">Our Pros</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-toast="Only Court availability is in v2. The original prototype has the other screens.">Events</a></li>
+        <li class="nav-item"><a class="nav-link rtc-nav-cta active" href="#" aria-current="page"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main>
+<section id="s-courts" aria-label="Court availability">
+  <div class="rtc-staff-bar" id="staffBar" hidden>
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span>Signed in as <strong>Front desk (frontdesk@rochestertennis.com)</strong>. Staff view shows all names.</span>
+      <span><a href="#" class="rtc-action" id="signOut" style="color: var(--rtc-optic)">Sign out</a></span>
+    </div>
+  </div>
+  <div class="container rtc-page-head pb-4">
+    <nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="#" data-toast="Only Court availability is in v2.">Home</a> / Court Availability</nav>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <div>
+        <h1 class="mb-2">Court Availability</h1>
+        <p class="rtc-lede mb-0" id="courtLede"></p>
+      </div>
+      <div class="form-check form-switch mb-1">
+        <input class="form-check-input" type="checkbox" role="switch" id="staffToggle">
+        <label class="form-check-label" for="staffToggle">Prototype: view as signed-in staff</label>
+      </div>
+    </div>
+    <ul class="nav nav-tabs rtc-loc mt-4" role="tablist" id="courtLoc" aria-label="Site">
+      <li class="nav-item" role="presentation"><button class="nav-link active" type="button" role="tab" aria-selected="true" data-loc="indoor">Indoor <small>6 Courts</small></button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" aria-selected="false" data-loc="outdoor">Outdoor <small>14 Courts</small></button></li>
+    </ul>
+    <div class="rtc-week-row">
+      <div class="rtc-week-main">
+        <div class="btn-group rtc-seg" role="group" aria-label="View">
+          <input type="radio" class="btn-check" name="cView" id="vList" value="list" checked><label class="btn btn-outline-primary" for="vList">Open Times</label>
+          <input type="radio" class="btn-check" name="cView" id="vGrid" value="grid"><label class="btn btn-outline-primary" for="vGrid">Full Schedule</label>
+        </div>
+        <div class="rtc-weeknav">
+          <button class="rtc-wk-step" type="button" id="weekPrev" aria-label="Previous week">&lsaquo;</button>
+          <div class="rtc-weekpick" id="weekPick" role="group" aria-label="Choose a day"></div>
+          <button class="rtc-wk-step" type="button" id="weekNext" aria-label="Next week">&rsaquo;</button>
+        </div>
+      </div>
+      <div class="rtc-qb" id="quickBook" aria-label="Quick book" role="region" hidden></div>
+    </div>
+    <div class="rtc-day-bar">
+      <div class="rtc-day-label" id="dayLabel" aria-live="polite"></div>
+      <ul class="rtc-legend" aria-label="Legend" id="legend" hidden>
+        <li><i class="rtc-lg-member"></i>Reservation</li>
+        <li><i class="rtc-lg-pct"></i>Permanent Court Time</li>
+        <li><i class="rtc-lg-class"></i>Class / Program</li>
+        <li><i class="rtc-lg-private"></i>Private Lesson</li>
+      </ul>
+    </div>
+    <div class="rtc-open-list" id="openList"></div>
+    <div class="rtc-courts-wrap" id="courtsWrap" hidden>
+      <div class="rtc-court-grid" id="courtGrid" role="grid" aria-label="Court bookings by half hour"></div>
+    </div>
+    <div class="proto-note"><b>v2 (Terry, 2026-11-24):</b> Open time is now the light, quiet colour with navy times, and booked time is the dark one; the bar above switches between grey, red and the old green look. Open Times is the default for everyone, staff included. The switch sits under the site tabs, and the date shares a row with the Full Schedule legend above the one heavy rule.</div>
+    <div class="proto-note"><b>Staff quick-book:</b> turn on staff view. Beside the week strip, the next three start times for 60 and 90 minutes show how many reservations of that length could still be booked (the hero's capacity count). Each one opens the booking dialog with that start and length, ready for <i>Use This</i>; <i>Find Other Time</i> opens it blank. Each column lists the next three start times with at least one free, skipping full ones, from the time of day (on another day too). With none left a column reads <i>0 available until close</i>, and when both do, Find Other Time is off. The bar's <i>Clock</i> switch moves the prototype's time to try 8:45pm and 9:30pm.</div>
+    <div class="proto-note"><b>Names on the public schedule:</b> the booking's Hide names switch is gone. Each member has a <i>Display My Name on Reservations</i> flag; the public sees only flagged members' names (Court 1 at 12:00 and Court 6 at 2:00 here). Guests' names are never shown. A PCT booking shows its group name, which starts as PCT (e.g. <i>PCT Hanson group</i>).</div>
+  </div>
+</section>
+</main>
+
+<!-- Staff booking dialog -->
+<div class="modal fade" id="bookModal" tabindex="-1" aria-labelledby="bookTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="bookForm" novalidate>
+      <div class="modal-header gap-2">
+        <h2 class="modal-title fs-4 me-auto" id="bookTitle"><span id="bTitleTxt">New Booking</span> <small class="text-secondary fw-normal fs-6" id="bDateLbl"></small></h2>
+        <button type="button" class="rtc-icon-btn rtc-icon-btn--danger" id="bDelete" aria-label="Delete this booking" title="Delete this booking" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+        <button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="rtc-confirm" id="bConfirm" role="alertdialog" aria-labelledby="bConfirmTitle" hidden>
+          <h3 class="h5 mb-2" id="bConfirmTitle">Delete This Booking?</h3>
+          <p class="mb-2" id="bConfirmWhat"></p>
+          <div id="bConfirmSeries" class="mb-3" hidden>
+            <div class="form-check"><input class="form-check-input" type="radio" name="delScope" id="delOne" value="one" checked><label class="form-check-label" for="delOne">Just this one</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="delScope" id="delFollow" value="following"><label class="form-check-label" for="delFollow">This one and all that follow</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="delScope" id="delAll" value="all"><label class="form-check-label" for="delAll">Every future booking in the series</label></div>
+          </div>
+          <div class="d-flex flex-wrap gap-3 align-items-center">
+            <button type="button" class="btn btn-danger btn-sm" id="bConfirmYes">Delete</button>
+            <button type="button" class="rtc-action" id="bConfirmNo">Keep It</button>
+          </div>
+        </div>
+        <div class="rtc-series-note" id="bSeriesNote" hidden>
+          <span id="bSeriesTxt"></span>
+          <span class="d-flex flex-wrap gap-3 mt-1">
+            <span class="form-check mb-0"><input class="form-check-input" type="radio" name="editScope" id="edOne" value="one" checked><label class="form-check-label" for="edOne">Change just this one</label></span>
+            <span class="form-check mb-0"><input class="form-check-input" type="radio" name="editScope" id="edFollow" value="following"><label class="form-check-label" for="edFollow">Change this and all that follow</label></span>
+          </span>
+        </div>
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="rtc-bk-when">
+              <div><label class="form-label" for="bStart">Start</label><select class="rtc-num" id="bStart" data-pick></select></div>
+              <div>
+                <span class="form-label d-block" id="bLenLbl">Length</span>
+                <div class="btn-group rtc-seg rtc-len d-flex" role="group" aria-labelledby="bLenLbl">
+                  <input type="radio" class="btn-check" name="bLen" id="bLen2" value="2" checked><label class="btn btn-outline-primary" for="bLen2">1 hr</label>
+                  <input type="radio" class="btn-check" name="bLen" id="bLen3" value="3"><label class="btn btn-outline-primary" for="bLen3">1&frac12; hr</label>
+                  <input type="radio" class="btn-check" name="bLen" id="bLen4" value="4"><label class="btn btn-outline-primary" for="bLen4">2 hr</label>
+                  <input type="radio" class="btn-check" name="bLen" id="bLenX" value="other"><label class="btn btn-outline-primary" for="bLenX">Other</label>
+                </div>
+                <div class="mt-2" id="bEndWrap" hidden><label class="form-label small mb-1" for="bEnd">End Time</label><select class="rtc-num" id="bEnd" data-pick></select></div>
+              </div>
+            </div>
+            <div id="bSuggest" aria-live="polite"></div>
+            <div class="rtc-chain" id="bChain"></div>
+            <div class="rtc-avgrid-wrap"><div class="rtc-avgrid-head"><span class="form-label mb-0">Court Availability</span><span class="rtc-ctl-key mt-0"><span><i></i>Open</span><span><i class="off"></i>Not Open</span></span></div><div id="bGrid"></div></div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="bType">Type</label>
+            <select id="bType" data-pick><option value="member" selected>Reservation</option><option value="pct">Permanent Court Time</option><option value="class">Class / Program</option><option value="private">Private Lesson</option></select>
+          </div>
+          <div class="col-sm-6 rtc-ball-col" data-for="member">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="bBall"><label class="form-check-label" for="bBall">Ball Machine</label></div>
+          </div>
+          <div class="col-sm-6" data-for="private"><label class="form-label" for="bInstructor">Instructor <span class="text-secondary fw-normal">(Optional)</span></label><select id="bInstructor" data-pick="optional"><option value="">None</option><option>Tim Butorac</option><option>Josh Heiden</option><option>Korni Staniszewska</option><option>John Kauss</option><option>Jeff Butorac</option><option>Erich Grabowski</option><option>Dang Lee</option></select></div>
+          <div class="col-12" data-for="member private">
+            <label class="form-label" id="bPlayersLbl" for="bPlayersBtn">Players</label>
+            <div class="dropdown rtc-pick" id="bPlayersPick">
+              <button type="button" class="form-select rtc-pick-toggle is-empty" id="bPlayersBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="bPlayersLbl bPlayersBtn"><span id="bPlayersTxt">Choose players</span></button>
+              <div class="dropdown-menu rtc-pick-menu" role="listbox" aria-multiselectable="true" aria-labelledby="bPlayersLbl">
+                <div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" id="bPlayersSearch" placeholder="Search members, or type a guest's name" aria-label="Search members, or type a guest's name" autocomplete="off"></div>
+                <div id="bPlayersItems"></div>
+              </div>
+            </div>
+            <div class="rtc-rates" id="bRates"></div>
+            <div class="proto-note mb-0" id="bEmailNote" hidden></div>
+          </div>
+          <div class="col-sm-8" data-for="pct"><label class="form-label" for="bNames">Group Name</label><input class="form-control" id="bNames" placeholder="PCT" autocomplete="off"><div class="form-text">Shown on the public schedule. Leave it as PCT or add the group's name, e.g. PCT Thursday 4.0 group.</div></div>
+          <div class="col-sm-6" data-for="class"><label class="form-label" for="bProgram">Class or Program</label><select id="bProgram" data-pick data-pick-search="Search programs, or type a new name" data-pick-typed><option value="">Choose a program</option><optgroup label="Juniors"><option>Quickstart</option><option>Junior Development</option><option>JD Intermediate / Advanced</option><option>Advanced Player Development</option><option>APD Big Dogs</option></optgroup><optgroup label="Adults &amp; Seniors"><option>Group Lessons</option><option>Adult Group Lessons</option><option>Drill and Play</option><option>Cardio Tennis</option><option>Live Ball Games</option><option>Boot Camp</option><option>Saturday Afternoon Live</option><option>Instructional League 2.5+</option><option>Instructional League 4.0+</option><option>Senior Doubles</option></optgroup><optgroup label="Club Events"><option>Club round robin</option><option>Turkey Tennis</option></optgroup></select></div>
+          <div class="col-12 rtc-pubwrap"><div class="rtc-preview-line" id="bPreview" aria-live="polite"></div></div>
+          <div class="col-sm-5" data-for="pct class private">
+            <label class="form-label" for="bRepeat">Repeat</label>
+            <select id="bRepeat" data-pick><option value="none">Does not repeat</option><option value="weekly">Every week on Wednesday</option></select>
+          </div>
+          <div class="col-sm-7" id="repeatUntilWrap" hidden><label class="form-label" for="bUntil">Until</label><input class="form-control" type="date" id="bUntil" value="2027-05-15"><div class="form-text" id="repeatCount"></div></div>
+          <div class="col-12"><label class="form-label" for="bNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="bNotes" placeholder="e.g. paid at booking"></div>
+          <div class="col-12"><div class="rtc-conflict" id="bConflict" role="alert" hidden></div></div>
+        </div>
+        <div class="proto-note mb-0"><b>Prototype note:</b> Players is one picker over the member list (made-up members in this page), busiest reservers first. Picking a member anchors them at the top with a glowing dot; picking them again removes them. A search that matches no member offers <i>Use '&hellip;' as a guest</i> (Enter does the same), shown with a G. Each player gets a rate, defaulting to No Charge for an N/C member, otherwise Court Time or Prime-Time by the start (Prime-Time here is weekdays 4&ndash;9pm). Court moves read <i>At {time}, use</i> on every row, under one <i>Then do the following moves:</i> line.</div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn-link fw-semibold" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quick delete from the schedule grid -->
+<div class="modal fade" id="delModal" tabindex="-1" aria-labelledby="delTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rtc-del-modal">
+      <div class="modal-header gap-2">
+        <h2 class="modal-title fs-5 me-auto" id="delTitle">Delete This Booking?</h2>
+        <button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2" id="delWhat"></p>
+        <div id="delSeries" hidden>
+          <p class="small text-secondary mb-2" id="delSeriesTxt"></p>
+          <div class="form-check"><input class="form-check-input" type="radio" name="delScope2" id="del2One" value="one" checked><label class="form-check-label" for="del2One">Just this one</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="delScope2" id="del2Follow" value="following"><label class="form-check-label" for="del2Follow">This one and all that follow</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="delScope2" id="del2All" value="all"><label class="form-check-label" for="del2All">Every future booking in the series</label></div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="rtc-action" data-bs-dismiss="modal">Keep It</button>
+        <button type="button" class="btn btn-danger" id="delYes">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- After a save: what to read back to the caller -->
+<div class="modal fade" id="doneModal" tabindex="-1" aria-labelledby="doneTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rtc-done-modal">
+      <div class="modal-header gap-2">
+        <h2 class="modal-title fs-5 me-auto" id="doneTitle">Booking Saved</h2>
+        <button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="rtc-label mb-1">Tell the Caller</div>
+        <div class="rtc-done-say">
+          <p class="rtc-done-lead" id="doneLead"></p>
+          <ul class="rtc-done-moves" id="doneMoves" hidden></ul>
+        </div>
+        <dl class="rtc-done-facts" id="doneFacts"></dl>
+        <p class="small text-secondary mt-2 mb-0" id="doneNote" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal" id="doneOk">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="proto-toast" id="toast" role="status"></div>
+
+<!-- Made-up members: no schema change. displayMyName is "Display My Name on Reservations"; bookings orders the picker (busiest first). -->
+<script type="application/json" id="memberData">
+[
+  { "id": "m01", "name": "Abby Lindqvist",   "email": "abby.lindqvist@example.com", "noCharge": false, "displayMyName": false, "bookings": 41 },
+  { "id": "m02", "name": "Marcus Thorne",    "email": "mthorne@example.com",        "noCharge": false, "displayMyName": false, "bookings": 38 },
+  { "id": "m03", "name": "Priya Raman",      "email": "priya.raman@example.com",    "noCharge": false, "displayMyName": true,  "bookings": 36 },
+  { "id": "m04", "name": "Gus Halvorsen",    "email": "gus.h@example.com",          "noCharge": true,  "displayMyName": false, "bookings": 35 },
+  { "id": "m05", "name": "Lena Schroeder",   "email": "lena.schroeder@example.com", "noCharge": false, "displayMyName": false, "bookings": 33 },
+  { "id": "m06", "name": "Omar Haddad",      "email": "omar.haddad@example.com",    "noCharge": false, "displayMyName": false, "bookings": 31 },
+  { "id": "m07", "name": "Beth Kowalski",    "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 30 },
+  { "id": "m08", "name": "Theo Marchetti",   "email": "theo.m@example.com",         "noCharge": false, "displayMyName": false, "bookings": 29 },
+  { "id": "m09", "name": "Ingrid Solberg",   "email": "ingrid.solberg@example.com", "noCharge": false, "displayMyName": true,  "bookings": 28 },
+  { "id": "m10", "name": "Dev Kapoor",       "email": "dev.kapoor@example.com",     "noCharge": false, "displayMyName": false, "bookings": 27 },
+  { "id": "m11", "name": "Carla Mendes",     "email": "carla.mendes@example.com",   "noCharge": false, "displayMyName": false, "bookings": 26 },
+  { "id": "m12", "name": "Walt Pedersen",    "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 25 },
+  { "id": "m13", "name": "June Okafor",      "email": "june.okafor@example.com",    "noCharge": false, "displayMyName": false, "bookings": 24 },
+  { "id": "m14", "name": "Rosa Delgado",     "email": "rosa.delgado@example.com",   "noCharge": false, "displayMyName": false, "bookings": 23 },
+  { "id": "m15", "name": "Nils Ekstrom",     "email": "nils.ekstrom@example.com",   "noCharge": true,  "displayMyName": false, "bookings": 22 },
+  { "id": "m16", "name": "Hannah Voss",      "email": "hannah.voss@example.com",    "noCharge": false, "displayMyName": false, "bookings": 21 },
+  { "id": "m17", "name": "Sam Whitaker",     "email": "sam.whitaker@example.com",   "noCharge": false, "displayMyName": false, "bookings": 20 },
+  { "id": "m18", "name": "Mei Tanaka",       "email": "mei.tanaka@example.com",     "noCharge": false, "displayMyName": true,  "bookings": 19 },
+  { "id": "m19", "name": "Felix Brandauer",  "email": "felix.b@example.com",        "noCharge": false, "displayMyName": false, "bookings": 18 },
+  { "id": "m20", "name": "Tess Aldridge",    "email": "tess.aldridge@example.com",  "noCharge": false, "displayMyName": false, "bookings": 17 },
+  { "id": "m21", "name": "Ravi Menon",       "email": "ravi.menon@example.com",     "noCharge": false, "displayMyName": false, "bookings": 16 },
+  { "id": "m22", "name": "Kate Sorensen",    "email": "kate.sorensen@example.com",  "noCharge": false, "displayMyName": true,  "bookings": 15 },
+  { "id": "m23", "name": "Leo Fontaine",     "email": "leo.fontaine@example.com",   "noCharge": false, "displayMyName": false, "bookings": 14 },
+  { "id": "m24", "name": "Maya Quist",       "email": "maya.quist@example.com",     "noCharge": false, "displayMyName": false, "bookings": 13 },
+  { "id": "m25", "name": "Ben Ostrowski",    "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 12 },
+  { "id": "m26", "name": "Nora Lindahl",     "email": "nora.lindahl@example.com",   "noCharge": false, "displayMyName": false, "bookings": 12 },
+  { "id": "m27", "name": "Isaac Bell",       "email": "isaac.bell@example.com",     "noCharge": false, "displayMyName": false, "bookings": 11 },
+  { "id": "m28", "name": "Gwen Harlow",      "email": "gwen.harlow@example.com",    "noCharge": false, "displayMyName": true,  "bookings": 11 },
+  { "id": "m29", "name": "Arjun Desai",      "email": "arjun.desai@example.com",    "noCharge": false, "displayMyName": false, "bookings": 10 },
+  { "id": "m30", "name": "Elsa Nyberg",      "email": "elsa.nyberg@example.com",    "noCharge": false, "displayMyName": false, "bookings": 10 },
+  { "id": "m31", "name": "Tom Kerrigan",     "email": "tom.kerrigan@example.com",   "noCharge": false, "displayMyName": false, "bookings": 9 },
+  { "id": "m32", "name": "Lucy Pham",        "email": "lucy.pham@example.com",      "noCharge": false, "displayMyName": false, "bookings": 9 },
+  { "id": "m33", "name": "Hugo Strand",      "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 8 },
+  { "id": "m34", "name": "Ada Fenwick",      "email": "ada.fenwick@example.com",    "noCharge": false, "displayMyName": true,  "bookings": 8 },
+  { "id": "m35", "name": "Joel Martinsen",   "email": "joel.martinsen@example.com", "noCharge": false, "displayMyName": false, "bookings": 7 },
+  { "id": "m36", "name": "Vera Novak",       "email": "vera.novak@example.com",     "noCharge": true,  "displayMyName": false, "bookings": 7 },
+  { "id": "m37", "name": "Pete Ambrose",     "email": "pete.ambrose@example.com",   "noCharge": false, "displayMyName": false, "bookings": 6 },
+  { "id": "m38", "name": "Sofia Reyes",      "email": "sofia.reyes@example.com",    "noCharge": false, "displayMyName": false, "bookings": 6 },
+  { "id": "m39", "name": "Cal Rasmussen",    "email": "cal.rasmussen@example.com",  "noCharge": false, "displayMyName": false, "bookings": 5 },
+  { "id": "m40", "name": "Dina Abbott",      "email": "dina.abbott@example.com",    "noCharge": false, "displayMyName": false, "bookings": 5 },
+  { "id": "m41", "name": "Max Hegland",      "email": "max.hegland@example.com",    "noCharge": false, "displayMyName": false, "bookings": 4 },
+  { "id": "m42", "name": "Iris Wendt",       "email": "iris.wendt@example.com",     "noCharge": false, "displayMyName": true,  "bookings": 4 },
+  { "id": "m43", "name": "Noah Grieve",      "email": "noah.grieve@example.com",    "noCharge": false, "displayMyName": false, "bookings": 3 },
+  { "id": "m44", "name": "Ruth Engstrom",    "email": null,                         "noCharge": true,  "displayMyName": false, "bookings": 3 },
+  { "id": "m45", "name": "Eli Sandoval",     "email": "eli.sandoval@example.com",   "noCharge": false, "displayMyName": false, "bookings": 2 },
+  { "id": "m46", "name": "Lila Moen",        "email": "lila.moen@example.com",      "noCharge": false, "displayMyName": false, "bookings": 2 },
+  { "id": "m47", "name": "Finn Ostby",       "email": "finn.ostby@example.com",     "noCharge": false, "displayMyName": false, "bookings": 1 },
+  { "id": "m48", "name": "Greta Pruitt",     "email": "greta.pruitt@example.com",   "noCharge": false, "displayMyName": false, "bookings": 1 },
+  { "id": "m49", "name": "Owen Tveit",       "email": "owen.tveit@example.com",     "noCharge": false, "displayMyName": false, "bookings": 1 },
+  { "id": "m50", "name": "Zoe Kincaid",      "email": "zoe.kincaid@example.com",    "noCharge": false, "displayMyName": false, "bookings": 0 }
+]
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 4200);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-toast]');
+    if (!a) return;
+    e.preventDefault();
+    toast(a.dataset.toast);
+  });
+
+  /* ---------- prototype switches ---------- */
+  const pressOne = (group, btn) => $$('button', group).forEach(x => { const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+  $('#toggleNotes').addEventListener('click', e => {
+    const off = document.body.classList.toggle('no-notes');
+    e.currentTarget.classList.toggle('on', !off);
+    e.currentTarget.setAttribute('aria-pressed', String(!off));
+  });
+  $('#protoLook').addEventListener('click', e => {
+    const b = e.target.closest('[data-look]'); if (!b) return;
+    document.body.classList.remove('look-grey', 'look-red', 'look-old');
+    document.body.classList.add('look-' + b.dataset.look);
+    pressOne($('#protoLook'), b);
+  });
+  let ratesInPicker = true;
+  $('#protoRates').addEventListener('click', e => {
+    const b = e.target.closest('[data-rates]'); if (!b) return;
+    ratesInPicker = b.dataset.rates === 'picker';
+    pressOne($('#protoRates'), b);
+    renderPlayers();
+    if ($('#bPlayersItems').closest('.dropdown-menu').classList.contains('show')) renderPlayerMenu();
+  });
+  $('#protoPub').addEventListener('click', e => {
+    const b = e.target.closest('[data-pub]'); if (!b) return;
+    document.body.classList.toggle('show-publine', b.dataset.pub === 'on');
+    pressOne($('#protoPub'), b);
+  });
+
+  /* ---------- members and rates ---------- */
+  const members = JSON.parse($('#memberData').textContent);
+  const memberById = Object.fromEntries(members.map(m => [m.id, m]));
+  const busiest = [...members].sort((a, b) => b.bookings - a.bookings || a.name.localeCompare(b.name));
+  const RATES = [
+    { key: 'court', name: 'Court Time', note: '$24/hr per court' },
+    { key: 'prime', name: 'Prime-Time', note: '$30/hr · weekdays 4–9pm' },
+    { key: 'nc', name: 'No Charge', note: '$0' },
+    { key: 'custom', name: 'Custom', note: 'Type an hourly price' }
+  ];
+  const PROMOS = [
+    { key: 'family', name: 'Sunday Is Family Day', note: 'Sundays only', sunday: true },
+    { key: 'punch', name: 'Punch Card', note: '$0 for this booking' }
+  ];
+  const rateByKey = Object.fromEntries([...RATES, ...PROMOS].map(r => [r.key, r]));
+  /* the rate's initials (Court Time → CT); a one-word capitalised name stays whole */
+  const rateAcr = key => { const w = rateByKey[key].name.split(/[\s-]+/); return w.length === 1 && w[0] === w[0].toUpperCase() ? w[0] : w.map(x => x[0].toUpperCase()).join(''); };
+  /* default: No Charge for an N/C member, else the Court Time or Prime-Time window covering the start */
+  function rateAt(p, min, date) {
+    if (!p.guest && memberById[p.id]?.noCharge) return 'nc';
+    const wd = date.getDay();
+    return wd >= 1 && wd <= 5 && min >= 16 * 60 && min < 21 * 60 ? 'prime' : 'court';
+  }
+  const P = (...xs) => xs.map(x => x.startsWith('g:') ? { guest: true, name: x.slice(2) } : { id: x, name: memberById[x].name });
+  const playersText = pl => (pl || []).map(p => p.name + (p.guest ? ' (G)' : '')).join(', ');
+  const shownNames = pl => (pl || []).filter(p => !p.guest && memberById[p.id]?.displayMyName).map(p => p.name);
+
+  /* ---------- courts ---------- */
+  const D = s => new Date(s + 'T00:00:00');
+  const STEP = 30;
+  let START = 8 * 60, END = 22 * 60, ROWS = (END - START) / STEP;
+  const idx = t => { const [h, m] = t.split(':').map(Number); return (h * 60 + m - START) / STEP; };
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const label = i => { const mins = START + i * STEP, h = Math.floor(mins / 60), m = mins % 60; const h12 = ((h + 11) % 12) + 1; return `${h12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
+  const indoorBookings = [
+    { c: [1,2,3], s: '9:00',  e: '11:00', type: 'class', program: 'Senior Doubles' },
+    { c: [4],     s: '8:00',  e: '9:30',  type: 'member', players: P('m02', 'm05') },
+    { c: [6],     s: '8:30',  e: '10:00', type: 'member', players: P('m12'), notes: 'Daytime package' },
+    { c: [4,5],   s: '10:30', e: '12:00', type: 'class', program: 'Instructional League 4.0+' },
+    { c: [1],     s: '12:00', e: '13:30', type: 'member', players: P('m03', 'm09') },
+    { c: [2],     s: '12:30', e: '13:30', type: 'private', players: P('m26'), instructor: 'Josh Heiden' },
+    { c: [6],     s: '14:00', e: '15:00', type: 'private', players: P('m28'), instructor: '' },
+    { c: [3],     s: '15:00', e: '16:30', type: 'member', players: P('m01', 'm06', 'm08', 'm10') },
+    { c: [4],     s: '17:30', e: '18:00', type: 'member', players: P('m11') },
+    { c: [3],     s: '17:00', e: '17:30', type: 'private', players: P('m13'), instructor: 'Josh Heiden' },
+    { c: [1,2],   s: '16:00', e: '18:00', type: 'class', program: 'Junior Development' },
+    { c: [5,6],   s: '16:30', e: '18:00', type: 'class', program: 'APD Big Dogs' },
+    { c: [1,2],   s: '18:00', e: '19:00', type: 'class', program: 'JD Intermediate / Advanced' },
+    { c: [3],     s: '18:00', e: '19:00', type: 'class', program: 'Group Lessons' },
+    { c: [4],     s: '18:00', e: '19:00', type: 'class', program: 'Drill and Play' },
+    { c: [1,2],   s: '19:00', e: '20:30', type: 'class', program: 'Instructional League 2.5+' },
+    { c: [5],     s: '19:00', e: '20:30', type: 'pct', names: 'PCT Hanson group' },
+    { c: [6],     s: '19:00', e: '20:30', type: 'pct', names: 'PCT Wed night men’s doubles' },
+    { c: [3],     s: '20:30', e: '22:00', type: 'pct', names: 'PCT' },
+    { c: [4],     s: '20:30', e: '22:00', type: 'member', players: P('m14', 'g:Jonah Wells') }
+  ];
+  const outdoorBookings = [
+    { c: [1,2,3,4], s: '9:00',  e: '11:00', type: 'class', program: 'Junior Development (Saturday)' },
+    { c: [5],     s: '8:00',  e: '9:30',  type: 'member', players: P('m16', 'm21') },
+    { c: [6,7],   s: '9:00',  e: '10:30', type: 'member', players: P('m04', 'm08', 'm18', 'm30') },
+    { c: [8],     s: '10:00', e: '11:00', type: 'private', players: P('m32'), instructor: 'Korni Staniszewska' },
+    { c: [1,2],   s: '11:30', e: '13:00', type: 'member', players: P('m02', 'm11') },
+    { c: [9],     s: '11:00', e: '12:30', type: 'member', players: P('m19') },
+    { c: [10],    s: '13:00', e: '14:30', type: 'member', players: P('m22', 'g:Ellie Marsh') },
+    { c: [11],    s: '8:30',  e: '10:00', type: 'pct', names: 'PCT Early birds' },
+    { c: [12,13,14], s: '10:00', e: '12:00', type: 'class', program: 'Adult Group Lessons' },
+    { c: [3,4],   s: '14:00', e: '16:00', type: 'member', players: P('m01', 'm03') },
+    { c: [12],    s: '16:00', e: '17:30', type: 'private', players: P('m40'), instructor: '' },
+    { c: [5,6],   s: '18:00', e: '19:30', type: 'pct', names: 'PCT Saturday mixed' },
+    { c: [1,2,3,4,5,6,7,8], s: '19:30', e: '21:00', type: 'class', program: 'Club round robin' }
+  ];
+  const sites = {
+    indoor: { courts: 6, start: 8, end: 22, bookings: indoorBookings, date: '2026-11-04', colMin: '6.5rem',
+      lede: 'Six indoor courts, in half-hour slots. To book, call the desk at <a href="tel:+15072884851">(507) 288-4851</a>. The public can reserve up to 7 days ahead.' },
+    outdoor: { courts: 14, start: 8, end: 21, bookings: outdoorBookings, date: '2026-06-13', colMin: '4.6rem',
+      lede: 'Fourteen courts at Kutzky Park, May 16 to September 15. To book, call <a href="tel:+15072816186">(507) 281-6186</a>.' }
+  };
+  [[sites.indoor, 'Every Wednesday, Sep 9 – May 15'], [sites.outdoor, 'Every Saturday, Jun 13 – Aug 8']].forEach(([st, rule]) => st.bookings.forEach((b, k) => {
+    b.id = (st === sites.indoor ? 'i' : 'o') + k; b.grp = b.id;
+    if (b.type === 'class' || b.type === 'pct') b.series = rule;
+    (b.players || []).forEach(p => { p.rate = rateAt(p, toMin(b.s), D(st.date)); });
+  }));
+  let site = sites.indoor, bookings = site.bookings, editGrp = null;
+  const typeName = { member: 'Reservation', pct: 'Permanent Court Time', class: 'Class / Program', private: 'Private Lesson' };
+  function publicText(b) {
+    if (b.type === 'class') return { title: b.program || 'Class' };
+    if (b.type === 'pct') return { title: b.names || 'PCT' };
+    const names = shownNames(b.players).join(', ');
+    if (b.type === 'private') return { title: 'Private Lesson', who: [b.instructor ? 'with ' + b.instructor : '', names].filter(Boolean).join(' · ') };
+    return { title: 'Reservation', who: names };
+  }
+  function staffText(b) {
+    const extra = [b.ball ? 'ball machine' : '', b.move || ''].filter(Boolean).map(x => ' · ' + x).join('');
+    if (b.type === 'class') return { title: b.program || 'Class', who: extra.slice(3) };
+    if (b.type === 'private') return { title: 'Private · ' + (b.instructor || 'no instructor'), who: playersText(b.players) + extra };
+    if (b.type === 'pct') return { title: b.names || 'PCT', who: extra.slice(3) };
+    return { title: typeName.member, who: playersText(b.players) + extra };
+  }
+  let staff = false;
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+  function renderGrid() {
+    const g = $('#courtGrid');
+    const n = site.courts, hr = 1;
+    g.style.gridTemplateColumns = `4.5rem repeat(${n}, minmax(${site.colMin}, 1fr))`;
+    g.style.gridTemplateRows = `2.6rem repeat(${ROWS}, var(--slot))`;
+    g.style.minWidth = `calc(4.5rem + ${n} * ${site.colMin})`;
+    let h = `<div class="rtc-cg-head" style="grid-column:1;grid-row:1"></div>`;
+    for (let c = 1; c <= n; c++) h += `<div class="rtc-cg-head" style="grid-column:${c + 1};grid-row:${hr}" role="columnheader">${n > 6 ? `<small>Ct</small>${c}` : `Court ${c}`}</div>`;
+    for (let i = 0; i < ROWS; i++) {
+      const hour = i % 2 === 0, row = i + hr + 1;
+      h += `<div class="rtc-cg-time${hour ? ' is-hour' : ''}" style="grid-column:1;grid-row:${row}">${hour ? label(i) : ''}</div>`;
+      for (let c = 1; c <= n; c++) h += `<div class="rtc-cg-cell${hour ? ' is-hour' : ''}" style="grid-column:${c + 1};grid-row:${row}" data-c="${c}" data-i="${i}" ${staff ? `role="button" tabindex="0" aria-label="Book court ${c} at ${label(i)}"` : ''}></div>`;
+    }
+    bookings.forEach(b => {
+      const t = staff ? staffText(b) : publicText(b);
+      const sorted = [...b.c].sort((x, y) => x - y), runs = [];
+      sorted.forEach(c => { const r = runs[runs.length - 1]; if (r && r[1] === c - 1) r[1] = c; else runs.push([c, c]); });
+      const courts = b.c.length > 1 ? ` · Courts ${sorted.join(', ')}` : '';
+      const time = `${label(idx(b.s))}–${label(idx(b.e))}`;
+      runs.forEach(([c0, c1]) => {
+        const act = staff ? ` data-id="${b.id}" role="button" tabindex="0" aria-label="Edit booking: ${esc(t.title)}, ${time}"` : '';
+        const del = staff ? `<button type="button" class="rtc-icon-btn rtc-icon-btn--danger rtc-bk-del" data-del="${b.id}" aria-label="Delete booking: ${esc(t.title)}, ${time}" title="Delete">${TRASH}</button>` : '';
+        h += `<div class="rtc-bk rtc-bk--${b.type}${b.isNew ? ' rtc-bk--new' : ''}"${act} style="grid-column:${c0 + 1} / ${c1 + 2};grid-row:${idx(b.s) + hr + 1} / ${idx(b.e) + hr + 1}" title="${esc(t.title)}${t.who ? ' — ' + esc(t.who) : ''}, ${time}${staff && b.series ? ' · ' + b.series : ''}">
+        ${del}<b>${esc(t.title)}${staff && b.series ? '<span class="rpt" aria-hidden="true">↻</span>' : ''}</b><span class="t">${time}${courts}</span>${t.who ? `<span class="who">${esc(t.who)}</span>` : ''}</div>`;
+      });
+    });
+    if (isToday() && NOW_MIN >= START && NOW_MIN < END) h += `<div class="rtc-cg-now" style="--now:${(NOW_MIN - START) / STEP}"><span>${hm(NOW_MIN)}</span></div>`;
+    g.innerHTML = h;
+  }
+
+  /* prototype clock: 3:40pm on each site's sample day, changed by the bar's Clock switch */
+  let NOW_MIN = 15 * 60 + 40;
+  const DAY = 864e5;
+  let selDate = null, weekStart = null;
+  const isToday = () => !!selDate && selDate.getTime() === D(site.date).getTime();
+  const nowSlot = () => Math.max(0, Math.ceil((NOW_MIN - START) / STEP));
+  const longDate = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const shortDate = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const mondayOf = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  function freeMap() {
+    const f = Array.from({ length: site.courts + 1 }, () => Array(ROWS).fill(true));
+    bookings.forEach(b => { if (b.grp === editGrp) return; for (let i = idx(b.s); i < idx(b.e); i++) b.c.forEach(c => { f[c][i] = false; }); });
+    return f;
+  }
+
+  /* suggested courts: a single court if possible, else the chain with the fewest court changes */
+  function plan(f, s, d) {
+    const n = f.length - 1, singles = [];
+    for (let c = 1; c <= n; c++) { let ok = true; for (let i = s; i < s + d; i++) if (!f[c][i]) { ok = false; break; } if (ok) singles.push(c); }
+    if (singles.length) return { s, d, segs: [{ c: singles[0], a: s, b: s + d }], also: singles.slice(1) };
+    const INF = 1e9, back = [];
+    let row = Array(n + 1).fill(INF);
+    for (let c = 1; c <= n; c++) if (f[c][s]) row[c] = 0;
+    for (let i = s + 1; i < s + d; i++) {
+      let best = INF, bestC = 0;
+      for (let c = 1; c <= n; c++) if (row[c] < best) { best = row[c]; bestC = c; }
+      const nr = Array(n + 1).fill(INF), bk = Array(n + 1).fill(0);
+      for (let c = 1; c <= n; c++) {
+        if (!f[c][i]) continue;
+        if (row[c] <= best + 1) { nr[c] = row[c]; bk[c] = c; } else if (best < INF) { nr[c] = best + 1; bk[c] = bestC; }
+      }
+      back.push(bk); row = nr;
+    }
+    let c = 0, best = INF;
+    for (let k = 1; k <= n; k++) if (row[k] < best) { best = row[k]; c = k; }
+    if (best >= INF) return null;
+    const path = Array(d); path[d - 1] = c;
+    for (let k = back.length - 1; k >= 0; k--) { c = back[k][c]; path[k] = c; }
+    const segs = [];
+    path.forEach((ct, k) => { const last = segs[segs.length - 1]; if (last && last.c === ct) last.b = s + k + 1; else segs.push({ c: ct, a: s + k, b: s + k + 1 }); });
+    return { s, d, segs, also: [] };
+  }
+  /* how many groups could play d slots from s: courts free the whole time, then chains on what's left */
+  function capacity(f, s, d) {
+    const g = f.map(r => r.slice()), n = f.length - 1, whole = [], moves = [];
+    if (s + d > f[1].length) return { whole, moves };
+    for (let c = 1; c <= n; c++) if (g[c].slice(s, s + d).every(Boolean)) { whole.push(c); g[c].fill(false, s, s + d); }
+    for (let p; moves.length < n && (p = plan(g, s, d));) { moves.push(p.segs); p.segs.forEach(x => g[x.c].fill(false, x.a, x.b)); }
+    return { whole, moves };
+  }
+  /* court timeline: one ruler, a row per court, open time over booked time */
+  const compact = matchMedia('(max-width: 575.98px)');
+  const slotMin = i => START + i * STEP;
+  const hm = m => { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+  const span = (x, y) => `${hm(x)}–${hm(y)}`;
+  function timelineHTML({ a, b, f, now = false }) {
+    const hours = (b - a) / 60;
+    let step = hours <= 3 ? 30 : hours <= 7 ? 60 : hours <= 12 ? 120 : 180;
+    if (compact.matches) step *= 2;
+    const pct = m => ((m - a) / (b - a) * 100).toFixed(3), wid = (x, y) => ((y - x) / (b - a) * 100).toFixed(3);
+    const minLabel = compact.matches ? 30 : 12;
+    const ticks = [], gridAt = [];
+    if (now) ticks.push(`<span class="rtc-ctl-tick is-now is-start" style="left:0"><span>Now ${hm(a)}</span></span>`);
+    for (let m = Math.ceil(a / step) * step; m <= b; m += step) {
+      const p = +pct(m);
+      if (p > 0 && p < 100) gridAt.push(p);
+      ticks.push(`<span class="rtc-ctl-tick${p < 3 ? ' is-start' : p > 97 ? ' is-end' : ''}" style="left:${p}%"><span>${hm(m)}</span></span>`);
+    }
+    const lines = gridAt.map(p => `<i style="left:${p}%"></i>`).join('');
+    const s0 = Math.max(0, Math.floor((a - START) / STEP)), s1 = Math.min(ROWS, Math.ceil((b - START) / STEP));
+    let rows = '';
+    for (let c = 1; c <= site.courts; c++) {
+      const wins = [];
+      for (let i = s0; i < s1;) { if (f[c][i]) { let j = i; while (j < s1 && f[c][j]) j++; wins.push([Math.max(slotMin(i), a), Math.min(slotMin(j), b)]); i = j; } else i++; }
+      const bars = wins.filter(([x, y]) => y > x).map(([x, y]) => `<span class="rtc-ctl-open" style="left:${pct(x)}%;width:${wid(x, y)}%" title="Open ${span(x, y)}">${+wid(x, y) >= minLabel ? span(x, y) : +wid(x, y) >= minLabel / 2 ? hm(x) : ''}</span>`).join('');
+      const say = wins.length ? 'open ' + wins.map(([x, y]) => span(x, y)).join(', ') : 'no open time';
+      rows += `<div class="rtc-ctl-row"><b>Court ${c}</b><div class="rtc-ctl-track" role="img" aria-label="Court ${c}: ${say}">${bars}</div><span></span></div>`;
+    }
+    return `<div class="rtc-ctl"><div class="rtc-ctl-ruler${now ? ' has-now' : ''}" aria-hidden="true">${ticks.join('')}</div>
+      <div class="rtc-ctl-body"><div class="rtc-ctl-lines" aria-hidden="true">${lines}</div>${rows}</div>
+      <div class="rtc-ctl-key"><span><i></i>Open</span><span><i class="off"></i>Booked or Closed</span></div></div>`;
+  }
+  function renderOpenList() {
+    const f = freeMap();
+    const a = isToday() ? Math.max(NOW_MIN, START) : START, b = END;
+    $('#openList').innerHTML = a >= b ? '<p class="mt-3">Closed for the rest of the day.</p>' : timelineHTML({ a, b, f, now: isToday() });
+  }
+
+  /* staff quick-book: the next three starts with at least one reservation free, from the time of day on whichever day is picked */
+  function renderQuick() {
+    const el = $('#quickBook');
+    el.hidden = !staff;
+    if (!staff) return;
+    const f = freeMap(), s0 = nowSlot();
+    const cols = [2, 3].map(len => {
+      const rows = [];
+      for (let s = s0; rows.length < 3 && s + len <= ROWS; s++) { const c = capacity(f, s, len), n = c.whole.length + c.moves.length; if (n) rows.push({ s, len, n }); }
+      return { len, rows };
+    });
+    const full = cols.every(c => !c.rows.length);
+    const line = r => `<li><button type="button" class="rtc-action" data-s="${r.s}" data-len="${r.len}" aria-label="Book ${r.len * 30} minutes at ${label(r.s)}: ${r.n} available"><b>${r.n}</b> <span class="w">available </span><span class="t">${span(slotMin(r.s), slotMin(r.s + r.len))}</span></button></li>`;
+    el.innerHTML = `<div class="rtc-av">${cols.map(({ len, rows }) => `<div><div class="rtc-av-h">${len * 30}-Min Reservations</div><ul>${rows.length ? rows.map(line).join('') : '<li class="is-none"><b>0</b> available until close</li>'}</ul></div>`).join('')}</div>
+      <button type="button" class="rtc-action rtc-qb-other" data-other${full ? ' disabled' : ''}>Find Other Time</button>`;
+  }
+  $('#quickBook').addEventListener('click', e => {
+    const t = e.target.closest('[data-s]');
+    if (t) openBook({ i: +t.dataset.s, len: +t.dataset.len });
+    else if (e.target.closest('[data-other]')) openBook({});
+  });
+  function renderAll() { renderGrid(); renderOpenList(); renderQuick(); }
+  $('#protoClock').addEventListener('click', e => {
+    const b = e.target.closest('[data-now]'); if (!b) return;
+    NOW_MIN = +b.dataset.now;
+    pressOne($('#protoClock'), b);
+    renderAll();
+  });
+  compact.addEventListener('change', renderOpenList);
+
+  function setView(v) {
+    $('#vList').checked = v === 'list'; $('#vGrid').checked = v === 'grid';
+    $('#openList').hidden = v !== 'list'; $('#courtsWrap').hidden = v !== 'grid'; $('#legend').hidden = v !== 'grid';
+  }
+  $$('input[name="cView"]').forEach(r => r.addEventListener('change', () => setView(r.value)));
+
+  /* week strip: the public sees today plus the next 7 days; staff can go anywhere */
+  function renderWeek() {
+    const today = D(site.date).getTime(), last = today + 7 * DAY;
+    $('#weekPick').innerHTML = Array.from({ length: 7 }, (_, k) => {
+      const d = new Date(weekStart); d.setDate(d.getDate() + k);
+      const t = d.getTime(), off = !staff && (t < today || t > last);
+      return `<button type="button" data-t="${t}" aria-pressed="${t === selDate.getTime()}" class="${t === today ? 'is-today' : ''}"${off ? ' disabled' : ''} aria-label="${longDate(d)}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><b>${d.getDate()}</b></button>`;
+    }).join('');
+    $('#weekPrev').disabled = !staff && weekStart.getTime() <= mondayOf(D(site.date)).getTime();
+    $('#weekNext').disabled = !staff && weekStart.getTime() + 7 * DAY > last;
+    $('#dayLabel').innerHTML = shortDate(selDate) + (isToday() ? ' <span class="is-today">&middot; Today</span>' : '');
+    $('#bRepeat option[value="weekly"]').textContent = 'Every week on ' + selDate.toLocaleDateString('en-US', { weekday: 'long' });
+  }
+  $('#weekPick').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    selDate = new Date(+b.dataset.t); renderWeek(); renderAll();
+    if (!isToday()) toast('The prototype shows the same sample bookings every day.');
+  });
+  $('#weekPrev').addEventListener('click', () => { weekStart.setDate(weekStart.getDate() - 7); renderWeek(); });
+  $('#weekNext').addEventListener('click', () => { weekStart.setDate(weekStart.getDate() + 7); renderWeek(); });
+
+  $('#staffToggle').addEventListener('change', e => {
+    staff = e.target.checked;
+    $('#s-courts').classList.toggle('is-staff', staff);
+    $('#staffBar').hidden = !staff;
+    renderWeek(); renderGrid(); renderQuick();
+  });
+  $('#signOut').addEventListener('click', e => { e.preventDefault(); $('#staffToggle').checked = false; $('#staffToggle').dispatchEvent(new Event('change')); });
+
+  function setSite(key) {
+    site = sites[key]; bookings = site.bookings;
+    START = site.start * 60; END = site.end * 60; ROWS = (END - START) / STEP;
+    $$('#courtLoc .nav-link').forEach(b => { const on = b.dataset.loc === key; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+    $('#courtLede').innerHTML = site.lede;
+    selDate = D(site.date); weekStart = mondayOf(selDate);
+    renderWeek(); renderAll();
+    $('#courtsWrap').scrollLeft = 0;
+  }
+  $('#courtLoc').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (b) setSite(b.dataset.loc); });
+
+  /* ---------- pickers: a hidden select drives a button and a listbox menu ---------- */
+  const noFlip = c => ({ ...c, modifiers: [...(c.modifiers || []), { name: 'flip', enabled: false }] });
+  const pickers = new Map();
+  /* fixed: lifts the menu out of a scrolling menu that would clip it */
+  function makePicker(sel, { fixed = false } = {}) {
+    const optional = sel.dataset.pick === 'optional';
+    const host = document.createElement('div');
+    host.className = 'dropdown rtc-pick';
+    host.innerHTML = `<button type="button" class="form-select rtc-pick-toggle${sel.classList.contains('rtc-num') ? ' rtc-num' : ''}" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false"><span></span></button><div class="dropdown-menu rtc-pick-menu" role="listbox"></div>`;
+    const btn = host.firstElementChild, txt = btn.firstElementChild, menu = host.lastElementChild;
+    // data-pick-search (its placeholder) adds a search box; data-pick-typed offers "Use '…'" when nothing matches.
+    const typed = sel.dataset.pickTyped !== undefined;
+    if (sel.dataset.pickColumns !== undefined) menu.classList.add('dropdown-menu-end');
+    let search = null, list = menu;
+    if (sel.dataset.pickSearch) {
+      menu.innerHTML = `<div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" placeholder="${esc(sel.dataset.pickSearch)}" aria-label="${esc(sel.dataset.pickSearch)}" autocomplete="off"></div><div></div>`;
+      search = $('input', menu); list = menu.lastElementChild;
+    }
+    btn.id = sel.id + 'Btn';
+    const lbl = document.querySelector(`label[for="${sel.id}"]`);
+    if (lbl) { lbl.htmlFor = btn.id; menu.setAttribute('aria-label', lbl.textContent.trim()); }
+    sel.after(host); sel.hidden = true;
+    const dd = bootstrap.Dropdown.getOrCreateInstance(btn, { popperConfig: c => ({ ...noFlip(c), ...(fixed ? { strategy: 'fixed' } : {}) }) });
+    if (fixed) btn.addEventListener('show.bs.dropdown', () => { menu.style.minWidth = `${btn.offsetWidth}px`; });
+    const item = o => `<button type="button" class="dropdown-item" role="option" data-value="${esc(o.value)}" aria-selected="${o.value === sel.value}"${o.disabled ? ' disabled' : ''}><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(o.text)}${o.dataset.note ? `<small>${esc(o.dataset.note)}</small>` : ''}</span></button>`;
+    const fill = () => {
+      let h = '';
+      const groups = [...sel.children].filter(ch => ch.tagName === 'OPTGROUP' && ch.children.length);
+      // data-pick-columns puts each option group in its own column when there's more than one.
+      if (sel.dataset.pickColumns !== undefined && groups.length > 1) {
+        list.innerHTML = `<div class="rtc-pick-cols">${groups.map(g => `<div><h6 class="dropdown-header" role="presentation">${esc(g.label)}</h6>${[...g.children].map(item).join('')}</div>`).join('')}</div><div class="rtc-pick-extra"></div>`;
+        return;
+      }
+      for (const ch of sel.children) {
+        if (ch.tagName === 'OPTGROUP') { if (ch.children.length) h += `<h6 class="dropdown-header" role="presentation">${esc(ch.label)}</h6>` + [...ch.children].map(item).join(''); }
+        else if (ch.value !== '' || optional) h += item(ch);
+      }
+      list.innerHTML = h + '<div class="rtc-pick-extra"></div>';
+      filter();
+    };
+    const shown = () => $$(':scope > [role=option]:not([hidden])', list);
+    function filter() {
+      const q = search ? search.value.trim() : '', words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      $$(':scope > [role=option]', list).forEach(it => { it.hidden = !words.every(w => it.textContent.toLowerCase().includes(w)); });
+      $$(':scope > .dropdown-header', list).forEach(hd => {
+        let n = hd.nextElementSibling, any = false;
+        for (; n && n.matches('[role=option]'); n = n.nextElementSibling) any ||= !n.hidden;
+        hd.hidden = !any;
+      });
+      const none = words.length && !shown().length;
+      $('.rtc-pick-extra', list).innerHTML = !none ? '' : typed
+        ? `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-typed><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Use '${esc(q)}'</span></button>`
+        : '<div class="rtc-pick-none text-secondary fw-normal">No matches.</div>';
+    }
+    if (search) {
+      search.addEventListener('input', filter);
+      search.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); (shown()[0] || $('[data-typed]', list))?.focus(); }
+        else if (e.key === 'Enter') { e.preventDefault(); ($('[data-typed]', list) || shown()[0])?.click(); }
+      });
+    }
+    const sync = () => {
+      const o = sel.selectedOptions[0];
+      txt.textContent = o ? o.text : '';
+      btn.classList.toggle('is-empty', !o || o.value === '');
+    };
+    btn.addEventListener('show.bs.dropdown', () => { if (search) search.value = ''; fill(); });
+    btn.addEventListener('shown.bs.dropdown', () => requestAnimationFrame(() => (search || menu.querySelector('[aria-selected=true]:not(:disabled)') || menu.querySelector('[role=option]:not(:disabled)'))?.focus()));
+    menu.addEventListener('click', e => {
+      const it = e.target.closest('[role=option]'); if (!it || it.disabled) return;
+      if (it.dataset.typed !== undefined) { const v = search.value.trim(); sel.add(new Option(v, v)); it.dataset.value = v; }
+      if (sel.value !== it.dataset.value) { sel.value = it.dataset.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      sync(); dd.hide(); btn.focus();
+    });
+    pickers.set(sel, sync);
+    sync();
+  }
+  const syncPickers = () => pickers.forEach((sync, sel) => { if (sel.isConnected) sync(); else pickers.delete(sel); });
+  $$('#bookForm select[data-pick]').forEach(makePicker);
+
+  /* ---------- booking dialog ---------- */
+  const modal = new bootstrap.Modal('#bookModal');
+  function opts(n, from = 0) { return Array.from({ length: n }, (_, k) => `<option value="${k + from}">${label(k + from)}</option>`).join(''); }
+  setSite('indoor');
+  setView('list');
+  const curType = () => $('#bType').value;
+  $('#bType').addEventListener('change', () => { if (curType() === 'pct' && !$('#bNames').value.trim()) $('#bNames').value = 'PCT'; });
+  const toT = i => { const m = START + i * STEP; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const courtsText = v => !v.length ? 'Choose courts' : v.length === 1 ? `Court ${v[0]}` : `Courts ${v.join(', ')}`;
+  const busyAt = (c, a, b) => bookings.filter(x => x.grp !== editGrp && x.c.includes(c) && idx(x.s) < b && a < idx(x.e));
+
+  /* the booking's courts as a chain of rows: each row starts at a time and holds the courts played from then */
+  function windowOf() {
+    if ($('#bStart').value === '') return null;
+    const si = +$('#bStart').value, v = $('input[name="bLen"]:checked').value;
+    const ei = v === 'other' ? +$('#bEnd').value : si + +v;
+    return [si, Math.min(Math.max(ei, si + 1), ROWS)];
+  }
+  let chain = [], chainWin = '';
+  const runFrom = (f, c, a) => { let j = a; while (j < ROWS && f[c][j]) j++; return j - a; };
+  const hrsText = n => n ? `${(n / 2).toFixed(1)} hrs free` : '0 hrs free';
+  const rowEnd = k => chain[k + 1]?.a ?? windowOf()[1];
+  const segments = () => chain.map((r, k) => ({ a: r.a, b: rowEnd(k), c: r.c }));
+  function pickCourt(k, c) {
+    const f = freeMap(), [, ei] = windowOf(), row = chain[k], full = runFrom(f, c, row.a) >= ei - row.a;
+    chain = chain.slice(0, k + 1);
+    if (full && k > 0) row.c = [c];
+    else if (full) {
+      const fullNow = row.c.filter(x => runFrom(f, x, row.a) >= ei - row.a);
+      row.c = fullNow.includes(c) ? fullNow.filter(x => x !== c) : [...fullNow, c].sort((x, y) => x - y);
+    } else {
+      row.c = [c];
+      chain.push({ a: row.a + runFrom(f, c, row.a), c: [] });
+    }
+  }
+  function resetChain(keep) {
+    const [si, ei] = windowOf();
+    chain = [{ a: si, c: [] }];
+    const f = freeMap(), ok = keep.filter(c => runFrom(f, c, si) > 0);
+    if (ok.length === 1 || ok.every(c => runFrom(f, c, si) >= ei - si)) ok.forEach(c => pickCourt(0, c));
+  }
+  function chainHTML() {
+    const f = freeMap(), [, ei] = windowOf();
+    return chain.map((row, k) => {
+      const possible = !!plan(f, row.a, ei - row.a);
+      const items = Array.from({ length: site.courts }, (_, j) => {
+        const c = j + 1, run = runFrom(f, c, row.a), full = run >= ei - row.a, on = row.c.includes(c);
+        const next = row.a + run, ok = possible && run > 0 && (full || !!plan(f, next, ei - next)), multi = full && k === 0;
+        const shown = k > 0 ? Math.min(run, ei - row.a) : run;
+        return `<button type="button" class="dropdown-item${multi ? ' is-full' : ''}" role="option" aria-selected="${on}" data-row="${k}" data-c="${c}"${ok ? '' : ' disabled'}><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label is-inline">Court ${c} <small>(${hrsText(shown)})</small></span></button>`;
+      }).join('');
+      const none = possible ? '' : '<div class="rtc-pick-none">No reservation possible</div><hr class="dropdown-divider">';
+      const prev = chain[k - 1], canRemove = k > 0 && Array.from({ length: site.courts }, (_, j) => j + 1).some(c => runFrom(f, c, prev.a) >= ei - prev.a);
+      const btn = row.c.length ? courtsText(row.c) : possible ? 'Choose courts' : 'No reservation possible';
+      return `${k === 1 ? '<div class="rtc-chain-then">Then do the following moves:</div>' : ''}<div class="rtc-chain-row${k ? ' is-then' : ''}"><b>At ${label(row.a)},</b><span>use</span>
+        <div class="dropdown rtc-pick rtc-chain-pick"><button class="form-select rtc-pick-toggle rtc-num${row.c.length ? '' : ' is-empty'}" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-label="Courts from ${label(row.a)}">${btn}</button><div class="dropdown-menu rtc-pick-menu" role="listbox"${k ? '' : ' aria-multiselectable="true"'}>${none}${items}</div></div>
+        ${canRemove ? `<button type="button" class="rtc-action rtc-action--danger rtc-chain-x" data-row="${k}">Remove</button>` : ''}</div>`;
+    }).join('');
+  }
+  $('#bChain').addEventListener('click', e => {
+    const o = e.target.closest('.rtc-pick-menu [data-c]'), x = e.target.closest('.rtc-chain-x');
+    if (o && !o.disabled) {
+      const k = +o.dataset.row, keepOpen = o.classList.contains('is-full');
+      pickCourt(k, +o.dataset.c); syncForm();
+      // The clicked item was replaced on re-render, so Bootstrap's outside-click check would close a menu shown now.
+      if (keepOpen) setTimeout(() => bootstrap.Dropdown.getOrCreateInstance($$('#bChain .rtc-chain-pick > button')[k]).show());
+    }
+    if (x) { const k = +x.dataset.row; chain = chain.slice(0, k); chain[k - 1].c = []; syncForm(); }
+  });
+
+  /* players: one multi-select picker over the member list, guests typed in; a rate per player */
+  let picked = [];
+  const NC_CHIP = '<span class="badge rounded-pill admin-chip admin-chip-success" title="No Charge">N/C</span>';
+  const G_CHIP = '<span class="badge rounded-pill admin-chip admin-chip-warning" title="Guest">G</span>';
+  const pBtn = $('#bPlayersBtn'), pSearch = $('#bPlayersSearch'), pItems = $('#bPlayersItems');
+  // A transform on this menu would become the containing block of the fixed rate menus inside it and misplace them.
+  bootstrap.Dropdown.getOrCreateInstance(pBtn, { autoClose: 'outside', popperConfig: c => { const n = noFlip(c); return { ...n, modifiers: [...n.modifiers, { name: 'computeStyles', options: { gpuAcceleration: false } }] }; } });
+  /* "$15.50", "15.5" or "15" → 15.5; anything else, or zero, → null */
+  const price = v => { const s = String(v ?? '').replace(/[$,\s]/g, ''), n = Number(s); return s && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
+  const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+  const customText = (p, sep) => p.rate === 'custom' && price(p.custom) ? sep + money(price(p.custom)) : '';
+  const rateLine = p => `<b>${esc(p.name)}</b>${p.guest ? ' (guest)' : ''}: ${esc(rateByKey[p.rate].name)}${customText(p, ', ')}${customText(p, '') ? ' per hour' : ''}`;
+  // Bootstrap allows one component per element and the button holds the dropdown, so the tooltip sits on its text.
+  // Shown only while the names are cut off; an empty popover never opens.
+  const pTip = new bootstrap.Popover($('#bPlayersTxt'), {
+    content: () => { const t = $('#bPlayersTxt'); return picked.length && t.scrollWidth > t.clientWidth ? `<ul>${picked.map(p => `<li>${rateLine(p)}</li>`).join('')}</ul>` : ''; },
+    html: true, trigger: 'hover', placement: 'top', customClass: 'rtc-pop'
+  });
+  function renderPlayerText() {
+    const tag = p => {
+      const parts = [p.guest ? 'G' : '', ratesInPicker ? rateAcr(p.rate) + customText(p, ' ') : ''].filter(Boolean);
+      return p.name + (parts.length ? ` (${parts.join(', ')})` : '');
+    };
+    $('#bPlayersTxt').textContent = picked.map(tag).join(', ') || 'Choose players';
+    pBtn.classList.toggle('is-empty', !picked.length);
+  }
+  const curStartMin = () => slotMin($('#bStart').value === '' ? nowSlot() : +$('#bStart').value);
+  const newPlayer = p => ({ ...p, rate: rateAt(p, curStartMin(), selDate), custom: '', touched: false });
+  function memberOpt(m, on) {
+    const note = [m.email || 'No email', m.displayMyName ? 'Name shown publicly' : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="dropdown-item" role="option" aria-selected="${on}" data-id="${m.id}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(m.name)}<small>${esc(note)}</small></span>${m.noCharge ? NC_CHIP : ''}</button>`;
+  }
+  /* an anchored player; with rates in the picker, their rate picker sits beside them */
+  function anchoredOpt(p, k) {
+    const opt = p.guest
+      ? `<button type="button" class="dropdown-item" role="option" aria-selected="true" data-gi="${k}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(p.name)}<small>Guest</small></span>${G_CHIP}</button>`
+      : memberOpt(memberById[p.id], true);
+    if (!ratesInPicker) return opt;
+    return `<div class="rtc-pick-row">${opt}<div class="rtc-pick-rate">${customBox(p, k, ' form-control-sm')}<label class="visually-hidden" for="bPRate${k}">Rate for ${esc(p.name)}</label><select id="bPRate${k}" data-k="${k}" data-pick-columns>${rateOptions(p.rate)}</select></div></div>`;
+  }
+  const customBox = (p, k, size = '') => `<input class="form-control${size} rtc-num rtc-custom" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="$ per hour" aria-label="Custom hourly price for ${esc(p.name)}" data-k="${k}" value="${esc(p.custom || '')}"${p.rate === 'custom' ? '' : ' hidden'}>`;
+  function renderPlayerMenu() {
+    const q = pSearch.value.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = s => words.every(w => s.toLowerCase().includes(w));
+    const mText = m => m.name + ' ' + (m.email || '');
+    const ids = new Set(picked.filter(p => !p.guest).map(p => p.id));
+    const top = picked.map((p, k) => ({ p, k })).filter(({ p }) => hit(p.name)).map(({ p, k }) => anchoredOpt(p, k)).join('');
+    const guest = words.length && !members.some(m => hit(mText(m)))
+      ? `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-new-guest><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Use '${esc(q)}' as a guest</span>${G_CHIP}</button>` : '';
+    const rest = guest + busiest.filter(m => !ids.has(m.id) && hit(mText(m))).slice(0, 100).map(m => memberOpt(m, false)).join('');
+    pItems.innerHTML = (top + (top && rest ? '<hr class="dropdown-divider">' : '') + rest || '<div class="rtc-pick-foot border-0 mt-0">No matches.</div>')
+      + '<div class="rtc-pick-foot">Busiest reservers first, up to 100. The real picker asks the server for more as you type.</div>';
+    $$('select', pItems).forEach(s => makePicker(s, { fixed: true }));
+  }
+  function rateOptions(sel) {
+    const sunday = selDate.getDay() === 0;
+    const o = r => `<option value="${r.key}" data-note="${esc(r.note)}"${r.sunday && !sunday ? ' disabled' : ''}${r.key === sel ? ' selected' : ''}>${esc(r.name)}${ratesInPicker ? ` (${rateAcr(r.key)})` : ''}</option>`;
+    return `<optgroup label="Rates">${RATES.map(o).join('')}</optgroup><optgroup label="Promotions">${PROMOS.map(o).join('')}</optgroup>`;
+  }
+  function renderPlayers() {
+    renderPlayerText();
+    $('#bRates').innerHTML = ratesInPicker ? '' : picked.map((p, k) => `<div class="rtc-player">
+        <span class="rtc-player-name">${esc(p.name)}${p.guest ? G_CHIP : memberById[p.id].noCharge ? NC_CHIP : ''}</span>
+        ${customBox(p, k)}
+        <div class="rtc-player-rate"><label class="visually-hidden" for="bRate${k}">Rate for ${esc(p.name)}</label><select id="bRate${k}" data-k="${k}" data-pick-columns>${rateOptions(p.rate)}</select></div>
+      </div>`).join('');
+    $$('#bRates select').forEach(s => makePicker(s));
+    syncPickers();
+  }
+  function afterPick() { pSearch.value = ''; renderPlayers(); renderPlayerMenu(); syncForm(); pSearch.focus(); }
+  pBtn.addEventListener('show.bs.dropdown', () => { pTip.hide(); pTip.disable(); pSearch.value = ''; renderPlayerMenu(); });
+  pBtn.addEventListener('shown.bs.dropdown', () => pSearch.focus());
+  pBtn.addEventListener('hidden.bs.dropdown', () => pTip.enable());
+  $('#bookModal').addEventListener('hide.bs.modal', () => pTip.hide());
+  pSearch.addEventListener('input', renderPlayerMenu);
+  pSearch.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); pItems.querySelector(':scope > [role=option], :scope > .rtc-pick-row > [role=option]')?.focus(); }
+    else if (e.key === 'Enter') { e.preventDefault(); (pItems.querySelector('[data-new-guest]') || pItems.querySelector(':scope > [data-id][aria-selected=false]'))?.click(); }
+  });
+  // Bootstrap closes the menu (and the modal) on Escape, so a search with text is only cleared first.
+  window.addEventListener('keydown', e => {
+    const box = e.target.closest?.('.rtc-pick-search input');
+    if (e.key === 'Escape' && box?.value) { e.preventDefault(); e.stopPropagation(); box.value = ''; box.dispatchEvent(new Event('input')); }
+  }, true);
+  pItems.addEventListener('click', e => {
+    if (e.target.closest('.rtc-pick-rate')) return;
+    const it = e.target.closest('[role=option]'); if (!it) return;
+    if (it.dataset.newGuest !== undefined) { const name = pSearch.value.trim(); if (name) picked.push(newPlayer({ guest: true, name })); }
+    else if (it.dataset.gi !== undefined) picked.splice(+it.dataset.gi, 1);
+    else {
+      const k = picked.findIndex(p => p.id === it.dataset.id);
+      if (k >= 0) picked.splice(k, 1); else picked.push(newPlayer({ id: it.dataset.id, name: memberById[it.dataset.id].name }));
+    }
+    afterPick();
+  });
+  function onRateChange(e) {
+    const sel = e.target.closest('select[data-k]'); if (!sel) return;
+    const p = picked[+sel.dataset.k];
+    p.rate = sel.value; p.touched = true;
+    const box = $(`.rtc-custom[data-k="${sel.dataset.k}"]`);
+    box.hidden = p.rate !== 'custom';
+    // The picker refocuses its button after the change event, so the box takes focus a turn later.
+    if (!box.hidden) setTimeout(() => box.focus());
+    renderPlayerText();
+  }
+  function onCustomInput(e) {
+    const box = e.target.closest('.rtc-custom'); if (!box) return;
+    picked[+box.dataset.k].custom = box.value;
+    renderPlayerText();
+  }
+  [$('#bRates'), pItems].forEach(el => { el.addEventListener('change', onRateChange); el.addEventListener('input', onCustomInput); });
+  pItems.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.rtc-custom')) e.preventDefault(); });
+  /* a player's rate follows the start until staff pick one */
+  function updateRateDefaults() {
+    let changed = false;
+    picked.forEach((p, k) => {
+      if (p.touched) return;
+      const r = rateAt(p, curStartMin(), selDate);
+      if (r === p.rate) return;
+      p.rate = r; changed = true;
+      const sel = $(`select[data-k="${k}"]`); if (sel) sel.value = r;
+    });
+    if (changed) renderPlayerText();
+  }
+  function renderEmailNote() {
+    const list = ['member', 'private'].includes(curType()) ? picked.filter(p => !p.guest && memberById[p.id].email) : [];
+    $('#bEmailNote').hidden = !list.length;
+    $('#bEmailNote').innerHTML = list.length ? `<b>Prototype note:</b> Saving would email the booking to ${list.map(p => `${esc(p.name)} (${esc(memberById[p.id].email)})`).join(', ')}. The HTML email gets its own prototype later.` : '';
+  }
+
+  /* the suggestion, and a courts-by-half-hour view of open time around the booking */
+  function renderAvail() {
+    const w = windowOf(), f = freeMap(), n = site.courts;
+    let a, b;
+    if (!w) {
+      $('#bSuggest').innerHTML = '<div class="rtc-suggest is-blank"><span>Choose a start time to see a suggestion and the courts.</span></div>';
+      a = Math.max(0, nowSlot() - 2); b = Math.min(ROWS, a + 12);
+    } else {
+      const [si, ei] = w, p = plan(f, si, ei - si);
+      $('#bSuggest').innerHTML = !p ? `<div class="rtc-suggest is-none"><span><b>No reservation possible</b> ${label(si)}–${label(ei)}. Try another start time or length.</span></div>`
+        : `<div class="rtc-suggest"><span><b>Suggested:</b> ${p.segs.length > 1 ? p.segs.map(g => `Court ${g.c} ${label(g.a)}–${label(g.b)}`).join(' → ') : `Court ${p.segs[0].c}${p.also.length ? ` (or ${p.also.join(', ')})` : ''}, the whole time`}</span><button type="button" class="btn btn-outline-primary" data-apply='${JSON.stringify(p.segs)}'>Use This</button></div>`;
+      a = Math.max(0, si - 2); b = Math.min(ROWS, ei + 2);
+    }
+    let h = `<span></span>${Array.from({ length: n }, (_, j) => `<b>${j + 1}</b>`).join('')}`;
+    for (let i = a; i < b; i++) {
+      const hour = (START + i * STEP) % 60 === 0;
+      h += `<span class="t${hour ? ' is-hour' : ''}">${hour ? label(i) : ''}</span>` + Array.from({ length: n }, (_, j) =>
+        `<i class="${f[j + 1][i] ? 'is-open' : ''}${hour ? ' is-hour' : ''}"></i>`).join('');
+    }
+    $('#bGrid').innerHTML = `<div class="rtc-avgrid" style="--n:${n}" role="img" aria-label="Open courts ${label(a)} to ${label(b)}">${h}</div>`;
+  }
+  $('#bSuggest').addEventListener('click', e => {
+    const ap = e.target.closest('[data-apply]'); if (!ap) return;
+    chain = JSON.parse(ap.dataset.apply).map(g => ({ a: g.a, c: [g.c] }));
+    syncForm();
+  });
+
+  function syncForm() {
+    const t = curType();
+    $$('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(t));
+    if (curEdit) $('#bRepeat').closest('[data-for]').hidden = true;
+    const has = $('#bStart').value !== '', si = +$('#bStart').value, endWant = +$('#bEnd').value;
+    $('#bEndWrap').hidden = !has || $('input[name="bLen"]:checked').value !== 'other';
+    if (has) {
+      $('#bEnd').innerHTML = opts(ROWS - si, si + 1);
+      $('#bEnd').value = Math.min(Math.max(endWant || si + 2, si + 1), ROWS);
+    }
+    const w = windowOf();
+    if (w) {
+      const win = w.join('-');
+      if (win !== chainWin) { chainWin = win; resetChain(chain[0]?.c || []); }
+      $('#bChain').innerHTML = chainHTML();
+    } else { chainWin = ''; $('#bChain').innerHTML = ''; }
+    updateRateDefaults();
+    renderEmailNote();
+    const segs = w ? segments() : [];
+    const p = publicText({ type: t, players: picked, program: $('#bProgram').value || 'class name', instructor: $('#bInstructor').value });
+    $('#bPreview').innerHTML = `<strong>The public will see:</strong> ${esc(p.title)}${p.who ? ' — ' + esc(p.who) : ''}<br><span class="text-secondary rtc-num">${segs.map(s => `${courtsText(s.c)} ${label(s.a)}–${label(s.b)}`).join(' → ')}</span>`;
+    if (t === 'member') $('#bRepeat').value = 'none';
+    $('#repeatUntilWrap').hidden = $('#bRepeat').value !== 'weekly';
+    if ($('#bRepeat').value === 'weekly') {
+      const weeks = Math.floor((D($('#bUntil').value) - selDate) / (7 * DAY)) + 1;
+      $('#repeatCount').textContent = weeks > 0 ? `Creates ${weeks} weekly bookings. Each one can be changed or cancelled on its own later.` : '';
+    }
+    renderAvail();
+    syncPickers();
+    $('#bConflict').hidden = true;
+  }
+  const formEvent = e => { if (!e.target.closest('.rtc-pick-search, .rtc-custom')) syncForm(); };
+  $('#bookForm').addEventListener('input', formEvent);
+  $('#bookForm').addEventListener('change', formEvent);
+
+  /* edit / delete an existing booking */
+  let curEdit = null;
+  const groupOf = b => bookings.filter(x => x.grp === b.grp).sort((x, y) => idx(x.s) - idx(y.s));
+  function setEditUI() {
+    const e = !!curEdit, ser = e && !!curEdit.series;
+    $('#bTitleTxt').textContent = e ? 'Edit Booking' : 'New Booking';
+    $('#bDelete').hidden = !e;
+    $('#bConfirm').hidden = true;
+    $('#bSeriesNote').hidden = !ser;
+    if (ser) { $('#bSeriesTxt').innerHTML = `Part of a weekly series: <strong>${curEdit.series}</strong>.`; $('#edOne').checked = true; }
+    $('#bookForm button[type=submit]').textContent = e ? 'Save Changes' : 'Save Booking';
+  }
+  function openEdit(id) {
+    const b = bookings.find(x => x.id === id); if (!b) return;
+    const group = groupOf(b), si = idx(group[0].s), ei = idx(group[group.length - 1].e), len = ei - si;
+    openBook({ c: group[0].c[0], i: si });
+    curEdit = b; editGrp = b.grp; setEditUI();
+    if ([2, 3, 4].includes(len)) $(`#bLen${len}`).checked = true;
+    else { $('#bLenX').checked = true; syncForm(); $('#bEnd').value = ei; }
+    syncForm();
+    chain = group.map(g => ({ a: idx(g.s), c: g.c.slice() }));
+    $('#bType').value = b.type;
+    picked = (b.players || []).map(p => ({ ...p, touched: true }));
+    renderPlayers();
+    $('#bNames').value = b.type === 'pct' ? (b.names || '') : '';
+    const prog = b.type === 'class' ? (b.program || '') : '';
+    if (prog && ![...$('#bProgram').options].some(o => o.value === prog)) $('#bProgram').add(new Option(prog, prog));
+    $('#bProgram').value = prog;
+    $('#bInstructor').value = b.instructor || '';
+    $('#bBall').checked = !!b.ball;
+    $('#bNotes').value = b.notes || '';
+    syncForm();
+  }
+  const dropGroup = grp => { for (let k = bookings.length - 1; k >= 0; k--) if (bookings[k].grp === grp) bookings.splice(k, 1); };
+  const describe = b => { const g = groupOf(b), t = staffText(b); return `${t.title}${t.who ? ' (' + t.who + ')' : ''}, ${label(idx(g[0].s))}–${label(idx(g[g.length - 1].e))} on ${longDate(selDate)}.`; };
+  const delMsg = { one: 'Booking deleted.', following: 'Deleted this booking and every later one in the series. Earlier ones are kept.', all: 'Deleted every future booking in the series. Past ones are kept for reports.' };
+
+  /* quick delete from the grid: same rules, its own small dialog */
+  const delModal = new bootstrap.Modal('#delModal');
+  let delTarget = null;
+  function openDelete(id) {
+    delTarget = bookings.find(x => x.id === id); if (!delTarget) return;
+    $('#delWhat').textContent = describe(delTarget);
+    $('#delSeries').hidden = !delTarget.series;
+    $('#delSeriesTxt').textContent = delTarget.series ? `Part of a weekly series: ${delTarget.series}.` : '';
+    $('#del2One').checked = true;
+    delModal.show();
+  }
+  $('#delYes').addEventListener('click', () => {
+    if (!delTarget) return;
+    const scope = delTarget.series ? $('input[name="delScope2"]:checked').value : 'one';
+    dropGroup(delTarget.grp); delTarget = null;
+    delModal.hide(); renderAll(); toast(delMsg[scope]);
+  });
+  $('#delModal').addEventListener('shown.bs.modal', () => $('#delYes').focus());
+
+  $('#bDelete').addEventListener('click', () => {
+    if (!curEdit) return;
+    $('#bConfirmWhat').textContent = describe(curEdit);
+    $('#bConfirmSeries').hidden = !curEdit.series; $('#delOne').checked = true;
+    $('#bConfirm').hidden = false; $('#bConfirmYes').focus();
+  });
+  $('#bConfirmNo').addEventListener('click', () => { $('#bConfirm').hidden = true; $('#bDelete').focus(); });
+  $('#bConfirmYes').addEventListener('click', () => {
+    const scope = curEdit.series ? $('input[name="delScope"]:checked').value : 'one';
+    dropGroup(curEdit.grp);
+    curEdit = null; editGrp = null;
+    modal.hide(); renderAll();
+    toast(delMsg[scope]);
+  });
+  $('#bookModal').addEventListener('hidden.bs.modal', () => { curEdit = null; editGrp = null; });
+
+  /* c: a court to start on (grid click); i: a start slot (blank when missing); len: 2, 3 or 4 half hours */
+  function openBook({ c = null, i = null, len = 2 } = {}) {
+    curEdit = null; editGrp = null; setEditUI();
+    $('#bookForm').reset();
+    $('#bStart').innerHTML = '<option value="">Choose a start</option>' + opts(ROWS - 1);
+    $('#bStart').value = i == null ? '' : String(Math.min(i, ROWS - 2));
+    $(`#bLen${len}`).checked = true;
+    $('#bEnd').innerHTML = '';
+    chain = c ? [{ a: 0, c: [c] }] : []; chainWin = '';
+    picked = []; renderPlayers();
+    $('#bDateLbl').textContent = longDate(selDate);
+    syncForm(); modal.show();
+  }
+  function gridAct(e) {
+    if (!staff) return false;
+    const del = e.target.closest('[data-del]');
+    if (del) { openDelete(del.dataset.del); return true; }
+    const bk = e.target.closest('.rtc-bk[data-id]');
+    if (bk) { openEdit(bk.dataset.id); return true; }
+    const cell = e.target.closest('.rtc-cg-cell');
+    if (cell) { openBook({ c: +cell.dataset.c, i: +cell.dataset.i }); return true; }
+    return false;
+  }
+  $('#courtGrid').addEventListener('click', gridAct);
+  $('#courtGrid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && gridAct(e)) e.preventDefault(); });
+  $('#bookForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const err = m => { $('#bConflict').innerHTML = m; $('#bConflict').hidden = false; };
+    const w = windowOf();
+    if (!w) { $('#bStartBtn').focus(); return err('<strong>Choose a start time</strong> for the booking.'); }
+    const [wsi, wei] = w, segs = segments();
+    if (!plan(freeMap(), wsi, wei - wsi)) return err(`<strong>No reservation possible</strong> ${label(wsi)}–${label(wei)}. Try another start time or length.`);
+    const empty = segs.find(s => !s.c.length);
+    if (empty) return err(`Choose a court for ${label(empty.a)}–${label(empty.b)}.`);
+    if (segs[0].a !== wsi || segs[segs.length - 1].b !== wei) return err(`The courts chosen don't cover ${label(wsi)}–${label(wei)}. Choose courts again.`);
+    const t = curType(), withPlayers = ['member', 'private'].includes(t);
+    if (t === 'class' && !$('#bProgram').value) { $('#bProgramBtn').focus(); return err('<strong>Choose a class or program</strong>, or type a new name in its search.'); }
+    if (t === 'member' && !picked.length) { pBtn.focus(); return err('<strong>Add at least one player</strong> to save a reservation.'); }
+    if (withPlayers) {
+      const k = picked.findIndex(p => p.rate === 'custom' && !price(p.custom));
+      if (k >= 0) {
+        if (ratesInPicker) { bootstrap.Dropdown.getOrCreateInstance(pBtn).show(); setTimeout(() => $(`.rtc-custom[data-k="${k}"]`)?.focus(), 50); }
+        else $(`.rtc-custom[data-k="${k}"]`).focus();
+        return err(`<strong>Type an hourly price</strong> for ${esc(picked[k].name)}'s Custom rate, e.g. 15 or $15.50.`); }
+    }
+    for (const s of segs) for (const c of s.c) {
+      const hit = busyAt(c, s.a, s.b)[0];
+      if (hit) {
+        const ht = staffText(hit);
+        return err(`<strong>Court ${c} is already booked</strong> ${label(idx(hit.s))}–${label(idx(hit.e))}: ${esc(ht.title)}${ht.who ? ' (' + esc(ht.who) + ')' : ''}. Court availability above shows what's free.`);
+      }
+    }
+    const pl = withPlayers ? picked.map(p => ({ ...p })) : [];
+    const emails = pl.filter(p => !p.guest && memberById[p.id].email).map(p => p.name);
+    bookings.forEach(b => delete b.isNew);
+    const editing = curEdit, grp = editGrp || 'n' + Date.now(), weekly = !editing && t !== 'member' && $('#bRepeat').value === 'weekly';
+    const series = editing ? editing.series : weekly ? `Every ${selDate.toLocaleDateString('en-US', { weekday: 'long' })}, until ${D($('#bUntil').value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : '';
+    if (editing) dropGroup(editing.grp);
+    curEdit = null; editGrp = null;
+    segs.forEach((s, k) => bookings.push({
+      id: grp + '-' + k, grp, series, notes: $('#bNotes').value,
+      c: s.c, s: toT(s.a), e: toT(s.b), type: t, players: pl,
+      names: t === 'pct' ? ($('#bNames').value.trim() || 'PCT') : '',
+      program: $('#bProgram').value || 'Class', instructor: $('#bInstructor').value,
+      ball: t === 'member' && $('#bBall').checked,
+      move: segs.length < 2 ? '' : k < segs.length - 1 ? `moves to ${courtsText(segs[k + 1].c)} at ${label(segs[k + 1].a)}` : `moved from ${courtsText(segs[k - 1].c)}`,
+      isNew: true
+    }));
+    const note = editing ? (editing.series ? ($('input[name="editScope"]:checked').value === 'one' ? 'Changed this booking only. The rest of the series is unchanged.' : 'Changed this booking and every later one in the series.') : '')
+      : weekly ? 'The prototype shows this day only.' : '';
+    const weeks = weekly ? Math.floor((D($('#bUntil').value) - selDate) / (7 * DAY)) + 1 : 0;
+    fillDone({ editing: !!editing, segs, t, pl, emails, series: weekly ? `${series} (${weeks} bookings)` : series, note,
+      names: $('#bNames').value.trim() || 'PCT', program: $('#bProgram').value, instructor: $('#bInstructor').value, ball: $('#bBall').checked, notes: $('#bNotes').value.trim() });
+    // A second modal shown while the first is still closing loses its backdrop, so it waits for hidden.
+    $('#bookModal').addEventListener('hidden.bs.modal', () => doneModal.show(), { once: true });
+    modal.hide(); renderAll();
+  });
+
+  /* after a save: what went in, worded for staff to read back to the caller */
+  const doneModal = new bootstrap.Modal('#doneModal');
+  const courtsSay = v => v.length === 1 ? `Court ${v[0]}` : `Courts ${v.slice(0, -1).join(', ')} and ${v[v.length - 1]}`;
+  function fillDone(d) {
+    const first = d.segs[0], last = d.segs[d.segs.length - 1], when = `${longDate(selDate)}, from ${label(first.a)} to ${label(last.b)}`;
+    $('#doneTitle').textContent = d.editing ? 'Booking Updated' : 'Booking Saved';
+    $('#doneLead').textContent = d.segs.length === 1
+      ? `${courtsSay(first.c)} ${first.c.length === 1 ? 'is' : 'are'} booked ${when}.`
+      : `Booked ${when}, changing courts:`;
+    $('#doneMoves').hidden = d.segs.length === 1;
+    $('#doneMoves').innerHTML = d.segs.map(s => `<li>At ${label(s.a)}, use ${courtsSay(s.c)}</li>`).join('');
+    const rate = p => `${rateByKey[p.rate].name}${customText(p, ', ')}${customText(p, '') ? ' per hour' : ''}`;
+    const facts = [['Type', typeName[d.t]]];
+    if (d.t === 'pct') facts.push(['Group Name', esc(d.names)]);
+    if (d.t === 'class') facts.push(['Program', esc(d.program)]);
+    if (d.t === 'private') facts.push(['Instructor', esc(d.instructor || 'None')]);
+    if (d.pl.length) facts.push([d.pl.length === 1 ? 'Player' : 'Players', d.pl.map(p => `${esc(p.name)}${p.guest ? ' (guest)' : ''}: ${esc(rate(p))}`).join('<br>')]);
+    if (d.t === 'member') facts.push(['Ball Machine', d.ball ? 'Yes' : 'No']);
+    if (d.series) facts.push(['Repeats', esc(d.series)]);
+    if (d.emails.length) facts.push(['Email', `${esc(d.emails.join(', '))} <span class="text-secondary">(the prototype sends nothing)</span>`]);
+    if (d.notes) facts.push(['Desk Notes', esc(d.notes)]);
+    $('#doneFacts').innerHTML = facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    $('#doneNote').textContent = d.note;
+    $('#doneNote').hidden = !d.note;
+  }
+  $('#doneModal').addEventListener('shown.bs.modal', () => $('#doneOk').focus());
+})();
+</script>
+</body>
+</html>

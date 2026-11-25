@@ -1,16 +1,20 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-24 (forty-first pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-25 (forty-third pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** the media build approved (RTC-14; RTC-05 patterns 12 and 24 rewritten, 26 to 29 new, 13 for the staff roles, 14 for picker group headers and the picked-first option, 16 for the script list and the new `Models/` and `Services/` folders, 23 for `fileProblem`, 27 for Upload New's Folder); RTC-03 Media plan; the RTC-07 log's last two rows (`MediaFile` stays undrafted, the filter picker kept, the History card fix confirmed). Staff roles in RTC-03 "Who signs in", RTC-00 and RTC-11.
+**Last review's answers were recorded in:** RTC-05 pattern 30 (the public layout and `rtc.css`, approved) and pattern 14 (picker extras for Phase 4); RTC-04 (names on bookings, the data rows, the booking dialog, Open Times for everyone, quick-book, the Booking Saved dialog, Home's availability rule, mock bookings until Phase 4); RTC-01 (title case, the grey open and booked look, the courts layout, Home hero's "0 available until close"); RTC-00 (names on bookings, where things stand, the v2 prototype); RTC-07 (`Member` fields, `HideNames` dropped, no booking count; decision log); RTC-11 (the visitor season toggle, on hold).
 
 ## Waiting on you
-Nothing right now. Phase 3's first prototypes will come here for review.
+Nothing right now.
 
 ## Next from Claude (in this order)
-1. **Phase 3:** the public layout and `rtc.css` from the Court Lines prototype, then Home, one of the three approved designs (RTC-00, 2026-11-16). Each later page goes to kat-frontend-design for prototypes first. Answer recorded in RTC-02 Phases. The home hero's court availability counts read bookings, which come in Phase 4, so Phase 3 needs mock bookings; Terry has 2–3 photos of a real week's reservation sheets (late one day and the next couple of days). Claude asks for them before shaping the mock data, so it looks like a typical day.
+1. **Phase 3, step 2: Home:** the hero with its site panels (availability from the mock bookings, RTC-04, listing only open start times), This week at RTC, What's New with the featured lead story, At the Club's carousel and photo strip, all reading the database. The Hero Photos lists start empty; Claude asks before adding photos to them in the dev database. RTC-01's Home order also lists Find a Program (without the visitor season toggle, now on hold) and Two Sites, One Club; Claude asks whether they're in step 2 before building it.
+2. **`rtc.css` select padding:** `.form-select { padding: .55rem .75rem }` drops Bootstrap's room for the chevron, so long text runs under it; restore the right padding (`2.25rem`), as the v2 prototype does. With Home.
+3. **Error pages (Terry, 2026-11-24):** a clever, sharp 404, 403 and `App_Offline.htm` (shown while publishing). New public designs, so kat-frontend-design prototypes come first (RTC-00); Terry picks one.
+4. **Component sheet on the site (Terry, 2026-11-24):** the current public component sheet (the prototype's, built from `rtc.css`), kept up to date as components are built, under `/admin` so only staff see it. Claude proposes its route and when it's built.
 
 ## Later (not blocking)
+- **Phase 4 starts by asking Terry:** whether bookings use the member list before the club's sign-off (RTC-10 question 3; the approved dialog is built around it); a field for how a player paid (the sheets' CASH or CHARGE); any built-in rate rules for the player rate picker beyond "never PCT". The HTML booking email is its own prototype, done last.
 - **Image picker review:** Terry reviews every place an image is picked and may change which folder each opens on (RTC-03 Media plan).
 - **Hero pools** start empty; each site's Hero Photos list needs photos before the public home page goes live.
 - **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).
@@ -20,6 +24,4 @@ Nothing right now. Phase 3's first prototypes will come here for review.
 - **Event galleries on the public site:** maybe a home page "recent activity" carousel drawn from events that allow it (Terry, 2026-11-21; to design with the public pages).
 - **Reservations** (Phase 4) add the `Bookings` policy; a `BookingAdmin` role may follow (RTC-11).
 - The club's questions (RTC-10) and its page-by-page review (RTC-09) wait until the public site is in beta and you've reviewed it.
-- A member list for bookings (RTC-04) may start as a fake list behind the picker, with free text for guests.
-- Picker extras when a page needs them: multi-select, icons, typed text (RTC-05 pattern 14).
 - Session editor at phone width: stacks into one column for now; Terry reviews all mobile rendering after the first release.

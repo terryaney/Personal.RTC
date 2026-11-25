@@ -35,6 +35,19 @@ One place drives everything about when a site is open: bookable slots, the grids
   - Hours tables are generated from these rows.
   - An optional note per season covers anything the rows can't say.
 
+## What the desk's paper sheets show (Terry's photos, Indoor, Nov 21–23, 2026)
+One sheet per day: courts 1–6 as columns, 7:00am–11:00pm in half hours, each booking an arrow over its rows with names. Saturday was photographed late in the day, Sunday and Monday the same evening, so not yet fully booked. Used to shape Phase 3's mock bookings; no names leave the photos.
+- **Types seen:** reservations (singles and doubles, a family), private lessons ("w/{pro}", often back to back on one court for hours), classes as red crosses over several courts (Junior Development, Quickstart, APD, Saturday Afternoon Live, Senior Doubles, Boot Camp), PCT marked **Seasonal** (often 2–4 courts at once), leagues (USTA across 4 courts for 3½ hours), and a group's standing slot ("3.5s").
+- **Club events:** Monday's **Turkey Tennis**, an annual group hit across all 6 courts for 1½ hours, no charge (staff log members as they walk in). It's rare; a Class/Program booking with its own name covers it (Terry, 2026-11-24; maybe an Event later).
+- **Marks on a name (open for Phase 4):** (M) member, (P) public, N/C no charge, CASH or CHARGE, and others (PC, PA, MF, JD on a parent's booking). N/C is the No Charge rate on the player; how they paid (cash or charge) has no field yet: settle with the booking dialog.
+- **Load:** weekends are busy 8am–2pm (classes and lessons) and again from 3:30; weekday mornings are seniors and doubles groups, early afternoons lessons, evenings lessons, PCT and classes until 9.
+
+## Mock bookings until Phase 4 (approved 2026-11-25)
+Home's hero needs availability counts before reservations exist.
+- **Where:** RTC-02 puts the capacity count, shared by Home and Courts, in the Courts feature. `Pages/Courts/Services/CourtDay.cs` gets `LoadAsync( db, site, date )`, each court's booked half-hours with the public label (Reservation, Permanent Court Time, the class name, Private Lesson), and `Capacity( day, start, length )`, the capacity count (whole courts free first, then chains of courts). Home's hero calls only these two.
+- **The mock:** until Phase 4, `LoadAsync` reads `Pages/Courts/Services/MockBookings.cs`, a typical week in code: Indoor's Saturday, Sunday and a weekday (Monday's sheet without Turkey Tennis) from Terry's photos, booking types and class names only, no names. Any date takes its weekday's template, cut to that day's site hours (`SiteHours`). Outdoor has no sheets; Claude guesses a summer day (Junior Development mornings on 4 courts, a few reservations, evening leagues) until summer sheets exist.
+- **Phase 4** deletes `MockBookings.cs` and makes `LoadAsync` read `Booking` and `BookingSegment` through `PublicBookingView`. `Capacity`, Home and the courts pages don't change. The site doesn't go live before Phase 4, so the mock never reaches the public.
+
 ## Rain: moving outdoor classes and lessons inside
 Outdoor classes, programs and private lessons sometimes move to the Indoor Site because of rain. Staff need to flag that in seconds, and the public need to see it straight away.
 - **Which bookings:** only Class/Program and Private Lesson bookings can be moved inside. Reservations and PCT are cancelled and rebooked by hand.
@@ -43,7 +56,7 @@ Outdoor classes, programs and private lessons sometimes move to the Indoor Site 
   - **Move inside** flags the ticked ones, then books indoor courts for them one at a time (below).
 - **Per booking:** the edit dialog for an outdoor Class/Program or Private Lesson booking has a **Move inside (rain)** button, for that one booking. It runs the same indoor booking step.
 - **Booking the indoor courts:** the indoor booking dialog opens once for each ticked booking, earliest first, titled "Move inside 1 of 3". "Class" below means either type.
-  - **Prefilled from the outdoor booking:** the same type, date, start and length, plus the program name and instructor (Class/Program) or the instructor, players and Hide names (Private Lesson). Staff can still change the start or length.
+  - **Prefilled from the outdoor booking:** the same type, date, start and length, plus the program name and instructor (Class/Program) or the instructor and players (Private Lesson). Staff can still change the start or length.
   - **Courts:** it tries a 1:1 match, the same number of indoor courts as the class uses outdoors, each free for the whole time. The Suggested logic picks them, and courts taken by earlier classes in the same run count as busy.
   - **If 1:1 doesn't fit:** it ticks as many free courts as it can, up to the class's own count, and warns, e.g. "Junior Development uses 4 courts outdoors; only 3 are open indoors 9:00–10:30". Staff can pick a court that runs out early to start a chain, or change the time. If no court is free all the time, nothing is ticked.
   - **Buttons:** Save books the indoor courts and moves on to the next class. **Skip** leaves that class flagged as moved inside but with no indoor booking, for the desk to sort out.
@@ -59,16 +72,16 @@ Outdoor classes, programs and private lessons sometimes move to the Indoor Site 
 - **Undo:** **Move back outside** on the same screen clears the flags and the banner. It lists the linked indoor bookings, ticked, and cancels them on confirm.
 
 ## Booking types and what the public sees
-Each booking and each series has a **Hide names** toggle, on by default.
+A player's name shows publicly only when that member's **Display My Name on Reservations** flag (on the member list) is on; guests' names never show. This replaces the booking's Hide names toggle (Terry, 2026-11-24; approved 2026-11-25).
 
-| Type | Public sees (Hide names on) | Public sees (Hide names off) | Staff see |
-|---|---|---|---|
-| Reservation | "Reservation" | "Reservation" + player names | Names, notes |
-| Permanent Court Time | "Permanent court time" | + names | Names, notes |
-| Class / Program | Class or program name (e.g. "Junior Development") | same | Name, notes |
-| Private Lesson | "Private lesson" + instructor, if one was entered | + student name | Student, instructor, notes |
+| Type | Public sees | Staff see |
+|---|---|---|
+| Reservation | "Reservation" + the names of players whose Display My Name is on | Every player (guests marked G), notes |
+| Permanent Court Time | The group name, which starts as "PCT" (e.g. "PCT Hanson group") | Group name, notes |
+| Class / Program | The class or program name (e.g. "Junior Development") | Name, notes |
+| Private Lesson | "Private Lesson", "with {instructor}" if one was entered, and any student whose Display My Name is on | Student, instructor, notes |
 
-The public grid is built from a **projection** (`PublicBookingView`) that never includes names when Hide names is on. Hidden names never reach the public page's HTML or JSON, so it isn't just CSS hiding them.
+The public grid is built from a **projection** (`PublicBookingView`) that includes only the names the public may see. Other names never reach the public page's HTML or JSON, so it isn't just CSS hiding them.
 
 Whole-site closures use site hours exceptions (below). A **Closed** booking type covers a single court under repair, showing "Closed" plus an optional reason (confirmed for the first implementation, 2026-11-16).
 
@@ -81,11 +94,11 @@ Whole-site closures use site hours exceptions (below). A **Closed** booking type
 | `SeasonHours` | Season, weekday, open time, close time (several rows per weekday allowed) |
 | `SiteException` | ID, site, first date, last date, kind (Closed / Special hours / Extra opening), open and close time (nullable = whole day), reason, `ShowBanner`, banner text, created by and when |
 | `Court` | ID, site, number, display name, active. No tiers: outdoor courts 1–14 are treated like indoor 1–6 |
-| `BookingSeries` | ID, site, weekdays, start time, end time, first date, last date (required), type, `GroupName`, `ProgramName`, `Instructor`, `HideNames`, notes, created by and when. Not used for Reservation bookings |
-| `Booking` | ID, site, date, start, end (local time), type, `GroupName` (PCT free text), `ProgramName`, `Instructor`, `HideNames` (default true), `BallMachine` (Reservation only, for billing), `MovedInside` with set by and when (outdoor Class/Program and Private Lesson only), `RainFromBookingId` (nullable; on the indoor booking made for a rained-out booking), notes, series ID (nullable), `IsException`, created and updated by and when, cancelled at |
+| `BookingSeries` | ID, site, weekdays, start time, end time, first date, last date (required), type, `GroupName`, `ProgramName`, `Instructor`, notes, created by and when. Not used for Reservation bookings |
+| `Booking` | ID, site, date, start, end (local time), type, `GroupName` (PCT's public group name, "PCT" by default), `ProgramName`, `Instructor`, `BallMachine` (Reservation only, for billing), `MovedInside` with set by and when (outdoor Class/Program and Private Lesson only), `RainFromBookingId` (nullable; on the indoor booking made for a rained-out booking), notes, series ID (nullable), `IsException`, created and updated by and when, cancelled at |
 | `BookingSegment` | Booking, start, end, court. One row per court per stretch of time. A plain booking on Courts 1 and 2 has two rows. A booking that moves from Court 4 to Court 3 at 4:30 has one row for Court 4 (4:00–4:30) and one for Court 3 (4:30–5:00). Conflicts are checked on these rows |
 | `BookingPlayer` | Booking, sort order, `MemberId` (nullable), `Name` (as typed, kept even when linked), `IsMember`, `CourtRateId` (the rate this player pays) and `RateCents` (its hourly price when booked). Used by Reservation and Private Lesson bookings |
-| `Member` | ID, first name, last name, email, phone, membership type (Individual, Junior, Couple, Family, Senior, Senior couple), `HasDaytimePackage`, active, notes. *After reservations go live (2026-11-16); until then `BookingPlayer.MemberId` isn't used* |
+| `Member` | ID, first name, last name, email (booking emails go here), phone, membership type (Individual, Junior, Couple, Family, Senior, Senior couple), `HasDaytimePackage`, `NoCharge` (defaults that player's rate to No Charge), `DisplayMyName` ("Display My Name on Reservations"), active, notes. No booking count: the picker's "busiest first" is a query. *The approved dialog (2026-11-25) is built around this list; whether the club keeps it is RTC-10 question 3, asked again at the start of Phase 4* |
 
 ### Rules
 - **Conflicts:** a booking can't overlap another active booking on the same court. This is checked on the server in a single transaction, and a unique index on (court, slot) rows is a backstop. So when two staff book the same court at once, the first save wins and the second is rejected with the clash named (2026-11-18). Other booking edits follow admin content: the last save wins.
@@ -109,34 +122,43 @@ Whole-site closures use site hours exceptions (below). A **Closed** booking type
 - **Court moves:** each move starts a new segment, at any half hour and with no limit on how many. A move time has to fall strictly inside the booking, and every segment needs at least one court. A segment with several courts must have all of them free for the whole rest of the booking.
 
 ## Booking dialog (staff)
-Prototyped in `prototype-3-court-lines.html`: turn on staff view, then click an open slot.
-- **First row: Start | Length.** Length is 1 hr / 1½ hr / 2 hr / Other. Only "Other" shows an End time picker.
-- **Suggested** (always shown once start and length are set): the chain with the fewest court changes, from the same logic as the capacity count, e.g. "Court 4, the whole time (or 5, 6)" or "Court 4 4:30–5:30 → Court 3 5:30–6:00 → Court 5 6:00–6:30". **Use this** fills in the court rows. If nothing fits, it reads "No reservation possible 4:30–6:30pm. Try another start time or length."
-- **Courts**, as a chain of rows, each one line on a mist band. The first row has a green left edge: **At 4:00pm,** use [courts]. Each later row has an ochre left edge: **Then at 5:30pm,** move to [courts] … Remove. The time is set by the row before, so it isn't a picker.
-  - **The dropdown:** one line per court, with how long it's free from that row's time: "Court 1 (1.5 hrs free)". In "Then at" rows the hours stop at what's needed to finish the booking, so a court free longer shows only the time left.
+The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Terry, 2026-11-25): turn on staff view, then use quick-book, Find Other Time or an open slot on the Full Schedule. Every drop-down is the picker (RTC-05 pattern 14, with the extras under Players), and labels, titles, headers and buttons are title case.
+- **Opening it:** an open slot on the Full Schedule (that court and start), a quick-book time (that start and length, no court yet, so **Use This** books it), or **Find Other Time** (no start: "Choose a Start", and the Suggested line asks for one).
+- **First row: Start | Length.** Length is 1 Hr / 1½ Hr / 2 Hr / Other. Only Other shows an End Time picker.
+- **Suggested** (always shown once start and length are set): the chain with the fewest court changes, from the same logic as the capacity count, e.g. "Court 4, the whole time (or 5, 6)" or "Court 4 4:30–5:30 → Court 3 5:30–6:00 → Court 5 6:00–6:30". **Use This** fills in the court rows. If nothing fits, it reads "No reservation possible 4:30–6:30pm. Try another start time or length."
+- **Courts**, as a chain of rows, each one line on a mist band. The first row has a green left edge: **At 4:00pm,** use [courts]. Above the first move one line reads "Then do the following moves:", and each move row has an ochre left edge: **At 5:30pm,** use [court] … Remove (never "Then at … move to"; Terry, 2026-11-24). A row's time is set by the row before, so it isn't a picker.
+  - **The court picker:** one line per court, with how long it's free from that row's time: "Court 1 (1.5 hrs free)". In move rows the hours stop at what's needed to finish the booking, so a court free longer shows only the time left.
     - Courts with 0 hrs free are disabled.
     - A court that's free for only part of the booking is disabled when no chain of courts can finish the booking after it runs out.
     - If no chain at all can cover the booking from that row's time, every court is disabled and the list starts with "No reservation possible" and a divider.
-  - **Several courts at once:** only in the first row (mostly for PCT and classes). Only courts free for the whole booking have tick boxes there, and only they can be picked together (e.g. Courts 5 and 6). The menu stays open while ticking. "Then at" rows always take one court.
-  - **A court that runs out early:** picking it makes it the only court in that row, and a "Then at [time it runs out]" row is added by itself, with its own dropdown of hours free from then. There's no "Add court move" button.
-  - **Remove** on a "Then at" row only shows when some court is free from the row before's time to the end. Remove deletes that row and any after it, and clears the row before so staff pick a court that covers the rest.
+  - **Several courts at once:** only in the first row (mostly for PCT and classes). Only courts free for the whole booking can be picked together (e.g. Courts 5 and 6), each with the picker's dot; the menu stays open while picking. Move rows always take one court.
+  - **A court that runs out early:** picking it makes it the only court in that row, and a move row at the time it runs out is added by itself, with its own picker of hours free from then. There's no "Add court move" button.
+  - **Remove** on a move row only shows when some court is free from the row before's time to the end. Remove deletes that row and any after it, and clears the row before so staff pick a court that covers the rest.
   - Picking a court in an earlier row drops the rows after it and rebuilds from there.
-  - **Save checks:** a court is chosen in every row, the rows cover the booking from start to end, and no chosen court clashes with another booking. A clash names the booking in the way. A Reservation also needs at least one player name.
-- **Court availability** (always shown, no toggle): a small grid with courts as columns and half-hours as rows, from an hour before the booking to an hour after. Each cell is open (green) or not open (hatched). It doesn't outline the booking or label what's booked.
-- **Type** (a dropdown, defaulting to Reservation), with the Ball machine switch beside it in the same row, vertically centred on the dropdown (Reservation only). Then fields by type:
-  - **Reservation:** Players (see below), Hide names, **Ball machine** toggle. No Repeat. (This was called "Member"; anyone can reserve, so the type is "Reservation".)
-  - **PCT:** group or player names as free text, Hide names, Repeat. No players or rates: a PCT group buys its court time for the whole season up front, so the club doesn't track who plays or charge per booking (2026-11-17).
-  - **Class / program:** program name, Repeat. Hide names doesn't apply.
-  - **Private lesson:** instructor, Players, Hide names, Repeat.
-- **Players:** the **Add player** button adds a row with a name, a **Member** switch (the same toggle style as Hide names and Ball machine), a **Rate** dropdown and Remove. The first player row has no Remove.
-  - **Rate** lists the site's rates that aren't deleted, in their admin order: Court Time, Prime-Time, No Charge, Custom, then promotions available on the booking's date (PCT isn't offered, see PCT above). It defaults to whichever of Court Time and Prime-Time has a time window covering the booking's start. Picking **Custom** shows a per-hour amount box on that player's row. Staff can change the rate per player (2026-11-17).
+  - **Save checks:** a court is chosen in every row, the rows cover the booking from start to end, and no chosen court clashes with another booking. A clash names the booking in the way. A Reservation also needs at least one player, a Class / Program a program, and a Custom rate a valid price.
+- **Court Availability** (always shown, no toggle): a small grid with courts as columns and half-hours as rows, from an hour before the booking to an hour after (around now while there's no start). Open cells are light grey, booked dark grey with a fine hatch, as Open Times. It doesn't outline the booking or label what's booked.
+- **Type** (Reservation by default), with the Ball Machine switch beside it in the same row, vertically centred (Reservation only). Then fields by type:
+  - **Reservation:** Players, **Ball Machine**. No Repeat. (Anyone can reserve, so the type is "Reservation", not "Member".)
+  - **Permanent Court Time:** **Group Name**, filled with "PCT" when the type is picked; staff keep it or add the group's name ("PCT Hanson group"), and an empty one saves as "PCT". It's shown publicly. Repeat. No players or rates: a PCT group buys its court time for the whole season up front, so the club doesn't track who plays or charge per booking (2026-11-17).
+  - **Class / Program:** a **Class or Program** picker with a search over every program, grouped (Juniors, Adults & Seniors, Club Events), and "Use '{typed}'" (Enter too) for a name not in the list, kept on the booking. Required. Repeat.
+  - **Private Lesson:** Instructor (optional), Players, Repeat.
+- **Players:** one multi-select picker over the member list (Terry, 2026-11-24), with no Member switch.
+  - Busiest reservers first, up to 100, and the server sends more as staff type. "Busiest" is a query over each member's non-cancelled bookings in a recent window (e.g. the last 12 months), never a stored count (Terry, 2026-11-25).
+  - Each line shows the member's email, "Name shown publicly" when their Display My Name is on, and an N/C chip (the admin chip) for a No Charge member.
+  - Picking anchors a member at the top with a glowing dot; clicking a dotted one removes them; many can be picked. The search clears after each pick.
+  - A search that matches no member offers "Use '{typed}' as a guest" (Enter too), anchored with a G chip. Guests' names never show publicly.
+  - Closed, the picker lists the players, each with their rate's initials: "Gus Halvorsen (NC), Priya Raman (PT), Pat Quinlan (G, C $15.50)". When the names are cut off, hovering them opens a popover (as admin's list popovers) listing every player and rate in full. The text stops before the picker's chevron.
+  - **Rate per player:** each anchored player has a rate picker beside them in the list (under them on a phone), vertically centred; hovering a player's row shades the whole row, the rate picker staying white. Options read with their initials ("Prime-Time (PT)") in two columns, **Rates** (Court Time, Prime-Time, No Charge, Custom) and **Promotions** (e.g. Sunday Is Family Day, Punch Card), the menu's right edge on the picker's.
+    - **PCT is never offered:** it's a reservation type. The player rate picker leaves out built-in rates by rules Terry gives, matched on the rate's kind, not its name, since staff can rename rates; so far PCT is the only one (Terry, 2026-11-24 and 2026-11-25).
+    - **Default:** No Charge for a No Charge member; otherwise whichever of Court Time and Prime-Time has a time window covering the start. It follows the start until staff pick a rate. A promotion that isn't available on the booking's date is listed but disabled.
+    - **Custom** shows a "$ per hour" text box left of the rate picker, with no spinner: "15", "$15" and "15.50" read as prices; anything else, or zero, stops the save with "Type an hourly price … e.g. 15 or $15.50" and reopens the list on that box.
     - **What windows do (2026-11-18, approved by Terry):** a rate's When rows only choose the default. They never hide a rate from the picker or block a save. If windows overlap (Court Time set to every day, open to close), the first rate in admin order whose window covers the start is the default. If no window covers it (or no rate has When rows), the default is Court Time. Staff help for Court Details will explain this (RTC-03).
   - **Deleting a rate** (Court Details): the confirm dialog adds a warning naming how many bookings from today on (not cancelled) have a player on that rate, e.g. "3 upcoming bookings use this rate. They keep it; new bookings can't pick it." Built with the booking tables (2026-11-17).
-  - Member starts **ticked** on every new row and never changes by itself.
-  - Typing suggests names from the Member table.
-  - If Member is ticked, the name must match the member list exactly. Otherwise the row is flagged ("Not in the member list. Fix the spelling, or untick Member for a guest") and saving is blocked. This catches typos.
-  - Unticked names are guests and are kept as typed.
-- Preview line, desk notes, and conflict message as before.
+- **Booking email:** saving emails the booking to each picked member who has an email. The HTML email gets its own prototype, done last (Terry, 2026-11-24).
+- **"The public will see" line:** hidden for now (Terry, 2026-11-25); the prototype keeps a switch so Terry can show the club (RTC-10 question 6).
+- **Desk Notes** (staff only), and the conflict message naming the clashing booking.
+- **After a save (Terry, 2026-11-24):** a **Booking Saved** (or **Booking Updated**) dialog with a green top edge, headed **Tell the Caller**: a speech bubble whose arrow points at the heading, with the booked sentence in bold ("Court 4 is booked Wednesday, November 4, from 4:00pm to 5:00pm.", or each "At {time}, use Court N" for a booking with moves), then Type, Group Name / Program / Instructor, each player with their rate, Ball Machine, Repeats with the number of bookings, who's emailed, and Desk Notes; the last row has no rule above the footer. **Done** has focus. Deletes still show a short message.
+- **How a player paid** (the sheets' CASH or CHARGE) has no field yet: settled at the start of Phase 4.
 
 ## Members and fee split (after reservations go live)
 A `Member` table would let staff pick players by name instead of retyping them, and let reports work out who owes what.
@@ -162,20 +184,25 @@ A `Member` table would let staff pick players by name instead of retyping them, 
 - **Public `/courts` and `/courts/outdoor`:** mostly used on a phone, as a quick check before calling.
   - **Site tabs:** Indoor (6 courts) and Outdoor (14 courts).
   - **Week strip:** 7 day buttons with ‹ › to move a week. The public can pick today plus the next 7 days; other days are greyed out.
+  - **Layout (Terry, 2026-11-24):** under the site tabs, the Open Times / Full Schedule switch, then the week strip. The date ("Wed, Nov 4 · Today") shares a row with the Full Schedule legend, vertically centred, and the heavy rule above the schedule is the only divider (no light rule under the date).
   - **Layout B, Open times only** (chosen 2026-11-05): no Find a court panel. The date controls lead straight to the Open times / Full schedule switch, and Open times is the tool the public uses. The remembered play length cookie went with the panel.
   - **Capacity count** (shown in the home hero's availability lines, not on this page): answers "how many groups can play that long, starting then?", not "how many courts are empty this minute".
     - First, every court free for the whole time counts as one.
     - Then, on the courts that are left, each chain of courts that can still be built counts as one more (court changes at any half hour, with no limit on how many), and its courts are taken out before looking for the next chain.
     - The chains come from the same logic as the booking dialog's Suggested line.
-  - **Open times** (the default for the public, on any screen size): one row per court from now to closing, with no sideways scrolling. Shown as a **timeline** (`.rtc-ctl`, chosen 2026-11-05 over time chips): one time ruler across the top, starting with a "Now 3:40pm" mark (or opening time on other days). Each court is a bar with green segments where it's open; booked or closed time is hatched.
+  - **Open times** (the default for everyone, staff included, on any screen size; Terry, 2026-11-24): one row per court from now to closing, with no sideways scrolling. Shown as a **timeline** (`.rtc-ctl`, chosen 2026-11-05 over time chips): one time ruler across the top, starting with a "Now 3:40pm" mark (or opening time on other days). Each court is a bar where open time is light grey with the times in navy, and booked or closed time is dark grey with a fine hatch, for staff too (Terry, 2026-11-24; grey approved 2026-11-25, replacing green open time and light hatching).
     - **Hour marks:** spaced by how much of the day is left. Every 30 min for 3 hours or less, then every 1, 2 or 3 hours. Phones double the spacing. The first mark after "Now" always shows (4pm at 3:40), with the "Now" label raised above the ruler so the two don't collide.
     - **Bar labels:** show the open times when there's room ("4:30pm–6pm"), the start time when it's tight, and nothing on a tiny sliver. Every bar also has the full times as text for screen readers.
-  - **Full schedule** (the default for signed-in staff; one tap away for the public): the grid of courts by half-hour, with a legend (no "Open" item). The time column stays put while the grid scrolls sideways.
+  - **Full schedule** (one tap away for everyone): the grid of courts by half-hour, with a legend (no "Open" item). The time column stays put while the grid scrolls sideways.
   - The page refreshes itself every 2 minutes.
   - The open-times list and the hero's counts read the same public projection as the grid, so hidden names never reach them either.
 - **Staff `/staff/courts`:** the same grid with all names, plus:
-  - Click an open slot to open the booking dialog: court(s), start, end, type, names, program, instructor, Hide names, repeat (weekly on chosen days until a date), and desk notes.
-  - A live "the public will see…" line, and a conflict message naming the clashing booking.
+  - **Quick-book** (staff only, Terry, 2026-11-24): to the right of the week strip, **60-Min Reservations** and **90-Min Reservations** columns, top-aligned with the Open Times / Full Schedule switch, a light rule under both on the week strip's bottom edge, and **Find Other Time** centred below.
+    - Each column lists the next three start times from the time of day (on any date picked) that have at least one reservation free, skipping full ones, with the capacity count: "**2** available 4pm–5pm". Each is an action link (colour change on hover, no underline) opening the booking dialog with that start and length.
+    - A column with none left reads "**0** available until close"; when both do, Find Other Time is turned off. Fewer than three left shows fewer rows.
+    - Find Other Time opens the dialog with no start.
+  - Click an open slot on the Full Schedule to open the booking dialog (below): court(s), start, length, type, players or group or program, instructor, repeat (weekly on chosen days until a date), and desk notes.
+  - The conflict message names the clashing booking; the "public will see" line is hidden for now.
   - Click a booking to edit, cancel or view history.
   - **Drag and drop to reschedule:** staff drag a booking to a new time, a different court, or both.
     - **Which bookings:** only a booking that's one solid block, meaning the same start and end on every court, with its courts side by side (e.g. Courts 1–2, 4:00–5:30). A booking with a court move can't be dragged; staff open the edit dialog and change it there.
@@ -185,13 +212,14 @@ A `Member` table would let staff pick players by name instead of retyping them, 
       - For "all that follow", every later date is checked at the new time and courts. If any clash, nothing is saved; the dates and the bookings in the way are listed, with "Change just this one" still offered.
     - Drag needs a mouse or touch; the edit dialog is the keyboard way to do the same thing.
 - **Staff `/staff/courts/print`:** a printable day sheet per site for the desk.
-- **Home:** the hero (option 1, Photo) shows two columns for the open site, 60-min and 90-min reservations, each listing the next three start times with the capacity count above, e.g. "2 available 4pm–5pm" (RTC-01). It reads from the same projection. Each site's panel also has the 14-day availability link (Site hours, above).
+- **Home:** the hero (option 1, Photo) shows two columns for the open site, 60-min and 90-min reservations, each listing the next three start times that have at least one reservation free (full ones skipped), with the capacity count, e.g. "2 available 4pm–5pm"; "0 available until close" when none are left (Terry, 2026-11-24, the same rule as quick-book; RTC-01). It reads from the same projection. Each site's panel also has the 14-day availability link (Site hours, above).
 
-The prototype `Prototypes/prototype-3-court-lines.html` (Court availability screen, with the staff toggle) demonstrates the grid, the dialog, the preview line and conflict checking.
+The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Court Availability with the staff toggle: Open Times, quick-book, the booking dialog, the Booking Saved dialog; Terry, 2026-11-25). The original `prototype-3-court-lines.html` keeps the earlier version for comparison.
 
 ## Verification
 - **Conflicts:** create overlapping bookings and check that the second is rejected with the clashing booking named. A multi-court booking conflicts on any of its courts.
-- **Hide names:** with it on, the public page source contains no member, student or PCT names. With it off, the names appear.
+- **Names:** the public page source contains only the names of members whose Display My Name is on, and PCT group names; guests' names never appear.
+- **Quick-book:** a column skips full start times; with none left it reads "0 available until close", and with both so, Find Other Time is off.
 - **Series:** a weekly series across Dec 25–31 skips the closure dates; editing one occurrence doesn't change the others.
 - **Outdoor:** shows 14 courts, numbered 1–14, and its hours follow the outdoor site hours.
 - **Phone width:** at 375px there's no sideways scroll of the page itself and the grid scrolls inside its own wrapper.
