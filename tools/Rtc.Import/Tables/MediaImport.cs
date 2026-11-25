@@ -31,10 +31,12 @@ public static partial class MediaImport
 		[ "Birthday-Parties.jpg" ] = MediaFolder.ProShopCode
 	};
 
-	/// <summary>The seeded photo lists, each in order; Hero lists start empty.</summary>
+	/// <summary>The seeded photo lists, each in order.</summary>
 	private static readonly (PhotoList List, string? SiteCode, string? ServiceCode, string[] Files)[] lists =
 	[
 		( PhotoList.Home, null, null, [ "Facility.Outdoor.png", "Gallery.HomeImage3.jpg", "Gallery.HomeImage1.jpg", "Facility.Indoor.jpg" ] ),
+		( PhotoList.Hero, "indoor", null, [ "Gallery.HomeImage1.jpg" ] ),
+		( PhotoList.Hero, "outdoor", null, [ "Facility.Outdoor.png" ] ),
 		( PhotoList.SitePage, "indoor", null, [ "Gallery.HomeImage1.jpg", "Gallery.IndoorImage2.jpg", "Gallery.HomeImage3.jpg" ] ),
 		( PhotoList.SitePage, "outdoor", null, [ "Facility.Outdoor.png", "Update.Summer.League.jpg" ] ),
 		( PhotoList.Shop, "indoor", null, [ "Gallery.ProShopImage1.jpg", "Gallery.ProShopImage2.jpg", "Gallery.ProShopImage3.jpg" ] ),

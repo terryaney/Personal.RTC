@@ -99,9 +99,11 @@ public sealed class PublicLayout
 		site.BrochureDocument is { IsDeleted: false } brochure ? brochure.FileName : null
 	);
 
-	private static string ShortName( Site site ) => site.Name.Replace( " Site", "" );
+	/// <returns>"Indoor", "Outdoor".</returns>
+	public static string ShortName( Site site ) => site.Name.Replace( " Site", "" );
 
-	private static string? PhoneHref( string? phone )
+	/// <returns>The <c>tel:</c> link, or null when the phone isn't a 10-digit US number.</returns>
+	public static string? PhoneHref( string? phone )
 	{
 		var digits = new string( phone?.Where( char.IsAsciiDigit ).ToArray() );
 

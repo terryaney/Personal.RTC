@@ -1,0 +1,54 @@
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Home;
+
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCache valuesCache ) : PageModel
+{
+	/// <param name="ThumbUrl">App-relative, like <paramref name="Url"/>.</param>
+	public sealed record ClubPhoto( string Url, string ThumbUrl, string? Caption );
+
+	public HomeHero.View Hero { get; private set; } = null!;
+
+	public ThisWeek.View Week { get; private set; } = null!;
+
+	/// <summary>What's New, and the banner strip under the hero.</summary>
+	public WhatsNewBuilder.Section WhatsNew { get; private set; } = null!;
+
+	public FindAProgram.View Programs { get; private set; } = null!;
+
+	/// <summary>Indoor, then Outdoor.</summary>
+	public IReadOnlyList<SiteCards.Card> Sites { get; private set; } = [];
+
+	/// <summary>The At the Club carousel, in the Home Page list's order.</summary>
+	public IReadOnlyList<ClubPhoto> Photos { get; private set; } = [];
+
+	public async Task OnGetAsync()
+	{
+		var now = ClubTime.Now( time );
+		var today = DateOnly.FromDateTime( now );
+		var values = valuesCache.Get( db ).Texts( null );
+
+		var sites = await db.Sites.AsNoTracking().Include( s => s.Photo ).OrderBy( s => s.Id ).ToListAsync();
+		var currentCode = await CurrentSeason.TodayAsync( db, sites, today );
+		var current = sites.Single( s => s.Code == currentCode );
+		var hours = await SiteHours.LoadAsync( db, ThisWeek.Monday( today ), today.AddDays( HomeHero.LookAheadDays ) );
+
+		var programs = await db.SitePrograms.AsNoTracking()
+			.Where( p => p.Active && !p.IsDeleted )
+			.OrderBy( p => p.Sort )
+			.ToListAsync();
+
+		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now );
+		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
+		Week = await ThisWeek.LoadAsync( db, current, hours, programs, today );
+		Programs = await FindAProgram.LoadAsync( db, current, programs );
+		Sites = await SiteCards.LoadAsync( db, sites, values, Request.PathBase, today );
+
+		Photos = await db.Photos.AsNoTracking()
+			.Where( p => p.List == PhotoList.Home && p.Active && !p.MediaFile.IsDeleted )
+			.OrderBy( p => p.Sort )
+			.Select( p => new ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption ) )
+			.ToListAsync();
+	}
+}

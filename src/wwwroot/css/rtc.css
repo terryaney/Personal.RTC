@@ -3,6 +3,7 @@
 	--rtc-blue: #032d91;
 	--rtc-blue-ink: #021f66;
 	--rtc-blue-tint: #e3eaf8;
+	--rtc-link-hover: #1d3266;
 	--rtc-green: #3bab23;
 	--rtc-green-ink: #2a7a18;
 	--rtc-green-tint: #e4f3df;
@@ -42,13 +43,24 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 
-a {
-	text-underline-offset: .18em;
-	text-decoration-thickness: 1px;
+/* Links: bold Club Blue, a lighter navy on hover, never underlined; links on navy set their own colours below (Terry, 2026-11-25) */
+a:not(.btn, .dropdown-item, .nav-link, .navbar-brand) {
+	font-weight: 700;
+	color: var(--rtc-blue);
+	text-decoration: none;
 }
 
-a:hover {
-	text-decoration-thickness: 2px;
+a:not(.btn, .dropdown-item, .nav-link, .navbar-brand):hover {
+	color: var(--rtc-link-hover);
+	text-decoration: none;
+}
+
+/* Links inside staff text keep an underline, as admin's text previews do. */
+.rtc-text a,
+.rtc-text a:hover {
+	font-weight: inherit;
+	text-decoration: underline;
+	text-underline-offset: .18em;
 }
 
 :focus-visible {
@@ -267,6 +279,11 @@ h3 {
 	border: 1.5px solid #9aa6bd;
 }
 
+/* Bootstrap draws the chevron inside this padding, so long text would run under it. */
+.form-select {
+	padding-right: 2.25rem;
+}
+
 .form-text {
 	color: var(--rtc-muted);
 }
@@ -337,15 +354,33 @@ h3 {
 /* Action link: link behaviour, no underline at rest or on hover */
 
 .rtc-action,
-.rtc-action:hover,
 .rtc-action:focus {
 	padding: 0;
-	font-weight: 650;
+	font-weight: 700;
 	color: var(--rtc-blue);
 	text-decoration: none;
 	background: none;
 	border: 0;
 	cursor: pointer;
+}
+
+.rtc-action:hover {
+	color: var(--rtc-link-hover);
+	text-decoration: none;
+}
+
+/* Icon link: an icon-only link, no button background; always an aria-label and title */
+
+.rtc-icon-link {
+	display: inline-flex;
+	vertical-align: -.15em;
+	margin-left: .35rem;
+}
+
+.rtc-icon-link svg {
+	display: block;
+	width: 1.15rem;
+	height: 1.15rem;
 }
 
 .rtc-action--danger,
@@ -364,13 +399,13 @@ h3 {
 }
 
 .rtc-util a {
+	font-weight: 400;
 	color: var(--rtc-white);
 	font-variant-numeric: tabular-nums;
-	text-decoration: none;
 }
 
 .rtc-util a:hover {
-	text-decoration: underline;
+	color: var(--rtc-optic);
 }
 
 /* Main menu: inline from xl, one menu button below it */
@@ -457,6 +492,7 @@ h3 {
 }
 
 .rtc-nav .nav-link .rtc-dot {
+	margin-right: .075rem;
 	margin-bottom: .4em;
 }
 
@@ -472,10 +508,11 @@ h3 {
 	display: inline-block;
 	width: .55rem;
 	height: .55rem;
-	margin-right: .45rem;
+	margin-right: .375rem;
 	vertical-align: .08em;
 	background: var(--rtc-green);
 	border-radius: 50%;
+	box-shadow: 0 0 6px color-mix(in srgb, var(--rtc-green) 70%, transparent);
 }
 
 /* The three-dot menu button: navy dots at rest, white dots on a navy circle on hover and while open */
@@ -615,6 +652,7 @@ li:first-child > .rtc-menu-group {
 
 .rtc-section {
 	padding: clamp(2.5rem, 5vw, 4.5rem) 0;
+	scroll-margin-top: 4.5rem;
 }
 
 .rtc-section--mist {
@@ -637,8 +675,544 @@ li:first-child > .rtc-menu-group {
 	margin: 0;
 }
 
-.rtc-head a {
-	font-weight: 650;
+
+/* Site tag: Indoor blue, Outdoor green, grey when closed */
+
+.rtc-site-tag {
+	display: inline-block;
+	padding: .2rem .5rem;
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--rtc-white);
+	background: var(--rtc-blue);
+}
+
+.rtc-site-tag--outdoor {
+	background: var(--rtc-green-ink);
+}
+
+.rtc-site-tag.is-closed {
+	background: #6b7487;
+}
+
+/* Home hero: a club photo faded well back behind the headline, and a panel per site */
+
+.rtc-hero {
+	padding: clamp(2.25rem, 5vw, 4rem) 0;
+	color: var(--rtc-white);
+	background: linear-gradient(90deg, rgba(11, 26, 58, .93) 0%, rgba(11, 26, 58, .86) 55%, rgba(3, 45, 145, .78) 100%), var(--rtc-hero-img, none) center / cover;
+	background-color: var(--rtc-navy);
+}
+
+.rtc-hero-in {
+	display: grid;
+	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+	gap: 2rem 3rem;
+	align-items: center;
+}
+
+@media (max-width: 991.98px) {
+	.rtc-hero-in {
+		grid-template-columns: 1fr;
+	}
+}
+
+.rtc-hero .rtc-label {
+	color: #b9c8ee;
+}
+
+.rtc-hero h1 {
+	margin: .7rem 0 1rem;
+	font-size: clamp(2.3rem, 4.8vw, 4rem);
+	font-stretch: 125%;
+	line-height: .98;
+	color: var(--rtc-white);
+}
+
+.rtc-hero h1 em {
+	font-style: normal;
+	color: var(--rtc-optic);
+}
+
+.rtc-hero p {
+	max-width: 32rem;
+	font-size: 1.05rem;
+	color: #d6dff5;
+}
+
+.rtc-panel {
+	padding: 1rem 1.15rem 1.1rem;
+	color: var(--rtc-navy);
+	background: var(--rtc-white);
+	border-top: 5px solid var(--rtc-blue);
+}
+
+.rtc-panel + .rtc-panel {
+	margin-top: .75rem;
+}
+
+.rtc-panel--outdoor {
+	border-top-color: var(--rtc-green);
+}
+
+.rtc-panel.is-closed {
+	padding-top: .75rem;
+	padding-bottom: .8rem;
+	background: rgba(255, 255, 255, .9);
+	border-top-color: #6b7487;
+}
+
+/* Tag and phone on the first row; the status and Directions share the second, so Directions takes no row of its own. */
+.rtc-panel-top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 1rem;
+}
+
+.rtc-panel-top .rtc-site-tag {
+	grid-area: 1 / 1;
+	justify-self: start;
+}
+
+.rtc-panel-top .rtc-phone {
+	grid-area: 1 / 2;
+	justify-self: end;
+}
+
+.rtc-panel-top .rtc-panel-status {
+	grid-area: 2 / 1;
+}
+
+.rtc-panel-directions {
+	grid-area: 2 / 2;
+	align-self: start;
+	justify-self: end;
+}
+
+.rtc-panel-status {
+	margin: .5rem 0 .55rem;
+	font-size: 1.15rem;
+	font-stretch: 105%;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-panel.is-closed .rtc-panel-status {
+	margin: .35rem 0 .1rem;
+	font-size: 1rem;
+}
+
+.rtc-panel-avail {
+	margin: .5rem 0 .15rem;
+}
+
+.rtc-panel.is-closed .rtc-panel-avail {
+	margin-top: .1rem;
+}
+
+.rtc-panel-avail .is-off {
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-panel-detail {
+	font-size: .9rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-panel .rtc-phone {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Availability lines: 60-min and 90-min columns, the count, then the times */
+
+.rtc-av {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: .5rem 1.25rem;
+	font-size: .92rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-av ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-av li {
+	padding: .08rem 0;
+}
+
+.rtc-av li.is-none {
+	opacity: .6;
+}
+
+.rtc-av .t {
+	white-space: nowrap;
+}
+
+.rtc-av b {
+	display: inline-block;
+	min-width: 1.1em;
+	font-size: 1.1rem;
+	font-weight: 800;
+}
+
+.rtc-av-h {
+	margin-bottom: .2rem;
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	opacity: .75;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-av {
+		gap: .5rem .75rem;
+	}
+
+	.rtc-av li:not(.is-none) .w {
+		display: none;
+	}
+}
+
+/* Home banner strip: full width under the hero, its lines on the page's container */
+
+.rtc-home-announce {
+	background: var(--rtc-navy);
+}
+
+.rtc-home-announce .rtc-announce {
+	padding-right: 0;
+	padding-left: 0;
+}
+
+/* This Week at RTC: a column per day, a row per day below lg */
+
+.rtc-week {
+	padding: 1.75rem 0 2rem;
+	background: var(--rtc-mist);
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-week .rtc-head {
+	margin-bottom: 1rem;
+}
+
+.rtc-week-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-left: 1px solid var(--rtc-line);
+}
+
+.rtc-week-days > li {
+	min-width: 0;
+	padding: .35rem .85rem .5rem;
+	border-right: 1px solid var(--rtc-line);
+}
+
+.rtc-week-days .d {
+	display: flex;
+	align-items: baseline;
+	gap: .4rem;
+	margin-bottom: .45rem;
+}
+
+.rtc-week-days .d b {
+	font-size: 1.85rem;
+	font-stretch: 125%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.rtc-week-days .d span {
+	font-size: .74rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-days .is-today {
+	background: var(--rtc-white);
+	box-shadow: inset 0 4px 0 var(--rtc-green);
+}
+
+.rtc-week-days .is-today .d span::after {
+	content: ' · Today';
+	color: var(--rtc-green-ink);
+}
+
+.rtc-week-days p {
+	margin: 0 0 .55rem;
+	font-size: .88rem;
+	line-height: 1.35;
+}
+
+.rtc-week-days p strong {
+	display: block;
+	font-stretch: 95%;
+	font-weight: 700;
+}
+
+.rtc-week-days p small {
+	font-size: .8rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+@media (max-width: 991.98px) {
+	.rtc-week-days {
+		grid-template-columns: 1fr;
+		border-top: 1px solid var(--rtc-line);
+		border-left: 0;
+	}
+
+	.rtc-week-days > li {
+		display: grid;
+		grid-template-columns: 5rem 1fr;
+		gap: .25rem 1rem;
+		padding: .75rem .5rem;
+		border-right: 0;
+		border-bottom: 1px solid var(--rtc-line);
+	}
+
+	.rtc-week-days .d {
+		flex-direction: column;
+		gap: 0;
+		margin: 0;
+	}
+
+	.rtc-week-days .is-today {
+		box-shadow: inset 4px 0 0 var(--rtc-green);
+	}
+}
+
+/* Price list: name, dotted leader, price */
+
+.rtc-price-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-price-list li {
+	display: flex;
+	align-items: baseline;
+	gap: .5rem;
+	padding: .45rem 0;
+}
+
+.rtc-price-list .name {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.rtc-price-list .lead {
+	flex: 1;
+	min-width: 1rem;
+	border-bottom: 2px dotted #aab4c8;
+	transform: translateY(-.25em);
+}
+
+.rtc-price-list .val {
+	flex: none;
+	font-size: 1.05rem;
+	font-stretch: 87.5%;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.rtc-price-list .val small {
+	font-size: .8rem;
+	font-weight: 500;
+	color: var(--rtc-muted);
+}
+
+.rtc-prog-col h3 {
+	margin-bottom: .25rem;
+	padding-bottom: .5rem;
+	font-size: 1.3rem;
+	font-stretch: 120%;
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+/* Two Sites, One Club: a photo, a short rule in the site's colour, the name with View Details beside it, then the facts */
+
+.rtc-site figure {
+	margin: 0 0 1.1rem;
+	overflow: hidden;
+}
+
+.rtc-site figure img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+}
+
+.rtc-site-rule {
+	width: 3.5rem;
+	margin-bottom: .75rem;
+	border-top: 5px solid var(--rtc-blue);
+}
+
+.rtc-site--outdoor .rtc-site-rule {
+	border-top-color: var(--rtc-green);
+}
+
+.rtc-site-name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .25rem 1rem;
+	margin: .5rem 0 .75rem;
+}
+
+.rtc-site h3 {
+	margin: 0;
+	font-size: 1.6rem;
+	font-stretch: 120%;
+}
+
+.rtc-facts {
+	display: grid;
+	grid-template-columns: 7.5rem 1fr;
+	margin: 1.25rem 0;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-facts dt,
+.rtc-facts dd {
+	margin: 0;
+	padding: .6rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-facts dt {
+	padding-top: .75rem;
+	font-size: .8rem;
+	font-stretch: 87.5%;
+	font-weight: 600;
+	letter-spacing: .07em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+/* At the Club: the carousel with its arrows on the photo's edges, a caption bar and a thumbnail strip */
+
+.rtc-photos {
+	position: relative;
+}
+
+.rtc-photos .carousel-item img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 8;
+	object-fit: cover;
+	background: var(--rtc-line);
+}
+
+.rtc-photo-ctrl {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3.5rem;
+	font-size: 1.6rem;
+	font-weight: 800;
+	line-height: 1;
+	color: var(--rtc-white);
+	background: rgba(11, 26, 58, .78);
+	border: 0;
+	transform: translateY(-50%);
+}
+
+.rtc-photo-ctrl:hover {
+	background: var(--rtc-blue);
+}
+
+.rtc-photo-ctrl--prev {
+	left: 0;
+}
+
+.rtc-photo-ctrl--next {
+	right: 0;
+}
+
+.rtc-photo-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: .25rem 1rem;
+	padding: .7rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-photo-bar strong {
+	font-stretch: 105%;
+}
+
+.rtc-photo-bar .rtc-count {
+	font-size: .85rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.rtc-thumbs {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 4px;
+	margin-top: .6rem;
+}
+
+.rtc-thumbs button {
+	position: relative;
+	padding: 0;
+	background: none;
+	border: 0;
+	opacity: .5;
+}
+
+.rtc-thumbs button:hover {
+	opacity: .9;
+}
+
+.rtc-thumbs button img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+}
+
+.rtc-thumbs button.active {
+	opacity: 1;
+	box-shadow: inset 0 -4px 0 var(--rtc-green);
+}
+
+.rtc-thumbs button.active img {
+	outline: 3px solid var(--rtc-navy);
+	outline-offset: -3px;
 }
 
 /* Footer */
@@ -658,7 +1232,12 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-footer a {
+	font-weight: 600;
 	color: var(--rtc-white);
+}
+
+.rtc-footer a:hover {
+	color: var(--rtc-optic);
 }
 
 .rtc-footer address {

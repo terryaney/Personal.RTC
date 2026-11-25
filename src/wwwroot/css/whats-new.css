@@ -33,7 +33,21 @@
 }
 
 .rtc-whats-new a {
+	font-weight: 700;
 	color: var(--rtc-blue);
+	text-decoration: none;
+}
+
+.rtc-whats-new a:hover {
+	color: #1d3266;
+	text-decoration: none;
+}
+
+/* Links inside staff text keep an underline. */
+.rtc-whats-new .rtc-text a,
+.rtc-whats-new .rtc-text a:hover {
+	font-weight: inherit;
+	text-decoration: underline;
 }
 
 .rtc-whats-new .rtc-head {
@@ -258,5 +272,11 @@
 
 .rtc-announce a {
 	color: var(--rtc-optic);
-	font-weight: 650;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.rtc-announce a:hover {
+	color: #fff;
+	text-decoration: none;
 }

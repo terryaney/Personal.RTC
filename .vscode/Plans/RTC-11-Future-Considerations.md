@@ -58,3 +58,8 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 **Not built (Terry, 2026-11-24).** Staff roles are a list of Admin, Content and Bookings (RTC-03); Bookings only makes bookings. A `BookingAdmin` entry would add to Bookings, not replace it.
 
 **Bring back when** reservations need a desk role that can do more than book, e.g. change a booking's price: a `BookingAdmin` role between Staff and Admin, added to `StaffRole` with its own policy.
+
+## Shared loads for a page and its layout
+**Deferred (Terry, 2026-11-25).** A public PageModel runs before `_Layout`, which loads its own data through `PublicLayout.LoadAsync`, so Home reads several small tables twice: `Site`, `ClubSettings` (the current season), `SiteProgram` and `SiteHours`' three tables (`SiteSeason`, `SeasonHours`, `SiteException`). Inside Home, `SiteSeason` is read again by `HomeHero` and `SiteCards`, and `CourtDay.LoadAsync` loads `SiteHours` once more for today. About 15 small queries a page; not worth the change yet.
+
+**Bring back when** public pages feel slow or the repeats grow: the PageModel puts what it loaded (sites, current season, site hours) in `HttpContext.Items` for `PublicLayout.LoadAsync` to reuse, or a request-scoped service loads them once for both; Home's services take the season and hours they now re-read.

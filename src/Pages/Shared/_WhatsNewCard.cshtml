@@ -28,9 +28,9 @@
 	{
 		<p class="rtc-event-facts">@where @deadline</p>
 	}
-	@Html.Raw( details.Html )
+	<div class="rtc-text">@Html.Raw( details.Html )</div>
 }
-@Html.Raw( Model.Html )
+<div class="rtc-text">@Html.Raw( Model.Html )</div>
 @if ( details is not null && ( details.Cost is not null || details.EntryFormUrl is not null ) )
 {
 	<p class="rtc-event-cost">

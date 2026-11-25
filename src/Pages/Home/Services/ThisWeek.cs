@@ -1,0 +1,138 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Home;
+
+/// <summary>This Week at RTC: the current season site's Monday-to-Sunday week, from its closures, events, session starts and class times inside running sessions (RTC-07).</summary>
+public static class ThisWeek
+{
+	/// <param name="Detail">Times or a short note; null with none.</param>
+	public sealed record Item( string Title, string? Detail );
+
+	public sealed record Day( DateOnly Date, bool IsToday, IReadOnlyList<Item> Items );
+
+	/// <param name="Dates">"November 23–29", "November 30 – December 6".</param>
+	public sealed record View( string Dates, string SiteName, IReadOnlyList<Day> Days )
+	{
+		public bool IsEmpty => Days.All( d => d.Items.Count == 0 );
+	}
+
+	/// <param name="hours">Covering this week's Monday to Sunday.</param>
+	public static async Task<View> LoadAsync( RtcDbContext db, Site site, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateOnly today )
+	{
+		var monday = Monday( today );
+		var sunday = monday.AddDays( 6 );
+
+		var exceptions = await db.SiteExceptions.AsNoTracking()
+			.Where( e => e.SiteId == site.Id && e.FirstDate <= sunday && e.LastDate >= monday )
+			.OrderBy( e => e.FirstDate )
+			.ToListAsync();
+
+		var events = await db.EventOccurrences.AsNoTracking()
+			.Include( o => o.Event )
+			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.FirstDate != null && o.FirstDate <= sunday && ( o.LastDate ?? o.FirstDate ) >= monday )
+			.Where( o => o.Event.SiteId == null || o.Event.SiteId == site.Id )
+			.OrderBy( o => o.FirstDate )
+			.ToListAsync();
+
+		var ofSite = programs.Where( p => p.SiteId == site.Id ).ToList();
+		var days = new List<Day>();
+
+		for ( var date = monday; date <= sunday; date = date.AddDays( 1 ) )
+		{
+			var open = hours.For( site.Id, date );
+			var items = new List<Item>();
+
+			items.AddRange( exceptions.Where( e => e.FirstDate <= date && e.LastDate >= date ).Select( Closure ) );
+			items.AddRange( events.Where( o => o.FirstDate <= date && ( o.LastDate ?? o.FirstDate ) >= date ).Select( o => new Item( o.Event.Title, o.Event.Who ) ) );
+			items.AddRange( ofSite
+				.Select( p => ProgramItem( p, date, open ) )
+				.OfType<(Item Item, int Starts)>()
+				.OrderBy( p => p.Starts )
+				.Select( p => p.Item ) );
+
+			days.Add( new Day( date, date == today, items ) );
+		}
+
+		return new View( Dates( monday, sunday ), site.Name, days );
+	}
+
+	public static DateOnly Monday( DateOnly date ) => date.AddDays( -( ( (int)date.DayOfWeek + 6 ) % 7 ) );
+
+	private static Item Closure( SiteException exception )
+	{
+		var times = exception.Opens is { } opens && exception.Closes is { } closes ? Span( opens, closes ) : null;
+
+		var title = exception.Kind switch
+		{
+			SiteExceptionKind.Special => "Special Hours",
+			SiteExceptionKind.Extra => "Extra Hours",
+			_ => times is null ? "Closed" : $"Closed {times}"
+		};
+
+		var detail = exception.Kind == SiteExceptionKind.Closed ? exception.Reason
+			: string.Join( " · ", new[] { times, exception.Reason }.Where( part => !string.IsNullOrEmpty( part ) ) );
+
+		return new Item( title, string.IsNullOrEmpty( detail ) ? null : detail );
+	}
+
+	/// <returns>The program's line for the day: a session starting, its class times, or both; null with neither. <c>Starts</c> orders the day's lines.</returns>
+	private static (Item Item, int Starts)? ProgramItem( SiteProgram program, DateOnly date, SiteHours.Day open )
+	{
+		var starting = program.Schedules
+			.SelectMany( s => s.Sessions )
+			.Where( s => s.Ranges.Count > 0 && s.Ranges.Min( r => r.First ) == date )
+			.Select( s => s.Name )
+			.Distinct()
+			.ToList();
+
+		var times = open.IsOpen
+			? Merge( program.Schedules
+				.Where( s => s.Sessions.Count == 0 ? open.InSeason : s.Sessions.Any( session => Runs( session, date ) ) )
+				.SelectMany( s => s.Hours.Where( h => h.Days.Contains( date.DayOfWeek ) ) )
+				.SelectMany( h => h.Cells.SelectMany( c => c.Times ) ) )
+			: [];
+
+		if ( starting.Count == 0 && times.Count == 0 ) return null;
+
+		var parts = starting.Select( name => $"{name} begins" ).Concat( times.Select( t => Span( t.Start, t.End ) ) );
+		var starts = times.Count == 0 ? -1 : times[ 0 ].Start.Hour * 60 + times[ 0 ].Start.Minute;
+
+		return ( new Item( program.Name, string.Join( " · ", parts ) ), starts );
+	}
+
+	private static bool Runs( ProgramSession session, DateOnly date ) =>
+		session.Ranges.Any( r => r.First <= date && r.Last >= date ) && !session.Skips.Any( r => r.First <= date && r.Last >= date );
+
+	private static List<TimeRange> Merge( IEnumerable<TimeRange> times )
+	{
+		var merged = new List<TimeRange>();
+
+		foreach ( var time in times.OrderBy( t => t.Start ) )
+		{
+			if ( merged.Count > 0 && time.Start <= merged[ ^1 ].End )
+			{
+				merged[ ^1 ] = merged[ ^1 ] with { End = time.End > merged[ ^1 ].End ? time.End : merged[ ^1 ].End };
+			}
+			else
+			{
+				merged.Add( time );
+			}
+		}
+
+		return merged;
+	}
+
+	/// <returns>"9:00–11:00am", "11:30am–1:00pm".</returns>
+	private static string Span( TimeOnly start, TimeOnly end )
+	{
+		var first = SiteHours.Clock( start );
+		var last = SiteHours.Clock( end );
+
+		return first[ ^2.. ] == last[ ^2.. ] ? $"{first[ ..^2 ]}–{last}" : $"{first}–{last}";
+	}
+
+	private static string Dates( DateOnly monday, DateOnly sunday ) => monday.Month == sunday.Month
+		? $"{monday.ToString( "MMMM d", CultureInfo.InvariantCulture )}–{sunday.Day}"
+		: $"{monday.ToString( "MMMM d", CultureInfo.InvariantCulture )} – {sunday.ToString( "MMMM d", CultureInfo.InvariantCulture )}";
+}
