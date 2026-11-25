@@ -116,6 +116,19 @@ All of this is now built into `prototype-3-court-lines.html`, redrawn in A's sty
   - **Schedules on a program page (Terry, 2026-11-21):** a program with several schedules (Outdoor Junior Development: Daytime, Evening, Saturday) shows them as a small sub-navigation above Sessions that switches the sessions, timetable and schedule note in place, so parents can compare them without leaving the page. The text, key facts and levels are shared.
   - **Current season (Terry, 2026-11-21):** decides which site the Programs menu, Find a Program and the home hero show first. **Auto:** a site becomes current 14 days before its Registration Opens date (so people can look before registration opens) and stays current until the other site's turn; a site with no date is skipped, and with neither it's Indoor. Staff can force **Indoor** or **Outdoor** (RTC-03). A visitor's own toggle to the other site is on hold (Terry, 2026-11-25; RTC-11).
 
+## Error pages (Terry, 2026-11-25)
+**Style A, Line Call** (`Prototypes/error-pages.html?style=a`): a navy band like the home hero, with a court drawn from above.
+- **404:** "Out. That page landed long.", with a replay drawing of the ball mark past the baseline.
+- **403:** "Not your side of the net.", with your roles' side of the court open and the page's side shaded.
+- **App_Offline.htm:** "Rain delay." (`Prototypes/app-offline-a.htm`), the rain cover pulled across a court.
+
+Style B (Signage) was not picked. Details (Terry, 2026-11-25):
+- **404 "Were You Looking For…":** on: up to three links guessed from the words in the missing path (programs, sites, pages), hidden when nothing matches.
+- **404 wording:** old URLs have no telltale shape, so every missing path reads "Links to our old site didn't make the move when it was rebuilt, but everything on it is still here."
+- **403:** in the public layout, with Staff Dashboard in the footer. Only signed-in staff see it. It names the role the page needs (an area-to-role map: Content for `/admin`, Bookings for booking pages, Admin for admin-only pages) as well as the roles the sign-in has.
+- **App_Offline.htm:** a plain meta refresh every 15 seconds, no script, for visitors who land on it during a publish. Archivo from Google Fonts with a Segoe UI / system fallback; both phones typed into the file, so it's edited if a number changes.
+- **Titles:** "Page Not Found (404)", "No Access (403)", "Back in a Minute (503)", and a plain "Error 404, page not found." line on each page.
+
 Next: a polish pass on Home and Programs, then show the club.
 
 ## How to choose (done)

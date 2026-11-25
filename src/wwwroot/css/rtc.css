@@ -1215,6 +1215,202 @@ li:first-child > .rtc-menu-group {
 	outline-offset: -3px;
 }
 
+/* Error pages: the line call. A navy band like the home hero, the call in optic yellow, the court drawn from above beside it. */
+
+.rtc-error-band {
+	padding: clamp(2.5rem, 6vw, 4.75rem) 0;
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+}
+
+.rtc-error-band-in {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 2.5rem 4rem;
+	align-items: center;
+}
+
+@media (max-width: 991.98px) {
+	.rtc-error-band-in {
+		grid-template-columns: 1fr;
+	}
+}
+
+.rtc-error-band p {
+	max-width: 34rem;
+	font-size: 1.1rem;
+	line-height: 1.55;
+	color: #d6dff5;
+}
+
+.rtc-error-path {
+	font-stretch: 87.5%;
+	font-weight: 700;
+	color: var(--rtc-white);
+	overflow-wrap: anywhere;
+}
+
+.rtc-error-band a:not(.btn),
+.rtc-error-band .rtc-action,
+.rtc-error-band .rtc-action:focus {
+	color: var(--rtc-white);
+}
+
+.rtc-error-band a:not(.btn):hover,
+.rtc-error-band .rtc-action:hover {
+	color: var(--rtc-optic);
+}
+
+.rtc-error-band .rtc-error-code {
+	margin: 1.5rem 0 0;
+	font-size: .85rem;
+	font-stretch: 92%;
+	color: #9fb0d6;
+}
+
+.rtc-error-call {
+	margin: 0 0 1.4rem;
+	color: var(--rtc-optic);
+}
+
+.rtc-error-call-word {
+	display: block;
+	font-size: clamp(5.25rem, 17vw, 10.5rem);
+	font-stretch: 125%;
+	font-weight: 900;
+	line-height: .8;
+	letter-spacing: -.035em;
+}
+
+.rtc-error-call-sub {
+	display: block;
+	margin-top: 1rem;
+	font-size: clamp(1.45rem, 3vw, 2.1rem);
+	line-height: 1.08;
+	color: var(--rtc-white);
+}
+
+.rtc-error-call--long {
+	font-size: clamp(2.5rem, 6.2vw, 4.6rem);
+	font-stretch: 125%;
+	line-height: .95;
+}
+
+.rtc-error-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .75rem 1.25rem;
+	margin-top: 1.75rem;
+}
+
+.rtc-error-court {
+	display: block;
+	width: 100%;
+	max-width: 36rem;
+	height: auto;
+	margin-inline: auto;
+}
+
+.rtc-error-court text {
+	font-family: 'Archivo', system-ui, sans-serif;
+}
+
+.rtc-error-mm {
+	font-size: 30px;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	fill: var(--rtc-optic);
+}
+
+.rtc-error-side {
+	font-size: 17px;
+	font-stretch: 110%;
+	font-weight: 750;
+	fill: var(--rtc-white);
+}
+
+/* The 404's replay plays once on load: the ball's track draws in, the mark lands, then the measurement. */
+@media (prefers-reduced-motion: no-preference) {
+	.rtc-error-court.is-playing .rtc-error-track {
+		stroke-dasharray: 420;
+		stroke-dashoffset: 420;
+		animation: rtc-error-track .7s cubic-bezier(.3, .6, .4, 1) .15s forwards;
+	}
+
+	.rtc-error-court.is-playing .rtc-error-mark {
+		opacity: 0;
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: rtc-error-land .3s ease-out .8s forwards;
+	}
+
+	.rtc-error-court.is-playing .rtc-error-measure {
+		opacity: 0;
+		animation: rtc-error-fade .35s ease-out 1.15s forwards;
+	}
+}
+
+@keyframes rtc-error-track {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes rtc-error-land {
+	from {
+		opacity: 0;
+		transform: scale(1.6);
+	}
+
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes rtc-error-fade {
+	to {
+		opacity: 1;
+	}
+}
+
+.rtc-error-cols h3 {
+	margin-bottom: .6rem;
+	padding-bottom: .5rem;
+	font-size: 1.3rem;
+	font-stretch: 120%;
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-error-links {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-error-links li {
+	padding: .45rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-error-links li:last-child {
+	border-bottom: 0;
+}
+
+.rtc-error-site address {
+	margin-bottom: .5rem;
+	line-height: 1.55;
+}
+
+.rtc-error-phone {
+	font-size: 1.3rem;
+	font-stretch: 87.5%;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+
 /* Footer */
 
 .rtc-footer {

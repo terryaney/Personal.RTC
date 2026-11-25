@@ -1,0 +1,69 @@
+@model Rtc.Web.Pages.Errors.PageNotFound.View
+
+<section class="rtc-error-band" aria-labelledby="error-title">
+	<div class="container rtc-error-band-in">
+		<div>
+			<h1 class="rtc-error-call" id="error-title"><span class="rtc-error-call-word">Out.</span> <span class="rtc-error-call-sub">That page landed long.</span></h1>
+			<p>Challenge it? The replay agrees: there&rsquo;s no page at <span class="rtc-error-path">@Model.RequestedPath</span>. Links to our old site didn&rsquo;t make the move when it was rebuilt, but everything on it is still here.</p>
+			@if ( Model.Guesses.Count > 0 )
+			{
+				<p class="rtc-text mb-0">Were you looking for @for ( var i = 0; i < Model.Guesses.Count; i++ ) {<text>@( i == 0 ? "" : i == Model.Guesses.Count - 1 ? " or " : ", " )<a href="@Url.Content( Model.Guesses[ i ].Path )">@Model.Guesses[ i ].Name</a></text>}?</p>
+			}
+			<div class="rtc-error-actions">
+				<a class="btn btn-court" href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a>
+				<a class="btn btn-court-ghost" href="~/">Home</a>
+			</div>
+			<p class="rtc-error-code">Error 404, page not found.</p>
+		</div>
+		<svg class="rtc-error-court is-playing" viewBox="0 0 480 330" role="img" aria-label="Replay: the ball mark is 404 millimetres past the baseline.">
+			<rect width="480" height="196" fill="#2a7a18" />
+			<rect y="196" width="480" height="134" fill="#032d91" />
+			<rect y="196" width="480" height="8" fill="#fff" />
+			<rect x="66" y="196" width="8" height="134" fill="#fff" />
+			<path class="rtc-error-track" d="M110 330 Q 200 214 260 131" fill="none" stroke="#d8f13a" stroke-opacity=".4" stroke-width="12" stroke-linecap="round" />
+			<ellipse class="rtc-error-mark" cx="260" cy="131" rx="25" ry="12" fill="#d8f13a" stroke="#fff" stroke-width="2" />
+			<g class="rtc-error-measure">
+				<line x1="262" y1="143" x2="312" y2="143" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3" />
+				<line x1="304" y1="146" x2="304" y2="193" stroke="#fff" stroke-width="2" />
+				<line x1="296" y1="143" x2="312" y2="143" stroke="#fff" stroke-width="2" />
+				<line x1="296" y1="196" x2="312" y2="196" stroke="#fff" stroke-width="2" />
+				<text class="rtc-error-mm" x="320" y="180">404 mm</text>
+			</g>
+		</svg>
+	</div>
+</section>
+
+<section class="rtc-section" aria-labelledby="error-back">
+	<div class="container">
+		<div class="rtc-head"><h2 id="error-back">Back in Play</h2></div>
+		<div class="row g-4 rtc-error-cols">
+			<div class="col-md-4">
+				<h3>Book and Play</h3>
+				<ul class="rtc-error-links">
+					<li><a href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+					<li><a href="~/#find-a-program">@Model.ProgramsLabel</a></li>
+					<li><a href="~/lessons">Private Lessons</a></li>
+					<li><a href="~/events">Events</a></li>
+					<li><a href="~/pros">Our Pros</a></li>
+				</ul>
+			</div>
+			@foreach ( var site in Model.Sites )
+			{
+				<div class="col-sm-6 col-md-4 rtc-error-site">
+					<h3>@site.Name</h3>
+					<address>
+						@foreach ( var line in site.AddressLines )
+						{
+							<text>@line<br /></text>
+						}
+					</address>
+					@if ( site.PhoneHref is not null )
+					{
+						<a class="rtc-error-phone" href="@site.PhoneHref">@site.Phone</a>
+					}
+					<p class="mt-2 mb-0"><a href="@Url.Content( $"~/{site.Code}" )">View Details</a></p>
+				</div>
+			}
+		</div>
+	</div>
+</section>

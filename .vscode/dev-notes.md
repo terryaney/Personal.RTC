@@ -32,3 +32,6 @@ When Claude needs to build or re-import and your F5 has `bin` or `rtc.db` locked
 ## Signing in locally
 - Open `/admin` (`/login` is unlisted). Staff are listed in `Rtc:Staff` in `appsettings.Development.json`.
 - With the debugger attached (F5), the sign-in email and its code are written to the Debug Console. Without a debugger, the code isn't shown anywhere.
+
+## Publishing
+While publishing, copy `deploy/app_offline.htm` into the site's root folder on the server; IIS shows it (with a 503) to every visitor and refreshes it every 15 seconds. Delete it when the publish is done. Its phone numbers are typed in, so edit it if one changes. It stays out of `src/` so a publish never ships it.

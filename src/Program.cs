@@ -28,6 +28,7 @@ builder.Services.AddRazorPages( options =>
 
 var app = builder.Build();
 
+app.UseStatusCodePagesWithReExecute( "/error/{0}" );
 app.UseRtcMedia();
 app.UseAuthentication();
 app.UseAuthorization();

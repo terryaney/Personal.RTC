@@ -2,14 +2,20 @@
 
 Refreshed 2026-11-25 (forty-sixth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** RTC-05 (pattern 31, Home as the example for a public page reading data; pattern 30's links settled); RTC-01 (links inside a sentence keep their underline; the Court Availability dot, glowing, before every Court Availability link); RTC-11 (shared loads for a page and its layout, deferred); RTC-00 (Home approved).
+**Last review's answers were recorded in:** RTC-05 (pattern 31, Home as the example for a public page reading data; pattern 30's links settled); RTC-01 (links inside a sentence keep their underline; the Court Availability dot, glowing, before every Court Availability link); RTC-11 (shared loads for a page and its layout, deferred); RTC-00 (Home approved). **Since then:** the error pages' style, A (Line Call) with `app-offline-a.htm`, in RTC-01 and RTC-00; their seven details in RTC-01's Error pages.
 
 ## Waiting on you
-Nothing right now.
+1. **Error pages built in style A** (recorded in RTC-05 as a pattern once approved). Try any missing path, e.g. `/rtc/juniors.aspx` or `/birthday-party-info`, and `/admin` signed in as the dev `desk@example.com` (Bookings only).
+   - `Program.cs`: `UseStatusCodePagesWithReExecute( "/error/{0}" )` sends every empty 4xx/5xx response to `Pages/Errors/Status.cshtml` (`/error/{code}`) with the original method; it renders the 404 or 403 and sets that status, and for any other code returns the code with an empty body, as before. A GET or POST that misses lands there (no antiforgery check on that page).
+   - `Pages/Errors/Services/PageNotFound.cs`: the guesses, made from the missing path's words: program names and slugs first (current season's site first), then a group word (junior, adult, senior), then a page word (court, lesson, pro, shop, party, event), then the sites (indoor, outdoor, contact, hours, fees…); at most three, hidden when none match. `_PageNotFound.cshtml` has the band and Back in Play.
+   - `Pages/Errors/Services/NoAccess.cs` and `_NoAccess.cshtml`: the sign-in's roles and the role the page needs from `StaffPolicies.AreaRoles` (`/admin` → Content only today; booking pages add a row in Phase 4). Staff Dashboard shows only to a sign-in that can open it (Bookings-only lands on Home today), Sign Out to anyone signed in; a visitor who isn't signed in (only by typing `/error/403`) gets Staff Sign In.
+   - `rtc.css`: the Error pages section (`rtc-error-*`). `PublicLayout.Info` is now public so the 404 lists the sites as the footer does.
+   - `deploy/app_offline.htm`: the shipped copy of `Prototypes/app-offline-a.htm`, outside `src/` so a publish never ships it; `.vscode/dev-notes.md` "Publishing" says how to use it.
+   - Side effects to know: a page or handler that returns an empty 404 or 403 (an admin row that's gone, a script's fetch) now gets the public 404/403 page as its body, with the same status. →
+2. **Footer "Staff dashboard"** in `_Layout.cshtml` is lowercase, against the Title Case rule; "Staff Dashboard"? → 
 
 ## Next from Claude (in this order)
-1. **Error pages (Terry, 2026-11-24):** a clever, sharp 404, 403 and `App_Offline.htm` (shown while publishing). New public designs, so kat-frontend-design prototypes come first (RTC-00); Terry picks one.
-2. **Component sheet on the site (Terry, 2026-11-24):** the current public component sheet (the prototype's, built from `rtc.css`), kept up to date as components are built, under `/admin` so only staff see it. Claude proposes its route and when it's built.
+1. **Component sheet on the site (Terry, 2026-11-24):** the current public component sheet (the prototype's, built from `rtc.css`), kept up to date as components are built, under `/admin` so only staff see it. Claude proposes its route and when it's built.
 
 ## Later (not blocking)
 - **Phase 4 starts by asking Terry:** whether bookings use the member list before the club's sign-off (RTC-10 question 3; the approved dialog is built around it); a field for how a player paid (the sheets' CASH or CHARGE); any built-in rate rules for the player rate picker beyond "never PCT". The HTML booking email is its own prototype, done last.

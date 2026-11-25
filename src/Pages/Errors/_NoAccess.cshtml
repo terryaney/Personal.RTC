@@ -1,0 +1,71 @@
+@model Rtc.Web.Pages.Errors.NoAccess.View
+@{
+	static string JoinAnd( IReadOnlyList<string> items ) =>
+		items.Count < 2 ? string.Join( "", items ) : $"{string.Join( ", ", items.Take( items.Count - 1 ) )} and {items[ ^1 ]}";
+
+	var roles = JoinAnd( Model.Roles );
+}
+
+<section class="rtc-error-band" aria-labelledby="error-title">
+	<div class="container rtc-error-band-in">
+		<div>
+			<h1 class="rtc-error-call rtc-error-call--long" id="error-title">Not your side of the net.</h1>
+			@if ( !Model.SignedIn )
+			{
+				<p>This page is for signed-in staff, so it&rsquo;s out of play until you sign in.</p>
+			}
+			else if ( Model.Needs is not null )
+			{
+				<p>Your staff sign-in covers <strong class="text-white">@roles</strong>. This page is on the <strong class="text-white">@Model.Needs</strong> side, so it&rsquo;s out of play for you. If you need it, ask an Admin to add the @Model.Needs role to your sign-in.</p>
+			}
+			else
+			{
+				<p>Your staff sign-in covers <strong class="text-white">@roles</strong>, and this page needs a role your sign-in doesn&rsquo;t have. If you need it, ask an Admin to add it to your sign-in.</p>
+			}
+			<div class="rtc-error-actions">
+				@if ( !Model.SignedIn )
+				{
+					<a class="btn btn-court" href="~/login">Staff Sign In</a>
+				}
+				else if ( Model.EditsContent )
+				{
+					<a class="btn btn-court" href="~/admin">Staff Dashboard</a>
+				}
+				<a class="btn btn-court-ghost" href="~/">Home</a>
+				@if ( Model.SignedIn )
+				{
+					<form method="post" asp-page="/Account/Logout" class="d-inline"><button type="submit" class="rtc-action">Sign Out</button></form>
+				}
+			</div>
+			<p class="rtc-error-code">Error 403, no access.</p>
+		</div>
+		<svg class="rtc-error-court" viewBox="0 0 480 270" role="img" aria-labelledby="error-figure">
+			<title id="error-figure">A court split by the net: your side is open, the other side is shaded.</title>
+			<defs>
+				<pattern id="rtc-error-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+					<rect width="10" height="10" fill="#0b1a3a" fill-opacity=".55" />
+					<rect width="5" height="10" fill="#0b1a3a" fill-opacity=".35" />
+				</pattern>
+			</defs>
+			<rect width="480" height="270" fill="#2a7a18" />
+			<rect x="45" y="40" width="390" height="180" fill="#032d91" />
+			<g fill="none" stroke="#fff" stroke-width="3">
+				<rect x="45" y="40" width="390" height="180" />
+				<line x1="45" y1="62.5" x2="435" y2="62.5" />
+				<line x1="45" y1="197.5" x2="435" y2="197.5" />
+				<line x1="130" y1="62.5" x2="130" y2="197.5" />
+				<line x1="340" y1="62.5" x2="340" y2="197.5" />
+				<line x1="130" y1="130" x2="340" y2="130" />
+				<line x1="45" y1="130" x2="53" y2="130" />
+				<line x1="427" y1="130" x2="435" y2="130" />
+			</g>
+			<rect x="237" y="0" width="243" height="270" fill="url(#rtc-error-hatch)" />
+			<line x1="235" y1="26" x2="235" y2="234" stroke="#fff" stroke-width="6" />
+			<rect x="230" y="20" width="10" height="10" fill="#fff" />
+			<rect x="230" y="230" width="10" height="10" fill="#fff" />
+			<circle cx="178" cy="98" r="8" fill="#d8f13a" />
+			<text class="rtc-error-side" x="45" y="259">@( Model.Roles.Count > 0 ? $"Your Side: {string.Join( ", ", Model.Roles )}" : "Your Side" )</text>
+			<text class="rtc-error-side" x="435" y="259" text-anchor="end">@( Model.Needs ?? "Staff Only" )</text>
+		</svg>
+	</div>
+</section>

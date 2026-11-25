@@ -89,7 +89,7 @@ public sealed class PublicLayout
 		};
 	}
 
-	private static SiteInfo Info( Site site ) => new(
+	public static SiteInfo Info( Site site ) => new(
 		site.Code,
 		site.Name,
 		ShortName( site ),

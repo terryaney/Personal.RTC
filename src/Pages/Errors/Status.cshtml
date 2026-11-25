@@ -1,0 +1,14 @@
+@page "/error/{code:int:range(400,599)}"
+@model Rtc.Web.Pages.Errors.StatusModel
+@{
+	ViewData[ "Title" ] = Model.Missing is not null ? "Page Not Found (404)" : "No Access (403)";
+}
+
+@if ( Model.Missing is { } missing )
+{
+	<partial name="_PageNotFound" model="missing" />
+}
+else if ( Model.Forbidden is { } forbidden )
+{
+	<partial name="_NoAccess" model="forbidden" />
+}
