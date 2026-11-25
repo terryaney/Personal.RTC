@@ -21,7 +21,7 @@
 							"items": {
 								"type": "object",
 								"additionalProperties": false,
-								"required": [ "Email", "Name", "Role" ],
+								"required": [ "Email", "Name", "Roles" ],
 								"properties": {
 									"Email": {
 										"type": "string",
@@ -32,10 +32,12 @@
 										"type": "string",
 										"description": "Shown in the admin top bar."
 									},
-									"Role": {
-										"type": "string",
-										"enum": [ "Staff", "Admin" ],
-										"description": "Admin edits content and manages reservations. Staff manages reservations only."
+									"Roles": {
+										"type": "array",
+										"minItems": 1,
+										"uniqueItems": true,
+										"items": { "type": "string", "enum": [ "Bookings", "Content", "Admin" ] },
+										"description": "Admin does everything. Content edits every admin page and uploads photos and documents. Bookings makes bookings."
 									}
 								}
 							}

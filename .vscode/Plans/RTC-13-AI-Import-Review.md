@@ -24,7 +24,7 @@ For 2 and 3, also ask for whatever the section lists as needed that he hasn't gi
 | What | Where |
 |---|---|
 | Design and decisions | RTC-12, "AI brochure extraction" |
-| Rules file the AI is given | `{site}-rules.md`, downloaded from the import dialog's step 1 (usually in `%USERPROFILE%\Downloads`); built by `src/Pages/Admin/Maintenance/BrochurePrompt.cs`. It lists the draft's rows by `match` name and the JSON shape. |
+| Rules file the AI is given | `{site}-rules.md`, downloaded from the import dialog's step 1 (usually in `%USERPROFILE%\Downloads`); built by `src/Pages/Admin/Maintenance/Services/BrochurePrompt.cs`. It lists the draft's rows by `match` name and the JSON shape. |
 | The JSON's shape in code | `BrochureFile.cs` (dates and times are strings, so a bad value is reported rather than failing the file) |
 | Comparing and applying | `BrochureChanges.cs` (comparison rules: RTC-12, "Comparing"); `BrochureReview.cs` (the review snapshot); `BrochureReport.cs` (the Not Imported and AI Notes downloads) |
 | Handlers | `src/Pages/Admin/Maintenance/Index.cshtml.cs`: `Rules`, `Read`, `Review`, `Import`, `NotImported`, `Notes` |

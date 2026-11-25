@@ -14,7 +14,7 @@ public sealed record ImagePicker( string Name, MediaLibrary.Image? Picked, strin
 {
 	public string ElementId => Id ?? TagBuilder.CreateSanitizedId( Name, "_" );
 
-	/// <summary>Set in <c>HttpContext.Items</c> by a picker with Upload New, so the layout adds the upload dialog once.</summary>
+	/// <summary>Set in <c>HttpContext.Items</c> to the folders by a picker with Upload New, so the layout adds the upload dialog once.</summary>
 	public const string UploadModalKey = "ImagePicker.UploadModal";
 
 	public static FileDrop UploadDrop => new(

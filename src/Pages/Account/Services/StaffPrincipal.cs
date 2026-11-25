@@ -16,7 +16,7 @@ public static class StaffPrincipal
 				[
 					new Claim( ClaimTypes.Email, staff.Email ),
 					new Claim( ClaimTypes.Name, staff.Name ),
-					new Claim( ClaimTypes.Role, staff.Role.ToString() )
+					.. RoleNames( staff ).Select( r => new Claim( ClaimTypes.Role, r ) )
 				],
 				CookieAuthenticationDefaults.AuthenticationScheme
 			)
@@ -36,10 +36,14 @@ public static class StaffPrincipal
 			return;
 		}
 
-		if ( principal.FindFirstValue( ClaimTypes.Name ) != staff.Name || !principal.IsInRole( staff.Role.ToString() ) )
+		var roles = principal.FindAll( ClaimTypes.Role ).Select( c => c.Value ).ToHashSet();
+
+		if ( principal.FindFirstValue( ClaimTypes.Name ) != staff.Name || !roles.SetEquals( RoleNames( staff ) ) )
 		{
 			context.ReplacePrincipal( Create( staff ) );
 			context.ShouldRenew = true;
 		}
 	}
+
+	private static IEnumerable<string> RoleNames( StaffMember staff ) => staff.Roles.Distinct().Select( r => r.ToString() );
 }

@@ -83,14 +83,14 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Sig
 		await HttpContext.SignInAsync( StaffPrincipal.Create( staff ), new AuthenticationProperties { IsPersistent = true } );
 		LogSignedIn( staff.Email );
 
-		return LocalRedirect( Landing( staff.Role ) );
+		return LocalRedirect( Landing( staff ) );
 	}
 
-	private string Landing( StaffRole? role = null )
+	private string Landing( StaffMember? staff = null )
 	{
 		if ( Url.IsLocalUrl( ReturnUrl ) ) return ReturnUrl;
 
-		return ( role ?? ( User.IsInRole( nameof( StaffRole.Admin ) ) ? StaffRole.Admin : StaffRole.Staff ) ) == StaffRole.Admin ? "~/admin" : "~/";
+		return ( staff?.EditsContent() ?? User.EditsContent() ) ? "~/admin" : "~/";
 	}
 
 	[LoggerMessage( Level = LogLevel.Debug, Message = "Sign-in code not sent: {email} isn't on the staff list" )]

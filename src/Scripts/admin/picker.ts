@@ -40,16 +40,36 @@ const build = ( select: HTMLSelectElement ) => {
 		return item;
 	};
 
+	// data-picker-picked-first lists the chosen option after None, above the rest, as the image picker does; an optgroup's label heads its options.
+	const pickedFirst = select.dataset.pickerPickedFirst !== undefined;
 	const fill = () => {
 		const end = menu.querySelector( ".admin-picker-none" );
-		for ( const option of select.options ) {
-			if ( option.value === "" && !optional ) continue;
+		const put = ( node: Node ) => menu.insertBefore( node, end );
+		const picked = pickedFirst ? [ ...select.options ].find( o => o.selected && o.value !== "" ) : undefined;
+		const top = [ ...select.options ].filter( o => ( o.value === "" && optional ) || o === picked );
 
-			addItem( option, end );
-			if ( option.value === "" && select.options.length > 1 ) {
-				menu.insertBefore( Object.assign( document.createElement( "hr" ), { className: "dropdown-divider", ariaHidden: "true" } ), end );
+		top.forEach( option => addItem( option, end ) );
+		if ( top.length > 0 && select.options.length > top.length ) {
+			put( Object.assign( document.createElement( "hr" ), { className: "dropdown-divider", ariaHidden: "true" } ) );
+		}
+
+		const rest = ( option: Element ) => option instanceof HTMLOptionElement && option.value !== "" && option !== picked;
+		for ( const child of select.children ) {
+			if ( child instanceof HTMLOptGroupElement ) {
+				const options = [ ...child.children ].filter( rest ) as HTMLOptionElement[];
+				if ( options.length === 0 ) continue;
+
+				put( Object.assign( document.createElement( "h6" ), { className: "dropdown-header", role: "presentation", textContent: child.label } ) );
+				options.forEach( option => addItem( option, end ) );
+			}
+			else if ( rest( child ) ) {
+				addItem( child as HTMLOptionElement, end );
 			}
 		}
+	};
+	const refill = () => {
+		menu.querySelectorAll( "[role=option], .dropdown-divider, .dropdown-header" ).forEach( node => node.remove() );
+		fill();
 	};
 	fill();
 
@@ -229,10 +249,15 @@ const build = ( select: HTMLSelectElement ) => {
 	select.addEventListener( "change", sync );
 	// A page that changes the select's options dispatches this to redraw the menu.
 	select.addEventListener( "picker:refresh", () => {
-		menu.querySelectorAll( "[role=option], .dropdown-divider" ).forEach( node => node.remove() );
-		fill();
+		refill();
 		sync();
 	} );
+	if ( pickedFirst ) {
+		toggle.addEventListener( "show.bs.dropdown", () => {
+			refill();
+			sync();
+		} );
+	}
 	sync();
 };
 

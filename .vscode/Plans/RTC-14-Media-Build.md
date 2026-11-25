@@ -32,4 +32,4 @@ Written 2026-11-24 at the end of the media planning session, to hand the build t
 Terry's Font Awesome Free downloads (`magnifying-glass-solid`, `circle-xmark-solid`, `circle-regular`, `circle-check-regular`; the prototype's `proto-i-search`, `proto-i-clear`, `proto-i-circle`, `proto-i-circle-check`), the upload-into-tray icon replacing `admin-i-upload` everywhere (the file drop box included), the camera, a picture icon for Gallery, and the phone's bolder chevron. Update File and Update Form use `admin-i-repeat`.
 
 ## After the build
-**The build is complete (steps 1–8 built 2026-11-24), pending Terry's one review (RTC-08 item 3).** RTC-08 then moves to Phase 3 (the public layout and Home). Terry reviews every image field's starting folder once media is built (RTC-03 "Picker").
+**The build is complete (steps 1–8 built 2026-11-24) and approved in Terry's one review (2026-11-24; patterns in RTC-05, his notes in the RTC-07 log).** RTC-08 moves to Phase 3 (the public layout and Home). Terry reviews every image field's starting folder once media is built (RTC-03 "Picker").

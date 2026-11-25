@@ -3,7 +3,7 @@
 @using Rtc.Web.Pages.Admin
 @inject RtcDbContext Db
 @{
-	var isAdmin = User.IsInRole( "Admin" );
+	var isAdmin = Rtc.Web.Configuration.StaffPolicies.EditsContent( User );
 	var site = AdminSite.FromRoute( Context );
 	var siteName = site is null ? null : site == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == site ).Select( s => s.Name ).SingleAsync();
 	var shortName = site == AdminSite.Club ? AdminSite.ClubShortName : null;
@@ -256,9 +256,9 @@
 		</div>
 	</div>
 
-	@if ( Context.Items.ContainsKey( ImagePicker.UploadModalKey ) )
+	@if ( Context.Items[ ImagePicker.UploadModalKey ] is IReadOnlyList<MediaLibrary.Filter> uploadFolders )
 	{
-		<partial name="_ImageUploadModal" />
+		<partial name="_ImageUploadModal" model="uploadFolders" />
 	}
 
 	@if ( Context.Items.ContainsKey( DocumentPicker.UploadModalKey ) )

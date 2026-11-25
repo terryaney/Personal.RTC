@@ -27,7 +27,7 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Build order | Data first: schema and import, then staff sign-in and admin screens on the imported data, then the public pages, then reservations. See RTC-02 Phases and RTC-06 |
 | Code structure | Vertical slice architecture: Razor Pages grouped by feature, and each page uses `RtcDbContext` directly. No repositories or service layers over EF. See RTC-02 |
 | Content editing | Admin forms built into the site. The xlsx export is retired |
-| Staff login | An emailed 6-digit code. The staff list lives in appsettings |
+| Staff login | An emailed 6-digit code. The staff list lives in appsettings, each with a list of roles: Admin (everything), Content (admin pages and uploads), Bookings (bookings) (Terry, 2026-11-24; RTC-03) |
 | Email sending | Behind an email service interface in DI, with a stub implementation until a provider is chosen. Choosing the provider is deferred |
 | Brand | Club Blue `#032D91` leads, green `#3BAB23` is the accent. Indoor is coded blue, outdoor green |
 | Reservations | The new tool becomes the system of record; bookings are phone or desk only today. Staff book, the public views |

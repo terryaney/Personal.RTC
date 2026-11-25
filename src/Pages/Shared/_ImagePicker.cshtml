@@ -9,7 +9,7 @@
 
 	if ( Model.UploadFolder is not null )
 	{
-		Context.Items[ ImagePicker.UploadModalKey ] = true;
+		Context.Items[ ImagePicker.UploadModalKey ] = Model.Filters.Folders;
 	}
 }
 <div class="admin-inline" data-image-picker="@Url.Page( "/Admin/Media/Index", "Pick", new { site = AdminSite.Club } )"
@@ -20,7 +20,7 @@
 				aria-invalid="@( invalid ? "true" : null )" aria-haspopup="listbox" aria-expanded="false" data-bs-toggle="dropdown" data-bs-auto-close="outside">@( Model.Picked?.FileName ?? "Choose an image" )</button>
 		<div class="dropdown-menu admin-menu admin-img-panel">
 			<div class="admin-img-panel-filters">
-				<select class="form-select form-select-sm" aria-label="Folder or event" data-image-filter>
+				<select class="form-select" aria-label="Folder or event" data-picker data-picker-class="admin-picker-sm" data-image-filter>
 					<option value="@MediaLibrary.AllFilter" selected="@( Model.Filter == MediaLibrary.AllFilter )">All Images</option>
 					<optgroup label="Folders">
 						@foreach ( var folder in Model.Filters.Folders )
@@ -55,7 +55,7 @@
 	@if ( Model.UploadFolder is { } folderToFill )
 	{
 		<button type="button" class="btn btn-outline-primary" title="Upload New" data-image-upload="@Url.Page( "/Admin/Media/Index", "PickUpload", new { site = AdminSite.Club } )"
-				data-image-upload-folder="@folderToFill.Value" data-image-upload-where="@folderToFill.Name">
+				data-image-upload-folder="@folderToFill.Value">
 			<svg aria-hidden="true"><use href="#admin-i-upload" /></svg><span class="admin-inline-label">Upload New</span>
 		</button>
 	}

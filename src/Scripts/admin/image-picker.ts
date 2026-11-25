@@ -22,7 +22,7 @@ interface UploadTarget {
 
 const placeholder = "Choose an image";
 const thumbs: { button: HTMLButtonElement; popover: bootstrap.Popover }[] = [];
-let openUpload: ( ( target: UploadTarget, where: string, addsToList: boolean ) => void ) | null = null;
+let openUpload: ( ( target: UploadTarget, addsToList: boolean ) => void ) | null = null;
 
 // A [data-image-picker] (Shared/_ImagePicker) is an image field: a picker listing the Media page's images under a Folder/Event filter
 // and a search, the picked image first; a thumbnail button showing the picture in a popover; and Upload New, which files one image and picks it.
@@ -189,10 +189,6 @@ function build( host: HTMLElement ): void {
 	} );
 
 	filter.addEventListener( "change", () => void load() );
-	// Bootstrap's menu keys would move the focus off the filter instead of changing it.
-	filter.addEventListener( "keydown", e => {
-		if ( e.key === "ArrowDown" || e.key === "ArrowUp" ) e.stopPropagation();
-	} );
 
 	search.addEventListener( "input", () => {
 		clearTimeout( timer );
@@ -229,17 +225,17 @@ function build( host: HTMLElement ): void {
 				host.closest( "form" )?.requestSubmit( add );
 			}
 		}
-	}, upload.dataset.imageUploadWhere ?? "", !!add ) );
+	}, !!add ) );
 }
 
 function startUploadModal(): void {
 	const element = document.querySelector<HTMLElement>( "[data-image-upload-modal]" );
 	const drop = element?.querySelector<HTMLElement>( "[data-filedrop]" );
 	const caption = element?.querySelector<HTMLInputElement>( "[data-image-upload-caption]" );
-	const where = element?.querySelector<HTMLElement>( "[data-image-upload-where]" );
+	const folder = element?.querySelector<HTMLSelectElement>( "[data-image-upload-folder]" );
 	const ok = element?.querySelector<HTMLButtonElement>( "[data-image-upload-ok]" );
 	const error = drop?.querySelector<HTMLElement>( "[data-filedrop-error]" );
-	if ( !element || !drop || !caption || !where || !ok || !error ) return;
+	if ( !element || !drop || !caption || !folder || !ok || !error ) return;
 
 	const modal = bootstrap.Modal.getOrCreateInstance( element );
 	let target: UploadTarget | null = null;
@@ -256,13 +252,14 @@ function startUploadModal(): void {
 		if ( busy ) e.preventDefault();
 	} );
 
-	openUpload = ( next, folderName, addsToList ) => {
+	openUpload = ( next, addsToList ) => {
 		target = next;
 		label = addsToList ? "Upload and Add" : "Upload and Pick";
 		clearFiles( drop );
 		caption.value = "";
 		ok.textContent = label;
-		where.textContent = `Filed in ${folderName}.`;
+		folder.value = next.folder;
+		folder.dispatchEvent( new Event( "change" ) );
 		ready();
 		modal.show();
 	};
@@ -277,7 +274,7 @@ function startUploadModal(): void {
 
 		const body = new FormData();
 		body.append( "file", file );
-		body.append( "folder", target.folder );
+		body.append( "folder", folder.value );
 		body.append( "caption", caption.value );
 
 		const response = await fetch( target.url, {

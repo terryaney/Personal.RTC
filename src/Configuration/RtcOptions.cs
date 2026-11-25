@@ -11,11 +11,24 @@ public sealed class RtcOptions
 	public List<StaffMember> Staff { get; set; } = [];
 }
 
-public enum StaffRole { Staff, Admin }
+/// <summary>Bookings makes bookings; Content edits every admin page and uploads media; Admin does everything.</summary>
+public enum StaffRole { Bookings, Content, Admin }
+
+public static class StaffPolicies
+{
+	/// <summary>The admin pages: Admin or Content.</summary>
+	public const string Content = "Content";
+
+	public static readonly string[] ContentRoles = [ nameof( StaffRole.Admin ), nameof( StaffRole.Content ) ];
+
+	public static bool EditsContent( this StaffMember staff ) => staff.Roles.Any( r => r is StaffRole.Admin or StaffRole.Content );
+
+	public static bool EditsContent( this System.Security.Claims.ClaimsPrincipal user ) => ContentRoles.Any( user.IsInRole );
+}
 
 public sealed class StaffMember
 {
 	public string Email { get; set; } = "";
 	public string Name { get; set; } = "";
-	public StaffRole Role { get; set; }
+	public List<StaffRole> Roles { get; set; } = [];
 }

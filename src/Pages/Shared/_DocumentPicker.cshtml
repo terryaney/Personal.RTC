@@ -7,7 +7,7 @@
 <div class="admin-inline" data-document-picker data-document-upload="@Url.Page( "/Admin/Media/Index", "DocumentUpload", new { site = AdminSite.Club } )"
 	 data-document-replace="@Url.Page( "/Admin/Media/Index", "DocumentReplace", new { site = AdminSite.Club } )">
 	<select id="@Model.ElementId" name="@Model.Name" class="form-select@( invalid ? " input-validation-error" : "" )" data-picker="optional"
-			data-picker-class="admin-inline-grow admin-inline-half" data-picker-menu="dropdown-menu-end admin-doc-menu" data-document-select>
+			data-picker-class="admin-inline-grow admin-inline-half" data-picker-menu="dropdown-menu-end admin-doc-menu" data-picker-picked-first data-document-select>
 		<option value="">None</option>
 		@foreach ( var option in Model.Options )
 		{

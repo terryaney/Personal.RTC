@@ -48,3 +48,8 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 **Not built (Terry, 2026-11-24).** The media folders are fixed (Indoor, Outdoor, Pros, Pro Shop, Miscellaneous) and changed only by Terry in the database; search by folder, event and caption covers a library of a few hundred images.
 
 **Bring back when** staff need their own grouping: an admin for `MediaFolder` rows (add, rename, delete when empty), listed after the fixed folders. Renaming one moves its files on disk, since disk mirrors the folders.
+
+## Booking admin role
+**Not built (Terry, 2026-11-24).** Staff roles are a list of Admin, Content and Bookings (RTC-03); Bookings only makes bookings. A `BookingAdmin` entry would add to Bookings, not replace it.
+
+**Bring back when** reservations need a desk role that can do more than book, e.g. change a booking's price: a `BookingAdmin` role between Staff and Admin, added to `StaffRole` with its own policy.

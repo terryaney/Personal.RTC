@@ -1,4 +1,5 @@
 @using Rtc.Web.Pages.Admin
+@model IReadOnlyList<MediaLibrary.Filter>
 <div class="modal fade" id="image-upload-modal" tabindex="-1" aria-labelledby="image-upload-title" aria-hidden="true" data-image-upload-modal>
 	<div class="modal-dialog modal-dialog-centered">
 		<div class="modal-content">
@@ -10,7 +11,13 @@
 				<partial name="_FileDrop" model="ImagePicker.UploadDrop" />
 				<label class="form-label mt-3" for="image-upload-caption">Caption</label>
 				<input class="form-control" id="image-upload-caption" maxlength="@Rtc.Web.Pages.Admin.Media.IndexModel.CaptionLength" autocomplete="off" data-image-upload-caption />
-				<p class="form-text mb-0" data-image-upload-where></p>
+				<label class="form-label mt-3" for="image-upload-folder">Folder</label>
+				<select class="form-select" id="image-upload-folder" data-picker data-image-upload-folder>
+					@foreach ( var folder in Model )
+					{
+						<option value="@folder.Value">@folder.Name</option>
+					}
+				</select>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
