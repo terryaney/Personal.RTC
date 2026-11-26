@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Programs.SchedulesModel
 @{
 	ViewData[ "Title" ] = $"{Model.Current!.Name} Schedules";
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Program( Model.SiteCode, Model.Current );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 }
 

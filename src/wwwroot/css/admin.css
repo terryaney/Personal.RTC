@@ -2009,3 +2009,45 @@ main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step
 	text-decoration: none;
 }
 
+
+/* Admin footer: navy like the public footer, the club's home page on the left and the page's public page on the right; it sits at the window's foot on short pages */
+body:has(> .admin-footer) {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+}
+
+body:has(> .admin-footer) > main {
+	flex: 1 0 auto;
+}
+
+.admin-footer {
+	padding: 1.1rem 0;
+	font-size: .92rem;
+	background: var(--rtc-navy);
+}
+
+.admin-footer .container {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: .5rem 1.5rem;
+}
+
+.admin-footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	font-weight: 700;
+	color: var(--rtc-white);
+	text-decoration: none;
+}
+
+.admin-footer a:hover {
+	color: var(--rtc-optic);
+}
+
+.admin-footer-ico {
+	width: 1em;
+	height: 1em;
+}

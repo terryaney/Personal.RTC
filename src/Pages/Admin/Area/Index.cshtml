@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Area.IndexModel
 @{
 	ViewData[ "Title" ] = "Dashboard";
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( AdminSite.FromRoute( HttpContext )! );
 }
 
 @if ( Model.HasDraft )

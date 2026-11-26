@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Programs.ProgramModel
 @{
 	ViewData[ "Title" ] = Model.Current is null ? Model.Heading : $"{Model.Current.Name} Details";
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Program( Model.SiteCode, Model.Current );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 }
 

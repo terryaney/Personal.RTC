@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Pros.ProModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Pro( Model.Current );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Pros/Index", new { site = AdminSite.Club } );
 }

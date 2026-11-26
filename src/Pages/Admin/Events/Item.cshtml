@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Events.ItemModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PublicPage.ViewDataKey ] = Model.PublicPageUrl;
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Events/Index", new { site = AdminSite.Club } );
 }

@@ -43,6 +43,9 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public string GroupName { get; private set; } = "";
 
+	/// <summary>The group's built-in code; null for a shop group.</summary>
+	public string? GroupCode { get; private set; }
+
 	/// <summary>The page texts and code that use the item's saved key; while there are any, the key can't change.</summary>
 	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
 
@@ -143,6 +146,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( group is null ) return null;
 
 		GroupName = group.Name;
+		GroupCode = group.Code;
 
 		if ( Id is null ) return ( group, null );
 

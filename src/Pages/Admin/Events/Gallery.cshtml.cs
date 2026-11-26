@@ -40,6 +40,9 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 
 	public EventOccurrence Occurrence { get; private set; } = null!;
 
+	/// <summary>The public page the footer's View Site Page opens; null with none.</summary>
+	public string? PublicPageUrl { get; private set; }
+
 	public IReadOnlyList<MediaCard> Cards { get; private set; } = [];
 
 	/// <summary>The gallery's images that match the search, on every page.</summary>
@@ -210,6 +213,7 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 			.SingleOrDefaultAsync( o => o.Id == Id && o.EventId == EventId && !o.IsDeleted && !o.Event.IsDeleted ) is not { } occurrence ) return false;
 
 		Occurrence = occurrence;
+		PublicPageUrl = await PublicPage.EventAsync( db, EventId, Id );
 
 		return true;
 	}

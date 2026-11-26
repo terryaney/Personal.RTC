@@ -182,6 +182,16 @@
 		@RenderBody()
 	</main>
 
+	<footer class="admin-footer">
+		<div class="container">
+			<a href="~/">@Rtc.Web.Pages.Shared.PublicLayout.ClubName</a>
+			@if ( ViewData[ PublicPage.ViewDataKey ] is string publicPage )
+			{
+				<a href="@Url.Content( publicPage )" target="_blank" rel="noopener">View Site Page<svg class="admin-footer-ico" aria-hidden="true"><use href="#admin-i-external" /></svg></a>
+			}
+		</div>
+	</footer>
+
 	@if ( hasPanel )
 	{
 		<div class="offcanvas offcanvas-end admin-panel" tabindex="-1" id="admin-panel" data-bs-backdrop="false" data-bs-scroll="true" aria-labelledby="admin-panel-title">

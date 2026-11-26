@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.ProShop.ItemModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.ProShop( Model.SiteCode, Model.GroupCode );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ PanelButton.UsageViewData ] = Model.PanelUsage;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode, id = Model.GroupId } );

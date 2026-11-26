@@ -47,6 +47,9 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	/// <summary>A built-in service group, with its Photos, whose Text leads its page; it can't be deleted. A shop group's Text is a note under its items.</summary>
 	public bool IsBuiltIn { get; private set; }
 
+	/// <summary>The built-in group's code; null for a shop group or when adding.</summary>
+	public string? GroupCode { get; private set; }
+
 	public IReadOnlyList<ItemRow> Items { get; private set; } = [];
 
 	/// <summary>The service's photo list; null unless the group is built in.</summary>
@@ -232,6 +235,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		SavedName = group.Name;
 		IsBuiltIn = group.Code is not null;
+		GroupCode = group.Code;
 
 		var items = await db.PriceItems.AsNoTracking()
 			.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted )

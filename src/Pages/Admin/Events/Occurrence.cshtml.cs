@@ -36,6 +36,9 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 	/// <summary>How many images the saved occurrence's gallery holds.</summary>
 	public int GalleryCount { get; private set; }
 
+	/// <summary>The public page the footer's View Site Page opens; null with none.</summary>
+	public string? PublicPageUrl { get; private set; }
+
 	public string Heading => Id is null ? AddHeading : EditHeading;
 
 	/// <summary>The saved occurrence's year, so the crumb names it.</summary>
@@ -126,6 +129,7 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 
 		Event = linked;
 		Current = Id is null ? null : linked.Occurrences.SingleOrDefault( o => o.Id == Id );
+		PublicPageUrl = await PublicPage.EventAsync( db, EventId, Current?.Id );
 
 		if ( Current is not null )
 		{

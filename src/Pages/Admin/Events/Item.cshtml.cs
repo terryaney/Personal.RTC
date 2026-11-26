@@ -78,6 +78,9 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 	/// <summary>How many images <see cref="GalleryOccurrence"/>'s gallery holds.</summary>
 	public int GalleryCount { get; private set; }
 
+	/// <summary>The public page the footer's View Site Page opens; null with none.</summary>
+	public string? PublicPageUrl { get; private set; }
+
 	public bool IsRecurring => Current?.IsRecurring ?? Recurring;
 
 	public string Heading => Id is not null ? EditHeading : IsRecurring ? AddRecurringHeading : AddOneTimeHeading;
@@ -305,6 +308,8 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 					.Select( o => new OccurrenceRow( o.Id, EventDates.Text( o.FirstDate, o.LastDate ), o.CostText, o.EntryDeadline, EventDates.HasEnded( o.FirstDate, o.LastDate, today ), promoted.Count( p => p == o.Id ) ) )
 			];
 		}
+
+		PublicPageUrl = Current is null ? null : await PublicPage.EventAsync( db, Current.Id );
 
 		return Current;
 	}

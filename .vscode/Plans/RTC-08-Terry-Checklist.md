@@ -5,11 +5,10 @@ Refreshed 2026-11-26 (fifty-eighth pass). This is the only list of what's waitin
 **Last review's answers were recorded in:** RTC-05 (pattern 38, Events; pattern 30's section spacing confirmed); RTC-01 (Events: built and approved, with Claude's decisions); RTC-03 (Closing Summary and the event URL field approved); RTC-00 ("Where things stand").
 
 ## Waiting on you
-1. Nothing yet: the admin footer comes next (below).
+1. **Admin footer:** every admin page has a navy footer with **Rochester Tennis Connection** (the public home page) on the left and, where the page has a public page, **View Site Page** on the right, opening in a new tab so a form isn't left. Each page sets its public page (Pages/Admin/PublicPage.cs, ViewData[ PublicPage.ViewDataKey ]); _AdminLayout draws it; dmin.css keeps it at the window's foot on short pages. Claude's choices of page, to review: a site's dashboard, Site Details, Membership (and a due) and Court Details (and a rate) open the site page; the club dashboard, Home Page and What's New open Home; a program's four steps open its program page and a pro's editor their page, only while enabled; Pros opens `/pros`, Events `/events`; an event, its occurrences and gallery open the event page, or an earlier date's year page; Indoor Pro Shop and its shop groups open `/pro-shop`, Private Lessons `/lessons`, Parties and Birthdays `/parties`; Outdoor Pro Shop, Programs (the list), Page Text, Media, Maintenance, History and the Staff Dashboard have none. Answer recorded in RTC-03 (Admin footer) and RTC-05 (a new pattern 39). →
 
 ## Next from Claude (in this order)
-1. **Admin footer** (RTC-03 Admin rules, Terry 2026-11-26): the navy footer with Rochester Tennis Connection on the left and View Site Page on the right where an admin page has a public page; its own change.
-2. **Real events (Terry, 2026-11-26):** Terry brings past and upcoming events from the club's Facebook into the database, with the importer's rules updated to seed them, and talks through ideas for events; this replaces asking the club for event photos (RTC-10).
+1. **Real events (Terry, 2026-11-26):** Terry brings past and upcoming events from the club's Facebook into the database, with the importer's rules updated to seed them, and talks through ideas for events; this replaces asking the club for event photos (RTC-10).
 
 ## Later (not blocking)
 - **Phase 4 starts by asking Terry:** a field for how a player paid (the sheets' CASH or CHARGE); any built-in rate rules for the player rate picker beyond "never PCT". The HTML booking email is its own prototype, done last. Members are settled (RTC-04, Terry, 2026-11-25): the `Member` table is built and seeded from the prototype's JSON on every import; with no rows the Players picker takes typed names.

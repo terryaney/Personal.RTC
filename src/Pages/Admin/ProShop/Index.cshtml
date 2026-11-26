@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.ProShop.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.ProShop( AdminSite.FromRoute( HttpContext )!, null );
 	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 

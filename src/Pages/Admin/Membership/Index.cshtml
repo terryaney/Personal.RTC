@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Membership.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( AdminSite.FromRoute( HttpContext )! );
 	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 

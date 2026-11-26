@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.Events.OccurrenceModel
 @{
 	ViewData[ "Title" ] = $"{Model.Heading} · {Model.Event.Title}";
+	ViewData[ PublicPage.ViewDataKey ] = Model.PublicPageUrl;
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ "CancelUrl" ] = Model.EventUrl( Url );
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( Model.Event.Title, Model.EventUrl( Url ) ) };

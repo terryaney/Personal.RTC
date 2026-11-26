@@ -3,6 +3,7 @@
 @{
 	var occurrence = Model.Occurrence;
 	ViewData[ "Title" ] = $"{GalleryModel.Title} · {Model.Place}";
+	ViewData[ PublicPage.ViewDataKey ] = Model.PublicPageUrl;
 	ViewData[ Crumb.ViewDataKey ] = GalleryModel.Crumbs( Url, occurrence, null );
 	ViewData[ Crumb.TitleViewDataKey ] = GalleryModel.Title;
 	ViewData[ Crumb.HeadingViewDataKey ] = new PageHeading( new Crumb( occurrence.Event.Title, GalleryModel.EventUrl( Url, occurrence.EventId ) ), GalleryModel.Heading( occurrence ) );

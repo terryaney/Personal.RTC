@@ -2,6 +2,7 @@
 @model Rtc.Web.Pages.Admin.WhatsNew.FeatureModel
 @{
 	ViewData[ "Title" ] = FeatureModel.Title;
+	ViewData[ PublicPage.ViewDataKey ] = "~/";
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( UpdateLinks.Name( Model.Current ), UpdateLinks.EditUrl( Url, Model.Id, Model.Current.EventOccurrenceId is not null ) ) };
 }
