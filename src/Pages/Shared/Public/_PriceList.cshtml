@@ -14,7 +14,7 @@
 			<span class="lead" aria-hidden="true"></span>
 			@if ( line.Price is not null )
 			{
-				<span class="val">@line.Price@if ( line.Note is not null ) {<small> @line.Note</small>}</span>
+				<span class="val @( line.PriceIsText ? "is-note" : null )">@line.Price@if ( line.Note is not null ) {<small> @line.Note</small>}</span>
 			}
 		</li>
 	}

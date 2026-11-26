@@ -104,11 +104,13 @@ public static partial class PriceItemImport
 			}
 			else
 			{
-				Add( groups.StringingServices, Parse.PlainText( policy ), policy, null, null );
+				var note = Parse.PlainText( policy );
+				groups.Strings.Body = groups.Strings.Body is null ? note : $"{groups.Strings.Body}\n\n{note}";
+				table.Moved( where, policy, $"The {groups.Strings.Name} group's Body, its note under the items (Terry, 2026-11-26)" );
 			}
 		}
 
-		foreach ( var cost in costs.Where( c => c.Group == groups.Strings ) )
+		foreach ( var cost in costs.Where( c => c.Group == groups.Strings ).OrderBy( c => c.Label, StringComparer.OrdinalIgnoreCase ) )
 		{
 			Add( cost.Group, cost.Label, cost.Value, cost.Cents, cost.Note );
 		}

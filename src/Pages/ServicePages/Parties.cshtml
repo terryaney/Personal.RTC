@@ -1,0 +1,52 @@
+@page "/parties"
+@model Rtc.Web.Pages.ServicePages.PartiesModel
+@using Rtc.Web.Pages.Programs
+@using Rtc.Web.Pages.ServicePages
+@using Rtc.Web.Pages.Shared
+@{
+	const string title = "Parties & Birthdays";
+
+	ViewData[ "Title" ] = title;
+	ViewData[ "Description" ] = $"Birthday parties and site rentals at the {PublicLayout.ClubName}'s Indoor and Outdoor sites.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Facilities;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( title, Url.Page( "/Admin/ProShop/Index", new { site = "indoor" } )! );
+
+	var birthdays = Model.Groups.FirstOrDefault( g => g.Code == PriceGroup.BirthdaysCode );
+	var rental = Model.Groups.FirstOrDefault( g => g.Code == PriceGroup.PartiesCode );
+
+	var facts = new List<KeyFacts.Fact>();
+	if ( birthdays is not null )
+	{
+		facts.Add( new( "Birthday Parties", "Ages 5 and Up", Note: "No tennis experience needed" ) );
+	}
+	if ( rental?.Items.FirstOrDefault() is { } rentalItem )
+	{
+		facts.Add( new( rentalItem.Name, rentalItem.Price ?? "Call for Details", Note: "Part or all of a site" ) );
+	}
+	foreach ( var site in Model.Sites.Where( s => s.PhoneHref is not null ) )
+	{
+		facts.Add( new( site.Name, site.Phone!, site.PhoneHref, site.Code == "indoor" ? "Open all year" : "Summers, at Kutzky Park" ) );
+	}
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Facilities" ), new( title ) ], title, null, null, "" ) )" />
+		<div class="rtc-keyfacts">
+			<partial name="Public/_FactGrid" model="facts" />
+			@if ( birthdays is not null && birthdays.Items.Count > 0 )
+			{
+				<div class="rtc-keyfacts-also">
+					<span class="rtc-label">@birthdays.Name Prices</span>
+					<partial name="Public/_PriceList" model="birthdays.Items" />
+				</div>
+			}
+		</div>
+	</div>
+</header>
+
+@for ( var i = 0; i < Model.Groups.Count; i++ )
+{
+	var group = Model.Groups[ i ];
+	<partial name="Public/_GroupSection" model="@( new GroupSection( group, group == birthdays ? "birthdays" : "parties", group == birthdays ? "Members or not" : "Indoor and Outdoor Sites", BodyFirst: true, ShowPhotos: true, Mist: i % 2 == 1, First: i == 0 ) )" />
+}

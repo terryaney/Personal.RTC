@@ -4,6 +4,7 @@
 	ViewData[ "Title" ] = Model.Heading;
 	ViewData[ PanelButton.UsageViewData ] = Model.PanelUsage;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/ProShop/Index", new { site = Model.SiteCode } );
+	var noteShown = !string.IsNullOrWhiteSpace( Model.Input.Body ) || ViewData.ModelState[ "Input.Body" ]?.Errors.Count > 0;
 }
 
 @section SubNavActions {
@@ -30,6 +31,10 @@
 			</div>
 			<input asp-for="Input.Name" class="form-control" />
 			<span asp-validation-for="Input.Name"></span>
+			@if ( !Model.IsBuiltIn )
+			{
+				<button type="button" class="admin-text-link admin-notes-link" data-reveal="group-note" hidden="@noteShown">+ Add Note Under Items</button>
+			}
 		</div>
 		<div class="col-md-6">
 			<div class="admin-label-row">
@@ -41,12 +46,11 @@
 		</div>
 	</div>
 
-	@if ( Model.IsBuiltIn )
-	{
+	<div id="group-note" hidden="@( !Model.IsBuiltIn && !noteShown )">
 		<div class="admin-text-editor mb-4">
 			<div class="admin-text-input">
 				<div class="admin-text-head">
-					<h2 class="h5"><label asp-for="Input.Body"></label></h2>
+					<h2 class="h5"><label asp-for="Input.Body">@( Model.IsBuiltIn ? "Text" : "Note Under Items" )</label></h2>
 					<partial name="_PanelButton" model="PanelButton.DataValues" />
 					<partial name="_PanelButton" model="PanelButton.Formatting" />
 				</div>
@@ -64,7 +68,7 @@
 				</ul>
 			</div>
 		</div>
-	}
+	</div>
 
 	<partial name="_FormButtons" />
 </form>
@@ -128,9 +132,6 @@ else
 }
 
 @section Panels {
-	@if ( Model.IsBuiltIn )
-	{
-		<partial name="_DataValuesPane" model="Model.Values" />
-		<partial name="_FormattingPane" />
-	}
+	<partial name="_DataValuesPane" model="Model.Values" />
+	<partial name="_FormattingPane" />
 }

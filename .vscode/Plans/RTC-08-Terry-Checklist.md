@@ -1,11 +1,11 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-25 (fiftieth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-26 (fifty-second pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** RTC-05 (pattern 35, the site pages, approved as built with Claude's decisions); RTC-01 (Site pages: style A; the club sees the site at beta); RTC-04 and RTC-07 (members built with Phase 4, seeded from the prototype's JSON; Sunday Is Family Day's Description seeded); RTC-00 (approved).
+**Last review's answers were recorded in:** RTC-05 (pattern 36, the service pages, approved as built with Claude's decisions; pattern 18, a text box's Data Values and Formatting: primary buttons, one lit, the pane names its box and closes on another field, Insert fixed); RTC-00 (approved).
 
 ## Waiting on you
-1. **Next public page:** which page Claude prototypes next with kat-frontend-design (RTC-00). Claude suggests the **service pages**, Pro Shop (`/pro-shop`), Private Lessons (`/lessons`) and Parties & Birthdays (`/parties`): the menus, Home's Find a Program and the site pages already link them, and each is one built-in price group (`Code`, `Body`, prices, photos), so one prototype covers all three. →
+1. **Next public page:** which page Claude prototypes next with kat-frontend-design (RTC-00). Claude suggests **Our Pros** (`/pros` and `/pros/{slug}`): it's in the main menu, the Private Lessons page already links each pro's page, and RTC-08 Later notes the Bio may split into its `#` sections for a fresh layout. Events (`/events`) is the other one in the menu. →
 
 ## Next from Claude (in this order)
 1. Prototypes for the page you pick in item 1, then its build in the style you pick, its new components joining the component sheet (pattern 34).

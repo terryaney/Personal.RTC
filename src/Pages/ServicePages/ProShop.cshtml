@@ -1,0 +1,101 @@
+@page "/pro-shop"
+@model Rtc.Web.Pages.ServicePages.ProShopModel
+@using Rtc.Web.Pages.Programs
+@using Rtc.Web.Pages.ServicePages
+@using Rtc.Web.Pages.Shared
+@{
+	var site = Model.Site;
+
+	ViewData[ "Title" ] = "Pro Shop";
+	ViewData[ "Description" ] = $"The {PublicLayout.ClubName} Pro Shop at the {site.Name}: racquets, shoes, apparel, strings and stringing prices.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Facilities;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( "Pro Shop", Url.Page( "/Admin/ProShop/Index", new { site = site.Code } )! );
+
+	var items = Model.Groups.SelectMany( g => g.Items ).Where( i => !i.PriceIsText ).ToList();
+	var stringingOnly = items.FirstOrDefault( i => string.Equals( i.Name, "Stringing ONLY", StringComparison.OrdinalIgnoreCase ) );
+	var sameDay = items.FirstOrDefault( i => i.Name.StartsWith( "Same Day", StringComparison.OrdinalIgnoreCase ) );
+	var strings = Model.Groups.FirstOrDefault( g => string.Equals( g.Name, "Strings", StringComparison.OrdinalIgnoreCase ) );
+
+	var facts = new List<KeyFacts.Fact>();
+	if ( stringingOnly?.Price is not null )
+	{
+		facts.Add( new( "Stringing Only", stringingOnly.Price, Note: strings?.From is null ? null : $"Strings from {strings.From}" ) );
+	}
+	if ( sameDay?.Price is not null )
+	{
+		facts.Add( new( "Same Day Stringing", $"Add {sameDay.Price}", Note: "In by 2pm, done by 9pm" ) );
+	}
+	if ( site.PhoneHref is not null )
+	{
+		facts.Add( new( "Call the Pro Shop", site.Phone!, site.PhoneHref, $"At the {site.Name}", $"~/{site.Code}" ) );
+	}
+	facts.Add( new( "Demo Racquets", "No Charge", Note: "Try before you buy" ) );
+
+	(string Title, string Text, string Alt)[] shop =
+	[
+		( "Racquets", "The latest racquets from Prince, Head, Wilson and Babolat, and junior racquets too. Try a demo racquet at no charge before you buy; demos stay at the club.", "Racquets in the Pro Shop" ),
+		( "Apparel & Shoes", "Tennis apparel, RTC logo-wear and gift items. Shoes from Wilson, Prince, Asics, Babolat and Nike at competitive prices. Racquets and shoes can be custom-ordered.", "Apparel and shoes in the Pro Shop" ),
+		( "Strings", "Our pros string with Head, Gamma, Prince, Wilson and Babolat. Prices don’t include sales tax.", "Strings in the Pro Shop" )
+	];
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Facilities" ), new( "Pro Shop" ) ], "Pro Shop", site.Code, site.Name, "<p>Serving the tennis player is what we like to do at the RTC Pro Shop!</p>" ) )" />
+		<div class="rtc-keyfacts">
+			<partial name="Public/_FactGrid" model="facts" />
+			<div class="rtc-keyfacts-also rtc-keyfacts-about">
+				<span class="rtc-label">About the Pro Shop</span>
+				<div class="rtc-text"><p>Racquets, shoes, apparel and stringing at the @site.Name.</p></div>
+				@if ( site.AddressLines.Count > 0 )
+				{
+					<p class="rtc-keyfacts-where">
+						@string.Join( ", ", site.AddressLines )
+						@if ( Model.MapUrl is not null )
+						{
+							<a class="rtc-icon-link" href="@Model.MapUrl" target="_blank" rel="noopener" aria-label="Directions to the @site.Name" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a>
+						}
+					</p>
+				}
+				<p class="mt-1 mb-0"><a href="~/@site.Code#hours">@site.Name Hours</a></p>
+			</div>
+		</div>
+	</div>
+</header>
+
+@for ( var i = 0; i < Model.Groups.Count; i++ )
+{
+	<partial name="Public/_GroupSection" model="@( new GroupSection( Model.Groups[ i ], $"group-{i + 1}", "Prices don’t include sales tax", BodyFirst: false, ShowPhotos: false, Mist: i % 2 == 1, First: i == 0 ) )" />
+}
+
+<section class="rtc-section @( Model.Groups.Count % 2 == 1 ? "rtc-section--mist" : null )" id="shop" aria-labelledby="shop-title">
+	<div class="container">
+		<div class="rtc-head"><h2 id="shop-title">In the Shop</h2></div>
+		<div class="row g-4 g-lg-5">
+			@for ( var i = 0; i < shop.Length; i++ )
+			{
+				<div class="col-md-4 rtc-prog-col">
+					@if ( Model.ShopPhotos[ i ] is { } photo )
+					{
+						<figure class="rtc-figure mb-3"><img src="@Url.Content( photo )" alt="@shop[ i ].Alt" loading="lazy" /></figure>
+					}
+					<h3>@shop[ i ].Title</h3>
+					<p class="mb-0">@shop[ i ].Text</p>
+				</div>
+			}
+		</div>
+	</div>
+</section>
+
+@if ( Model.Photos.Count > 0 )
+{
+	<section class="rtc-section @( Model.Groups.Count % 2 == 0 ? "rtc-section--mist" : null )" aria-labelledby="photos-title">
+		<div class="container">
+			<div class="rtc-head">
+				<h2 id="photos-title">At the Pro Shop</h2>
+				<span class="text-secondary">Photos posted by RTC staff</span>
+			</div>
+			<partial name="Public/_ClubPhotos" model="Model.Photos" />
+		</div>
+	</section>
+}

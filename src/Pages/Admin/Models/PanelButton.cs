@@ -4,12 +4,12 @@ namespace Rtc.Web.Pages.Admin;
 /// <param name="Pane">The pane's <c>data-panel-pane</c> id.</param>
 /// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>
 /// <param name="Badge">A count shown after the label, e.g. "2/4"; null for none.</param>
-/// <param name="Primary">The sub-nav's outline primary style; otherwise the outline secondary of the Text heading's row.</param>
+/// <param name="Primary">Outline primary, as the sub-nav and a text box's heading row use; otherwise outline secondary.</param>
 public sealed record PanelButton( string Pane, string Label, string Icon, string? Badge = null, bool Primary = false )
 {
-	public static readonly PanelButton DataValues = new( "values", "Data Values", "admin-i-values" );
+	public static readonly PanelButton DataValues = new( "values", "Data Values", "admin-i-values", Primary: true );
 
-	public static readonly PanelButton Formatting = new( "formatting", "Formatting", "admin-i-format" );
+	public static readonly PanelButton Formatting = new( "formatting", "Formatting", "admin-i-format", Primary: true );
 
 	public static PanelButton Usage( DataKeyUsage usage ) => new( UsagePane, "Usage", "admin-i-usage", usage.Cards.Count.ToString( System.Globalization.CultureInfo.InvariantCulture ), true );
 

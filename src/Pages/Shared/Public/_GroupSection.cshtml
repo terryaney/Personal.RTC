@@ -1,0 +1,41 @@
+@model Rtc.Web.Pages.ServicePages.GroupSection
+@{
+	var group = Model.Group;
+	var columns = group.Items.Count >= 12 ? 3 : group.Items.Count >= 8 ? 2 : 1;
+	var hasPhotos = Model.ShowPhotos && group.Photos.Count > 0;
+}
+<section class="rtc-section @( Model.Mist ? "rtc-section--mist" : null ) @( Model.First ? "pt-4" : null )" id="@Model.Id" aria-labelledby="@( Model.Id )-title">
+	<div class="container">
+		<div class="rtc-head @( Model.First ? "rtc-head--plain" : null )">
+			<h2 id="@( Model.Id )-title">@group.Name</h2>
+			@if ( Model.Side is not null )
+			{
+				<span class="text-secondary">@Model.Side</span>
+			}
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="@( hasPhotos ? "col-lg-7" : "col-12" )">
+				@if ( Model.BodyFirst && group.BodyHtml != "" )
+				{
+					<div class="rtc-text mb-3">@Html.Raw( group.BodyHtml )</div>
+				}
+				@if ( group.Items.Count > 0 )
+				{
+					<div class="@( columns > 1 ? "rtc-price-cols" : null )" style="@( columns > 1 ? $"--rtc-price-cols: {columns}" : null )">
+						<partial name="Public/_PriceList" model="group.Items" />
+					</div>
+				}
+				@if ( !Model.BodyFirst && group.BodyHtml != "" )
+				{
+					<div class="rtc-text rtc-price-footnote">@Html.Raw( group.BodyHtml )</div>
+				}
+			</div>
+			@if ( hasPhotos )
+			{
+				<div class="col-lg-5">
+					<partial name="Public/_GroupPhotos" model="group.Photos" />
+				</div>
+			}
+		</div>
+	</div>
+</section>

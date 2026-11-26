@@ -20,6 +20,7 @@
 		( "kit-program", "Program Page" ),
 		( "kit-drop-in", "Drop-In Schedule" ),
 		( "kit-site", "Site Page" ),
+		( "kit-services", "Service Pages" ),
 		( "kit-later", "Not Built Yet" )
 	};
 }
@@ -205,6 +206,17 @@
 					<partial name="Public/_LinkList" model="Samples.Links()" />
 				</div>
 			</div>
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-services">
+		<h2 class="rtc-kit-name"><b>.rtc-price-cols</b>, <b>.rtc-price-footnote</b>, <b>.rtc-figure</b>, <b>.rtc-photo-pair</b>, <b>.rtc-pro-grid</b> &middot; <code>Public/_GroupSection</code>, <code>_GroupPhotos</code>, <code>_ProGrid</code> &middot; the service pages: a shop group in three columns with a note in the price's place, a text-only row and its note under the items; a service with its text first and two photos; pros with a role, a start year, and neither</h2>
+		<div class="rtc-kit-bleed">
+			<partial name="Public/_GroupSection" model="@( new Rtc.Web.Pages.ServicePages.GroupSection( Samples.ShopGroup(), "kit-shop-group", "Prices don’t include sales tax", BodyFirst: false, ShowPhotos: false, Mist: false, First: true ) )" />
+			<partial name="Public/_GroupSection" model="@( new Rtc.Web.Pages.ServicePages.GroupSection( Samples.ServiceGroup( Model.Photos.Take( 2 ).ToList() ), "kit-service-group", "Indoor and Outdoor Sites", BodyFirst: true, ShowPhotos: true, Mist: true, First: false ) )" />
+		</div>
+		<div class="mt-4">
+			<partial name="Public/_ProGrid" model="Samples.Pros( Model.Photos )" />
 		</div>
 	</section>
 

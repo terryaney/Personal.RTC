@@ -1,0 +1,19 @@
+@model IReadOnlyList<Rtc.Web.Pages.ServicePages.LessonsModel.ProCard>
+<ul class="rtc-pro-grid">
+	@foreach ( var pro in Model )
+	{
+		<li>
+			<a href="@Url.Content( pro.Path )">
+				@if ( pro.PhotoUrl is not null )
+				{
+					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+				}
+				@pro.Name
+			</a>
+			@if ( pro.Line is not null )
+			{
+				<small>@pro.Line</small>
+			}
+		</li>
+	}
+</ul>

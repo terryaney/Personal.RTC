@@ -44,7 +44,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	/// <summary>The group's saved name, which the heading keeps while the form shows an unsaved one.</summary>
 	public string? SavedName { get; private set; }
 
-	/// <summary>A built-in service group, with its Text and Photos; it can't be deleted.</summary>
+	/// <summary>A built-in service group, with its Photos, whose Text leads its page; it can't be deleted. A shop group's Text is a note under its items.</summary>
 	public bool IsBuiltIn { get; private set; }
 
 	public IReadOnlyList<ItemRow> Items { get; private set; } = [];
@@ -106,18 +106,11 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", GroupInput.KeyRule );
 		}
 
-		if ( IsBuiltIn )
-		{
-			BodyPreview = Render( Text( Input.Body ) );
+		BodyPreview = Render( Text( Input.Body ) );
 
-			if ( BodyPreview.Blocks )
-			{
-				ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Body )}", StaffText.Rule );
-			}
-		}
-		else
+		if ( BodyPreview.Blocks )
 		{
-			ModelState.Remove( $"{nameof( Input )}.{nameof( Input.Body )}" );
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Body )}", StaffText.Rule );
 		}
 
 		if ( !ModelState.IsValid ) return Page();
@@ -133,11 +126,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		group.Name = name;
 		group.Key = key;
-
-		if ( IsBuiltIn )
-		{
-			group.Body = Text( Input.Body );
-		}
+		group.Body = Text( Input.Body );
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
 
@@ -233,6 +222,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	private async Task<PriceGroup?> LoadAsync()
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
+		Values = await DataValues.LoadAsync( db );
 
 		if ( Id is null ) return null;
 
@@ -262,7 +252,6 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		if ( IsBuiltIn )
 		{
-			Values = await DataValues.LoadAsync( db );
 			Photos = await PhotoLists.LoadAsync( db, media, new( PhotoList.Service, Group: group ),
 				new Dictionary<string, string> { [ AdminSite.RouteKey ] = SiteCode, [ "id" ] = group.Id.ToString( CultureInfo.InvariantCulture ) }
 			);

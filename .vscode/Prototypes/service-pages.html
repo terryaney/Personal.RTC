@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Shop · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="../../src/wwwroot/css/rtc.css">
+
+<style>
+/* ==== NEW for the service pages (/pro-shop, /lessons, /parties): moves into rtc.css once Terry picks a style ==== */
+
+/* Price list: a row with no price and no note is a line of text; a note stands in for a missing price */
+
+.rtc-price-list li:not(:has(.val)) {
+	font-size: .92rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-price-list li:not(:has(.val)) .lead {
+	display: none;
+}
+
+.rtc-price-list .val.is-note {
+	font-size: .95rem;
+	font-stretch: 100%;
+	font-weight: 600;
+}
+
+/* A long price list in up to --rtc-price-cols columns, as many as fit at 15rem each */
+
+.rtc-price-list--cols {
+	columns: var(--rtc-price-cols, 2) 15rem;
+	column-gap: 2.5rem;
+}
+
+.rtc-price-list--cols li {
+	break-inside: avoid;
+}
+
+/* Photos beside a group: one photo, or two side by side */
+
+.rtc-figure {
+	margin: 0;
+}
+
+.rtc-figure img,
+.rtc-photo-pair img {
+	display: block;
+	width: 100%;
+	object-fit: cover;
+	background: var(--rtc-line);
+}
+
+.rtc-figure img {
+	aspect-ratio: 3 / 2;
+}
+
+.rtc-photo-pair {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+	margin: 0;
+}
+
+.rtc-photo-pair img {
+	aspect-ratio: 4 / 3;
+}
+
+/* Style A: teaching pros as a ruled list, a small photo beside the name and role */
+
+.rtc-pro-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+	gap: 0 2rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-pro-list li {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	padding: .7rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-pro-list img {
+	flex: none;
+	width: 3.5rem;
+	height: 4.25rem;
+	object-fit: cover;
+	object-position: top;
+	background: var(--rtc-line);
+}
+
+.rtc-pro-list a {
+	font-stretch: 105%;
+}
+
+.rtc-pro-list small {
+	display: block;
+	margin-top: .1rem;
+	font-size: .85rem;
+	color: var(--rtc-muted);
+}
+
+/* Style B: who to call, under the title; a phone per site, ruled in the site's colour */
+
+.rtc-call {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .9rem 2.5rem;
+	margin: 1.1rem 0 1.5rem;
+}
+
+.rtc-call > div {
+	padding-left: .75rem;
+	border-left: 4px solid var(--rtc-blue);
+}
+
+.rtc-call > .is-outdoor {
+	border-left-color: var(--rtc-green);
+}
+
+.rtc-call .rtc-label,
+.rtc-call .rtc-phone-lg {
+	display: block;
+}
+
+.rtc-call p {
+	margin: .2rem 0 0;
+	font-weight: 600;
+}
+
+/* Style B: the price board. Prices on navy inside a white court line, a centre line between its columns. */
+
+.rtc-board {
+	--rtc-leader-bg: var(--rtc-navy);
+	--rtc-board-x: 2rem;
+	--rtc-board-y: 1.75rem;
+	--rtc-board-inset: .6rem;
+	padding: var(--rtc-board-y) var(--rtc-board-x);
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+	outline: 2px solid rgba(255, 255, 255, .8);
+	outline-offset: calc(var(--rtc-board-inset) * -1);
+}
+
+.rtc-board--narrow {
+	max-width: 40rem;
+}
+
+.rtc-board-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.rtc-board-grid > * {
+	min-width: 0;
+}
+
+.rtc-board-grid > :first-child {
+	padding-right: var(--rtc-board-x);
+}
+
+/* The negative margins stretch the centre line out to the court line at the top and bottom. */
+.rtc-board-grid > * + * {
+	margin: calc(var(--rtc-inset-gap) * -1) 0;
+	padding: var(--rtc-inset-gap) 0 var(--rtc-inset-gap) var(--rtc-board-x);
+	border-left: 2px solid rgba(255, 255, 255, .8);
+	--rtc-inset-gap: calc(var(--rtc-board-y) - var(--rtc-board-inset));
+}
+
+.rtc-board-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: .25rem 1rem;
+	margin-bottom: .9rem;
+}
+
+.rtc-board h2 {
+	margin: 0;
+	font-size: 1.35rem;
+	font-stretch: 120%;
+	color: var(--rtc-white);
+}
+
+.rtc-board-head span {
+	font-size: .85rem;
+	color: #b9c8ee;
+}
+
+.rtc-board .rtc-price-list .lead {
+	border-bottom-color: rgba(185, 200, 238, .4);
+}
+
+.rtc-board .rtc-price-list .val {
+	font-size: 1.2rem;
+	color: var(--rtc-optic);
+}
+
+.rtc-board .rtc-price-list .name small,
+.rtc-board .rtc-price-list .val small,
+.rtc-board .rtc-price-list li:not(:has(.val)) {
+	color: #b9c8ee;
+}
+
+@media (max-width: 991.98px) {
+	.rtc-board-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rtc-board-grid > :first-child {
+		padding-right: 0;
+	}
+
+	.rtc-board-grid > * + * {
+		margin: 1.5rem calc((var(--rtc-board-x) - var(--rtc-board-inset)) * -1) 0;
+		padding: 1.5rem calc(var(--rtc-board-x) - var(--rtc-board-inset)) 0;
+		border-top: 2px solid rgba(255, 255, 255, .8);
+		border-left: 0;
+	}
+}
+
+@media (max-width: 575.98px) {
+	.rtc-board {
+		--rtc-board-x: 1.25rem;
+		--rtc-board-y: 1.25rem;
+		--rtc-board-inset: .45rem;
+	}
+}
+
+/* Style B: a rate card on the board, length by members' and public prices */
+
+.rtc-rate-card {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-rate-card th,
+.rtc-rate-card td {
+	padding: .65rem 0;
+}
+
+.rtc-rate-card thead th {
+	padding-top: 0;
+	font-size: .75rem;
+	font-stretch: 87.5%;
+	font-weight: 650;
+	letter-spacing: .09em;
+	text-align: right;
+	text-transform: uppercase;
+	color: #b9c8ee;
+}
+
+.rtc-rate-card tbody th {
+	font-size: 1.15rem;
+	font-stretch: 110%;
+	font-weight: 750;
+	text-align: left;
+}
+
+.rtc-rate-card tbody td {
+	width: 30%;
+	font-size: clamp(2rem, 7vw, 3rem);
+	font-stretch: 87.5%;
+	font-weight: 800;
+	line-height: 1;
+	text-align: right;
+}
+
+.rtc-rate-card tbody td:first-of-type {
+	color: var(--rtc-optic);
+}
+
+.rtc-rate-card tbody tr + tr > * {
+	border-top: 2px solid rgba(255, 255, 255, .8);
+}
+
+/* Style B: teaching pros as portraits, the name under each */
+
+.rtc-pro-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.25rem .75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-pro-grid img {
+	display: block;
+	width: 100%;
+	margin-bottom: .5rem;
+	aspect-ratio: 4 / 5;
+	object-fit: cover;
+	object-position: top;
+	background: var(--rtc-line);
+}
+
+.rtc-pro-grid a {
+	display: block;
+	font-size: .95rem;
+	font-stretch: 105%;
+	line-height: 1.2;
+}
+
+.rtc-pro-grid small {
+	display: block;
+	margin-top: .15rem;
+	font-size: .8rem;
+	color: var(--rtc-muted);
+}
+
+@media (min-width: 768px) {
+	.rtc-pro-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-pro-grid {
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 1rem;
+	}
+}
+</style>
+
+<style>
+/* ==== prototype-only chrome (not part of rtc.css) ==== */
+.proto-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-bar .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-note { border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .6rem .8rem; margin: 1rem 0; }
+.proto-note b { font-weight: 700; }
+.no-notes .proto-note { display: none; }
+.proto-toast { position: fixed; left: 50%; bottom: 4.5rem; transform: translateX(-50%); background: #1b1f27; color: #fff; padding: .6rem 1rem; font: 13px/1.4 system-ui, sans-serif; z-index: 1400; display: none; max-width: calc(100% - 2rem); }
+.proto-toast.on { display: block; }
+body { padding-bottom: var(--proto-bar-h, 3rem); }
+</style>
+</head>
+<body>
+<svg class="d-none" aria-hidden="true">
+	<!-- Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2024 Fonticons, Inc. -->
+	<symbol id="rtc-i-directions" viewBox="0 0 512 512" fill="currentColor"><path d="M227.7 11.7c15.6-15.6 40.9-15.6 56.6 0l216 216c15.6 15.6 15.6 40.9 0 56.6l-216 216c-15.6 15.6-40.9 15.6-56.6 0l-216-216c-15.6-15.6-15.6-40.9 0-56.6l216-216zm87.6 137c-4.6-4.6-11.5-5.9-17.4-3.5s-9.9 8.3-9.9 14.8l0 56-64 0c-35.3 0-64 28.7-64 64l0 48c0 13.3 10.7 24 24 24s24-10.7 24-24l0-48c0-8.8 7.2-16 16-16l64 0 0 56c0 6.5 3.9 12.3 9.9 14.8s12.9 1.1 17.4-3.5l80-80c6.2-6.2 6.2-16.4 0-22.6l-80-80z" /></symbol>
+</svg>
+<a class="visually-hidden-focusable rtc-skip" href="#main">Skip to content</a>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a>&nbsp;&middot;&nbsp;Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am–10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="/">
+      <img src="../../src/wwwroot/img/logo.png" alt="" width="46" height="46">
+      <span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span>
+    </a>
+
+    <ul class="navbar-nav ms-auto d-none d-xl-flex rtc-nav-list">
+      <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+      <li class="nav-item dropdown">
+        <button type="button" class="nav-link dropdown-toggle" data-parent="facilities" data-bs-toggle="dropdown" aria-expanded="false">Facilities</button>
+        <ul class="dropdown-menu" data-facilities></ul>
+      </li>
+      <li class="nav-item dropdown">
+        <button type="button" class="nav-link dropdown-toggle" data-parent="programs" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Programs</button>
+        <ul class="dropdown-menu rtc-programs-menu" data-programs="nav"></ul>
+      </li>
+      <li class="nav-item"><a class="nav-link" href="/pros">Our Pros</a></li>
+      <li class="nav-item"><a class="nav-link" href="/events">Events</a></li>
+      <li class="nav-item"><a class="nav-link rtc-nav-cta" href="/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+    </ul>
+
+    <div class="dropdown d-xl-none ms-auto rtc-menu">
+      <button type="button" class="btn rtc-menu-btn" data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-expanded="false" aria-label="Menu" title="Menu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end rtc-menu-panel">
+        <li><a class="dropdown-item" href="/">Home</a></li>
+        <li class="rtc-sub" data-submenu>
+          <button type="button" class="dropdown-item rtc-sub-toggle" data-menu-parent="facilities" data-submenu-toggle aria-expanded="false" aria-controls="menu-facilities">Facilities</button>
+          <ul class="list-unstyled rtc-submenu" id="menu-facilities" data-facilities></ul>
+        </li>
+        <li class="rtc-sub" data-submenu>
+          <button type="button" class="dropdown-item rtc-sub-toggle" data-menu-parent="programs" data-submenu-toggle aria-expanded="false" aria-controls="menu-programs">Programs</button>
+          <ul class="list-unstyled rtc-submenu" id="menu-programs" data-programs="menu"></ul>
+        </li>
+        <li><a class="dropdown-item" href="/pros">Our Pros</a></li>
+        <li><a class="dropdown-item" href="/events">Events</a></li>
+        <li><a class="dropdown-item rtc-nav-cta" href="/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="rtc-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3">
+        <h2>Indoor Site</h2>
+        <address>2700 Country Club Road SW<br>Rochester, MN 55902<br><a href="tel:+15072884851">(507) 288-4851</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Outdoor Site</h2>
+        <address>Kutzky Park, 13th Ave. &amp; 2nd St. NW<br>Rochester MN, 55901<br><a href="tel:+15072816186">(507) 281-6186</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Questions</h2>
+        <p class="mb-0"><a href="mailto:manager@rochestertennis.com">manager@rochestertennis.com</a><br><a href="https://www.facebook.com/RochesterTennisConnectionRTC/" target="_blank" rel="noopener">Facebook</a> &middot; <a href="https://www.instagram.com/rochestertennisconnection/" target="_blank" rel="noopener">Instagram</a></p>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Brochures</h2>
+        <p class="mb-0"><a href="/documents/Indoor_Brochure.pdf" target="_blank" rel="noopener">Indoor (PDF)</a><br><a href="/documents/Outdoor_Brochure.pdf" target="_blank" rel="noopener">Outdoor (PDF)</a></p>
+      </div>
+    </div>
+    <div class="rtc-footer-bottom">
+      <span>&copy; 2026 Rochester Tennis Connection</span>
+      <a href="/login">Staff Sign In</a>
+    </div>
+  </div>
+</footer>
+
+<div class="proto-toast" id="toast" role="status"></div>
+
+<div class="proto-bar" id="protoBar">
+  <div class="bar">
+    <span class="lbl">Prototype &middot; Service Pages</span>
+    <span class="grp" id="protoPage" role="group" aria-label="Page"><span class="k">Page:</span><button type="button" data-page="pro-shop">Pro Shop</button><button type="button" data-page="lessons">Private Lessons</button><button type="button" data-page="parties">Parties &amp; Birthdays</button></span>
+    <span class="grp" id="protoStyle" role="group" aria-label="Style"><span class="k">Style:</span><button type="button" data-style="a">A, Fact Sheet</button><button type="button" data-style="b">B, Price Board</button></span>
+    <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
+  </div>
+</div>
+
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const IMG = 'https://www.rochestertennis.com/rtc/img/';
+
+  const programs = {
+    indoor: { juniors: [['Quickstart', 'quickstart'], ['Junior Development', 'junior-development'], ['Advanced Player Development', 'advanced-player-development']],
+              adults: [['Group Lessons', 'group-lessons'], ['Drill and Play', 'drill-and-play'], ['Live Ball Games', 'live-ball-games'], ['Cardio Tennis', 'cardio-tennis'], ['TGI Thursday', 'tgi-thursday'], ['Senior Doubles', 'senior-doubles']] },
+    outdoor: { juniors: [['Quickstart', 'quickstart'], ['Junior Development', 'junior-development'], ['Advanced Player Development', 'advanced-player-development']],
+               adults: [['Instructional Leagues', 'instructional-leagues'], ['Cardio Tennis', 'cardio-tennis'], ['Boot Camp', 'boot-camp'], ['Senior Doubles', 'senior-doubles']] }
+  };
+  const menuItem = (path, text, page) => {
+    const here = path === '/' + page;
+    return `<li><a class="dropdown-item${here ? ' is-current' : ''}"${here ? ' aria-current="page"' : ''} href="${path}">${here ? '<span class="rtc-dot" aria-hidden="true"></span>' : ''}${text}</a></li>`;
+  };
+  const groupHtml = site => {
+    const p = programs[site];
+    const li = ([name, slug]) => `<li><a class="dropdown-item" href="/${site}/programs/${slug}">${name}</a></li>`;
+    return `<li><h3 class="dropdown-header rtc-menu-group">Juniors</h3></li>${p.juniors.map(li).join('')}<li><h3 class="dropdown-header rtc-menu-group">Adults &amp; Seniors</h3></li>${p.adults.map(li).join('')}`;
+  };
+  const programsMenu = (prefix, page) => `<li><h3 class="dropdown-header">Indoor Programs</h3></li>${groupHtml('indoor')}<li><hr class="dropdown-divider"></li>${menuItem('/lessons', 'Private Lessons', page)}` +
+    `<li class="rtc-sub" data-submenu><button type="button" class="dropdown-item rtc-sub-toggle" data-submenu-toggle aria-expanded="false" aria-controls="${prefix}-other-programs">Outdoor Programs</button><ul class="list-unstyled rtc-submenu" id="${prefix}-other-programs">${groupHtml('outdoor')}</ul></li>`;
+  const facilitiesMenu = page => menuItem('/indoor', 'Indoor Site', page) + menuItem('/outdoor', 'Outdoor Site', page) + menuItem('/pro-shop', 'Pro Shop', page) + '<li><hr class="dropdown-divider"></li>' + menuItem('/parties', 'Parties &amp; Birthdays', page);
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-submenu-toggle]');
+    if (!t) return;
+    const sub = t.closest('[data-submenu]');
+    const open = !sub.classList.contains('is-open');
+    sub.classList.toggle('is-open', open);
+    t.setAttribute('aria-expanded', String(open));
+  });
+
+  const INDOOR = { code: 'indoor', name: 'Indoor Site', phone: '(507) 288-4851', tel: 'tel:+15072884851', address: '2700 Country Club Road SW', city: 'Rochester, MN 55902',
+                   map: 'https://www.google.com/maps/search/?api=1&query=2700+Country+Club+Road+SW+Rochester+MN+55902' };
+  const OUTDOOR = { code: 'outdoor', name: 'Outdoor Site', phone: '(507) 281-6186', tel: 'tel:+15072816186', address: 'Kutzky Park, 13th Ave. &amp; 2nd St. NW', city: 'Rochester MN, 55901',
+                    map: 'https://www.google.com/maps/search/?api=1&query=Kutzky+Park+Tennis+Courts+Rochester+MN' };
+
+  const PER_RACQUET = 'Additional, per racquet';
+  const GROUPS = {
+    stringing: { name: 'Stringing Services', items: [
+      ['Grommet Sets', '$15'], ['New Grip', '$9.50'], ['Stringing ONLY', '$20'], ['Stringing ONLY Natural Gut', '$25'],
+      ['Stringing w/purchase of new racquet', '$15', 'Any string except Gut'],
+      ['Rush Order Overnight Stringing (within 48 hours)', '$5', PER_RACQUET],
+      ['Express Stringing (within 24 hours)', '$10', PER_RACQUET],
+      ['Same Day Stringing (in by 2pm done by 9pm)', '$15', PER_RACQUET],
+      ['Stringing with two different strings&hellip;charge is for more expensive string choice.']] },
+    strings: { name: 'Strings', items: [
+      ['Synthetic Gut', '$30'], ['Natural Gut', '$75'], ['Head Hawk', '$35'], ['Head Hawk Touch', '$40'], ['Head FXP', '$40'],
+      ['Wilson Sensation', '$33'], ['Wilson NXT', '$40'], ['Wilson Luxilon all 3 types', '$40'], ['Wilson Revolve', '$35'],
+      ['Babolat RPM Hurricane', '$35'], ['Babolat RPM Blast', '$40'], ['Babolat Natural Gut + Syn Gut Blend', '$45'],
+      ['Gamma Live Wire', '$35'], ['Gamma TNT', '$35'], ['Yonex Pro Polytour', '$40']] },
+    lessons: { name: 'Private Lessons',
+      body: '<p>Book a private lesson, or a semi-private lesson for two, with any of our teaching pros. It&rsquo;s the quickest way to sharpen your technique and strategy, or to find the extra edge you&rsquo;ve been looking for. Lessons are open to juniors and adults, for 30 minutes or a full hour.</p>',
+      items: [['Members, 1 hour', '$80'], ['Members, 30 minutes', '$40'], ['Public, 1 hour', '$90'], ['Public, 30 minutes', '$45']] },
+    parties: { name: 'Parties',
+      body: '<p>The Indoor and Outdoor sites are great places for your next party: a birthday, a business outing or a get-together with friends. Both have plenty of room for food and drinks, with a view of the courts while your group plays.</p>' +
+            '<p>We can help arrange food, organize round-robin play, and provide pros for instruction and games. Non-players are welcome too; they can watch the tennis while they eat and socialize.</p>' +
+            '<p>You can rent part or all of a site. Contact the site you&rsquo;d like to rent for details.</p>',
+      items: [['Site rental', null, 'Call for details']],
+      photos: [['Facility.Indoor.jpg', 'The Indoor Site'], ['Gallery.IndoorImage1.jpg', 'The six courts at the Indoor Site']] },
+    birthdays: { name: 'Birthday Parties',
+      body: '<p><strong>Anyone can host a birthday party here, members or not.</strong></p><ul><li>One hour of on-court fun led by our staff, with rackets provided</li><li>Ages 5 and up; no tennis experience needed</li><li>Club space for opening gifts and treats after court time</li></ul>',
+      items: [['1-8 children (1 instructor)', '$140'], ['9-15 children (2 instructors)', '$180'], ['16 or more children (3 instructors)', '$200']],
+      photos: [['Birthday-Parties.jpg', 'A birthday party at the club']] }
+  };
+  const SHOP_PHOTOS = [['Gallery.ProShopImage1.jpg', 'RTC Indoor Site Pro Shop'], ['Gallery.ProShopImage2.jpg', 'RTC Indoor Site Pro Shop'], ['Gallery.ProShopImage3.jpg', 'RTC Indoor Site Pro Shop']];
+  const PROS = [
+    ['Tim Butorac', 'tim-butorac', 'Director of Tennis', '001%20t.butorac.jpg'],
+    ['Josh Heiden', 'josh-heiden', 'Teaching Pro', '007%20j.heiden.jpg'],
+    ['Kornelia &ldquo;Korni&rdquo; Staniszewska', 'korni-staniszewska', 'Teaching Pro', 'k.Staniszewska.jpg'],
+    ['John Kauss', 'john-kauss', 'Teaching Pro', '008%20j.kauss.jpg'],
+    ['Jeff Butorac', 'jeff-butorac', 'Teaching Pro', '012%20j.butorac.jpg'],
+    ['Erich Grabowski', 'erich-grabowski', 'Teaching Pro', '011%20e.grabowski.jpg'],
+    ['Dang Lee', 'dang-lee', 'Teaching Pro', '014%20d.lee.jpg']
+  ];
+
+  const directions = s => `<a class="rtc-icon-link" href="${s.map}" target="_blank" rel="noopener" aria-label="Directions to the ${s.name}" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a>`;
+
+  const pageHead = (crumbs, title, tag, ledeHtml) => `<nav class="rtc-crumbs" aria-label="Breadcrumb">${crumbs.map(([t, p]) => p ? `<a href="${p}">${t}</a>` : t).join(' / ')}</nav>
+    ${tag ? `<span class="rtc-site-tag rtc-site-tag--${tag[0]}">${tag[1]}</span>` : ''}
+    <h1 class="mt-2 mb-2">${title}</h1>
+    ${ledeHtml ? `<div class="rtc-lede rtc-text">${ledeHtml}</div>` : ''}`;
+
+  const factGrid = facts => `<dl class="rtc-keyfacts-main">${facts.map(([label, value, note, href, noteHref]) =>
+    `<div><dt class="rtc-label">${label}</dt><dd>${href ? `<a class="rtc-num" href="${href}">${value}</a>` : value}${note ? `<small>${noteHref ? `<a href="${noteHref}">${note}</a>` : note}</small>` : ''}</dd></div>`).join('')}</dl>`;
+
+  const priceList = items => {
+    const cols = items.length >= 12 ? 3 : items.length >= 8 ? 2 : 0;
+    return `<ul class="rtc-price-list${cols ? ' rtc-price-list--cols' : ''}"${cols ? ` style="--rtc-price-cols: ${cols}"` : ''}>${items.map(([label, price, note]) =>
+      `<li><span class="name"><span>${label}</span>${price && note ? `<small>${note}</small>` : ''}</span><span class="lead" aria-hidden="true"></span>${price ? `<span class="val">${price}</span>` : note ? `<span class="val is-note">${note}</span>` : ''}</li>`).join('')}</ul>`;
+  };
+
+  const figure = ([f, alt]) => `<figure class="rtc-figure"><img src="${IMG + f}" alt="${alt}" loading="lazy"></figure>`;
+  const photos = list => list.length === 1 ? figure(list[0]) : `<figure class="rtc-photo-pair">${list.map(([f, alt]) => `<img src="${IMG + f}" alt="${alt}" loading="lazy">`).join('')}</figure>`;
+
+  const carousel = (id, list) => `<div id="${id}" class="carousel slide rtc-photos">
+      <div class="carousel-inner">${list.map(([f, c], i) => `<div class="carousel-item${i ? '' : ' active'}" data-caption="${c}"><img src="${IMG + f}" alt="${c}"></div>`).join('')}</div>
+      <button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#${id}" data-bs-slide="prev" aria-label="Previous Photo">&lsaquo;</button>
+      <button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#${id}" data-bs-slide="next" aria-label="Next Photo">&rsaquo;</button>
+    </div>
+    <div class="rtc-photo-bar"><strong data-photo-caption>${list[0][1]}</strong><span class="rtc-count" data-photo-count>1 of ${list.length}</span></div>
+    <div class="rtc-thumbs" role="group" aria-label="Choose a Photo">${list.map(([f, c], i) => `<button type="button"${i ? '' : ' class="active" aria-current="true"'} data-bs-target="#${id}" data-bs-slide-to="${i}" aria-label="Photo ${i + 1}: ${c}"><img src="${IMG + f}" alt="" loading="lazy"></button>`).join('')}</div>`;
+
+  const section = (id, title, side, body, opts = {}) => `<section class="rtc-section${opts.mist ? ' rtc-section--mist' : ''}${opts.first ? ' pt-4' : ''}" id="${id}" aria-labelledby="${id}-title">
+  <div class="container">
+    <div class="rtc-head${opts.first ? ' rtc-head--plain' : ''}"><h2 id="${id}-title">${title}</h2>${side ? `<span class="text-secondary">${side}</span>` : ''}</div>
+    ${body}
+  </div>
+</section>`;
+
+  const shopText = [
+    ['Racquets', '<p>The latest racquets from Prince, Head, Wilson and Babolat, and junior racquets too.</p><p class="mb-0">Try a demo racquet at no charge before you buy. Demos stay at the club.</p>'],
+    ['Apparel &amp; Shoes', '<p>Tennis apparel, RTC logo-wear and gift items. Shoes from Wilson, Prince, Asics, Babolat and Nike at competitive prices.</p><p class="mb-0">Racquets and shoes can be custom-ordered.</p>'],
+    ['Strings', '<p class="mb-0">Our pros string with Head, Gamma, Prince, Wilson and Babolat. Prices don&rsquo;t include sales tax.</p>']
+  ];
+
+  const proList = () => `<ul class="rtc-pro-list">${PROS.map(([n, slug, role, f]) => `<li><img src="${IMG}pros/${f}" alt="" loading="lazy"><div><a href="/pros#${slug}">${n}</a><small>${role}</small></div></li>`).join('')}</ul>`;
+  const proGrid = () => `<ul class="rtc-pro-grid">${PROS.map(([n, slug, role, f]) => `<li><a href="/pros#${slug}"><img src="${IMG}pros/${f}" alt="" loading="lazy">${n}</a><small>${role}</small></li>`).join('')}</ul>`;
+
+  const note = html => `<div class="container"><div class="proto-note">${html}</div></div>`;
+
+  const A = {
+    'pro-shop': () => `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    ${pageHead([['Home', '/'], ['Facilities'], ['Pro Shop']], 'Pro Shop', ['indoor', 'Indoor Site'], '<p>Serving the tennis player is what we like to do at the RTC Pro Shop!</p>')}
+    <div class="rtc-keyfacts">
+      ${factGrid([
+        ['Stringing Only', '$20', 'Strings from $30'],
+        ['Same Day Stringing', 'Add $15', 'In by 2pm, done by 9pm'],
+        ['Call the Pro Shop', INDOOR.phone, 'At the Indoor Site', INDOOR.tel, '/indoor'],
+        ['Demo Racquets', 'No Charge', 'Try before you buy']])}
+      <div class="rtc-keyfacts-also rtc-keyfacts-about">
+        <span class="rtc-label">About the Pro Shop</span>
+        <div class="rtc-text"><p>Racquets, shoes, apparel and stringing at the Indoor Site.</p></div>
+        <p class="rtc-keyfacts-where">${INDOOR.address}, <span class="text-nowrap">${INDOOR.city}${directions(INDOOR)}</span></p>
+        <p class="mt-1 mb-0"><a href="/indoor#hours">Indoor Site Hours</a></p>
+      </div>
+    </div>
+  </div>
+</header>
+${section('stringing', GROUPS.stringing.name, 'Per racquet', priceList(GROUPS.stringing.items), { first: true })}
+${section('strings', GROUPS.strings.name, 'Prices don&rsquo;t include sales tax', priceList(GROUPS.strings.items), { mist: true })}
+${section('shop', 'In the Shop', null, `<div class="row g-4 g-lg-5">${shopText.map(([h, t]) => `<div class="col-md-4 rtc-prog-col"><h3>${h}</h3>${t}</div>`).join('')}</div>`)}
+${section('photos', 'At the Pro Shop', 'Photos posted by RTC staff', carousel('shop-photos', SHOP_PHOTOS), { mist: true })}
+${note('<b>Style A, Fact Sheet, Pro Shop:</b> the site page&rsquo;s header. The page copy is the lede; the key facts answer the cheapest stringing, same-day service, who to call and demo racquets, beside a short About with the Indoor Site&rsquo;s address and a link to its hours. Then each staff group as its own section, in staff order: a list of eight items or more runs in two columns, twelve or more in three, as many as fit (one on phones). The text-only row loses its dotted leader. In the Shop is page copy; the three photos are the site page&rsquo;s carousel.')}`,
+
+    lessons: () => {
+      const [m60, m30, p60, p30] = GROUPS.lessons.items;
+      return `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    ${pageHead([['Home', '/'], ['Programs'], ['Private Lessons']], 'Private Lessons', null, GROUPS.lessons.body)}
+    <div class="rtc-keyfacts">
+      ${factGrid([['Members, 1 Hour', m60[1]], ['Public, 1 Hour', p60[1]], ['Members, 30 Minutes', m30[1]], ['Public, 30 Minutes', p30[1]]])}
+      <div class="rtc-keyfacts-also">
+        <span class="rtc-label">Book a Lesson</span>
+        <a class="rtc-phone-lg d-block mt-1" href="${INDOOR.tel}">${INDOOR.phone}</a>
+        <p class="rtc-text mt-2 mb-0">Call the <a href="/indoor">Indoor Site</a>. In summer, call the <a href="/outdoor">Outdoor Site</a> at <a class="text-nowrap" href="${OUTDOOR.tel}">${OUTDOOR.phone}</a>.</p>
+      </div>
+    </div>
+  </div>
+</header>
+${section('pros', 'Our Teaching Pros', `<a href="/pros">Meet Our Pros</a>`, proList(), { first: true })}
+${note('<b>Style A, Fact Sheet, Private Lessons:</b> the group&rsquo;s Body is the lede. Its four items fill the key-facts grid as a 2&times;2, members on the left and the public on the right, so length and price read across and down. Book a Lesson sits where the site page has its Summary (below the grid on phones). Then the teaching pros, each linking to their entry on Our Pros. Crumbs follow the Programs menu, which marks Private Lessons.')}`;
+    },
+
+    parties: () => `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    ${pageHead([['Home', '/'], ['Facilities'], ['Parties &amp; Birthdays']], 'Parties &amp; Birthdays', null, '')}
+    <div class="rtc-keyfacts">
+      ${factGrid([
+        ['Birthday Parties', 'Ages 5 and Up', 'No tennis experience needed'],
+        ['Site Rental', 'Call for Details', 'Part or all of a site'],
+        ['Indoor Site', INDOOR.phone, 'Open all year', INDOOR.tel],
+        ['Outdoor Site', OUTDOOR.phone, 'Summer, at Kutzky Park', OUTDOOR.tel]])}
+      <div class="rtc-keyfacts-also">
+        <span class="rtc-label">Birthday Party Prices</span>
+        ${priceList(GROUPS.birthdays.items)}
+      </div>
+    </div>
+  </div>
+</header>
+${section('parties', GROUPS.parties.name, 'Indoor and Outdoor Sites', `<div class="row g-4 g-lg-5">
+      <div class="col-lg-7"><div class="rtc-text">${GROUPS.parties.body}</div><div class="mt-3">${priceList(GROUPS.parties.items)}</div></div>
+      <div class="col-lg-5">${photos(GROUPS.parties.photos)}</div>
+    </div>`, { first: true })}
+${section('birthdays', GROUPS.birthdays.name, 'Members or not', `<div class="row g-4 g-lg-5">
+      <div class="col-lg-7"><div class="rtc-text">${GROUPS.birthdays.body}</div><div class="mt-3">${priceList(GROUPS.birthdays.items)}</div></div>
+      <div class="col-lg-5">${photos(GROUPS.birthdays.photos)}</div>
+    </div>`, { mist: true })}
+${note('<b>Style A, Fact Sheet, Parties &amp; Birthdays:</b> no lede (the page is its two groups). The key facts answer who birthday parties suit, site rental and both sites&rsquo; phones; the birthday prices sit beside them (below on phones). Then each group as a section: its Body, its items, and its photos beside it (one photo full width, two side by side). A priceless item with a Note shows the Note where the price would be.')}`
+  };
+
+  const callItem = (label, s, extra = '') => `<div${s.code === 'outdoor' ? ' class="is-outdoor"' : ''}><span class="rtc-label">${label}</span>${extra || `<a class="rtc-phone-lg" href="${s.tel}">${s.phone}</a>`}</div>`;
+  const boardCol = (g, side) => `<div><div class="rtc-board-head"><h2>${g.name}</h2>${side ? `<span>${side}</span>` : ''}</div>${priceList(g.items)}</div>`;
+  const headB = (crumbs, title, tag, lede, calls) => `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    ${pageHead(crumbs, title, tag, lede)}
+    <div class="rtc-call">${calls}</div>
+  </div>
+</header>`;
+
+  const B = {
+    'pro-shop': () => `
+${headB([['Home', '/'], ['Facilities'], ['Pro Shop']], 'Pro Shop', ['indoor', 'Indoor Site'], '<p>Serving the tennis player is what we like to do at the RTC Pro Shop!</p>',
+  callItem('Call the Pro Shop', INDOOR) + callItem('At the Indoor Site', INDOOR, `<p>${INDOOR.address}${directions(INDOOR)}</p>`))}
+<section class="pb-4 pb-lg-5" aria-label="Prices">
+  <div class="container">
+    <div class="rtc-board">
+      <div class="rtc-board-grid">
+        ${boardCol(GROUPS.stringing, 'Per racquet')}
+        ${boardCol(GROUPS.strings, '15 strings')}
+      </div>
+    </div>
+    <p class="small text-secondary mt-2 mb-0">Prices don&rsquo;t include sales tax.</p>
+  </div>
+</section>
+${section('shop', 'In the Shop', `<a href="/indoor#hours">Indoor Site Hours</a>`, `<div class="row g-4 g-lg-5">${shopText.map(([h, t], i) => `<div class="col-md-4 rtc-prog-col"><div class="mb-3">${figure(SHOP_PHOTOS[i])}</div><h3>${h}</h3>${t}</div>`).join('')}</div>`, { mist: true })}
+${note('<b>Style B, Price Board, Pro Shop:</b> a short header says who to call and where, then every staff group goes on one navy board, drawn like a court: the court line around it and a centre line between groups (across, on phones). Prices in optic yellow. A long group runs in two columns when its half of the board has room; on phones each group is one column, Stringing Services first. Below the board, In the Shop puts a photo over each column.')}`,
+
+    lessons: () => {
+      const [m60, m30, p60, p30] = GROUPS.lessons.items;
+      return `
+${headB([['Home', '/'], ['Programs'], ['Private Lessons']], 'Private Lessons', null, '',
+  callItem('Book at the Indoor Site', INDOOR) + callItem('Outdoor Site in Summer', OUTDOOR))}
+<section class="pb-4 pb-lg-5" aria-labelledby="rates-title">
+  <div class="container">
+    <div class="rtc-board rtc-board--narrow">
+      <div class="rtc-board-head"><h2 id="rates-title">Lesson Prices</h2><span>Private or semi-private</span></div>
+      <table class="rtc-rate-card">
+        <thead><tr><td></td><th scope="col">Members</th><th scope="col">Public</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1 Hour</th><td>${m60[1]}</td><td>${p60[1]}</td></tr>
+          <tr><th scope="row">30 Minutes</th><td>${m30[1]}</td><td>${p30[1]}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+${section('about', 'About Private Lessons', null, `<div class="row g-4 g-lg-5 align-items-start">
+      <div class="col-lg-7"><div class="rtc-lede rtc-text">${GROUPS.lessons.body}</div></div>
+      <div class="col-lg-5">${figure(['Gallery.IndoorImage1.jpg', 'The six courts at the Indoor Site'])}</div>
+    </div>`, { mist: true })}
+${section('pros', 'Our Teaching Pros', `<a href="/pros">Meet Our Pros</a>`, proGrid())}
+${note('<b>Style B, Price Board, Private Lessons:</b> no lede up top, so the phones and prices come first. The board is a rate card: length down, members (optic) and the public (white) across, in big figures. The group&rsquo;s Body follows beside a photo, then the pros as portraits (seven across on desktop, three on phones), each linking to Our Pros.')}`;
+    },
+
+    parties: () => `
+${headB([['Home', '/'], ['Facilities'], ['Parties &amp; Birthdays']], 'Parties &amp; Birthdays', null, '',
+  callItem('Indoor Site', INDOOR) + callItem('Outdoor Site in Summer', OUTDOOR))}
+<section class="pb-4 pb-lg-5" aria-label="Prices">
+  <div class="container">
+    <div class="rtc-board">
+      <div class="rtc-board-grid">
+        ${boardCol(GROUPS.parties, 'Part or all of a site')}
+        ${boardCol(GROUPS.birthdays, 'One hour on court')}
+      </div>
+    </div>
+  </div>
+</section>
+${section('parties', GROUPS.parties.name, 'Indoor and Outdoor Sites', `<div class="row g-4 g-lg-5">
+      <div class="col-lg-7"><div class="rtc-text">${GROUPS.parties.body}</div></div>
+      <div class="col-lg-5 order-lg-first">${photos(GROUPS.parties.photos)}</div>
+    </div>`, { mist: true })}
+${section('birthdays', GROUPS.birthdays.name, 'Members or not', `<div class="row g-4 g-lg-5">
+      <div class="col-lg-7"><div class="rtc-text">${GROUPS.birthdays.body}</div></div>
+      <div class="col-lg-5">${photos(GROUPS.birthdays.photos)}</div>
+    </div>`)}
+${note('<b>Style B, Price Board, Parties &amp; Birthdays:</b> both sites&rsquo; phones up top, then both groups on the board in staff order (Parties&rsquo; site rental with its Note in the price&rsquo;s place, then the birthday tiers). The groups&rsquo; Bodies and photos follow, the photos alternating sides from 992px.')}`
+  };
+
+  let toastTimer;
+  const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3200); };
+  const PAGES = { 'pro-shop': 'Pro Shop', lessons: 'Private Lessons', parties: 'Parties & Birthdays' };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="/"]');
+    if (!a || a.closest('.proto-bar')) return;
+    e.preventDefault();
+    const href = a.getAttribute('href');
+    if (PAGES[href.slice(1)]) {
+      state.page = href.slice(1);
+      bootstrap.Dropdown.getInstance(a.closest('.dropdown')?.querySelector('[data-bs-toggle="dropdown"]'))?.hide();
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    toast('Prototype: goes to ' + href);
+  });
+
+  const q = new URLSearchParams(location.search);
+  const state = {
+    page: PAGES[q.get('page')] ? q.get('page') : 'pro-shop',
+    style: q.get('style') === 'b' ? 'b' : 'a',
+    notes: q.get('notes') !== 'off'
+  };
+
+  function pressOne(group, attr, value) {
+    $$('button', group).forEach(b => { const on = b.dataset[attr] === value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+
+  function syncUrl() {
+    const p = new URLSearchParams({ page: state.page, style: state.style });
+    if (!state.notes) p.set('notes', 'off');
+    history.replaceState(null, '', '?' + p.toString());
+  }
+
+  function render() {
+    const parent = state.page === 'lessons' ? 'programs' : 'facilities';
+    $('#main').innerHTML = (state.style === 'a' ? A : B)[state.page]();
+    document.title = PAGES[state.page] + ' · Rochester Tennis Connection';
+
+    $$('[data-facilities]').forEach(ul => ul.innerHTML = facilitiesMenu(state.page));
+    $$('[data-programs]').forEach(ul => ul.innerHTML = programsMenu(ul.dataset.programs, state.page));
+    $$('[data-parent]').forEach(b => b.classList.toggle('is-parent', b.dataset.parent === parent));
+    $$('[data-menu-parent]').forEach(b => {
+      const on = b.dataset.menuParent === parent;
+      b.classList.toggle('is-current', on);
+      b.querySelector('.rtc-dot')?.remove();
+      if (on) b.insertAdjacentHTML('afterbegin', '<span class="rtc-dot rtc-dot--parent" aria-hidden="true"></span>');
+    });
+
+    pressOne($('#protoPage'), 'page', state.page);
+    pressOne($('#protoStyle'), 'style', state.style);
+    document.body.classList.toggle('no-notes', !state.notes);
+    $('#toggleNotes').classList.toggle('on', state.notes);
+    $('#toggleNotes').setAttribute('aria-pressed', String(state.notes));
+    syncUrl();
+    document.documentElement.style.setProperty('--proto-bar-h', $('#protoBar').offsetHeight + 'px');
+  }
+
+  document.addEventListener('slid.bs.carousel', e => {
+    const item = e.relatedTarget;
+    $('[data-photo-caption]').textContent = item.dataset.caption;
+    $('[data-photo-count]').textContent = `${e.to + 1} of ${e.target.querySelectorAll('.carousel-item').length}`;
+    $$('.rtc-thumbs button').forEach((b, i) => { b.classList.toggle('active', i === e.to); if (i === e.to) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  });
+
+  $('#protoPage').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) { state.page = b.dataset.page; render(); } });
+  $('#protoStyle').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (b) { state.style = b.dataset.style; render(); } });
+  $('#toggleNotes').addEventListener('click', () => { state.notes = !state.notes; render(); });
+  window.addEventListener('resize', () => document.documentElement.style.setProperty('--proto-bar-h', $('#protoBar').offsetHeight + 'px'));
+
+  render();
+})();
+</script>
+</body>
+</html>

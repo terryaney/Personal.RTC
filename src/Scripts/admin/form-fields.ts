@@ -80,6 +80,19 @@ export function startFills(): void {
 	} );
 }
 
+// A "+ Add …" link with data-reveal="{id}" hides itself and shows that box, focusing its first field.
+export function startReveals(): void {
+	document.addEventListener( "click", e => {
+		const link = closest<HTMLElement>( e.target, "[data-reveal]" );
+		const box = link && document.getElementById( link.dataset.reveal ?? "" );
+		if ( !link || !box ) return;
+
+		link.hidden = true;
+		box.hidden = false;
+		box.querySelector<HTMLElement>( "textarea, input, select" )?.focus();
+	} );
+}
+
 // A select with data-autosubmit saves as soon as it's picked (the dashboard's Current Season).
 export function startAutoSubmit(): void {
 	document.addEventListener( "change", e => {

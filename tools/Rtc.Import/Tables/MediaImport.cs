@@ -40,6 +40,7 @@ public static partial class MediaImport
 		( PhotoList.SitePage, "indoor", null, [ "Gallery.HomeImage1.jpg", "Gallery.IndoorImage2.jpg", "Gallery.HomeImage3.jpg" ] ),
 		( PhotoList.SitePage, "outdoor", null, [ "Facility.Outdoor.png", "Update.Summer.League.jpg" ] ),
 		( PhotoList.Shop, "indoor", null, [ "Gallery.ProShopImage1.jpg", "Gallery.ProShopImage2.jpg", "Gallery.ProShopImage3.jpg" ] ),
+		( PhotoList.Service, null, PriceGroup.PartiesCode, [ "Gallery.IndoorImage2.jpg", "Gallery.HomeImage1.jpg" ] ),
 		( PhotoList.Service, null, PriceGroup.BirthdaysCode, [ "Birthday-Parties.jpg" ] )
 	];
 

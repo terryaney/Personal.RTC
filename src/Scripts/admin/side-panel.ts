@@ -43,6 +43,16 @@ export function startSidePanel(): void {
 		const button = closest( e.target, "[data-panel-open]" );
 		if ( button?.dataset.panelOpen ) openPane( button.dataset.panelOpen, button, true );
 	} );
+
+	// Moving into any other field closes a text box's pane, so it never looks tied to the wrong box.
+	document.addEventListener( "focusin", e => {
+		const editor = opener?.closest( ".admin-text-editor" );
+		const field = e.target instanceof Element ? e.target.closest( "input, textarea, select" ) : null;
+		if ( !editor || !field || editor.contains( field ) || panel?.contains( field ) || !isOpen() ) return;
+
+		opener = null;
+		offcanvas?.hide();
+	} );
 }
 
 /** Shows a pane; with toggle, the button of the pane already showing closes the panel instead. */
@@ -50,7 +60,7 @@ export function openPane( id: string, from: HTMLElement | null, toggle = false )
 	const pane = panel?.querySelector<HTMLElement>( `[data-panel-pane="${id}"]` );
 	if ( !panel || !offcanvas || !pane ) return;
 
-	if ( toggle && isOpen() && current === id ) {
+	if ( toggle && isOpen() && current === id && ( opener === from || !from?.closest( ".admin-text-editor" ) ) ) {
 		offcanvas.hide();
 		return;
 	}
@@ -86,9 +96,12 @@ export function closePanelOnPhone(): Promise<void> {
 	} );
 }
 
+// A pane opened from a text box's heading row belongs to that box: only its button shows active.
 function markButtons(): void {
+	const editor = opener?.closest( ".admin-text-editor" ) ?? null;
+
 	document.querySelectorAll<HTMLElement>( "[data-panel-open]" ).forEach( button => {
-		const on = button.dataset.panelOpen === current;
+		const on = button.dataset.panelOpen === current && ( !editor || editor.contains( button ) );
 		button.classList.toggle( "active", on );
 		button.setAttribute( "aria-expanded", String( on ) );
 	} );

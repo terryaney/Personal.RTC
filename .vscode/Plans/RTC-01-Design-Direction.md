@@ -126,6 +126,12 @@ All of this is now built into `prototype-3-court-lines.html`, redrawn in A's sty
 ## Site pages (Terry, 2026-11-25)
 **Style A, Fact Sheet** (`Prototypes/site-pages.html?style=a`) for `/indoor` and `/outdoor`: the inner page header with crumbs "Home / Facilities / {Site}", the site tag with the season's dates, the name, then today's status ("Open today" in optic yellow with See Court Availability; closed for the season points to the other site when it's open). Key facts: Court Time, Book a Court, Membership ("From $26/month") and Registration, each with a short line under the value, beside the site's Summary, address and Directions. Then stacked sections: Hours (a table with a block per season, the season covering today marked Now, beside Reserve a Court), Court Time & Fees, Membership (dues, notes, Indoor's member benefits), the site's programs with More at {Site}, and the site's photos. Style B (Photo and Tiles) was not picked.
 
+## Service pages (Terry, 2026-11-26)
+**Style A, Fact Sheet** (`Prototypes/service-pages.html?style=a`) for `/pro-shop`, `/lessons` and `/parties`, with Terry's changes; Style B (Price Board) was not picked, but its In the Shop photos and pro portraits are used.
+- **Pro Shop:** key facts (Stringing Only, Same Day Stringing, Call the Pro Shop, Demo Racquets) beside About the Pro Shop; each shop group as a section, a long list in two or three columns, its Text as a note under the items (the two-strings note under Strings); In the Shop with a photo over each column (Racquets shows the strings-wall photo and Strings the racquets photo until the club sends a photo of string packets, RTC-10); At the Pro Shop's carousel from the Pro Shop photo list, hidden with none.
+- **Private Lessons:** the group's Text as the lede, the four prices as a 2×2 key-facts grid (the list's first half down the left), Book a Lesson beside them; the teaching pros as portraits (B's format) with no Meet Our Pros link, each name linking to the pro's page, a role or "Since {year}" under it.
+- **Parties & Birthdays:** key facts (birthdays, site rental, both sites' phones) beside the birthday prices, then each group's Text, items and photos (Parties: `Gallery.IndoorImage2.jpg` and `Gallery.HomeImage1.jpg`).
+
 ## Error pages (Terry, 2026-11-25)
 **Style A, Line Call** (`Prototypes/error-pages.html?style=a`): a navy band like the home hero, with a court drawn from above.
 - **404:** "Out. That page landed long.", with a replay drawing of the ball mark past the baseline.

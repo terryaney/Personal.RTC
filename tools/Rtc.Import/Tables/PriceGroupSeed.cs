@@ -41,7 +41,7 @@ public static class PriceGroupSeed
 		foreach ( var group in new[] { groups.StringingServices, groups.Strings, groups.PrivateLessons, groups.Parties, groups.BirthdayParties } )
 		{
 			db.PriceGroups.Add( group );
-			table.Row( "Indoor", group.Sort, group.Name, group.Code, group.Body is null ? null : "RTC-11 approved copy" );
+			table.Row( "Indoor", group.Sort, group.Name, group.Code, group.Code is null ? null : "RTC-11 approved copy" );
 		}
 
 		foreach ( var ( key, block, group ) in new[] { ( "Privates", source.Privates, groups.PrivateLessons ), ( "Parties", source.Parties, groups.Parties ), ( "Birthdays", source.Birthdays, groups.BirthdayParties ) } )

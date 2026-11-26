@@ -12,8 +12,9 @@ interface Editor {
 	problems: HTMLElement;
 }
 
-// Insert goes to the text box used last.
+// Insert goes to the text box used last; with several boxes on the page, the Data Values pane's title names it.
 let lastInput: HTMLTextAreaElement | null = null;
+const inputs = new Set<HTMLTextAreaElement>();
 
 const editorIn = ( box: Element ) => ( {
 	input: box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" ),
@@ -21,10 +22,30 @@ const editorIn = ( box: Element ) => ( {
 	problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
 } );
 
+const valuesPane = () => document.querySelector<HTMLElement>( "[data-panel-pane=values]" );
+
+const setTarget = ( input: HTMLTextAreaElement ) => {
+	lastInput = input;
+
+	const pane = valuesPane();
+	if ( !pane ) return;
+
+	pane.dataset.panelPlainTitle ??= pane.dataset.panelTitle ?? "";
+	const label = input.labels?.[ 0 ]?.textContent?.trim();
+	const title = inputs.size > 1 && label ? `${label} ${pane.dataset.panelPlainTitle}` : pane.dataset.panelPlainTitle;
+	pane.dataset.panelTitle = title;
+
+	// The panel writes its title when it opens, so an open pane needs its text swapped here.
+	const shown = document.querySelector( "#admin-panel-title" );
+	if ( !pane.hidden && shown?.lastChild?.nodeType === Node.TEXT_NODE ) shown.lastChild.textContent = title;
+};
+
 const watch = ( url: string, form: HTMLFormElement, editor: Editor ) => {
 	startPreview( url, form, editor );
-	lastInput ??= editor.input;
-	editor.input.addEventListener( "focus", () => { lastInput = editor.input; } );
+	inputs.add( editor.input );
+	if ( !lastInput && editor.input.checkVisibility() ) setTarget( editor.input );
+	else if ( lastInput ) setTarget( lastInput );
+	editor.input.addEventListener( "focus", () => setTarget( editor.input ) );
 };
 
 // An .admin-text-editor added to a data-staff-text form after the page loaded (a schedule added on the page).
@@ -49,10 +70,17 @@ export function startStaffText(): void {
 				problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
 			} ) )
 			.filter( ( editor ): editor is Editor => !!editor.input && !!editor.preview && !!editor.problems );
-		found.forEach( editor => startPreview( url, form, editor ) );
+		found.forEach( editor => watch( url, form, editor ) );
 		return found;
 	} );
 	if ( editors.length === 0 ) return;
+
+	// Capture runs this before the side panel opens and reads the pane's title.
+	document.addEventListener( "click", e => {
+		const button = closest( e.target, "[data-panel-open=values]" );
+		const input = button?.closest( ".admin-text-editor" )?.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" );
+		if ( input && inputs.has( input ) ) setTarget( input );
+	}, true );
 
 	// The Data Values pane sits in the side panel, outside the form.
 	document.addEventListener( "click", async e => {

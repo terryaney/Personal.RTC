@@ -1,0 +1,50 @@
+@page "/lessons"
+@model Rtc.Web.Pages.ServicePages.LessonsModel
+@using Rtc.Web.Pages.Programs
+@using Rtc.Web.Pages.Shared
+@{
+	var indoor = Model.Sites[ 0 ];
+	var outdoor = Model.Sites.Count > 1 ? Model.Sites[ 1 ] : null;
+	var items = Model.Group.Items;
+
+	ViewData[ "Title" ] = Model.Group.Name;
+	ViewData[ "Description" ] = $"Private and semi-private lessons with the {PublicLayout.ClubName}'s teaching pros, for juniors and adults.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Programs;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( Model.Group.Name, Url.Page( "/Admin/ProShop/Group", new { site = indoor.Code, id = Model.Group.Id } )! );
+
+	var half = ( items.Count + 1 ) / 2;
+	var facts = Enumerable.Range( 0, items.Count )
+		.Select( i => i % 2 == 0 ? i / 2 : half + i / 2 )
+		.Where( i => i < items.Count )
+		.Select( i => new KeyFacts.Fact( items[ i ].Name, items[ i ].Price ?? "" ) )
+		.ToList();
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Programs" ), new( Model.Group.Name ) ], Model.Group.Name, null, null, Model.Group.BodyHtml ) )" />
+		<div class="rtc-keyfacts">
+			<partial name="Public/_FactGrid" model="facts" />
+			<div class="rtc-keyfacts-also">
+				<span class="rtc-label">Book a Lesson</span>
+				@if ( indoor.PhoneHref is not null )
+				{
+					<a class="rtc-phone-lg d-block mt-1" href="@indoor.PhoneHref">@indoor.Phone</a>
+				}
+				<p class="rtc-text mt-2 mb-0">
+					Call the <a href="~/@indoor.Code">@indoor.Name</a>.@if ( outdoor?.PhoneHref is not null ) {<text> In summer, call the <a href="~/@outdoor.Code">@outdoor.Name</a> at <a class="text-nowrap" href="@outdoor.PhoneHref">@outdoor.Phone</a>.</text>}
+				</p>
+			</div>
+		</div>
+	</div>
+</header>
+
+@if ( Model.Pros.Count > 0 )
+{
+	<section class="rtc-section pt-4" id="pros" aria-labelledby="pros-title">
+		<div class="container">
+			<div class="rtc-head rtc-head--plain"><h2 id="pros-title">Our Teaching Pros</h2></div>
+			<partial name="Public/_ProGrid" model="Model.Pros" />
+		</div>
+	</section>
+}

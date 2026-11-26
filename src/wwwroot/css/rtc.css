@@ -2185,6 +2185,125 @@ li:first-child > .rtc-menu-group {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Service pages (/pro-shop, /lessons, /parties) */
+
+/* Price list: a row with no price and no note is a line of text; a note stands in for a missing price */
+
+.rtc-price-list li:not(:has(.val)) {
+	font-size: .92rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-price-list li:not(:has(.val)) .lead {
+	display: none;
+}
+
+.rtc-price-list .val.is-note {
+	font-size: .95rem;
+	font-stretch: 100%;
+	font-weight: 600;
+}
+
+/* A long price list in up to --rtc-price-cols columns, as many as fit at 15rem each */
+
+.rtc-price-cols > .rtc-price-list {
+	columns: var(--rtc-price-cols, 2) 15rem;
+	column-gap: 2.5rem;
+}
+
+.rtc-price-cols > .rtc-price-list li {
+	break-inside: avoid;
+}
+
+.rtc-price-footnote {
+	margin-top: 1rem;
+	padding-top: .75rem;
+	font-size: .92rem;
+	color: var(--rtc-muted);
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-price-footnote p:last-child {
+	margin-bottom: 0;
+}
+
+/* Photos beside a group: one photo, or two side by side */
+
+.rtc-figure {
+	margin: 0;
+}
+
+.rtc-figure img,
+.rtc-photo-pair img {
+	display: block;
+	width: 100%;
+	object-fit: cover;
+	background: var(--rtc-line);
+}
+
+.rtc-figure img {
+	aspect-ratio: 3 / 2;
+}
+
+.rtc-photo-pair {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+	margin: 0;
+}
+
+.rtc-photo-pair img {
+	aspect-ratio: 4 / 3;
+}
+
+/* Teaching pros as portraits, the name under each */
+
+.rtc-pro-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.25rem .75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-pro-grid img {
+	display: block;
+	width: 100%;
+	margin-bottom: .5rem;
+	aspect-ratio: 4 / 5;
+	object-fit: cover;
+	object-position: top;
+	background: var(--rtc-line);
+}
+
+.rtc-pro-grid a {
+	display: block;
+	font-size: .95rem;
+	font-stretch: 105%;
+	line-height: 1.2;
+}
+
+.rtc-pro-grid small {
+	display: block;
+	margin-top: .15rem;
+	font-size: .8rem;
+	color: var(--rtc-muted);
+}
+
+@media (min-width: 768px) {
+	.rtc-pro-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-pro-grid {
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 1rem;
+	}
+}
+
 /* Component sheet (staff only, /admin/components): each item under a monospace name; bands stand in for the page section a component sits on */
 
 .rtc-kit-contents {

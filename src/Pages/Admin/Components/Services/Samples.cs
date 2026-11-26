@@ -127,6 +127,42 @@ public static class Samples
 		return Sites.HoursTable.For( seasons, hours.ToLookup( h => h.SeasonId ), today );
 	}
 
+	/// <summary>A shop group: items with notes, a text-only row, a note in the price's place, twelve rows for three columns, and a note under the items.</summary>
+	public static ServicePages.PriceGroups.Group ShopGroup() => new(
+		0, null, "Stringing Services", "<p>Stringing with two different strings is charged for the more expensive string.</p>",
+		[
+			new( "Grommet Sets", null, "$15", null ),
+			new( "New Grip", null, "$9.50", null ),
+			new( "Stringing ONLY", null, "$20", null ),
+			new( "Stringing ONLY Natural Gut", null, "$25", null ),
+			new( "Stringing w/purchase of new racquet", null, "$15", null, Detail: "Any string except Gut" ),
+			new( "Rush Order Overnight Stringing (within 48 hours)", null, "$5", null, Detail: "Additional, per racquet" ),
+			new( "Express Stringing (within 24 hours)", null, "$10", null, Detail: "Additional, per racquet" ),
+			new( "Same Day Stringing (in by 2pm done by 9pm)", null, "$15", null, Detail: "Additional, per racquet" ),
+			new( "Re-grip with overgrip", null, "$3", null ),
+			new( "Racquet consultation", null, "Free", null ),
+			new( "Site rental", null, "Call for details", null, PriceIsText: true ),
+			new( "A line of text with no price", null, null, null )
+		],
+		"$3",
+		[]
+	);
+
+	/// <summary>A service group: text first, items, and two photos beside them.</summary>
+	public static ServicePages.PriceGroups.Group ServiceGroup( IReadOnlyList<Home.IndexModel.ClubPhoto> photos ) => new(
+		0, PriceGroup.PartiesCode, "Parties", "<p>The Indoor and Outdoor sites are great places for your next party: a birthday, a business outing or a get-together with friends.</p>",
+		[ new( "Site rental", null, "Call for details", null, PriceIsText: true ) ],
+		null,
+		photos
+	);
+
+	public static IReadOnlyList<ServicePages.LessonsModel.ProCard> Pros( IReadOnlyList<Home.IndexModel.ClubPhoto> photos ) =>
+	[
+		new( "Tim Butorac", "#kit-services", photos.ElementAtOrDefault( 0 )?.Url, "Director of Tennis" ),
+		new( "A Pro Since 2002", "#kit-services", photos.ElementAtOrDefault( 1 )?.Url, "Since 2002" ),
+		new( "No Photo or Line", "#kit-services", null, null )
+	];
+
 	public static IReadOnlyList<LinkItem> Links() =>
 	[
 		new( "Pro Shop", "#kit-site" ),
