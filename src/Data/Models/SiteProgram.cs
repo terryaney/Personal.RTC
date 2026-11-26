@@ -21,7 +21,7 @@ public class SiteProgram
 	public int? PriceCents { get; set; }
 	public int? PublicPriceCents { get; set; }
 	public string? PriceUnit { get; set; }
-	public ProgramMembership? Membership { get; set; }
+	public ProgramMembership Membership { get; set; } = ProgramMembership.NotRequired;
 	/// <summary>A markdown list shown under Please Take Note; each schedule's TakeNote is added after it.</summary>
 	public string? Notes { get; set; }
 	/// <summary>At least one; each level is a column of every schedule's weekly hours, in this order.</summary>
@@ -68,12 +68,21 @@ public record DateRange
 	public DateOnly Last { get; init; }
 }
 
-/// <summary>One row of a schedule's weekly hours, named from its days.</summary>
+/// <summary>One row of a schedule's weekly hours, named from its days, or a special day named by its label.</summary>
 public record HoursRow
 {
+	/// <summary>Exactly one day on a special day.</summary>
 	public List<DayOfWeek> Days { get; init; } = [];
+	/// <summary>A special day's name ("Saturday Afternoon Live"), listed after the weekly rows; null on a weekly row.</summary>
+	public string? Label { get; init; }
 	/// <summary>Only the levels with times on these days.</summary>
 	public List<HoursCell> Cells { get; init; } = [];
+
+	/// <summary>Weekly rows by their first day (Monday first), then special days by day and label.</summary>
+	public static IEnumerable<HoursRow> InOrder( IEnumerable<HoursRow> rows ) => rows
+		.OrderBy( r => r.Label is not null )
+		.ThenBy( r => r.Days.Count == 0 ? 7 : r.Days.Min( d => ( (int)d + 6 ) % 7 ) )
+		.ThenBy( r => r.Label, StringComparer.OrdinalIgnoreCase );
 
 	/// <returns>"Monday" for one day, else e.g. "Mon–Thu" or "Mon, Wed".</returns>
 	public static string NameOf( IEnumerable<DayOfWeek> days )

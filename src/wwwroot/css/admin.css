@@ -1875,6 +1875,7 @@ thead.admin-locked { opacity: 1; }
 .admin-tt { border-collapse: separate; border-spacing: 0; min-width: 100%; }
 .admin-tt th, .admin-tt td { padding: .5rem .625rem; vertical-align: top; border-bottom: 1px solid var(--bs-border-color-translucent); }
 .admin-tt tbody tr:last-child > * { border-bottom: 0; }
+.admin-tt tbody tr.admin-tt-special-first > * { border-top: 2px solid var(--rtc-navy); }
 .admin-tt thead th { min-width: 9.5rem; font-size: .8125rem; font-weight: 600; white-space: nowrap; background: var(--bs-tertiary-bg); border-bottom-color: var(--bs-border-color); }
 .admin-tt thead th:first-child { min-width: 13rem; }
 .admin-tt thead th:not(:first-child) { text-align: center; }

@@ -89,15 +89,31 @@ public static partial class SiteProgramImport
 		[ "Prior to date of attendance.  Adult classes start Monday, June 1st" ] = ( "Prior to date of attendance.", "Adult classes start Monday, June 1st", "Terry, 2026-11-16" )
 	};
 
-	/// <summary>Keyed by source ID, site code and the first line of the row label.</summary>
-	private static readonly Dictionary<(string Id, string Site, string Label), string> droppedRows = new()
+	/// <summary>Keyed by source ID, site code and the first line of the row label: rows that become a special day with this label; their other label lines are in the approved Take Note line (Terry, 2026-11-25, replacing the dropped row).</summary>
+	private static readonly Dictionary<(string Id, string Site, string Label), string> specialRows = new()
 	{
-		[ ( "Junior.APD", "indoor", "Saturday Afternoon Live" ) ] = "the APD and JD notes already describe it (Terry, 2026-11-16)"
+		[ ( "Junior.APD", "indoor", "Saturday Afternoon Live" ) ] = "Saturday Afternoon Live"
+	};
+
+	/// <summary>Special days that only a note describes, added to every schedule of the program (Terry, 2026-11-25).</summary>
+	private static readonly Dictionary<(string Id, string Site), (string Label, DayOfWeek Day, string LevelKey, TimeOnly Start, TimeOnly End)> addedSpecialRows = new()
+	{
+		[ ( "Junior.JD", "indoor" ) ] = ( "Advanced Saturday Match Play", DayOfWeek.Saturday, "advanced", new TimeOnly( 14, 0 ), new TimeOnly( 15, 30 ) )
+	};
+
+	/// <summary>Keyed by source ID, site code and the note as typed: Take Note lines reworded by Terry (markdown), since a special day row now gives the times (2026-11-25).</summary>
+	private static readonly Dictionary<(string Id, string Site, string Note), string> rewrittenNotes = new()
+	{
+		[ ( "Junior.APD", "indoor", "Saturday Afternoon Live: Call week to week to register. Match play 2:00-3:30pm, $16/time (members), $26/time (public). PUNCH CARDS available for Members... purchase 5 times get ONE FREE! Begins October 3." ) ] =
+			"[Saturday Afternoon Live](bold): match play that begins [October 3](bold). Call week to week to register. Per time, [$16 for members](bold) and [$26 for the public](bold). Punch cards for members: [buy 5 times, get one free!](bold)",
+		[ ( "Junior.JD", "indoor", "Advanced Satruday Match Play - Saturdays (2:00-3:30pm), $16 Member/$26 Non-Member - Begins October 3" ) ] =
+			"[Advanced Saturday Match Play](bold): begins [October 3](bold). Per time, [$16 for members](bold) and [$26 for the public](bold)."
 	};
 
 	private sealed record SourceColumn( string Label, string? LevelKey );
 
-	private sealed record SourceRow( string Label, DayOfWeek[] Days, List<List<TimeRange>> Cells );
+	/// <param name="Special">A special day's label; null for a weekly row.</param>
+	private sealed record SourceRow( string Label, DayOfWeek[] Days, List<List<TimeRange>> Cells, string? Special = null );
 
 	private sealed record SourceTable( string Title, List<SourceColumn> Columns, List<SourceRow> Rows );
 
@@ -164,6 +180,14 @@ public static partial class SiteProgramImport
 				row.Levels = LevelsFor( row.Name, programLevels, tables, where, context );
 				row.Schedules = SchedulesFor( tables, sessions, row.Levels, where, context );
 
+				if ( addedSpecialRows.TryGetValue( ( program.ID, site.Code ), out var added ) )
+				{
+					context.Use( $"added row {program.ID} {site.Code}" );
+					var special = new HoursRow { Label = added.Label, Days = [ added.Day ], Cells = [ new HoursCell { LevelKey = added.LevelKey, Times = [ new TimeRange { Start = added.Start, End = added.End } ] } ] };
+					row.Schedules = [ .. row.Schedules.Select( s => s with { Hours = [ .. HoursRow.InOrder( [ .. s.Hours, special ] ) ] } ) ];
+					context.Table.Moved( $"{where} Weekly Hours", added.Label, $"Special day added from the note: {added.Day} {Time( added.Start )}–{Time( added.End )}, {added.LevelKey}" );
+				}
+
 				if ( approved.Variant is null )
 				{
 					rows.Add( approved.Slug, row );
@@ -189,7 +213,7 @@ public static partial class SiteProgramImport
 					table.Row(
 						name, row.Group, row.Sort, row.Slug, row.Name, row.Lede,
 						$"{Money( row.PriceCents )}{( row.PublicPriceCents is { } pub ? $" / {Money( pub )} public" : "" )}{( row.PriceUnit is null ? "" : $" per {row.PriceUnit}" )}",
-						row.Membership?.ToString(),
+						row.Membership.ToString(),
 						string.Join( ", ", row.Levels.Select( l => l.ShortName is null ? l.Name : $"{l.Name} ({l.ShortName})" ) ),
 						string.Join( "\n\n", row.Schedules.Select( Describe ) ),
 						row.Notes );
@@ -278,7 +302,7 @@ public static partial class SiteProgramImport
 
 				foreach ( var row in t.Rows )
 				{
-					if ( RowExtraPattern().Match( row.Label ) is { Success: true } extra && !DaytimeEveningPattern().IsMatch( extra.Groups[ "extra" ].Value ) )
+					if ( row.Special is null && RowExtraPattern().Match( row.Label ) is { Success: true } extra && !DaytimeEveningPattern().IsMatch( extra.Groups[ "extra" ].Value ) )
 					{
 						var line = $"- {HoursRow.NameOf( row.Days )} is {extra.Groups[ "extra" ].Value.ToLowerInvariant()}.";
 						takeNote.Add( line );
@@ -290,7 +314,7 @@ public static partial class SiteProgramImport
 						.Where( c => c.LevelKey is not null && levels.Any( l => l.Key == c.LevelKey ) && c.Times.Count > 0 )
 						.Select( c => new HoursCell { LevelKey = c.LevelKey!, Times = c.Times } )
 						.ToList();
-					hours.Add( new HoursRow { Days = [ .. row.Days ], Cells = cells } );
+					hours.Add( new HoursRow { Label = row.Special, Days = [ .. row.Days ], Cells = cells } );
 				}
 
 				return new ProgramSchedule
@@ -298,7 +322,7 @@ public static partial class SiteProgramImport
 					Name = tables.Count == 1 ? DefaultSchedule : DaytimePattern().IsMatch( t.Title ) ? "Daytime" : EveningPattern().IsMatch( t.Title ) ? "Evening" : t.Title,
 					TakeNote = takeNote.Count == 0 ? null : string.Join( "\n", takeNote ),
 					Sessions = [ .. sessions ],
-					Hours = hours
+					Hours = [ .. HoursRow.InOrder( hours ) ]
 				};
 			} )
 		];
@@ -416,6 +440,14 @@ public static partial class SiteProgramImport
 			{
 				context.Use( $"note {id} {siteCode} {note}" );
 				context.Table.Moved( where, note, $"Not imported: {dropReason}" );
+				continue;
+			}
+
+			if ( rewrittenNotes.TryGetValue( ( id, siteCode, note ), out var rewritten ) )
+			{
+				context.Use( $"rewritten {id} {siteCode} {note}" );
+				notes.Add( $"- {rewritten}" );
+				context.Table.Moved( where, note, $"Take Note reworded by Terry: \"{rewritten}\"" );
 				continue;
 			}
 
@@ -651,20 +683,19 @@ public static partial class SiteProgramImport
 				var firstLine = Parse.PlainText( labelLines[ 0 ] );
 				var rowWhere = $"{tableWhere} row \"{firstLine}\"";
 
-				if ( droppedRows.TryGetValue( ( id, siteCode, firstLine ), out var reason ) )
+				var special = specialRows.GetValueOrDefault( ( id, siteCode, firstLine ) );
+				if ( special is not null )
 				{
 					context.Use( $"row {id} {siteCode} {firstLine}" );
-					context.Table.Moved( rowWhere, string.Join( " | ", cells ), $"Not imported: {reason}" );
-					continue;
+					context.Table.Moved( rowWhere, cells[ 0 ], $"Special day \"{special}\"; its other label lines are in the reworded Take Note line" );
 				}
-
-				if ( labelLines.Length > 1 )
+				else if ( labelLines.Length > 1 )
 				{
 					context.Table.NotParsed( rowWhere, cells[ 0 ], "The label carries more than a name; row not imported" );
 					continue;
 				}
 
-				var label = Parse.PlainText( cells[ 0 ] );
+				var label = special ?? Parse.PlainText( cells[ 0 ] );
 				var days = Parse.LeadingWeekdays( label );
 				if ( days is null )
 				{
@@ -695,7 +726,7 @@ public static partial class SiteProgramImport
 					}
 					times.Add( cellTimes );
 				}
-				rows.Add( new SourceRow( label, days, times ) );
+				rows.Add( new SourceRow( label, days, times, special ) );
 			}
 
 			timetables.Add( new SourceTable( title, columns, rows ) );
@@ -749,7 +780,9 @@ public static partial class SiteProgramImport
 			approvedPrices.Keys.Select( k => $"price {k.Id} {k.Site}" )
 				.Concat( membershipNotes.Keys.Select( k => $"membership {k}" ) )
 				.Concat( registrationSplits.Keys.Select( k => $"registration {k}" ) )
-				.Concat( droppedRows.Keys.Select( k => $"row {k.Id} {k.Site} {k.Label}" ) )
+				.Concat( specialRows.Keys.Select( k => $"row {k.Id} {k.Site} {k.Label}" ) )
+				.Concat( addedSpecialRows.Keys.Select( k => $"added row {k.Id} {k.Site}" ) )
+				.Concat( rewrittenNotes.Keys.Select( k => $"rewritten {k.Id} {k.Site} {k.Note}" ) )
 				.Concat( sessionPlaceholders.Keys.Select( k => $"session {k.Id} {k.Site} {k.Session}" ) )
 				.Concat( droppedColumns.Keys.Select( k => $"column {k.Id} {k.Site} {k.Column}" ) )
 				.Concat( droppedNotes.Keys.Select( k => $"note {k.Id} {k.Site} {k.Note}" ) )

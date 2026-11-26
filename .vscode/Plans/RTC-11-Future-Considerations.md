@@ -63,3 +63,6 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 **Deferred (Terry, 2026-11-25).** A public PageModel runs before `_Layout`, which loads its own data through `PublicLayout.LoadAsync`, so Home reads several small tables twice: `Site`, `ClubSettings` (the current season), `SiteProgram` and `SiteHours`' three tables (`SiteSeason`, `SeasonHours`, `SiteException`). Inside Home, `SiteSeason` is read again by `HomeHero` and `SiteCards`, and `CourtDay.LoadAsync` loads `SiteHours` once more for today. About 15 small queries a page; not worth the change yet.
 
 **Bring back when** public pages feel slow or the repeats grow: the PageModel puts what it loaded (sites, current season, site hours) in `HttpContext.Items` for `PublicLayout.LoadAsync` to reuse, or a request-scoped service loads them once for both; Home's services take the season and hours they now re-read.
+
+## Callout in staff text
+Terry, 2026-11-25 (not now): a markdown way for staff to mark a block as a callout, so it renders with a CSS class the site styles (the green Please Take Note look). Standard markdown's blockquote (`> text`) could render as that callout with no new syntax, listed in the Formatting pane as Callout; a new command (`[text](callout)`) would be inline only.

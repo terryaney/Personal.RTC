@@ -5,7 +5,8 @@ import { changed, esc, holdPanel, icon, startSchedulePicker } from "./program-ro
 
 interface TimeRange { start: string; end: string; }
 interface HoursCell { levelKey: string; times: TimeRange[]; }
-interface HoursRow { days: number[]; cells: HoursCell[]; }
+// label is null on a weekly row and a string ("" until typed) on a special day, which has one day and sits after the weekly rows.
+interface HoursRow { label: string | null; days: number[]; cells: HoursCell[]; }
 interface Level { key: string; name: string; label: string; }
 interface HoursData { levels: Level[]; schedules: { rows: HoursRow[] }[]; }
 
@@ -51,6 +52,7 @@ export function startHours( form: HTMLFormElement ): void {
 	const data = JSON.parse( dataElement.textContent ?? "{}" ) as HoursData;
 	const levels = data.levels;
 	const hours: HoursRow[][] = data.schedules.map( s => s.rows.map( row => ( {
+		label: row.label ?? null,
 		days: [ ...row.days ],
 		cells: row.cells.map( cell => ( { levelKey: cell.levelKey, times: cell.times.map( t => ( { start: ( t.start ?? "" ).slice( 0, 5 ), end: ( t.end ?? "" ).slice( 0, 5 ) } ) ) } ) )
 	} ) ) );
@@ -68,6 +70,10 @@ export function startHours( form: HTMLFormElement ): void {
 
 		hours[ p ].forEach( ( row, i ) => {
 			const prefix = `Input.Schedules[${p}].Rows[${i}]`;
+			if ( row.label !== null ) {
+				add( `${prefix}.Special`, "true" );
+				add( `${prefix}.Label`, row.label );
+			}
 			row.days.forEach( ( day, j ) => add( `${prefix}.Days[${j}]`, day ) );
 			row.cells.filter( cell => cell.times.length > 0 ).forEach( ( cell, j ) => {
 				add( `${prefix}.Cells[${j}].LevelKey`, cell.levelKey );
@@ -94,10 +100,13 @@ export function startHours( form: HTMLFormElement ): void {
 	const renderGrid = ( p: number ) => {
 		panes[ p ].querySelector<HTMLElement>( "[data-hours]" )!.innerHTML = `<div class="admin-tt-scroll"><table class="admin-tt">
 			<thead><tr><th scope="col">Days</th>${levels.map( l => `<th scope="col" title="${esc( l.name )}">${esc( l.label )}</th>` ).join( "" )}</tr></thead>
-			<tbody>${hours[ p ].map( ( row, r ) => `<tr>
+			<tbody>${hours[ p ].map( ( row, r ) => `<tr class="${row.label !== null && hours[ p ][ r - 1 ]?.label == null ? "admin-tt-special-first" : ""}">
 				<th scope="row">
-					<div class="admin-tt-dayline"><span class="admin-tt-day">${esc( dayName( row.days ) )}</span><button type="button" class="admin-tt-remove" data-row-remove="${r}">Remove</button></div>
-					<div class="admin-days" role="group" aria-label="Days for ${esc( dayName( row.days ) )}">${WEEK.map( d => `<button type="button" class="admin-day" aria-pressed="${row.days.includes( d )}" title="${DAYS[ d ]}" aria-label="${DAYS[ d ]}" data-day="${r}:${d}">${DAYS[ d ][ 0 ]}</button>` ).join( "" )}</div>
+					${row.label === null
+						? `<div class="admin-tt-dayline"><span class="admin-tt-day">${esc( dayName( row.days ) )}</span><button type="button" class="admin-tt-remove" data-row-remove="${r}">Remove</button></div>`
+						: `<div class="admin-tt-dayline"><span class="admin-tt-day">Special Day</span><button type="button" class="admin-tt-remove" data-row-remove="${r}">Remove</button></div>
+						<input type="text" class="form-control form-control-sm mb-1" maxlength="60" placeholder="Name, e.g. Saturday Afternoon Live" aria-label="Special day name" value="${esc( row.label )}" data-row-label="${r}" />`}
+					<div class="admin-days" role="group" aria-label="${row.label === null ? `Days for ${esc( dayName( row.days ) )}` : "Day of the special day"}">${WEEK.map( d => `<button type="button" class="admin-day" aria-pressed="${row.days.includes( d )}" title="${DAYS[ d ]}" aria-label="${DAYS[ d ]}" data-day="${r}:${d}">${DAYS[ d ][ 0 ]}</button>` ).join( "" )}</div>
 				</th>
 				${levels.map( l => {
 					const times = timesIn( row, l.key );
@@ -127,7 +136,7 @@ export function startHours( form: HTMLFormElement ): void {
 		if ( day ) {
 			const [ r, d ] = day.dataset.day!.split( ":" ).map( Number );
 			const days = rows[ r ].days;
-			rows[ r ].days = days.includes( d ) ? days.filter( x => x !== d ) : [ ...days, d ];
+			rows[ r ].days = rows[ r ].label !== null ? [ d ] : days.includes( d ) ? days.filter( x => x !== d ) : [ ...days, d ];
 			render( p );
 			pane.querySelector<HTMLButtonElement>( `[data-day="${r}:${d}"]` )?.focus( { preventScroll: true } );
 			return;
@@ -137,7 +146,7 @@ export function startHours( form: HTMLFormElement ): void {
 		if ( remove ) {
 			const r = Number( remove.dataset.rowRemove );
 			const count = rows[ r ].cells.reduce( ( total, cell ) => total + cell.times.length, 0 );
-			if ( count > 0 && !await askConfirm( { title: `Remove ${dayName( rows[ r ].days )}?`, body: `Its ${count} class ${count === 1 ? "time goes" : "times go"} with it.`, button: "Remove", danger: true } ) ) return;
+			if ( count > 0 && !await askConfirm( { title: `Remove ${rows[ r ].label || dayName( rows[ r ].days )}?`, body: `Its ${count} class ${count === 1 ? "time goes" : "times go"} with it.`, button: "Remove", danger: true } ) ) return;
 
 			rows.splice( r, 1 );
 			render( p );
@@ -145,9 +154,17 @@ export function startHours( form: HTMLFormElement ): void {
 		}
 
 		if ( closest( e.target, "[data-row-add]" ) ) {
-			const last = rows.at( -1 )?.days.map( d => WEEK.indexOf( d ) ).sort().at( -1 );
-			rows.push( { days: [ last === undefined ? 1 : WEEK[ ( last + 1 ) % 7 ] ], cells: [] } );
+			const weekly = rows.filter( row => row.label === null );
+			const last = weekly.at( -1 )?.days.map( d => WEEK.indexOf( d ) ).sort().at( -1 );
+			rows.splice( weekly.length, 0, { label: null, days: [ last === undefined ? 1 : WEEK[ ( last + 1 ) % 7 ] ], cells: [] } );
 			render( p );
+			return;
+		}
+
+		if ( closest( e.target, "[data-special-add]" ) ) {
+			rows.push( { label: "", days: [ 6 ], cells: [] } );
+			render( p );
+			pane.querySelector<HTMLInputElement>( `[data-row-label="${rows.length - 1}"]` )?.focus();
 			return;
 		}
 
@@ -176,6 +193,16 @@ export function startHours( form: HTMLFormElement ): void {
 
 		const chip = closest<HTMLButtonElement>( e.target, "[data-slot]" );
 		if ( chip ) picker.open( chip );
+	} );
+
+	form.addEventListener( "input", e => {
+		const input = closest<HTMLInputElement>( e.target, "[data-row-label]" );
+		const pane = closest<HTMLElement>( e.target, "[data-schedule-pane]" );
+		if ( !input || !pane ) return;
+
+		const p = panes.indexOf( pane );
+		hours[ p ][ Number( input.dataset.rowLabel ) ].label = input.value;
+		writeFields( p );
 	} );
 
 	const picker = startTimePicker( ( p, r, key ) => cellOf( hours[ p ][ r ], key ).times, render );

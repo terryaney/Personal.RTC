@@ -467,5 +467,28 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - A section's script is its own module under `Scripts/rtc/`, started from `rtc.ts`, and works off `data-` attributes.
 - What it shows is RTC-01's Home section. The layout and the page load some of the same rows; sharing them is deferred (RTC-11, "Shared loads for a page and its layout").
 
+## 32. A page per row: the program page (approved 2026-11-25)
+**What:** a public page for one database row at `/{site}/{section}/{slug}` (pattern 25's slug), built like pattern 31, with the staff edit link and the menu's current-page marks.
+
+**Example files:** `Pages/Programs/Program.cshtml`, `Program.cshtml.cs`, `Pages/Programs/Services/` (`KeyFacts.cs`, `Sessions.cs`, `ClassTimes.cs`), `Pages/Shared/_PublicNav.cshtml` (`MenuItem`, `ParentDot`), `PublicLayout.EditLink`, the inner page header and Program page sections of `rtc.css`; Special Days in `Pages/Admin/Programs/Hours.cshtml(.cs)` and `Scripts/admin/program-hours.ts`.
+
+**Decisions:**
+- The route carries the site and the slug, matched in any letter case; an unknown site or slug, or a row that's disabled or deleted, returns `NotFound()`, so the public 404 shows. The PageModel loads the row and what its sections share once, then each builder returns a display-ready `View`; a builder with no query is a static `For` rather than `LoadAsync`.
+- A row with several variants (a program's schedules) shows them as tiles under the key facts, switched in place with Bootstrap's tab behaviour (no script of ours); each tile's pane holds everything that differs between them.
+- **Staff edit link:** the page sets `ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( name, url )`; the footer shows "Edit {name}" after Staff Dashboard to a sign-in that edits content (`User.EditsContent()`).
+- **Menus:** `_PublicNav` marks the item whose path is the request's with the glowing dot (in the item's padding, so names stay lined up), and each menu holding it with a fainter dot, or in the full bar a fainter green accent.
+- Staff text (lede, level descriptions, session notes, Please Take Note) renders inside `.rtc-text`; times use `ClubTime.Today( time )`.
+- What it shows is RTC-01's Programs section.
+
+## 33. Error pages (approved 2026-11-25)
+**What:** the public 404 and 403 and the publish-time `App_Offline.htm`, style A (Line Call).
+
+**Example files:** `Program.cs` (`UseStatusCodePagesWithReExecute( "/error/{0}" )`), `Pages/Errors/Status.cshtml(.cs)`, `_PageNotFound.cshtml`, `_NoAccess.cshtml`, `Pages/Errors/Services/PageNotFound.cs`, `NoAccess.cs`, `Configuration/RtcOptions.cs` (`StaffPolicies.AreaRoles`), the Error pages section of `rtc.css`, `deploy/app_offline.htm`.
+
+**Decisions:**
+- Every empty 4xx/5xx response re-executes at `/error/{code}` with its original method (no antiforgery check there). Only a request that accepts `text/html` (a browser opening a page) gets the 404 or 403 page; a script's `fetch`, or a missing image, script or stylesheet, keeps the bare status with no body, so the caller deals with it (Terry, 2026-11-25). Other codes return the bare status.
+- The 404 guesses up to three links from the missing path's words; the 403 names the sign-in's roles and the role the area needs (`StaffPolicies.AreaRoles`, a row per staff area). What they say is RTC-01's Error pages.
+- `App_Offline.htm` lives outside `src/` so a publish never ships it; `.vscode/dev-notes.md` "Publishing" says how to use it.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

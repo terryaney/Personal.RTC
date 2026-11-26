@@ -23,7 +23,7 @@
 			<div class="admin-sched-bar"><partial name="_SchedulePick" model="schedules.Select( s => s.Name ).ToList()" /></div>
 		</div>
 	}
-	<p class="small text-body-secondary">One column per level, in the order on Levels. Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the nearest time to its left or above. Click a time to change its start and length. A level with no times is left off @( schedules.Count > 1 ? "that schedule" : "the schedule" ) on the public page.</p>
+	<p class="small text-body-secondary">One column per level, in the order on Levels. Click <b>+</b> to add a time: it starts where the cell's last time ends, or copies the nearest time to its left or above. Click a time to change its start and length. A level with no times is left off @( schedules.Count > 1 ? "that schedule" : "the schedule" ) on the public page. Rows are put in day order when saved. A <b>Special Day</b> (an extra class with its own price, like Saturday Afternoon Live) has a name and one day, sits after the weekly rows, and the public page points to Please Take Note for its cost, so add a Take Note line about it.</p>
 
 	<div id="Input_Schedules" data-sched-panes>
 		@for ( var i = 0; i < schedules.Count; i++ )
@@ -31,7 +31,10 @@
 			<section class="admin-sched-pane" data-schedule-pane data-name="@schedules[ i ].Name" hidden="@( i > 0 )">
 				<input type="hidden" name="Input.Schedules[@i].Index" value="@i" />
 				<div data-hours></div>
-				<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-row-add>Add Day(s)</button>
+				<div class="d-flex flex-wrap gap-2 mt-2">
+					<button type="button" class="btn btn-sm btn-outline-primary" data-row-add>Add Day(s)</button>
+					<button type="button" class="btn btn-sm btn-outline-primary" data-special-add>Add Special Day</button>
+				</div>
 				<div hidden data-schedule-fields></div>
 			</section>
 		}

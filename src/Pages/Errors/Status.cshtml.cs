@@ -20,6 +20,9 @@ public sealed class StatusModel( RtcDbContext db, TimeProvider time ) : PageMode
 	{
 		var original = HttpContext.Features.Get<IStatusCodeReExecuteFeature>();
 
+		// Only a browser opening a page asks for text/html; a script's fetch or a missing image, script or stylesheet keeps the bare status.
+		if ( !Request.GetTypedHeaders().Accept.Any( a => a.MediaType.Equals( "text/html", StringComparison.OrdinalIgnoreCase ) ) ) return StatusCode( code );
+
 		switch ( code )
 		{
 			case StatusCodes.Status404NotFound:

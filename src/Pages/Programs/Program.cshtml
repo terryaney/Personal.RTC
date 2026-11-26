@@ -1,0 +1,252 @@
+@page "/{site}/programs/{slug}"
+@model Rtc.Web.Pages.Programs.ProgramModel
+@using Rtc.Web.Pages.Shared
+@{
+	ViewData[ "Title" ] = $"{Model.Site.ShortName} {Model.Name}";
+	ViewData[ "Description" ] = $"{Model.Name} at the {PublicLayout.ClubName} {Model.Site.Name}: cost, sessions, levels and weekly class times.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Programs;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( Model.Name, Url.Page( "/Admin/Programs/Program", new { site = Model.Site.Code, id = Model.Id } )! );
+
+	var tabbed = Model.Schedules.Count > 1;
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="~/">Home</a> / @Model.Site.ShortName Programs / @Model.Facts.GroupName</nav>
+		<span class="rtc-site-tag rtc-site-tag--@Model.Site.Code">@Model.Site.Name</span>
+		<h1 class="mt-2 mb-2">@Model.Name</h1>
+		@if ( Model.LedeHtml != "" )
+		{
+			<div class="rtc-lede rtc-text">@Html.Raw( Model.LedeHtml )</div>
+		}
+		<div class="rtc-keyfacts">
+			<dl class="rtc-keyfacts-main">
+				@foreach ( var fact in Model.Facts.Facts )
+				{
+					<div>
+						<dt class="rtc-label">@fact.Label</dt>
+						<dd>
+							@if ( fact.Href is not null )
+							{
+								<a class="rtc-num" href="@fact.Href">@fact.Value</a>
+							}
+							else
+							{
+								@fact.Value
+							}
+						</dd>
+					</div>
+				}
+			</dl>
+			<div class="rtc-keyfacts-also">
+				<span class="rtc-label">@Model.Facts.OthersTitle</span>
+				<ul class="rtc-price-list">
+					@foreach ( var other in Model.Facts.Others )
+					{
+						<li class="@( other.IsCurrent ? "is-current" : null )" aria-current="@( other.IsCurrent ? "page" : null )">
+							@if ( other.IsCurrent )
+							{
+								<span class="name">@other.Name</span>
+							}
+							else
+							{
+								<a class="name" href="@Url.Content( other.Path )">@other.Name</a>
+							}
+							<span class="lead" aria-hidden="true"></span>
+							@if ( other.Price is not null )
+							{
+								<span class="val">@other.Price@if ( other.PublicPrice is not null ) {<small> @other.PublicPrice</small>}</span>
+							}
+						</li>
+					}
+				</ul>
+			</div>
+		</div>
+		@if ( tabbed )
+		{
+			<div class="rtc-schedule-pick">
+				<div class="rtc-label" id="schedule-pick-label">@Model.Schedules.Count Schedules &middot; Pick One to See Its Sessions and Times</div>
+				<div class="rtc-schedule-tiles" role="tablist" aria-labelledby="schedule-pick-label">
+					@for ( var i = 0; i < Model.Schedules.Count; i++ )
+					{
+						var schedule = Model.Schedules[ i ];
+						<button type="button" class="rtc-schedule-tile @( i == 0 ? "active" : null )" id="@schedule.Id-tab" data-bs-toggle="tab" data-bs-target="#@schedule.Id" role="tab" aria-controls="@schedule.Id" aria-selected="@( i == 0 ? "true" : "false" )">
+							<strong>@schedule.Name</strong>
+							@if ( schedule.ClassTimes.Days != "" )
+							{
+								<span>@schedule.ClassTimes.Days</span>
+								<span class="rtc-num">@schedule.ClassTimes.Hours</span>
+							}
+						</button>
+					}
+				</div>
+			</div>
+		}
+	</div>
+</header>
+
+<section class="rtc-section rtc-program">
+	<div class="container">
+		<div class="@( tabbed ? "tab-content" : null )">
+			@for ( var i = 0; i < Model.Schedules.Count; i++ )
+			{
+				var schedule = Model.Schedules[ i ];
+				var sessions = schedule.Sessions;
+				var times = schedule.ClassTimes;
+				var columns = $"--rtc-cols: {times.Columns.Count}";
+
+				<div class="@( tabbed ? $"tab-pane{( i == 0 ? " active" : "" )}" : null )" id="@schedule.Id" role="@( tabbed ? "tabpanel" : null )" aria-labelledby="@( tabbed ? $"{schedule.Id}-tab" : null )">
+					@if ( sessions.Timeline is { } timeline )
+					{
+						<div class="rtc-head rtc-head--plain">
+							<h2>Sessions</h2>
+							<span class="text-secondary rtc-num">@sessions.Span</span>
+						</div>
+						<div class="rtc-timeline" role="img" aria-label="@timeline.Label">
+							<div class="rtc-tl-ruler">
+								@foreach ( var tick in timeline.Ticks )
+								{
+									<span class="rtc-tl-tick" style="left: @tick.Left"><span>@tick.Month</span></span>
+								}
+								@foreach ( var bar in timeline.Bars )
+								{
+									<span class="rtc-tl-bar @( bar.IsNow ? "is-now" : null )" style="@bar.Style" title="@bar.Title"></span>
+								}
+								@foreach ( var tag in timeline.Tags )
+								{
+									<span class="rtc-tl-name @( tag.IsNow ? "is-now" : null )" style="left: @tag.Left">@tag.Text</span>
+								}
+								@if ( timeline.Today is not null )
+								{
+									<span class="rtc-tl-today" style="left: @timeline.Today"></span>
+								}
+							</div>
+							@if ( timeline.Today is not null )
+							{
+								<div class="rtc-tl-legend"><i></i>@timeline.TodayText</div>
+							}
+						</div>
+						<div class="table-responsive">
+							<table class="table rtc-sessions">
+								<thead>
+									<tr>
+										<th scope="col">Session</th>
+										<th scope="col">Dates</th>
+										@if ( sessions.HasNotes )
+										{
+											<th scope="col">Note</th>
+										}
+									</tr>
+								</thead>
+								<tbody>
+									@foreach ( var row in sessions.Rows )
+									{
+										<tr class="@( row.IsNow ? "is-now" : null )">
+											<th scope="row">@row.Name@if ( row.IsNow ) {<small>Now</small>}</th>
+											<td class="rtc-num">
+												@foreach ( var date in row.Dates )
+												{
+													<span class="rtc-sessions-dates">@date</span>
+												}
+												@if ( row.Skips is not null )
+												{
+													<small class="rtc-sessions-skips">@row.Skips</small>
+												}
+											</td>
+											@if ( sessions.HasNotes )
+											{
+												<td class="rtc-text">@Html.Raw( row.NotesHtml )</td>
+											}
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					}
+
+					<div class="rtc-head @( sessions.Timeline is null ? "rtc-head--plain" : "mt-5" )">
+						<h2>@( times.ShowLevels ? "Levels and Weekly Class Times" : "Weekly Class Times" )</h2>
+					</div>
+					@if ( times.ShowLevels )
+					{
+						<div class="rtc-levels" style="@columns">
+							<div class="rtc-levels-label"><span class="rtc-label">Levels</span></div>
+							@foreach ( var level in times.Levels )
+							{
+								<div class="rtc-level">
+									<span class="n">@level.Number</span>
+									<h3>@level.Name</h3>
+									@if ( level.DescriptionHtml != "" )
+									{
+										<div class="rtc-text">@Html.Raw( level.DescriptionHtml )</div>
+									}
+								</div>
+							}
+						</div>
+					}
+					@if ( sessions.SeasonLine is not null )
+					{
+						<p class="rtc-season-line @( times.ShowLevels ? "mt-4" : null )">@sessions.SeasonLine</p>
+					}
+					@if ( times.Rows.Count > 0 )
+					{
+						<div class="rtc-timetable-wrap mt-2">
+							<table class="table rtc-timetable" style="@columns">
+								<caption class="visually-hidden">@Model.Name@( tabbed ? $" ({schedule.Name})" : "" ) weekly class times</caption>
+								<thead>
+									<tr>
+										<th scope="col">Day</th>
+										@foreach ( var column in times.Columns )
+										{
+											<th scope="col">@column</th>
+										}
+									</tr>
+								</thead>
+								<tbody>
+									@for ( var r = 0; r < times.Rows.Count; r++ )
+									{
+										var row = times.Rows[ r ];
+										var firstSpecial = row.Label is not null && ( r == 0 || times.Rows[ r - 1 ].Label is null );
+										@if ( row.Label is not null )
+										{
+											<tr class="rtc-tt-special-name @( firstSpecial ? "is-special-first" : null )">
+												<td colspan="@( times.Columns.Count + 1 )"><span class="rtc-tt-chip"><strong>@row.Label</strong> (see notes below for details)</span></td>
+											</tr>
+										}
+										<tr class="@( row.IsToday ? "is-today" : null )">
+											<th scope="row">@row.Days@if ( row.IsToday ) {<small>Today</small>}</th>
+											@foreach ( var cell in row.Cells )
+											{
+												if ( cell.Count == 0 )
+												{
+													<td class="empty"><span class="visually-hidden">No class</span></td>
+												}
+												else
+												{
+													<td>
+														@foreach ( var t in cell )
+														{
+															<span>@t.Span<span class="ap">@t.Meridiem</span></span>
+														}
+													</td>
+												}
+											}
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					}
+
+					@if ( schedule.NotesHtml != "" )
+					{
+						<div class="rtc-callout mt-5">
+							<h3>Please Take Note</h3>
+							<div class="rtc-text">@Html.Raw( schedule.NotesHtml )</div>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+</section>

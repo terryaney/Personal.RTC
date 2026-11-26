@@ -98,11 +98,17 @@
 				<span>&copy; @chrome.Year @PublicLayout.ClubName</span>
 				@if ( signedIn )
 				{
-					<a href="~/admin">Staff dashboard</a>
+					<span class="rtc-footer-staff">
+						<a href="~/admin">Staff Dashboard</a>
+						@if ( ViewData[ PublicLayout.EditViewData ] is PublicLayout.EditLink edit && User.EditsContent() )
+						{
+							<a href="@edit.Url">Edit @edit.Name</a>
+						}
+					</span>
 				}
 				else
 				{
-					<a href="~/login">Staff sign in</a>
+					<a href="~/login">Staff Sign In</a>
 				}
 			</div>
 		</div>

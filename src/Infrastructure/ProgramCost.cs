@@ -17,5 +17,6 @@ public static class ProgramCost
 
 	public static string Line( SiteProgram program ) => Line( program.PriceCents, program.PublicPriceCents, program.PriceUnit );
 
-	private static string Money( int cents ) => cents % 100 == 0 ? $"${cents / 100}" : $"${cents / 100m:0.00}";
+	/// <returns>"$24", "$24.50".</returns>
+	public static string Money( int cents ) => cents % 100 == 0 ? $"${cents / 100}" : $"${cents / 100m:0.00}";
 }

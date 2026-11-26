@@ -38,8 +38,8 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Per" ), EditsColumn( nameof( SiteProgram.PriceUnit ) )]
 		public string? PriceUnit { get; set; }
 
-		[Rule( "Pick Required, Not Required or Not Shown." )]
-		public ProgramMembership? Membership { get; set; }
+		[Required, Rule( "Pick Required or Not Required." )]
+		public ProgramMembership? Membership { get; set; } = ProgramMembership.NotRequired;
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Description" ), EditsColumn( nameof( SiteProgram.Lede ) ), Markdown]
 		public string? Lede { get; set; }
@@ -147,7 +147,7 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		program.PriceCents = Cents( Input.Price );
 		program.PublicPriceCents = Cents( Input.PublicPrice );
 		program.PriceUnit = Text( Input.PriceUnit );
-		program.Membership = Input.Membership;
+		program.Membership = Input.Membership!.Value;
 		program.Lede = Text( Input.Lede );
 		program.Notes = notes;
 

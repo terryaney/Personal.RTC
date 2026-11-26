@@ -10,7 +10,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 {
 	public sealed class HoursInput
 	{
-		public const string HoursRule = "Each row needs at least one day, each time must end after it starts, and the program needs at least one class time.";
+		public const string HoursRule = "Each row needs at least one day (a special day exactly one, and a name of up to 60 characters), each time must end after it starts, and the program needs at least one class time.";
 
 		[Rule( HoursRule ), Display( Name = "Weekly Hours" )]
 		public List<ScheduleHoursInput> Schedules { get; set; } = [];
@@ -26,6 +26,9 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 
 	public sealed class HoursRowInput
 	{
+		/// <summary>Posted for a special day, whose blank label would otherwise bind as a weekly row's null.</summary>
+		public bool Special { get; set; }
+		public string? Label { get; set; }
 		public List<DayOfWeek> Days { get; set; } = [];
 		public List<HoursCellInput> Cells { get; set; } = [];
 	}
@@ -59,8 +62,10 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 		Input.Schedules = [ .. program.Schedules.Select( ( s, i ) => new ScheduleHoursInput
 		{
 			Index = i,
-			Rows = [ .. s.Hours.Select( r => new HoursRowInput
+			Rows = [ .. HoursRow.InOrder( s.Hours ).Select( r => new HoursRowInput
 			{
+				Special = r.Label is not null,
+				Label = r.Label,
 				Days = r.Days,
 				Cells = [ .. r.Cells.Select( c => new HoursCellInput { LevelKey = c.LevelKey, Times = [ .. c.Times.Select( t => new TimeRangeInput { Start = t.Start, End = t.End } ) ] } ) ]
 			} ) ]
@@ -80,7 +85,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 		}
 
 		var rows = Input.Schedules.SelectMany( s => s.Rows ).ToList();
-		if ( rows.Any( r => r.Days.Count == 0 || r.Cells.Any( c => c.Times.Any( t => t.Start is not { } start || t.End is not { } end || end <= start ) ) )
+		if ( rows.Any( r => r.Days.Count == 0 || ( r.Special && ( r.Days.Distinct().Count() != 1 || string.IsNullOrWhiteSpace( r.Label ) || r.Label.Trim().Length > 60 ) ) || r.Cells.Any( c => c.Times.Any( t => t.Start is not { } start || t.End is not { } end || end <= start ) ) )
 			|| !rows.Any( r => r.Cells.Any( c => c.Times.Count > 0 ) ) )
 		{
 			AddError( nameof( Input.Schedules ), HoursInput.HoursRule );
@@ -92,13 +97,14 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 		var wasComplete = ProgramChecks.IsComplete( program );
 		program.Schedules = [ .. program.Schedules.Select( ( s, i ) => s with
 		{
-			Hours = [ .. Input.Schedules[ i ].Rows.Select( r => new HoursRow
+			Hours = [ .. HoursRow.InOrder( Input.Schedules[ i ].Rows.Select( r => new HoursRow
 			{
+				Label = r.Special ? r.Label!.Trim() : null,
 				Days = [ .. r.Days.Distinct().OrderBy( d => ( (int)d + 6 ) % 7 ) ],
 				Cells = [ .. r.Cells
 					.Where( c => c.LevelKey is not null && levelKeys.Contains( c.LevelKey ) && c.Times.Count > 0 )
 					.Select( c => new HoursCell { LevelKey = c.LevelKey!, Times = [ .. c.Times.Select( t => new TimeRange { Start = t.Start!.Value, End = t.End!.Value } ).OrderBy( t => t.Start ) ] } ) ]
-			} ) ]
+			} ) ) ]
 		} ) ];
 
 		if ( Enable )
@@ -123,6 +129,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 		{
 			rows = s.Rows.Select( r => new
 			{
+				label = r.Special ? r.Label ?? "" : null,
 				days = r.Days,
 				cells = r.Cells.Select( c => new { levelKey = c.LevelKey, times = c.Times.Select( t => new { start = t.Start, end = t.End } ) } )
 			} )

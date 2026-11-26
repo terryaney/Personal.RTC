@@ -259,6 +259,11 @@ h3 {
 	--bs-dropdown-header-color: var(--rtc-muted);
 }
 
+/* The extra left space holds the current page's dot (.is-current). */
+.dropdown-item {
+	padding-left: calc(var(--bs-dropdown-item-padding-x) + .25rem);
+}
+
 .dropdown-header {
 	font-size: .7rem;
 	font-stretch: 87.5%;
@@ -500,6 +505,11 @@ h3 {
 	border-bottom-color: var(--rtc-green);
 }
 
+/* A menu holding the current page: the accent, fainter. */
+.rtc-nav .nav-link.is-parent {
+	border-bottom-color: color-mix(in srgb, var(--rtc-green) 45%, transparent);
+}
+
 .rtc-nav-cta {
 	color: var(--rtc-blue) !important;
 }
@@ -513,6 +523,25 @@ h3 {
 	background: var(--rtc-green);
 	border-radius: 50%;
 	box-shadow: 0 0 6px color-mix(in srgb, var(--rtc-green) 70%, transparent);
+}
+
+/* A menu's current page: the dot sits in the item's left padding so the name stays lined up with the others. */
+.dropdown-item.is-current {
+	position: relative;
+}
+
+.dropdown-item.is-current .rtc-dot {
+	position: absolute;
+	top: 50%;
+	left: .35rem;
+	margin: 0;
+	transform: translateY(-50%);
+}
+
+/* A menu holding the current page: the same dot, fainter. */
+.rtc-dot--parent {
+	opacity: .5;
+	box-shadow: 0 0 4px color-mix(in srgb, var(--rtc-green) 50%, transparent);
 }
 
 /* The three-dot menu button: navy dots at rest, white dots on a navy circle on hover and while open */
@@ -1215,6 +1244,499 @@ li:first-child > .rtc-menu-group {
 	outline-offset: -3px;
 }
 
+/* Inner page header: crumbs, title and lede */
+
+.rtc-page-head {
+	padding: .9rem 0 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-crumbs {
+	margin-bottom: .75rem;
+	font-size: .85rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-crumbs a:not(.btn) {
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-lede.rtc-text p:last-child {
+	margin-bottom: 0;
+}
+
+.rtc-head--plain {
+	padding-top: 0;
+	border-top: 0;
+}
+
+/* Program page: the key-facts strip, its heavy rule the only divider before Sessions */
+
+.rtc-page-head--facts {
+	border-bottom: 0;
+}
+
+.rtc-keyfacts {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	margin-top: 1.75rem;
+	border-top: 1px solid var(--rtc-line);
+	border-bottom: 4px solid var(--rtc-navy);
+}
+
+.rtc-keyfacts-main {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	margin: 0;
+}
+
+.rtc-keyfacts-main > div {
+	padding: .9rem 1rem .9rem 0;
+}
+
+.rtc-keyfacts-main > div:nth-child(even) {
+	padding-left: 1rem;
+	border-left: 1px solid var(--rtc-line);
+}
+
+.rtc-keyfacts-main > div:nth-child(n+3) {
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-keyfacts-main > div:last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+.rtc-keyfacts-main dt {
+	font-weight: 650;
+}
+
+.rtc-keyfacts-main dd {
+	margin: .15rem 0 0;
+	font-size: 1.05rem;
+	font-stretch: 105%;
+	font-weight: 700;
+}
+
+.rtc-keyfacts-also {
+	padding: .9rem 0 .9rem 2rem;
+	border-left: 1px solid var(--rtc-line);
+}
+
+.rtc-keyfacts-also .rtc-price-list {
+	margin-top: .15rem;
+}
+
+.rtc-keyfacts-also .rtc-price-list li {
+	padding: .25rem 0;
+}
+
+/* The highlight reaches past the list on both sides so the row's text stays in line with the others. */
+.rtc-keyfacts-also .rtc-price-list li.is-current {
+	margin: 0 -.6rem;
+	padding-right: .6rem;
+	padding-left: .6rem;
+	font-weight: 700;
+	background: var(--rtc-optic);
+}
+
+@media (max-width: 767.98px) {
+	.rtc-keyfacts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rtc-keyfacts-also {
+		padding-left: 0;
+		border-top: 1px solid var(--rtc-line);
+		border-left: 0;
+	}
+}
+
+/* Program page: the schedule switch, sessions timeline and table */
+
+.rtc-program {
+	padding-top: 1.5rem;
+}
+
+/* A program with several schedules: a tile each under the key facts, the chosen one green */
+
+.rtc-page-head--facts:has(.rtc-schedule-pick) .rtc-keyfacts {
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-schedule-pick {
+	padding: 1rem 0 1.25rem;
+	border-bottom: 4px solid var(--rtc-navy);
+}
+
+.rtc-schedule-pick > .rtc-label {
+	margin-bottom: .6rem;
+	color: var(--rtc-navy);
+}
+
+.rtc-schedule-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	gap: .75rem;
+	max-width: 48rem;
+}
+
+.rtc-schedule-tile {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: .1rem;
+	padding: .65rem .9rem;
+	font-size: .9rem;
+	text-align: left;
+	color: var(--rtc-muted);
+	background: var(--rtc-white);
+	border: 1px solid var(--rtc-line);
+	border-left: 4px solid var(--rtc-line);
+}
+
+.rtc-schedule-tile strong {
+	font-size: 1.05rem;
+	font-stretch: 105%;
+	color: var(--rtc-blue);
+}
+
+.rtc-schedule-tile:hover {
+	border-color: var(--rtc-navy);
+}
+
+.rtc-schedule-tile.active {
+	color: var(--rtc-navy);
+	background: var(--rtc-green-tint);
+	border-color: var(--rtc-green);
+}
+
+.rtc-schedule-tile.active strong {
+	color: var(--rtc-navy);
+}
+
+.rtc-timeline {
+	padding: 1.75rem 0 .25rem;
+}
+
+.rtc-timeline:not(:has(.rtc-tl-legend)) {
+	padding-bottom: 2.1rem;
+}
+
+.rtc-tl-ruler {
+	position: relative;
+	height: 2.4rem;
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-tl-tick {
+	position: absolute;
+	bottom: -2px;
+	height: .55rem;
+	border-left: 1px solid var(--rtc-navy);
+}
+
+.rtc-tl-tick span {
+	position: absolute;
+	top: .75rem;
+	left: 0;
+	font-size: .74rem;
+	font-stretch: 87.5%;
+	white-space: nowrap;
+	color: var(--rtc-muted);
+	transform: translateX(-50%);
+}
+
+.rtc-tl-bar {
+	position: absolute;
+	bottom: .6rem;
+	height: 8px;
+	background: #a9bbe2;
+}
+
+.rtc-tl-bar.is-now {
+	background: var(--rtc-blue);
+}
+
+.rtc-tl-name {
+	position: absolute;
+	bottom: 1.25rem;
+	font-size: .8rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	white-space: nowrap;
+	color: var(--rtc-muted);
+}
+
+.rtc-tl-name.is-now {
+	color: var(--rtc-blue);
+}
+
+.rtc-tl-today {
+	position: absolute;
+	bottom: -.55rem;
+	width: 0;
+	height: 0;
+	border-right: 7px solid transparent;
+	border-bottom: 10px solid var(--rtc-green);
+	border-left: 7px solid transparent;
+	transform: translateX(-7px);
+}
+
+.rtc-tl-legend {
+	margin-top: 2.1rem;
+	font-size: .8rem;
+	font-stretch: 92%;
+	color: var(--rtc-muted);
+}
+
+.rtc-tl-legend i {
+	display: inline-block;
+	width: 0;
+	height: 0;
+	margin-right: .35rem;
+	border-right: 5px solid transparent;
+	border-bottom: 8px solid var(--rtc-green);
+	border-left: 5px solid transparent;
+}
+
+.rtc-sessions {
+	margin-top: 1rem;
+}
+
+.rtc-sessions td {
+	font-stretch: 92%;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-sessions th[scope=row] {
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.rtc-sessions-dates {
+	display: block;
+	white-space: nowrap;
+}
+
+.rtc-sessions-skips {
+	display: block;
+	color: var(--rtc-muted);
+}
+
+.rtc-sessions td.rtc-text p:last-child {
+	margin-bottom: 0;
+}
+
+.rtc-sessions tr.is-now > *,
+.rtc-timetable tr.is-today > * {
+	--bs-table-bg: var(--rtc-optic);
+}
+
+.rtc-sessions tr.is-now th small,
+.rtc-timetable tr.is-today th small {
+	display: block;
+	font-size: .7rem;
+	font-stretch: 87.5%;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+}
+
+.rtc-season-line {
+	margin: 0 0 .5rem;
+	font-size: 1.05rem;
+	font-weight: 650;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-tl-name,
+	.rtc-tl-tick:nth-child(even) span {
+		display: none;
+	}
+}
+
+/* Program page: the level ladder lines up with the timetable's columns (--rtc-cols) */
+
+.rtc-levels {
+	display: grid;
+	grid-template-columns: 8.5rem repeat(var(--rtc-cols, 4), minmax(0, 1fr));
+}
+
+.rtc-levels-label {
+	padding-top: 1.15rem;
+}
+
+.rtc-level {
+	margin-right: 1rem;
+	padding: 1rem 1rem 1.1rem 0;
+	border-top: 4px solid var(--rtc-blue);
+}
+
+.rtc-level:nth-child(3) {
+	border-top-color: #2347a8;
+}
+
+.rtc-level:nth-child(4) {
+	border-top-color: #4166c0;
+}
+
+.rtc-level:nth-child(n+5) {
+	border-top-color: #6a88d0;
+}
+
+.rtc-level .n {
+	font-stretch: 87.5%;
+	font-weight: 800;
+	color: var(--rtc-blue);
+}
+
+.rtc-level h3 {
+	margin: .2rem 0 .4rem;
+	font-size: 1.05rem;
+}
+
+.rtc-level .rtc-text {
+	font-size: .88rem;
+	line-height: 1.5;
+	color: var(--rtc-muted);
+}
+
+.rtc-level .rtc-text p:last-child {
+	margin-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+	.rtc-levels {
+		grid-template-columns: 1fr 1fr;
+		gap: 0 1rem;
+	}
+
+	.rtc-levels-label {
+		grid-column: 1 / -1;
+	}
+
+	.rtc-level {
+		margin-right: 0;
+	}
+}
+
+/* Timetable: the day column stays put while the table scrolls inside itself on phones */
+
+.rtc-timetable-wrap {
+	overflow-x: auto;
+	overflow-y: hidden;
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-timetable {
+	min-width: calc(8.5rem + var(--rtc-cols, 4) * 8rem);
+	table-layout: fixed;
+}
+
+.rtc-timetable th:first-child,
+.rtc-timetable td:first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	width: 8.5rem;
+}
+
+.rtc-timetable tbody th {
+	padding-top: .75rem;
+	font-stretch: 110%;
+	font-weight: 750;
+	vertical-align: top;
+}
+
+.rtc-timetable td {
+	padding: .7rem .5rem;
+	font-size: .98rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	vertical-align: top;
+}
+
+.rtc-timetable td > span {
+	display: block;
+	white-space: nowrap;
+}
+
+.rtc-timetable td .ap {
+	margin-left: .2rem;
+	font-size: .78rem;
+	color: var(--rtc-muted);
+}
+
+/* Positioned so its absolute "No class" text is clipped by the scroll wrapper instead of widening the page. */
+.rtc-timetable td.empty {
+	position: relative;
+	color: #b3bccd;
+}
+
+/* Special days: after the weekly rows, a heavier rule above them and a note pointing to Please Take Note */
+
+.rtc-timetable tr.is-special-first > * {
+	border-top: 2px solid var(--rtc-navy);
+}
+
+/* A special day's name sits on its own row over its day, so it can run across the level columns. */
+.rtc-timetable tr.rtc-tt-special-name td {
+	position: static;
+	width: auto;
+	padding: .75rem .5rem 0;
+	font-stretch: 100%;
+	border-bottom: 0;
+}
+
+.rtc-timetable td > .rtc-tt-chip {
+	padding: .25rem .9rem;
+	font-size: .92rem;
+	text-align: center;
+	white-space: normal;
+	color: var(--rtc-green-ink);
+	background: var(--rtc-green-tint);
+	border: 1px solid var(--rtc-green);
+	border-radius: 999px;
+}
+
+.rtc-tt-chip strong {
+	font-weight: 750;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-timetable th:first-child,
+	.rtc-timetable td:first-child {
+		width: 6.5rem;
+	}
+}
+
+/* Callout: Please Take Note */
+
+.rtc-callout {
+	padding: 1.25rem 1.5rem;
+	background: var(--rtc-green-tint);
+	border-left: 6px solid var(--rtc-green);
+}
+
+.rtc-callout h3 {
+	margin: 0 0 .6rem;
+	font-size: 1.1rem;
+}
+
+.rtc-callout ul {
+	margin: 0;
+	padding-left: 1.1rem;
+}
+
+.rtc-callout li {
+	margin-bottom: .3rem;
+}
+
+.rtc-callout .rtc-text p:last-child {
+	margin-bottom: 0;
+}
+
 /* Error pages: the line call. A navy band like the home hero, the call in optic yellow, the court drawn from above beside it. */
 
 .rtc-error-band {
@@ -1450,6 +1972,12 @@ li:first-child > .rtc-menu-group {
 	padding-top: 1rem;
 	font-size: .82rem;
 	border-top: 1px solid #26365c;
+}
+
+.rtc-footer-staff {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1.25rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

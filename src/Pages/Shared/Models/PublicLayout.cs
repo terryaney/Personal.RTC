@@ -13,6 +13,13 @@ public sealed class PublicLayout
 	/// <summary>ViewData key a page sets to the main menu item it belongs under (<see cref="Nav"/>), which the menu marks current.</summary>
 	public const string NavViewData = "Nav";
 
+	/// <summary>ViewData key a page sets to an <see cref="EditLink"/> for the admin page that edits what it shows; the footer offers it to staff who edit content.</summary>
+	public const string EditViewData = "EditLink";
+
+	/// <param name="Name">"Junior Development", shown as "Edit Junior Development".</param>
+	/// <param name="Url">The admin page, already resolved.</param>
+	public sealed record EditLink( string Name, string Url );
+
 	public static class Nav
 	{
 		public const string Home = "home";
