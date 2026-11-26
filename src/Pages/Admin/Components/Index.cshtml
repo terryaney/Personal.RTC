@@ -21,6 +21,7 @@
 		( "kit-drop-in", "Drop-In Schedule" ),
 		( "kit-site", "Site Page" ),
 		( "kit-services", "Service Pages" ),
+		( "kit-pros", "Our Pros" ),
 		( "kit-later", "Not Built Yet" )
 	};
 }
@@ -220,10 +221,24 @@
 		</div>
 	</section>
 
+	<section class="rtc-kit-item" id="kit-pros">
+		<h2 class="rtc-kit-name"><b>.rtc-pro-rows</b>, <b>.rtc-profile</b>, <b>.rtc-courtframe</b>, <b>.rtc-index</b>, <b>.rtc-profile-sec</b>, <b>.rtc-saying-board</b>, <b>.rtc-pro-grid .is-current</b> &middot; <code>Public/_ProRows</code>, <code>_ProProfile</code>, <code>_BioSections</code>, <code>_ProGrid</code> &middot; Our Pros: a row with Teaching Experience, one with a start year and none, one with no photo or line; a pro&rsquo;s band with a role and three facts; a made-up Bio split at its headings, a long list in two columns and two sayings on the board; the pros with the page&rsquo;s own one marked</h2>
+		<partial name="Public/_ProRows" model="Samples.ProRows( Model.Photos )" />
+		<div class="mt-4">
+			<partial name="Public/_ProProfile" model="Samples.Profile( Model.Photos )" />
+		</div>
+		<div class="mt-4">
+			<partial name="Public/_BioSections" model="Samples.BioSections()" />
+		</div>
+		<div class="mt-4">
+			<partial name="Public/_ProGrid" model="Samples.Pros( Model.Photos, current: true )" />
+		</div>
+	</section>
+
 	<section class="rtc-kit-item" id="kit-later">
 		<h2 class="rtc-kit-name"><b>Not built yet</b> &middot; in the approved prototypes, joining this sheet with the page that builds them</h2>
 		<ul class="mb-0">
-			<li>Event row <code>.rtc-event</code> and Pro row <code>.rtc-pro</code> (<code>prototype-3-court-lines.html</code>)</li>
+			<li>Event row <code>.rtc-event</code> (<code>prototype-3-court-lines.html</code>)</li>
 			<li>Court grid, Open Times timeline and the booking dialog's availability grid (<code>prototype-3-court-lines-v2.html</code>, Phase 4)</li>
 			<li>The 404 and 403 pages are whole pages: <a href="~/error/404">Page Not Found</a></li>
 		</ul>

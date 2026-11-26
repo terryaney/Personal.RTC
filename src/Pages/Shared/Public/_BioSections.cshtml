@@ -1,0 +1,29 @@
+@model IReadOnlyList<Rtc.Web.Pages.Pros.ProBio.Section>
+@{
+	var indexed = Model.Count > 1;
+}
+<div class="row g-4 g-lg-5">
+	@if ( indexed )
+	{
+		<div class="col-lg-3">
+			<nav class="rtc-index" aria-label="On This Page">
+				<span class="rtc-label">On This Page</span>
+				<ul>
+					@foreach ( var part in Model )
+					{
+						<li><a href="#@part.Id">@part.Title</a></li>
+					}
+				</ul>
+			</nav>
+		</div>
+	}
+	<div class="col-lg-9">
+		@foreach ( var part in Model )
+		{
+			<section class="rtc-profile-sec" id="@part.Id" aria-labelledby="@part.Id-title">
+				<h2 id="@part.Id-title">@part.Title</h2>
+				<div class="rtc-text @( part.IsSayings ? "rtc-saying-board" : "rtc-bio rtc-bio--ticks" )">@Html.Raw( part.Html )</div>
+			</section>
+		}
+	</div>
+</div>

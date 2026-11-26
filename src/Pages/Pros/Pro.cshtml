@@ -1,0 +1,52 @@
+@page "/pros/{slug}"
+@model Rtc.Web.Pages.Pros.ProModel
+@using Rtc.Web.Pages.Admin
+@using Rtc.Web.Pages.Shared
+@{
+	var name = Model.Profile.Pro.Name;
+
+	ViewData[ "Title" ] = name;
+	ViewData[ "Description" ] = $"{name}, a teaching pro at the {PublicLayout.ClubName}: teaching and playing experience, and how to book a private lesson.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Pros;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( name, Url.Page( "/Admin/Pros/Pro", new { site = AdminSite.Club, id = Model.Id } )! );
+}
+
+<partial name="Public/_ProProfile" model="Model.Profile" />
+
+@if ( Model.Sections.Count > 0 )
+{
+	<div class="rtc-section">
+		<div class="container">
+			<partial name="Public/_BioSections" model="Model.Sections" />
+		</div>
+	</div>
+}
+
+<section class="rtc-section @( Model.Sections.Count > 0 ? "pt-0" : null )" id="pros" aria-labelledby="pros-title">
+	<div class="container">
+		<div class="rtc-head"><h2 id="pros-title">Our Pros</h2></div>
+		<partial name="Public/_ProGrid" model="Model.Pros" />
+	</div>
+</section>
+
+@if ( Model.Lessons is { Items.Count: > 0 } lessons )
+{
+	<section class="rtc-section rtc-section--mist" id="lessons" aria-labelledby="lessons-title">
+		<div class="container">
+			<div class="row g-4 g-lg-5">
+				<div class="col-lg-5">
+					<h2 id="lessons-title" class="mb-3">@lessons.Name</h2>
+					<p class="rtc-lede mb-3">Call the @Model.Indoor.Name and ask for @Model.FirstName.</p>
+					@if ( Model.Indoor.PhoneHref is not null )
+					{
+						<a class="rtc-phone-lg" href="@Model.Indoor.PhoneHref">@Model.Indoor.Phone</a>
+					}
+					<p class="mt-2 mb-0"><a href="~/lessons">More About @lessons.Name</a></p>
+				</div>
+				<div class="col-lg-7">
+					<partial name="Public/_PriceList" model="lessons.Items" />
+				</div>
+			</div>
+		</div>
+	</section>
+}

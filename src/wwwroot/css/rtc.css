@@ -2304,6 +2304,433 @@ li:first-child > .rtc-menu-group {
 	}
 }
 
+/* The pro whose page this is: a green strip above the portrait, the name unlinked */
+
+.rtc-pro-grid .is-current {
+	position: relative;
+}
+
+/* Positioned in the row gap above, so the portrait stays level with the others. */
+.rtc-pro-grid .is-current::before {
+	content: '';
+	position: absolute;
+	top: -.6rem;
+	right: 0;
+	left: 0;
+	height: 5px;
+	background: var(--rtc-green);
+}
+
+.rtc-pro-grid strong {
+	display: block;
+	font-size: .95rem;
+	font-stretch: 105%;
+	line-height: 1.2;
+}
+
+/* Our Pros (/pros, /pros/{slug}) */
+
+/* A pro's portrait, cropped from the top; an empty one is a grey box */
+
+.rtc-portrait {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 5;
+	object-fit: cover;
+	object-position: top;
+	background: var(--rtc-line);
+}
+
+.rtc-bio {
+	min-width: 0;
+	max-width: 46rem;
+	line-height: 1.55;
+}
+
+.rtc-bio > :last-child {
+	margin-bottom: 0;
+}
+
+.rtc-bio ul {
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+/* Our Pros: a ruled row per pro, portrait, name, then Teaching Experience in its own column from 992px */
+
+.rtc-pro-rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 4px solid var(--rtc-navy);
+}
+
+.rtc-pro-row {
+	display: grid;
+	grid-template-columns: 9rem minmax(0, 1fr);
+	grid-template-rows: auto 1fr;
+	grid-template-areas: "photo name" "photo exp";
+	gap: .9rem 1.75rem;
+	padding: 1.75rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-pro-row-photo {
+	grid-area: photo;
+	align-self: start;
+}
+
+.rtc-pro-row-name {
+	grid-area: name;
+}
+
+.rtc-pro-row-name h2 {
+	margin: 0;
+	font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+	overflow-wrap: break-word;
+}
+
+.rtc-pro-row-name small {
+	display: block;
+	margin-top: .3rem;
+	font-size: .92rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-pro-row-exp {
+	grid-area: exp;
+}
+
+.rtc-pro-row-exp .rtc-label {
+	display: block;
+	margin-bottom: .35rem;
+}
+
+.rtc-pro-row-exp li {
+	padding: .5rem 0;
+	line-height: 1.45;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-pro-row-exp li:first-child {
+	padding-top: .2rem;
+}
+
+.rtc-pro-row-exp li:last-child {
+	border-bottom: 0;
+}
+
+@media (min-width: 992px) {
+	.rtc-pro-row {
+		grid-template-columns: 10rem minmax(0, 4fr) minmax(0, 7fr);
+		grid-template-rows: auto;
+		grid-template-areas: "photo name exp";
+		column-gap: 2.5rem;
+	}
+}
+
+@media (max-width: 575.98px) {
+	.rtc-pro-row {
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		grid-template-rows: auto auto;
+		grid-template-areas: "photo name" "exp exp";
+		gap: 1rem;
+		padding: 1.25rem 0;
+	}
+
+	.rtc-pro-row-name {
+		align-self: center;
+	}
+}
+
+/* A pro's page: the navy profile band, the portrait in a court line, the facts between white court lines */
+
+.rtc-profile {
+	padding: .9rem 0 clamp(2rem, 4vw, 3rem);
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+}
+
+.rtc-profile .rtc-crumbs,
+.rtc-profile .rtc-crumbs a:not(.btn) {
+	color: #b9c8ee;
+}
+
+.rtc-profile .rtc-crumbs a:not(.btn):hover {
+	color: var(--rtc-optic);
+}
+
+.rtc-profile-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas: "photo" "name" "facts";
+	gap: 1.25rem;
+	margin-top: .75rem;
+}
+
+.rtc-profile-photo {
+	grid-area: photo;
+	width: min(100%, 13rem);
+}
+
+.rtc-profile h1 {
+	grid-area: name;
+	align-self: end;
+	margin: 0;
+	font-size: clamp(2.1rem, 6vw, 4.5rem);
+	font-stretch: 125%;
+	line-height: .95;
+	color: var(--rtc-white);
+	overflow-wrap: break-word;
+}
+
+.rtc-profile h1 small {
+	display: block;
+	margin-top: .6rem;
+	font-size: 1rem;
+	font-stretch: 100%;
+	font-weight: 600;
+	letter-spacing: 0;
+	color: #b9c8ee;
+}
+
+.rtc-profile-facts {
+	display: grid;
+	grid-area: facts;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: .9rem 1.25rem;
+	margin: 0;
+	padding: .9rem 0;
+	border-top: 2px solid rgba(255, 255, 255, .8);
+	border-bottom: 2px solid rgba(255, 255, 255, .8);
+}
+
+/* An odd last fact (Education, usually the longest) takes the full width on phones. */
+.rtc-profile-facts > :last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+.rtc-profile-facts .rtc-label {
+	color: #b9c8ee;
+}
+
+.rtc-profile-facts dd {
+	margin: .15rem 0 0;
+	font-size: 1.05rem;
+	font-stretch: 105%;
+	font-weight: 700;
+}
+
+@media (min-width: 768px) {
+	.rtc-profile-grid {
+		grid-template-columns: 15rem minmax(0, 1fr);
+		grid-template-rows: 1fr auto;
+		grid-template-areas: "photo name" "photo facts";
+		column-gap: 2.5rem;
+	}
+
+	.rtc-profile-photo {
+		width: 100%;
+	}
+
+	.rtc-profile-facts {
+		display: flex;
+		gap: 0;
+	}
+
+	.rtc-profile-facts > div {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.rtc-profile-facts > div:last-child {
+		flex-grow: 2;
+	}
+
+	.rtc-profile-facts > div + div {
+		padding-left: 1.1rem;
+		border-left: 2px solid rgba(255, 255, 255, .8);
+	}
+
+	.rtc-profile-facts > div:not(:last-child) {
+		padding-right: 1.1rem;
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-profile-grid {
+		grid-template-columns: 19rem minmax(0, 1fr);
+		column-gap: 3.5rem;
+	}
+}
+
+/* A court line drawn inside a photo, with the centre mark at the baseline */
+
+.rtc-courtframe {
+	--rtc-court-inset: .7rem;
+	position: relative;
+	display: block;
+	margin: 0;
+}
+
+.rtc-courtframe::before,
+.rtc-courtframe::after {
+	content: '';
+	position: absolute;
+	pointer-events: none;
+}
+
+.rtc-courtframe::before {
+	inset: var(--rtc-court-inset);
+	border: 2px solid rgba(255, 255, 255, .85);
+}
+
+.rtc-courtframe::after {
+	bottom: var(--rtc-court-inset);
+	left: calc(50% - 1px);
+	width: 2px;
+	height: .8rem;
+	background: rgba(255, 255, 255, .85);
+}
+
+/* The Bio's sections, each under a heavy rule, with an index of them sticky beside them from 992px */
+
+.rtc-index .rtc-label {
+	display: block;
+	margin-bottom: .4rem;
+}
+
+.rtc-index ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .35rem 1.25rem;
+	margin: 0;
+	padding: 0 0 .9rem;
+	list-style: none;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+@media (min-width: 992px) {
+	.rtc-index {
+		position: sticky;
+		top: 5.5rem;
+	}
+
+	.rtc-index ul {
+		display: block;
+		padding: 0;
+		border-bottom: 0;
+	}
+
+	.rtc-index li {
+		border-bottom: 1px solid var(--rtc-line);
+	}
+
+	.rtc-index a {
+		display: block;
+		padding: .5rem 0 .5rem .75rem;
+		border-left: 3px solid var(--rtc-green);
+	}
+}
+
+.rtc-profile-sec {
+	margin-bottom: 2.75rem;
+	padding-top: .9rem;
+	border-top: 4px solid var(--rtc-navy);
+	scroll-margin-top: 5rem;
+}
+
+.rtc-profile-sec:last-child {
+	margin-bottom: 0;
+}
+
+.rtc-profile-sec h2 {
+	margin-bottom: 1.1rem;
+	font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+}
+
+.rtc-profile-sec .rtc-bio {
+	font-size: 1.08rem;
+}
+
+/* Lists with green square markers; six items or more in two columns where they fit */
+
+.rtc-bio--ticks li {
+	position: relative;
+	padding: .3rem 0 .3rem 1.15rem;
+	line-height: 1.45;
+	break-inside: avoid;
+}
+
+.rtc-bio--ticks li::before {
+	content: '';
+	position: absolute;
+	top: .82rem;
+	left: 0;
+	width: .45rem;
+	height: .45rem;
+	background: var(--rtc-green);
+}
+
+.rtc-bio--ticks ul:has(> li:nth-child(6)) {
+	columns: 2 18rem;
+	column-gap: 2.5rem;
+}
+
+/* Favorite sayings: a section of only quotes, on a navy board in optic yellow, a court line between two of them */
+
+.rtc-saying-board {
+	--rtc-board-x: 2rem;
+	--rtc-board-inset: .6rem;
+	padding: 1.75rem var(--rtc-board-x);
+	color: var(--rtc-optic);
+	background: var(--rtc-navy);
+	outline: 2px solid rgba(255, 255, 255, .8);
+	outline-offset: calc(var(--rtc-board-inset) * -1);
+}
+
+.rtc-saying-board blockquote {
+	margin: 0;
+	font-size: clamp(1.45rem, 3.4vw, 2.35rem);
+	font-stretch: 118%;
+	font-weight: 800;
+	letter-spacing: -.01em;
+	line-height: 1.15;
+}
+
+.rtc-saying-board blockquote p {
+	margin: 0;
+}
+
+.rtc-saying-board blockquote p:first-child::before {
+	content: '\201C';
+}
+
+.rtc-saying-board blockquote p:last-child::after {
+	content: '\201D';
+}
+
+.rtc-saying-board blockquote + blockquote {
+	margin: 1.5rem calc((var(--rtc-board-x) - var(--rtc-board-inset)) * -1) 0;
+	padding: 1.5rem calc(var(--rtc-board-x) - var(--rtc-board-inset)) 0;
+	border-top: 2px solid rgba(255, 255, 255, .8);
+}
+
+.rtc-saying-board.rtc-text a,
+.rtc-saying-board.rtc-text a:hover {
+	color: var(--rtc-white);
+}
+
+@media (max-width: 575.98px) {
+	.rtc-saying-board {
+		--rtc-board-x: 1.25rem;
+		--rtc-board-inset: .45rem;
+		padding-top: 1.35rem;
+		padding-bottom: 1.35rem;
+	}
+}
+
 /* Component sheet (staff only, /admin/components): each item under a monospace name; bands stand in for the page section a component sits on */
 
 .rtc-kit-contents {

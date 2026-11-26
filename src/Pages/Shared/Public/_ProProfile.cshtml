@@ -1,0 +1,40 @@
+@model Rtc.Web.Pages.Pros.ProProfile
+@{
+	var pro = Model.Pro;
+}
+<header class="rtc-profile">
+	<div class="container">
+		<nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="~/">Home</a> / <a href="~/pros">Our Pros</a> / @pro.Name</nav>
+		<div class="rtc-profile-grid">
+			<figure class="rtc-courtframe rtc-profile-photo">
+				@if ( pro.PhotoUrl is not null )
+				{
+					<img class="rtc-portrait" src="@Url.Content( pro.PhotoUrl )" alt="@pro.Name" />
+				}
+				else
+				{
+					<span class="rtc-portrait"></span>
+				}
+			</figure>
+			<h1>
+				@pro.Name
+				@if ( pro.Line is not null )
+				{
+					<small>@pro.Line</small>
+				}
+			</h1>
+			@if ( Model.Facts.Count > 0 )
+			{
+				<dl class="rtc-profile-facts">
+					@foreach ( var fact in Model.Facts )
+					{
+						<div>
+							<dt class="rtc-label">@fact.Label</dt>
+							<dd>@fact.Value</dd>
+						</div>
+					}
+				</dl>
+			}
+		</div>
+	</div>
+</header>

@@ -132,6 +132,9 @@ All of this is now built into `prototype-3-court-lines.html`, redrawn in A's sty
 - **Private Lessons:** the group's Text as the lede, the four prices as a 2×2 key-facts grid (the list's first half down the left), Book a Lesson beside them; the teaching pros as portraits (B's format) with no Meet Our Pros link, each name linking to the pro's page, a role or "Since {year}" under it.
 - **Parties & Birthdays:** key facts (birthdays, site rental, both sites' phones) beside the birthday prices, then each group's Text, items and photos (Parties: `Gallery.IndoorImage2.jpg` and `Gallery.HomeImage1.jpg`).
 
+## Our Pros (Terry, 2026-11-26)
+`Prototypes/pros-pages.html`: the list (`/pros`) in **style A, Fact Sheet** (a ruled row per pro: portrait, name, Teaching Experience beside them from 992px), and a pro's page (`/pros/{slug}`) in **style B, Player Card** (the navy band with the portrait in its court-line frame, big name and facts; On This Page beside the Bio's sections; sayings on a navy board), with Terry's changes: no Book a Lesson button, and in place of Previous / Next Pro every pro as portraits like Private Lessons, the pro being shown marked by a green strip above the photo and never hidden.
+
 ## Error pages (Terry, 2026-11-25)
 **Style A, Line Call** (`Prototypes/error-pages.html?style=a`): a navy band like the home hero, with a court drawn from above.
 - **404:** "Out. That page landed long.", with a replay drawing of the ball mark past the baseline.

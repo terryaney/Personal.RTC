@@ -526,5 +526,16 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - Page copy stays in Razor (facts' short lines, In the Shop, Book a Lesson); facts that read an item find it by label and drop off when it's renamed or deleted. Fixed photos are named Media files and drop off when the file is deleted.
 - Pros show as portraits (`_ProGrid`) with their Role, else "Since {year}", linking to `/pros/{slug}`.
 
+## 37. Our Pros: a list and a page per row from staff markdown (approved 2026-11-26)
+**What:** `/pros` in style A (Fact Sheet) and `/pros/{slug}` in style B (Player Card), with Terry's changes (RTC-01 Our Pros).
+
+**Example files:** `Pages/Pros/` (`Index`, `Pro` `.cshtml(.cs)`, `Services/ProCards.cs`, `ProBio.cs`, `ProProfile.cs`), `Pages/Shared/Models/ProCard.cs`, `Pages/Shared/Public/` (`_ProRows`, `_ProProfile`, `_BioSections`, `_ProGrid`), the Our Pros section of `rtc.css`, the sheet's Our Pros entry.
+
+**Decisions:**
+- `ProCards.ActiveAsync` is the one load of the pros the public sees (active, not deleted, admin order, with photos), used by both pages and Private Lessons; `ProCards.For` makes the card (Role, else "Since {year}"; a nickname's quotes curled; `IsCurrent` for the pro being shown). The slug matches in any letter case; an unknown, disabled or deleted pro is the 404.
+- **Staff markdown split into sections:** `ProBio.For` splits the Bio at each `#` line (text before the first is "About") and renders each part through `StaffText` with the club-wide values; a part of only `>` quotes is sayings, set on the navy board with CSS quote marks. The list shows the section whose heading holds "Teaching Experience". On This Page shows with two or more sections; a list of six or more runs in two columns by CSS alone.
+- A pro's page: the navy band (portrait in a court line, name, Birthplace / Resides / Education, empty ones left out; no Book a Lesson button), the Bio, every pro as portraits with the shown one unlinked under a green strip (no Previous / Next), then Private Lessons' prices with "ask for {first name}" and the Indoor phone, last, in mist.
+- Page copy in Razor (the list's lede, the lessons lines); the Edit link is "Edit Pros" on the list, "Edit {Name}" on a pro's page.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

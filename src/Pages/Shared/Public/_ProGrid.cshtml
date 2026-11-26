@@ -1,7 +1,22 @@
-@model IReadOnlyList<Rtc.Web.Pages.ServicePages.LessonsModel.ProCard>
+@model IReadOnlyList<Rtc.Web.Pages.Shared.ProCard>
 <ul class="rtc-pro-grid">
 	@foreach ( var pro in Model )
 	{
+		if ( pro.IsCurrent )
+		{
+			<li class="is-current" aria-current="page">
+				@if ( pro.PhotoUrl is not null )
+				{
+					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+				}
+				<strong>@pro.Name</strong>
+				@if ( pro.Line is not null )
+				{
+					<small>@pro.Line</small>
+				}
+			</li>
+			continue;
+		}
 		<li>
 			<a href="@Url.Content( pro.Path )">
 				@if ( pro.PhotoUrl is not null )

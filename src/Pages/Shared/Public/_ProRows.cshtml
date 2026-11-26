@@ -1,0 +1,33 @@
+@model IReadOnlyList<Rtc.Web.Pages.Pros.ProCards.Row>
+<ul class="rtc-pro-rows">
+	@foreach ( var row in Model )
+	{
+		var pro = row.Card;
+		<li class="rtc-pro-row">
+			<a class="rtc-pro-row-photo" href="@Url.Content( pro.Path )" tabindex="-1" aria-hidden="true">
+				@if ( pro.PhotoUrl is not null )
+				{
+					<img class="rtc-portrait" src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+				}
+				else
+				{
+					<span class="rtc-portrait"></span>
+				}
+			</a>
+			<div class="rtc-pro-row-name">
+				<h2><a href="@Url.Content( pro.Path )">@pro.Name</a></h2>
+				@if ( pro.Line is not null )
+				{
+					<small>@pro.Line</small>
+				}
+			</div>
+			@if ( row.Teaching is not null )
+			{
+				<div class="rtc-pro-row-exp">
+					<span class="rtc-label">@row.Teaching.Title</span>
+					<div class="rtc-text rtc-bio">@Html.Raw( row.Teaching.Html )</div>
+				</div>
+			}
+		</li>
+	}
+</ul>

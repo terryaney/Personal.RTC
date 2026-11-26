@@ -1,6 +1,7 @@
 using Rtc.Web.Infrastructure;
 using Rtc.Web.Pages.Home;
 using Rtc.Web.Pages.Programs;
+using Rtc.Web.Pages.Pros;
 using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Admin.Components;
@@ -156,12 +157,57 @@ public static class Samples
 		photos
 	);
 
-	public static IReadOnlyList<ServicePages.LessonsModel.ProCard> Pros( IReadOnlyList<Home.IndexModel.ClubPhoto> photos ) =>
+	/// <param name="current">Marks the second pro as the page's own, as a pro's page does.</param>
+	public static IReadOnlyList<ProCard> Pros( IReadOnlyList<Home.IndexModel.ClubPhoto> photos, bool current = false ) =>
 	[
 		new( "Tim Butorac", "#kit-services", photos.ElementAtOrDefault( 0 )?.Url, "Director of Tennis" ),
-		new( "A Pro Since 2002", "#kit-services", photos.ElementAtOrDefault( 1 )?.Url, "Since 2002" ),
+		new( "A Pro Since 2002", "#kit-services", photos.ElementAtOrDefault( 1 )?.Url, "Since 2002", current ),
 		new( "No Photo or Line", "#kit-services", null, null )
 	];
+
+	private const string Bio = """
+		# Teaching Experience
+
+		- Ten years, Rochester Tennis Connection
+		- Assistant coach, a college women's team, two years
+		- Summer camps for juniors, four years
+
+		# Playing Experience
+
+		- Four-year college varsity, #1 singles
+		- Conference champion, singles and doubles
+		- State high school doubles champion
+		- Ranked in the section's 35s and 40s
+		- USTA national team, 4.5 adults
+		- Club champion three years running
+
+		# Most Memorable Tennis Moment
+
+		Winning a third-set tiebreak in the conference final, after saving two match points. See [the lessons page](/lessons) to play one.
+
+		# Favorite Sayings
+
+		> Watch the ball, then watch it some more.
+
+		> Every point is a new point.
+		""";
+
+	/// <summary>A made-up Bio through the page's own split: a short list, a list long enough for two columns, a paragraph with a link, and two sayings.</summary>
+	public static IReadOnlyList<ProBio.Section> BioSections() => ProBio.For( Bio, Values, "" );
+
+	/// <summary>Our Pros rows: Teaching Experience from the made-up Bio, a role and no section, and neither with no photo.</summary>
+	public static IReadOnlyList<ProCards.Row> ProRows( IReadOnlyList<Home.IndexModel.ClubPhoto> photos ) =>
+	[
+		new( new( "Tim Butorac", "#kit-pros", photos.ElementAtOrDefault( 0 )?.Url, "Director of Tennis" ), ProBio.Teaching( BioSections() ) ),
+		new( new( "A Pro Since 2002", "#kit-pros", photos.ElementAtOrDefault( 1 )?.Url, "Since 2002" ), null ),
+		new( new( "No Photo or Line", "#kit-pros", null, null ), null )
+	];
+
+	/// <summary>A pro's band with a role and all three facts.</summary>
+	public static ProProfile Profile( IReadOnlyList<Home.IndexModel.ClubPhoto> photos ) => new(
+		new( "Kornelia “Korni” Staniszewska", "#kit-pros", photos.ElementAtOrDefault( 2 )?.Url, "Teaching Pro", true ),
+		[ new( "Birthplace", "Tczew, Poland" ), new( "Resides", "Rochester, MN" ), new( "Education", "Augustana University, Sioux Falls, SD. 2019 B.A. Exercise Science" ) ]
+	);
 
 	public static IReadOnlyList<LinkItem> Links() =>
 	[

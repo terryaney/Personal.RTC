@@ -1,0 +1,30 @@
+@page "/pros"
+@model Rtc.Web.Pages.Pros.IndexModel
+@using System.Net
+@using Rtc.Web.Pages.Admin
+@using Rtc.Web.Pages.Shared
+@{
+	const string title = "Our Pros";
+
+	ViewData[ "Title" ] = title;
+	ViewData[ "Description" ] = $"The {PublicLayout.ClubName}'s teaching pros: their teaching and playing experience, and how to book a private lesson.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Pros;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( "Pros", Url.Page( "/Admin/Pros/Index", new { site = AdminSite.Club } )! );
+
+	var call = Model.Indoor.PhoneHref is null
+		? $"call the {WebUtility.HtmlEncode( Model.Indoor.Name )}"
+		: $"call the {WebUtility.HtmlEncode( Model.Indoor.Name )} at <a class=\"text-nowrap\" href=\"{Model.Indoor.PhoneHref}\">{WebUtility.HtmlEncode( Model.Indoor.Phone )}</a>";
+	var lede = $"<p>Our teaching pros coach RTC's programs and give <a href=\"{Url.Content( "~/lessons" )}\">private lessons</a> to juniors and adults. To book one, {call}.</p>";
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( title ) ], title, null, null, lede ) )" />
+	</div>
+</header>
+
+<section class="rtc-section pt-4" aria-label="Teaching Pros">
+	<div class="container">
+		<partial name="Public/_ProRows" model="Model.Rows" />
+	</div>
+</section>

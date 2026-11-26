@@ -1,11 +1,11 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-26 (fifty-second pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-26 (fifty-fifth pass). This is the only list of what's waiting on Terry. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
-**Last review's answers were recorded in:** RTC-05 (pattern 36, the service pages, approved as built with Claude's decisions; pattern 18, a text box's Data Values and Formatting: primary buttons, one lit, the pane names its box and closes on another field, Insert fixed); RTC-00 (approved).
+**Last review's answers were recorded in:** RTC-05 (pattern 37, Our Pros, approved as built with Claude's decisions and Terry's changes: a green strip above the shown pro, Private Lessons below Our Pros); RTC-01 (Our Pros); RTC-00 (approved).
 
 ## Waiting on you
-1. **Next public page:** which page Claude prototypes next with kat-frontend-design (RTC-00). Claude suggests **Our Pros** (`/pros` and `/pros/{slug}`): it's in the main menu, the Private Lessons page already links each pro's page, and RTC-08 Later notes the Bio may split into its `#` sections for a fresh layout. Events (`/events`) is the other one in the menu. →
+1. **Next public page:** which page Claude prototypes next with kat-frontend-design (RTC-00). Claude suggests **Events** (`/events`), the last unbuilt page in the main menu. →
 
 ## Next from Claude (in this order)
 1. Prototypes for the page you pick in item 1, then its build in the style you pick, its new components joining the component sheet (pattern 34).
@@ -17,8 +17,8 @@ Refreshed 2026-11-26 (fifty-second pass). This is the only list of what's waitin
 - **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).
 - **Preview of a draft** on the public site, once the public pages exist (RTC-12).
 - **Public pages** get kat-frontend-design prototypes first (RTC-00); each service page (its own Razor page) finds its group by `Code` for its `Body`, prices and photos, through pattern 19's helpers. A page shared by both sites puts `{site}` in its route. Each sets its staff Edit link (pattern 32), uses `Public/_PageHead`, and adds its components to the sheet (pattern 34).
-- **Pros public prototype:** the pro page may split the Bio into its `#` sections for a fresh layout (Teaching Experience on the Pros list cards); at worst it renders the Bio as one block (Terry, 2026-11-24; RTC-07 log).
 - **Event galleries on the public site:** maybe a home page "recent activity" carousel drawn from events that allow it (Terry, 2026-11-21; to design with the public pages).
 - **Reservations** (Phase 4) add the `Bookings` policy and a row in `StaffPolicies.AreaRoles`; a `BookingAdmin` role may follow (RTC-11).
 - The club's questions (RTC-10) and its page-by-page review (RTC-09) wait until the public site is in beta and you've reviewed it.
 - Session editor at phone width: stacks into one column for now; Terry reviews all mobile rendering after the first release.
+- Pros' Role and start year are empty today, so no line shows under any name (RTC-10 asks the club for start years).
