@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Events · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="../../src/wwwroot/css/rtc.css">
+
+<style>
+/* ==== NEW for Events (/events, /events/{slug}): moves into rtc.css once Terry picks a style ==== */
+
+/* Both styles: an event's photo, or with none a court drawn from above */
+
+.rtc-ev-photo {
+	position: relative;
+	display: block;
+	margin: 0;
+	background: var(--rtc-line);
+}
+
+.rtc-ev-photo > img,
+.rtc-ev-photo > svg {
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+}
+
+.rtc-ev-photo > .rtc-ev-shot > img,
+.rtc-ev-photo > .rtc-ev-shot > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+}
+
+.rtc-ev-court .surround { fill: var(--rtc-green-ink); }
+.rtc-ev-court .court { fill: #2c5fae; }
+.rtc-ev-court .lines { fill: none; stroke: #fff; stroke-width: 3; }
+.rtc-ev-court .net { stroke: var(--rtc-navy); stroke-width: 5; }
+.rtc-ev-court .ball { fill: var(--rtc-optic); }
+.rtc-ev-court .seam { fill: none; stroke: #fff; stroke-width: 2.5; }
+.rtc-ev-court.is-past .court { fill: #5d7fb8; }
+.rtc-ev-court.is-past .surround { fill: #5c8f50; }
+
+/* Both styles: photos that open the gallery */
+
+.rtc-ev-shot {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	background: var(--rtc-line);
+	border: 0;
+}
+
+.rtc-ev-shot img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.rtc-ev-shot:hover img {
+	opacity: .88;
+}
+
+.rtc-ev-more {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 1.5rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	color: var(--rtc-white);
+	background: rgba(11, 26, 58, .62);
+}
+
+/* Both styles: the gallery viewer, Bootstrap's modal and carousel on navy */
+
+.rtc-lightbox .modal-content {
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+	border: 0;
+	border-radius: 0;
+}
+
+.rtc-lightbox .modal-header {
+	border-bottom: 2px solid rgba(255, 255, 255, .8);
+}
+
+.rtc-lightbox .modal-title {
+	font-stretch: 112%;
+	font-weight: 800;
+}
+
+.rtc-lightbox .carousel-item img {
+	display: block;
+	width: 100%;
+	height: min(64vh, 44rem);
+	object-fit: contain;
+	background: #06102a;
+}
+
+.rtc-lightbox .rtc-photo-bar {
+	padding: .7rem 1rem;
+	border-bottom: 0;
+}
+
+.rtc-lightbox .rtc-photo-bar .rtc-count {
+	color: #b9c8ee;
+}
+
+/* The viewer's thumbnail strip: one row that scrolls sideways, the shown photo outlined in optic yellow */
+.rtc-lightbox .rtc-thumbs {
+	display: flex;
+	gap: 4px;
+	margin: 0;
+	padding: 0 1rem 1rem;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	scrollbar-color: #4a5a80 transparent;
+}
+
+.rtc-lightbox .rtc-thumbs[hidden] {
+	display: none;
+}
+
+.rtc-lightbox .rtc-thumbs button {
+	flex: 0 0 4.5rem;
+}
+
+.rtc-lightbox .rtc-thumbs button.active img {
+	outline-color: var(--rtc-optic);
+}
+
+@media (min-width: 768px) {
+	.rtc-lightbox .rtc-thumbs button {
+		flex-basis: 6rem;
+	}
+}
+
+/* Style A, Scrapbook: the date on a tennis ball, on the photo's corner */
+
+.rtc-ball {
+	position: absolute;
+	top: .6rem;
+	left: .6rem;
+	z-index: 2;
+	display: grid;
+	place-content: center;
+	width: 4.6rem;
+	height: 4.6rem;
+	overflow: hidden;
+	text-align: center;
+	line-height: 1;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+	border-radius: 50%;
+	transform: rotate(-8deg);
+}
+
+.rtc-ball::before,
+.rtc-ball::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	border: 2px solid rgba(255, 255, 255, .9);
+	border-radius: 50%;
+}
+
+.rtc-ball::before {
+	left: -70%;
+}
+
+.rtc-ball::after {
+	left: 70%;
+}
+
+.rtc-ball b {
+	display: block;
+	margin-bottom: .15rem;
+	font-size: .78rem;
+	font-weight: 700;
+}
+
+.rtc-ball span {
+	font-size: 1.25rem;
+	font-weight: 800;
+	letter-spacing: -.02em;
+}
+
+.rtc-ball.is-long span {
+	font-size: 1.05rem;
+}
+
+/* Last summer's ball: faded */
+.rtc-ball.is-past {
+	background: #edf3c4;
+}
+
+@media (min-width: 768px) {
+	.rtc-ball {
+		top: -1.1rem;
+		left: -1.1rem;
+		width: 5.75rem;
+		height: 5.75rem;
+	}
+
+	.rtc-ball b {
+		font-size: .9rem;
+	}
+
+	.rtc-ball span {
+		font-size: 1.6rem;
+	}
+
+	.rtc-ball.is-long span {
+		font-size: 1.3rem;
+	}
+}
+
+/* Style A: Coming Up, a big photo beside each event's facts, sides alternating from 992px */
+
+.rtc-ev-row {
+	display: grid;
+	gap: 1.25rem 3rem;
+	padding: 0 0 2.5rem;
+	margin-bottom: 2.5rem;
+	border-bottom: 1px solid var(--rtc-line);
+	scroll-margin-top: 1rem;
+}
+
+.rtc-ev-row:last-child {
+	margin-bottom: 0;
+	border-bottom: 0;
+}
+
+.rtc-ev-row h2 {
+	margin: .55rem 0 .35rem;
+}
+
+.rtc-ev-who {
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-strip {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.rtc-ev-strip .rtc-ev-shot {
+	aspect-ratio: 1;
+}
+
+.rtc-ev-strip .rtc-ev-more {
+	font-size: 1.1rem;
+}
+
+.rtc-ev-facts {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: .45rem 1.25rem;
+	margin: 1.1rem 0;
+	padding: .8rem 0;
+	border-top: 1px solid var(--rtc-line);
+	border-bottom: 4px solid var(--rtc-navy);
+}
+
+.rtc-ev-facts dt {
+	padding-top: .15rem;
+}
+
+.rtc-ev-facts dd {
+	margin: 0;
+	font-weight: 600;
+}
+
+.rtc-ev-facts dd small {
+	display: block;
+	font-weight: 400;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-soon {
+	display: inline-block;
+	padding: .05rem .4rem;
+	font-weight: 800;
+	background: var(--rtc-optic);
+}
+
+.rtc-ev-closed {
+	font-weight: 700;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-text {
+	max-width: 40rem;
+	line-height: 1.55;
+}
+
+.rtc-ev-text > :last-child {
+	margin-bottom: 0;
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-row {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		align-items: start;
+	}
+
+	.rtc-ev-row:nth-child(even) .rtc-ev-media {
+		order: 2;
+	}
+
+	.rtc-ev-row:nth-child(even) .rtc-ev-photo .rtc-ball {
+		right: -1.1rem;
+		left: auto;
+		transform: rotate(8deg);
+	}
+}
+
+/* Style A: In Pictures, an album per past event: one big photo and four beside it */
+
+.rtc-ev-albums {
+	display: grid;
+	gap: 2.75rem 3rem;
+}
+
+.rtc-ev-album {
+	scroll-margin-top: 1rem;
+}
+
+.rtc-ev-album-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .2rem 1rem;
+	margin-bottom: .75rem;
+}
+
+.rtc-ev-album-head h3 {
+	margin: 0;
+	font-size: 1.35rem;
+}
+
+.rtc-ev-album-head .rtc-num {
+	font-weight: 700;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-album .rtc-ev-text {
+	margin-top: .8rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-mosaic {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-auto-rows: 7.5rem;
+	gap: 4px;
+}
+
+.rtc-ev-mosaic > :first-child {
+	grid-row: span 2;
+	grid-column: span 2;
+}
+
+.rtc-ev-mosaic.is-one {
+	grid-auto-rows: auto;
+}
+
+.rtc-ev-mosaic.is-one .rtc-ev-shot {
+	aspect-ratio: 3 / 2;
+}
+
+.rtc-ev-nophoto {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	align-items: center;
+	gap: 1rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-nophoto svg {
+	display: block;
+	width: 100%;
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-mosaic {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-auto-rows: 8.5rem;
+	}
+}
+
+@media (min-width: 1200px) {
+	.rtc-ev-albums {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.rtc-ev-mosaic {
+		grid-auto-rows: 7rem;
+	}
+}
+
+.rtc-ev-empty {
+	max-width: 46rem;
+	padding: 1.1rem 1.25rem;
+	font-size: 1.05rem;
+	background: var(--rtc-mist);
+	border-left: 4px solid var(--rtc-green);
+}
+
+.rtc-ev-empty p:last-child {
+	margin-bottom: 0;
+}
+
+/* Picked: albums of two to four photos stretch the small ones so no cell is left empty */
+
+.rtc-ev-mosaic.is-2 > :nth-child(2) {
+	grid-column: span 2;
+}
+
+.rtc-ev-mosaic.is-4 > :last-child {
+	grid-column: span 2;
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-mosaic.is-2 > :nth-child(2) {
+		grid-row: span 2;
+	}
+
+	.rtc-ev-mosaic.is-3 > :not(:first-child) {
+		grid-row: span 2;
+	}
+
+	.rtc-ev-mosaic.is-4 > :last-child {
+		grid-column: auto;
+	}
+
+	.rtc-ev-mosaic.is-4 > :nth-child(2) {
+		grid-row: span 2;
+	}
+}
+
+/* Picked: an Indoor event's drawn court on blue, as indoor is coded; a tile's site tag */
+
+.rtc-ev-court.is-indoor .surround { fill: var(--rtc-blue); }
+.rtc-ev-court.is-indoor .court { fill: #3b8a2a; }
+.rtc-ev-court.is-indoor.is-past .surround { fill: #4a68b0; }
+.rtc-ev-court.is-indoor.is-past .court { fill: #5c8f50; }
+
+.rtc-ev-tile > .rtc-site-tag {
+	margin-top: .85rem;
+}
+
+.rtc-ev-tile > .rtc-site-tag + h3 {
+	margin-top: .4rem;
+}
+
+/* Style B: event tiles, the date on an optic flag over the photo */
+
+.rtc-ev-tiles {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2rem 1.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+@media (min-width: 576px) {
+	.rtc-ev-tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.rtc-ev-tile {
+	position: relative;
+}
+
+.rtc-ev-tile h3 {
+	margin: .85rem 0 .3rem;
+	font-size: 1.25rem;
+}
+
+.rtc-ev-tile h3 a::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.rtc-ev-tile:hover .rtc-ev-photo img {
+	opacity: .9;
+}
+
+.rtc-ev-tile p {
+	margin: 0;
+	font-size: .95rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-tile p + p {
+	margin-top: .2rem;
+}
+
+.rtc-ev-flag {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	padding: .35rem .65rem .4rem;
+	font-size: 1.05rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+	border-bottom: 3px solid var(--rtc-navy);
+}
+
+.rtc-ev-flag small {
+	display: block;
+	margin-top: .15rem;
+	font-size: .7rem;
+	font-weight: 700;
+}
+
+.rtc-ev-flag.is-past {
+	color: var(--rtc-navy);
+	background: var(--rtc-white);
+}
+
+.rtc-ev-tiles--past .rtc-ev-photo > img {
+	filter: saturate(.85);
+}
+
+/* Style B: an event's page, a navy band like a pro's, its photo in a court line */
+
+.rtc-ev-band {
+	padding: .9rem 0 clamp(2rem, 4vw, 3rem);
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+}
+
+.rtc-ev-band .rtc-crumbs,
+.rtc-ev-band .rtc-crumbs a:not(.btn) {
+	color: #b9c8ee;
+}
+
+.rtc-ev-band .rtc-crumbs a:not(.btn):hover {
+	color: var(--rtc-optic);
+}
+
+.rtc-ev-band-grid {
+	display: grid;
+	gap: 1.5rem 3rem;
+	margin-top: .75rem;
+}
+
+.rtc-ev-band h1 {
+	margin: .9rem 0 .5rem;
+	font-size: clamp(1.85rem, 4.2vw, 3.25rem);
+	font-stretch: 112%;
+	text-wrap: balance;
+	line-height: .98;
+	color: var(--rtc-white);
+	overflow-wrap: break-word;
+}
+
+.rtc-ev-band .rtc-ev-flag {
+	position: static;
+	display: inline-block;
+}
+
+.rtc-ev-band .rtc-ev-who {
+	font-size: 1.1rem;
+	color: #b9c8ee;
+}
+
+.rtc-ev-band a:not(.btn) {
+	color: var(--rtc-white);
+}
+
+.rtc-ev-band a:not(.btn):hover {
+	color: var(--rtc-optic);
+}
+
+/* The details between white court lines, the date flag at their upper right (above them on phones) */
+.rtc-ev-band-details {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: .9rem 1.25rem;
+	margin-top: 1.4rem;
+	padding: .9rem 0;
+	border-top: 2px solid rgba(255, 255, 255, .8);
+	border-bottom: 2px solid rgba(255, 255, 255, .8);
+}
+
+.rtc-ev-band-details > .rtc-ev-flag {
+	order: -1;
+	justify-self: end;
+}
+
+@media (min-width: 576px) {
+	.rtc-ev-band-details {
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+	}
+
+	.rtc-ev-band-details > .rtc-ev-flag {
+		order: 0;
+	}
+}
+
+.rtc-ev-band-facts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: .9rem 1.25rem;
+	margin: 0;
+}
+
+.rtc-ev-band-facts dd small {
+	display: block;
+}
+
+/* How It Turned Out: larger and darker than the lede, so people read it for their names */
+.rtc-ev-summary {
+	max-width: 46rem;
+	font-size: 1.2rem;
+	line-height: 1.6;
+	color: var(--rtc-navy);
+}
+
+.rtc-ev-summary > :last-child {
+	margin-bottom: 0;
+}
+
+.rtc-ev-album-sum {
+	margin-top: 1rem;
+}
+
+.rtc-ev-album-sum .rtc-ev-summary {
+	margin-top: .3rem;
+	font-size: 1.08rem;
+	line-height: 1.55;
+}
+
+/* A past date's Closing Summary on its tile, cut to three lines */
+.rtc-ev-tile .rtc-ev-tile-sum {
+	display: -webkit-box;
+	margin-top: .45rem;
+	overflow: hidden;
+	color: #2a3755;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+}
+
+/* Previous Years: What's New's grid: unbroken column rules from the heavy rule to the last row (drawn as backgrounds, so empty cells keep them),
+   row rules inside each column that stop short of them; every box the same height */
+.rtc-ev-years {
+	--rtc-year-pic: 6.5rem;
+	--rtc-year-gap: 3rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	column-gap: var(--rtc-year-gap);
+	border-top: 4px solid var(--rtc-navy);
+	background-repeat: no-repeat;
+	background-size: 1px 100%;
+}
+
+.rtc-ev-year {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--rtc-year-pic) minmax(0, 1fr);
+	gap: 1rem;
+	padding: 1.1rem 0;
+	font-weight: 400;
+	color: inherit;
+}
+
+.rtc-ev-year + .rtc-ev-year {
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-ev-year-fill {
+	display: none;
+	border-top: 1px solid var(--rtc-line);
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-year-fill.is-md {
+		display: block;
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-year-fill.is-md {
+		display: none;
+	}
+
+	.rtc-ev-year-fill.is-lg {
+		display: block;
+	}
+}
+
+a.rtc-ev-year:not(.btn) {
+	font-weight: 400;
+	color: inherit;
+}
+
+a.rtc-ev-year:hover .rtc-ev-year-title {
+	color: var(--rtc-link-hover);
+}
+
+a.rtc-ev-year:hover .rtc-ev-year-pic {
+	opacity: .85;
+}
+
+.rtc-ev-year-pic {
+	display: block;
+	background: var(--rtc-line);
+}
+
+.rtc-ev-year-pic img,
+.rtc-ev-year-pic svg {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+
+.rtc-ev-year-body {
+	display: flex;
+	flex-direction: column;
+	height: var(--rtc-year-pic);
+	overflow: hidden;
+}
+
+.rtc-ev-year-title {
+	font-stretch: 105%;
+	font-weight: 800;
+	line-height: 1.2;
+	color: var(--rtc-blue);
+}
+
+.rtc-ev-year-sum {
+	display: -webkit-box;
+	margin-top: .3rem;
+	overflow: hidden;
+	font-size: .9rem;
+	line-height: 1.3;
+	color: #2a3755;
+	-webkit-line-clamp: 4;
+	-webkit-box-orient: vertical;
+}
+
+.rtc-ev-year-none {
+	margin-top: .3rem;
+	font-size: .9rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-year.is-shown > :not(.rtc-ev-year-flag) {
+	opacity: .38;
+}
+
+.rtc-ev-year.is-shown .rtc-ev-year-title {
+	color: var(--rtc-navy);
+}
+
+.rtc-ev-year-flag {
+	position: absolute;
+	top: 1.1rem;
+	left: 0;
+	width: var(--rtc-year-pic);
+	padding: .2rem 0;
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-align: center;
+	text-transform: uppercase;
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+	border-bottom: 3px solid var(--rtc-green);
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-years {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		background-image: linear-gradient(var(--rtc-line), var(--rtc-line));
+		background-position: 50% 0;
+	}
+
+	.rtc-ev-year:nth-child(n) {
+		border-top: 0;
+	}
+
+	.rtc-ev-year:nth-child(n+3) {
+		border-top: 1px solid var(--rtc-line);
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-years {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		background-image: linear-gradient(var(--rtc-line), var(--rtc-line)), linear-gradient(var(--rtc-line), var(--rtc-line));
+		background-position: calc((100% - 2 * var(--rtc-year-gap)) / 3 + var(--rtc-year-gap) / 2) 0, calc((100% - 2 * var(--rtc-year-gap)) * 2 / 3 + var(--rtc-year-gap) * 1.5) 0;
+	}
+
+	.rtc-ev-year:nth-child(n+3) {
+		border-top: 0;
+	}
+
+	.rtc-ev-year:nth-child(n+4) {
+		border-top: 1px solid var(--rtc-line);
+	}
+}
+
+.rtc-ev-band-facts > .is-wide {
+	grid-column: 1 / -1;
+}
+
+.rtc-ev-band-facts .rtc-label {
+	color: #b9c8ee;
+}
+
+.rtc-ev-band-facts dd {
+	margin: .15rem 0 0;
+	font-weight: 700;
+}
+
+.rtc-ev-band-facts dd small {
+	display: block;
+	font-weight: 400;
+	color: #b9c8ee;
+}
+
+.rtc-ev-band .rtc-ev-photo {
+	background: #1a2a50;
+}
+
+/* From 992px the title's top meets the photo's top and the details' bottom rule its bottom; taller details push past the photo instead */
+@media (min-width: 992px) {
+	.rtc-ev-band-grid {
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+	}
+
+	.rtc-ev-band-main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.rtc-ev-band-main h1 {
+		margin-top: 0;
+	}
+
+	.rtc-ev-band-main .rtc-ev-band-details {
+		margin-top: auto;
+	}
+
+	.rtc-ev-band-main .rtc-ev-who {
+		margin-bottom: 1.4rem;
+	}
+
+	.rtc-ev-band-grid > .rtc-ev-photo {
+		align-self: start;
+	}
+}
+
+.rtc-ev-gallery {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+}
+
+.rtc-ev-gallery .rtc-ev-shot {
+	aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-gallery {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1200px) {
+	.rtc-ev-gallery {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+</style>
+
+<style>
+/* ==== prototype-only chrome (not part of rtc.css) ==== */
+.proto-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-bar .grp[hidden] { display: none; }
+.proto-bar .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-note { border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .6rem .8rem; margin: 1rem 0; }
+.proto-note b { font-weight: 700; }
+.no-notes .proto-note { display: none; }
+.proto-toast { position: fixed; left: 50%; bottom: 4.5rem; transform: translateX(-50%); background: #1b1f27; color: #fff; padding: .6rem 1rem; font: 13px/1.4 system-ui, sans-serif; z-index: 1400; display: none; max-width: calc(100% - 2rem); }
+.proto-toast.on { display: block; }
+body { padding-bottom: var(--proto-bar-h, 3rem); }
+.modal.rtc-lightbox { z-index: 1350; }
+.modal-backdrop { z-index: 1340; }
+</style>
+</head>
+<body>
+<a class="visually-hidden-focusable rtc-skip" href="#main">Skip to content</a>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a>&nbsp;&middot;&nbsp;Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am–10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="/">
+      <img src="../../src/wwwroot/img/logo.png" alt="" width="46" height="46">
+      <span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span>
+    </a>
+
+    <ul class="navbar-nav ms-auto d-none d-xl-flex rtc-nav-list">
+      <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+      <li class="nav-item dropdown">
+        <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Facilities</button>
+        <ul class="dropdown-menu" data-facilities></ul>
+      </li>
+      <li class="nav-item dropdown">
+        <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Programs</button>
+        <ul class="dropdown-menu rtc-programs-menu" data-programs="nav"></ul>
+      </li>
+      <li class="nav-item"><a class="nav-link" href="/pros">Our Pros</a></li>
+      <li class="nav-item"><a class="nav-link active" data-nav-events href="/events">Events</a></li>
+      <li class="nav-item"><a class="nav-link rtc-nav-cta" href="/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+    </ul>
+
+    <div class="dropdown d-xl-none ms-auto rtc-menu">
+      <button type="button" class="btn rtc-menu-btn" data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-expanded="false" aria-label="Menu" title="Menu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end rtc-menu-panel">
+        <li><a class="dropdown-item" href="/">Home</a></li>
+        <li class="rtc-sub" data-submenu>
+          <button type="button" class="dropdown-item rtc-sub-toggle" data-submenu-toggle aria-expanded="false" aria-controls="menu-facilities">Facilities</button>
+          <ul class="list-unstyled rtc-submenu" id="menu-facilities" data-facilities></ul>
+        </li>
+        <li class="rtc-sub" data-submenu>
+          <button type="button" class="dropdown-item rtc-sub-toggle" data-submenu-toggle aria-expanded="false" aria-controls="menu-programs">Programs</button>
+          <ul class="list-unstyled rtc-submenu" id="menu-programs" data-programs="menu"></ul>
+        </li>
+        <li><a class="dropdown-item" href="/pros">Our Pros</a></li>
+        <li><a class="dropdown-item active" data-nav-events href="/events">Events</a></li>
+        <li><a class="dropdown-item rtc-nav-cta" href="/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="rtc-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3">
+        <h2>Indoor Site</h2>
+        <address>2700 Country Club Road SW<br>Rochester, MN 55902<br><a href="tel:+15072884851">(507) 288-4851</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Outdoor Site</h2>
+        <address>Kutzky Park, 13th Ave. &amp; 2nd St. NW<br>Rochester MN, 55901<br><a href="tel:+15072816186">(507) 281-6186</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Questions</h2>
+        <p class="mb-0"><a href="mailto:manager@rochestertennis.com">manager@rochestertennis.com</a><br><a href="https://www.facebook.com/RochesterTennisConnectionRTC/" target="_blank" rel="noopener">Facebook</a> &middot; <a href="https://www.instagram.com/rochestertennisconnection/" target="_blank" rel="noopener">Instagram</a></p>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Brochures</h2>
+        <p class="mb-0"><a href="/documents/Indoor_Brochure.pdf" target="_blank" rel="noopener">Indoor (PDF)</a><br><a href="/documents/Outdoor_Brochure.pdf" target="_blank" rel="noopener">Outdoor (PDF)</a></p>
+      </div>
+    </div>
+    <div class="rtc-footer-bottom">
+      <span>&copy; 2026 Rochester Tennis Connection</span>
+      <a href="/login">Staff Sign In</a>
+    </div>
+  </div>
+</footer>
+
+<div class="modal fade rtc-lightbox" id="lightbox" tabindex="-1" aria-labelledby="lbTitle" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="lbTitle"></h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div id="lbCarousel" class="carousel slide rtc-photos" data-bs-interval="false">
+          <div class="carousel-inner" id="lbItems"></div>
+          <button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#lbCarousel" data-bs-slide="prev" aria-label="Previous Photo" title="Previous Photo">&lsaquo;</button>
+          <button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#lbCarousel" data-bs-slide="next" aria-label="Next Photo" title="Next Photo">&rsaquo;</button>
+        </div>
+        <div class="rtc-photo-bar"><strong id="lbCaption"></strong><span class="rtc-count" id="lbCount"></span></div>
+        <div class="rtc-thumbs" id="lbThumbs" role="group" aria-label="Photos"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="proto-toast" id="toast" role="status"></div>
+
+<div class="proto-bar" id="protoBar">
+  <div class="bar">
+    <span class="lbl">Prototype &middot; Events</span>
+    <span class="grp" id="protoStyle" role="group" aria-label="Style"><span class="k">Style:</span><button type="button" data-style="a">A, Scrapbook</button><button type="button" data-style="b">B, Picked</button></span>
+    <span class="grp" id="protoPage" role="group" aria-label="Page"><span class="k">Page:</span><button type="button" data-page="list">Events</button><button type="button" data-page="event">Event Page</button></span>
+    <span class="grp" id="protoEvent" role="group" aria-label="Event"><span class="k">Event:</span></span>
+    <span class="grp" id="protoYear" role="group" aria-label="Year"></span>
+    <span class="grp" id="protoDate" role="group" aria-label="Today"><span class="k">Today:</span><button type="button" data-date="2026-11-26">Nov 26</button><button type="button" data-date="2026-06-01">Jun 1</button><button type="button" data-date="2026-07-10">Jul 10</button></span>
+    <span class="grp" id="protoPhotos" role="group" aria-label="Photos"><span class="k">Photos:</span><button type="button" data-photos="stand-in">Stand-Ins</button><button type="button" data-photos="none">None (Today&rsquo;s Data)</button></span>
+    <span class="grp" id="protoLast" role="group" aria-label="Earlier Years"><span class="k">Earlier Years:</span><button type="button" data-last="sample">Sample</button><button type="button" data-last="none">None</button></span>
+    <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
+  </div>
+</div>
+
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const IMG = 'https://www.rochestertennis.com/rtc/img/';
+
+  /* ---------- the public layout's menus (current season: Indoor) ---------- */
+  const programs = {
+    indoor: { juniors: [['Quickstart', 'quickstart'], ['Junior Development', 'junior-development'], ['Advanced Player Development', 'advanced-player-development']],
+              adults: [['Group Lessons', 'group-lessons'], ['Drill and Play', 'drill-and-play'], ['Live Ball Games', 'live-ball-games'], ['Cardio Tennis', 'cardio-tennis'], ['TGI Thursday', 'tgi-thursday'], ['Senior Doubles', 'senior-doubles']] },
+    outdoor: { juniors: [['Quickstart', 'quickstart'], ['Junior Development', 'junior-development'], ['Advanced Player Development', 'advanced-player-development']],
+               adults: [['Instructional Leagues', 'instructional-leagues'], ['Cardio Tennis', 'cardio-tennis'], ['Boot Camp', 'boot-camp'], ['Senior Doubles', 'senior-doubles']] }
+  };
+  const menuItem = (path, text) => `<li><a class="dropdown-item" href="${path}">${text}</a></li>`;
+  const groupHtml = site => {
+    const p = programs[site];
+    const li = ([name, slug]) => `<li><a class="dropdown-item" href="/${site}/programs/${slug}">${name}</a></li>`;
+    return `<li><h3 class="dropdown-header rtc-menu-group">Juniors</h3></li>${p.juniors.map(li).join('')}<li><h3 class="dropdown-header rtc-menu-group">Adults &amp; Seniors</h3></li>${p.adults.map(li).join('')}`;
+  };
+  const programsMenu = prefix => `<li><h3 class="dropdown-header">Indoor Programs</h3></li>${groupHtml('indoor')}<li><hr class="dropdown-divider"></li>${menuItem('/lessons', 'Private Lessons')}` +
+    `<li class="rtc-sub" data-submenu><button type="button" class="dropdown-item rtc-sub-toggle" data-submenu-toggle aria-expanded="false" aria-controls="${prefix}-other-programs">Outdoor Programs</button><ul class="list-unstyled rtc-submenu" id="${prefix}-other-programs">${groupHtml('outdoor')}</ul></li>`;
+  const facilitiesMenu = () => menuItem('/indoor', 'Indoor Site') + menuItem('/outdoor', 'Outdoor Site') + menuItem('/pro-shop', 'Pro Shop') + '<li><hr class="dropdown-divider"></li>' + menuItem('/parties', 'Parties &amp; Birthdays');
+  $$('[data-facilities]').forEach(ul => ul.innerHTML = facilitiesMenu());
+  $$('[data-programs]').forEach(ul => ul.innerHTML = programsMenu(ul.dataset.programs));
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-submenu-toggle]');
+    if (!t) return;
+    const sub = t.closest('[data-submenu]');
+    const open = !sub.classList.contains('is-open');
+    sub.classList.toggle('is-open', open);
+    t.setAttribute('aria-expanded', String(open));
+  });
+
+  /* ---------- the database's events (Event + EventOccurrence, one occurrence each today) ---------- */
+  const OUTDOOR = { code: 'outdoor', tag: 'Outdoor', name: 'Outdoor Site', path: '/outdoor', address: 'Kutzky Park, 13th Ave. & 2nd St. NW' };
+  const EVENTS = [
+    { slug: 'rochester-city-championships', title: 'Rochester City Championships', who: 'Juniors and Adults', site: OUTDOOR,
+      first: '2026-06-19', last: '2026-06-21', deadline: '2026-06-17', form: 'Rochester_City_Tennis_Championships.pdf',
+      cost: '$40 per player per singles event, $20 per player per doubles event',
+      body: 'Kicks off Friday night with a parent/child round robin. Events: parent/child doubles, JD Advanced through Big Dogs, and adult singles, doubles and mixed. Players may enter up to two events.' },
+    { slug: 'july-4th-family-tennis-extravaganza', title: 'July 4th Family Tennis Extravaganza', who: 'Juniors and Adults', site: OUTDOOR,
+      first: '2026-07-04', last: '2026-07-04', deadline: null, form: null, cost: 'TBD',
+      body: '- Juniors: Advanced through Big Dogs\n- Adults: all levels welcome\n\nRoot beer floats after the matches.' },
+    { slug: 'adult-doubles-tournament', title: 'Adult Doubles Tournament', who: 'Adults', site: OUTDOOR,
+      first: '2026-07-11', last: '2026-07-11', deadline: '2026-07-09', form: 'Adult_Doubles_Tournament.pdf', cost: '$30 per player per event',
+      body: 'Men’s, women’s and mixed doubles events; players may enter up to two. Every team is guaranteed two matches.' },
+    { slug: 'junior-ice-cream-tournament', title: 'Junior Ice Cream Tournament', who: 'Juniors, Advanced-Elite Big Dogs', site: OUTDOOR,
+      first: '2026-07-25', last: '2026-07-26', deadline: null, form: null, cost: 'TBD',
+      body: 'A fun tournament for juniors, Advanced through Big Dogs: singles on Saturday, doubles on Sunday. Ice cream for the players both days!' },
+    { slug: 'annual-hs-team-challenge-tournament', title: 'Annual HS Team Challenge Tournament', who: 'High School Players', site: OUTDOOR,
+      first: '2026-08-08', last: '2026-08-08', deadline: null, form: null, cost: 'TBD',
+      body: 'Round robin play for high school players, grouped by level, with competitive and social groups. Pizza and snacks after play!' }
+  ];
+  const BY_SLUG = Object.fromEntries(EVENTS.map(e => [e.slug, e]));
+
+  /* No occurrence has a Thumbnail or gallery yet. Stand-ins are the live site's club photos, mixed so every state shows:
+     City Championships and July 4th with galleries, Adult Doubles a Thumbnail only, Ice Cream a gallery with no Thumbnail, HS Team Challenge nothing. */
+  const P = {
+    league: ['Update.Summer.League.jpg', 'Doubles at Kutzky Park'],
+    aerial: ['Gallery.HomeImage7.png', 'The Outdoor Site from above'],
+    party: ['Birthday-Parties.jpg', 'Racquets, balloons and a party hat'],
+    indoor: ['Gallery.IndoorImage1.jpg', 'Indoor courts'],
+    courts: ['Gallery.HomeImage1.jpg', 'Indoor courts from the balcony'],
+    court3: ['Gallery.HomeImage3.jpg', 'Court 3'],
+    balcony: ['Gallery.IndoorImage2.jpg', 'The balcony lounge'],
+    shop: ['Gallery.ProShopImage2.jpg', 'The Pro Shop']
+  };
+  const STAND_INS = {
+    'rochester-city-championships': { thumb: P.league, gallery: [P.league, P.aerial, P.courts, P.court3, P.indoor, P.balcony, P.shop] },
+    'july-4th-family-tennis-extravaganza': { thumb: P.party, gallery: [P.party, P.aerial, P.league, P.balcony] },
+    'adult-doubles-tournament': { thumb: P.aerial, gallery: [] },
+    'junior-ice-cream-tournament': { thumb: null, gallery: [P.court3, P.party, P.league, P.courts, P.indoor, P.aerial] },
+    'annual-hs-team-challenge-tournament': { thumb: null, gallery: [] }
+  };
+  /* A date still to come has no gallery of its own yet, only a Thumbnail. */
+  const photosOf = ev => state.photos !== 'stand-in' ? { thumb: null, gallery: [] }
+    : status(ev) === 'past' ? STAND_INS[ev.slug] : { thumb: STAND_INS[ev.slug].thumb, gallery: [] };
+  /* Sample Closing Summaries (a new EventOccurrence field) for this year's dates, shown once each date has passed. */
+  const SUMMARY_2026 = {
+    'rochester-city-championships': 'Thanks to every player who entered and to the parents who kept score at Friday night’s round robin. Results are posted on the Pro Shop board.',
+    'adult-doubles-tournament': 'A full draw in all three events and every team got its two matches, with the mixed final running past eight o’clock under the lights. Thanks to our volunteers at the desk, to the players who stayed to cheer on the last matches, and to the families who brought food for everyone. Results are posted on the Pro Shop board and we will see you again next July.',
+    'junior-ice-cream-tournament': 'Two days of great matches and a lot of ice cream. Thanks to the families who came out to watch.'
+  };
+  /* Earlier years' occurrences: made up for the prototype (the database has only 2026's), with stand-in galleries and sample summaries. */
+  const PRIOR = {
+    'rochester-city-championships': [
+      { first: '2025-06-20', last: '2025-06-22', gallery: [P.aerial, P.league, P.court3, P.courts, P.balcony, P.indoor], summary: 'A record turnout for the parent/child round robin, and the adult mixed final went to a third-set tiebreak. Thanks to everyone who played and watched.' },
+      { first: '2024-06-21', last: '2024-06-23', gallery: [P.league, P.aerial], summary: '' },
+      { first: '2023-06-16', last: '2023-06-18', gallery: [P.court3, P.league, P.aerial, P.courts], summary: 'Rain moved Saturday’s matches indoors, and the finals finished outside on Sunday afternoon. Thanks to the Indoor Site staff for making room on short notice, to our volunteers, and to every player who waited out the weather with us. Results are on the Pro Shop board.' },
+      { first: '2022-06-17', last: '2022-06-19', gallery: [], summary: 'The first City Championships back at Kutzky Park.' }
+    ],
+    'july-4th-family-tennis-extravaganza': [
+      { first: '2025-07-04', last: '2025-07-04', gallery: [P.party, P.league, P.aerial], summary: 'Root beer floats for everyone and a family doubles final that went down to the last point.' }
+    ],
+    'adult-doubles-tournament': [
+      { first: '2025-07-12', last: '2025-07-12', gallery: [P.league, P.court3, P.aerial, P.indoor, P.courts], summary: '' }
+    ],
+    'junior-ice-cream-tournament': [
+      { first: '2025-07-26', last: '2025-07-27', gallery: [P.party, P.indoor, P.court3, P.league], summary: 'Singles Saturday, doubles Sunday and ice cream both days.' },
+      { first: '2024-07-27', last: '2024-07-28', gallery: [P.party, P.court3], summary: '' }
+    ],
+    'annual-hs-team-challenge-tournament': [
+      { first: '2025-08-09', last: '2025-08-09', gallery: [], summary: '' }
+    ]
+  };
+  const samples = () => state.last === 'sample' && state.photos === 'stand-in';
+  /* Every earlier year's occurrence of an event, latest first. */
+  const priorsOf = ev => samples() ? (PRIOR[ev.slug] || []).map(o => ({ ...ev, ...o, prior: true })) : [];
+  const lastOf = ev => priorsOf(ev).find(o => Number(year(o)) === Number(state.date.slice(0, 4)) - 1) || null;
+  /* A Closing Summary shows only once the date has passed. */
+  const summaryOf = occ => !samples() || status(occ) !== 'past' ? '' : occ.prior ? occ.summary : (SUMMARY_2026[occ.slug] || '');
+
+  /* The tile photo: the Thumbnail, else the gallery's first photo, else last year's first, else the drawn court. */
+  const leadPhoto = ev => { const p = photosOf(ev); return p.thumb || p.gallery[0] || lastOf(ev)?.gallery[0] || null; };
+
+  /* ---------- dates ---------- */
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const d = s => { const [y, m, dd] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
+  const md = x => `${MON[x.getUTCMonth()]} ${x.getUTCDate()}`;
+  const dayDiff = (a, b) => Math.round((b - a) / 86400000);
+  const range = ev => {
+    const a = d(ev.first), b = d(ev.last);
+    if (ev.first === ev.last) return { mon: MON[a.getUTCMonth()], days: String(a.getUTCDate()), text: md(a), weekday: DAY[a.getUTCDay()] };
+    const sameMonth = a.getUTCMonth() === b.getUTCMonth();
+    return { mon: MON[a.getUTCMonth()], days: sameMonth ? `${a.getUTCDate()}–${b.getUTCDate()}` : `${a.getUTCDate()}–${md(b)}`,
+      text: sameMonth ? `${md(a)}–${b.getUTCDate()}` : `${md(a)} – ${md(b)}`, weekday: `${DAY[a.getUTCDay()]} to ${DAY[b.getUTCDay()]}` };
+  };
+  const today = () => d(state.date);
+  const status = ev => {
+    const t = today(), a = d(ev.first), b = d(ev.last);
+    if (t > b) return 'past';
+    if (t >= a) return 'now';
+    return 'upcoming';
+  };
+  const soonLine = ev => {
+    const s = status(ev), n = dayDiff(today(), d(ev.first));
+    if (s === 'now') return 'On now';
+    if (s !== 'upcoming' || n > 30) return '';
+    return n === 1 ? 'Tomorrow' : `In ${n} days`;
+  };
+  const entry = ev => {
+    if (!ev.deadline) return null;
+    const closed = today() > d(ev.deadline), x = d(ev.deadline);
+    return { closed, text: closed ? `Entries closed ${md(x)}` : `${DAY[x.getUTCDay()]}, ${md(x)}` };
+  };
+  const year = ev => ev.first.slice(0, 4);
+
+  /* ---------- shared pieces ---------- */
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const textHtml = src => src.split(/\n\s*\n/).map(block => {
+    const lines = block.split('\n');
+    return lines.every(l => /^-\s/.test(l)) ? `<ul>${lines.map(l => `<li>${esc(l.replace(/^-\s+/, ''))}</li>`).join('')}</ul>` : `<p>${esc(block)}</p>`;
+  }).join('');
+  const crumbs = (list, cls = '') => `<nav class="rtc-crumbs ${cls}" aria-label="Breadcrumb">${list.map(([t, p]) => p ? `<a href="${p}">${t}</a>` : t).join(' / ')}</nav>`;
+  const note = html => `<div class="container"><div class="proto-note">${html}</div></div>`;
+
+  const court = (past, site = 'outdoor') => `<svg class="rtc-ev-court${site === 'indoor' ? ' is-indoor' : ''}${past ? ' is-past' : ''}" viewBox="0 0 360 240" role="img" aria-label="No photo yet">
+    <rect class="surround" width="360" height="240"/>
+    <rect class="court" x="38" y="46" width="284" height="148"/>
+    <g class="lines"><rect x="40" y="48" width="280" height="144"/><line x1="40" y1="66" x2="320" y2="66"/><line x1="40" y1="174" x2="320" y2="174"/>
+      <line x1="108" y1="66" x2="108" y2="174"/><line x1="252" y1="66" x2="252" y2="174"/><line x1="108" y1="120" x2="252" y2="120"/>
+      <line x1="40" y1="120" x2="46" y2="120"/><line x1="314" y1="120" x2="320" y2="120"/></g>
+    <line class="net" x1="180" y1="38" x2="180" y2="202"/>
+    <circle class="ball" cx="236" cy="94" r="9"/><path class="seam" d="M229 88 q7 6 0 13 M243 87 q-7 7 0 14"/>
+  </svg>`;
+
+  const photoOrCourt = (ev, alt) => { const p = leadPhoto(ev); return p ? `<img src="${IMG + p[0]}" alt="${esc(alt ?? p[1])}" loading="lazy">` : court(status(ev) === 'past', ev.site.code); };
+
+  /* The gallery: the Thumbnail first when it isn't already in the gallery. */
+  const galleryOf = ev => { if (ev.prior) return ev.gallery; const p = photosOf(ev); const g = [...p.gallery]; if (p.thumb && !g.includes(p.thumb)) g.unshift(p.thumb); return g; };
+  const shot = (ev, i, extra = '') => { const g = galleryOf(ev); const p = g[i];
+    return `<button type="button" class="rtc-ev-shot" data-gallery="${ev.slug}" data-year="${year(ev)}" data-index="${i}" aria-label="Open photo ${i + 1} of ${g.length}: ${esc(p[1])}"><img src="${IMG + p[0]}" alt="" loading="lazy">${extra}</button>`; };
+
+  const upcoming = () => EVENTS.filter(e => status(e) !== 'past');
+  const past = () => EVENTS.filter(e => status(e) === 'past').sort((a, b) => b.first.localeCompare(a.first));
+  const lede = `<p>Tournaments, family days and club events at both sites. Players enter with the event&rsquo;s entry form; everyone is welcome to come and watch.</p>`;
+  const emptyNext = () => `<div class="rtc-ev-empty"><p><strong>Nothing is scheduled right now.</strong> New events go up here as soon as their dates are set.</p></div>`;
+
+  const facts = (ev, withWhere) => {
+    const r = range(ev), en = entry(ev), soon = soonLine(ev);
+    const rows = [['When', `${r.text}, ${ev.first.slice(0, 4)}<small>${r.weekday}${soon ? ` &middot; <span class="rtc-ev-soon">${soon}</span>` : ''}</small>`]];
+    if (withWhere) rows.push(['Where', `<a href="${ev.site.path}">${ev.site.name}</a><small>${esc(ev.site.address)}</small>`]);
+    rows.push(['Cost', esc(ev.cost)]);
+    if (en) rows.push(['Enter By', en.closed ? `<span class="rtc-ev-closed">${en.text}</span>` : en.text]);
+    if (ev.form) rows.push(['Entry Form', `<a href="/documents/${ev.form}" target="_blank" rel="noopener">Entry Form (PDF)</a>`]);
+    return rows;
+  };
+
+  /* ---------- Style A, Scrapbook: one page; each event's anchor is its slug ---------- */
+  const A = {
+    list: () => {
+      const up = upcoming(), pa = past();
+      return `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    ${crumbs([['Home', '/'], ['Events']])}
+    <h1 class="mt-2 mb-2">Events</h1>
+    <div class="rtc-lede rtc-text">${lede}</div>
+  </div>
+</header>
+<section class="rtc-section" aria-labelledby="up-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="up-title">Coming Up</h2>${up.length ? `<span class="rtc-num text-body-secondary">Summer ${year(up[0])}</span>` : ''}</div>
+    ${up.length ? `<div class="rtc-ev-rows">${up.map(A.row).join('')}</div>` : emptyNext()}
+  </div>
+</section>
+${pa.length ? `
+<section class="rtc-section rtc-section--mist" aria-labelledby="pics-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="pics-title">Summer ${year(pa[0])} in Pictures</h2></div>
+    <div class="rtc-ev-albums">${pa.map(A.album).join('')}</div>
+  </div>
+</section>` : ''}
+${note('<b>Style A, Scrapbook:</b> one page, no page per event; a What&rsquo;s New card or the Home week strip links to <code>/events#{slug}</code>. <b>Coming Up</b> lists the events still to come (or on now) in date order, each a big photo with its date on a tennis ball over the corner, sides alternating from 992px. The Thumbnail leads, else the gallery&rsquo;s first photo, else a court drawn from above (green, as outdoor is coded). A date still to come has no gallery of its own; once an event has an earlier year, that year&rsquo;s photos show as a strip of five under the photo (none today: every event has one occurrence). Photos open the viewer (Bootstrap modal and carousel, the Home carousel&rsquo;s arrows, caption and count). Beside it: Who, then When (with &ldquo;In 9 days&rdquo; in optic yellow inside a month), Where only on a site other than Outdoor, Cost, Enter By (&ldquo;Entries closed&rdquo; after it), the Entry Form, and the occurrence&rsquo;s text. <b>In Pictures</b> keeps this summer&rsquo;s past events, latest first, as albums: one big photo and four beside it, &ldquo;+N&rdquo; on the fifth; an event with no photos shows the court and &ldquo;No photos yet.&rdquo; With nothing still to come, Coming Up says next summer&rsquo;s dates are added in the spring.')}`;
+    },
+    row: (ev, i) => {
+      const r = range(ev), g = galleryOf(ev), long = r.days.length > 5;
+      const strip = g.length > 1 ? `<div class="rtc-ev-strip">${g.slice(0, 5).map((_, j) => shot(ev, j, j === 4 && g.length > 5 ? `<span class="rtc-ev-more">+${g.length - 5}</span>` : '')).join('')}</div>` : '';
+      return `
+    <article class="rtc-ev-row" id="${ev.slug}" aria-labelledby="${ev.slug}-title">
+      <div class="rtc-ev-media">
+        <figure class="rtc-ev-photo"><span class="rtc-ball${long ? ' is-long' : ''}" aria-hidden="true"><b>${r.mon}</b><span>${r.days}</span></span>${g.length ? `<button type="button" class="rtc-ev-shot" data-gallery="${ev.slug}" data-index="0" aria-label="Open ${g.length} photo${g.length > 1 ? 's' : ''}">${photoOrCourt(ev, '')}</button>` : photoOrCourt(ev)}</figure>
+        ${strip}
+      </div>
+      <div>
+        <span class="rtc-site-tag rtc-site-tag--outdoor">Outdoor</span>
+        <h2 id="${ev.slug}-title">${esc(ev.title)}</h2>
+        <div class="rtc-ev-who">For ${esc(ev.who)}</div>
+        <dl class="rtc-ev-facts">${facts(ev, false).map(([l, v]) => `<dt class="rtc-label">${l}</dt><dd>${v}</dd>`).join('')}</dl>
+        <div class="rtc-ev-text rtc-text">${textHtml(ev.body)}</div>
+      </div>
+    </article>`;
+    },
+    album: ev => {
+      const g = galleryOf(ev), r = range(ev);
+      const pics = !g.length ? `<div class="rtc-ev-nophoto">${court(true, ev.site.code)}<span>No photos yet.</span></div>`
+        : `<div class="rtc-ev-mosaic${g.length === 1 ? ' is-one' : ''}">${g.slice(0, 5).map((_, j) => shot(ev, j, j === 4 && g.length > 5 ? `<span class="rtc-ev-more">+${g.length - 5}</span>` : '')).join('')}</div>`;
+      return `
+      <article class="rtc-ev-album" id="${ev.slug}" aria-labelledby="${ev.slug}-title">
+        <div class="rtc-ev-album-head"><h3 id="${ev.slug}-title">${esc(ev.title)}</h3><span class="rtc-num">${r.text}</span></div>
+        ${pics}
+        <div class="rtc-ev-text rtc-text">${textHtml(ev.body)}</div>
+      </article>`;
+    }
+  };
+
+  /* ---------- Style B, Photo Wall: the list and a page per event (/events/{slug}) ---------- */
+  const plain = s => s.replace(/^[-#>]\s+/gm, '').replace(/[*_`]/g, '').replace(/\s*\n\s*/g, ' ');
+  const occPath = o => o.prior ? `/events/${o.slug}/${year(o)}` : `/events/${o.slug}`;
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const isThisYear = o => year(o) === state.date.slice(0, 4);
+
+  const B = {
+    tile: ev => {
+      const r = range(ev), s = status(ev), en = entry(ev), soon = soonLine(ev), g = galleryOf(ev), sum = summaryOf(ev);
+      const line2 = s === 'past' ? (g.length ? `${g.length} photo${g.length > 1 ? 's' : ''}` : 'No photos yet')
+        : en && !en.closed ? `Enter by ${md(d(ev.deadline))}` : soon ? `<span class="rtc-ev-soon">${soon}</span>` : '';
+      return `
+      <li class="rtc-ev-tile">
+        <figure class="rtc-ev-photo"><span class="rtc-ev-flag${s === 'past' ? ' is-past' : ''}">${r.text}<small>${r.weekday}</small></span>${photoOrCourt(ev, '')}</figure>
+        <span class="rtc-site-tag${ev.site.code === 'outdoor' ? ' rtc-site-tag--outdoor' : ''}">${ev.site.tag}</span>
+        <h3><a href="/events/${ev.slug}">${esc(ev.title)}</a></h3>
+        <p>For ${esc(ev.who)}</p>
+        ${sum ? `<p class="rtc-ev-tile-sum">${esc(plain(sum))}</p>` : ''}
+        ${line2 ? `<p>${line2}</p>` : ''}
+      </li>`;
+    },
+    /* Last Year: A's album: a featured photo (random on each visit) at twice the size, four more beside it, "+N" on the fifth, then the Closing Summary. */
+    album: ev => {
+      const g = galleryOf(ev), sum = summaryOf(ev);
+      let pics = `<div class="rtc-ev-nophoto">${court(true, ev.site.code)}<span>No photos from ${year(ev)}.</span></div>`;
+      if (g.length) {
+        const f = Math.floor(Math.random() * g.length), order = [f, ...g.map((_, j) => j).filter(j => j !== f)];
+        pics = `<div class="rtc-ev-mosaic${g.length === 1 ? ' is-one' : g.length < 5 ? ` is-${g.length}` : ''}">${order.slice(0, 5).map((j, k) => shot(ev, j, k === 4 && g.length > 5 ? `<span class="rtc-ev-more">+${g.length - 5}</span>` : '')).join('')}</div>`;
+      }
+      return `
+      <article class="rtc-ev-album" aria-labelledby="${ev.slug}-${year(ev)}">
+        <div class="rtc-ev-album-head"><h3 id="${ev.slug}-${year(ev)}"><a href="${occPath(ev)}">${esc(ev.title)}</a></h3><span class="rtc-num">${range(ev).text}</span></div>
+        ${pics}
+        ${sum ? `<div class="rtc-ev-album-sum"><span class="rtc-label">How It Turned Out&hellip;</span><div class="rtc-ev-summary rtc-text">${textHtml(sum)}</div></div>` : ''}
+      </article>`;
+    },
+    /* Previous Years: one box per earlier occurrence, the whole box a link; the one being shown is dimmed and not a link. */
+    yearCard: (o, shown) => {
+      const g = galleryOf(o), sum = summaryOf(o), p = g.length ? pick(g) : null;
+      const inner = `<span class="rtc-ev-year-pic">${p ? `<img src="${IMG + p[0]}" alt="" loading="lazy">` : court(true, o.site.code)}</span>
+          <span class="rtc-ev-year-body"><strong class="rtc-ev-year-title">${range(o).text}, ${year(o)}</strong>${sum
+            ? `<span class="rtc-ev-year-sum">${esc(plain(sum))}</span>`
+            : `<span class="rtc-ev-year-none">${g.length ? `${g.length} photo${g.length > 1 ? 's' : ''}` : 'No photos'}</span>`}</span>`;
+      return shown
+        ? `<div class="rtc-ev-year is-shown" aria-current="page">${inner}<span class="rtc-ev-year-flag">Showing</span></div>`
+        : `<a class="rtc-ev-year" href="${occPath(o)}">${inner}</a>`;
+    },
+    /* Blank cells that finish the last row when it isn't the first, so its row line runs across every column: per width, as many as that width needs. */
+    fill: n => {
+      const lg = n > 3 ? (3 - n % 3) % 3 : 0, md = n > 2 ? (2 - n % 2) % 2 : 0;
+      return Array.from({ length: Math.max(lg, md) }, (_, k) => `<span class="rtc-ev-year-fill${k < lg ? ' is-lg' : ''}${k < md ? ' is-md' : ''}" aria-hidden="true"></span>`).join('');
+    },
+    years: (ev, shown) => {
+      const list = priorsOf(ev);
+      return list.length ? `
+<section class="rtc-section${shown ? ' rtc-section--mist' : ''}" aria-labelledby="prev-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="prev-title">Previous Years</h2></div>
+    <div class="rtc-ev-years">${list.map(o => B.yearCard(o, shown && year(o) === year(shown))).join('')}${B.fill(list.length)}</div>
+  </div>
+</section>` : '';
+    },
+    /* The navy band: title, Who, then the details between white court lines with the date flag at their upper right, and the photo beside. */
+    band: (o, rows, photo) => {
+      const r = range(o), s = status(o);
+      const trail = o.prior ? [['Home', '/'], ['Events', '/events'], [esc(o.title), `/events/${o.slug}`], [year(o)]] : [['Home', '/'], ['Events', '/events'], [esc(o.title)]];
+      return `
+<header class="rtc-ev-band">
+  <div class="container">
+    ${crumbs(trail)}
+    <div class="rtc-ev-band-grid">
+      <div class="rtc-ev-band-main">
+        <h1>${esc(o.title)}</h1>
+        <div class="rtc-ev-who">For ${esc(o.who)}</div>
+        <div class="rtc-ev-band-details">
+          <dl class="rtc-ev-band-facts">${rows.map(([l, v, wide]) => `<div${wide ? ' class="is-wide"' : ''}><dt class="rtc-label">${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          <span class="rtc-ev-flag${s === 'past' ? ' is-past' : ''}">${r.text}, ${year(o)}<small>${r.weekday}</small></span>
+        </div>
+      </div>
+      <figure class="rtc-ev-photo rtc-courtframe">${photo}</figure>
+    </div>
+  </div>
+</header>`;
+    },
+    summary: sum => `
+<section class="rtc-section rtc-section--mist" aria-labelledby="sum-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="sum-title">How It Turned Out&hellip;</h2></div>
+    <div class="rtc-ev-summary rtc-text">${textHtml(sum)}</div>
+  </div>
+</section>`,
+    photos: (o, title) => {
+      const g = galleryOf(o);
+      return g.length ? `
+<section class="rtc-section" aria-labelledby="photos-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="photos-title">${title}</h2><span class="rtc-num text-body-secondary">${g.length} photo${g.length > 1 ? 's' : ''}</span></div>
+    <div class="rtc-ev-gallery">${g.map((_, j) => shot(o, j)).join('')}</div>
+  </div>
+</section>` : '';
+    },
+    list: () => {
+      const up = upcoming(), pa = past();
+      const last = EVENTS.map(lastOf).filter(e => e && (e.gallery.length || summaryOf(e))).sort((a, b) => b.first.localeCompare(a.first));
+      return `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    ${crumbs([['Home', '/'], ['Events']])}
+    <h1 class="mt-2 mb-2">Events</h1>
+    <div class="rtc-lede rtc-text">${lede}</div>
+  </div>
+</header>
+<section class="rtc-section" aria-labelledby="up-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="up-title">Coming Up</h2></div>
+    ${up.length ? `<ul class="rtc-ev-tiles">${up.map(B.tile).join('')}</ul>` : emptyNext()}
+  </div>
+</section>
+${pa.length ? `
+<section class="rtc-section rtc-section--mist" aria-labelledby="past-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="past-title">Earlier This Year</h2></div>
+    <ul class="rtc-ev-tiles rtc-ev-tiles--past">${pa.map(B.tile).join('')}</ul>
+  </div>
+</section>` : ''}
+${last.length ? `
+<section class="rtc-section" aria-labelledby="last-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="last-title">Last Year</h2></div>
+    <div class="rtc-ev-albums">${last.map(B.album).join('')}</div>
+  </div>
+</section>` : ''}
+${note('<b>Picked (Terry, 2026-11-26): B without the wall, with A&rsquo;s albums for Last Year.</b> Nothing says summer or Outdoor, since events run at both sites all year. <b>Coming Up</b>, then <b>Earlier This Year</b> (this calendar year&rsquo;s past dates), as photo tiles three across from 992px: the date on an optic flag (white once past), the site tag, the title (the whole tile opens the event&rsquo;s page), Who, a past date&rsquo;s <b>Closing Summary</b> cut to three lines, then &ldquo;Enter by Jun 17&rdquo;, &ldquo;In 9 days&rdquo;, or the photo count. The photo is the Thumbnail, else the gallery&rsquo;s first, else last year&rsquo;s first, else the drawn court (green for Outdoor, blue for Indoor). <b>Last Year</b> shows last calendar year&rsquo;s occurrences with photos or a Closing Summary, latest first, as A&rsquo;s albums: the title (to that year&rsquo;s page), small date, a featured photo (random on each visit) at twice the size, four more beside it, &ldquo;+N&rdquo; on the fifth, every photo opening the viewer, then the Closing Summary in full. Earlier years, photos and summaries are made up here; switch them off with the bar&rsquo;s Earlier Years: None. With nothing to come, Coming Up reads &ldquo;Nothing is scheduled right now.&rdquo; A page per event needs <code>Event.Slug</code> (pattern 25).')}`;
+    },
+    event: ev => {
+      const sum = summaryOf(ev), rows = facts(ev, true).filter(([l]) => l !== 'When').map(([l, v]) => [l, v, l === 'Cost' && ev.cost.length > 30]);
+      const others = [...upcoming(), ...past()].filter(o => o !== ev);
+      return `
+${B.band(ev, rows, photoOrCourt(ev))}
+${sum ? B.summary(sum) : `
+<section class="rtc-section rtc-section--mist" aria-label="About ${esc(ev.title)}">
+  <div class="container"><div class="rtc-ev-text rtc-lede rtc-text">${textHtml(ev.body)}</div></div>
+</section>`}
+${B.photos(ev, isThisYear(ev) ? 'This Year&rsquo;s Photos' : 'Event Photos')}
+${B.years(ev, null)}
+<section class="rtc-section rtc-section--mist" aria-labelledby="more-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="more-title">More Events</h2><a href="/events">All Events</a></div>
+    <ul class="rtc-ev-tiles">${others.slice(0, 3).map(B.tile).join('')}</ul>
+  </div>
+</section>
+${note('<b>Event page (Terry&rsquo;s changes, 2026-11-26):</b> the navy band: title, Who, then Where, Cost, Enter By and the Entry Form between white court lines, the date flag at their upper right (above them on phones); the Thumbnail (else the gallery&rsquo;s first, else last year&rsquo;s, else the drawn court) in its court-line frame. The text, replaced by the Closing Summary once the date has passed and one is written. <b>This Year&rsquo;s Photos</b> (Event Photos when the date shown isn&rsquo;t this year&rsquo;s) and <b>Previous Years</b>, each only when it has something. Previous Years is What&rsquo;s New&rsquo;s grid: light rules between boxes, three across from 992px, two from 768px; each box a random photo of that year small on the left, the dates as its title, the Closing Summary cut to four lines with &ldquo;&hellip;&rdquo; (else the photo count), every box the same height; the whole box opens that year&rsquo;s page (<code>/events/{slug}/{year}</code>). Then three more events. Staff Edit link: &ldquo;Edit {Title}&rdquo;, to the occurrence.')}`;
+    },
+    /* An earlier year's page: Where only, a link to this year's event when there is one, the Closing Summary, Event Photos, then Previous Years with this one dimmed. */
+    old: o => {
+      const cur = BY_SLUG[o.slug], g = galleryOf(o), sum = summaryOf(o);
+      const rows = [facts(o, true).find(([l]) => l === 'Where')];
+      if (isThisYear(cur)) rows.push(['This Year', `<a href="/events/${cur.slug}">View This Year&rsquo;s Event</a><small>${range(cur).text}, ${year(cur)}</small>`]);
+      return `
+${B.band(o, rows, g.length ? `<img src="${IMG + pick(g)[0]}" alt="" loading="lazy">` : court(true, o.site.code))}
+${sum ? B.summary(sum) : ''}
+${B.photos(o, 'Event Photos')}
+${B.years(cur, o)}
+${note('<b>An earlier year&rsquo;s page (Terry, 2026-11-26), <code>/events/{slug}/{year}</code>:</b> the band holds the date flag, title, Who and Where only (no cost, deadline or entry form), with <b>View This Year&rsquo;s Event</b> when the event has a date this year, and a random photo of that year (else the drawn court). No event text: the Closing Summary when one was written, then <b>Event Photos</b>, then <b>Previous Years</b> again with the year being shown dimmed under &ldquo;Showing&rdquo; and not a link. Crumbs: Home / Events / {Title} / {Year}. Two dates in one year would need the first date in the path instead; the club holds each event once a year.')}`;
+    }
+  };
+
+  /* ---------- gallery viewer ---------- */
+  const lightbox = new bootstrap.Modal($('#lightbox'));
+  let lbList = [];
+  const lbShow = i => {
+    $('#lbCaption').textContent = lbList[i][1];
+    $('#lbCount').textContent = `${i + 1} of ${lbList.length}`;
+    $$('#lbThumbs button').forEach((t, j) => { t.classList.toggle('active', j === i); t.setAttribute('aria-current', String(j === i)); });
+    $$('#lbThumbs button')[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  $('#lbThumbs').addEventListener('click', e => { const t = e.target.closest('[data-to]'); if (t) bootstrap.Carousel.getOrCreateInstance($('#lbCarousel')).to(Number(t.dataset.to)); });
+  $('#lbCarousel').addEventListener('slid.bs.carousel', e => lbShow(e.to));
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-gallery]');
+    if (!b) return;
+    const cur = BY_SLUG[b.dataset.gallery], i = Number(b.dataset.index);
+    const ev = b.dataset.year === year(cur) ? cur : priorsOf(cur).find(o => year(o) === b.dataset.year);
+    lbList = galleryOf(ev);
+    $('#lbTitle').textContent = `${ev.title}, ${year(ev)}`;
+    $('#lbItems').innerHTML = lbList.map((p, j) => `<div class="carousel-item${j === i ? ' active' : ''}"><img src="${IMG + p[0]}" alt="${esc(p[1])}"></div>`).join('');
+    $$('#lbCarousel .rtc-photo-ctrl').forEach(c => c.hidden = lbList.length < 2);
+    $('#lbThumbs').innerHTML = lbList.map((p, j) => `<button type="button" data-to="${j}" aria-label="Photo ${j + 1}: ${esc(p[1])}"><img src="${IMG + p[0]}" alt="" loading="lazy"></button>`).join('');
+    $('#lbThumbs').hidden = lbList.length < 2;
+    lbShow(i);
+    lightbox.show();
+  });
+
+  /* ---------- prototype navigation and bar ---------- */
+  let toastTimer;
+  const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3200); };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="/"]');
+    if (!a || a.closest('.proto-bar')) return;
+    e.preventDefault();
+    const href = a.getAttribute('href');
+    const m = href.match(/^\/events(?:\/([a-z0-9-]+)(?:\/(\d{4}))?)?$/);
+    if (m && (!m[1] || BY_SLUG[m[1]])) {
+      state.page = m[1] && state.style === 'b' ? 'event' : 'list';
+      if (m[1]) state.event = m[1];
+      state.year = m[2] || '';
+      bootstrap.Dropdown.getInstance(a.closest('.dropdown')?.querySelector('[data-bs-toggle="dropdown"]'))?.hide();
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    toast('Prototype: goes to ' + href);
+  });
+
+  const q = new URLSearchParams(location.search);
+  const DATES = ['2026-11-26', '2026-06-01', '2026-07-10'];
+  const state = {
+    style: q.get('style') === 'a' ? 'a' : 'b',
+    last: q.get('last') === 'none' ? 'none' : 'sample',
+    page: q.get('page') === 'event' ? 'event' : 'list',
+    event: BY_SLUG[q.get('event')] ? q.get('event') : EVENTS[0].slug,
+    year: /^\d{4}$/.test(q.get('year') || '') ? q.get('year') : '',
+    date: DATES.includes(q.get('date')) ? q.get('date') : DATES[0],
+    photos: q.get('photos') === 'none' ? 'none' : 'stand-in',
+    notes: q.get('notes') !== 'off'
+  };
+
+  const SHORT = ['City', 'July 4th', 'Doubles', 'Ice Cream', 'HS'];
+  $('#protoEvent').insertAdjacentHTML('beforeend', EVENTS.map((e, i) => `<button type="button" data-event="${e.slug}">${SHORT[i]}</button>`).join(''));
+
+  function pressOne(group, attr, value) {
+    $$('button', group).forEach(b => { const on = b.dataset[attr] === value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+
+  function syncUrl() {
+    const p = new URLSearchParams({ style: state.style });
+    if (state.style === 'b') { p.set('page', state.page); if (state.page === 'event') { p.set('event', state.event); if (state.year) p.set('year', state.year); } }
+    p.set('date', state.date);
+    p.set('photos', state.photos);
+    if (state.style === 'b') p.set('last', state.last);
+    if (!state.notes) p.set('notes', 'off');
+    history.replaceState(null, '', '?' + p.toString());
+  }
+
+  function render() {
+    if (state.style === 'a') state.page = 'list';
+    const ev = BY_SLUG[state.event];
+    const old = state.page === 'event' && state.year ? priorsOf(ev).find(o => year(o) === state.year) : null;
+    if (!old) state.year = '';
+    $('#main').innerHTML = state.style === 'a' ? A.list() : state.page !== 'event' ? B.list() : old ? B.old(old) : B.event(ev);
+    document.title = (state.page === 'event' ? ev.title + (old ? ` ${state.year}` : '') : 'Events') + ' · Rochester Tennis Connection';
+    $('#protoYear').innerHTML = '<span class="k">Year:</span>' + [['', 'Current'], ...priorsOf(ev).map(o => [year(o), year(o)])].map(([y, t]) => `<button type="button" data-year="${y}">${t}</button>`).join('');
+    pressOne($('#protoYear'), 'year', state.year);
+    $('#protoYear').hidden = state.page !== 'event' || priorsOf(ev).length === 0;
+    $$('[data-nav-events]').forEach(a => a.setAttribute('aria-current', state.page === 'list' ? 'page' : 'true'));
+
+    pressOne($('#protoStyle'), 'style', state.style);
+    pressOne($('#protoPage'), 'page', state.page);
+    $('#protoPage').hidden = state.style === 'a';
+    pressOne($('#protoEvent'), 'event', state.event);
+    $('#protoEvent').hidden = state.page !== 'event';
+    pressOne($('#protoDate'), 'date', state.date);
+    pressOne($('#protoPhotos'), 'photos', state.photos);
+    pressOne($('#protoLast'), 'last', state.last);
+    $('#protoLast').hidden = state.style === 'a' || state.photos !== 'stand-in';
+    document.body.classList.toggle('no-notes', !state.notes);
+    $('#toggleNotes').classList.toggle('on', state.notes);
+    $('#toggleNotes').setAttribute('aria-pressed', String(state.notes));
+    syncUrl();
+    document.documentElement.style.setProperty('--proto-bar-h', $('#protoBar').offsetHeight + 'px');
+  }
+
+  $('#protoStyle').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (b) { state.style = b.dataset.style; render(); } });
+  $('#protoPage').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) { state.page = b.dataset.page; render(); window.scrollTo(0, 0); } });
+  $('#protoEvent').addEventListener('click', e => { const b = e.target.closest('[data-event]'); if (b) { state.event = b.dataset.event; state.year = ''; render(); window.scrollTo(0, 0); } });
+  $('#protoDate').addEventListener('click', e => { const b = e.target.closest('[data-date]'); if (b) { state.date = b.dataset.date; render(); } });
+  $('#protoPhotos').addEventListener('click', e => { const b = e.target.closest('[data-photos]'); if (b) { state.photos = b.dataset.photos; render(); } });
+  $('#protoYear').addEventListener('click', e => { const b = e.target.closest('[data-year]'); if (b) { state.year = b.dataset.year; render(); window.scrollTo(0, 0); } });
+  $('#protoLast').addEventListener('click', e => { const b = e.target.closest('[data-last]'); if (b) { state.last = b.dataset.last; render(); } });
+  $('#toggleNotes').addEventListener('click', () => { state.notes = !state.notes; render(); });
+  window.addEventListener('resize', () => document.documentElement.style.setProperty('--proto-bar-h', $('#protoBar').offsetHeight + 'px'));
+
+  render();
+})();
+</script>
+</body>
+</html>
