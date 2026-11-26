@@ -19,6 +19,7 @@
 		( "kit-sites", "Site Cards" ),
 		( "kit-program", "Program Page" ),
 		( "kit-drop-in", "Drop-In Schedule" ),
+		( "kit-site", "Site Page" ),
 		( "kit-later", "Not Built Yet" )
 	};
 }
@@ -184,10 +185,33 @@
 		</div>
 	</section>
 
+	<section class="rtc-kit-item" id="kit-site">
+		<h2 class="rtc-kit-name"><b>.rtc-today</b>, <b>.rtc-keyfacts-main</b>, <b>.rtc-hours</b>, <b>.rtc-price-list</b>, <b>.rtc-link-list</b> &middot; <code>Public/_SiteToday</code>, <code>_FactGrid</code>, <code>_HoursTable</code>, <code>_PriceList</code>, <code>_LinkList</code> &middot; the site pages: open, closed today, closed for the season; facts with a line under each value; two seasons with today in the second; prices with a detail line</h2>
+		@foreach ( var state in Samples.TodayStates() )
+		{
+			<div class="mb-3"><partial name="Public/_SiteToday" model="state" /></div>
+		}
+		<div class="rtc-keyfacts mt-4">
+			<partial name="Public/_FactGrid" model="Samples.SiteFacts()" />
+		</div>
+		<div class="row g-4 g-lg-5 mt-1">
+			<div class="col-lg-7">
+				<partial name="Public/_HoursTable" model="Samples.Hours( Model.Today )" />
+			</div>
+			<div class="col-lg-5">
+				<partial name="Public/_PriceList" model="Samples.CourtFees()" />
+				<div class="rtc-prog-col mt-4">
+					<h3>More at Indoor</h3>
+					<partial name="Public/_LinkList" model="Samples.Links()" />
+				</div>
+			</div>
+		</div>
+	</section>
+
 	<section class="rtc-kit-item" id="kit-later">
 		<h2 class="rtc-kit-name"><b>Not built yet</b> &middot; in the approved prototypes, joining this sheet with the page that builds them</h2>
 		<ul class="mb-0">
-			<li>Hours table <code>.rtc-hours</code>, Event row <code>.rtc-event</code> and Pro row <code>.rtc-pro</code> (<code>prototype-3-court-lines.html</code>)</li>
+			<li>Event row <code>.rtc-event</code> and Pro row <code>.rtc-pro</code> (<code>prototype-3-court-lines.html</code>)</li>
 			<li>Court grid, Open Times timeline and the booking dialog's availability grid (<code>prototype-3-court-lines-v2.html</code>, Phase 4)</li>
 			<li>The 404 and 403 pages are whole pages: <a href="~/error/404">Page Not Found</a></li>
 		</ul>

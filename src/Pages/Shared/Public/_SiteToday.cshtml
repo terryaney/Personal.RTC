@@ -1,0 +1,19 @@
+@model Rtc.Web.Pages.Sites.SiteToday.View
+<div class="rtc-today">
+	@if ( Model.IsOpen )
+	{
+		<span class="rtc-today-status"><mark>@Model.Status</mark> @Model.Hours</span>
+	}
+	else
+	{
+		<span class="rtc-today-status">@Model.Status</span>
+	}
+	@if ( Model.CourtsPath is not null )
+	{
+		<a class="rtc-action" href="@Url.Content( Model.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a>
+	}
+	@if ( Model.Other is { } other )
+	{
+		<p class="rtc-today-note rtc-text">The <a href="@Url.Content( other.Path )">@other.Name</a> is open today @other.Hours.</p>
+	}
+</div>

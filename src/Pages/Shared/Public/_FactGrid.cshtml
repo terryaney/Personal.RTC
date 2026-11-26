@@ -1,0 +1,23 @@
+@model IReadOnlyList<Rtc.Web.Pages.Programs.KeyFacts.Fact>
+<dl class="rtc-keyfacts-main">
+	@foreach ( var fact in Model )
+	{
+		<div>
+			<dt class="rtc-label">@fact.Label</dt>
+			<dd>
+				@if ( fact.Href is not null )
+				{
+					<a class="rtc-num" href="@Url.Content( fact.Href )">@fact.Value</a>
+				}
+				else
+				{
+					@fact.Value
+				}
+				@if ( fact.Note is not null )
+				{
+					<small>@if ( fact.NoteHref is not null ) {<a href="@Url.Content( fact.NoteHref )">@fact.Note</a>} else {@fact.Note}</small>
+				}
+			</dd>
+		</div>
+	}
+</dl>

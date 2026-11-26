@@ -501,5 +501,17 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **The sheet (Terry, 2026-11-25):** `/admin/components`, Content policy, in the public `_Layout`, opened from the admin header's user menu. Made-up rows go through the pages' own builders where a builder takes rows (`KeyFacts.For`, `ProgramModel.ScheduleFor`); where a builder queries, the sheet gives the partial made-up view records; real Home photos and sites. Samples cover every state, with dates relative to today. CSS-only pieces are written as markup on the sheet; prototype components not yet built are listed at its foot.
 - A new public component gets its partial and its sheet entry in the same change.
 
+## 35. Site pages (approved 2026-11-25)
+**What:** `/indoor` and `/outdoor`, one page for both sites, in style A (Fact Sheet; RTC-01 Site pages), the second page per row after pattern 32.
+
+**Example files:** `Pages/Sites/Site.cshtml(.cs)`, `Pages/Sites/Services/` (`SiteToday.cs`, `HoursTable.cs`, `CourtFees.cs`, `Dues.cs`), `Pages/Shared/Public/` (`_SiteToday`, `_FactGrid`, `_HoursTable`, `_LinkList`), `Pages/Shared/Models/LinkItem.cs`, the Site pages section of `rtc.css`, the sheet's Site Page section.
+
+**Decisions:**
+- The route is `/{site:adminsite}`, so only a site code matches and every other one-word path keeps its 404. The page sets the staff Edit link to the site's Site Details and marks Facilities in the menu.
+- Builders as patterns 31 and 32; shared logic is reused, not copied: `HomeHero.Status`, `NextOpen` and `CourtsPath` (today's line and the 14-day link rule), `KeyFacts.Registration`.
+- Prices, rate windows, fees, dues, PCT dates, promotions on offer today with their Description, and hours come from the database; sentences that rarely change (PCT billing, member benefits, Reserve a Court, More at {Site}) are page copy in the Razor (RTC-07, 2026-11-19).
+- Hours show each season ending within the last year or starting within the next, the latest of each name; the season covering today is Now. With no season covering today the tag reads "{Site} · Closed", Book a Court points to the other site in season, and today's line names the other site when it's open.
+- Shared records grew instead of new ones: `KeyFacts.Fact` (`Note`, `NoteHref`), `PriceLine` (`Detail`), `PageHead` (`SiteClosed`); `_FactGrid` is the key-facts grid for both pages.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

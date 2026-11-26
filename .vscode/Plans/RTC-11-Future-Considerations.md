@@ -35,7 +35,7 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 
 **Ideas for then:** the list could show each block's public page link (opening in a new tab) above the Shown On description (Terry, 2026-11-19).
 
-**Court Time copy, for the Indoor page:** Terry's last edit (2026-11-19) of the old page's four lines, with the prices and times read from the database (token names as in RTC-07):
+**Court Time copy, for the Indoor page** (shown since 2026-11-25 as the site page's Court Time & Fees price list, read from the rates; `Pages/Indoor/_CourtTime.cshtml` is gone): Terry's last edit (2026-11-19) of the old page's four lines, with the prices and times read from the database (token names as in RTC-07):
 ```
 - [indoor.rates.court-time.hourly](value)/hour [indoor.rates.court-time.times](value)\
   [indoor.rates.prime-time.hourly](value)/hour [indoor.rates.prime-time.times](value)

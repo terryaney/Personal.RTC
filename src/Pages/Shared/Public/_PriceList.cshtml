@@ -5,11 +5,11 @@
 		<li class="@( line.IsCurrent ? "is-current" : null )" aria-current="@( line.IsCurrent ? "page" : null )">
 			@if ( line.IsCurrent || line.Path is null )
 			{
-				<span class="name"><span>@line.Name</span></span>
+				<span class="name"><span>@line.Name</span>@if ( line.Detail is not null ) {<small>@line.Detail</small>}</span>
 			}
 			else
 			{
-				<a class="name" href="@Url.Content( line.Path )"><span>@line.Name</span></a>
+				<a class="name" href="@Url.Content( line.Path )"><span>@line.Name</span>@if ( line.Detail is not null ) {<small>@line.Detail</small>}</a>
 			}
 			<span class="lead" aria-hidden="true"></span>
 			@if ( line.Price is not null )

@@ -19,7 +19,7 @@
 </nav>
 @if ( Model.SiteCode is not null )
 {
-	<span class="rtc-site-tag rtc-site-tag--@Model.SiteCode">@Model.SiteName</span>
+	<span class="rtc-site-tag rtc-site-tag--@Model.SiteCode @( Model.SiteClosed ? "is-closed" : null )">@Model.SiteName</span>
 }
 <h1 class="mt-2 mb-2">@Model.Title</h1>
 @if ( Model.LedeHtml != "" )

@@ -2027,6 +2027,164 @@ li:first-child > .rtc-menu-group {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Site pages (/indoor, /outdoor) */
+
+/* Today's status: "Open today" in optic yellow, the Court Availability link beside it */
+
+.rtc-today {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .35rem 1.5rem;
+	margin-top: .9rem;
+}
+
+.rtc-today-status {
+	font-size: 1.2rem;
+	font-stretch: 105%;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-today-status mark {
+	padding: .05em .35em;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+}
+
+.rtc-today-note {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--rtc-muted);
+}
+
+.rtc-today + .rtc-keyfacts {
+	margin-top: 1.1rem;
+}
+
+/* Site page key facts: a second line under a value, and the site's summary in the right column */
+
+.rtc-keyfacts-main dd small {
+	display: block;
+	margin-top: .1rem;
+	font-size: .85rem;
+	font-stretch: 100%;
+	font-weight: 500;
+	color: var(--rtc-muted);
+}
+
+.rtc-keyfacts-about .rtc-text {
+	margin-top: .35rem;
+	font-size: .95rem;
+	line-height: 1.55;
+}
+
+.rtc-keyfacts-about .rtc-text p:last-child {
+	margin-bottom: 0;
+}
+
+.rtc-keyfacts-where {
+	margin: .75rem 0 0;
+	font-weight: 600;
+}
+
+/* Price list: a short description under a name */
+
+.rtc-price-list .name small {
+	display: block;
+	margin-top: .1rem;
+	font-size: .85rem;
+	color: var(--rtc-muted);
+}
+
+/* Hours table: a tbody per season, rows per run of days; the season covering today in optic yellow */
+
+.rtc-hours-wrap {
+	overflow-x: auto;
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-hours th[scope=rowgroup] {
+	width: 36%;
+	padding-top: .7rem;
+	font-stretch: 110%;
+	font-weight: 750;
+	vertical-align: top;
+}
+
+.rtc-hours th[scope=rowgroup] span {
+	display: block;
+	font-size: .82rem;
+	font-stretch: 87.5%;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.rtc-hours th[scope=rowgroup] small {
+	display: block;
+	margin-top: .2rem;
+	font-size: .7rem;
+	font-stretch: 87.5%;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+}
+
+.rtc-hours td {
+	padding: .7rem .5rem;
+	font-size: .98rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	vertical-align: top;
+}
+
+.rtc-hours td:first-of-type {
+	font-stretch: 100%;
+	font-weight: 650;
+	white-space: nowrap;
+}
+
+.rtc-hours td > span {
+	display: block;
+	white-space: nowrap;
+}
+
+.rtc-hours tr.is-closed td {
+	color: var(--rtc-muted);
+}
+
+.rtc-hours tbody.is-now > tr > * {
+	--bs-table-bg: var(--rtc-optic);
+}
+
+.rtc-hours tbody + tbody > tr:first-child > * {
+	border-top: 2px solid var(--rtc-navy);
+}
+
+/* A ruled list of links */
+
+.rtc-link-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-link-list li {
+	padding: .45rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-link-list li:last-child {
+	border-bottom: 0;
+}
+
+.rtc-phone-lg {
+	font-size: 1.45rem;
+	font-stretch: 87.5%;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+
 /* Component sheet (staff only, /admin/components): each item under a monospace name; bands stand in for the page section a component sits on */
 
 .rtc-kit-contents {

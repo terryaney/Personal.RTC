@@ -1,0 +1,232 @@
+@page "/{site:adminsite}"
+@model Rtc.Web.Pages.Sites.SiteModel
+@using System.Text.Encodings.Web
+@using Rtc.Web.Pages.Shared
+@{
+	var site = Model.Site;
+	var indoor = site.Code == "indoor";
+
+	ViewData[ "Title" ] = site.Name;
+	ViewData[ "Description" ] = $"The {PublicLayout.ClubName} {site.Name}: hours, court time and fees, membership, programs and photos.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Facilities;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( site.Name, Url.Page( "/Admin/SiteDetails/Index", new { site = site.Code } )! );
+
+	var notes = Model.Membership.Notes.ToList();
+	if ( !indoor ) notes.Insert( 0, "Indoor members have Outdoor privileges and don’t need to buy this." );
+	var notesHtml = $"<ul>{string.Concat( notes.Select( n => $"<li>{HtmlEncoder.Default.Encode( n )}</li>" ) )}</ul>";
+
+	var more = new List<LinkItem>();
+	if ( indoor )
+	{
+		more.Add( new( "Pro Shop", "~/pro-shop" ) );
+	}
+	more.Add( new( "Private Lessons", "~/lessons" ) );
+	if ( indoor )
+	{
+		more.Add( new( "Parties & Birthdays", "~/parties" ) );
+	}
+	if ( site.BrochureFileName is not null )
+	{
+		more.Add( new( $"{site.ShortName} Brochure (PDF)", $"~/documents/{site.BrochureFileName}", true ) );
+	}
+	if ( !indoor )
+	{
+		more.Add( new( "Court News (Raise the Net)", "https://www.raisethenet.org/kutzky/", true ) );
+	}
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Facilities" ), new( site.Name ) ], site.Name, site.Code, Model.Tag, "", !Model.InSeason ) )" />
+		<partial name="Public/_SiteToday" model="Model.Today" />
+		<div class="rtc-keyfacts">
+			<partial name="Public/_FactGrid" model="Model.Facts" />
+			<div class="rtc-keyfacts-also rtc-keyfacts-about">
+				<span class="rtc-label">About the Site</span>
+				<div class="rtc-text">@Html.Raw( Model.SummaryHtml )</div>
+				@if ( Model.Address is not null )
+				{
+					<p class="rtc-keyfacts-where">
+						@Model.Address
+						@if ( Model.MapUrl is not null )
+						{
+							<a class="rtc-icon-link" href="@Model.MapUrl" target="_blank" rel="noopener" aria-label="Directions to the @site.Name" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a>
+						}
+					</p>
+				}
+			</div>
+		</div>
+	</div>
+</header>
+
+<section class="rtc-section pt-4" id="hours" aria-labelledby="hours-title">
+	<div class="container">
+		<div class="rtc-head rtc-head--plain">
+			<h2 id="hours-title">Hours</h2>
+			<span class="text-secondary">@( Model.InSeason ? $"{Model.Courts} Courts" : "Closed for the season" )</span>
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="col-lg-7">
+				<partial name="Public/_HoursTable" model="Model.Hours" />
+			</div>
+			<div class="col-lg-5">
+				<div class="rtc-prog-col">
+					<h3>Reserve a Court</h3>
+					@if ( Model.Today.Other is not null && Model.Today.CourtsPath is null )
+					{
+						<p>@site.ShortName courts open for reservations with the season. The <a href="@Url.Content( Model.Today.Other.Path )">@Model.Today.Other.Name</a> is open today.</p>
+					}
+					else
+					{
+						<p>@( indoor ? $"Members and the public book up to {Model.BookingWindowDays} days ahead by phone." : "Members’ court time is included. The public reserves with a guest fee." )</p>
+						@if ( site.PhoneHref is not null )
+						{
+							<a class="rtc-phone-lg" href="@site.PhoneHref">@site.Phone</a>
+						}
+						@if ( Model.Today.CourtsPath is not null )
+						{
+							<p class="mt-2 mb-0"><a class="rtc-action" href="@Url.Content( Model.Today.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a></p>
+						}
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section class="rtc-section rtc-section--mist" id="court-time" aria-labelledby="fees-title">
+	<div class="container">
+		<div class="rtc-head">
+			<h2 id="fees-title">Court Time &amp; Fees</h2>
+			<span class="text-secondary">@( indoor ? "Per court" : "Per season" )</span>
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="col-lg-6">
+				<partial name="Public/_PriceList" model="Model.Fees.Lines" />
+				<p class="small text-secondary mt-2 mb-0">@( indoor ? "Subject to sales tax and may be charged to your account." : "Prices don’t include sales tax." )</p>
+			</div>
+			<div class="col-lg-6">
+				@if ( Model.Fees.Pct is { } pct )
+				{
+					<div class="rtc-prog-col">
+						<h3>Permanent Court Time</h3>
+						<p class="mb-0">Reserve a court at the same time every week for the whole season.</p>
+						<dl class="rtc-facts mt-2 mb-0">
+							<dt>Price</dt>
+							<dd class="rtc-num">@pct.Price</dd>
+							@if ( pct.Season is not null )
+							{
+								<dt>Season</dt>
+								<dd class="rtc-num">@pct.Season@if ( pct.DescriptionHtml != "" ) {<div class="rtc-text text-secondary">@Html.Raw( pct.DescriptionHtml )</div>}</dd>
+							}
+							<dt>Billed</dt>
+							<dd>November and January</dd>
+							<dt>Who</dt>
+							<dd>Members only</dd>
+						</dl>
+					</div>
+				}
+				@foreach ( var promotion in Model.Fees.Promotions )
+				{
+					<div class="rtc-prog-col @( Model.Fees.Pct is null && promotion == Model.Fees.Promotions[ 0 ] ? null : "mt-4" )">
+						<h3>@promotion.Name</h3>
+						@if ( promotion.DescriptionHtml != "" )
+						{
+							<div class="rtc-text">@Html.Raw( promotion.DescriptionHtml )</div>
+						}
+						@if ( promotion.Price is not null )
+						{
+							<dl class="rtc-facts mt-2 mb-0">
+								<dt>Price</dt>
+								<dd class="rtc-num">@promotion.Price</dd>
+							</dl>
+						}
+					</div>
+				}
+				@if ( !indoor )
+				{
+					<div class="rtc-prog-col">
+						<h3>Court News</h3>
+						<p class="rtc-text mb-0">For news about the courts, see <a href="https://www.raisethenet.org/kutzky/" target="_blank" rel="noopener">Raise the Net</a>.</p>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+</section>
+
+<section class="rtc-section" id="membership" aria-labelledby="members-title">
+	<div class="container">
+		<div class="rtc-head">
+			<h2 id="members-title">Membership</h2>
+			<span class="text-secondary">@( indoor ? "Indoor and Outdoor" : "Outdoor only" )</span>
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="col-lg-6">
+				<span class="rtc-label">@Model.Membership.Period</span>
+				<partial name="Public/_PriceList" model="Model.Membership.Lines" />
+			</div>
+			<div class="col-lg-6">
+				@if ( indoor )
+				{
+					<div class="rtc-prog-col mb-4">
+						<h3>Member Benefits</h3>
+						<ul class="rtc-link-list">
+							<li>Reduced court fees, charged to your account</li>
+							<li>Permanent Court Time</li>
+							<li>League and USTA matches at a reduced rate</li>
+							<li>Reduced rates on programs and activities</li>
+							<li>Membership at the <a href="~/outdoor">Outdoor Site</a> too</li>
+						</ul>
+					</div>
+				}
+				<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", notesHtml ) )" />
+			</div>
+		</div>
+	</div>
+</section>
+
+<section class="rtc-section rtc-section--mist" id="programs" aria-labelledby="programs-title">
+	<div class="container">
+		<div class="rtc-head">
+			<h2 id="programs-title">@site.ShortName Programs</h2>
+			@if ( Model.Registration is not null )
+			{
+				<span class="text-secondary">Registration @Model.Registration</span>
+			}
+		</div>
+		<div class="row g-4 g-lg-5">
+			@if ( Model.Juniors.Count > 0 )
+			{
+				<div class="col-md-4 rtc-prog-col">
+					<h3>Juniors</h3>
+					<partial name="Public/_LinkList" model="Model.Juniors" />
+				</div>
+			}
+			@if ( Model.Adults.Count > 0 )
+			{
+				<div class="col-md-4 rtc-prog-col">
+					<h3>Adults &amp; Seniors</h3>
+					<partial name="Public/_LinkList" model="Model.Adults" />
+				</div>
+			}
+			<div class="col-md-4 rtc-prog-col">
+				<h3>More at @site.ShortName</h3>
+				<partial name="Public/_LinkList" model="more" />
+			</div>
+		</div>
+	</div>
+</section>
+
+@if ( Model.Photos.Count > 0 )
+{
+	<section class="rtc-section" aria-labelledby="photos-title">
+		<div class="container">
+			<div class="rtc-head">
+				<h2 id="photos-title">At the @site.Name</h2>
+				<span class="text-secondary">Photos posted by RTC staff</span>
+			</div>
+			<partial name="Public/_ClubPhotos" model="Model.Photos" />
+		</div>
+	</section>
+}

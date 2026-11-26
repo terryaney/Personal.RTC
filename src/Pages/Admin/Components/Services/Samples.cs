@@ -79,6 +79,62 @@ public static class Samples
 		new( "Senior, 65 and Up", null, "$30", "/month" )
 	];
 
+	/// <summary>Court Time &amp; Fees: lines with a detail under the name.</summary>
+	public static IReadOnlyList<PriceLine> CourtFees() =>
+	[
+		new( "Court Time", null, "$24/hr", null, Detail: "Mon–Fri 8am–4pm" ),
+		new( "Prime-Time", null, "$30/hr", null, Detail: "Mon–Fri 4pm–10pm, Sat, Sun 8am–10pm" ),
+		new( "Visit Fee", null, "$10", null, Detail: "Non-members, per person" ),
+		new( "Ball Machine", null, "Free", "/ $5 public", Detail: "Members, with paid court time" )
+	];
+
+	/// <summary>A site page's status line: open, closed today, and closed for the season pointing to the other site.</summary>
+	public static IReadOnlyList<Sites.SiteToday.View> TodayStates() =>
+	[
+		new( true, "Open today", "8:00am–10:00pm", "#", null ),
+		new( false, "Closed today · reopens tomorrow 8:00am", null, "#", null ),
+		new( false, "Closed for the season", null, null, new( "Indoor Site", "#", "8:00am–10:00pm" ) )
+	];
+
+	/// <summary>Key facts with a line under each value, one a link.</summary>
+	public static IReadOnlyList<KeyFacts.Fact> SiteFacts() =>
+	[
+		new( "Court Time", "$24–$30/hr", Note: "Non-members add $10" ),
+		new( "Book a Court", "(507) 288-4851", "tel:+15072884851", "Up to 7 days ahead" ),
+		new( "Membership", "From $26/month", Note: "Outdoor Site included" ),
+		new( "Registration", "Open Now", Note: "See Indoor Programs", NoteHref: "#kit-site" )
+	];
+
+	/// <summary>Two seasons, the second covering today, one with split hours and closed days.</summary>
+	public static IReadOnlyList<Sites.HoursTable.Season> Hours( DateOnly today )
+	{
+		SiteSeason[] seasons =
+		[
+			new() { Id = 1, SiteId = 1, Name = "Summer", FirstDate = today.AddDays( -170 ), LastDate = today.AddDays( -80 ) },
+			new() { Id = 2, SiteId = 1, Name = "Sept–May", FirstDate = today.AddDays( -79 ), LastDate = today.AddDays( 190 ) }
+		];
+
+		static SeasonHours Open( int season, DayOfWeek day, int from, int until ) => new() { SeasonId = season, Weekday = day, Opens = new TimeOnly( from, 0 ), Closes = new TimeOnly( until, 0 ) };
+
+		var weekdays = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday };
+		List<SeasonHours> hours =
+		[
+			.. weekdays.SelectMany( d => new[] { Open( 1, d, 9, 12 ), Open( 1, d, 17, 21 ) } ),
+			Open( 1, DayOfWeek.Friday, 9, 12 ),
+			.. Enum.GetValues<DayOfWeek>().Select( d => Open( 2, d, 8, 22 ) )
+		];
+
+		return Sites.HoursTable.For( seasons, hours.ToLookup( h => h.SeasonId ), today );
+	}
+
+	public static IReadOnlyList<LinkItem> Links() =>
+	[
+		new( "Pro Shop", "#kit-site" ),
+		new( "Private Lessons", "#kit-site" ),
+		new( "Indoor Brochure (PDF)", "#kit-site", true ),
+		new( "Text that links nowhere", null )
+	];
+
 	/// <summary>Find a Program's Seniors &amp; More column: programs with units, then services "and up".</summary>
 	public static IReadOnlyList<PriceLine> FindAProgram() =>
 	[

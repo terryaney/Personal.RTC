@@ -1,23 +1,6 @@
 @model Rtc.Web.Pages.Programs.KeyFacts.View
 <div class="rtc-keyfacts">
-	<dl class="rtc-keyfacts-main">
-		@foreach ( var fact in Model.Facts )
-		{
-			<div>
-				<dt class="rtc-label">@fact.Label</dt>
-				<dd>
-					@if ( fact.Href is not null )
-					{
-						<a class="rtc-num" href="@fact.Href">@fact.Value</a>
-					}
-					else
-					{
-						@fact.Value
-					}
-				</dd>
-			</div>
-		}
-	</dl>
+	<partial name="Public/_FactGrid" model="Model.Facts" />
 	<div class="rtc-keyfacts-also">
 		<span class="rtc-label">@Model.OthersTitle</span>
 		<partial name="Public/_PriceList" model="Model.Others" />

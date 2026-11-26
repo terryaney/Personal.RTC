@@ -1,0 +1,38 @@
+@model IReadOnlyList<Rtc.Web.Pages.Sites.HoursTable.Season>
+<div class="rtc-hours-wrap">
+	<table class="table rtc-hours">
+		<thead>
+			<tr>
+				<th scope="col">Season</th>
+				<th scope="col">Days</th>
+				<th scope="col">Hours</th>
+			</tr>
+		</thead>
+		@foreach ( var season in Model )
+		{
+			<tbody class="@( season.IsNow ? "is-now" : null )">
+				@for ( var i = 0; i < season.Rows.Count; i++ )
+				{
+					var row = season.Rows[ i ];
+					<tr class="@( row.Times.Count == 0 ? "is-closed" : null )">
+						@if ( i == 0 )
+						{
+							<th scope="rowgroup" rowspan="@season.Rows.Count">@season.Name<span>@season.Dates</span>@if ( season.IsNow ) {<small>Now</small>}</th>
+						}
+						<td>@row.Days</td>
+						<td>
+							@if ( row.Times.Count == 0 )
+							{
+								<text>Closed</text>
+							}
+							@foreach ( var time in row.Times )
+							{
+								<span>@time</span>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		}
+	</table>
+</div>

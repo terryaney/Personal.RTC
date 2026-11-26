@@ -123,6 +123,9 @@ All of this is now built into `prototype-3-court-lines.html`, redrawn in A's sty
   - **Schedules on a program page (Terry, 2026-11-21):** a program with several schedules (Outdoor Junior Development: Daytime, Evening, Saturday) shows them as a small sub-navigation above Sessions that switches the sessions, timetable and schedule note in place, so parents can compare them without leaving the page. The text, key facts and levels are shared. **Schedule tiles (Terry, 2026-11-25, replacing the small sub-navigation, which went unnoticed):** under the key-facts grid, "3 Schedules · Pick One to See Its Sessions and Times" and a tile per schedule (name, its class days, earliest start to latest end), the chosen one green; the heavy rule moves under the tiles. Schedules with identical sessions just show the same Sessions on each tile.
   - **Current season (Terry, 2026-11-21):** decides which site the Programs menu, Find a Program and the home hero show first. **Auto:** a site becomes current 14 days before its Registration Opens date (so people can look before registration opens) and stays current until the other site's turn; a site with no date is skipped, and with neither it's Indoor. Staff can force **Indoor** or **Outdoor** (RTC-03). A visitor's own toggle to the other site is on hold (Terry, 2026-11-25; RTC-11).
 
+## Site pages (Terry, 2026-11-25)
+**Style A, Fact Sheet** (`Prototypes/site-pages.html?style=a`) for `/indoor` and `/outdoor`: the inner page header with crumbs "Home / Facilities / {Site}", the site tag with the season's dates, the name, then today's status ("Open today" in optic yellow with See Court Availability; closed for the season points to the other site when it's open). Key facts: Court Time, Book a Court, Membership ("From $26/month") and Registration, each with a short line under the value, beside the site's Summary, address and Directions. Then stacked sections: Hours (a table with a block per season, the season covering today marked Now, beside Reserve a Court), Court Time & Fees, Membership (dues, notes, Indoor's member benefits), the site's programs with More at {Site}, and the site's photos. Style B (Photo and Tiles) was not picked.
+
 ## Error pages (Terry, 2026-11-25)
 **Style A, Line Call** (`Prototypes/error-pages.html?style=a`): a navy band like the home hero, with a court drawn from above.
 - **404:** "Out. That page landed long.", with a replay drawing of the ball mark past the baseline.
@@ -138,7 +141,7 @@ Style B (Signage) was not picked. Details (Terry, 2026-11-25):
 - **Only for pages (Terry, 2026-11-25):** the 404 and 403 pages show only to a browser opening a page; a script's fetch or a missing image, script or stylesheet gets the bare status, so the caller handles it.
 - **Footer (Terry, 2026-11-25):** "Staff Dashboard" and "Staff Sign In", title case.
 
-The polish pass on Home and Programs is approved as built (Terry, 2026-11-25), including the 5:2 club photos, the stacked hero from 992px down with the smaller headline only below 576px, and the wider What's New photo in two columns. Next: show the club.
+The polish pass on Home and Programs is approved as built (Terry, 2026-11-25), including the 5:2 club photos, the stacked hero from 992px down with the smaller headline only below 576px, and the wider What's New photo in two columns. The club sees them with the rest of the public site at beta (RTC-00, Club review), not before (Terry, 2026-11-25).
 
 ## How to choose (done)
 1. Open both prototypes at desktop and phone widths, and look at the same screen side by side.

@@ -1,0 +1,16 @@
+@model IReadOnlyList<Rtc.Web.Pages.Shared.LinkItem>
+<ul class="rtc-link-list">
+	@foreach ( var item in Model )
+	{
+		<li>
+			@if ( item.Path is null )
+			{
+				@item.Text
+			}
+			else
+			{
+				<a href="@Url.Content( item.Path )" target="@( item.External ? "_blank" : null )" rel="@( item.External ? "noopener" : null )">@item.Text</a>
+			}
+		</li>
+	}
+</ul>

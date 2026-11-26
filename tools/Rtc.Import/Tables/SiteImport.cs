@@ -56,7 +56,8 @@ public static partial class SiteImport
 			}
 			if ( cells.FamilyDayRate( "FamilyDayCost", facility.FamilyDayCost ) is { } familyDay )
 			{
-				var rate = new CourtRate { Site = site, Kind = CourtRateKind.Promotion, Name = "Sunday Is Family Day", Key = "family-day", HourlyCents = familyDay, Sort = 6 };
+				var rate = new CourtRate { Site = site, Kind = CourtRateKind.Promotion, Name = "Sunday Is Family Day", Key = "family-day", HourlyCents = familyDay, Sort = 6,
+					Description = "If you're in a club program, your family members can play with you on Sundays at the member rate. Rackets and hoppers of balls are free." };
 				db.CourtRates.Add( rate );
 				rates.Report.Row( block.Name, rate.Kind, rate.Name, rate.Key, rate.Sort );
 			}

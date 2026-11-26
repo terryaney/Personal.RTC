@@ -6,8 +6,10 @@ namespace Rtc.Web.Pages.Programs;
 /// <summary>A program page's key-facts strip: Cost, Registration, Membership and Register by Phone, then the group's programs with this one marked (RTC-01).</summary>
 public static class KeyFacts
 {
-	/// <param name="Href">A <c>tel:</c> link; null for plain text.</param>
-	public sealed record Fact( string Label, string Value, string? Href = null );
+	/// <param name="Href">A <c>tel:</c> link, or an app-relative or in-page one; null for plain text.</param>
+	/// <param name="Note">A short line under the value; null with none.</param>
+	/// <param name="NoteHref">Makes <paramref name="Note"/> a link.</param>
+	public sealed record Fact( string Label, string Value, string? Href = null, string? Note = null, string? NoteHref = null );
 
 	/// <param name="GroupName">"Juniors", "Adults", "Seniors".</param>
 	/// <param name="OthersTitle">"Also for Juniors", "Also for Adults &amp; Seniors".</param>
@@ -51,7 +53,7 @@ public static class KeyFacts
 	}
 
 	/// <returns>"Opens August 10", "Open Now", "Open Until August 16", "Closed August 16", then "Closed for the Season" a month after it closed (Terry, 2026-11-25); null with no Registration Opens date.</returns>
-	private static string? Registration( Site site, DateOnly today )
+	public static string? Registration( Site site, DateOnly today )
 	{
 		if ( site.RegistrationOpens is not { } opens ) return null;
 		if ( today < opens ) return $"Opens {Day( opens )}";

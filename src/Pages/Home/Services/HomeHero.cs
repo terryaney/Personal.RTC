@@ -100,7 +100,7 @@ public static class HomeHero
 		} ) ];
 	}
 
-	private static DateOnly? NextOpen( SiteHours hours, int siteId, DateOnly today )
+	public static DateOnly? NextOpen( SiteHours hours, int siteId, DateOnly today )
 	{
 		for ( var date = today.AddDays( 1 ); date <= today.AddDays( LookAheadDays ); date = date.AddDays( 1 ) )
 		{
@@ -110,7 +110,8 @@ public static class HomeHero
 		return null;
 	}
 
-	private static string Status( SiteHours.Day day, SiteHours.Day? reopens, DateOnly today )
+	/// <param name="reopens">The day it next opens; null when none is known.</param>
+	public static string Status( SiteHours.Day day, SiteHours.Day? reopens, DateOnly today )
 	{
 		if ( day.IsOpen ) return $"Open today {SiteHours.Format( day.Ranges )}";
 
