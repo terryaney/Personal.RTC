@@ -680,7 +680,7 @@ li:first-child > .rtc-menu-group {
 /* Sections: a heading sitting on a heavy baseline rule */
 
 .rtc-section {
-	padding: clamp(2.5rem, 5vw, 4.5rem) 0;
+	padding: clamp(1.625rem, 3.25vw, 2.925rem) 0;
 	scroll-margin-top: 4.5rem;
 }
 
