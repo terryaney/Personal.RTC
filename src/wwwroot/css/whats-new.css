@@ -80,6 +80,20 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+@media (min-width: 992px) {
+	.rtc-whats-new .rtc-news--cols-2 {
+		grid-template-columns: 1.35fr 1fr;
+	}
+
+	.rtc-whats-new .rtc-news--even.rtc-news--cols-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.rtc-whats-new .rtc-news--cols-1 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 .rtc-whats-new .rtc-news > * {
 	padding: 1.4rem 1.5rem 1.4rem 0;
 }
@@ -220,10 +234,17 @@
 }
 
 .rtc-announce-line {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: .75rem;
+	align-items: start;
+}
+
+.rtc-announce-text {
 	display: flex;
 	flex-wrap: wrap;
 	gap: .25rem 1rem;
-	align-items: center;
+	align-items: baseline;
 }
 
 /* Several lines that don't take turns (reduced motion or no script): one strip per line, with page space between. */
@@ -264,7 +285,7 @@
 }
 
 .rtc-announce .rtc-flag {
-	flex: none;
+	margin-top: .4em;
 	width: .75rem;
 	height: .75rem;
 	background: var(--rtc-optic);

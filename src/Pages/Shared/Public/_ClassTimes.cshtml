@@ -1,0 +1,78 @@
+@model Rtc.Web.Pages.Programs.ClassTimes.Block
+@{
+	var times = Model.Times;
+	var columns = $"--rtc-cols: {times.Columns.Count}";
+}
+<div class="rtc-head @( Model.AfterSessions ? "mt-5" : "rtc-head--plain" )">
+	<h2>@( times.ShowLevels ? "Levels and Weekly Class Times" : "Weekly Class Times" )</h2>
+</div>
+@if ( times.ShowLevels )
+{
+	<div class="rtc-levels" style="@columns">
+		<div class="rtc-levels-label"><span class="rtc-label">Levels</span></div>
+		@foreach ( var level in times.Levels )
+		{
+			<div class="rtc-level">
+				<span class="n">@level.Number</span>
+				<h3>@level.Name</h3>
+				@if ( level.DescriptionHtml != "" )
+				{
+					<div class="rtc-text">@Html.Raw( level.DescriptionHtml )</div>
+				}
+			</div>
+		}
+	</div>
+}
+@if ( Model.SeasonLine is not null )
+{
+	<p class="rtc-season-line @( times.ShowLevels ? "mt-4" : null )">@Model.SeasonLine</p>
+}
+@if ( times.Rows.Count > 0 )
+{
+	<div class="rtc-timetable-wrap mt-2">
+		<table class="table rtc-timetable" style="@columns">
+			<caption class="visually-hidden">@Model.Caption</caption>
+			<thead>
+				<tr>
+					<th scope="col">Day</th>
+					@foreach ( var column in times.Columns )
+					{
+						<th scope="col">@column</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@for ( var r = 0; r < times.Rows.Count; r++ )
+				{
+					var row = times.Rows[ r ];
+					var firstSpecial = row.Label is not null && ( r == 0 || times.Rows[ r - 1 ].Label is null );
+					@if ( row.Label is not null )
+					{
+						<tr class="rtc-tt-special-name @( firstSpecial ? "is-special-first" : null )">
+							<td colspan="@( times.Columns.Count + 1 )"><span class="rtc-tt-chip"><strong>@row.Label</strong> (see notes below for details)</span></td>
+						</tr>
+					}
+					<tr class="@( row.IsToday ? "is-today" : null )">
+						<th scope="row">@row.Days@if ( row.IsToday ) {<small>Today</small>}</th>
+						@foreach ( var cell in row.Cells )
+						{
+							if ( cell.Count == 0 )
+							{
+								<td class="empty"><span class="visually-hidden">No class</span></td>
+							}
+							else
+							{
+								<td>
+									@foreach ( var t in cell )
+									{
+										<span>@t.Span<span class="ap">@t.Meridiem</span></span>
+									}
+								</td>
+							}
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

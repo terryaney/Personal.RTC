@@ -1,0 +1,47 @@
+@model Rtc.Web.Pages.Home.SiteCards.Card
+<article class="col-md-6 rtc-site rtc-site--@Model.Code">
+	@if ( Model.PhotoUrl is not null )
+	{
+		<figure><img src="@Url.Content( Model.PhotoUrl )" alt="The @Model.Name" loading="lazy" /></figure>
+	}
+	<div class="rtc-site-rule"></div>
+	<span class="rtc-site-tag rtc-site-tag--@Model.Code">@Model.ShortName@if ( Model.Season is not null ) {<text> &middot; @Model.Season</text>}</span>
+	<div class="rtc-site-name">
+		<h3>@Model.Name</h3>
+		<a class="rtc-action" href="@Url.Content( $"~/{Model.Code}" )" aria-label="View @Model.Name Details">View Details</a>
+	</div>
+	<div class="rtc-text">@Html.Raw( Model.SummaryHtml )</div>
+	<dl class="rtc-facts">
+		@if ( Model.Address is not null )
+		{
+			<dt>Where</dt>
+			<dd>
+				@Model.Address
+				@if ( Model.MapUrl is not null )
+				{
+					<a class="rtc-icon-link" href="@Model.MapUrl" target="_blank" rel="noopener" aria-label="Directions to the @Model.Name" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a>
+				}
+			</dd>
+		}
+		@if ( Model.Hours is not null )
+		{
+			<dt>Hours</dt>
+			<dd class="rtc-num">@Model.Hours</dd>
+		}
+		@if ( Model.CourtTime != "" )
+		{
+			<dt>Court Time</dt>
+			<dd class="rtc-num">@Model.CourtTime</dd>
+		}
+		@if ( Model.GuestFee != "" )
+		{
+			<dt>Guest Fee</dt>
+			<dd class="rtc-num">@Model.GuestFee</dd>
+		}
+		@if ( Model.PhoneHref is not null )
+		{
+			<dt>Phone</dt>
+			<dd><a class="rtc-num" href="@Model.PhoneHref">@Model.Phone</a></dd>
+		}
+	</dl>
+</article>

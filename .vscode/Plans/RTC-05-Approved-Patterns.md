@@ -490,5 +490,16 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - The 404 guesses up to three links from the missing path's words; the 403 names the sign-in's roles and the role the area needs (`StaffPolicies.AreaRoles`, a row per staff area). What they say is RTC-01's Error pages.
 - `App_Offline.htm` lives outside `src/` so a publish never ships it; `.vscode/dev-notes.md` "Publishing" says how to use it.
 
+## 34. Shared public components and the component sheet (approved 2026-11-25)
+**What:** each public component as a shared partial that its page and the staff component sheet both draw, so the sheet stays current with the pages.
+
+**Example files:** `Pages/Shared/Public/` (`_PageHead`, `_KeyFacts`, `_ScheduleTiles`, `_SchedulePanes`, `_Sessions`, `_ClassTimes`, `_Callout`, `_PriceList`, `_HeroPanel`, `_ThisWeek`, `_ClubPhotos`, `_SiteCard`), `Pages/Shared/Models/` (`PageHead`, `PriceLine`, `Callout`), `Pages/Admin/Components/Index.cshtml(.cs)`, `Pages/Admin/Components/Services/Samples.cs`, `ProgramModel.ScheduleFor`, the Component sheet section of `rtc.css`, the user menu in `_AdminLayout.cshtml`.
+
+**Decisions:**
+- A public component lives in `Pages/Shared/Public/_Name.cshtml` and takes one record; the page keeps its section, container and heading. The folder isn't `Rtc`, which would become the views' namespace and hide `Rtc.Web`. `_WhatsNew`, `_WhatsNewCard` and `_HomeBanner` stay in `Pages/Shared` (admin's What's New preview uses them).
+- Values staff set stay read in the page's own Razor (pattern 19's key scan finds them there) and are handed to the partial on its record (`SiteCards.Card.CourtTime`, `GuestFee`).
+- **The sheet (Terry, 2026-11-25):** `/admin/components`, Content policy, in the public `_Layout`, opened from the admin header's user menu. Made-up rows go through the pages' own builders where a builder takes rows (`KeyFacts.For`, `ProgramModel.ScheduleFor`); where a builder queries, the sheet gives the partial made-up view records; real Home photos and sites. Samples cover every state, with dates relative to today. CSS-only pieces are written as markup on the sheet; prototype components not yet built are listed at its foot.
+- A new public component gets its partial and its sheet entry in the same change.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

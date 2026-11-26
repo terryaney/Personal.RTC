@@ -22,6 +22,12 @@ public static class ClassTimes
 	/// <param name="Hours">The weekly rows' earliest start to latest end, "5:30–7:30pm"; empty with none.</param>
 	public sealed record View( IReadOnlyList<Level> Levels, bool ShowLevels, IReadOnlyList<string> Columns, IReadOnlyList<Row> Rows, string Days, string Hours );
 
+	/// <summary>What <c>Shared/Public/_ClassTimes</c> shows: the levels and timetable, with the drop-ins' season line between them.</summary>
+	/// <param name="SeasonLine"><see cref="Sessions.View.SeasonLine"/>.</param>
+	/// <param name="AfterSessions">Whether a Sessions section sits above, which spaces the heading from it.</param>
+	/// <param name="Caption">The timetable's hidden caption, "Junior Development (Evening) weekly class times".</param>
+	public sealed record Block( View Times, string? SeasonLine, bool AfterSessions, string Caption );
+
 	/// <param name="runsToday">Whether the schedule holds classes today (<see cref="RunsOn"/>), which marks today's row.</param>
 	public static View For( SiteProgram program, ProgramSchedule schedule, bool runsToday, DayOfWeek today, IReadOnlyDictionary<string, string?> values, string pathBase )
 	{

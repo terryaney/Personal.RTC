@@ -25,7 +25,6 @@
 	};
 
 	var heroImage = Model.Hero.PhotoUrl is { } heroPhoto ? $"--rtc-hero-img: url('{Url.Content( heroPhoto )}')" : null;
-	var firstCaption = Model.Photos.Count == 0 ? null : Model.Photos[ 0 ].Caption;
 }
 
 @section Head {
@@ -34,65 +33,22 @@
 
 <section class="rtc-hero" style="@heroImage">
 	<div class="container rtc-hero-in">
-		<div>
+		<div class="rtc-hero-title">
 			<div class="rtc-label">@PublicLayout.ClubName &middot; Open to the Public</div>
 			<h1>&hellip;where tennis <em>and fun</em> connect.</h1>
-			<p>Six indoor courts all year and fourteen outdoor courts every summer, with lessons, leagues and open play for ages 4 to 90.</p>
-			<div class="d-flex flex-wrap gap-2 mt-3">
-				<a class="btn btn-court" href="@Url.Content( Model.Hero.CourtsPath )">See Court Availability</a>
-				<a class="btn btn-court-ghost" href="#find-a-program">Find a Program</a>
-			</div>
 		</div>
-		<div>
+		<div class="rtc-hero-panels">
 			@foreach ( var panel in Model.Hero.Panels )
 			{
-				<div class="rtc-panel rtc-panel--@panel.Code @( panel.IsOpen ? null : "is-closed" )">
-					<div class="rtc-panel-top">
-						<span class="rtc-site-tag rtc-site-tag--@panel.Code @( panel.IsOpen ? null : "is-closed" )">@panel.Name@( panel.IsOpen ? "" : " · Closed" )</span>
-						@if ( panel.PhoneHref is not null )
-						{
-							<a class="rtc-phone" href="@panel.PhoneHref">@panel.Phone</a>
-						}
-						<div class="rtc-panel-status">@panel.Status</div>
-						@if ( panel.MapUrl is not null )
-						{
-							<a class="rtc-panel-directions" href="@panel.MapUrl" target="_blank" rel="noopener">Directions</a>
-						}
-					</div>
-					@if ( panel.IsOpen )
-					{
-						<div class="rtc-av">
-							@foreach ( var column in panel.Columns )
-							{
-								<div>
-									<div class="rtc-av-h">@column.Minutes-Min Reservations</div>
-									<ul>
-										@if ( column.Starts.Count == 0 )
-										{
-											<li class="is-none"><b>0</b> available until close</li>
-										}
-										@foreach ( var start in column.Starts )
-										{
-											<li><b>@start.Count</b> <span class="w">available </span><span class="t">@start.Times</span></li>
-										}
-									</ul>
-								</div>
-							}
-						</div>
-					}
-					<div class="rtc-panel-avail">
-						@if ( panel.CourtsPath is not null )
-						{
-							<a class="rtc-action" href="@Url.Content( panel.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a>
-						}
-						else if ( panel.CourtsFrom is { } from )
-						{
-							<span class="is-off">Courts available on @from.ToString( "MMMM d" )</span>
-						}
-					</div>
-					<div class="rtc-panel-detail">@panel.Detail</div>
-				</div>
+				<partial name="Public/_HeroPanel" model="panel" />
 			}
+		</div>
+		<div class="rtc-hero-more">
+			<p>Six indoor courts all year and fourteen outdoor courts every summer, with lessons, leagues and open play for ages 4 to 90.</p>
+			<div class="d-flex flex-wrap gap-2 mt-3">
+				<a class="btn btn-court rtc-hero-courts" href="@Url.Content( Model.Hero.CourtsPath )">See Court Availability</a>
+				<a class="btn btn-court-ghost" href="#find-a-program">Find a Program</a>
+			</div>
 		</div>
 	</div>
 </section>
@@ -111,20 +67,7 @@
 				<h2 id="week-title">This Week at RTC</h2>
 				<span class="text-secondary">@Model.Week.Dates &middot; @Model.Week.SiteName</span>
 			</div>
-			<ol class="rtc-week-days">
-				@foreach ( var day in Model.Week.Days )
-				{
-					<li class="@( day.IsToday ? "is-today" : null )" aria-current="@( day.IsToday ? "date" : null )">
-						<div class="d"><b>@day.Date.Day</b><span>@day.Date.ToString( "ddd" )</span></div>
-						<div>
-							@foreach ( var item in day.Items )
-							{
-								<p><strong>@item.Title</strong>@if ( item.Detail is not null ) {<small>@item.Detail</small>}</p>
-							}
-						</div>
-					</li>
-				}
-			</ol>
+			<partial name="Public/_ThisWeek" model="Model.Week" />
 		</div>
 	</section>
 }
@@ -149,19 +92,7 @@
 			{
 				<div class="col-md-4 rtc-prog-col">
 					<h3>@column.Title</h3>
-					<ul class="rtc-price-list">
-						@foreach ( var line in column.Lines )
-						{
-							<li>
-								<a class="name" href="@Url.Content( line.Path )">@line.Name</a>
-								<span class="lead" aria-hidden="true"></span>
-								@if ( line.Price is not null )
-								{
-									<span class="val">@line.Price@if ( line.Unit is not null ) {<small> @line.Unit</small>}</span>
-								}
-							</li>
-						}
-					</ul>
+					<partial name="Public/_PriceList" model="column.Lines" />
 				</div>
 			}
 		</div>
@@ -176,38 +107,7 @@
 				<h2>At the Club</h2>
 				<span class="text-secondary">Photos posted by RTC staff</span>
 			</div>
-			<div id="club-photos" class="carousel slide rtc-photos" data-club-photos>
-				<div class="carousel-inner">
-					@for ( var i = 0; i < Model.Photos.Count; i++ )
-					{
-						var photo = Model.Photos[ i ];
-						<div class="carousel-item @( i == 0 ? "active" : null )" data-caption="@photo.Caption">
-							<img src="@Url.Content( photo.Url )" alt="@( photo.Caption ?? "" )" />
-						</div>
-					}
-				</div>
-				@if ( Model.Photos.Count > 1 )
-				{
-					<button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#club-photos" data-bs-slide="prev" aria-label="Previous Photo">&lsaquo;</button>
-					<button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#club-photos" data-bs-slide="next" aria-label="Next Photo">&rsaquo;</button>
-				}
-			</div>
-			<div class="rtc-photo-bar">
-				<strong data-photo-caption>@firstCaption</strong>
-				<span class="rtc-count" data-photo-count>1 of @Model.Photos.Count</span>
-			</div>
-			@if ( Model.Photos.Count > 1 )
-			{
-				<div class="rtc-thumbs" role="group" aria-label="Choose a Photo">
-					@for ( var i = 0; i < Model.Photos.Count; i++ )
-					{
-						var photo = Model.Photos[ i ];
-						<button type="button" class="@( i == 0 ? "active" : null )" data-bs-target="#club-photos" data-bs-slide-to="@i" aria-label="Photo @( i + 1 )@( photo.Caption is null ? "" : $": {photo.Caption}" )" aria-current="@( i == 0 ? "true" : null )">
-							<img src="@Url.Content( photo.ThumbUrl )" alt="" loading="lazy" />
-						</button>
-					}
-				</div>
-			}
+			<partial name="Public/_ClubPhotos" model="Model.Photos" />
 		</div>
 	</section>
 }
@@ -218,52 +118,7 @@
 		<div class="row g-4 g-lg-5">
 			@foreach ( var site in Model.Sites )
 			{
-				<article class="col-md-6 rtc-site rtc-site--@site.Code">
-					@if ( site.PhotoUrl is not null )
-					{
-						<figure><img src="@Url.Content( site.PhotoUrl )" alt="The @site.Name" loading="lazy" /></figure>
-					}
-					<div class="rtc-site-rule"></div>
-					<span class="rtc-site-tag rtc-site-tag--@site.Code">@site.ShortName@if ( site.Season is not null ) {<text> &middot; @site.Season</text>}</span>
-					<div class="rtc-site-name">
-						<h3>@site.Name</h3>
-						<a class="rtc-action" href="@Url.Content( $"~/{site.Code}" )" aria-label="View @site.Name Details">View Details</a>
-					</div>
-					<div class="rtc-text">@Html.Raw( site.SummaryHtml )</div>
-					<dl class="rtc-facts">
-						@if ( site.Address is not null )
-						{
-							<dt>Where</dt>
-							<dd>
-								@site.Address
-								@if ( site.MapUrl is not null )
-								{
-									<a class="rtc-icon-link" href="@site.MapUrl" target="_blank" rel="noopener" aria-label="Directions to the @site.Name" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a>
-								}
-							</dd>
-						}
-						@if ( site.Hours is not null )
-						{
-							<dt>Hours</dt>
-							<dd class="rtc-num">@site.Hours</dd>
-						}
-						@if ( courtTime[ site.Code ] != "" )
-						{
-							<dt>Court Time</dt>
-							<dd class="rtc-num">@courtTime[ site.Code ]</dd>
-						}
-						@if ( guestFees[ site.Code ] != "" )
-						{
-							<dt>Guest Fee</dt>
-							<dd class="rtc-num">@guestFees[ site.Code ]</dd>
-						}
-						@if ( site.PhoneHref is not null )
-						{
-							<dt>Phone</dt>
-							<dd><a class="rtc-num" href="@site.PhoneHref">@site.Phone</a></dd>
-						}
-					</dl>
-				</article>
+				<partial name="Public/_SiteCard" model="@( site with { CourtTime = courtTime[ site.Code ], GuestFee = guestFees[ site.Code ] } )" />
 			}
 		</div>
 	</div>

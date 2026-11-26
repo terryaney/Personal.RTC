@@ -1,0 +1,51 @@
+@model Rtc.Web.Pages.Home.HomeHero.Panel
+<div class="rtc-panel rtc-panel--@Model.Code @( Model.IsOpen ? null : "is-closed" )">
+	<div class="rtc-panel-top">
+		<span class="rtc-site-tag rtc-site-tag--@Model.Code @( Model.IsOpen ? null : "is-closed" )">@Model.Name@( Model.IsOpen ? "" : " · Closed" )</span>
+		@if ( Model.PhoneHref is not null )
+		{
+			<a class="rtc-phone" href="@Model.PhoneHref">@Model.Phone</a>
+		}
+		<div class="rtc-panel-status">@Model.Status</div>
+		@if ( Model.MapUrl is not null )
+		{
+			<a class="rtc-panel-directions" href="@Model.MapUrl" target="_blank" rel="noopener">Directions</a>
+		}
+	</div>
+	@if ( Model.IsOpen && Model.Columns.All( c => c.Starts.Count == 0 ) )
+	{
+		<p class="rtc-av-none">No reservations left today</p>
+	}
+	else if ( Model.IsOpen )
+	{
+		<div class="rtc-av">
+			@foreach ( var column in Model.Columns )
+			{
+				<div>
+					<div class="rtc-av-h">@column.Minutes-Min Reservations</div>
+					<ul>
+						@if ( column.Starts.Count == 0 )
+						{
+							<li class="is-none"><b>0</b> available until close</li>
+						}
+						@foreach ( var start in column.Starts )
+						{
+							<li><b>@start.Count</b> <span class="w">available </span><span class="t">@start.Times</span></li>
+						}
+					</ul>
+				</div>
+			}
+		</div>
+	}
+	<div class="rtc-panel-avail">
+		@if ( Model.CourtsPath is not null )
+		{
+			<a class="rtc-action" href="@Url.Content( Model.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a>
+		}
+		else if ( Model.CourtsFrom is { } from )
+		{
+			<span class="is-off">Courts available on @from.ToString( "MMMM d" )</span>
+		}
+	</div>
+	<div class="rtc-panel-detail">@Model.Detail</div>
+</div>

@@ -1,0 +1,16 @@
+@model Rtc.Web.Pages.Home.ThisWeek.View
+@* Word joiners around the dash keep a time range from breaking there. *@
+<ol class="rtc-week-days">
+	@foreach ( var day in Model.Days )
+	{
+		<li class="@( day.IsToday ? "is-today" : null )" aria-current="@( day.IsToday ? "date" : null )">
+			<div class="d"><b>@day.Date.Day</b><span>@day.Date.ToString( "ddd" )</span></div>
+			<div>
+				@foreach ( var item in day.Items )
+				{
+					<p><strong>@item.Title</strong>@if ( item.Detail is not null ) {<small>@item.Detail.Replace( "–", "⁠–⁠" )</small>}</p>
+				}
+			</div>
+		</li>
+	}
+</ol>

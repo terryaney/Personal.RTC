@@ -1,0 +1,18 @@
+@model IReadOnlyList<Rtc.Web.Pages.Programs.ProgramModel.Schedule>
+<div class="rtc-schedule-pick">
+	<div class="rtc-label" id="schedule-pick-label">@Model.Count Schedules &middot; Pick One to See Its Sessions and Times</div>
+	<div class="rtc-schedule-tiles" role="tablist" aria-labelledby="schedule-pick-label">
+		@for ( var i = 0; i < Model.Count; i++ )
+		{
+			var schedule = Model[ i ];
+			<button type="button" class="rtc-schedule-tile @( i == 0 ? "active" : null )" id="@schedule.Id-tab" data-bs-toggle="tab" data-bs-target="#@schedule.Id" role="tab" aria-controls="@schedule.Id" aria-selected="@( i == 0 ? "true" : "false" )">
+				<strong>@schedule.Name</strong>
+				@if ( schedule.ClassTimes.Days != "" )
+				{
+					<span>@schedule.ClassTimes.Days</span>
+					<span class="rtc-num">@schedule.ClassTimes.Hours</span>
+				}
+			</button>
+		}
+	</div>
+</div>

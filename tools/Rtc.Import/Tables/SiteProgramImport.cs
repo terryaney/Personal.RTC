@@ -388,7 +388,8 @@ public static partial class SiteProgramImport
 
 		row.PriceCents = match.Groups[ "member" ].Success ? Parse.Cents( match.Groups[ "member" ].Value ) : 0;
 		row.PublicPriceCents = match.Groups[ "public" ].Success ? Parse.Cents( match.Groups[ "public" ].Value ) : null;
-		row.PriceUnit = match.Groups[ "unit" ].Value.Trim();
+		var unit = match.Groups[ "unit" ].Value.Trim();
+		row.PriceUnit = string.Equals( unit, "time", StringComparison.OrdinalIgnoreCase ) ? "Visit" : unit;
 	}
 
 	/// <summary>A program has no registration fields (Terry, 2026-11-22): a date must match the site's Registration Opens, and a note becomes a Take Note line.</summary>

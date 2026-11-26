@@ -3,12 +3,13 @@
 	var stackCount = Model.Lead is null ? 3 : 2;
 	var perStack = (int)Math.Ceiling( Model.Others.Count / (double)stackCount );
 	IReadOnlyList<Rtc.Web.Infrastructure.WhatsNewBuilder.Card[]> stacks = perStack == 0 ? [] : Model.Others.Chunk( perStack ).ToList();
+	var columns = stacks.Count + ( Model.Lead is null ? 0 : 1 );
 }
 @if ( !Model.IsEmpty )
 {
 	<div class="rtc-whats-new">
 		<div class="rtc-head"><h2>What&rsquo;s New</h2></div>
-		<div class="rtc-news @( Model.Lead is null ? "rtc-news--even" : "" )">
+		<div class="rtc-news @( Model.Lead is null ? "rtc-news--even" : "" ) @( columns < 3 ? $"rtc-news--cols-{columns}" : "" )">
 			@if ( Model.Lead is { } lead )
 			{
 				<article class="rtc-update rtc-update--lead">

@@ -84,16 +84,24 @@
 				</div>
 				@if ( User.Identity?.IsAuthenticated == true )
 				{
-					<form method="post" asp-page="/Account/Logout" class="d-none d-md-flex align-items-center gap-2 ms-auto">
-						<span class="navbar-text">@User.Identity.Name</span>
-						<button type="submit" class="btn btn-sm btn-court">Sign out</button>
-					</form>
+					<div class="d-none d-md-flex align-items-center gap-2 ms-auto">
+						<div class="dropdown">
+							<button type="button" class="btn btn-link navbar-text dropdown-toggle admin-user-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false">@User.Identity.Name</button>
+							<div class="dropdown-menu dropdown-menu-end admin-menu">
+								<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
+							</div>
+						</div>
+						<form method="post" asp-page="/Account/Logout">
+							<button type="submit" class="btn btn-sm btn-court">Sign out</button>
+						</form>
+					</div>
 					<div class="dropdown d-md-none ms-auto">
 						<button type="button" class="btn admin-profile-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="@User.Identity.Name" title="@User.Identity.Name">
 							<svg aria-hidden="true"><use href="#admin-i-user" /></svg>
 						</button>
 						<div class="dropdown-menu dropdown-menu-end admin-menu">
 							<div class="dropdown-header">@User.Identity.Name</div>
+							<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
 							<form method="post" asp-page="/Account/Logout">
 								<button type="submit" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-signout" /></svg>Sign out</button>
 							</form>

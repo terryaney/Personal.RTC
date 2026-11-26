@@ -998,6 +998,16 @@ body.admin-dragging {
 	height: 1.375rem;
 }
 
+.btn.admin-user-btn {
+	--bs-btn-padding-x: .25rem;
+	--bs-btn-color: rgba(255, 255, 255, .85);
+	--bs-btn-hover-color: var(--rtc-white);
+	--bs-btn-active-color: var(--rtc-white);
+	--bs-btn-focus-box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .5);
+	font-weight: 400;
+	text-decoration: none;
+}
+
 /* The page bar: the page's title and Back on the left, its actions on the right, on one line. When the title won't fit, the buttons drop their labels (is-compact, set by subnav.ts) and the title shortens with "…". */
 .admin-page-head {
 	display: flex;

@@ -1,0 +1,196 @@
+@page "/admin/components"
+@model Rtc.Web.Pages.Admin.Components.IndexModel
+@using Rtc.Web.Pages.Admin.Components
+@using Rtc.Web.Pages.Programs
+@using Rtc.Web.Pages.Shared
+@{
+	Layout = "_Layout";
+	ViewData[ "Title" ] = IndexModel.Title;
+
+	var contents = new (string Id, string Name)[]
+	{
+		( "kit-basics", "Basics" ),
+		( "kit-hero", "Hero Panels" ),
+		( "kit-banner", "Banner" ),
+		( "kit-week", "This Week" ),
+		( "kit-news", "What's New" ),
+		( "kit-prices", "Price Lists" ),
+		( "kit-photos", "Club Photos" ),
+		( "kit-sites", "Site Cards" ),
+		( "kit-program", "Program Page" ),
+		( "kit-drop-in", "Drop-In Schedule" ),
+		( "kit-later", "Not Built Yet" )
+	};
+}
+
+@section Head {
+	<link rel="stylesheet" href="~/css/whats-new.css" asp-append-version="true" />
+}
+
+<header class="rtc-page-head">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Staff Dashboard", "~/admin" ), new( IndexModel.Title ) ], IndexModel.Title, null, null, "<p>Every public page is built from these pieces. Each one below is drawn by the same partial its page uses, from made-up data that shows all its states, so this sheet changes when the pages do. Only staff can see it.</p>" ) )" />
+		<nav class="rtc-kit-contents" aria-label="Components">
+			@foreach ( var (id, name) in contents )
+			{
+				<a href="#@id">@name</a>
+			}
+		</nav>
+	</div>
+</header>
+
+<div class="container rtc-kit">
+
+	<section class="rtc-kit-item" id="kit-basics">
+		<h2 class="rtc-kit-name"><b>Basics</b> &middot; <code>rtc.css</code>, written as markup on each page</h2>
+
+		<div class="rtc-head"><h2>Section Heading</h2><span class="text-secondary">with a muted note &middot; <code>.rtc-head</code></span></div>
+		<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+			<span class="rtc-label">Label &middot; .rtc-label</span>
+			<span class="rtc-site-tag rtc-site-tag--indoor">Indoor Site</span>
+			<span class="rtc-site-tag rtc-site-tag--outdoor">Outdoor Site</span>
+			<span class="rtc-site-tag rtc-site-tag--outdoor is-closed">Outdoor Site &middot; Closed</span>
+			<span class="rtc-num">8:00am&ndash;10:00pm &middot; .rtc-num</span>
+		</div>
+		<p class="mb-2"><a href="#kit-basics">A link</a> is bold Club Blue and never underlined.</p>
+		<div class="rtc-text mb-4"><p>Inside staff text (<code>.rtc-text</code>) <a href="#kit-basics">a link in a sentence</a> keeps its underline.</p></div>
+
+		<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+			<button class="btn btn-primary" type="button">Primary</button>
+			<button class="btn btn-outline-primary" type="button">Secondary</button>
+			<div class="dropdown">
+				<button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Dropdown</button>
+				<ul class="dropdown-menu">
+					<li><h6 class="dropdown-header">Juniors</h6></li>
+					<li><a class="dropdown-item" href="#kit-basics">Quickstart</a></li>
+					<li><a class="dropdown-item active" href="#kit-basics">Junior Development</a></li>
+				</ul>
+			</div>
+		</div>
+		<div class="rtc-kit-navy d-flex flex-wrap gap-2 mb-4">
+			<button class="btn btn-court" type="button">On Navy &middot; .btn-court</button>
+			<button class="btn btn-court-ghost" type="button">.btn-court-ghost</button>
+		</div>
+
+		<div class="d-flex flex-wrap align-items-center gap-4 mb-4">
+			<span class="d-flex gap-1">
+				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" /></svg></button>
+				<button type="button" class="rtc-icon-btn" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+			</span>
+			<button type="button" class="rtc-action">Action Link</button>
+			<button type="button" class="rtc-action rtc-action--danger">Remove</button>
+			<a class="rtc-action" href="#kit-basics"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a>
+			<span>Directions <a class="rtc-icon-link" href="#kit-basics" aria-label="Directions" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a></span>
+		</div>
+
+		<ul class="nav nav-tabs mb-3" role="tablist">
+			<li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#kit-tab-1" type="button" role="tab">Facility</button></li>
+			<li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#kit-tab-2" type="button" role="tab">Membership</button></li>
+		</ul>
+		<div class="tab-content mb-4">
+			<div class="tab-pane show active" id="kit-tab-1" role="tabpanel">Six indoor courts, a full-service pro shop and free racket and ball rental.</div>
+			<div class="tab-pane" id="kit-tab-2" role="tabpanel">Members pay less for court time and can book ahead.</div>
+		</div>
+		<div class="row g-3 rtc-kit-form">
+			<div class="col-sm-6"><label class="form-label" for="kit-email">Email</label><input class="form-control" id="kit-email" type="email" placeholder="you@example.com" /><div class="form-text">Help text under a field.</div></div>
+			<div class="col-sm-6"><label class="form-label" for="kit-select">Site</label><select class="form-select" id="kit-select"><option>Indoor Site</option><option>Outdoor Site</option></select></div>
+			<div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="kit-switch" checked /><label class="form-check-label" for="kit-switch">A switch, level with its label</label></div></div>
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-hero">
+		<h2 class="rtc-kit-name"><b>.rtc-panel</b> &middot; <code>Public/_HeroPanel</code> &middot; Home's hero: open with a full column, open with none left, closed for the season</h2>
+		<div class="rtc-hero rtc-kit-hero">
+			<div class="rtc-kit-panels">
+				@foreach ( var panel in Samples.HeroPanels( Model.Today ) )
+				{
+					<partial name="Public/_HeroPanel" model="panel" />
+				}
+			</div>
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-banner">
+		<h2 class="rtc-kit-name"><b>.rtc-announce</b> &middot; <code>_HomeBanner</code> &middot; the strip under Home's hero, from What's New; two lines take turns</h2>
+		<div class="rtc-home-announce rtc-kit-bleed">
+			<partial name="_HomeBanner" model="Samples.Banners()" />
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-week">
+		<h2 class="rtc-kit-name"><b>.rtc-week-days</b> &middot; <code>Public/_ThisWeek</code> &middot; today marked, an empty day</h2>
+		<div class="rtc-week rtc-kit-bleed">
+			<partial name="Public/_ThisWeek" model="Samples.Week( Model.Today )" />
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-news">
+		<h2 class="rtc-kit-name"><b>.rtc-update</b> &middot; <code>_WhatsNew</code>, <code>_WhatsNewCard</code> &middot; a featured lead with a figure, an event, plain items</h2>
+		<partial name="_WhatsNew" model="Samples.WhatsNew( Model.Today )" />
+	</section>
+
+	<section class="rtc-kit-item" id="kit-prices">
+		<h2 class="rtc-kit-name"><b>.rtc-price-list</b> &middot; <code>Public/_PriceList</code> &middot; links with a unit or &ldquo;and up&rdquo;, names alone; the Also list in Program Page highlights the current program</h2>
+		<div class="row g-4 g-lg-5">
+			<div class="col-md-6 col-lg-4">
+				<h3>Seniors &amp; More</h3>
+				<partial name="Public/_PriceList" model="Samples.FindAProgram()" />
+			</div>
+			<div class="col-md-6 col-lg-4">
+				<h3>Indoor Membership</h3>
+				<partial name="Public/_PriceList" model="Samples.Dues()" />
+			</div>
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-photos">
+		<h2 class="rtc-kit-name"><b>.rtc-photos</b> &middot; <code>Public/_ClubPhotos</code> &middot; the Home Page's own photos</h2>
+		@if ( Model.Photos.Count > 0 )
+		{
+			<partial name="Public/_ClubPhotos" model="Model.Photos" />
+		}
+		else
+		{
+			<p class="text-secondary mb-0">The Home Page has no photos to show.</p>
+		}
+	</section>
+
+	<section class="rtc-kit-item" id="kit-sites">
+		<h2 class="rtc-kit-name"><b>.rtc-site</b> &middot; <code>Public/_SiteCard</code> &middot; the real sites; court time and guest fee made up</h2>
+		<div class="row g-4 g-lg-5">
+			@foreach ( var site in Model.Sites )
+			{
+				<partial name="Public/_SiteCard" model="@( site with { CourtTime = "Court Time $24/hr · Prime Time $30/hr", GuestFee = "$10" } )" />
+			}
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-program">
+		<h2 class="rtc-kit-name"><b>.rtc-page-head</b>, <b>.rtc-keyfacts</b>, <b>.rtc-schedule-tile</b>, <b>.rtc-timeline</b>, <b>.rtc-levels</b>, <b>.rtc-timetable</b>, <b>.rtc-callout</b> &middot; <code>Public/_PageHead</code>, <code>_KeyFacts</code>, <code>_ScheduleTiles</code>, <code>_SchedulePanes</code> (<code>_Sessions</code>, <code>_ClassTimes</code>, <code>_Callout</code>) &middot; two schedules, today in Session 2, a skipped week, a special day</h2>
+		<div class="rtc-page-head rtc-page-head--facts rtc-kit-bleed">
+			<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "#kit-program" ), new( "Indoor Programs" ), new( Model.Facts.GroupName ) ], "Junior Development", "indoor", "Indoor Site", "<p>Small-group lessons for players 8 to 18, grouped by level, building strokes, footwork and match play.</p>" ) )" />
+			<partial name="Public/_KeyFacts" model="Model.Facts" />
+			<partial name="Public/_ScheduleTiles" model="Model.Schedules" />
+		</div>
+		<div class="rtc-program pt-4">
+			<partial name="Public/_SchedulePanes" model="@( new ProgramModel.ScheduleList( "Junior Development", Model.Schedules ) )" />
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-drop-in">
+		<h2 class="rtc-kit-name"><b>.rtc-season-line</b> &middot; <code>Public/_SchedulePanes</code> &middot; a drop-in: no sessions, one level, no class today</h2>
+		<div class="rtc-program">
+			<partial name="Public/_SchedulePanes" model="@( new ProgramModel.ScheduleList( "Live Ball Games", Model.DropIn ) )" />
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-later">
+		<h2 class="rtc-kit-name"><b>Not built yet</b> &middot; in the approved prototypes, joining this sheet with the page that builds them</h2>
+		<ul class="mb-0">
+			<li>Hours table <code>.rtc-hours</code>, Event row <code>.rtc-event</code> and Pro row <code>.rtc-pro</code> (<code>prototype-3-court-lines.html</code>)</li>
+			<li>Court grid, Open Times timeline and the booking dialog's availability grid (<code>prototype-3-court-lines-v2.html</code>, Phase 4)</li>
+			<li>The 404 and 403 pages are whole pages: <a href="~/error/404">Page Not Found</a></li>
+		</ul>
+	</section>
+
+</div>

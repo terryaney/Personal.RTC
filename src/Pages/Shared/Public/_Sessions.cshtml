@@ -1,0 +1,68 @@
+@model Rtc.Web.Pages.Programs.Sessions.View
+@if ( Model.Timeline is { } timeline )
+{
+	<div class="rtc-head rtc-head--plain">
+		<h2>Sessions</h2>
+		<span class="text-secondary rtc-num">@Model.Span</span>
+	</div>
+	<div class="rtc-timeline" role="img" aria-label="@timeline.Label">
+		<div class="rtc-tl-ruler">
+			@foreach ( var tick in timeline.Ticks )
+			{
+				<span class="rtc-tl-tick" style="left: @tick.Left"><span>@tick.Month</span></span>
+			}
+			@foreach ( var bar in timeline.Bars )
+			{
+				<span class="rtc-tl-bar @( bar.IsNow ? "is-now" : null )" style="@bar.Style" title="@bar.Title"></span>
+			}
+			@foreach ( var tag in timeline.Tags )
+			{
+				<span class="rtc-tl-name @( tag.IsNow ? "is-now" : null )" style="left: @tag.Left">@tag.Text</span>
+			}
+			@if ( timeline.Today is not null )
+			{
+				<span class="rtc-tl-today" style="left: @timeline.Today"></span>
+			}
+		</div>
+		@if ( timeline.Today is not null )
+		{
+			<div class="rtc-tl-legend"><i></i>@timeline.TodayText</div>
+		}
+	</div>
+	<div class="table-responsive">
+		<table class="table rtc-sessions">
+			<thead>
+				<tr>
+					<th scope="col">Session</th>
+					<th scope="col">Dates</th>
+					@if ( Model.HasNotes )
+					{
+						<th scope="col">Note</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@foreach ( var row in Model.Rows )
+				{
+					<tr class="@( row.IsNow ? "is-now" : null )">
+						<th scope="row">@row.Name@if ( row.IsNow ) {<small>Now</small>}</th>
+						<td class="rtc-num">
+							@foreach ( var date in row.Dates )
+							{
+								<span class="rtc-sessions-dates">@date</span>
+							}
+							@if ( row.Skips is not null )
+							{
+								<small class="rtc-sessions-skips">@row.Skips</small>
+							}
+						</td>
+						@if ( Model.HasNotes )
+						{
+							<td class="rtc-text">@Html.Raw( row.NotesHtml )</td>
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

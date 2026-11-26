@@ -10,7 +10,9 @@ public static class SiteCards
 	/// <param name="PhotoUrl">App-relative; null with no Site Photo.</param>
 	/// <param name="Hours">"Daily 8:00am–10:00pm", from the season covering today, else the next one; null with neither.</param>
 	/// <param name="Season">That season's dates, "Sep 1 – May 31".</param>
-	public sealed record Card( string Code, string Name, string ShortName, string SummaryHtml, string? PhotoUrl, string? Address, string? Phone, string? PhoneHref, string? MapUrl, string? Hours, string? Season );
+	/// <param name="CourtTime">"Court Time $24/hr · Prime Time $30/hr"; empty hides the row. Set by the page, which reads the values (pattern 19).</param>
+	/// <param name="GuestFee">"$10"; empty hides the row. Set by the page, like <paramref name="CourtTime"/>.</param>
+	public sealed record Card( string Code, string Name, string ShortName, string SummaryHtml, string? PhotoUrl, string? Address, string? Phone, string? PhoneHref, string? MapUrl, string? Hours, string? Season, string CourtTime = "", string GuestFee = "" );
 
 	/// <param name="sites">Indoor, then Outdoor.</param>
 	public static async Task<IReadOnlyList<Card>> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, IReadOnlyDictionary<string, string?> values, string pathBase, DateOnly today )

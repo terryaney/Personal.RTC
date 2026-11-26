@@ -1,0 +1,214 @@
+using Rtc.Web.Infrastructure;
+using Rtc.Web.Pages.Home;
+using Rtc.Web.Pages.Programs;
+using Rtc.Web.Pages.Shared;
+
+namespace Rtc.Web.Pages.Admin.Components;
+
+/// <summary>The component sheet's made-up data; dates follow today, so Now and Today always show.</summary>
+public static class Samples
+{
+	/// <summary>No staff values: sample text carries no tokens.</summary>
+	public static readonly IReadOnlyDictionary<string, string?> Values = new Dictionary<string, string?>();
+
+	public static IReadOnlyList<HomeHero.Panel> HeroPanels( DateOnly today ) =>
+	[
+		new( "indoor", "Indoor Site", true, "(507) 288-4851", "tel:+15072884851", "#", "Open today 8:00am–10:00pm",
+			[
+				new( 60, [ new( 3, "4pm–5pm" ), new( 2, "4:30pm–5:30pm" ), new( 1, "5pm–6pm" ) ] ),
+				new( 90, [] )
+			],
+			"#", null, $"2700 Country Club Road SW · Junior Session 2 runs {today.AddDays( -21 ):MMM d} – {today.AddDays( 35 ):MMM d}" ),
+		new( "outdoor", "Outdoor Site", true, "(507) 281-6176", "tel:+15072816176", "#", "Open today 7:00am–9:00pm", [ new( 60, [] ), new( 90, [] ) ],
+			"#", null, "Kutzky Park, 13th Ave. & 2nd St. NW" ),
+		new( "outdoor", "Outdoor Site", false, "(507) 281-6176", "tel:+15072816176", "#", "Closed for the season · reopens May 16", [],
+			null, new DateOnly( today.Year + 1, 5, 2 ), "Soldiers Field Park · Season May 16 – Sep 15" )
+	];
+
+	public static IReadOnlyList<WhatsNewBuilder.BannerLine> Banners() =>
+	[
+		new( "Indoor Session 3 begins January 4", "Registration is open now for every junior and adult program.", "Indoor Brochure (PDF)", "#", true ),
+		new( "Courts 5 and 6 closed Saturday morning", "For the USTA league playoffs, 8:00am–1:00pm.", null, null, false )
+	];
+
+	public static ThisWeek.View Week( DateOnly today )
+	{
+		var monday = ThisWeek.Monday( today );
+
+		IReadOnlyList<ThisWeek.Item>[] items =
+		[
+			[ new( "Junior Development", "4:00–7:30pm" ), new( "Live Ball Games", "7:00–8:30pm" ) ],
+			[ new( "Quickstart", "4:00–5:00pm" ) ],
+			[ new( "Closed 5:00–10:00pm", "Club holiday party" ), new( "Junior Development", "4:00–5:00pm" ) ],
+			[],
+			[ new( "Adult Doubles Round Robin", "Adults · 6:00–9:00pm" ) ],
+			[ new( "Session 3 begins", "Junior Development" ), new( "Junior Development", "9:00am–2:00pm" ) ],
+			[]
+		];
+
+		return new ThisWeek.View(
+			$"{monday:MMMM d} – {monday.AddDays( 6 ):MMMM d}",
+			"Indoor Site",
+			[ .. items.Select( ( list, i ) => new ThisWeek.Day( monday.AddDays( i ), monday.AddDays( i ) == today, list ) ) ]
+		);
+	}
+
+	public static WhatsNewBuilder.Section WhatsNew( DateOnly today )
+	{
+		var starts = new DateOnly( today.Year, today.Month, 10 ).AddMonths( 1 );
+
+		return new(
+			new WhatsNewBuilder.Card( "Indoor Membership Special", "Membership · through December 31", "<p>Join before the new year and your first month is on us.</p>", "$99", "per month", null, null ),
+			[
+				new WhatsNewBuilder.Card( "June Shoe Sale", "Pro Shop · through June 30", "<p>Take 20% off all in-stock tennis shoes during June.</p>", null, null, null, null ),
+				new WhatsNewBuilder.Card( "Rochester City Championships", null, "<p>Up to two events per player.</p>", null, null,
+					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}–{starts.Day + 2}", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ), null ),
+				new WhatsNewBuilder.Card( "New Ball Machine", "Indoor Site", "<p>A second ball machine is ready to book with your court time.</p>", null, null, null, null )
+			],
+			[]
+		);
+	}
+
+	/// <summary>A dues list: names that link nowhere.</summary>
+	public static IReadOnlyList<PriceLine> Dues() =>
+	[
+		new( "Individual", null, "$36", "/month" ),
+		new( "Junior", null, "$26", "/month" ),
+		new( "Couple", null, "$54", "/month" ),
+		new( "Family", null, "$58", "/month" ),
+		new( "Senior, 65 and Up", null, "$30", "/month" )
+	];
+
+	/// <summary>Find a Program's Seniors &amp; More column: programs with units, then services "and up".</summary>
+	public static IReadOnlyList<PriceLine> FindAProgram() =>
+	[
+		new( "Senior Drills", "#", "$12", "/visit" ),
+		new( "Senior Social Doubles", "#", "Free", null ),
+		new( "Private Lessons", "#", "$38", "and up" ),
+		new( "Birthday Parties", "#", "$150", "and up" )
+	];
+
+	public static Site Site( DateOnly today ) => new()
+	{
+		Id = 1,
+		Code = "indoor",
+		Name = "Indoor Site",
+		Phone = "(507) 288-4851",
+		RegistrationOpens = today.AddDays( -30 )
+	};
+
+	public static SiteSeason Season( DateOnly today )
+	{
+		var first = new DateOnly( today.Month >= 9 ? today.Year : today.Year - 1, 9, 1 );
+		return new SiteSeason { SiteId = 1, Name = "Indoor", FirstDate = first, LastDate = new DateOnly( first.Year + 1, 5, 31 ) };
+	}
+
+	/// <summary>Junior Development: four levels, two schedules (one with a special day), four sessions with today in the second.</summary>
+	public static SiteProgram JuniorDevelopment( DateOnly today )
+	{
+		ProgramSession Session( int n, int from, int to, DateRange[]? skips = null, string? notes = null ) => new()
+		{
+			Name = $"Session {n}",
+			Ranges = [ new DateRange { First = today.AddDays( from ), Last = today.AddDays( to ) } ],
+			Skips = [ .. skips ?? [] ],
+			Notes = notes
+		};
+
+		List<ProgramSession> sessions =
+		[
+			Session( 1, -84, -29 ),
+			Session( 2, -21, 35, [ new DateRange { First = today.AddDays( 7 ), Last = today.AddDays( 13 ) } ], "Make-up day the Saturday after it ends." ),
+			Session( 3, 42, 98 ),
+			Session( 4, 105, 161 )
+		];
+
+		static TimeRange At( int h1, int m1, int h2, int m2 ) => new() { Start = new TimeOnly( h1, m1 ), End = new TimeOnly( h2, m2 ) };
+
+		var weekdays = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday };
+		var todayRow = weekdays.Contains( today.DayOfWeek ) ? today.DayOfWeek : DayOfWeek.Monday;
+		var others = weekdays.Where( d => d != todayRow ).ToList();
+
+		return new SiteProgram
+		{
+			Id = 2,
+			SiteId = 1,
+			Group = ProgramGroup.Junior,
+			Slug = "junior-development",
+			Name = "Junior Development",
+			Lede = "Small-group lessons for players 8 to 18, grouped by level, building strokes, footwork and match play.",
+			PriceCents = 14400,
+			PublicPriceCents = 19400,
+			PriceUnit = "9 Week Session",
+			Notes = "- Rackets are free to borrow during class.\n- Players move up a level when their coach says they're ready.",
+			Sort = 2,
+			Active = true,
+			Levels =
+			[
+				new() { Key = "red", Name = "Red Ball", ShortName = "Red", Description = "Ages 8–10. A short court and a slower ball." },
+				new() { Key = "orange", Name = "Orange Ball", ShortName = "Orange", Description = "Ages 9–11. Three-quarter court, rallies and serves." },
+				new() { Key = "green", Name = "Green Dot", ShortName = "Green", Description = "Full court with a softer ball, first match play." },
+				new() { Key = "yellow", Name = "Yellow Ball", ShortName = "Yellow", Description = "Full court and ball; drills, points and doubles." }
+			],
+			Schedules =
+			[
+				new()
+				{
+					Name = "Weekday Evenings",
+					TakeNote = "- **Saturday Afternoon Live** is $20 a visit, for Green and Yellow players.",
+					Sessions = sessions,
+					Hours =
+					[
+						new() { Days = [ todayRow ], Cells = [ new() { LevelKey = "red", Times = [ At( 16, 0, 17, 0 ) ] }, new() { LevelKey = "orange", Times = [ At( 17, 0, 18, 0 ) ] }, new() { LevelKey = "green", Times = [ At( 18, 0, 19, 30 ) ] } ] },
+						new() { Days = [ .. others ], Cells = [ new() { LevelKey = "orange", Times = [ At( 16, 0, 17, 0 ) ] }, new() { LevelKey = "yellow", Times = [ At( 17, 0, 18, 30 ), At( 18, 30, 20, 0 ) ] } ] },
+						new() { Days = [ DayOfWeek.Saturday ], Label = "Saturday Afternoon Live", Cells = [ new() { LevelKey = "green", Times = [ At( 13, 0, 15, 0 ) ] }, new() { LevelKey = "yellow", Times = [ At( 13, 0, 15, 0 ) ] } ] }
+					]
+				},
+				new()
+				{
+					Name = "Saturdays",
+					Sessions = sessions,
+					Hours =
+					[
+						new() { Days = [ DayOfWeek.Saturday ], Cells = [ new() { LevelKey = "red", Times = [ At( 9, 0, 10, 0 ) ] }, new() { LevelKey = "orange", Times = [ At( 10, 0, 11, 0 ) ] }, new() { LevelKey = "green", Times = [ At( 11, 0, 12, 30 ) ] }, new() { LevelKey = "yellow", Times = [ At( 12, 30, 14, 0 ) ] } ] }
+					]
+				}
+			]
+		};
+	}
+
+	/// <summary>A drop-in: one level with no description and no sessions, so a season line and a Time column.</summary>
+	public static SiteProgram LiveBall() => new()
+	{
+		Id = 5,
+		SiteId = 1,
+		Group = ProgramGroup.Adult,
+		Slug = "live-ball-games",
+		Name = "Live Ball Games",
+		PriceCents = 1800,
+		PublicPriceCents = 2800,
+		PriceUnit = "Visit",
+		Sort = 1,
+		Active = true,
+		Levels = [ new() { Key = "all", Name = "All Levels" } ],
+		Schedules =
+		[
+			new()
+			{
+				Name = "Drop-In",
+				Hours =
+				[
+					new() { Days = [ DayOfWeek.Monday, DayOfWeek.Wednesday ], Cells = [ new() { LevelKey = "all", Times = [ new() { Start = new TimeOnly( 19, 0 ), End = new TimeOnly( 20, 30 ) } ] } ] },
+					new() { Days = [ DayOfWeek.Friday ], Cells = [ new() { LevelKey = "all", Times = [ new() { Start = new TimeOnly( 11, 30 ), End = new TimeOnly( 13, 0 ) } ] } ] }
+				]
+			}
+		]
+	};
+
+	/// <summary>The juniors Junior Development's Also list shows, itself among them.</summary>
+	public static IReadOnlyList<SiteProgram> Juniors( SiteProgram current ) =>
+	[
+		new() { Id = 1, SiteId = 1, Group = ProgramGroup.Junior, Slug = "quickstart", Name = "Quickstart", PriceCents = 9000, PriceUnit = "8 Week Session", Sort = 1, Active = true },
+		current,
+		new() { Id = 3, SiteId = 1, Group = ProgramGroup.Junior, Slug = "high-school-prep", Name = "High School Prep", ShortName = "HS Prep", PriceCents = 18000, PriceUnit = "Session", Sort = 3, Active = true }
+	];
+}

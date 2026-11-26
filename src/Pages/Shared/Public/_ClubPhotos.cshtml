@@ -1,0 +1,36 @@
+@model IReadOnlyList<Rtc.Web.Pages.Home.IndexModel.ClubPhoto>
+@{
+	var firstCaption = Model.Count == 0 ? null : Model[ 0 ].Caption;
+}
+<div id="club-photos" class="carousel slide rtc-photos" data-club-photos>
+	<div class="carousel-inner">
+		@for ( var i = 0; i < Model.Count; i++ )
+		{
+			var photo = Model[ i ];
+			<div class="carousel-item @( i == 0 ? "active" : null )" data-caption="@photo.Caption">
+				<img src="@Url.Content( photo.Url )" alt="@( photo.Caption ?? "" )" />
+			</div>
+		}
+	</div>
+	@if ( Model.Count > 1 )
+	{
+		<button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#club-photos" data-bs-slide="prev" aria-label="Previous Photo">&lsaquo;</button>
+		<button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#club-photos" data-bs-slide="next" aria-label="Next Photo">&rsaquo;</button>
+	}
+</div>
+<div class="rtc-photo-bar">
+	<strong data-photo-caption>@firstCaption</strong>
+	<span class="rtc-count" data-photo-count>1 of @Model.Count</span>
+</div>
+@if ( Model.Count > 1 )
+{
+	<div class="rtc-thumbs" role="group" aria-label="Choose a Photo">
+		@for ( var i = 0; i < Model.Count; i++ )
+		{
+			var photo = Model[ i ];
+			<button type="button" class="@( i == 0 ? "active" : null )" data-bs-target="#club-photos" data-bs-slide-to="@i" aria-label="Photo @( i + 1 )@( photo.Caption is null ? "" : $": {photo.Caption}" )" aria-current="@( i == 0 ? "true" : null )">
+				<img src="@Url.Content( photo.ThumbUrl )" alt="" loading="lazy" />
+			</button>
+		}
+	</div>
+}

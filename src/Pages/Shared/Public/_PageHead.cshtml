@@ -1,0 +1,28 @@
+@model Rtc.Web.Pages.Shared.PageHead
+<nav class="rtc-crumbs" aria-label="Breadcrumb">
+	@for ( var i = 0; i < Model.Crumbs.Count; i++ )
+	{
+		var crumb = Model.Crumbs[ i ];
+		if ( i > 0 )
+		{
+			<text> / </text>
+		}
+		if ( crumb.Path is not null )
+		{
+			<a href="@Url.Content( crumb.Path )">@crumb.Text</a>
+		}
+		else
+		{
+			@crumb.Text
+		}
+	}
+</nav>
+@if ( Model.SiteCode is not null )
+{
+	<span class="rtc-site-tag rtc-site-tag--@Model.SiteCode">@Model.SiteName</span>
+}
+<h1 class="mt-2 mb-2">@Model.Title</h1>
+@if ( Model.LedeHtml != "" )
+{
+	<div class="rtc-lede rtc-text">@Html.Raw( Model.LedeHtml )</div>
+}

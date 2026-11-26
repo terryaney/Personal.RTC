@@ -1,0 +1,23 @@
+@model Rtc.Web.Pages.Programs.ProgramModel.ScheduleList
+@using Rtc.Web.Pages.Programs
+@{
+	var tabbed = Model.Schedules.Count > 1;
+}
+<div class="@( tabbed ? "tab-content" : null )">
+	@for ( var i = 0; i < Model.Schedules.Count; i++ )
+	{
+		var schedule = Model.Schedules[ i ];
+		var caption = $"{Model.ProgramName}{( tabbed ? $" ({schedule.Name})" : "" )} weekly class times";
+
+		<div class="@( tabbed ? $"tab-pane{( i == 0 ? " active" : "" )}" : null )" id="@schedule.Id" role="@( tabbed ? "tabpanel" : null )" aria-labelledby="@( tabbed ? $"{schedule.Id}-tab" : null )">
+			<partial name="Public/_Sessions" model="schedule.Sessions" />
+			<partial name="Public/_ClassTimes" model="@( new ClassTimes.Block( schedule.ClassTimes, schedule.Sessions.SeasonLine, schedule.Sessions.Timeline is not null, caption ) )" />
+			@if ( schedule.NotesHtml != "" )
+			{
+				<div class="mt-5">
+					<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", schedule.NotesHtml ) )" />
+				</div>
+			}
+		</div>
+	}
+</div>
