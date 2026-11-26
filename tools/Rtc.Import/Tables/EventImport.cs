@@ -42,7 +42,7 @@ public static partial class EventImport
 		var table = report.Table(
 			"Event",
 			sourceRows: source.Events.Length,
-			"Title", "Recurring", "Who", "FirstDate", "LastDate", "Site / location", "Entry form", "EntryDeadline", "CostText", "Body" );
+			"Title", "Slug", "Recurring", "Who", "FirstDate", "LastDate", "Site / location", "Entry form", "EntryDeadline", "CostText", "Body" );
 
 		foreach ( var missing in approved.Keys.Where( k => !source.Events.Any( e => e.Title == k ) ) )
 		{
@@ -68,7 +68,7 @@ public static partial class EventImport
 				table.Guess( $"{where} When", item.When!, $"FirstDate = {Format( when.Value.First )} (no year in the text; used {source.CurrentYear})" );
 			}
 
-			var row = new Event { Title = copy.Title, IsRecurring = true, Who = item.Who };
+			var row = new Event { Title = copy.Title, Slug = Slug( copy.Title ), IsRecurring = true, Who = item.Who };
 			var occurrence = new EventOccurrence { Event = row, FirstDate = when?.First, LastDate = when?.Last, Body = copy.Body };
 			row.Occurrences.Add( occurrence );
 
@@ -102,7 +102,7 @@ public static partial class EventImport
 			db.Events.Add( row );
 			imported.Add( row.Title, occurrence );
 			table.Row(
-				row.Title, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site?.Code ?? row.LocationText,
+				row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site?.Code ?? row.LocationText,
 				occurrence.EntryFormDocument?.FileName, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
 		}
 
@@ -160,6 +160,10 @@ public static partial class EventImport
 		return date.YearGuessed && date.Date > eventDate ? date.Date.AddYears( -1 ) : date.Date;
 	}
 
+	/// <summary>"July 4th Family Tennis Extravaganza" gives "july-4th-family-tennis-extravaganza", as the admin's URL field fills it.</summary>
+	private static string Slug( string title ) =>
+		SlugPattern().Replace( title.ToLowerInvariant().Replace( "'", "" ).Replace( "’", "" ), "-" ).Trim( '-' );
+
 	private static string Format( DateOnly? date ) => date?.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ) ?? "";
 
 	[GeneratedRegex( @"^\s*Entry deadline\s*:?\s*(?<date>.+?)\s*$", RegexOptions.IgnoreCase )]
@@ -167,4 +171,7 @@ public static partial class EventImport
 
 	[GeneratedRegex( @"^\s*Cost\s*:\s*(?<cost>.+?)\s*$", RegexOptions.IgnoreCase )]
 	private static partial Regex CostPattern();
+
+	[GeneratedRegex( "[^a-z0-9]+" )]
+	private static partial Regex SlugPattern();
 }

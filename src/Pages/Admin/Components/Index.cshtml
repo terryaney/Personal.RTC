@@ -22,6 +22,7 @@
 		( "kit-site", "Site Page" ),
 		( "kit-services", "Service Pages" ),
 		( "kit-pros", "Our Pros" ),
+		( "kit-events", "Events" ),
 		( "kit-later", "Not Built Yet" )
 	};
 }
@@ -233,6 +234,33 @@
 		<div class="mt-4">
 			<partial name="Public/_ProGrid" model="Samples.Pros( Model.Photos, current: true )" />
 		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-events">
+		<h2 class="rtc-kit-name"><b>.rtc-ev-tiles</b>, <b>.rtc-ev-court</b>, <b>.rtc-ev-album</b>, <b>.rtc-ev-mosaic</b>, <b>.rtc-shot</b>, <b>.rtc-ev-band</b>, <b>.rtc-ev-gallery</b>, <b>.rtc-ev-years</b>, <b>.rtc-lightbox</b> &middot; <code>Public/_EventTiles</code>, <code>_EventCourt</code>, <code>_EventAlbum</code>, <code>_PhotoShot</code>, <code>_EventBand</code>, <code>_EventYears</code>, <code>_PhotoViewer</code> &middot; Events, made up around today: tiles with entries open, in 20 days (a photo from its earlier year), on now (an Indoor court), past with a Closing Summary and past with nothing; Last Year albums of seven, three and no photos; an event&rsquo;s band with a long cost and an earlier year&rsquo;s band; a gallery that opens the viewer; Previous Years with the shown year dimmed and filler cells</h2>
+		<partial name="Public/_EventTiles" model="Model.Events.Tiles" />
+		<div class="rtc-ev-albums mt-4">
+			@foreach ( var album in Model.Events.Albums )
+			{
+				<partial name="Public/_EventAlbum" model="album" />
+			}
+		</div>
+		<div class="mt-4">
+			<partial name="Public/_EventBand" model="Model.Events.Band" />
+		</div>
+		<div class="mt-4">
+			<partial name="Public/_EventBand" model="Model.Events.YearBand" />
+		</div>
+		<div class="rtc-ev-gallery mt-4">
+			@foreach ( var shot in Model.Events.Shots )
+			{
+				<partial name="Public/_PhotoShot" model="shot" />
+			}
+		</div>
+		<div class="mt-4">
+			<partial name="Public/_EventYears" model="Model.Events.Years" />
+		</div>
+		<partial name="Public/_PhotoViewer" model="Model.Events.Viewer" />
 	</section>
 
 	<section class="rtc-kit-item" id="kit-later">

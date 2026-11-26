@@ -1,0 +1,31 @@
+@model Rtc.Web.Pages.Events.EventAlbum
+@using Rtc.Web.Pages.Events
+<article class="rtc-ev-album" aria-labelledby="album-@Model.Id">
+	<div class="rtc-ev-album-head">
+		<h3 id="album-@Model.Id"><a href="@Url.Content( Model.Path )">@Model.Title</a></h3>
+		<span class="rtc-num">@Model.Days</span>
+	</div>
+	@if ( Model.Shots.Count > 0 )
+	{
+		<div class="rtc-ev-mosaic @Model.SizeClass">
+			@foreach ( var shot in Model.Shots )
+			{
+				<partial name="Public/_PhotoShot" model="shot" />
+			}
+		</div>
+	}
+	else
+	{
+		<div class="rtc-ev-nophoto">
+			<partial name="Public/_EventCourt" model="@( new EventCourt( Model.IsIndoor, true ) )" />
+			<span>No photos from @Model.Year.</span>
+		</div>
+	}
+	@if ( Model.SummaryHtml != "" )
+	{
+		<div class="rtc-ev-album-sum">
+			<span class="rtc-label">How It Turned Out&hellip;</span>
+			<div class="rtc-ev-summary rtc-text">@Html.Raw( Model.SummaryHtml )</div>
+		</div>
+	}
+</article>

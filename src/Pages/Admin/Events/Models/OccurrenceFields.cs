@@ -36,6 +36,9 @@ public sealed class OccurrenceInput
 	[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), Markdown]
 	public string? Body { get; set; }
 
+	[StringLength( 4000 ), Rule( StaffText.Rule ), Display( Name = "Closing Summary" ), Markdown]
+	public string? ClosingSummary { get; set; }
+
 	public static OccurrenceInput From( EventOccurrence occurrence ) => new()
 	{
 		FirstDate = occurrence.FirstDate,
@@ -44,7 +47,8 @@ public sealed class OccurrenceInput
 		EntryDeadline = occurrence.EntryDeadline,
 		CostText = occurrence.CostText,
 		ImageId = occurrence.ImageId,
-		Body = occurrence.Body
+		Body = occurrence.Body,
+		ClosingSummary = occurrence.ClosingSummary
 	};
 
 	public void ApplyTo( EventOccurrence occurrence )
@@ -56,6 +60,7 @@ public sealed class OccurrenceInput
 		occurrence.CostText = Text( CostText );
 		occurrence.ImageId = ImageId;
 		occurrence.Body = Text( Body );
+		occurrence.ClosingSummary = Text( ClosingSummary );
 	}
 
 	/// <summary>The Thumbnail picker, opening on the occurrence's own images; it has no Upload New, since they're added to its gallery.</summary>
@@ -75,13 +80,18 @@ public sealed class OccurrenceInput
 		);
 
 	/// <summary>Adds the rules the attributes can't check to <paramref name="modelState"/> under <c>Occurrence.*</c>.</summary>
-	public async Task ValidateAsync( ModelStateDictionary modelState, DocumentPicker entryForm, StaffText.Result preview, MediaLibrary media )
+	public async Task ValidateAsync( ModelStateDictionary modelState, OccurrenceForm form, MediaLibrary media )
 	{
 		void AddError( string property, string message ) => modelState.AddModelError( $"{OccurrenceForm.Prefix}.{property}", message );
 
-		if ( preview.Blocks )
+		if ( form.Preview.Blocks )
 		{
 			AddError( nameof( Body ), StaffText.Rule );
+		}
+
+		if ( form.SummaryPreview.Blocks )
+		{
+			AddError( nameof( ClosingSummary ), StaffText.Rule );
 		}
 
 		if ( FirstDate > LastDate )
@@ -94,7 +104,7 @@ public sealed class OccurrenceInput
 			AddError( nameof( EntryDeadline ), DeadlineRule );
 		}
 
-		if ( EntryFormDocumentId is { } documentId && !entryForm.Has( documentId ) )
+		if ( EntryFormDocumentId is { } documentId && !form.EntryForm.Has( documentId ) )
 		{
 			AddError( nameof( EntryFormDocumentId ), DocumentRule );
 		}
@@ -107,7 +117,7 @@ public sealed class OccurrenceInput
 }
 
 /// <summary>What <c>_OccurrenceFields</c> needs besides the fields, passed in <c>ViewData[ ViewDataKey ]</c>.</summary>
-public sealed record OccurrenceForm( DocumentPicker EntryForm, ImagePicker Thumbnail, StaffText.Result Preview )
+public sealed record OccurrenceForm( DocumentPicker EntryForm, ImagePicker Thumbnail, StaffText.Result Preview, StaffText.Result SummaryPreview )
 {
 	public const string ViewDataKey = "OccurrenceForm";
 

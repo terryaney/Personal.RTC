@@ -2731,6 +2731,711 @@ li:first-child > .rtc-menu-group {
 	}
 }
 
+/* Events (/events, /events/{slug}, /events/{slug}/{year}) */
+
+/* An event's photo, or with none a court drawn from above */
+
+.rtc-ev-photo {
+	position: relative;
+	display: block;
+	margin: 0;
+	background: var(--rtc-line);
+}
+
+.rtc-ev-photo > img,
+.rtc-ev-photo > svg {
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+}
+
+/* Outdoor: a blue court on green; Indoor: a green court on blue; faded once past */
+.rtc-ev-court .surround { fill: var(--rtc-green-ink); }
+.rtc-ev-court .court { fill: #2c5fae; }
+.rtc-ev-court .lines { fill: none; stroke: #fff; stroke-width: 3; }
+.rtc-ev-court .net { stroke: var(--rtc-navy); stroke-width: 5; }
+.rtc-ev-court .ball { fill: var(--rtc-optic); }
+.rtc-ev-court .seam { fill: none; stroke: #fff; stroke-width: 2.5; }
+.rtc-ev-court.is-past .court { fill: #5d7fb8; }
+.rtc-ev-court.is-past .surround { fill: #5c8f50; }
+.rtc-ev-court.is-indoor .surround { fill: var(--rtc-blue); }
+.rtc-ev-court.is-indoor .court { fill: #3b8a2a; }
+.rtc-ev-court.is-indoor.is-past .surround { fill: #4a68b0; }
+.rtc-ev-court.is-indoor.is-past .court { fill: #5c8f50; }
+
+/* A photo that opens the viewer; "+N" over the last one shown */
+
+.rtc-shot {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	background: var(--rtc-line);
+	border: 0;
+}
+
+.rtc-shot img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.rtc-shot:hover img {
+	opacity: .88;
+}
+
+.rtc-shot-more {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 1.5rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	color: var(--rtc-white);
+	background: rgba(11, 26, 58, .62);
+}
+
+/* The photo viewer: Bootstrap's modal and carousel on navy, with a thumbnail strip */
+
+.rtc-lightbox .modal-content {
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+	border: 0;
+	border-radius: 0;
+}
+
+.rtc-lightbox .modal-header {
+	border-bottom: 2px solid rgba(255, 255, 255, .8);
+}
+
+.rtc-lightbox .modal-title {
+	font-stretch: 112%;
+	font-weight: 800;
+}
+
+.rtc-lightbox .carousel-item img {
+	display: block;
+	width: 100%;
+	height: min(64vh, 44rem);
+	aspect-ratio: auto;
+	object-fit: contain;
+	background: #06102a;
+}
+
+.rtc-lightbox .rtc-photo-bar {
+	padding: .7rem 1rem;
+	border-bottom: 0;
+}
+
+.rtc-lightbox .rtc-photo-bar .rtc-count {
+	color: #b9c8ee;
+}
+
+/* One row that scrolls sideways, the shown photo outlined in optic yellow */
+.rtc-lightbox .rtc-thumbs {
+	display: flex;
+	gap: 4px;
+	margin: 0;
+	padding: 0 1rem 1rem;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	scrollbar-color: #4a5a80 transparent;
+}
+
+.rtc-lightbox .rtc-thumbs[hidden] {
+	display: none;
+}
+
+.rtc-lightbox .rtc-thumbs button {
+	flex: 0 0 4.5rem;
+}
+
+.rtc-lightbox .rtc-thumbs button.active img {
+	outline-color: var(--rtc-optic);
+}
+
+@media (min-width: 768px) {
+	.rtc-lightbox .rtc-thumbs button {
+		flex-basis: 6rem;
+	}
+}
+
+/* Photo tiles: the date on an optic flag over the photo (white once past), the whole tile a link */
+
+.rtc-ev-tiles {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2rem 1.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+@media (min-width: 576px) {
+	.rtc-ev-tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.rtc-ev-tile {
+	position: relative;
+}
+
+.rtc-ev-tile h3 {
+	margin: .85rem 0 .3rem;
+	font-size: 1.25rem;
+}
+
+.rtc-ev-tile > .rtc-site-tag {
+	margin-top: .85rem;
+}
+
+.rtc-ev-tile > .rtc-site-tag + h3 {
+	margin-top: .4rem;
+}
+
+.rtc-ev-tile h3 a::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.rtc-ev-tile:hover .rtc-ev-photo img {
+	opacity: .9;
+}
+
+.rtc-ev-tile.is-past .rtc-ev-photo > img {
+	filter: saturate(.85);
+}
+
+.rtc-ev-tile p {
+	margin: 0;
+	font-size: .95rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-tile p + p {
+	margin-top: .2rem;
+}
+
+/* A past date's Closing Summary, cut to three lines */
+.rtc-ev-tile .rtc-ev-tile-sum {
+	display: -webkit-box;
+	margin-top: .45rem;
+	overflow: hidden;
+	color: #2a3755;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+}
+
+.rtc-ev-flag {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	padding: .35rem .65rem .4rem;
+	font-size: 1.05rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+	border-bottom: 3px solid var(--rtc-navy);
+}
+
+.rtc-ev-flag small {
+	display: block;
+	margin-top: .15rem;
+	font-size: .7rem;
+	font-weight: 700;
+}
+
+.rtc-ev-flag.is-past {
+	background: var(--rtc-white);
+}
+
+.rtc-ev-soon {
+	display: inline-block;
+	padding: .05rem .4rem;
+	font-weight: 800;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+}
+
+.rtc-ev-closed {
+	font-weight: 700;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-empty {
+	max-width: 46rem;
+	padding: 1.1rem 1.25rem;
+	font-size: 1.05rem;
+	background: var(--rtc-mist);
+	border-left: 4px solid var(--rtc-green);
+}
+
+.rtc-ev-empty p:last-child {
+	margin-bottom: 0;
+}
+
+/* Last Year: an album per date, a featured photo at twice the size and four beside it, then How It Turned Out */
+
+.rtc-ev-albums {
+	display: grid;
+	gap: 2.75rem 3rem;
+}
+
+.rtc-ev-album-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .2rem 1rem;
+	margin-bottom: .75rem;
+}
+
+.rtc-ev-album-head h3 {
+	margin: 0;
+	font-size: 1.35rem;
+}
+
+.rtc-ev-album-head .rtc-num {
+	font-weight: 700;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-mosaic {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-auto-rows: 7.5rem;
+	gap: 4px;
+}
+
+.rtc-ev-mosaic > :first-child {
+	grid-row: span 2;
+	grid-column: span 2;
+}
+
+.rtc-ev-mosaic.is-one {
+	grid-auto-rows: auto;
+}
+
+.rtc-ev-mosaic.is-one .rtc-shot {
+	aspect-ratio: 3 / 2;
+}
+
+/* Two to four photos stretch the small ones so no cell is left empty */
+.rtc-ev-mosaic.is-2 > :nth-child(2),
+.rtc-ev-mosaic.is-4 > :last-child {
+	grid-column: span 2;
+}
+
+.rtc-ev-nophoto {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	align-items: center;
+	gap: 1rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-nophoto svg {
+	display: block;
+	width: 100%;
+}
+
+.rtc-ev-album-sum {
+	margin-top: 1rem;
+}
+
+.rtc-ev-album-sum .rtc-ev-summary {
+	margin-top: .3rem;
+	font-size: 1.08rem;
+	line-height: 1.55;
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-mosaic {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-auto-rows: 8.5rem;
+	}
+
+	.rtc-ev-mosaic.is-2 > :nth-child(2),
+	.rtc-ev-mosaic.is-3 > :not(:first-child),
+	.rtc-ev-mosaic.is-4 > :nth-child(2) {
+		grid-row: span 2;
+	}
+
+	.rtc-ev-mosaic.is-4 > :last-child {
+		grid-column: auto;
+	}
+}
+
+@media (min-width: 1200px) {
+	.rtc-ev-albums {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.rtc-ev-mosaic {
+		grid-auto-rows: 7rem;
+	}
+}
+
+/* An event's page: a navy band like a pro's, its photo in a court line */
+
+.rtc-ev-band {
+	padding: .9rem 0 clamp(2rem, 4vw, 3rem);
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+}
+
+.rtc-ev-band .rtc-crumbs,
+.rtc-ev-band .rtc-crumbs a:not(.btn) {
+	color: #b9c8ee;
+}
+
+.rtc-ev-band a:not(.btn) {
+	color: var(--rtc-white);
+}
+
+.rtc-ev-band a:not(.btn):hover,
+.rtc-ev-band .rtc-crumbs a:not(.btn):hover {
+	color: var(--rtc-optic);
+}
+
+.rtc-ev-band-grid {
+	display: grid;
+	gap: 1.5rem 3rem;
+	margin-top: .75rem;
+}
+
+/* Smaller than a pro's name, so "Championships" fits its column without breaking */
+.rtc-ev-band h1 {
+	margin: .9rem 0 .5rem;
+	font-size: clamp(1.85rem, 4.2vw, 3.25rem);
+	font-stretch: 112%;
+	text-wrap: balance;
+	line-height: .98;
+	color: var(--rtc-white);
+	overflow-wrap: break-word;
+}
+
+.rtc-ev-who {
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-band .rtc-ev-who {
+	font-size: 1.1rem;
+	color: #b9c8ee;
+}
+
+.rtc-ev-band .rtc-ev-photo {
+	background: #1a2a50;
+}
+
+/* The details between white court lines, the date flag at their upper right (above them on phones) */
+.rtc-ev-band-details {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: .9rem 1.25rem;
+	margin-top: 1.4rem;
+	padding: .9rem 0;
+	border-top: 2px solid rgba(255, 255, 255, .8);
+	border-bottom: 2px solid rgba(255, 255, 255, .8);
+}
+
+.rtc-ev-band-details > .rtc-ev-flag {
+	position: static;
+	order: -1;
+	justify-self: end;
+}
+
+.rtc-ev-band-facts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: .9rem 1.25rem;
+	margin: 0;
+}
+
+.rtc-ev-band-facts > .is-wide {
+	grid-column: 1 / -1;
+}
+
+.rtc-ev-band-facts .rtc-label {
+	color: #b9c8ee;
+}
+
+.rtc-ev-band-facts dd {
+	margin: .15rem 0 0;
+	font-weight: 700;
+}
+
+.rtc-ev-band-facts dd small,
+.rtc-ev-band-facts .rtc-ev-closed {
+	display: block;
+	font-weight: 400;
+	color: #b9c8ee;
+}
+
+@media (min-width: 576px) {
+	.rtc-ev-band-details {
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+	}
+
+	.rtc-ev-band-details > .rtc-ev-flag {
+		order: 0;
+	}
+}
+
+/* From 992px the title's top meets the photo's top and the details' bottom rule its bottom; taller details run past the photo instead */
+@media (min-width: 992px) {
+	.rtc-ev-band-grid {
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+	}
+
+	.rtc-ev-band-main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.rtc-ev-band-main h1 {
+		margin-top: 0;
+	}
+
+	.rtc-ev-band-main .rtc-ev-who {
+		margin-bottom: 1.4rem;
+	}
+
+	.rtc-ev-band-main .rtc-ev-band-details {
+		margin-top: auto;
+	}
+
+	.rtc-ev-band-grid > .rtc-ev-photo {
+		align-self: start;
+	}
+}
+
+/* An event's text and How It Turned Out, on mist: larger and darker than a lede (people read the summary for their names) */
+.rtc-ev-summary {
+	max-width: 46rem;
+	font-size: 1.25rem;
+	line-height: 1.6;
+	color: var(--rtc-navy);
+}
+
+.rtc-ev-summary > :last-child {
+	margin-bottom: 0;
+}
+
+/* On the event page: a green square over a blue one at the upper left, as Home's banner marks its lines, the text hanging beside them */
+.rtc-ev-summary.is-marked {
+	position: relative;
+	padding-left: 1.75rem;
+}
+
+.rtc-ev-summary.is-marked::before {
+	content: '';
+	position: absolute;
+	top: .3rem;
+	left: 0;
+	width: .75rem;
+	height: 1.65rem;
+	background: linear-gradient(var(--rtc-green) 0 .75rem, transparent .75rem .9rem, var(--rtc-blue) .9rem);
+}
+
+/* This Year's Photos, Event Photos */
+
+.rtc-ev-gallery {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+}
+
+.rtc-ev-gallery .rtc-shot {
+	aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-gallery {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1200px) {
+	.rtc-ev-gallery {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+/* Previous Years: What's New's grid. Column rules are backgrounds, so they run unbroken to the last row past empty cells;
+   row rules sit inside each column; filler cells finish a last row after the first so its rule spans every column. */
+.rtc-ev-years {
+	--rtc-year-pic: 6.5rem;
+	--rtc-year-gap: 3rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	column-gap: var(--rtc-year-gap);
+	border-top: 4px solid var(--rtc-navy);
+	background-repeat: no-repeat;
+	background-size: 1px 100%;
+}
+
+.rtc-ev-year {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--rtc-year-pic) minmax(0, 1fr);
+	gap: 1rem;
+	padding: 1.1rem 0;
+}
+
+.rtc-ev-year + .rtc-ev-year {
+	border-top: 1px solid var(--rtc-line);
+}
+
+a.rtc-ev-year:not(.btn) {
+	font-weight: 400;
+	color: inherit;
+}
+
+a.rtc-ev-year:hover .rtc-ev-year-title {
+	color: var(--rtc-link-hover);
+}
+
+a.rtc-ev-year:hover .rtc-ev-year-pic {
+	opacity: .85;
+}
+
+.rtc-ev-year-fill {
+	display: none;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-ev-year-pic {
+	display: block;
+	background: var(--rtc-line);
+}
+
+.rtc-ev-year-pic img,
+.rtc-ev-year-pic svg {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+
+/* Every box the same height: the picture's */
+.rtc-ev-year-body {
+	display: flex;
+	flex-direction: column;
+	height: var(--rtc-year-pic);
+	overflow: hidden;
+}
+
+.rtc-ev-year-title {
+	font-stretch: 105%;
+	font-weight: 800;
+	line-height: 1.2;
+	color: var(--rtc-blue);
+}
+
+.rtc-ev-year-sum {
+	display: -webkit-box;
+	margin-top: .3rem;
+	overflow: hidden;
+	font-size: .9rem;
+	line-height: 1.3;
+	color: #2a3755;
+	-webkit-line-clamp: 4;
+	-webkit-box-orient: vertical;
+}
+
+.rtc-ev-year-none {
+	margin-top: .3rem;
+	font-size: .9rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ev-year.is-shown > :not(.rtc-ev-year-flag) {
+	opacity: .38;
+}
+
+.rtc-ev-year.is-shown .rtc-ev-year-title {
+	color: var(--rtc-navy);
+}
+
+.rtc-ev-year-flag {
+	position: absolute;
+	top: 1.1rem;
+	left: 0;
+	width: var(--rtc-year-pic);
+	padding: .2rem 0;
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-align: center;
+	text-transform: uppercase;
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+	border-bottom: 3px solid var(--rtc-green);
+}
+
+@media (min-width: 768px) {
+	.rtc-ev-years {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		background-image: linear-gradient(var(--rtc-line), var(--rtc-line));
+		background-position: 50% 0;
+	}
+
+	.rtc-ev-year:nth-child(n) {
+		border-top: 0;
+	}
+
+	.rtc-ev-year:nth-child(n+3) {
+		border-top: 1px solid var(--rtc-line);
+	}
+
+	.rtc-ev-year-fill.is-md {
+		display: block;
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-years {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		background-image: linear-gradient(var(--rtc-line), var(--rtc-line)), linear-gradient(var(--rtc-line), var(--rtc-line));
+		background-position: calc((100% - 2 * var(--rtc-year-gap)) / 3 + var(--rtc-year-gap) / 2) 0, calc((100% - 2 * var(--rtc-year-gap)) * 2 / 3 + var(--rtc-year-gap) * 1.5) 0;
+	}
+
+	.rtc-ev-year:nth-child(n+3) {
+		border-top: 0;
+	}
+
+	.rtc-ev-year:nth-child(n+4) {
+		border-top: 1px solid var(--rtc-line);
+	}
+
+	.rtc-ev-year-fill.is-md {
+		display: none;
+	}
+
+	.rtc-ev-year-fill.is-lg {
+		display: block;
+	}
+}
+
 /* Component sheet (staff only, /admin/components): each item under a monospace name; bands stand in for the page section a component sits on */
 
 .rtc-kit-contents {

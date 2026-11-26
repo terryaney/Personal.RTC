@@ -21,6 +21,11 @@ declare namespace bootstrap {
 		hide(): void;
 	}
 
+	class Carousel {
+		static getOrCreateInstance( element: Element ): Carousel;
+		to( index: number ): void;
+	}
+
 	class Offcanvas {
 		static getOrCreateInstance( element: Element ): Offcanvas;
 		show(): void;

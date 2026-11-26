@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -10,15 +11,20 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>An event: a one-time event edits its one occurrence on the same form; a recurring event lists its occurrences.</summary>
-public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
 {
 	[EditsTable( nameof( Event ) )]
 	public sealed class EventInput
 	{
 		public const string WhereRule = "Pick a site or type a location, not both; or leave both blank.";
+		public const string SlugRule = "Use 1 to 80 lowercase letters, numbers and dashes (like adult-doubles-tournament), not used by another event, even a deleted one.";
 
 		[Required, StringLength( 150 ), Rule( "Enter 1 to 150 characters." )]
 		public string Title { get; set; } = "";
+
+		/// <summary>Only when adding; a saved event's slug never changes.</summary>
+		[Rule( SlugRule ), Display( Name = "URL" )]
+		public string? Slug { get; set; }
 
 		[StringLength( 100 ), Rule( "Use 100 characters or fewer, or leave it blank." ), Display( Name = "Who" )]
 		public string? Who { get; set; }
@@ -79,6 +85,9 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	/// <summary>The event's title once it has one, so the crumb names it.</summary>
 	public string CrumbTitle => string.IsNullOrWhiteSpace( Input.Title ) ? Heading : Input.Title.Trim();
 
+	/// <summary>The public page's path before the slug, e.g. "/rtc/events/".</summary>
+	public string PublicPathPrefix => $"{Request.PathBase}/events/";
+
 	public string HandlerUrl( IUrlHelper url, string handler ) =>
 		Id is null
 			? url.Page( "/Admin/Events/Item", handler, new { site = AdminSite.Club } )!
@@ -112,7 +121,13 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		if ( Id is not null && linked is null ) return NotFound();
 
 		var locationText = Text( Input.LocationText );
+		var slug = Input.Slug?.Trim() ?? "";
 		await LoadFormAsync();
+
+		if ( linked is null && ( slug.Length is 0 or > 80 || !SlugPattern().IsMatch( slug ) || await db.Events.AnyAsync( e => e.Slug == slug ) ) )
+		{
+			AddError( nameof( Input.Slug ), EventInput.SlugRule );
+		}
 
 		if ( Input.SiteId is not null && locationText is not null )
 		{
@@ -133,7 +148,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		}
 		else
 		{
-			await Occurrence.ValidateAsync( ModelState, Form.EntryForm, Form.Preview, media );
+			await Occurrence.ValidateAsync( ModelState, Form, media );
 		}
 
 		if ( !ModelState.IsValid ) return Page();
@@ -142,7 +157,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 		if ( linked is null )
 		{
-			linked = new Event { Title = "", IsRecurring = Recurring };
+			linked = new Event { Title = "", Slug = slug, IsRecurring = Recurring };
 			db.Events.Add( linked );
 		}
 
@@ -253,13 +268,16 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	private void AddError( string property, string message ) =>
 		ModelState.AddModelError( $"{nameof( Input )}.{property}", message );
 
+	[GeneratedRegex( @"^[a-z0-9]+(-[a-z0-9]+)*$" )]
+	private static partial Regex SlugPattern();
+
 	private StaffText.Result Render( string? body ) =>
 		StaffText.Render( body, DataValues.ByName( Values ), preview: true, Request.PathBase );
 
 	private async Task LoadFormAsync()
 	{
 		var occurrenceId = Current?.Occurrences.FirstOrDefault()?.Id;
-		Form = new( await Occurrence.EntryFormPickerAsync( db, Url, occurrenceId ), await Occurrence.ThumbnailPickerAsync( media, occurrenceId ), Render( Text( Occurrence.Body ) ) );
+		Form = new( await Occurrence.EntryFormPickerAsync( db, Url, occurrenceId ), await Occurrence.ThumbnailPickerAsync( media, occurrenceId ), Render( Text( Occurrence.Body ) ), Render( Text( Occurrence.ClosingSummary ) ) );
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 

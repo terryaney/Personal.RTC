@@ -1,0 +1,31 @@
+@model Rtc.Web.Pages.Shared.PhotoViewer
+@using System.Text.Json
+@if ( Model.Galleries.Count > 0 )
+{
+	var galleries = Model.Galleries.ToDictionary( g => g.Key, g => new
+	{
+		title = g.Title,
+		photos = g.Photos.Select( p => new { url = Url.Content( p.Url ), thumb = Url.Content( p.ThumbUrl ), caption = p.Caption } )
+	} );
+
+	<div class="modal fade rtc-lightbox" id="photo-viewer" tabindex="-1" aria-labelledby="photo-viewer-title" aria-hidden="true" data-photo-viewer-modal>
+		<div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 class="modal-title h5" id="photo-viewer-title" data-viewer-title></h2>
+					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body p-0">
+					<div id="photo-viewer-carousel" class="carousel slide rtc-photos" data-bs-interval="false" data-viewer-carousel>
+						<div class="carousel-inner" data-viewer-items></div>
+						<button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#photo-viewer-carousel" data-bs-slide="prev" aria-label="Previous Photo" title="Previous Photo" data-viewer-ctrl>&lsaquo;</button>
+						<button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#photo-viewer-carousel" data-bs-slide="next" aria-label="Next Photo" title="Next Photo" data-viewer-ctrl>&rsaquo;</button>
+					</div>
+					<div class="rtc-photo-bar"><strong data-viewer-caption></strong><span class="rtc-count" data-viewer-count></span></div>
+					<div class="rtc-thumbs" role="group" aria-label="Choose a Photo" data-viewer-thumbs></div>
+				</div>
+			</div>
+		</div>
+		<script type="application/json" data-viewer-galleries>@Html.Raw( JsonSerializer.Serialize( galleries ) )</script>
+	</div>
+}

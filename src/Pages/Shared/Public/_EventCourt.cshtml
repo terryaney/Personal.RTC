@@ -1,0 +1,18 @@
+@model Rtc.Web.Pages.Events.EventCourt
+<svg class="rtc-ev-court @( Model.IsIndoor ? "is-indoor" : null ) @( Model.IsPast ? "is-past" : null )" viewBox="0 0 360 240" role="img" aria-label="No photo yet">
+	<rect class="surround" width="360" height="240" />
+	<rect class="court" x="38" y="46" width="284" height="148" />
+	<g class="lines">
+		<rect x="40" y="48" width="280" height="144" />
+		<line x1="40" y1="66" x2="320" y2="66" />
+		<line x1="40" y1="174" x2="320" y2="174" />
+		<line x1="108" y1="66" x2="108" y2="174" />
+		<line x1="252" y1="66" x2="252" y2="174" />
+		<line x1="108" y1="120" x2="252" y2="120" />
+		<line x1="40" y1="120" x2="46" y2="120" />
+		<line x1="314" y1="120" x2="320" y2="120" />
+	</g>
+	<line class="net" x1="180" y1="38" x2="180" y2="202" />
+	<circle class="ball" cx="236" cy="94" r="9" />
+	<path class="seam" d="M229 88 q7 6 0 13 M243 87 q-7 7 0 14" />
+</svg>

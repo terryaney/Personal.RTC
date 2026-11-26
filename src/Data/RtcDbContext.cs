@@ -54,6 +54,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Site>().HasIndex( s => s.Code ).IsUnique();
 		modelBuilder.Entity<Document>().HasIndex( d => d.FileName ).IsUnique();
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
+		modelBuilder.Entity<Event>().HasIndex( e => e.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.SiteId, p.Page, p.BlockKey } ).IsUnique();
 		modelBuilder.Entity<MaintenanceCheck>().HasIndex( c => new { c.SiteId, c.Page } ).IsUnique();
 		modelBuilder.Entity<PriceGroup>( b =>

@@ -25,6 +25,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	/// <summary>The real sites, as Home shows them.</summary>
 	public IReadOnlyList<SiteCards.Card> Sites { get; private set; } = [];
 
+	public Samples.EventSheet Events { get; private set; } = null!;
+
 	public async Task OnGetAsync()
 	{
 		Today = ClubTime.Today( time );
@@ -47,5 +49,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 		var sites = await db.Sites.AsNoTracking().Include( s => s.Photo ).OrderBy( s => s.Id ).ToListAsync();
 		Sites = await SiteCards.LoadAsync( db, sites, valuesCache.Get( db ).Texts( null ), Request.PathBase, Today );
+		Events = Samples.Events( Photos, Today );
 	}
 }

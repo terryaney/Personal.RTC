@@ -1,4 +1,5 @@
 using Rtc.Web.Infrastructure;
+using Rtc.Web.Pages.Events;
 using Rtc.Web.Pages.Home;
 using Rtc.Web.Pages.Programs;
 using Rtc.Web.Pages.Pros;
@@ -208,6 +209,64 @@ public static class Samples
 		new( "Kornelia “Korni” Staniszewska", "#kit-pros", photos.ElementAtOrDefault( 2 )?.Url, "Teaching Pro", true ),
 		[ new( "Birthplace", "Tczew, Poland" ), new( "Resides", "Rochester, MN" ), new( "Education", "Augustana University, Sioux Falls, SD. 2019 B.A. Exercise Science" ) ]
 	);
+
+	/// <summary>What the sheet's Events entry shows, every piece built by the Events pages' own builders.</summary>
+	public sealed record EventSheet(
+		IReadOnlyList<EventTile> Tiles, IReadOnlyList<EventAlbum> Albums, EventBand Band, EventBand YearBand,
+		PreviousYears Years, IReadOnlyList<PhotoViewer.Shot> Shots, PhotoViewer Viewer );
+
+	/// <summary>Made-up events around today with the Home photos: tiles still to come (entries open, In N days), on now, past with a summary and past with nothing;
+	/// albums of seven, three and no photos; a band with a long cost and one for an earlier year; four Previous Years, one shown.</summary>
+	public static EventSheet Events( IReadOnlyList<Home.IndexModel.ClubPhoto> clubPhotos, DateOnly today )
+	{
+		var pool = clubPhotos.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption ) ).ToList();
+		IReadOnlyList<PhotoViewer.Photo> Pick( int count ) => pool.Count == 0 ? [] : [ .. Enumerable.Range( 0, count ).Select( i => pool[ i % pool.Count ] ) ];
+
+		var indoor = Site( today );
+		indoor.Address = "2700 Country Club Road SW\nRochester, MN 55902";
+		var outdoor = new Site { Id = 2, Code = "outdoor", Name = "Outdoor Site", Address = "Kutzky Park, 13th Ave. & 2nd St. NW\nRochester MN, 55901" };
+
+		Event Linked( string title, Site site, string? who ) => new() { Title = title, Slug = "#kit-events", Site = site, SiteId = site.Id, Who = who, IsRecurring = true };
+		EventOccurrence Occurrence( int id, int first, int last, string? summary = null ) =>
+			new() { Id = id, FirstDate = today.AddDays( first ), LastDate = today.AddDays( last ), CostText = "TBD", ClosingSummary = summary, Body = "Round robin play, grouped by level, with pizza after." };
+		EventList.Dated Date( Event linked, EventOccurrence occurrence, IReadOnlyList<PhotoViewer.Photo> photos, PhotoViewer.Photo? lead, bool isLatest = true ) =>
+			EventList.For( linked, occurrence, photos, lead ?? photos.FirstOrDefault(), isLatest, Values, "", today );
+
+		var city = Linked( "City Championships", outdoor, "Juniors and Adults" );
+		var cityNow = Occurrence( 1, 9, 11 );
+		cityNow.CostText = "$40 per player per singles event, $20 per player per doubles event";
+		cityNow.EntryDeadline = today.AddDays( 7 );
+		cityNow.EntryFormDocument = new Document { FileName = "Rochester_City_Tennis_Championships.pdf", Title = "Entry Form", FilePath = "" };
+		var earlier = new[]
+		{
+			Date( city, Occurrence( 2, -365, -363, "A record turnout for the parent/child round robin, and the adult mixed final went to a third-set tiebreak. Thanks to everyone who played and watched." ), Pick( 7 ), null, false ),
+			Date( city, Occurrence( 3, -730, -728 ), Pick( 2 ), null, false ),
+			Date( city, Occurrence( 4, -1095, -1093, "Rain moved Saturday's matches indoors, and the finals finished outside on Sunday afternoon. Thanks to the Indoor Site staff for making room on short notice, to our volunteers, and to every player who waited out the weather with us." ), [], null, false ),
+			Date( city, Occurrence( 5, -1460, -1458, "The first City Championships back at Kutzky Park." ), Pick( 3 ), null, false )
+		};
+		var cityLatest = Date( city, cityNow, Pick( 1 ), null );
+
+		var tiles = new[]
+		{
+			cityLatest,
+			Date( Linked( "Ice Cream Social", outdoor, "Juniors" ), Occurrence( 6, 20, 20 ), [], earlier[ 0 ].Photos.LastOrDefault() ),
+			Date( Linked( "Family Day", indoor, "Everyone" ), Occurrence( 7, 0, 1 ), [], null ),
+			Date( Linked( "Adult Doubles", outdoor, "Adults" ), Occurrence( 8, -20, -20, "A full draw in all three events and every team got its two matches, with the mixed final running past eight o'clock under the lights. Thanks to our volunteers at the desk." ), Pick( 3 ), null ),
+			Date( Linked( "Junior Team Challenge", outdoor, "High School Players" ), Occurrence( 9, -40, -40 ), [], null )
+		};
+
+		var random = new Random( 26 );
+
+		return new EventSheet(
+			[ .. tiles.Select( d => EventTile.For( d, today ) ) ],
+			[ .. new[] { earlier[ 0 ], earlier[ 3 ], earlier[ 2 ] }.Select( d => EventAlbum.For( d, random ) ) ],
+			EventBand.ForEvent( cityLatest, today ),
+			EventBand.ForYear( earlier[ 0 ], cityLatest, earlier[ 0 ].Photos.FirstOrDefault() ),
+			PreviousYears.For( earlier, earlier[ 0 ], random ),
+			[ .. earlier[ 0 ].Photos.Select( ( p, i ) => new PhotoViewer.Shot( earlier[ 0 ].GalleryKey, i, earlier[ 0 ].Photos.Count, p ) ) ],
+			new PhotoViewer( [ .. earlier.Where( d => d.Photos.Count > 0 ).Select( d => d.Gallery ) ] )
+		);
+	}
 
 	public static IReadOnlyList<LinkItem> Links() =>
 	[

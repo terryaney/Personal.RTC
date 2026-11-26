@@ -21,7 +21,8 @@
 }
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
-	  data-staff-text="@( Model.IsRecurring ? null : Model.HandlerUrl( Url, "Preview" ) )">
+	  data-staff-text="@( Model.IsRecurring ? null : Model.HandlerUrl( Url, "Preview" ) )"
+	  data-slug-prefix="@( Model.Current is null ? Model.PublicPathPrefix : null )" data-slug-noun="Event">
 	@if ( Model.Id is null )
 	{
 		<input type="hidden" asp-for="Recurring" />
@@ -29,8 +30,12 @@
 	<div class="row g-3 mb-4">
 		<div class="col-lg-6">
 			<label asp-for="Input.Title" class="form-label"></label>
-			<input asp-for="Input.Title" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
+			<input asp-for="Input.Title" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-slug-source />
 			<span asp-validation-for="Input.Title"></span>
+			@if ( Model.Current is not null )
+			{
+				<div class="form-text">URL: @Model.PublicPathPrefix@Model.Current.Slug</div>
+			}
 		</div>
 		<div class="col-lg-6">
 			<label asp-for="Input.Who" class="form-label"></label>
@@ -53,6 +58,18 @@
 			<input asp-for="Input.LocationText" class="form-control" placeholder="When it isn't at a site" />
 			<span asp-validation-for="Input.LocationText"></span>
 		</div>
+		@if ( Model.Current is null )
+		{
+			<div class="col-lg-6">
+				<label asp-for="Input.Slug" class="form-label"></label>
+				<div class="input-group">
+					<span class="input-group-text">@Model.PublicPathPrefix</span>
+					<input asp-for="Input.Slug" class="form-control" placeholder="e.g. adult-doubles-tournament" autocapitalize="off" spellcheck="false" data-slug />
+				</div>
+				<div class="form-text">The event's public page. Filled from the Title when you leave it; it can't change once the event is saved, so links people share keep working.</div>
+				<span asp-validation-for="Input.Slug"></span>
+			</div>
+		}
 	</div>
 
 	@if ( !Model.IsRecurring )

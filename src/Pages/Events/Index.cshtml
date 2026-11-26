@@ -1,0 +1,60 @@
+@page "/events"
+@model Rtc.Web.Pages.Events.IndexModel
+@using Rtc.Web.Pages.Admin
+@using Rtc.Web.Pages.Shared
+@{
+	const string title = "Events";
+	const string lede = "<p>Tournaments, family days and club events at both sites. Players enter with the event&rsquo;s entry form; everyone is welcome to come and watch.</p>";
+
+	ViewData[ "Title" ] = title;
+	ViewData[ "Description" ] = $"Tournaments, family days and club events at the {PublicLayout.ClubName}, with photos from past events.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Events;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( title, Url.Page( "/Admin/Events/Index", new { site = AdminSite.Club } )! );
+}
+
+<header class="rtc-page-head rtc-page-head--facts">
+	<div class="container">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( title ) ], title, null, null, lede ) )" />
+	</div>
+</header>
+
+<section class="rtc-section" aria-labelledby="up-title">
+	<div class="container">
+		<div class="rtc-head"><h2 id="up-title">Coming Up</h2></div>
+		@if ( Model.ComingUp.Count > 0 )
+		{
+			<partial name="Public/_EventTiles" model="Model.ComingUp" />
+		}
+		else
+		{
+			<div class="rtc-ev-empty"><p><strong>Nothing is scheduled right now.</strong> New events go up here as soon as their dates are set.</p></div>
+		}
+	</div>
+</section>
+
+@if ( Model.EarlierThisYear.Count > 0 )
+{
+	<section class="rtc-section rtc-section--mist" aria-labelledby="past-title">
+		<div class="container">
+			<div class="rtc-head"><h2 id="past-title">Earlier This Year</h2></div>
+			<partial name="Public/_EventTiles" model="Model.EarlierThisYear" />
+		</div>
+	</section>
+}
+
+@if ( Model.LastYear.Count > 0 )
+{
+	<section class="rtc-section" aria-labelledby="last-title">
+		<div class="container">
+			<div class="rtc-head"><h2 id="last-title">Last Year</h2></div>
+			<div class="rtc-ev-albums">
+				@foreach ( var album in Model.LastYear )
+				{
+					<partial name="Public/_EventAlbum" model="album" />
+				}
+			</div>
+		</div>
+	</section>
+}
+
+<partial name="Public/_PhotoViewer" model="Model.Viewer" />

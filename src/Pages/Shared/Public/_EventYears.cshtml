@@ -1,0 +1,48 @@
+@model Rtc.Web.Pages.Events.PreviousYears
+@using Rtc.Web.Pages.Events
+@{
+	async Task Inner( PreviousYears.Box box )
+	{
+		<span class="rtc-ev-year-pic">
+			@if ( box.Photo is not null )
+			{
+				<img src="@Url.Content( box.Photo.ThumbUrl )" alt="" loading="lazy" />
+			}
+			else
+			{
+				<partial name="Public/_EventCourt" model="@( new EventCourt( box.IsIndoor, true ) )" />
+			}
+		</span>
+		<span class="rtc-ev-year-body">
+			<strong class="rtc-ev-year-title">@box.Title</strong>
+			@if ( box.Summary != "" )
+			{
+				<span class="rtc-ev-year-sum">@box.Summary</span>
+			}
+			else
+			{
+				<span class="rtc-ev-year-none">@box.Count</span>
+			}
+		</span>
+	}
+}
+<div class="rtc-ev-years">
+	@foreach ( var box in Model.Boxes )
+	{
+		if ( box.IsShown )
+		{
+			<div class="rtc-ev-year is-shown" aria-current="page">
+				@{ await Inner( box ); }
+				<span class="rtc-ev-year-flag">Showing</span>
+			</div>
+		}
+		else
+		{
+			<a class="rtc-ev-year" href="@Url.Content( box.Path )">@{ await Inner( box ); }</a>
+		}
+	}
+	@for ( var i = 0; i < Math.Max( Model.FillLarge, Model.FillMedium ); i++ )
+	{
+		<span class="rtc-ev-year-fill @( i < Model.FillLarge ? "is-lg" : null ) @( i < Model.FillMedium ? "is-md" : null )" aria-hidden="true"></span>
+	}
+</div>

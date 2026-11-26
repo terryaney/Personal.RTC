@@ -58,3 +58,27 @@
 		</ul>
 	</div>
 </div>
+
+<div class="admin-text-editor mb-4">
+	<div class="admin-text-input">
+		<div class="admin-text-head">
+			<h2 class="h5"><label asp-for="ClosingSummary"></label></h2>
+			<partial name="_PanelButton" model="PanelButton.DataValues" />
+			<partial name="_PanelButton" model="PanelButton.Formatting" />
+		</div>
+		<textarea asp-for="ClosingSummary" class="form-control" rows="5" data-staff-text-input></textarea>
+		<div class="form-text">A few lines on how it went, shown under How It Turned Out&hellip; once the last day has passed.</div>
+		<span asp-validation-for="ClosingSummary"></span>
+	</div>
+
+	<div class="admin-text-preview">
+		<div class="admin-text-head"><h2 class="h5" id="summary-preview">Preview</h2></div>
+		<div class="admin-text-preview-body" role="region" aria-labelledby="summary-preview" data-staff-text-preview>@Html.Raw( form.SummaryPreview.Html )</div>
+		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
+			@foreach ( var problem in form.SummaryPreview.Problems )
+			{
+				<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+			}
+		</ul>
+	</div>
+</div>

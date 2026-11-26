@@ -12,6 +12,8 @@ public class EventOccurrence
 	public DateOnly? EntryDeadline { get; set; }
 	public string? CostText { get; set; }
 	public string? Body { get; set; }
+	/// <summary>Staff markdown written after the event; the public site shows it only once <see cref="LastDate"/> has passed.</summary>
+	public string? ClosingSummary { get; set; }
 	/// <summary>The optional thumbnail, any library image; the occurrence's gallery is the <see cref="MediaFile"/> rows it owns.</summary>
 	public int? ImageId { get; set; }
 	public MediaFile? Image { get; set; }

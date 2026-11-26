@@ -1,0 +1,72 @@
+@model Rtc.Web.Pages.Events.EventBand
+@using Rtc.Web.Pages.Events
+<header class="rtc-ev-band">
+	<div class="container">
+		<nav class="rtc-crumbs" aria-label="Breadcrumb">
+			@for ( var i = 0; i < Model.Crumbs.Count; i++ )
+			{
+				var crumb = Model.Crumbs[ i ];
+				if ( i > 0 )
+				{
+					<text> / </text>
+				}
+				if ( crumb.Path is not null )
+				{
+					<a href="@Url.Content( crumb.Path )">@crumb.Text</a>
+				}
+				else
+				{
+					@crumb.Text
+				}
+			}
+		</nav>
+		<div class="rtc-ev-band-grid">
+			<div class="rtc-ev-band-main">
+				<h1>@Model.Title</h1>
+				@if ( Model.Who is not null )
+				{
+					<div class="rtc-ev-who">For @Model.Who</div>
+				}
+				<div class="rtc-ev-band-details">
+					<dl class="rtc-ev-band-facts">
+						@foreach ( var fact in Model.Facts )
+						{
+							<div class="@( fact.IsWide ? "is-wide" : null )">
+								<dt class="rtc-label">@fact.Label</dt>
+								<dd>
+									@if ( fact.Href is null )
+									{
+										<span class="@( fact.IsMuted ? "rtc-ev-closed" : null )">@fact.Value</span>
+									}
+									else if ( fact.NewTab )
+									{
+										<a href="@Url.Content( fact.Href )" target="_blank" rel="noopener">@fact.Value</a>
+									}
+									else
+									{
+										<a href="@Url.Content( fact.Href )">@fact.Value</a>
+									}
+									@if ( fact.Note is not null )
+									{
+										<small>@fact.Note</small>
+									}
+								</dd>
+							</div>
+						}
+					</dl>
+					<span class="rtc-ev-flag @( Model.Flag.IsPast ? "is-past" : null )">@Model.Flag.Days<small>@Model.Flag.Weekdays</small></span>
+				</div>
+			</div>
+			<figure class="rtc-ev-photo rtc-courtframe">
+				@if ( Model.Photo is not null )
+				{
+					<img src="@Url.Content( Model.Photo.Url )" alt="@( Model.Photo.Caption ?? "" )" />
+				}
+				else
+				{
+					<partial name="Public/_EventCourt" model="@( new EventCourt( Model.IsIndoor, Model.Flag.IsPast ) )" />
+				}
+			</figure>
+		</div>
+	</div>
+</header>
