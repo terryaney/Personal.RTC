@@ -8,4 +8,5 @@ public sealed class ImportOptions
 	public string DocumentsPath { get; set; } = "";
 	public string PagesPath { get; set; } = "";
 	public string ImagesPath { get; set; } = "";
+	public string EventPhotosPath { get; set; } = "";
 }

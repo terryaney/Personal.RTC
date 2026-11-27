@@ -1,0 +1,29 @@
+@model IReadOnlyList<Rtc.Web.Pages.Events.EventAlbum>
+@using Rtc.Web.Pages.Events
+@{
+	var shown = Model.FirstOrDefault( a => a.HasContent ) ?? Model[ 0 ];
+}
+<div class="rtc-ev-side" data-event-list>
+	<ul class="rtc-ev-side-list" aria-label="Events">
+		@foreach ( var album in Model )
+		{
+			var on = album == shown;
+			<li>
+				<button type="button" class="@( on ? "is-on" : null ) @( album.HasContent ? null : "is-off" )" data-event-pick aria-controls="pane-@album.Id"
+						aria-current="@( on ? "true" : null )" aria-disabled="@( album.HasContent ? null : "true" )" title="@( album.HasContent ? null : "No photos or summary to display" )">
+					<span class="rtc-ev-side-dot" aria-hidden="true"></span>
+					<b>@album.Title</b>
+					<small>@album.Days</small>
+				</button>
+			</li>
+		}
+	</ul>
+	<div class="rtc-ev-side-pane">
+		@foreach ( var album in Model.Where( a => a.HasContent || a == shown ) )
+		{
+			<div id="pane-@album.Id" hidden="@( album != shown )">
+				<partial name="Public/_EventAlbum" model="album" />
+			</div>
+		}
+	</div>
+</div>

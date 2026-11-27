@@ -2,26 +2,28 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Events;
 
-/// <summary>A date's photo tile (<c>Shared/Public/_EventTiles</c>): the date on the optic flag, the site tag, title, Who, a past date's Closing Summary, then one line.</summary>
+/// <summary>A date's photo tile (<c>Shared/Public/_EventTiles</c>): a date still to come on a tennis ball, a past one on the white flag, the site tag in the photo's corner, then title, Who, the text and one line.</summary>
+/// <param name="Ball">The date still to come on its tennis ball; null once past, which shows <paramref name="Flag"/>.</param>
 /// <param name="SiteTag">"Indoor", "Outdoor"; null when the event isn't at a site.</param>
-/// <param name="Summary">The Closing Summary as plain text, cut to three lines by CSS; empty with none.</param>
-/// <param name="Line">"Enter by Jun 17", "In 9 days" or "4 photos"; null with nothing to say.</param>
-/// <param name="LineIsSoon">Sets <paramref name="Line"/> in optic yellow.</param>
+/// <param name="TextHtml">The event's rendered text while still to come; empty once past or with none.</param>
+/// <param name="Summary">A past date's Closing Summary as plain text, cut to three lines by CSS; empty with none.</param>
+/// <param name="Soon">"In 9 days", "Tomorrow" or "On now", in optic yellow beside Who; null otherwise.</param>
+/// <param name="Line">"Enter by Jun 17", or a past date's "4 photos"; null with nothing to say.</param>
 public sealed record EventTile(
-	string Path, string Title, string? Who, string? SiteTag, bool IsIndoor, EventWhen.Flag Flag,
-	PhotoViewer.Photo? Photo, string Summary, string? Line, bool LineIsSoon )
+	string Path, string Title, string? Who, string? SiteTag, bool IsIndoor, EventWhen.Flag Flag, EventWhen.Ball? Ball,
+	PhotoViewer.Photo? Photo, string TextHtml, string Summary, string? Soon, string? Line )
 {
 	public static EventTile For( EventList.Dated date, DateOnly today )
 	{
 		var occurrence = date.Occurrence;
-		var soon = EventWhen.Soon( date, today );
 		var line = date.IsPast ? Photos( date.Photos.Count, "No photos yet" )
 			: occurrence.EntryDeadline is { } deadline && !EventWhen.EntriesClosed( occurrence, today ) ? $"Enter by {deadline:MMM d}"
-			: soon;
+			: null;
 
 		return new EventTile(
 			date.Path, date.Event.Title, date.Event.Who, date.Event.Site is { } site ? PublicLayout.ShortName( site ) : null, date.IsIndoor,
-			EventWhen.FlagFor( date ), date.Lead, date.Summary, line, !date.IsPast && line == soon && soon is not null
+			EventWhen.FlagFor( date ), date.IsPast ? null : EventWhen.BallFor( date ), date.Lead,
+			date.TextHtml, date.Summary, EventWhen.Soon( date, today ), line
 		);
 	}
 

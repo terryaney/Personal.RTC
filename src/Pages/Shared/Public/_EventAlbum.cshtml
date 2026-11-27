@@ -5,22 +5,25 @@
 		<h3 id="album-@Model.Id"><a href="@Url.Content( Model.Path )">@Model.Title</a></h3>
 		<span class="rtc-num">@Model.Days</span>
 	</div>
-	@if ( Model.Shots.Count > 0 )
-	{
-		<div class="rtc-ev-mosaic @Model.SizeClass">
+	<div class="rtc-ev-mosaic">
+		@if ( Model.Shots.Count > 0 )
+		{
 			@foreach ( var shot in Model.Shots )
 			{
 				<partial name="Public/_PhotoShot" model="shot" />
 			}
-		</div>
-	}
-	else
-	{
-		<div class="rtc-ev-nophoto">
-			<partial name="Public/_EventCourt" model="@( new EventCourt( Model.IsIndoor, true ) )" />
-			<span>No photos from @Model.Year.</span>
-		</div>
-	}
+		}
+		else
+		{
+			<div class="rtc-ev-mosaic-court @( Model.IsIndoor ? "is-indoor" : null )">
+				<partial name="Public/_EventCourt" model="@( new EventCourt( Model.IsIndoor, true ) )" />
+			</div>
+		}
+		@for ( var i = 0; i < Model.Empty; i++ )
+		{
+			<span class="rtc-ev-nocam" aria-hidden="true"><svg><use href="#rtc-i-camera" /></svg></span>
+		}
+	</div>
 	@if ( Model.SummaryHtml != "" )
 	{
 		<div class="rtc-ev-album-sum">

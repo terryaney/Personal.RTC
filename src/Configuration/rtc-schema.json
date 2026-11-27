@@ -64,6 +64,10 @@
 						"ImagesPath": {
 							"type": "string",
 							"description": "The old site's wwwroot\\img folder."
+						},
+						"EventPhotosPath": {
+							"type": "string",
+							"description": "Terry's event photos: a file's name starts with its event, and a year folder holds that year's."
 						}
 					}
 				}

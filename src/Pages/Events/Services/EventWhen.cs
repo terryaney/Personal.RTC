@@ -13,6 +13,19 @@ public static class EventWhen
 		date.IsPast
 	);
 
+	/// <param name="Days">"19", "19–21", "30–Jul 2".</param>
+	/// <param name="IsLong">Sets <paramref name="Days"/> smaller so it fits the ball.</param>
+	public sealed record Ball( string Month, string Days, bool IsLong );
+
+	public static Ball BallFor( EventList.Dated date )
+	{
+		var days = date.First == date.Last ? $"{date.First.Day}"
+			: date.First.Month == date.Last.Month ? $"{date.First.Day}–{date.Last.Day}"
+			: $"{date.First.Day}–{date.Last:MMM d}";
+
+		return new Ball( $"{date.First:MMM}", days, days.Length > 5 );
+	}
+
 	/// <returns>"Jun 19", "Jun 19–21", "Jun 30 – Jul 2".</returns>
 	public static string Days( DateOnly first, DateOnly last ) =>
 		first == last ? $"{first:MMM d}"

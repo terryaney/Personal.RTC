@@ -17,9 +17,10 @@ public static partial class EventList
 	/// <param name="IsLatest">The event's last date, which <c>/events/{slug}</c> shows; every other date has its year's page.</param>
 	/// <param name="SummaryHtml">The rendered Closing Summary once the last day has passed; empty otherwise.</param>
 	/// <param name="Summary"><paramref name="SummaryHtml"/> as plain text, for the lines a tile or Previous Years box shows.</param>
+	/// <param name="TextHtml">The occurrence's rendered text while still to come, for its tile; empty once past.</param>
 	public sealed record Dated(
 		Event Event, EventOccurrence Occurrence, DateOnly First, DateOnly Last, Status Status,
-		IReadOnlyList<Photo> Photos, Photo? Lead, bool IsLatest, string SummaryHtml, string Summary )
+		IReadOnlyList<Photo> Photos, Photo? Lead, bool IsLatest, string SummaryHtml, string Summary, string TextHtml )
 	{
 		public int Year => First.Year;
 
@@ -90,7 +91,9 @@ public static partial class EventList
 		var status = last < today ? Status.Past : first <= today ? Status.Now : Status.Upcoming;
 		var summaryHtml = status == Status.Past ? StaffText.Render( occurrence.ClosingSummary, texts, false, pathBase ).Html : "";
 
-		return new Dated( linked, occurrence, first, last, status, photos, lead, isLatest, summaryHtml, PlainText( summaryHtml ) );
+		var textHtml = status == Status.Past ? "" : StaffText.Render( occurrence.Body, texts, false, pathBase ).Html;
+
+		return new Dated( linked, occurrence, first, last, status, photos, lead, isLatest, summaryHtml, PlainText( summaryHtml ), textHtml );
 	}
 
 	/// <returns>Still to come or on now, soonest first.</returns>

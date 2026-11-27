@@ -15,6 +15,7 @@ builder.Services.AddOptions<ImportOptions>()
 	.Validate( o => Directory.Exists( o.DocumentsPath ), "Import:DocumentsPath must point to the old site's wwwroot\\documents folder." )
 	.Validate( o => Directory.Exists( Path.Combine( o.PagesPath, "Pros" ) ), "Import:PagesPath must point to the old site's Pages folder." )
 	.Validate( o => Directory.Exists( o.ImagesPath ), "Import:ImagesPath must point to the old site's wwwroot\\img folder." )
+	.Validate( o => Directory.Exists( o.EventPhotosPath ), "Import:EventPhotosPath must point to Terry's event photos folder." )
 	.ValidateOnStart();
 builder.Services.AddScoped<Importer>();
 

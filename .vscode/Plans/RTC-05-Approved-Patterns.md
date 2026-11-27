@@ -550,6 +550,7 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **Photo viewer:** `_PhotoViewer` writes the page's galleries once as JSON; any button with `data-photo-viewer="{key}"` and `data-index` (`_PhotoShot`) opens Bootstrap's modal and carousel, with the thumbnail strip built by `photo-viewer.ts`. Its names are general so other pages can reuse it.
 - An event's text and How It Turned Out… are 1.25rem navy on mist, marked by a green square over a blue one with the text hanging beside them; More Events is white straight after that mist section, else mist.
 - Staff Edit link: "Edit Events" on the list; "Edit {Title}" on an event or year page, to that date's occurrence editor (a one-time event's event editor). Page copy is in Razor.
+- **Side list (Terry, 2026-11-27):** Earlier This Year and Last Year are `Public/_EventList` over `EventAlbum` rows: every album is rendered, all but the shown one `hidden`; `Scripts/rtc/event-list.ts` swaps them on a pick (`data-event-pick`, `aria-controls`, `aria-current`); `EventAlbum.HasContent` false renders the pick `aria-disabled`. The photo viewer covers every album on the page. A tile's text is `Dated.TextHtml` (rendered, not cut); a date still to come shows `EventWhen.Ball`.
 
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

@@ -33,6 +33,99 @@ public static partial class EventImport
 			"Round robin play for high school players, grouped by level, with competitive and social groups. Pizza and snacks after play!" )
 	};
 
+	private const string NoBreakSpace = "\u00A0";
+
+	private sealed record Added( string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates );
+	private sealed record AddedDate( DateOnly First, DateOnly Last, string Body, string? Cost = null, DateOnly? Deadline = null, string? ClosingSummary = null );
+
+	private static readonly Added[] fromFacebook =
+	[
+		new( "Halloween Tennis Party", "Adults", s => s.Indoor,
+		[
+			new(
+				new( 2025, 11, 1 ), new( 2025, 11, 1 ),
+				"Dress your best and stop by for a thriller night of tennis, 6:30 to 8:30 PM: games, match play and prizes for the best dressed. Levels 2.0 and up, ages 21 and over. BYOB.",
+				Cost: "$20 members, $30 public",
+				ClosingSummary: $"""
+				The Halloween party was a spooktacular success!{NoBreakSpace}👻
+
+				Congrats to Justine & Justine for winning the costume contest, and to Norm & Anita for taking second place!
+				""" ),
+			new(
+				new( 2026, 10, 30 ), new( 2026, 10, 30 ),
+				"Spooky games on the courts from 7 to 9 PM, then social time until 10. Come in costume: there's a contest, with prizes! Drill & Play level and up. BYOB, and bring a snack to share. Sign up at the front desk or call us.",
+				Deadline: new( 2026, 10, 28 ),
+				ClosingSummary: $"""
+				Lots of spooky games, great costumes, and plenty of fun on the tennis courts!{NoBreakSpace}👻
+
+				🏆 Costume Contest Winners:
+
+				- 🥇 1st Place: Jessica Balcom
+				- 🥈 2nd Place: Shupei Liu
+				- 🥉 3rd Place: Ricky Rojas
+				""" )
+		] ),
+		new( "Turkey Tennis", "Adults", s => s.Indoor,
+		[
+			new(
+				new( 2026, 11, 23 ), new( 2026, 11, 23 ),
+				"""
+				Our 25th annual Turkey Tennis! Two hours of mixed doubles, 4 to 6 PM, with singles if the numbers call for it. Two teams battle it out in fierce (but fun) competition, and the winners take home the coveted title of **Turkey Tennis Top Dogs**.
+
+				The best way we know to burn a few extra calories before the feast.
+				""" )
+		] ),
+		new( "Holiday Cup Tennis", "Juniors and Adults", s => s.Indoor,
+		[
+			new(
+				new( 2025, 12, 26 ), new( 2025, 12, 27 ),
+				"""
+				Work off the cookies! Four draws over the days after Christmas:
+
+				- Tourney & Excellence Group singles: Friday at 9 AM
+				- Adult doubles 6.0–7.0: Friday at 6 PM
+				- Tourney & Excellence Group doubles: Saturday at 9 AM
+				- Adult and Big Dog doubles 8.0–9.0: Saturday at 3 PM
+
+				Spots fill fast, so sign up at the front desk.
+				""",
+				Cost: "$30 per player for singles, $20 per player for doubles" ),
+			new(
+				new( 2026, 12, 26 ), new( 2026, 12, 27 ),
+				"""
+				Work off the cookies! Four draws over the weekend after Christmas:
+
+				- Tourney & Excellence Group singles: Saturday at 9 AM
+				- Adult doubles 6.0–7.0: Saturday at 6 PM
+				- Tourney & Excellence Group doubles: Sunday at 9 AM
+				- Adult and Big Dog doubles 8.0–9.0: Sunday at 3 PM
+
+				Spots fill fast, so sign up at the front desk.
+				""",
+				Cost: "$30 per player for singles, $20 per player for doubles" )
+		] ),
+		new( "Ladies Night Out", "Women, 2.5 and up", s => s.Indoor,
+		[
+			new( new( 2026, 3, 21 ), new( 2026, 3, 21 ), LadiesNightBody, Cost: "$25 members, $30 public" ),
+			new( new( 2027, 3, 20 ), new( 2027, 3, 20 ), LadiesNightBody, Cost: "$25 members, $30 public" )
+		] )
+	];
+
+	private const string LadiesNightBody =
+		"A night just for the ladies: games, scrimmages and more from 6 to 8 PM, then a social hour (BYOB). It's the easiest way to meet your next doubles partner or teammates. Register at the front desk.";
+
+	/// <summary>Earlier dates of an event from the source, by its approved title; the text is the source date's.</summary>
+	private static readonly Dictionary<string, ( DateOnly First, DateOnly Last, string? ClosingSummary )[]> earlierDates = new()
+	{
+		[ "Junior Ice Cream Tournament" ] =
+		[
+			( new( 2025, 7, 26 ), new( 2025, 7, 27 ), """
+				1. Champions of each draw: Mia Brue, Adrian Bancos, Ryder Niedfeldt
+				2. Runners-up of each draw: Mason Lodermeier, Otto Miller, Edward Felmlee
+				""" )
+		]
+	};
+
 	/// <summary>Each old event is an annual tournament, so it becomes a recurring event with one occurrence (RTC-07, 2026-11-21).</summary>
 	/// <returns>The imported occurrences by their event's approved title.</returns>
 	public static IReadOnlyDictionary<string, EventOccurrence> Import(
@@ -99,11 +192,39 @@ public static partial class EventImport
 			var bodyLines = lines.Where( l => !DeadlinePattern().IsMatch( l ) && !CostPattern().IsMatch( l ) );
 			table.Moved( $"{where} Content", string.Join( "\n", bodyLines ), "Replaced by approved copy (RTC-07, 2026-11-16)" );
 
+			foreach ( var ( first, last, summary ) in earlierDates.GetValueOrDefault( row.Title, [] ) )
+			{
+				row.Occurrences.Add( new EventOccurrence { Event = row, FirstDate = first, LastDate = last, Body = occurrence.Body, ClosingSummary = summary } );
+				table.Moved( where, Format( first ), "Earlier date for its photos (Terry, 2026-11-27)" );
+				table.Row( row.Title, row.Slug, "Yes", row.Who, Format( first ), Format( last ), row.Site?.Code ?? row.LocationText, null, null, null, occurrence.Body );
+			}
+
 			db.Events.Add( row );
 			imported.Add( row.Title, occurrence );
 			table.Row(
 				row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site?.Code ?? row.LocationText,
 				occurrence.EntryFormDocument?.FileName, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
+		}
+
+		foreach ( var added in fromFacebook )
+		{
+			var row = new Event { Title = added.Title, Slug = Slug( added.Title ), IsRecurring = true, Who = added.Who, Site = added.Site( sites ) };
+			foreach ( var date in added.Dates )
+			{
+				var occurrence = new EventOccurrence
+				{
+					Event = row, FirstDate = date.First, LastDate = date.Last, EntryDeadline = date.Deadline, CostText = date.Cost, Body = date.Body, ClosingSummary = date.ClosingSummary
+				};
+				row.Occurrences.Add( occurrence );
+
+				table.Moved( $"Event \"{row.Title}\"", Format( date.First ), "Added from the club's Facebook (Terry, 2026-11-26)" );
+				table.Row(
+					row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site.Code,
+					null, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
+			}
+
+			db.Events.Add( row );
+			imported.Add( row.Title, row.Occurrences[ ^1 ] );
 		}
 
 		return imported;

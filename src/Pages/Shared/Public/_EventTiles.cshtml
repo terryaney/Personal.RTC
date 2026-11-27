@@ -5,7 +5,19 @@
 	{
 		<li class="rtc-ev-tile @( tile.Flag.IsPast ? "is-past" : null )">
 			<figure class="rtc-ev-photo">
-				<span class="rtc-ev-flag @( tile.Flag.IsPast ? "is-past" : null )">@tile.Flag.Days<small>@tile.Flag.Weekdays</small></span>
+				@if ( tile.Ball is { } ball )
+				{
+					<span class="rtc-ball @( ball.IsLong ? "is-long" : null )" aria-hidden="true"><b>@ball.Month</b><span>@ball.Days</span></span>
+					<span class="visually-hidden">@tile.Flag.Days, @tile.Flag.Weekdays</span>
+				}
+				else
+				{
+					<span class="rtc-ev-flag is-past">@tile.Flag.Days<small>@tile.Flag.Weekdays</small></span>
+				}
+				@if ( tile.SiteTag is not null )
+				{
+					<span class="rtc-ev-site"><span class="rtc-site-tag @( tile.IsIndoor ? null : "rtc-site-tag--outdoor" )">@tile.SiteTag</span></span>
+				}
 				@if ( tile.Photo is not null )
 				{
 					<img src="@Url.Content( tile.Photo.ThumbUrl )" alt="" loading="lazy" />
@@ -15,14 +27,20 @@
 					<partial name="Public/_EventCourt" model="@( new EventCourt( tile.IsIndoor, tile.Flag.IsPast ) )" />
 				}
 			</figure>
-			@if ( tile.SiteTag is not null )
-			{
-				<span class="rtc-site-tag @( tile.IsIndoor ? null : "rtc-site-tag--outdoor" )">@tile.SiteTag</span>
-			}
 			<h3><a href="@Url.Content( tile.Path )">@tile.Title</a></h3>
-			@if ( tile.Who is not null )
+			@if ( tile.Who is not null || tile.Soon is not null )
 			{
-				<p>For @tile.Who</p>
+				<div class="rtc-ev-tile-who">
+					<p>@( tile.Who is null ? null : $"For {tile.Who}" )</p>
+					@if ( tile.Soon is not null )
+					{
+						<span class="rtc-ev-soon">@tile.Soon</span>
+					}
+				</div>
+			}
+			@if ( tile.TextHtml != "" )
+			{
+				<div class="rtc-ev-tile-text rtc-text">@Html.Raw( tile.TextHtml )</div>
 			}
 			@if ( tile.Summary != "" )
 			{
@@ -30,16 +48,7 @@
 			}
 			@if ( tile.Line is not null )
 			{
-				<p>
-					@if ( tile.LineIsSoon )
-					{
-						<span class="rtc-ev-soon">@tile.Line</span>
-					}
-					else
-					{
-						@tile.Line
-					}
-				</p>
+				<p>@tile.Line</p>
 			}
 		</li>
 	}

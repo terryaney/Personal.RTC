@@ -37,7 +37,7 @@
 	<section class="rtc-section rtc-section--mist" aria-labelledby="past-title">
 		<div class="container">
 			<div class="rtc-head"><h2 id="past-title">Earlier This Year</h2></div>
-			<partial name="Public/_EventTiles" model="Model.EarlierThisYear" />
+			<partial name="Public/_EventList" model="Model.EarlierThisYear" />
 		</div>
 	</section>
 }
@@ -47,12 +47,7 @@
 	<section class="rtc-section" aria-labelledby="last-title">
 		<div class="container">
 			<div class="rtc-head"><h2 id="last-title">Last Year</h2></div>
-			<div class="rtc-ev-albums">
-				@foreach ( var album in Model.LastYear )
-				{
-					<partial name="Public/_EventAlbum" model="album" />
-				}
-			</div>
+			<partial name="Public/_EventList" model="Model.LastYear" />
 		</div>
 	</section>
 }

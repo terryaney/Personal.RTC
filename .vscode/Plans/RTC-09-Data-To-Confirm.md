@@ -19,6 +19,12 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 | Rochester City Championships dates | June 19–21, 2026 (the event) | The old update said June 19–20; the event's dates win | Events |
 | Event text (all five) | Approved rewrites, e.g. "Advanced through Big Dogs" | Club hasn't seen the wording | Events |
 | Two event titles | "Adult Doubles Tournament", "Junior Ice Cream Tournament" | Typos fixed by Terry | Events |
+| Four events from Facebook | Halloween Tennis Party, Turkey Tennis, Holiday Cup Tennis, Ladies Night Out: titles, Who and text drafted by Claude from the flyers (Terry, 2026-11-26) | Club hasn't seen the wording; "Halloween Tennis Party" names both years' flyers ("Tennis and Terror", "Halloween Tennis Event") | Events |
+| Holiday Cup and Ladies Night Out dates | Dec 26–27, 2026 and Mar 20, 2027 | Moved forward from last season's flyers (Dec 26–27, 2025; Mar 21, 2026) to show as coming up | Events |
+| Turkey Tennis | Monday, Nov 23, 2026, 4–6 PM, Adults, no cost; "25th annual" and the text made up from Terry's notes | Date and time read from a court sheet; Who and cost unknown | Events |
+| Halloween 2026 and Turkey Tennis cost | Empty | Not on the flyer or sheet | Events |
+| Junior Ice Cream 2025 dates | Jul 26–27, 2025 | Guessed as the same weekend as 2026, for its photos | Events |
+| Holiday Cup 2025 and Ladies Night Out 2026 | Dates, draws and costs from last season's flyers; same text as the coming date | Added for their photos (Terry, 2026-11-27) | Events |
 
 ## Programs
 | What | Stored | Why it's unsure | Fix in |

@@ -8,7 +8,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	public IReadOnlyList<EventTile> ComingUp { get; private set; } = [];
 
 	/// <summary>This calendar year's past dates, latest first.</summary>
-	public IReadOnlyList<EventTile> EarlierThisYear { get; private set; } = [];
+	public IReadOnlyList<EventAlbum> EarlierThisYear { get; private set; } = [];
 
 	/// <summary>Last calendar year's dates with photos or a Closing Summary, latest first.</summary>
 	public IReadOnlyList<EventAlbum> LastYear { get; private set; } = [];
@@ -19,11 +19,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	{
 		var today = ClubTime.Today( time );
 		var dates = await EventList.LoadAsync( db, valuesCache.Get( db ), Request.PathBase, today );
+		var thisYear = EventList.PastIn( dates, today.Year );
 		var lastYear = EventList.PastIn( dates, today.Year - 1 ).Where( d => d.Photos.Count > 0 || d.SummaryHtml != "" ).ToList();
 
 		ComingUp = [ .. EventList.ComingUp( dates ).Select( d => EventTile.For( d, today ) ) ];
-		EarlierThisYear = [ .. EventList.PastIn( dates, today.Year ).Select( d => EventTile.For( d, today ) ) ];
+		EarlierThisYear = [ .. thisYear.Select( d => EventAlbum.For( d, Random.Shared ) ) ];
 		LastYear = [ .. lastYear.Select( d => EventAlbum.For( d, Random.Shared ) ) ];
-		Viewer = new( [ .. lastYear.Where( d => d.Photos.Count > 0 ).Select( d => d.Gallery ) ] );
+		Viewer = new( [ .. thisYear.Concat( lastYear ).Where( d => d.Photos.Count > 0 ).Select( d => d.Gallery ) ] );
 	}
 }

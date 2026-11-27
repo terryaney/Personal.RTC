@@ -49,6 +49,9 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 
 		await db.SaveChangesAsync( cancellationToken );
 
+		EventPhotoImport.Import( importOptions.Value.EventPhotosPath, dataPath, db, report );
+		await db.SaveChangesAsync( cancellationToken );
+
 		var reportPath = Path.Combine( dataPath, "import-report.md" );
 		await File.WriteAllTextAsync( reportPath, report.ToMarkdown(), cancellationToken );
 		return reportPath;
