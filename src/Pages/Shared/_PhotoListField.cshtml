@@ -1,0 +1,58 @@
+@using Rtc.Web.Pages.Admin
+@model PhotoLists.Field
+@{
+	var owner = Model.Owner;
+	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
+}
+<div data-photo-list-field data-photo-list-rule="@PhotoLists.ImageRule">
+	<div class="border-bottom pb-2 mb-3">
+		<h2 class="h5 mb-1">@owner.Heading</h2>
+		<p class="small text-body-secondary mb-0">@owner.Description</p>
+	</div>
+	<p class="text-body-secondary mb-3" hidden="@( Model.Rows.Count > 0 )" data-photo-list-empty>No images yet.</p>
+	<div class="admin-table-card mb-3" hidden="@( Model.Rows.Count == 0 )" data-photo-list-table>
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col">Image</th><th scope="col" class="text-end"><span class="visually-hidden">Remove</span></th></tr>
+			</thead>
+			<tbody data-sort-url="">
+				@foreach ( var photo in Model.Rows )
+				{
+					<tr data-id="@photo.Id" data-name="@photo.FileName">
+						<td>
+							<input type="hidden" name="@Model.Name" value="@photo.Id" />
+							<div class="admin-cell-sort">
+								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @photo.FileName" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+								<img class="admin-photo-thumb" src="@Url.Content( $"~/{photo.Thumb}" )" alt="" />
+								<span class="admin-picker-label">
+									<span>@photo.FileName</span>
+									<span class="admin-picker-note" hidden="@( photo.Caption is null )">@photo.Caption</span>
+								</span>
+							</div>
+						</td>
+						<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-photo-list-remove>Remove</button></td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<template data-photo-list-row>
+		<tr>
+			<td>
+				<input type="hidden" name="@Model.Name" />
+				<div class="admin-cell-sort">
+					<button type="button" class="btn admin-drag-handle" data-drag title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+					<img class="admin-photo-thumb" alt="" />
+					<span class="admin-picker-label">
+						<span data-photo-list-name></span>
+						<span class="admin-picker-note" data-photo-list-caption></span>
+					</span>
+				</div>
+			</td>
+			<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-photo-list-remove>Remove</button></td>
+		</tr>
+	</template>
+	<label for="@Model.Picker.ElementId" class="form-label">Add an Image</label>
+	<partial name="_ImagePicker" model="Model.Picker" />
+	<span class="field-validation-error" data-valmsg-for="@Model.Name" hidden="@( !invalid )" data-photo-list-error>@( invalid ? entry!.Errors[ 0 ].ErrorMessage : null )</span>
+</div>

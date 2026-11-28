@@ -1,7 +1,7 @@
 import { closest, requestToken } from "./dom.js";
 import { filesOf, clearFiles } from "./file-drop.js";
 
-interface PickerImage {
+export interface PickerImage {
 	id: number;
 	fileName: string;
 	caption: string | null;
@@ -174,7 +174,10 @@ function build( host: HTMLElement ): void {
 		thumb.hidden = !image;
 		thumb.querySelector( "img" )?.setAttribute( "src", image?.thumb ?? "" );
 		shown = new Map();
+		host.dispatchEvent( new CustomEvent<PickerImage | null>( "admin:image-picked", { bubbles: true, detail: image } ) );
 	};
+
+	host.addEventListener( "admin:image-clear", () => choose( null ) );
 
 	toggle.addEventListener( "show.bs.dropdown", () => {
 		search.value = "";

@@ -6,6 +6,8 @@ public class MediaFolder
 	public const string OutdoorCode = "outdoor";
 	public const string ProsCode = "pros";
 	public const string ProShopCode = "pro-shop";
+	public const string FlyersCode = "flyers";
+	public const string ShoutOutsCode = "shout-outs";
 	public const string MiscCode = "misc";
 
 	public int Id { get; set; }

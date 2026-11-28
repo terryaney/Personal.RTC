@@ -120,7 +120,6 @@ public static class UpdateImport
 				BannerText = copy.Banner?.Text,
 				BannerLinkText = copy.Banner?.LinkText,
 				BannerLinkUrl = copy.Banner?.LinkUrl,
-				Image = copy.ImageFile is { } file ? media.GetValueOrDefault( file ) : null,
 				Sort = ++sort
 			};
 
@@ -129,9 +128,11 @@ public static class UpdateImport
 				table.Moved( where, "(prototype-3-court-lines.html announce strip)", $"Banner: {copy.Banner.Text} · {copy.Banner.LinkText} → {copy.Banner.LinkUrl}" );
 			}
 
-			if ( row.Image is not null )
+			var image = copy.ImageFile is { } file ? media.GetValueOrDefault( file ) : null;
+			if ( image is not null )
 			{
-				table.Moved( where, "(no image on the old site)", $"Image: {row.Image.FilePath}, a mock to show the card picture until staff pick one (Terry, 2026-11-20)" );
+				row.Photos.Add( new Photo { MediaFile = image, List = PhotoList.Update, Sort = 1, Active = true } );
+				table.Moved( where, "(no image on the old site)", $"Image: {image.FilePath}, a mock to show the card picture until staff pick one (Terry, 2026-11-20)" );
 			}
 			else if ( copy.ImageFile is not null )
 			{

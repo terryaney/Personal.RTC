@@ -24,7 +24,17 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 		[Rule( "Enter a date, or leave it blank." ), Display( Name = "Taken On" )]
 		public DateOnly? TakenOn { get; set; }
+
+		[Rule( "Pick a JPEG, PNG or WebP image up to 15 MB." ), Display( Name = "Replace Image" )]
+		public IFormFile? File { get; set; }
 	}
+
+	public const string FileAgain = "Add the image again: a file isn't kept when the form has other issues.";
+
+	public FileDrop Drop => new(
+		"replace-image", "Upload a New Picture", "Drop the file here or select it from your computer.",
+		MediaUploads.Extensions, MediaUploads.MaxMegabytes, 1, "JPEG, PNG, WebP"
+	);
 
 	[BindProperty( SupportsGet = true )]
 	public int Id { get; set; }
@@ -84,13 +94,35 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.FolderId )}", ImageInput.FolderRule );
 		}
 
+		if ( Input.File is not null && !ModelState.IsValid )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.File )}", FileAgain );
+		}
+
 		if ( !ModelState.IsValid ) return Page();
 
+		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var takenOnKept = Input.TakenOn == Image.TakenOn;
 		Image.Caption = Text( Input.Caption );
 		Image.TakenOn = Input.TakenOn;
+
+		if ( Input.File is { } file )
+		{
+			var keptTakenOn = takenOnKept ? null : Input.TakenOn;
+
+			if ( await uploads.ReplaceAsync( Image, file, changedBy ) is { } problem )
+			{
+				ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.File )}", problem );
+				return Page();
+			}
+
+			// A date typed on this save wins over the new picture's own.
+			Image.TakenOn = keptTakenOn ?? Image.TakenOn;
+		}
+
 		var undoMove = folder is not null && folder.Id != Image.FolderId ? await uploads.MoveAsync( Image, folder ) : null;
 
-		if ( !ContentHistoryWriter.AddChanges( db, Image, IndexModel.Title, Image.FileName, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !ContentHistoryWriter.AddChanges( db, Image, IndexModel.Title, Image.FileName, changedBy, ClubTime.Now( time ) ) )
 		{
 			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return Redirect( ParentUrl );
@@ -107,7 +139,8 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		}
 
 		await drafts.SyncMediaFilesAsync( [ Image.Id ] );
-		TempData[ "Message" ] = undoMove is null ? $"Saved {Image.FileName}." : $"Saved {Image.FileName} and moved it to {folder!.Name}.";
+		TempData[ "Message" ] = ( undoMove is null ? $"Saved {Image.FileName}." : $"Saved {Image.FileName} and moved it to {folder!.Name}." )
+			+ ( Input.File is null ? "" : " Every page that uses it shows the new picture." );
 
 		return Redirect( ParentUrl );
 	}

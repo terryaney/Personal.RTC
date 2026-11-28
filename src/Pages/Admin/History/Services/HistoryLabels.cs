@@ -17,7 +17,9 @@ public static class HistoryLabels
 		[ "FilePath" ] = "File",
 		[ "IsDeleted" ] = "Deleted",
 		[ "Sort" ] = "Order",
-		[ "ThumbPath" ] = "Thumbnail"
+		[ "ThumbPath" ] = "Thumbnail",
+		[ "UploadedAt" ] = "Uploaded",
+		[ "UploadedBy" ] = "Uploaded By"
 	};
 
 	/// <returns>The field's label, or the column's code name when no form edits it.</returns>

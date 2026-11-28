@@ -27,6 +27,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 	public Samples.EventSheet Events { get; private set; } = null!;
 
+	public WhatsNewBuilder.Section WhatsNew { get; private set; } = null!;
+
+	/// <summary>The page's one photo viewer, for the Events and What's New samples.</summary>
+	public Shared.PhotoViewer Viewer => new( [ .. Events.Viewer.Galleries, .. WhatsNew.Viewer.Galleries, Home.IndexModel.ClubGalleryFor( Photos ) ] );
+
 	public async Task OnGetAsync()
 	{
 		Today = ClubTime.Today( time );
@@ -50,5 +55,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		var sites = await db.Sites.AsNoTracking().Include( s => s.Photo ).OrderBy( s => s.Id ).ToListAsync();
 		Sites = await SiteCards.LoadAsync( db, sites, valuesCache.Get( db ).Texts( null ), Request.PathBase, Today );
 		Events = Samples.Events( Photos, Today );
+		WhatsNew = Samples.WhatsNew( Photos, Today );
 	}
 }

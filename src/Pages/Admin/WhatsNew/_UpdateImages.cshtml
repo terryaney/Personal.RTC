@@ -1,0 +1,56 @@
+@model (Rtc.Web.Pages.Admin.PhotoLists.Field Images, UpdateImageStyle ShownAs, int Focus, int? ShowPercent, bool IsEvent)
+@{
+	const string name = "Input.ImageShownAs";
+	const string focusName = "Input.ImageFocus";
+	const string showName = "Input.FlyerShowPercent";
+	var invalid = ViewData.ModelState.TryGetValue( name, out var entry ) && entry.Errors.Count > 0;
+	var focusInvalid = ViewData.ModelState.TryGetValue( focusName, out var focusEntry ) && focusEntry.Errors.Count > 0;
+	var showInvalid = ViewData.ModelState.TryGetValue( showName, out var showEntry ) && showEntry.Errors.Count > 0;
+	var showValue = showInvalid ? showEntry!.AttemptedValue : Model.ShowPercent?.ToString( System.Globalization.CultureInfo.InvariantCulture );
+	var crops = new (int Value, string Text)[] { ( 0, "Top" ), ( 25, "Upper" ), ( 50, "Middle" ), ( 75, "Lower" ), ( 100, "Bottom" ) };
+}
+<section class="mb-4">
+	<partial name="_PhotoListField" model="Model.Images" />
+	<div class="row g-3 mt-0">
+		<div class="col-sm-6 col-lg-4">
+			<label for="Input_ImageShownAs" class="form-label">Image Shown As</label>
+			<select id="Input_ImageShownAs" name="@name" class="form-select@( invalid ? " input-validation-error" : "" )" data-picker>
+				<option value="@UpdateImageStyle.Thumbnail" selected="@( Model.ShownAs == UpdateImageStyle.Thumbnail )">Thumbnail</option>
+				<option value="@UpdateImageStyle.Flyer" selected="@( Model.ShownAs == UpdateImageStyle.Flyer )">Flyer</option>
+				@if ( Model.IsEvent )
+				{
+					<option value="@UpdateImageStyle.FlyerLink" selected="@( Model.ShownAs == UpdateImageStyle.FlyerLink )">Flyer (navigate on click)</option>
+				}
+			</select>
+			<span class="field-validation-error" data-valmsg-for="@name" hidden="@( !invalid )">@( invalid ? entry!.Errors[ 0 ].ErrorMessage : null )</span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<label for="Input_ImageFocus" class="form-label">Thumbnail Crop</label>
+			<select id="Input_ImageFocus" name="@focusName" class="form-select@( focusInvalid ? " input-validation-error" : "" )" data-picker>
+				@foreach ( var crop in crops )
+				{
+					<option value="@crop.Value" selected="@( Model.Focus == crop.Value )">@crop.Text</option>
+				}
+			</select>
+			<span class="field-validation-error" data-valmsg-for="@focusName" hidden="@( !focusInvalid )">@( focusInvalid ? focusEntry!.Errors[ 0 ].ErrorMessage : null )</span>
+		</div>
+		<div class="col-sm-6 col-lg-4">
+			<label for="Input_FlyerShowPercent" class="form-label">Flyer Show %</label>
+			<div class="input-group">
+				<input id="Input_FlyerShowPercent" name="@showName" value="@showValue" type="text" inputmode="numeric" data-number="whole" placeholder="Same as its row"
+					   class="form-control text-end@( showInvalid ? " input-validation-error" : "" )" aria-invalid="@( showInvalid ? "true" : null )" />
+				<span class="input-group-text">%</span>
+			</div>
+			<span class="field-validation-error" data-valmsg-for="@showName" hidden="@( !showInvalid )">@( showInvalid ? showEntry!.Errors[ 0 ].ErrorMessage : null )</span>
+		</div>
+		<div class="col-12 small text-body-secondary">
+			<strong>Thumbnail:</strong> the card as always, with the first image cropped under the title; <strong>Thumbnail Crop</strong> picks which part of it shows (Top for a portrait with heads near the top).
+			<strong>Flyer:</strong> the first image at the column&rsquo;s width, with no label or title@( Model.IsEvent ? ", dates or event details, then the Additional Notes" : ", then the text" ) if there are any; a tap shows the images full size.
+			@if ( Model.IsEvent )
+			{
+				<strong>Flyer (navigate on click):</strong> <text>a Flyer whose first tap shows it whole and second opens the event&rsquo;s page.</text>
+			}
+			<strong>Flyer Show %:</strong> how much of the flyer shows before its bottom fades (100 shows it whole); blank cuts it level with the other flyers beside it, or at a standard height.
+		</div>
+	</div>
+</section>

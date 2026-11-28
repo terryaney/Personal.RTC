@@ -13,6 +13,8 @@ public static partial class MediaImport
 		( MediaFolder.OutdoorCode, "Outdoor" ),
 		( MediaFolder.ProsCode, "Pros" ),
 		( MediaFolder.ProShopCode, "Pro Shop" ),
+		( MediaFolder.FlyersCode, "Flyers" ),
+		( MediaFolder.ShoutOutsCode, "Shout-Outs" ),
 		( MediaFolder.MiscCode, "Miscellaneous" )
 	];
 
@@ -203,7 +205,7 @@ public static partial class MediaImport
 		}
 	}
 
-	private static MediaFile AddFile( string file, MediaFolder folder, string? caption, string imagesPath, string dataPath, RtcDbContext db, TableReport table )
+	internal static MediaFile AddFile( string file, MediaFolder folder, string? caption, string imagesPath, string dataPath, RtcDbContext db, TableReport table )
 	{
 		var source = Path.Combine( imagesPath, file );
 		var name = Path.GetFileNameWithoutExtension( file ).Replace( ' ', '-' ) + Path.GetExtension( file ).ToLowerInvariant();

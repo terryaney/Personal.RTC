@@ -1,6 +1,6 @@
 namespace Rtc.Web.Data;
 
-public enum PhotoList { Home, Hero, SitePage, Shop, Service }
+public enum PhotoList { Home, Hero, SitePage, Shop, Service, Update }
 
 public class Photo
 {
@@ -14,6 +14,9 @@ public class Photo
 	/// <summary>The built-in service group whose Service list holds the photo; null for every other list.</summary>
 	public int? PriceGroupId { get; set; }
 	public PriceGroup? PriceGroup { get; set; }
+	/// <summary>The What's New update whose Update list holds the photo; null for every other list.</summary>
+	public int? UpdateId { get; set; }
+	public Update? Update { get; set; }
 	public int Sort { get; set; }
 	/// <summary>False hides the photo from its list and keeps the row, so History can restore it and adding the image again brings it back.</summary>
 	public bool Active { get; set; }

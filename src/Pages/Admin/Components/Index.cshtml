@@ -129,8 +129,8 @@
 	</section>
 
 	<section class="rtc-kit-item" id="kit-news">
-		<h2 class="rtc-kit-name"><b>.rtc-update</b> &middot; <code>_WhatsNew</code>, <code>_WhatsNewCard</code> &middot; a featured lead with a figure, an event, plain items</h2>
-		<partial name="_WhatsNew" model="Samples.WhatsNew( Model.Today )" />
+		<h2 class="rtc-kit-name"><b>.rtc-update</b> &middot; <code>_WhatsNew</code>, <code>_WhatsNewCard</code> &middot; a featured lead with a figure, three images (+2, opening the viewer), an event, a Flyer, a Flyer opening its event (navigate on click), plain items</h2>
+		<partial name="_WhatsNew" model="Model.WhatsNew" />
 	</section>
 
 	<section class="rtc-kit-item" id="kit-prices">
@@ -148,10 +148,11 @@
 	</section>
 
 	<section class="rtc-kit-item" id="kit-photos">
-		<h2 class="rtc-kit-name"><b>.rtc-photos</b> &middot; <code>Public/_ClubPhotos</code> &middot; the Home Page's own photos</h2>
+		<h2 class="rtc-kit-name"><b>.rtc-club-album</b>, <b>.rtc-photos</b> &middot; <code>Public/_ClubAlbum</code> (Home&rsquo;s At the Club: the first large, up to four beside it, +N, opening the viewer), <code>Public/_ClubPhotos</code> (the site and Pro Shop pages&rsquo; carousel) &middot; the Home Page&rsquo;s own photos</h2>
 		@if ( Model.Photos.Count > 0 )
 		{
-			<partial name="Public/_ClubPhotos" model="Model.Photos" />
+			<partial name="Public/_ClubAlbum" model="Model.Photos" />
+			<div class="mt-4"><partial name="Public/_ClubPhotos" model="Model.Photos" /></div>
 		}
 		else
 		{
@@ -257,7 +258,7 @@
 		<div class="mt-4">
 			<partial name="Public/_EventYears" model="Model.Events.Years" />
 		</div>
-		<partial name="Public/_PhotoViewer" model="Model.Events.Viewer" />
+		<partial name="Public/_PhotoViewer" model="Model.Viewer" />
 	</section>
 
 	<section class="rtc-kit-item" id="kit-later">

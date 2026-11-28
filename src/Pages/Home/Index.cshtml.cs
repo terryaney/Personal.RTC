@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Home;
 
@@ -20,8 +21,18 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	/// <summary>Indoor, then Outdoor.</summary>
 	public IReadOnlyList<SiteCards.Card> Sites { get; private set; } = [];
 
-	/// <summary>The At the Club carousel, in the Home Page list's order.</summary>
+	/// <summary>At the Club's photos, in the Home Page list's order (<c>Public/_ClubAlbum</c>).</summary>
 	public IReadOnlyList<ClubPhoto> Photos { get; private set; } = [];
+
+	/// <summary>The photo viewer's gallery key for At the Club.</summary>
+	public const string ClubGallery = "club";
+
+	/// <returns>At the Club's gallery for the photo viewer.</returns>
+	public static PhotoViewer.Gallery ClubGalleryFor( IReadOnlyList<ClubPhoto> photos ) =>
+		new( ClubGallery, "At the Club", [ .. photos.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption ) ) ] );
+
+	/// <summary>The page's one photo viewer: What's New's images and At the Club.</summary>
+	public PhotoViewer Viewer => new( [ .. WhatsNew.Viewer.Galleries, .. Photos.Count > 0 ? [ ClubGalleryFor( Photos ) ] : Array.Empty<PhotoViewer.Gallery>() ] );
 
 	public async Task OnGetAsync()
 	{

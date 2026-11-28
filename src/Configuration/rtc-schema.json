@@ -68,6 +68,10 @@
 						"EventPhotosPath": {
 							"type": "string",
 							"description": "Terry's event photos: a file's name starts with its event, and a year folder holds that year's."
+						},
+						"WhatsNewPhotosPath": {
+							"type": "string",
+							"description": "Terry's What's New images (flyers and shout-outs) for the updates he entered on the site."
 						}
 					}
 				}

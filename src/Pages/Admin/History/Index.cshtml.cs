@@ -110,6 +110,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 				|| ( h.TableName == nameof( Photo ) && photoIds.Contains( h.RowId ) )
 			) );
 		}
+		else if ( Table == nameof( Update ) && RowId is not null )
+		{
+			var photoIds = db.Photos.Where( p => p.UpdateId == RowId ).Select( p => p.Id );
+
+			rows = db.ContentHistory.Where( h => h.SiteId == null && (
+				( h.TableName == nameof( Update ) && h.RowId == RowId )
+				|| ( h.TableName == nameof( Photo ) && photoIds.Contains( h.RowId ) )
+			) );
+		}
 		else if ( ContentHistoryWriter.FindTable( db, Table ) is not null && RowId is not null )
 		{
 			rows = db.ContentHistory.Where( h => h.TableName == Table && h.RowId == RowId && h.SiteId == siteId );
@@ -213,6 +222,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 		}
 
 		if ( entry.Entity is MediaFile image && before.GetValueOrDefault( nameof( MediaFile.FilePath ) ) is string oldPath && oldPath != image.FilePath
+			&& !await uploads.CanPointBackAsync( image, oldPath )
 			&& !uploads.MoveBack( image, oldPath, before.GetValueOrDefault( nameof( MediaFile.ThumbPath ) ) as string ) )
 		{
 			TempData[ "Error" ] = MoveRestoreRefused;
@@ -293,7 +303,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 
 		return new Dictionary<string, IReadOnlyDictionary<int, string>>
 		{
-			[ nameof( Update.ImageId ) ] = images,
+			[ nameof( EventOccurrence.ImageId ) ] = images,
+			[ nameof( Photo.MediaFileId ) ] = images,
 			[ nameof( Pro.PhotoId ) ] = images,
 			[ nameof( MediaFile.FolderId ) ] = await db.MediaFolders.AsNoTracking().ToDictionaryAsync( f => f.Id, f => f.Name ),
 			[ nameof( Update.EventOccurrenceId ) ] = ( await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).ToListAsync() ).ToDictionary( o => o.Id, WhatsNew.UpdateLinks.EventName ),

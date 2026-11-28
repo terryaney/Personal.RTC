@@ -31,9 +31,20 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		[Rule( ShowUntilRule ), Display( Name = "Show Until" )]
 		public DateOnly? ShowUntil { get; set; }
 
-		[Rule( MediaLibrary.PickRule ), Display( Name = "Image" )]
-		public int? ImageId { get; set; }
+		[Rule( PhotoLists.ImageRule ), Display( Name = "Images" )]
+		public List<int> ImageIds { get; set; } = [];
+
+		[Rule( FlyerRule ), Display( Name = "Image Shown As" )]
+		public UpdateImageStyle ImageShownAs { get; set; }
+
+		[Range( 0, 100 ), Rule( "Pick where the Thumbnail's crop sits." ), Display( Name = "Thumbnail Crop" )]
+		public int ImageFocus { get; set; } = 50;
+
+		[Range( 10, 100 ), Rule( "Enter a whole number from 10 to 100, or leave it blank." ), Display( Name = "Flyer Show %" )]
+		public int? FlyerShowPercent { get; set; }
 	}
+
+	public const string FlyerRule = "Add an image to show it as a Flyer, or pick Thumbnail.";
 
 	public sealed record PreviewRequest( string? Text );
 
@@ -45,7 +56,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
 
-	public ImagePicker ImageField { get; private set; } = null!;
+	public PhotoLists.Field Images { get; private set; } = null!;
 
 	public StaffText.Result Preview { get; private set; } = new( "", [] );
 
@@ -80,13 +91,16 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 				Body = update.Body,
 				ShowFrom = update.ShowFrom,
 				ShowUntil = update.ShowUntil,
-				ImageId = update.ImageId
+				ImageIds = await PhotoLists.ImageIdsAsync( db, Owner ),
+				ImageShownAs = update.ImageShownAs,
+				ImageFocus = update.ImageFocus,
+				FlyerShowPercent = update.FlyerShowPercent
 			};
 		}
 
 		Preview = Render( Input.Body );
 		Section = await SectionAsync();
-		ImageField = await LoadImageFieldAsync();
+		Images = await LoadImagesAsync();
 
 		return Page();
 	}
@@ -105,9 +119,18 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 			AddError( nameof( Input.Body ), StaffText.Rule );
 		}
 
-		if ( Input.ImageId is { } image && !await media.ExistsAsync( image ) )
+		if ( await PhotoLists.RefusedAsync( media, Input.ImageIds ) )
 		{
-			AddError( nameof( Input.ImageId ), MediaLibrary.PickRule );
+			AddError( nameof( Input.ImageIds ), PhotoLists.ImageRule );
+		}
+
+		if ( Input.ImageShownAs != UpdateImageStyle.Thumbnail && Input.ImageIds.Count == 0 )
+		{
+			AddError( nameof( Input.ImageShownAs ), FlyerRule );
+		}
+		else if ( Input.ImageShownAs == UpdateImageStyle.FlyerLink )
+		{
+			AddError( nameof( Input.ImageShownAs ), "Pick Thumbnail or Flyer." );
 		}
 
 		if ( Input.ShowFrom > Input.ShowUntil )
@@ -118,7 +141,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		if ( !ModelState.IsValid )
 		{
 			Section = await SectionAsync();
-			ImageField = await LoadImageFieldAsync();
+			Images = await LoadImagesAsync();
 			return Page();
 		}
 
@@ -135,19 +158,29 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		update.Body = body;
 		update.ShowFrom = Input.ShowFrom;
 		update.ShowUntil = Input.ShowUntil;
-		update.ImageId = Input.ImageId;
+		update.ImageShownAs = Input.ImageShownAs;
+		update.ImageFocus = Input.ImageFocus;
+		update.FlyerShowPercent = Input.FlyerShowPercent;
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var changedAt = ClubTime.Now( time );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, update, IndexModel.Title, update.Title, changedBy, ClubTime.Now( time ) );
+			ContentHistoryWriter.AddCreated( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
+			await PhotoLists.SyncAsync( db, new( PhotoList.Update, UpdateId: update.Id ), Input.ImageIds, changedBy, changedAt );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, ClubTime.Now( time ) ) )
+		else
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
-			return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
+			var fieldsChanged = ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
+			var imagesChanged = await PhotoLists.SyncAsync( db, Owner, Input.ImageIds, changedBy, changedAt );
+
+			if ( !fieldsChanged && !imagesChanged )
+			{
+				TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+				return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
+			}
 		}
 
 		await db.SaveChangesAsync();
@@ -172,14 +205,17 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		return Partial( "_WhatsNewPreview", await SectionAsync() );
 	}
 
-	private Task<ImagePicker> LoadImageFieldAsync() =>
-		ImagePicker.LoadAsync( media, $"{nameof( Input )}.{nameof( Input.ImageId )}", Input.ImageId, MediaFolder.MiscCode, MediaFolder.MiscCode );
+	/// <summary>The update's image list; one being added owns none yet.</summary>
+	private PhotoLists.Owner Owner => new( PhotoList.Update, UpdateId: Current?.Id ?? 0 );
+
+	private Task<PhotoLists.Field> LoadImagesAsync() =>
+		PhotoLists.LoadFieldAsync( media, Owner, $"{nameof( Input )}.{nameof( Input.ImageIds )}", Input.ImageIds );
 
 	private void AddError( string property, string message ) =>
 		ModelState.AddModelError( $"{nameof( Input )}.{property}", message );
 
 	private StaffText.Result Render( string? body ) =>
-		StaffText.Render( body, DataValues.ByName( Values ), preview: true, Request.PathBase );
+		UpdateText.Render( body, DataValues.ByName( Values ), preview: true, Request.PathBase );
 
 	private async Task<UpdatePreview> SectionAsync() => await UpdatePreview.BuildAsync( db, time, Values, Request.PathBase, new Update
 	{
@@ -196,9 +232,11 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		BannerText = Current?.BannerText,
 		BannerLinkText = Current?.BannerLinkText,
 		BannerLinkUrl = Current?.BannerLinkUrl,
-		ImageId = Input.ImageId,
+		ImageShownAs = Input.ImageShownAs,
+		ImageFocus = Input.ImageFocus,
+		FlyerShowPercent = Input.FlyerShowPercent,
 		Sort = Current?.Sort ?? await UpdatePreview.NextSortAsync( db )
-	} );
+	}, Input.ImageIds );
 
 	/// <returns>The tracked update in the route, with the values the form shows loaded; null when adding or not found.</returns>
 	private async Task<Update?> LoadAsync()

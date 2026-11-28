@@ -39,9 +39,60 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 	/// <param name="owner">Sets the row's folder, or its occurrence and place in the gallery.</param>
 	private async Task<Result> SaveAsync( IFormFile file, string directory, Action<MediaFile> owner, string uploadedBy, string? caption )
 	{
+		var written = await WriteAsync( file, directory );
+		if ( written.Problem is not null ) return new( null, written.Problem );
+
+		var image = new MediaFile
+		{
+			FileName = written.FileName,
+			FilePath = written.FilePath,
+			ThumbPath = written.ThumbPath,
+			Caption = string.IsNullOrWhiteSpace( caption ) ? null : caption.Trim(),
+			TakenOn = written.TakenOn,
+			Width = written.Width,
+			Height = written.Height,
+			Bytes = written.Bytes,
+			UploadedBy = uploadedBy,
+			UploadedAt = ClubTime.Now( time )
+		};
+		owner( image );
+		db.MediaFiles.Add( image );
+		await db.SaveChangesAsync();
+		await drafts.SyncMediaFilesAsync( [ image.Id ] );
+
+		return new( image, null );
+	}
+
+	/// <summary>Writes a new picture for the image beside its old files, which stay for History's Restore, and points its row at it; the caller saves.</summary>
+	/// <returns>Why the file wasn't taken, and nothing changed; null once the row points at the new files.</returns>
+	public async Task<string?> ReplaceAsync( MediaFile image, IFormFile file, string uploadedBy )
+	{
+		var directory = Path.GetDirectoryName( image.FilePath )!.Replace( '\\', '/' )[ "media/".Length.. ];
+		var written = await WriteAsync( file, directory );
+		if ( written.Problem is not null ) return written.Problem;
+
+		image.FileName = written.FileName;
+		image.FilePath = written.FilePath;
+		image.ThumbPath = written.ThumbPath;
+		image.TakenOn = written.TakenOn ?? image.TakenOn;
+		image.Width = written.Width;
+		image.Height = written.Height;
+		image.Bytes = written.Bytes;
+		image.UploadedBy = uploadedBy;
+		image.UploadedAt = ClubTime.Now( time );
+
+		return null;
+	}
+
+	/// <param name="Problem">Why nothing was written; the other values are empty then.</param>
+	private sealed record Written( string? Problem, string FileName = "", string FilePath = "", string ThumbPath = "", int Width = 0, int Height = 0, long Bytes = 0, DateOnly? TakenOn = null );
+
+	/// <summary>Checks the file by its content and resizes it into <c>media/{directory}</c> under a free name, with a 600px thumb.</summary>
+	private async Task<Written> WriteAsync( IFormFile file, string directory )
+	{
 		var name = Path.GetFileName( file.FileName );
 
-		if ( file.Length > MaxBytes ) return new( null, $"{name} is larger than {MaxMegabytes} MB." );
+		if ( file.Length > MaxBytes ) return new( $"{name} is larger than {MaxMegabytes} MB." );
 
 		byte[] bytes;
 		using ( var buffer = new MemoryStream( (int)file.Length ) )
@@ -52,8 +103,8 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 
 		var extension = Sniff( bytes );
 
-		if ( extension == Heic ) return new( null, $"{name}: HEIC photos aren't accepted. Save it as a JPEG and try again." );
-		if ( extension is null ) return new( null, $"{name} isn't a JPEG, PNG or WebP image." );
+		if ( extension == Heic ) return new( $"{name}: HEIC photos aren't accepted. Save it as a JPEG and try again." );
+		if ( extension is null ) return new( $"{name} isn't a JPEG, PNG or WebP image." );
 
 		var original = Path.GetExtension( name ).TrimStart( '.' ).ToLowerInvariant();
 		if ( extension == "jpg" && original == "jpeg" )
@@ -73,29 +124,15 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 		{
 			File.Delete( Full( filePath ) );
 			File.Delete( Full( thumbPath ) );
-			return new( null, $"{name} couldn't be read as an image." );
+			return new( $"{name} couldn't be read as an image." );
 		}
 
-		var image = new MediaFile
-		{
-			FileName = fileName,
-			FilePath = filePath,
-			ThumbPath = thumbPath,
-			Caption = string.IsNullOrWhiteSpace( caption ) ? null : caption.Trim(),
-			TakenOn = ExifDate.Read( bytes ),
-			Width = full.Width,
-			Height = full.Height,
-			Bytes = full.Bytes,
-			UploadedBy = uploadedBy,
-			UploadedAt = ClubTime.Now( time )
-		};
-		owner( image );
-		db.MediaFiles.Add( image );
-		await db.SaveChangesAsync();
-		await drafts.SyncMediaFilesAsync( [ image.Id ] );
-
-		return new( image, null );
+		return new( null, fileName, filePath, thumbPath, full.Width, full.Height, full.Bytes, ExifDate.Read( bytes ) );
 	}
+
+	/// <returns>True when the image's earlier file is still on disk and no other image has it, so Restore only points the row back (a replaced picture).</returns>
+	public async Task<bool> CanPointBackAsync( MediaFile image, string filePath ) =>
+		File.Exists( Full( filePath ) ) && !await db.MediaFiles.AnyAsync( m => m.Id != image.Id && m.FilePath == filePath );
 
 	/// <summary>Moves the image's files into <paramref name="folder"/> under a free name and updates its row; the caller saves.</summary>
 	/// <returns>An undo that puts the files back, for when the save fails.</returns>

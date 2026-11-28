@@ -213,13 +213,120 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.rtc-whats-new .rtc-update-image {
+/* An update's first image opens the photo viewer; "+N" on its lower right counts the rest. */
+.rtc-whats-new .rtc-update-shot {
+	position: relative;
+	display: block;
+	width: 100%;
+	margin-bottom: .75rem;
+	padding: 0;
+	background: var(--rtc-line);
+	border: 0;
+}
+
+.rtc-whats-new .rtc-update-shot img {
 	display: block;
 	width: 100%;
 	aspect-ratio: 3 / 2;
-	margin-bottom: .75rem;
 	object-fit: cover;
-	background: var(--rtc-line);
+}
+
+.rtc-whats-new .rtc-update-shot--flyer {
+	margin-inline: auto;
+}
+
+/* flyers.ts sets a capped flyer's height; its bottom fades to show there's more. */
+.rtc-whats-new .rtc-update-shot--flyer.rtc-flyer-capped {
+	overflow: hidden;
+}
+
+.rtc-whats-new .rtc-update-shot--flyer.rtc-flyer-capped img {
+	height: 100%;
+	object-fit: cover;
+	object-position: top;
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+}
+
+/* Show Less scrolls the card's top here, clear of the sticky headers. */
+.rtc-whats-new .rtc-update {
+	scroll-margin-top: 6rem;
+}
+
+.rtc-whats-new .rtc-update-shot--flyer img {
+	aspect-ratio: auto;
+	height: auto;
+}
+
+/* Text past a [label](show-more) line: the last lines fade over the label on the right, which opens the rest; Show Less closes it. */
+.rtc-whats-new .rtc-more-rest > summary,
+.rtc-whats-new .rtc-more-less {
+	display: table;
+	position: relative;
+	margin-left: auto;
+	padding: .15rem .55rem;
+	border: 0;
+	font-size: .95rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	color: #fff;
+	background: rgba(11, 26, 58, .78);
+	border-radius: .25rem;
+	cursor: pointer;
+	list-style: none;
+}
+
+.rtc-whats-new .rtc-more-rest > summary {
+	margin-top: -1.6rem;
+}
+
+.rtc-whats-new .rtc-more-rest > summary::-webkit-details-marker {
+	display: none;
+}
+
+.rtc-whats-new .rtc-more-rest > summary:hover,
+.rtc-whats-new .rtc-more-less:hover {
+	background: var(--rtc-navy);
+}
+
+.rtc-whats-new .rtc-more-rest > summary:focus-visible,
+.rtc-whats-new .rtc-more-less:focus-visible {
+	outline: 3px solid var(--rtc-blue);
+	outline-offset: 2px;
+}
+
+.rtc-whats-new .rtc-more:has(> .rtc-more-rest:not([open])) > .rtc-more-lead {
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+}
+
+.rtc-whats-new .rtc-more-rest[open] > summary {
+	display: none;
+}
+
+.rtc-whats-new .rtc-more-lead > :last-child {
+	margin-bottom: .75rem;
+}
+
+.rtc-whats-new .rtc-update-shot:hover img {
+	opacity: .88;
+}
+
+.rtc-whats-new .rtc-update-shot:focus-visible {
+	outline: 3px solid var(--rtc-blue);
+	outline-offset: 2px;
+}
+
+.rtc-whats-new .rtc-update-more {
+	position: absolute;
+	right: .5rem;
+	bottom: .5rem;
+	padding: .15rem .55rem;
+	font-size: .95rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	color: #fff;
+	background: rgba(11, 26, 58, .78);
+	border-radius: .25rem;
 }
 
 /* Home page banner strip, under the hero photo; it keeps its height with no banner line. */
@@ -247,7 +354,7 @@
 	align-items: baseline;
 }
 
-/* Several lines that don't take turns (reduced motion or no script): one strip per line, with page space between. */
+/* Several lines without the banner script: one strip per line, with page space between. */
 .rtc-announce:not(.rtc-announce-rotating):has(> .rtc-announce-line + .rtc-announce-line) {
 	display: grid;
 	gap: .5rem;
@@ -278,6 +385,12 @@
 .rtc-announce-rotating > .rtc-announce-line.rtc-is-shown {
 	opacity: 1;
 	visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rtc-announce-rotating > .rtc-announce-line {
+		transition: none;
+	}
 }
 
 .rtc-announce strong {

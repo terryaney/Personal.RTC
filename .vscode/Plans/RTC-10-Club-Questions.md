@@ -11,3 +11,8 @@ Started 2026-11-18. The only document the club staff see. It's given to them onc
 7. **A photo of strings.** The Pro Shop page's In the Shop section shows a photo over Racquets, Apparel & Shoes and Strings. Strings borrows a shop photo for now: could someone take a good, sharp photo of just string packets or spools? (→ RTC-03, the Pro Shop page's photos)
 8. **Pro Shop photos.** The Pro Shop page shows an "At the Pro Shop" photo carousel from the photos staff add in admin (Pro Shop, Photos). The best use is the latest and greatest: upload new racquets, shoes and apparel as they come in, and remove old ones. With no photos the section simply doesn't show. (→ RTC-03)
 9. **Pros' start years.** The Private Lessons page shows each teaching pro with "Since {year}" under their photo when we know the year they started at RTC. Could you send each pro's start year (an estimate is fine)? Staff can also enter it on each pro in admin. (→ RTC-07)
+
+## Club presentation (Terry's notes, left out of the staff copy)
+- **Show the club all three past-events layouts** in `.vscode/Prototypes/events-past-layouts.html` (the `prototypes` launch config; `#carousel` or `#side` opens one): Current, Carousel and Side List. Side List is the one on the site (RTC-01 Events).
+- **After the presentation:** tell Claude to turn off `DoubleForPresentation` in `EventPhotoImport` (every event photo is in its gallery twice), then one clean re-import (RTC-07 log).
+- **Show the club the What's New flyer layouts** in `.vscode/Prototypes/whats-new-flyers.html` (the `prototypes` launch config; `#layout=current`, `original` or `more`): Current, Original and Show More, with Ladies Night Out as a Flyer and as Flyer (navigate on click). The one on the site is Terry's pick (RTC-08).

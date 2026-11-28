@@ -1,24 +1,46 @@
 @model Rtc.Web.Infrastructure.WhatsNewBuilder.Card
 @{
-	var details = Model.Event;
+	var details = Model.IsFlyer ? null : Model.Event;
 	var label = details is null ? Model.Label : details.Who;
 	var where = details?.Where is { } place ? $"{place}." : null;
 	var deadline = details?.EntryDeadline is { } due ? $"Entries due {due:MMMM d}." : null;
+	var images = Model.Images;
 }
-@if ( details is not null && details.Days != "" )
+@if ( Model.IsFlyer )
 {
-	<div class="rtc-event-date"><div class="m">@details.Month</div><div class="d">@details.Days</div></div>
+	<h3 class="visually-hidden">@Model.Title</h3>
 }
-@if ( label is not null )
+else
 {
-	<div class="rtc-label">@label</div>
+	@if ( details is not null && details.Days != "" )
+	{
+		<div class="rtc-event-date"><div class="m">@details.Month</div><div class="d">@details.Days</div></div>
+	}
+	@if ( label is not null )
+	{
+		<div class="rtc-label">@label</div>
+	}
+	<h3>@Model.Title</h3>
 }
-<h3>@Model.Title</h3>
-@if ( Model.ImageUrl is not null )
+@if ( images is not null && Model.LinkUrl is { } link )
 {
-	<img class="rtc-update-image" src="@Model.ImageUrl" alt="" loading="lazy" />
+	<a class="rtc-update-shot rtc-update-shot--flyer" href="@link" aria-label="@Model.Title: event details" data-flyer-show="@( Model.FlyerShowPercent?.ToString() ?? "" )">
+		<img src="@Url.Content( images.Photos[ 0 ].ThumbUrl )" alt="" loading="lazy" />
+	</a>
 }
-@if ( Model.Figure is not null )
+else if ( images is not null )
+{
+	var count = images.Photos.Count;
+	<button type="button" class="rtc-update-shot@( Model.IsFlyer ? " rtc-update-shot--flyer" : "" )" data-photo-viewer="@images.Key" data-index="0" data-flyer-show="@( Model.IsFlyer ? Model.FlyerShowPercent?.ToString() ?? "" : null )"
+			aria-label="@( count == 1 ? "Open the image" : $"Open the {count} images" ): @Model.Title">
+		<img src="@Url.Content( images.Photos[ 0 ].ThumbUrl )" alt="" loading="lazy" style="@( Model.IsFlyer || Model.ImageFocus == 50 ? null : $"object-position: 50% {Model.ImageFocus}%" )" />
+		@if ( count > 1 )
+		{
+			<span class="rtc-update-more" aria-hidden="true">+@( count - 1 )</span>
+		}
+	</button>
+}
+@if ( !Model.IsFlyer && Model.Figure is not null )
 {
 	<div class="rtc-figure">@Model.Figure@if ( Model.FigureNote is not null ) {<small> @Model.FigureNote</small>}</div>
 }

@@ -55,17 +55,23 @@ public static class Samples
 		);
 	}
 
-	public static WhatsNewBuilder.Section WhatsNew( DateOnly today )
+	/// <param name="clubPhotos">The real Home Page photos, standing in for the updates' images.</param>
+	public static WhatsNewBuilder.Section WhatsNew( IReadOnlyList<Home.IndexModel.ClubPhoto> clubPhotos, DateOnly today )
 	{
 		var starts = new DateOnly( today.Year, today.Month, 10 ).AddMonths( 1 );
+		var pool = clubPhotos.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption ) ).ToList();
+		PhotoViewer.Gallery? Images( string key, string title, int count ) =>
+			pool.Count == 0 ? null : new( key, title, [ .. Enumerable.Range( 0, count ).Select( i => pool[ i % pool.Count ] ) ] );
 
 		return new(
-			new WhatsNewBuilder.Card( "Indoor Membership Special", "Membership · through December 31", "<p>Join before the new year and your first month is on us.</p>", "$99", "per month", null, null ),
+			new WhatsNewBuilder.Card( "Indoor Membership Special", "Membership · through December 31", "<p>Join before the new year and your first month is on us.</p>", "$99", "per month", null ),
 			[
-				new WhatsNewBuilder.Card( "June Shoe Sale", "Pro Shop · through June 30", "<p>Take 20% off all in-stock tennis shoes during June.</p>", null, null, null, null ),
+				new WhatsNewBuilder.Card( "June Shoe Sale", "Pro Shop · through June 30", "<p>Take 20% off all in-stock tennis shoes during June.</p>", null, null, null, Images( "kit-news-sale", "June Shoe Sale", 3 ) ),
 				new WhatsNewBuilder.Card( "Rochester City Championships", null, "<p>Up to two events per player.</p>", null, null,
-					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}–{starts.Day + 2}", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ), null ),
-				new WhatsNewBuilder.Card( "New Ball Machine", "Indoor Site", "<p>A second ball machine is ready to book with your court time.</p>", null, null, null, null )
+					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}–{starts.Day + 2}", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ) ),
+				new WhatsNewBuilder.Card( "Holiday Cup Flyer", "Indoor Site", "<p>Sign up at the front desk.</p>", null, null, null, Images( "kit-news-flyer", "Holiday Cup Flyer", 1 ), IsFlyer: pool.Count > 0 ),
+				new WhatsNewBuilder.Card( "Halloween Tennis Party", null, "", null, null, null, Images( "kit-news-flyer-link", "Halloween Tennis Party", 2 ), IsFlyer: pool.Count > 0, LinkUrl: pool.Count > 0 ? "#kit-events" : null ),
+				new WhatsNewBuilder.Card( "New Ball Machine", "Indoor Site", "<p>A second ball machine is ready to book with your court time.</p>", null, null, null )
 			],
 			[]
 		);

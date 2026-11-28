@@ -254,7 +254,7 @@ erDiagram
   PriceGroup |o--o{ Photo : "service photos"
   MediaFile |o--o{ Site : photo
   MediaFile |o--o{ Pro : photo
-  MediaFile |o--o{ Update : image
+  Update |o--o{ Photo : "images"
   MediaFile |o--o{ EventOccurrence : thumbnail
   EventOccurrence |o--o{ Update : "card for"
   Event ||--|{ EventOccurrence : "dates, each year"
@@ -288,9 +288,10 @@ erDiagram
   Photo {
     int Id PK
     int MediaFileId FK
-    string List "Home, Hero, SitePage, Shop, Service"
+    string List "Home, Hero, SitePage, Shop, Service, Update"
     int SiteId FK "Hero, SitePage, Shop"
     int PriceGroupId FK "Service"
+    int UpdateId FK "Update"
     int Sort
     bool Active
   }
@@ -307,7 +308,9 @@ erDiagram
     string Title
     string Label
     string Body "markdown"
-    int ImageId FK "MediaFile, null"
+    string ImageShownAs "Thumbnail, Flyer, FlyerLink"
+    int ImageFocus "Thumbnail crop, % from top"
+    int FlyerShowPercent "null: its row's cut"
     date ShowFrom
     date ShowUntil
     bool IsFeatured
@@ -415,9 +418,9 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home banner strip (several may; 2026-11-20). `EventOccurrenceId` gives one of an event's dates a What's New card without retyping it. `Label` has no source and starts empty. `Style` is dropped. `IsDeleted` soft-deletes it (2026-11-19) |
 | `Event` | What stays the same each time (Terry, 2026-11-21): title, who and where (a site or `LocationText`). `IsRecurring` is set when it's added (**Add One-Time Event** or **Add Recurring Event**) and never changes. Every event has at least one occurrence; a one-time event has exactly one. `Slug` (`/events/{slug}`) is set when it's added and never changes; unique among every event, deleted ones too (2026-11-26). Kept after it passes: each earlier date has its own page (`/events/{slug}/{year}`) |
 | `EventOccurrence` | One time the event happens: dates, entry form, entry deadline, cost (`CostText`, free text), text (`Body`; a new occurrence starts with the previous one's text), an optional `ClosingSummary` (staff markdown, shown once the last day has passed; 2026-11-26) and an optional thumbnail (`ImageId`). Its gallery is the `MediaFile` rows it owns (`MediaFile.EventOccurrenceId`; 10 to 30 photos), uploaded on its page (2026-11-24). Occurrences are added by hand, usually once a year; there's no "repeat until" |
-| `MediaFolder` | The fixed image folders (Indoor, Outdoor, Pros, Pro Shop, Miscellaneous), seeded by the importer and changed only by Terry in the database; staff can't add, rename or delete them (2026-11-24). `Code` is the disk folder under `media/` |
+| `MediaFolder` | The fixed image folders (Indoor, Outdoor, Pros, Pro Shop, Flyers, Shout-Outs, Miscellaneous; Flyers and Shout-Outs added 2026-11-27), seeded by the importer and changed only by Terry in the database; staff can't add, rename or delete them (2026-11-24). `Code` is the disk folder under `media/` |
 | `MediaFile` | One image in the library (2026-11-24). In exactly one folder (`FolderId`) or owned by one event occurrence (`EventOccurrenceId`, its gallery, in `Sort` order), never both. `Caption` is the one caption every list shows; `TakenOn` comes from the photo's EXIF date on upload. `FilePath` is unique. `IsDeleted` soft-deletes it, files kept on disk; one used by a field (`Site.PhotoId`, `Pro.PhotoId`, `Update.ImageId`, `EventOccurrence.ImageId`) can't be deleted |
-| `Photo` | An image shown in an explicit, ordered photo list (2026-11-24, replacing the placement columns): `List` is `Home` (the home At the Club carousel), `Hero` (that site's hero pool, random pick per request; one photo in the pool pins it), `SitePage` (that site's page), `Shop` (that site's Pro Shop page) or `Service` (a built-in service group, `PriceGroupId`; a service page shows none, one, or a carousel from two). `SiteId` is set for Hero, SitePage and Shop. `Active` false hides it and keeps the row, so History can restore it and adding the same image again brings it back. A list is never "every image in a folder" |
+| `Photo` | An image shown in an explicit, ordered photo list (2026-11-24, replacing the placement columns): `List` is `Home` (the home At the Club carousel), `Hero` (that site's hero pool, random pick per request; one photo in the pool pins it), `SitePage` (that site's page), `Shop` (that site's Pro Shop page) or `Service` (a built-in service group, `PriceGroupId`; a service page shows none, one, or a carousel from two), or `Update` (a What's New update's images, `UpdateId`, 2026-11-27). `SiteId` is set for Hero, SitePage and Shop. `Active` false hides it and keeps the row, so History can restore it and adding the same image again brings it back. A list is never "every image in a folder" |
 | `Document` | Public PDFs only (2026-11-24). `/documents/{FileName}` keeps today's URLs; `FileName` is set when added and never changes. Replacing the file keeps the row and its URL, writing the new file beside the old. `IsDeleted` soft-deletes it |
 | `Pro` | From the seven `Pages/Pros/*.cshtml`, entered by hand or scraped once. `Slug` (`/pros/{slug}`) is set when a pro is added and never changes; unique among every pro, deleted ones too, so an old link never points at someone else. `Active` shows a pro on the public site (a new pro starts disabled); `IsDeleted` soft-deletes it (2026-11-23). `Birthplace`, `Resides`, `Education` and `StartYear` (a year, "At RTC Since") are fields; `Bio` is the one staff text, its sections started with `#` (2026-11-24) |
 | `PageText` | Editable copy blocks on the facility, home and about pages. Unique on (`SiteId`, `Page`, `BlockKey`); `SiteId` is null for club-wide blocks. Blocks are listed in code (`PageBlocks`) and seeded by the importer. None are listed today (2026-11-19), so the table is empty |
@@ -603,3 +606,11 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-26 | `Event.Slug` (Terry, approved with the Events prototype): pattern 25, an event's page at `/events/{slug}` and each earlier year's at `/events/{slug}/{year}`; the URL field shows only when adding, and the importer seeds it from the approved title |
 | 2026-11-26 | Events from the club's Facebook (Terry): the importer seeds them from `EventImport`'s own list (`fromFacebook`), with no source row, each listed under **Moved** as "(Terry, 2026-11-26)" and on RTC-09: Halloween Tennis Party (Nov 1, 2025 and Oct 30, 2026, both with Closing Summaries), Turkey Tennis (Nov 23, 2026, the 25th annual), Holiday Cup Tennis (Dec 26–27, 2026) and Ladies Night Out (Mar 20, 2027), all recurring at Indoor. Holiday Cup and Ladies Night Out are set as coming up from last season's flyers; times go in the text, since an occurrence has no time |
 | 2026-11-27 | Events from Facebook approved (Terry), with the Halloween ghost kept on its sentence's line (a no-break space). Event photos (Terry): `EventPhotoImport`, after a first save, fills occurrence galleries from `Import:EventPhotosPath`; a file's name prefix gives its event, the main folder a set year per event, a year folder that year. Earlier dates added for photos: Holiday Cup Tennis Dec 26–27, 2025 and Ladies Night Out Mar 21, 2026 (from last season's flyers), Junior Ice Cream Tournament Jul 26–27, 2025 (with its winners as the Closing Summary). Each photo is added twice until the club presentation (`DoubleForPresentation`) |
+| 2026-11-27 | `EventPhotoImport` approved as built (Terry): all 27 photos placed, each twice until the club presentation (turned off after it, RTC-10); no Thumbnails, so each date leads with its gallery's first photo. `.vscode\RTC Event Photos` isn't git-ignored and is committed with the repo |
+| 2026-11-27 | Event times (Terry): `EventOccurrence` gains a start and end time, shown in the date flag and the event band, so times leave the text ("6 to 8 PM"). Not built yet (RTC-08) |
+| 2026-11-27 | What's New images (Terry): `Update.ImageId` is replaced by the update's own photo list (`Photo.List = Update`, `Photo.UpdateId`; `CK_Photo_ListOwner` extended), so an update or event promotion can have several images; and `Update.ImageIsFlyer` (Image Shown As: Thumbnail or Flyer). The importer seeds the mock card image as the update's one list entry. Text stays optional (Terry). Built for review (RTC-08) |
+| 2026-11-27 | Media (Terry): two more fixed folders, **Flyers** (`flyers`) and **Shout-Outs** (`shout-outs`), seeded by the importer before Miscellaneous. **Replace Image** on an image's page writes the new picture under a free name in the same folder and points the row at it (`FileName`, `FilePath`, `ThumbPath`, size, `UploadedAt`/`UploadedBy`, and `TakenOn` from the picture unless typed on that save); the old files stay, so History's Restore only points the row back when its old file is still there and no other image has it, else moves the files back as for a folder move. Built for review (RTC-08) |
+| 2026-11-27 | `Update.ImageIsFlyer` becomes `Update.ImageShownAs` (Terry): `Thumbnail`, `Flyer` or `FlyerLink` (**Flyer (navigate on click)**, event promotions only), stored as text. A FlyerLink card's image opens the event's page instead of the photo viewer, and gets no "View event details." line |
+| 2026-11-27 | `Update.ImageFocus` (Terry, "Offset top"): where a Thumbnail's 3:2 crop sits on its first image, in percent from the top (default 50); the editors' **Thumbnail Crop** picker offers Top, Upper, Middle, Lower, Bottom (0, 25, 50, 75, 100) and the card sets `object-position`. Added to Terry's database with `ALTER TABLE` (backed up first) so his updates were kept; the next import creates it |
+| 2026-11-27 | `Update.FlyerShowPercent` (Terry, Show More flyers): how much of a Flyer shows before it fades, 10 to 100 (100 whole); null takes its row's shortest cut, else 1.75 Thumbnail heights (RTC-03 What's New). Added to Terry's database with `ALTER TABLE` after a backup, keeping his updates |
+| 2026-11-27 | What's New items Terry entered on the site are kept by the importer (Terry): `WhatsNewImport`, after `UpdateImport`, adds **Ladies Night Out** (a promotion of its Mar 20, 2027 date, Flyer (navigate on click), Flyer Show % 70, `LadiesNightOut-2026.jpg` in Flyers) and **Fall Shout Out!** (Thumbnail, crop Upper, its text with the Show More line, banner with the Facebook link, `FallShoutOut-01.jpg` and `-02.jpg` in Shout-Outs, captioned Daniel McKie and Theo Li), both shown Nov 27 to their end dates, then puts every update in the order Terry dragged them. Images come from `Import:WhatsNewPhotosPath` (`.vscode\WhatsNewPhotos`, committed with the repo like the event photos) |

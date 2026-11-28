@@ -1,0 +1,14 @@
+@model IReadOnlyList<Rtc.Web.Pages.Home.IndexModel.ClubPhoto>
+@using Rtc.Web.Pages.Shared
+@{
+	var photos = Model.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption ) ).ToList();
+	var shown = Math.Min( photos.Count, 5 );
+}
+@* The first photo large (its full-size file, not the 600px copy), up to four beside it, "+N" on the last when there are more; each opens the viewer. *@
+<div class="rtc-club-album rtc-club-album--@shown">
+	@for ( var i = 0; i < shown; i++ )
+	{
+		var photo = i == 0 ? photos[ i ] with { ThumbUrl = photos[ i ].Url } : photos[ i ];
+		<partial name="Public/_PhotoShot" model="@( new PhotoViewer.Shot( Rtc.Web.Pages.Home.IndexModel.ClubGallery, i, photos.Count, photo, i == shown - 1 ? photos.Count - shown : 0 ) )" />
+	}
+</div>

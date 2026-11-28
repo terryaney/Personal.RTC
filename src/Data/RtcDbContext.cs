@@ -47,6 +47,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<CourtRateKind>().HaveConversion<string>();
 		configurationBuilder.Properties<HistoryAction>().HaveConversion<string>();
 		configurationBuilder.Properties<PhotoList>().HaveConversion<string>();
+		configurationBuilder.Properties<UpdateImageStyle>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -107,16 +108,17 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<EventOccurrence>().HasOne( o => o.Image ).WithMany().HasForeignKey( o => o.ImageId );
 		modelBuilder.Entity<Site>().HasOne( s => s.Photo ).WithMany().HasForeignKey( s => s.PhotoId );
 		modelBuilder.Entity<Pro>().HasOne( p => p.Photo ).WithMany().HasForeignKey( p => p.PhotoId );
-		modelBuilder.Entity<Update>().HasOne( u => u.Image ).WithMany().HasForeignKey( u => u.ImageId );
 
 		modelBuilder.Entity<Photo>( b =>
 		{
 			b.HasOne( p => p.Site ).WithMany().HasForeignKey( p => p.SiteId );
+			b.HasOne( p => p.Update ).WithMany( u => u.Photos ).HasForeignKey( p => p.UpdateId );
 			b.ToTable( t => t.HasCheckConstraint(
 				"CK_Photo_ListOwner",
-				"( List IN ( 'Hero', 'SitePage', 'Shop' ) AND SiteId IS NOT NULL AND PriceGroupId IS NULL )"
-				+ " OR ( List = 'Service' AND PriceGroupId IS NOT NULL AND SiteId IS NULL )"
-				+ " OR ( List = 'Home' AND SiteId IS NULL AND PriceGroupId IS NULL )"
+				"( List IN ( 'Hero', 'SitePage', 'Shop' ) AND SiteId IS NOT NULL AND PriceGroupId IS NULL AND UpdateId IS NULL )"
+				+ " OR ( List = 'Service' AND PriceGroupId IS NOT NULL AND SiteId IS NULL AND UpdateId IS NULL )"
+				+ " OR ( List = 'Update' AND UpdateId IS NOT NULL AND SiteId IS NULL AND PriceGroupId IS NULL )"
+				+ " OR ( List = 'Home' AND SiteId IS NULL AND PriceGroupId IS NULL AND UpdateId IS NULL )"
 			) );
 		} );
 

@@ -40,7 +40,16 @@
 		</dl>
 	</div>
 	<div class="col-lg-6">
-		<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+		<form method="post" enctype="multipart/form-data" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-document-form>
+			<div class="mb-3">
+				<h2 class="h6">Replace Image</h2>
+				<p class="small text-body-secondary mb-2">Every page that uses this image shows the new picture. View History can put back this one.</p>
+				<div id="Input_File">
+					<partial name="_FileDrop" model="Model.Drop" />
+				</div>
+				<input type="file" accept="@Model.Drop.Accept" hidden data-document-file data-name="Input.File" />
+				<span asp-validation-for="Input.File"></span>
+			</div>
 			<div class="mb-3">
 				<label asp-for="Input.Caption" class="form-label"></label>
 				<textarea asp-for="Input.Caption" class="form-control" rows="2"></textarea>

@@ -550,7 +550,17 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **Photo viewer:** `_PhotoViewer` writes the page's galleries once as JSON; any button with `data-photo-viewer="{key}"` and `data-index` (`_PhotoShot`) opens Bootstrap's modal and carousel, with the thumbnail strip built by `photo-viewer.ts`. Its names are general so other pages can reuse it.
 - An event's text and How It Turned Out… are 1.25rem navy on mist, marked by a green square over a blue one with the text hanging beside them; More Events is white straight after that mist section, else mist.
 - Staff Edit link: "Edit Events" on the list; "Edit {Title}" on an event or year page, to that date's occurrence editor (a one-time event's event editor). Page copy is in Razor.
-- **Side list (Terry, 2026-11-27):** Earlier This Year and Last Year are `Public/_EventList` over `EventAlbum` rows: every album is rendered, all but the shown one `hidden`; `Scripts/rtc/event-list.ts` swaps them on a pick (`data-event-pick`, `aria-controls`, `aria-current`); `EventAlbum.HasContent` false renders the pick `aria-disabled`. The photo viewer covers every album on the page. A tile's text is `Dated.TextHtml` (rendered, not cut); a date still to come shows `EventWhen.Ball`.
+- **Side list (Terry, 2026-11-27):** Earlier This Year and Last Year are `Public/_EventList` over `EventAlbum` rows: every album is rendered, all but the shown one `hidden`; `Scripts/rtc/event-list.ts` swaps them on a pick (`data-event-pick`, `aria-controls`, `aria-current`); `EventAlbum.HasContent` false renders the pick `aria-disabled`. The photo viewer covers every album on the page. A tile's text is `Dated.TextHtml` (rendered, not cut); a date still to come shows `EventWhen.Ball`. Approved as built (Terry, 2026-11-27), with the Coming Up tiles' rework (RTC-01 Events) and the lede "Tournaments, parties and club events at both sites. Sign up with the entry form or at the front desk; everyone is welcome to come and watch."
+
+## 39. Admin footer and View Site Page (approved 2026-11-27)
+**What:** a navy footer on every admin page: **Rochester Tennis Connection** (the public home page) on the left and, where the page edits something with its own public page, **View Site Page** on the right, in a new tab so a form isn't left (RTC-03 Admin footer).
+
+**Example files:** `Pages/Admin/PublicPage.cs`, the footer in `Pages/Shared/_AdminLayout.cshtml`, `.admin-footer` in `admin.css`, the `admin-i-external` icon.
+
+**Decisions:**
+- A page sets `ViewData[ PublicPage.ViewDataKey ]` to an app-relative path ("~/indoor"); no value, no View Site Page. `PublicPage` holds the rules: `Area` (a site's page, Home for the club), `Program` and `Pro` (only while enabled and not deleted), `ProShop` (Indoor only: a shop group or the list `/pro-shop`, built-in groups by `Code`), `EventAsync` (the event's page for its latest date, an earlier date's year page, none without a dated occurrence).
+- The footer sits at the window's foot on short pages (`body:has(> .admin-footer)`).
+- A new admin page with a public page sets the key the same way; one without sets nothing.
 
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

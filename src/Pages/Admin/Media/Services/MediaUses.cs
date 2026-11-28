@@ -7,7 +7,7 @@ namespace Rtc.Web.Pages.Admin.Media;
 public static class MediaUses
 {
 	/// <param name="Url">The admin page that edits the use.</param>
-	/// <param name="IsField">An image field (a site, pro, update or occurrence picture) rather than a photo list.</param>
+	/// <param name="IsField">An image field (a site, pro or occurrence picture) rather than a photo list.</param>
 	public sealed record Use( string Text, string? Url, bool IsField );
 
 	/// <returns>Each image's uses, fields first; rows that are deleted don't count.</returns>
@@ -25,13 +25,6 @@ public static class MediaUses
 			uses.Add( ( p.PhotoId!.Value, new( $"Pros · {p.Name} · Photo", url.Page( "/Admin/Pros/Pro", new { site = AdminSite.Club, id = p.Id } ), true ) ) );
 		}
 
-		foreach ( var u in await db.Updates.AsNoTracking().Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event )
-			.Where( u => !u.IsDeleted && u.ImageId != null && ids.Contains( u.ImageId.Value ) ).ToListAsync() )
-		{
-			var page = u.EventOccurrence is null ? "/Admin/WhatsNew/Item" : "/Admin/WhatsNew/Event";
-			uses.Add( ( u.ImageId!.Value, new( $"What's New · {u.EventOccurrence?.Event.Title ?? u.Title} · Image", url.Page( page, new { site = AdminSite.Club, id = u.Id } ), true ) ) );
-		}
-
 		foreach ( var o in await db.EventOccurrences.AsNoTracking().Include( o => o.Event )
 			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.ImageId != null && ids.Contains( o.ImageId.Value ) ).ToListAsync() )
 		{
@@ -42,10 +35,13 @@ public static class MediaUses
 		}
 
 		foreach ( var p in await db.Photos.AsNoTracking().Include( p => p.Site ).Include( p => p.PriceGroup ).ThenInclude( g => g!.Site )
-			.Where( p => p.Active && ids.Contains( p.MediaFileId ) ).OrderBy( p => p.List ).ThenBy( p => p.SiteId ).ToListAsync() )
+			.Include( p => p.Update ).ThenInclude( u => u!.EventOccurrence ).ThenInclude( o => o!.Event )
+			.Where( p => p.Active && ids.Contains( p.MediaFileId ) && ( p.Update == null || !p.Update.IsDeleted ) ).OrderBy( p => p.List ).ThenBy( p => p.SiteId ).ToListAsync() )
 		{
 			uses.Add( ( p.MediaFileId, p.List switch
 			{
+				PhotoList.Update => new( $"What's New · {p.Update!.EventOccurrence?.Event.Title ?? p.Update.Title} · Images",
+					url.Page( p.Update.EventOccurrence is null ? "/Admin/WhatsNew/Item" : "/Admin/WhatsNew/Event", new { site = AdminSite.Club, id = p.UpdateId } ), false ),
 				PhotoList.Home => new( $"{HomePage.IndexModel.Title} · At the Club carousel", url.Page( "/Admin/HomePage/Index", new { site = AdminSite.Club } ), false ),
 				PhotoList.Hero => new( $"{p.Site!.Name} · Hero Photos", url.Page( "/Admin/SiteDetails/Index", new { site = p.Site.Code } ), false ),
 				PhotoList.SitePage => new( $"{p.Site!.Name} · Site Page Photos", url.Page( "/Admin/SiteDetails/Index", new { site = p.Site.Code } ), false ),
