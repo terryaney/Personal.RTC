@@ -149,9 +149,11 @@ erDiagram
   BookingPlayer {
     int Id PK
     int BookingId FK
-    int MemberId FK "null = guest"
+    int MemberId FK "a typed guest is a Member row too"
     string Name
     bool IsMember
+    bool GuestFeeWaived "this booking only"
+    string PaidBy "null, Cash, Credit"
     int CourtRateId FK
     int RateCents "HourlyCents when booked"
     int Sort
@@ -164,6 +166,7 @@ erDiagram
     string Phone
     bool NoCharge "defaults a player's rate to No Charge"
     bool DisplayMyName "name on the public schedule"
+    bool IsGuest "added from a typed name"
     bool Active
   }
 ```
@@ -614,3 +617,8 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-27 | `Update.ImageFocus` (Terry, "Offset top"): where a Thumbnail's 3:2 crop sits on its first image, in percent from the top (default 50); the editors' **Thumbnail Crop** picker offers Top, Upper, Middle, Lower, Bottom (0, 25, 50, 75, 100) and the card sets `object-position`. Added to Terry's database with `ALTER TABLE` (backed up first) so his updates were kept; the next import creates it |
 | 2026-11-27 | `Update.FlyerShowPercent` (Terry, Show More flyers): how much of a Flyer shows before it fades, 10 to 100 (100 whole); null takes its row's shortest cut, else 1.75 Thumbnail heights (RTC-03 What's New). Added to Terry's database with `ALTER TABLE` after a backup, keeping his updates |
 | 2026-11-27 | What's New items Terry entered on the site are kept by the importer (Terry): `WhatsNewImport`, after `UpdateImport`, adds **Ladies Night Out** (a promotion of its Mar 20, 2027 date, Flyer (navigate on click), Flyer Show % 70, `LadiesNightOut-2026.jpg` in Flyers) and **Fall Shout Out!** (Thumbnail, crop Upper, its text with the Show More line, banner with the Facebook link, `FallShoutOut-01.jpg` and `-02.jpg` in Shout-Outs, captioned Daniel McKie and Theo Li), both shown Nov 27 to their end dates, then puts every update in the order Terry dragged them. Images come from `Import:WhatsNewPhotosPath` (`.vscode\WhatsNewPhotos`, committed with the repo like the event photos) |
+| 2026-11-28 | Terry's review (RTC-08): What's New images and flyers (`Photo.List = Update`, `Update.ImageShownAs`, `ImageFocus`, `FlyerShowPercent`), the Flyers and Shout-Outs folders with Replace Image, and `WhatsNewImport` approved as built. Terry keeps adding What's New items on the site and says when he's done; `WhatsNewImport` then takes in the new ones |
+| 2026-11-28 | Typed players become guest members (Terry, Phase 4): a name typed in the booking dialog's Players picker that matches no member is added to `Member` with `IsGuest` set when the booking saves (first and last name both required, saved in Title Case, split at the last space), so it's found by name next time (G chip) and the Fees report has a row for it. `BookingPlayer.IsMember` stays as it is (Terry). `BookingPlayer.GuestFeeWaived` (new): a guest's $10 guest fee waived on that booking only, from the rate menu's **Guest Fee** switch; never changes the `Member` row. A guest's name never shows publicly. With every player a `Member` row, "no rows means typed names" (RTC-04) no longer applies |
+| 2026-11-28 | Event times (Terry): built after Phase 4 |
+| 2026-11-28 | `BookingPlayer.PaidBy` (Terry, the sheets' CASH or CHARGE): null (not paid), `Cash` or `Credit`, set from the player's payment button in the booking dialog (RTC-04) |
+| 2026-11-28 | Sample bookings (Terry, "need mock data to show how things would flow"): with `MockBookings.cs` gone, the importer turns the mock week into real `Booking` rows for the next 14 days, players from the seeded made-up members only, behind an `Import:SampleBookings` switch that's off for the production import |

@@ -66,3 +66,6 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 
 ## Callout in staff text
 Terry, 2026-11-25 (not now): a markdown way for staff to mark a block as a callout, so it renders with a CSS class the site styles (the green Please Take Note look). Standard markdown's blockquote (`> text`) could render as that callout with no new syntax, listed in the Formatting pane as Callout; a new command (`[text](callout)`) would be inline only.
+
+## Nightly day sheet export (Terry, 2026-11-28)
+A PowerShell script Terry schedules daily that saves the previous day's day sheet for each site as an extra backup, beside his existing scheduled export. It keeps the last exported date in its own file, seeded with the go-live date, and exports every day since, so a missed night catches up (two days or more). It needs a way to fetch the sheet without a staff sign-in (for example a key in the script's config).
