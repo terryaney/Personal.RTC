@@ -1,0 +1,218 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using Rtc.Import.Report;
+
+namespace Rtc.Import.Tables;
+
+/// <summary>
+/// With <c>Import:SampleBookings</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
+/// Indoor from Terry's sheets (RTC-04), Outdoor a summer guess, each date cut to its site's hours; players are the seeded made-up members only.
+/// </summary>
+public static class SampleBookingImport
+{
+	private const int Days = 14;
+	private const string CreatedBy = "import";
+
+	/// <param name="Name">The program's name for a Class / Program booking; ignored otherwise.</param>
+	private sealed record Template( TimeOnly Start, TimeOnly End, BookingType Type, string? Name, int[] Courts );
+
+	private static readonly Template[] IndoorWeekday =
+	[
+		T( "8:00", "9:30", BookingType.Pct, null, 4, 5 ),
+		T( "9:00", "11:00", BookingType.Program, "Senior Doubles", 1, 2, 3 ),
+		T( "9:30", "11:00", BookingType.Reservation, null, 6 ),
+		T( "11:00", "12:30", BookingType.Reservation, null, 4 ),
+		T( "12:00", "14:00", BookingType.PrivateLesson, null, 6 ),
+		T( "13:00", "14:00", BookingType.PrivateLesson, null, 1 ),
+		T( "15:00", "18:00", BookingType.PrivateLesson, null, 6 ),
+		T( "16:00", "17:30", BookingType.Program, "Junior Development", 1, 2, 3 ),
+		T( "16:00", "17:00", BookingType.Program, "Quickstart", 4 ),
+		T( "17:30", "19:30", BookingType.Program, "Advanced Player Development", 3, 4 ),
+		T( "17:30", "19:00", BookingType.Program, "Junior Development", 1, 2 ),
+		T( "18:00", "19:30", BookingType.Reservation, null, 5 ),
+		T( "18:00", "20:00", BookingType.PrivateLesson, null, 6 ),
+		T( "19:00", "20:30", BookingType.Pct, null, 1, 2 ),
+		T( "19:30", "21:00", BookingType.Pct, null, 3, 4 ),
+		T( "20:00", "21:00", BookingType.Program, "Boot Camp", 5, 6 )
+	];
+
+	private static readonly Template[] IndoorSaturday =
+	[
+		T( "8:00", "10:00", BookingType.Program, "Junior Development", 1, 2, 3, 4 ),
+		T( "8:00", "12:00", BookingType.PrivateLesson, null, 5 ),
+		T( "9:00", "13:00", BookingType.PrivateLesson, null, 6 ),
+		T( "10:00", "11:00", BookingType.Program, "Quickstart", 1, 2 ),
+		T( "10:00", "12:00", BookingType.Program, "Advanced Player Development", 3, 4 ),
+		T( "11:00", "12:30", BookingType.Reservation, null, 1 ),
+		T( "12:00", "13:30", BookingType.Reservation, null, 2 ),
+		T( "12:30", "14:00", BookingType.Reservation, null, 3 ),
+		T( "15:30", "17:00", BookingType.Program, "Saturday Afternoon Live", 1, 2, 3, 4 ),
+		T( "15:30", "17:00", BookingType.Reservation, null, 5 ),
+		T( "16:00", "18:00", BookingType.PrivateLesson, null, 6 ),
+		T( "17:00", "18:30", BookingType.Reservation, null, 1, 2 ),
+		T( "18:30", "20:00", BookingType.Pct, null, 3, 4 )
+	];
+
+	private static readonly Template[] IndoorSunday =
+	[
+		T( "8:00", "9:30", BookingType.Reservation, null, 1, 2 ),
+		T( "8:00", "11:00", BookingType.PrivateLesson, null, 6 ),
+		T( "9:00", "10:30", BookingType.Program, "Boot Camp", 3, 4 ),
+		T( "10:00", "11:30", BookingType.Reservation, null, 1 ),
+		T( "11:00", "12:30", BookingType.Reservation, null, 5 ),
+		T( "12:00", "15:30", BookingType.Program, "USTA League", 1, 2, 3, 4 ),
+		T( "15:30", "17:00", BookingType.Reservation, null, 5 ),
+		T( "16:00", "17:30", BookingType.Reservation, null, 6 ),
+		T( "17:00", "18:30", BookingType.Pct, null, 1, 2, 3 ),
+		T( "18:30", "20:00", BookingType.Reservation, null, 2 )
+	];
+
+	private static readonly Template[] OutdoorDay =
+	[
+		T( "8:00", "9:30", BookingType.Reservation, null, 7 ),
+		T( "8:30", "12:00", BookingType.Program, "Junior Development", 1, 2, 3, 4 ),
+		T( "9:00", "10:00", BookingType.Program, "Quickstart", 5, 6 ),
+		T( "10:00", "11:30", BookingType.Reservation, null, 8, 9 ),
+		T( "13:00", "15:00", BookingType.PrivateLesson, null, 14 ),
+		T( "17:00", "18:30", BookingType.Reservation, null, 10 ),
+		T( "18:00", "20:30", BookingType.Program, "USTA League", 1, 2, 3, 4, 5, 6 ),
+		T( "18:00", "19:00", BookingType.Program, "Cardio-Tennis", 11, 12 )
+	];
+
+	public static async Task ImportAsync( IReadOnlyList<SeededMember> members, RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
+	{
+		var table = report.Table( "Booking (sample)", sourceRows: null, "Site", "Date", "Start", "End", "Type", "Shown As", "Courts", "Players" );
+
+		var now = ClubTime.Now( TimeProvider.System );
+		var today = DateOnly.FromDateTime( now );
+		var last = today.AddDays( Days - 1 );
+		var hours = await SiteHours.LoadAsync( db, today, last );
+
+		var sites = await db.Sites.ToListAsync( cancellationToken );
+		var courts = await db.Courts.Where( c => c.Active ).ToListAsync( cancellationToken );
+		var rates = await db.CourtRates.Where( r => !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync( cancellationToken );
+		var instructors = await db.Pros.Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync( cancellationToken );
+
+		var random = new Random( 2026 );
+		var weights = members.Sum( m => m.Bookings + 1 );
+
+		foreach ( var site in sites.OrderBy( s => s.Id ) )
+		{
+			for ( var date = today; date <= last; date = date.AddDays( 1 ) )
+			{
+				var day = hours.For( site.Id, date );
+				var playing = new List<(Member Member, TimeOnly Start, TimeOnly End)>();
+
+				foreach ( var template in Templates( site.Code, date ) )
+				{
+					if ( Cut( template, day.Ranges ) is not { } cut ) continue;
+
+					var booking = new Booking
+					{
+						Site = site,
+						Date = date,
+						Start = cut.Start,
+						End = cut.End,
+						Type = cut.Type,
+						GroupName = cut.Type == BookingType.Pct ? "PCT" : null,
+						ProgramName = cut.Type == BookingType.Program ? cut.Name : null,
+						Instructor = cut.Type == BookingType.PrivateLesson && instructors.Count > 0 ? instructors[ random.Next( instructors.Count ) ] : null,
+						CreatedBy = CreatedBy,
+						CreatedAt = now
+					};
+
+					foreach ( var number in cut.Courts )
+					{
+						var segment = new BookingSegment { Booking = booking, Court = courts.Single( c => c.SiteId == site.Id && c.Number == number ), Start = cut.Start, End = cut.End };
+						segment.FillSlots( date );
+						booking.Segments.Add( segment );
+					}
+
+					var count = cut.Type switch
+					{
+						BookingType.Reservation => cut.Courts.Length * ( random.NextDouble() < 0.6 ? 2 : 4 ),
+						BookingType.PrivateLesson => random.NextDouble() < 0.8 ? 1 : 2,
+						_ => 0
+					};
+
+					var started = date == today && cut.Start <= TimeOnly.FromDateTime( now );
+
+					foreach ( var member in PickPlayers( members, weights, count, playing, cut, random ) )
+					{
+						var rate = DefaultRate( rates.Where( r => r.SiteId == site.Id ), member, date, cut.Start );
+						booking.Players.Add( new BookingPlayer
+						{
+							Member = member,
+							Name = $"{member.FirstName} {member.LastName}",
+							IsMember = !member.IsGuest,
+							CourtRate = rate,
+							RateCents = rate.HourlyCents ?? 0,
+							PaidBy = started && random.NextDouble() < 0.8 ? ( random.NextDouble() < 0.5 ? PaymentMethod.Cash : PaymentMethod.Credit ) : null,
+							Sort = booking.Players.Count + 1
+						} );
+						playing.Add( ( member, cut.Start, cut.End ) );
+					}
+
+					db.Bookings.Add( booking );
+					table.Row(
+						site.Name, date.ToString( "ddd MMM d", CultureInfo.InvariantCulture ), SiteHours.Clock( cut.Start ), SiteHours.Clock( cut.End ), cut.Type,
+						booking.GroupName ?? booking.ProgramName ?? booking.Instructor, string.Join( ", ", cut.Courts ),
+						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate.Name}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
+					);
+				}
+			}
+		}
+	}
+
+	private static IEnumerable<Template> Templates( string siteCode, DateOnly date ) => siteCode == "outdoor"
+		? OutdoorDay
+		: date.DayOfWeek switch
+		{
+			DayOfWeek.Saturday => IndoorSaturday,
+			DayOfWeek.Sunday => IndoorSunday,
+			_ => IndoorWeekday
+		};
+
+	/// <returns>The template inside the first open range it overlaps, trimmed to it; null when the site is closed then.</returns>
+	private static Template? Cut( Template template, IReadOnlyList<SiteHours.Range> ranges )
+	{
+		var range = ranges.FirstOrDefault( r => template.Start < r.Closes && template.End > r.Opens );
+		if ( range is null ) return null;
+
+		return template with { Start = template.Start > range.Opens ? template.Start : range.Opens, End = template.End < range.Closes ? template.End : range.Closes };
+	}
+
+	/// <returns>Up to <paramref name="count"/> different members, busier ones more often, none already playing at an overlapping time that day.</returns>
+	private static List<Member> PickPlayers( IReadOnlyList<SeededMember> members, int weights, int count, List<(Member Member, TimeOnly Start, TimeOnly End)> playing, Template booking, Random random )
+	{
+		var picked = new List<Member>();
+
+		for ( var tries = 0; picked.Count < count && tries < 200; tries++ )
+		{
+			var roll = random.Next( weights );
+			var member = members.First( m => ( roll -= m.Bookings + 1 ) < 0 ).Member;
+
+			if ( picked.Contains( member ) ) continue;
+			if ( playing.Any( p => p.Member == member && p.Start < booking.End && p.End > booking.Start ) ) continue;
+
+			picked.Add( member );
+		}
+
+		return picked;
+	}
+
+	/// <returns>No Charge for a No Charge member; else the first Court Time or Prime-Time rate whose window covers the start; else Court Time (RTC-04).</returns>
+	private static CourtRate DefaultRate( IEnumerable<CourtRate> siteRates, Member member, DateOnly date, TimeOnly start )
+	{
+		var rates = siteRates.ToList();
+		if ( member.NoCharge ) return rates.First( r => r.Kind == CourtRateKind.NoCharge );
+
+		var day = date.DayOfWeek == DayOfWeek.Sunday ? RateDays.Sunday : (RateDays)( 1 << ( (int)date.DayOfWeek - 1 ) );
+
+		return rates.FirstOrDefault( r => r.Kind is CourtRateKind.Standard or CourtRateKind.Prime && r.Windows.Any( w => w.Days.HasFlag( day ) && w.From <= start && start < w.Until ) )
+			?? rates.First( r => r.Kind == CourtRateKind.Standard );
+	}
+
+	private static Template T( string start, string end, BookingType type, string? name, params int[] courts ) =>
+		new( TimeOnly.Parse( start, CultureInfo.InvariantCulture ), TimeOnly.Parse( end, CultureInfo.InvariantCulture ), type, name, courts );
+}

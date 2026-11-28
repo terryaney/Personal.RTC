@@ -72,6 +72,14 @@
 						"WhatsNewPhotosPath": {
 							"type": "string",
 							"description": "Terry's What's New images (flyers and shout-outs) for the updates he entered on the site."
+						},
+						"MembersPath": {
+							"type": "string",
+							"description": "The court availability v2 prototype, whose memberData block seeds the made-up members."
+						},
+						"SampleBookings": {
+							"type": "boolean",
+							"description": "Seeds two weeks of made-up bookings from the sample week; false for the production import."
 						}
 					}
 				}

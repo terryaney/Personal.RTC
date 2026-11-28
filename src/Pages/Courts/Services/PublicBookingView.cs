@@ -1,0 +1,52 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Courts;
+
+/// <summary>
+/// One court's stretch of a booking as the public may see it (RTC-04): the label, and only the names of members whose Display My Name is on.
+/// Every public page reads bookings through this, so no other name reaches its HTML or JSON.
+/// </summary>
+/// <param name="Label">"Reservation", the PCT group's name, the class or program's name, "Private Lesson" or "Closed".</param>
+/// <param name="Instructor">A Private Lesson's instructor, shown as "with {instructor}"; null otherwise.</param>
+public sealed record PublicBookingView( int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, IReadOnlyList<string> Names )
+{
+	/// <returns>The site's bookings holding a court on <paramref name="date"/>, by court and start; cancelled and moved-inside bookings are left out.</returns>
+	public static async Task<IReadOnlyList<PublicBookingView>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
+	{
+		var rows = await db.BookingSegments.AsNoTracking()
+			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside )
+			.OrderBy( s => s.Court.Number ).ThenBy( s => s.Start )
+			.Select( s => new
+			{
+				s.Court.Number,
+				s.Start,
+				s.End,
+				s.Booking.Type,
+				s.Booking.GroupName,
+				s.Booking.ProgramName,
+				s.Booking.Instructor,
+				Names = s.Booking.Players
+					.Where( p => p.Member.DisplayMyName && !p.Member.IsGuest )
+					.OrderBy( p => p.Sort )
+					.Select( p => p.Member.FirstName + " " + p.Member.LastName )
+					.ToList()
+			} )
+			.ToListAsync();
+
+		return [ .. rows.Select( r => new PublicBookingView(
+			r.Number,
+			r.Start,
+			r.End,
+			r.Type switch
+			{
+				BookingType.Reservation => "Reservation",
+				BookingType.Pct => string.IsNullOrWhiteSpace( r.GroupName ) ? "PCT" : r.GroupName,
+				BookingType.Program => r.ProgramName ?? "Class",
+				BookingType.PrivateLesson => "Private Lesson",
+				_ => "Closed"
+			},
+			r.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( r.Instructor ) ? r.Instructor : null,
+			r.Names
+		) ) ];
+	}
+}

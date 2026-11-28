@@ -37,6 +37,12 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<PageText> PageTexts => Set<PageText>();
 	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
 	public DbSet<MaintenanceCheck> MaintenanceChecks => Set<MaintenanceCheck>();
+	public DbSet<Member> Members => Set<Member>();
+	public DbSet<BookingSeries> BookingSeries => Set<BookingSeries>();
+	public DbSet<Booking> Bookings => Set<Booking>();
+	public DbSet<BookingSegment> BookingSegments => Set<BookingSegment>();
+	public DbSet<BookingSlot> BookingSlots => Set<BookingSlot>();
+	public DbSet<BookingPlayer> BookingPlayers => Set<BookingPlayer>();
 
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
 	{
@@ -48,6 +54,9 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<HistoryAction>().HaveConversion<string>();
 		configurationBuilder.Properties<PhotoList>().HaveConversion<string>();
 		configurationBuilder.Properties<UpdateImageStyle>().HaveConversion<string>();
+		configurationBuilder.Properties<BookingType>().HaveConversion<string>();
+		configurationBuilder.Properties<PaymentMethod>().HaveConversion<string>();
+		configurationBuilder.Properties<RateDays>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -120,6 +129,24 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 				+ " OR ( List = 'Update' AND UpdateId IS NOT NULL AND SiteId IS NULL AND PriceGroupId IS NULL )"
 				+ " OR ( List = 'Home' AND SiteId IS NULL AND PriceGroupId IS NULL AND UpdateId IS NULL )"
 			) );
+		} );
+
+		modelBuilder.Entity<Booking>( b =>
+		{
+			b.HasIndex( k => new { k.SiteId, k.Date } );
+			b.HasOne( k => k.RainFromBooking ).WithMany().HasForeignKey( k => k.RainFromBookingId );
+		} );
+
+		modelBuilder.Entity<BookingSlot>( b =>
+		{
+			b.HasIndex( s => new { s.CourtId, s.Date, s.Slot } ).IsUnique();
+			b.HasOne( s => s.Court ).WithMany().HasForeignKey( s => s.CourtId ).OnDelete( DeleteBehavior.Restrict );
+		} );
+
+		modelBuilder.Entity<BookingPlayer>( b =>
+		{
+			b.HasOne( p => p.CourtRate ).WithMany().HasForeignKey( p => p.CourtRateId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( p => p.Member ).WithMany().HasForeignKey( p => p.MemberId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
 		foreach ( var entityType in modelBuilder.Model.GetEntityTypes() )

@@ -5,10 +5,7 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>One site's courts on one day: its open hours and what the public sees of each booking (RTC-04).</summary>
 public sealed class CourtDay
 {
-	public const int SlotMinutes = 30;
-
-	/// <param name="Label">What the public sees: "Reservation", "Permanent Court Time", the class name or "Private Lesson".</param>
-	public sealed record Booking( int Court, TimeOnly Start, TimeOnly End, string Label );
+	public const int SlotMinutes = BookingSegment.SlotMinutes;
 
 	public required DateOnly Date { get; init; }
 
@@ -18,7 +15,7 @@ public sealed class CourtDay
 	public required IReadOnlyList<int> Courts { get; init; }
 
 	/// <summary>One row per court booked, cut to the day's open hours.</summary>
-	public required IReadOnlyList<Booking> Bookings { get; init; }
+	public required IReadOnlyList<PublicBookingView> Bookings { get; init; }
 
 	public static async Task<CourtDay> LoadAsync( RtcDbContext db, Site site, DateOnly date )
 	{
@@ -30,12 +27,14 @@ public sealed class CourtDay
 			.Select( c => c.Number )
 			.ToListAsync();
 
+		var bookings = await PublicBookingView.ListAsync( db, site.Id, date );
+
 		return new CourtDay
 		{
 			Date = date,
 			Hours = hours,
 			Courts = courts,
-			Bookings = [ .. MockBookings.For( site.Code, date ).Where( b => courts.Contains( b.Court ) ).SelectMany( b => Cut( b, hours.Ranges ) ) ]
+			Bookings = [ .. bookings.Where( b => courts.Contains( b.Court ) ).SelectMany( b => Cut( b, hours.Ranges ) ) ]
 		};
 	}
 
@@ -133,7 +132,7 @@ public sealed class CourtDay
 		return path;
 	}
 
-	private static IEnumerable<Booking> Cut( Booking booking, IReadOnlyList<SiteHours.Range> ranges ) => ranges
+	private static IEnumerable<PublicBookingView> Cut( PublicBookingView booking, IReadOnlyList<SiteHours.Range> ranges ) => ranges
 		.Where( r => booking.Start < r.Closes && booking.End > r.Opens )
 		.Select( r => booking with { Start = booking.Start > r.Opens ? booking.Start : r.Opens, End = booking.End < r.Closes ? booking.End : r.Closes } );
 

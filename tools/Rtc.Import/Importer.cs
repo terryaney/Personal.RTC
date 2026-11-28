@@ -47,11 +47,18 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		SiteProgramImport.Import( source, sites, db, report );
 		ClubSettingsSeed.Seed( db, report );
 		PageTextSeed.Seed( sites, db, report );
+		var members = MemberSeed.Seed( importOptions.Value.MembersPath, db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 
 		EventPhotoImport.Import( importOptions.Value.EventPhotosPath, dataPath, db, report );
 		await db.SaveChangesAsync( cancellationToken );
+
+		if ( importOptions.Value.SampleBookings )
+		{
+			await SampleBookingImport.ImportAsync( members, db, report, cancellationToken );
+			await db.SaveChangesAsync( cancellationToken );
+		}
 
 		var reportPath = Path.Combine( dataPath, "import-report.md" );
 		await File.WriteAllTextAsync( reportPath, report.ToMarkdown(), cancellationToken );
