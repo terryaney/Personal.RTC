@@ -1,6 +1,7 @@
 @page "/admin/components"
 @model Rtc.Web.Pages.Admin.Components.IndexModel
 @using Rtc.Web.Pages.Admin.Components
+@using Rtc.Web.Pages.Courts
 @using Rtc.Web.Pages.Programs
 @using Rtc.Web.Pages.Shared
 @{
@@ -11,6 +12,7 @@
 	{
 		( "kit-basics", "Basics" ),
 		( "kit-hero", "Hero Panels" ),
+		( "kit-courts", "Court Availability" ),
 		( "kit-banner", "Banner" ),
 		( "kit-week", "This Week" ),
 		( "kit-news", "What's New" ),
@@ -112,6 +114,21 @@
 				}
 			</div>
 		</div>
+	</section>
+
+	@{
+		var courtDay = Samples.Courts( Model.Today );
+		var afternoon = new TimeOnly( 15, 40 );
+	}
+	<section class="rtc-kit-item rtc-courts" id="kit-courts">
+		<h2 class="rtc-kit-name"><b>.rtc-weeknav</b>, <b>.rtc-av</b>, <b>.rtc-ctl</b>, <b>.rtc-court-grid</b> &middot; <code>Public/_WeekStrip</code>, <code>_AvailLines</code> (Home&rsquo;s hero too), <code>_OpenTimes</code>, <code>_CourtSchedule</code> &middot; Court Availability on a made-up Indoor day: the week with today and the next 7 days, the lines from 3:40pm, Open Times from 3:40pm and from opening, the public&rsquo;s Full Schedule (built, not shown on the site yet) with a closed court</h2>
+		<div class="rtc-week-row mt-0">
+			<div class="rtc-week-main"><partial name="Public/_WeekStrip" model="@( WeekStrip.For( "indoor", Model.Today, Model.Today, 7 ) )" /></div>
+			<div class="rtc-qb"><partial name="Public/_AvailLines" model="Availability.Columns( courtDay, afternoon )" /></div>
+		</div>
+		<div class="rtc-open-list mt-4"><partial name="Public/_OpenTimes" model="OpenTimes.For( courtDay, afternoon )!" /></div>
+		<div class="rtc-open-list mt-4"><partial name="Public/_OpenTimes" model="OpenTimes.For( courtDay, null )!" /></div>
+		<div class="mt-4"><partial name="Public/_CourtSchedule" model="CourtSchedule.For( courtDay, afternoon )!" /></div>
 	</section>
 
 	<section class="rtc-kit-item" id="kit-banner">
@@ -265,7 +282,7 @@
 		<h2 class="rtc-kit-name"><b>Not built yet</b> &middot; in the approved prototypes, joining this sheet with the page that builds them</h2>
 		<ul class="mb-0">
 			<li>Event row <code>.rtc-event</code> (<code>prototype-3-court-lines.html</code>)</li>
-			<li>Court grid, Open Times timeline and the booking dialog's availability grid (<code>prototype-3-court-lines-v2.html</code>, Phase 4)</li>
+			<li>The staff Full Schedule, quick-book and the booking dialog (<code>prototype-3-court-lines-v2.html</code>, Phase 4)</li>
 			<li>The 404 and 403 pages are whole pages: <a href="~/error/404">Page Not Found</a></li>
 		</ul>
 	</section>

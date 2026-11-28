@@ -18,24 +18,7 @@
 	}
 	else if ( Model.IsOpen )
 	{
-		<div class="rtc-av">
-			@foreach ( var column in Model.Columns )
-			{
-				<div>
-					<div class="rtc-av-h">@column.Minutes-Min Reservations</div>
-					<ul>
-						@if ( column.Starts.Count == 0 )
-						{
-							<li class="is-none"><b>0</b> available until close</li>
-						}
-						@foreach ( var start in column.Starts )
-						{
-							<li><b>@start.Count</b> <span class="w">available </span><span class="t">@start.Times</span></li>
-						}
-					</ul>
-				</div>
-			}
-		</div>
+		<partial name="Public/_AvailLines" model="Model.Columns" />
 	}
 	<div class="rtc-panel-avail">
 		@if ( Model.CourtsPath is not null )

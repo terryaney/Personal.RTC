@@ -5,7 +5,7 @@ using Rtc.Import.Report;
 namespace Rtc.Import.Tables;
 
 /// <summary>
-/// With <c>Import:SampleBookings</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
+/// With <c>Import:SampleData</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
 /// Indoor from Terry's sheets (RTC-04), Outdoor a summer guess, each date cut to its site's hours; players are the seeded made-up members only.
 /// </summary>
 public static class SampleBookingImport

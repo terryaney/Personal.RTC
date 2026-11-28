@@ -98,6 +98,7 @@ The data comes first, then the screens staff use to edit it, then the public pag
    - The club checks the content.
    - Swap the `/rtc` application to the new site.
    - Keep the old site available as `/rtc-old` for 30 days, then remove it.
+   - **Court display shortcut** on the desk laptop (Terry, 2026-11-28; RTC-04): a desktop shortcut that opens `/courts/{site}/display` on the external monitor in full screen. Edge: `msedge.exe --user-data-dir=C:\RTC\CourtDisplay --window-position=1920,0 --start-fullscreen {url}`; Chrome takes the same flags (`chrome.exe`). The separate `--user-data-dir` makes it its own browser, so the position and full-screen flags apply even with the browser already open; `1920,0` is the monitor's left edge when it sits right of a 1920-wide laptop screen, set to the desk's layout.
 
 ## Verification (each phase)
 - Every page renders at 375px and at 1280px with no sideways scroll of the page itself.

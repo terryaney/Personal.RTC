@@ -95,7 +95,7 @@
 			</li>
 			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
 			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
-			<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+			<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
 		</ul>
 
 		<div class="dropdown d-xl-none ms-auto rtc-menu">
@@ -118,7 +118,7 @@
 				</li>
 				<li><a class="dropdown-item @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
 				<li><a class="dropdown-item @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
-				<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+				<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
 			</ul>
 		</div>
 	</div>

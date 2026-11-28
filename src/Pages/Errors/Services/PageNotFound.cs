@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Home;
 using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Errors;
@@ -9,13 +10,17 @@ public static partial class PageNotFound
 {
 	private const int MaxGuesses = 3;
 
+	/// <summary>Stands for the current season's site's Court Availability, known only per request.</summary>
+	private const string CourtsGuess = "~/courts";
+
 	/// <param name="Path">App-relative.</param>
 	public sealed record Guess( string Name, string Path );
 
 	/// <param name="RequestedPath">The path asked for, with the path base.</param>
 	/// <param name="ProgramsLabel">"Indoor Programs", for the current season's site.</param>
 	/// <param name="Sites">Indoor, then Outdoor.</param>
-	public sealed record View( string RequestedPath, IReadOnlyList<Guess> Guesses, string ProgramsLabel, IReadOnlyList<PublicLayout.SiteInfo> Sites );
+	/// <param name="CourtsPath">The current season's site's Court Availability, app-relative.</param>
+	public sealed record View( string RequestedPath, IReadOnlyList<Guess> Guesses, string ProgramsLabel, IReadOnlyList<PublicLayout.SiteInfo> Sites, string CourtsPath );
 
 	private static readonly HashSet<string> Ignored = [ .. new[] { "rtc", "aspx", "html", "htm", "php", "www", "default", "index", "page", "the", "and", "for", "tennis", "program", "site" }.Select( Stem ) ];
 
@@ -28,7 +33,7 @@ public static partial class PageNotFound
 
 	private static readonly (string[] Words, Guess Page)[] PageTopics =
 	[
-		( [ "court", "reserve", "reservation", "book", "booking", "availability", "available" ], new( "Court Availability", "~/courts" ) ),
+		( [ "court", "reserve", "reservation", "book", "booking", "availability", "available" ], new( "Court Availability", CourtsGuess ) ),
 		( [ "lesson", "private" ], new( "Private Lessons", "~/lessons" ) ),
 		( [ "pro", "coach", "instructor" ], new( "Our Pros", "~/pros" ) ),
 		( [ "shop", "string", "stringing", "racquet", "racket" ], new( "Pro Shop", "~/pro-shop" ) ),
@@ -43,6 +48,7 @@ public static partial class PageNotFound
 		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
 		var currentCode = await CurrentSeason.TodayAsync( db, sites, ClubTime.Today( time ) );
 		var current = sites.Single( s => s.Code == currentCode );
+		var courtsPath = HomeHero.CourtsPath( currentCode );
 
 		var programs = await db.SitePrograms.AsNoTracking()
 			.Where( p => p.Active && !p.IsDeleted )
@@ -81,7 +87,7 @@ public static partial class PageNotFound
 
 		foreach ( var (_, page) in PageTopics.Where( t => t.Words.Any( w => words.Contains( Stem( w ) ) ) ) )
 		{
-			Add( page );
+			Add( page.Path == CourtsGuess ? page with { Path = courtsPath } : page );
 		}
 
 		foreach ( var site in sites )
@@ -92,7 +98,7 @@ public static partial class PageNotFound
 			}
 		}
 
-		return new View( requestedPath, guesses, $"{PublicLayout.ShortName( current )} Programs", [ .. sites.Select( PublicLayout.Info ) ] );
+		return new View( requestedPath, guesses, $"{PublicLayout.ShortName( current )} Programs", [ .. sites.Select( PublicLayout.Info ) ], courtsPath );
 	}
 
 	private static HashSet<string> Words( string text ) =>

@@ -10,7 +10,7 @@
 				<p class="rtc-text mb-0">Were you looking for @for ( var i = 0; i < Model.Guesses.Count; i++ ) {<text>@( i == 0 ? "" : i == Model.Guesses.Count - 1 ? " or " : ", " )<a href="@Url.Content( Model.Guesses[ i ].Path )">@Model.Guesses[ i ].Name</a></text>}?</p>
 			}
 			<div class="rtc-error-actions">
-				<a class="btn btn-court" href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a>
+				<a class="btn btn-court" href="@Url.Content( Model.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a>
 				<a class="btn btn-court-ghost" href="~/">Home</a>
 			</div>
 			<p class="rtc-error-code">Error 404, page not found.</p>
@@ -40,7 +40,7 @@
 			<div class="col-md-4">
 				<h3>Book and Play</h3>
 				<ul class="rtc-error-links">
-					<li><a href="~/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+					<li><a href="@Url.Content( Model.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
 					<li><a href="~/#find-a-program">@Model.ProgramsLabel</a></li>
 					<li><a href="~/lessons">Private Lessons</a></li>
 					<li><a href="~/events">Events</a></li>

@@ -69,3 +69,18 @@ Terry, 2026-11-25 (not now): a markdown way for staff to mark a block as a callo
 
 ## Nightly day sheet export (Terry, 2026-11-28)
 A PowerShell script Terry schedules daily that saves the previous day's day sheet for each site as an extra backup, beside his existing scheduled export. It keeps the last exported date in its own file, seeded with the go-live date, and exports every day since, so a missed night catches up (two days or more). It needs a way to fetch the sheet without a staff sign-in (for example a key in the script's config).
+
+## Packages and punch cards per player (Terry, 2026-11-28)
+**Not built; RTC-10 question 10.** A rate with a purchase price (the Weekday Play Package, a punch card "for 10 visits") is only picked on a booking today; nothing records who bought it or what's left. The old `Member.HasDaytimePackage` flag, which would only have defaulted that member's rate to the package, was left out of the schema.
+
+**Bring back when** the club wants it tracked: a rate gets a number of uses (or a period, for a monthly package); a member-to-rate table records each purchase with its uses left (or end date), counted down when that rate is picked for them on a booking and back up when it's cancelled; the rate picker defaults to a package the member holds; and a report lists, per package rate, who holds it and what's left.
+
+## Payment notifications (Terry, 2026-11-28)
+**Not built.** When staff sign in with the Bookings role, the site may ask the browser's permission to show notifications. Then, for a booking with a player not yet paid, it notifies 15 minutes and again 5 minutes before the booking ends, naming the players and the court, so the desk catches them before they leave. The Payment Needed callout above Open Times and the Full Schedule stays the main signal.
+
+**Bring back when** unpaid players slip out unnoticed. It needs the browser's permission, given once. The page sets a timer for each reminder when it loads (and on each 2-minute refresh), so it works while Court Availability is open in any tab or window, in the background too. Leaving the page (closing the tab, or going to another page in it) stops the timers; coming back before a reminder's time sets them again, so it still fires. A reminder whose time passed while the page was closed is missed, unless the page shows those on return (a choice for then). Notifying with no page open would need a service worker and push messages, which is more than this needs (Terry asked, 2026-11-28).
+
+## Instructor-led groups (Terry, 2026-11-28)
+**Not built; RTC-10 question 11.** Pros sometimes run a small drop-in group that isn't a set program, promoted with a flyer and joined by asking at the desk. Today it's booked as a Private Lesson with several players (any number allowed).
+
+**Bring back when** the club wants them named and promoted: an instructor-led program with only the program editor's first step (Details: name, description, instructor), not in Events or the program pages' schedules, that a Private Lesson booking can be tied to, so the desk adds players to it and reports count it.

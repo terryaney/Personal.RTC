@@ -563,5 +563,27 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - The footer sits at the window's foot on short pages (`body:has(> .admin-footer)`).
 - A new admin page with a public page sets the key the same way; one without sets nothing.
 
+## 40. Bookings: tables, the public projection and sample data (approved 2026-11-28)
+**What:** the booking tables, the one query public pages read bookings through, and importer sample data behind a switch (RTC-15 step 1; RTC-04, RTC-07).
+
+**Example files:** `Data/Models/Booking.cs`, `BookingSegment.cs` (with `BookingSlot`), `BookingPlayer.cs`, `Member.cs`, `BookingSeries.cs`; `Pages/Courts/Services/PublicBookingView.cs`, `CourtDay.cs`; `tools/Rtc.Import/Tables/MemberSeed.cs`, `SampleBookingImport.cs`.
+
+**Decisions:**
+- Each court's stretch is a `BookingSegment`; a segment writes one `BookingSlot` per half hour (`FillSlots`), unique on court, date and slot, so the database refuses a double booking even if the server's check is bypassed. Anything that stops a booking holding a court (cancel, Move Inside) deletes its slots.
+- Public pages read bookings only through `PublicBookingView.ListAsync`: the public label, an instructor for a lesson, and names only of members with Display My Name on and not guests. Cancelled and moved-inside bookings are left out. Staff screens query the tables themselves.
+- Booking enums are stored as text, like every enum in the schema.
+- Sample data the production import must not create sits behind `Import:SampleData`, off in production, and runs after the first save when it needs data read back (site hours). It uses a fixed random seed so a day's import repeats.
+
+## 41. Court Availability: a public page that refreshes itself (approved 2026-11-28)
+**What:** `/courts/{site}`, the public's view of open court time, with its changing parts redrawn on a timer from a JSON handler (RTC-15 step 3; RTC-04 Screens).
+
+**Example files:** `Pages/Courts/Index.cshtml(.cs)` (`CourtsModel`, `OnGetRefreshAsync`), `Pages/Courts/Services/` (`Availability`, `OpenTimes`, `WeekStrip`, `CourtSchedule`), `Pages/Shared/Public/` (`_WeekStrip`, `_AvailLines`, `_OpenTimes`, `_CourtSchedule`), `Scripts/rtc/court-refresh.ts`, the Court Availability section of `rtc.css`.
+
+**Decisions:**
+- The site is always in the URL; `/courts` alone is a 404, and every link names a site. Another day is `?date=yyyy-MM-dd`; anything outside today and the booking window shows today.
+- Builders turn `CourtDay` (site hours and `PublicBookingView`) into display-ready views, with CSS values pre-formatted (percents as invariant strings) and labels for every screen size in the markup; the stylesheet picks one by width.
+- **Self-refresh (Terry, 2026-11-28):** a timer (2 minutes) calls the page's named `Refresh` handler, which returns the changing parts as JSON, and the page script redraws them in place. A tab in the background skips its turns and catches up when shown. The script's templates mirror the partials, each marked so the two change together.
+- A part not ready for the public (the Full Schedule) is built, on the component sheet, and reachable only by a query (`?view=schedule`) until Terry decides.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

@@ -8,7 +8,7 @@ namespace Rtc.Web.Pages.Courts;
 /// </summary>
 /// <param name="Label">"Reservation", the PCT group's name, the class or program's name, "Private Lesson" or "Closed".</param>
 /// <param name="Instructor">A Private Lesson's instructor, shown as "with {instructor}"; null otherwise.</param>
-public sealed record PublicBookingView( int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, IReadOnlyList<string> Names )
+public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, IReadOnlyList<string> Names )
 {
 	/// <returns>The site's bookings holding a court on <paramref name="date"/>, by court and start; cancelled and moved-inside bookings are left out.</returns>
 	public static async Task<IReadOnlyList<PublicBookingView>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
@@ -18,6 +18,7 @@ public sealed record PublicBookingView( int Court, TimeOnly Start, TimeOnly End,
 			.OrderBy( s => s.Court.Number ).ThenBy( s => s.Start )
 			.Select( s => new
 			{
+				s.BookingId,
 				s.Court.Number,
 				s.Start,
 				s.End,
@@ -34,6 +35,8 @@ public sealed record PublicBookingView( int Court, TimeOnly Start, TimeOnly End,
 			.ToListAsync();
 
 		return [ .. rows.Select( r => new PublicBookingView(
+			r.BookingId,
+			r.Type,
 			r.Number,
 			r.Start,
 			r.End,

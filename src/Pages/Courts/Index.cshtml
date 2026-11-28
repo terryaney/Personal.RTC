@@ -1,0 +1,71 @@
+@page "/courts/{site:adminsite}"
+@model Rtc.Web.Pages.Courts.CourtsModel
+@using Rtc.Web.Pages.Shared
+@{
+	var site = Model.Site;
+	string[] words = [ "No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty" ];
+	var count = Model.Courts < words.Length ? words[ Model.Courts ] : Model.Courts.ToString();
+
+	ViewData[ "Title" ] = $"{site.ShortName} Court Availability";
+	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the next {Model.BookingWindowDays} days.";
+	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Courts;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Court Details", Url.Page( "/Admin/CourtDetails/Index", new { site = site.Code } )! );
+}
+
+<section class="rtc-courts" aria-label="Court availability">
+	<div class="container rtc-courts-head">
+		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Court Availability" ) ], "Court Availability", null, null, "" ) )" />
+		<p class="rtc-lede mb-0">
+			@count @site.ShortName.ToLowerInvariant() courts, in half-hour slots. To book, call the desk@( site.PhoneHref is null ? "" : " at " )@if ( site.PhoneHref is not null ) {<a href="@site.PhoneHref">@site.Phone</a>}. You can reserve up to @Model.BookingWindowDays days ahead.
+		</p>
+
+		<ul class="nav nav-tabs rtc-loc mt-4" aria-label="Site">
+			@foreach ( var (tab, courts) in Model.Tabs )
+			{
+				var on = tab.Code == site.Code;
+				<li class="nav-item"><a class="nav-link @( on ? "active" : null )" data-loc="@tab.Code" href="@Url.Content( $"~/courts/{tab.Code}{Model.DateQuery}" )" aria-current="@( on ? "page" : null )">@tab.ShortName <small>@courts Courts</small></a></li>
+			}
+		</ul>
+
+		<div class="rtc-week-row">
+			<div class="rtc-week-main">
+				<partial name="Public/_WeekStrip" model="Model.Week" />
+			</div>
+			<div class="rtc-qb" data-court-lines aria-label="Reservations available" role="region" hidden="@( Model.Lines.Count == 0 )">
+				<partial name="Public/_AvailLines" model="Model.Lines" />
+			</div>
+		</div>
+
+		<div data-court-board="@Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = Model.IsToday ? null : Model.Date.ToString( "yyyy-MM-dd" ) } )">
+			<div class="rtc-day-bar">
+				<div class="rtc-day-label">@Model.Date.ToString( "ddd, MMM d" )@if ( Model.IsToday ) {<span class="is-today"> &middot; Today</span>}</div>
+				@if ( Model.Schedule is not null )
+				{
+					<ul class="rtc-legend" aria-label="Legend">
+						<li><i class="rtc-lg-member"></i>Reservation</li>
+						<li><i class="rtc-lg-pct"></i>Permanent Court Time</li>
+						<li><i class="rtc-lg-class"></i>Class / Program</li>
+						<li><i class="rtc-lg-private"></i>Private Lesson</li>
+					</ul>
+				}
+			</div>
+			@if ( Model.Schedule is not null )
+			{
+				<partial name="Public/_CourtSchedule" model="Model.Schedule" />
+			}
+			else
+			{
+				<div class="rtc-open-list" data-court-open>
+					@if ( Model.Open is not null )
+					{
+						<partial name="Public/_OpenTimes" model="Model.Open" />
+					}
+					else
+					{
+						<p class="rtc-courts-closed">@Model.Closed</p>
+					}
+				</div>
+			}
+		</div>
+	</div>
+</section>

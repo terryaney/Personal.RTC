@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Court Display · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="../../src/wwwroot/css/rtc.css">
+
+<style>
+/* ==== NEW for the Court Display: its own page with no site layout ==== */
+
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: #2b2f37; }
+
+.cd-room { position: fixed; inset: 0 0 var(--bar-h, 0px) 0; display: grid; place-items: center; }
+.cd-stage { position: relative; width: var(--w, 100%); height: var(--h, 100%); overflow: hidden; container-type: size; }
+.cd { position: absolute; inset: 0; font-size: min(1.9cqh, 1.45cqw); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cd-closed { display: grid; place-content: center; text-align: center; gap: .4em; }
+.cd-closed b { font-size: 3em; font-stretch: 118%; font-weight: 800; letter-spacing: -.015em; line-height: 1; }
+.cd-closed span { font-size: 1.4em; }
+
+/* Shared header and the 60/90-Min lines; each style colours them */
+.cd-head { display: flex; align-items: baseline; gap: .3em 1em; min-width: 0; }
+.cd-site { font-size: 2.1em; font-stretch: 118%; font-weight: 800; letter-spacing: -.015em; line-height: 1; white-space: nowrap; }
+.cd-date { font-size: 1.3em; font-weight: 500; white-space: nowrap; }
+.cd-clock { margin-left: auto; font-size: 2.5em; font-stretch: 87.5%; font-weight: 750; line-height: 1; white-space: nowrap; }
+.cd-avail { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4em 2em; font-size: 1.05em; }
+.cd-avail h2 { margin: 0 .7em 0 0; font-size: 1em; font-stretch: 100%; font-weight: 750; letter-spacing: 0; line-height: inherit; display: inline; }
+.cd-avail ul { display: inline-flex; flex-wrap: wrap; gap: .2em 1.1em; margin: 0; padding: 0; list-style: none; }
+.cd-avail li b { font-size: 1.25em; font-weight: 800; margin-right: .15em; }
+
+/* ---- A, Court Floor: the courts as the floor; the net splits now from later ---- */
+.cd-a {
+	--surround: #1d5716;
+	--runoff: var(--rtc-green-ink);
+	--court: var(--rtc-blue);
+	--line: rgba(255, 255, 255, .5);
+	--soft: rgba(255, 255, 255, .8);
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: .9em;
+	padding: 1em 1.3em .9em;
+	color: #fff;
+	background: var(--surround);
+}
+.cd-a .cd-date { color: var(--soft); }
+.cd-a .cd-avail li b { color: var(--rtc-optic); }
+.cd-a .cd-avail { padding-top: .7em; border-top: 2px solid var(--line); }
+.cd-floor { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1em; min-height: 0; }
+.cd-court { position: relative; min-width: 0; min-height: 0; padding: 4% 3.5%; background: var(--runoff); container-type: size; }
+.cd-surface { position: relative; height: 100%; background: var(--court); font-size: min(8.6cqh, 4.4cqw); }
+.cd-surface svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cd-surface svg * { fill: none; stroke: var(--line); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.cd-surface svg .net { stroke: #fff; stroke-width: 4px; }
+.cd-num { position: absolute; top: .15em; left: .3em; font-size: 2.6em; font-stretch: 112%; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.cd-now { position: absolute; left: .7em; right: calc(50% + .7em); top: 2.9em; bottom: .5em; display: flex; flex-direction: column; justify-content: center; gap: .15em; overflow: hidden; }
+.cd-now .ttl { font-size: 1.35em; font-stretch: 100%; font-weight: 750; line-height: 1.08; overflow-wrap: anywhere; }
+.cd-now .who { color: var(--soft); overflow-wrap: anywhere; }
+.cd-now .until { margin-top: .3em; font-size: 1.1em; font-weight: 700; }
+.cd-now .left { color: var(--soft); }
+.cd-open { align-self: flex-start; padding: .02em .3em .06em; font-size: 1.6em; font-stretch: 105%; font-weight: 800; line-height: 1.1; color: var(--rtc-navy); background: var(--rtc-optic); }
+.cd-later { position: absolute; left: calc(50% + .8em); right: .6em; top: .45em; bottom: .45em; display: flex; flex-direction: column; gap: .4em; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.cd-later li { display: flex; flex-direction: column; }
+.cd-later .t { font-size: .85em; font-stretch: 87.5%; font-weight: 600; color: var(--soft); white-space: nowrap; }
+.cd-later .w { font-weight: 650; line-height: 1.1; overflow-wrap: anywhere; }
+.cd-later .is-open .w { color: var(--rtc-optic); font-weight: 800; }
+.cd-later .is-more { display: block; color: var(--soft); font-weight: 600; }
+.cd-later .is-head { display: block; font-weight: 600; color: var(--soft); }
+.cd-now.is-changed { animation: cd-flash 1.6s ease-out 1; }
+@keyframes cd-flash { 0%, 30% { box-shadow: 0 0 0 .25em var(--rtc-optic); } 100% { box-shadow: 0 0 0 .25em transparent; } }
+@media (prefers-reduced-motion: reduce) { .cd-now.is-changed { animation: none; } }
+.cd-a.cd-closed { display: grid; }
+
+/* A's Outdoor Scroll: six courts on screen, moving up a row of three at a time, with a pager on the right */
+.cd-scroll { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8em; min-height: 0; }
+.cd-viewport { min-height: 0; overflow: hidden; }
+.cd-scroll .cd-floor { --cols: 3; min-height: auto; will-change: transform; }
+.cd-scroll .cd-floor.is-moving { transition: transform 1.1s ease-in-out; }
+.cd-court.is-empty { visibility: hidden; }
+.cd-pager { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .45em; }
+.cd-pager button { display: grid; place-items: center; width: 2.1em; height: 2.1em; padding: 0; color: var(--rtc-navy); background: #e9ece6; border: .1em solid #c9cfc4; border-radius: .35em; cursor: pointer; }
+.cd-pager button:hover { background: #fff; }
+.cd-pager button svg { width: 1em; height: 1em; }
+.cd-pager .dot i { width: .55em; height: .55em; border-radius: 50%; background: var(--rtc-green-ink); }
+.cd-pager .dot[aria-current=true] { background: #fff; border: .15em solid var(--rtc-navy); box-shadow: 0 0 0 .12em var(--rtc-optic); }
+.cd-pager .dot[aria-current=true] i { background: var(--rtc-navy); }
+@media (prefers-reduced-motion: reduce) { .cd-scroll .cd-floor.is-moving { transition: none; } }
+
+/* ---- B, Day Sheet: the desk's paper sheet, the whole day on one screen ---- */
+.cd-b {
+	--open-bg: #e3e8f0;
+	--booked-bg: repeating-linear-gradient(-45deg, #556075 0 .3em, #626d82 .3em .6em);
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: .7em;
+	padding: 1em 1.3em .8em;
+	color: var(--rtc-navy);
+	background: #fff;
+}
+.cd-b .cd-date { color: var(--rtc-muted); }
+.cd-b .cd-head { padding-bottom: .55em; border-bottom: 2px solid var(--rtc-navy); }
+.cd-b .cd-avail { padding-top: .55em; border-top: 2px solid var(--rtc-navy); }
+.cd-b .cd-avail li b { color: var(--rtc-green-ink); }
+.cd-key { display: flex; flex-wrap: wrap; gap: .3em 1.2em; align-self: center; margin-left: 1.5em; font-size: .95em; color: var(--rtc-muted); }
+.cd-key i { display: inline-block; width: 1.3em; height: .8em; margin-right: .35em; vertical-align: -.05em; border-left: .25em solid; }
+.cd-key i.open { border: 0; background: var(--open-bg); box-shadow: inset 0 0 0 1px rgba(11, 26, 58, .15); }
+.cd-key i.off { border: 0; background: var(--booked-bg); }
+
+.cd-sheet { display: grid; min-height: 0; position: relative; }
+.cd-ch { display: flex; align-items: end; justify-content: center; padding-bottom: .25em; font-size: 1.15em; font-stretch: 110%; font-weight: 800; border-bottom: 2px solid var(--rtc-navy); white-space: nowrap; }
+.cd-tm { padding-right: .6em; text-align: right; font-size: .95em; font-stretch: 87.5%; font-weight: 700; line-height: 1; border-right: 2px solid var(--rtc-navy); transform: translateY(-.45em); }
+.cd-tm.is-first { transform: none; padding-top: .15em; }
+.cd-tm-gut { border-right: 2px solid var(--rtc-navy); }
+.cd-cell { border-left: 1px solid var(--rtc-line); border-top: 1px dotted #dfe4ec; }
+.cd-cell.is-hour { border-top: 1px solid var(--rtc-line); }
+.cd-cell.is-folded { border-top: 0; background: var(--rtc-mist); }
+.cd-fold { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding-right: .6em; font-size: .8em; font-stretch: 87.5%; line-height: 1.1; color: var(--rtc-muted); text-align: right; border-right: 2px solid var(--rtc-navy); background: var(--rtc-mist); }
+.cd-fold b { font-weight: 700; color: var(--rtc-navy); }
+.cd-foldline { position: relative; z-index: 2; border-bottom: 2px dashed var(--rtc-muted); pointer-events: none; }
+
+.cd-bk { position: relative; z-index: 1; min-width: 0; min-height: 0; margin: .1em .15em; padding: .2em .45em; overflow: hidden; font-size: .9em; line-height: 1.15; border-left: .35em solid; container-type: size; }
+.cd-bk b { display: block; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-bk .t { display: block; font-stretch: 87.5%; color: var(--rtc-muted); white-space: nowrap; }
+.cd-bk .who { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-height: 3.4em) { .cd-bk .who { display: none; } }
+@container (max-height: 2.2em) { .cd-bk .t { display: none; } }
+.cd-bk.is-past { opacity: .45; }
+.cd-bk.is-folded { margin: 0 .15em; padding: 0; border-left-width: .2em; opacity: .7; }
+.cd-bk--member { background: var(--rtc-blue-tint); border-color: var(--rtc-blue); }
+.cd-bk--pct { background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 .3em, #d3ddf3 .3em .6em); border-color: var(--rtc-navy); }
+.cd-bk--class { background: var(--rtc-green-tint); border-color: var(--rtc-green-ink); }
+.cd-bk--private { background: var(--rtc-sand); border-color: var(--rtc-ochre); }
+.cd-key .k-member { border-color: var(--rtc-blue); background: var(--rtc-blue-tint); }
+.cd-key .k-pct { border-color: var(--rtc-navy); background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 3px, #c5d2ef 3px 6px); }
+.cd-key .k-class { border-color: var(--rtc-green-ink); background: var(--rtc-green-tint); }
+.cd-key .k-private { border-color: var(--rtc-ochre); background: var(--rtc-sand); }
+.cd-nowrow { position: relative; z-index: 3; pointer-events: none; }
+.cd-nowrow i { position: absolute; left: 0; right: 0; top: calc(var(--f) * 100%); border-top: .2em solid var(--rtc-green); }
+.cd-nowrow span { position: absolute; left: 0; top: calc(var(--f) * 100%); transform: translateY(-50%); padding: .1em .35em; font-size: .9em; font-stretch: 87.5%; font-weight: 800; color: #fff; background: var(--rtc-green-ink); }
+
+/* B's Open Times board: the Court Availability timeline at monitor size */
+.cd-ot { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.cd-ot-ruler { position: relative; height: 3.4em; border-bottom: 2px solid var(--rtc-navy); grid-column: 2; }
+.cd-ot-tick { position: absolute; bottom: -2px; height: .5em; border-left: 1px solid var(--rtc-navy); }
+.cd-ot-tick span { position: absolute; bottom: .7em; left: 0; transform: translateX(-50%); font-size: .95em; font-stretch: 87.5%; font-weight: 600; color: var(--rtc-muted); white-space: nowrap; }
+.cd-ot-tick.is-start span { transform: none; }
+.cd-ot-tick.is-end span { transform: translateX(-100%); }
+.cd-ot-tick.is-now { height: 2.2em; border-left: .15em solid var(--rtc-green-ink); }
+.cd-ot-tick.is-now span { bottom: 1.95em; left: -.15em; color: var(--rtc-green-ink); font-weight: 800; }
+.cd-ot-rows { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-rows: minmax(0, 1fr); position: relative; min-height: 0; }
+.cd-ot-row { display: contents; }
+.cd-ot-row b { align-self: center; font-size: 1.15em; font-stretch: 110%; font-weight: 800; }
+.cd-ot-track { position: relative; align-self: center; height: 62%; background: var(--booked-bg); }
+.cd-ot-open { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 .45em; overflow: hidden; white-space: nowrap; font-size: 1.05em; font-stretch: 87.5%; font-weight: 750; background: var(--open-bg); color: var(--rtc-navy); }
+.cd-ot-lines { position: absolute; inset: 0 0 0 6.5em; pointer-events: none; }
+.cd-ot-lines i { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(11, 26, 58, .2); }
+.cd-ot-sep { grid-column: 1 / -1; border-bottom: 1px solid var(--rtc-line); }
+
+/* ==== prototype-only chrome (not part of rtc.css) ==== */
+.proto-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-bar .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-bar select { background: #262b35; color: #e6e9ef; border: 1px solid #3a4150; border-radius: 3px; padding: 3px 6px; font: inherit; font-weight: 400; }
+.proto-bar [hidden] { display: none !important; }
+.proto-note { position: fixed; right: 14px; bottom: calc(var(--bar-h, 0px) + 14px); z-index: 1310; width: min(34rem, calc(100vw - 28px)); max-height: calc(100vh - var(--bar-h, 0px) - 28px); overflow-y: auto; border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .7rem .9rem; }
+.proto-note p { margin: 0 0 .5rem; }
+.proto-note p:last-child { margin: 0; }
+.proto-note b { font-weight: 700; }
+.proto-note code { color: inherit; }
+.is-full .proto-bar, .is-full .proto-note { display: none; }
+</style>
+</head>
+<body>
+
+<div class="cd-room" id="room"><div class="cd-stage" id="stage"></div></div>
+
+<div class="proto-note" id="notes">
+	<p><b>Court Display (RTC-15 step 2, round 1).</b> A monitor at the desk, on all day, for staff and players. It has no site header, footer or centred column: everything scales to the screen. Try other monitors with <i>Screen</i>, and <i>Full Screen</i> to see it as the monitor would. It refreshes every 2 minutes, as Court Availability does, and its clock ticks every minute; <i>Run</i> plays the day fast.</p>
+	<p><b>A, Court Floor:</b> the courts drawn as the floor. Left of the net is what's on now and when it ends; right of the net is what's next and when the court is open. Open is optic yellow, as Open Today on the site pages. The grid follows the screen (3 by 2 for Indoor, 4 across for Outdoor's 14).</p>
+	<p><b>B, Day Sheet:</b> the desk's paper sheet as the Full Schedule: courts as columns and the whole day in half hours, fitted to the screen with no scrolling. Earlier today shows dimmed (<i>Earlier: Folded</i> squeezes it into a thin strip instead). <i>Board</i> swaps in Open Times, Court Availability's timeline at monitor size.</p>
+	<p><b>Round 2 (Terry, 2026-11-28):</b> Terry leans to A and shows B to the club too. <i>Site: Outdoor Scroll</i> (A only) keeps six courts on screen and moves up a row of three every 30 seconds, in a loop, so a court is on screen for a minute and back about 1½ minutes later. The pager on the right has up and down arrows and a dot per page (hover a dot for its courts); a click jumps there and restarts the timer. <i>Scroll Every: 5 sec</i> is for trying it. The 60/90-Min lines are off by default (the switch stays for the club). It opens from a desktop shortcut on the laptop, dragged to the external monitor and made full screen.</p>
+	<p><b>Names:</b> <i>Public</i> (the default) shows only members with Display My Name, as Court Availability does. <i>Every Name</i> puts guests' names on a screen the public can read, which RTC-04 rules out, so it suits only a monitor staff alone see. <i>Labels Only</i> shows no player names, only the instructor.</p>
+	<p><b>Settled (Terry, 2026-11-28):</b> names are <i>Public</i>, only members who chose to show their name. If B is picked, it's the Full Schedule with earlier today shown (dimmed), now the defaults. Outdoor Scroll is the first build's Outdoor layout for A; the club sees the prototype first.</p>
+</div>
+
+<div class="proto-bar" id="protoBar"><div class="bar">
+	<span class="lbl">Court Display · prototype</span>
+	<span class="grp" id="pStyle" role="group" aria-label="Style"><span class="k">Style:</span><button type="button" data-v="a">A, Court Floor</button><button type="button" data-v="b">B, Day Sheet</button></span>
+	<span class="grp" id="pBoard" role="group" aria-label="Board"><span class="k">Board:</span><button type="button" data-v="grid">Full Schedule</button><button type="button" data-v="open">Open Times</button></span>
+	<span class="grp" id="pEarlier" role="group" aria-label="Earlier today"><span class="k">Earlier:</span><button type="button" data-v="fold">Folded</button><button type="button" data-v="show">Shown</button></span>
+	<span class="grp" id="pSite" role="group" aria-label="Site"><span class="k">Site:</span><button type="button" data-v="indoor">Indoor</button><button type="button" data-v="outdoor">Outdoor</button><button type="button" data-v="scroll">Outdoor Scroll</button></span>
+	<span class="grp" id="pEvery" role="group" aria-label="Scroll every"><span class="k">Scroll Every:</span><button type="button" data-v="30">30 sec</button><button type="button" data-v="5">5 sec (demo)</button></span>
+	<span class="grp" id="pNames" role="group" aria-label="Names"><span class="k">Names:</span><button type="button" data-v="public">Public</button><button type="button" data-v="all">Every Name</button><button type="button" data-v="labels">Labels Only</button></span>
+	<span class="grp" id="pAvail" role="group" aria-label="60 and 90 minute lines"><span class="k">60/90-Min:</span><button type="button" data-v="on">On</button><button type="button" data-v="off">Off</button></span>
+	<span class="grp" id="pClock" role="group" aria-label="Clock"><span class="k">Clock:</span><button type="button" data-v="495">8:15am</button><button type="button" data-v="760">12:40pm</button><button type="button" data-v="940">3:40pm</button><button type="button" data-v="1245">8:45pm</button><button type="button" data-v="1330">10:10pm</button><button type="button" data-v="run">Run</button></span>
+	<span class="grp"><span class="k">Screen:</span><select id="pScreen" aria-label="Screen">
+		<option value="window">This Window</option>
+		<option value="1920x1080">1920 × 1080 (16:9)</option>
+		<option value="1366x768">1366 × 768 (16:9)</option>
+		<option value="1280x1024">1280 × 1024 (5:4)</option>
+		<option value="1080x1920">1080 × 1920 (Portrait)</option>
+	</select></span>
+	<span class="grp"><button type="button" id="pNotes" class="on" aria-pressed="true">Notes</button><button type="button" id="pFull">Full Screen</button></span>
+</div></div>
+
+<script type="application/json" id="memberData">
+[
+	["m01","Abby Lindqvist",0],["m02","Marcus Thorne",0],["m03","Priya Raman",1],["m04","Gus Halvorsen",0],["m05","Lena Schroeder",0],
+	["m06","Omar Haddad",0],["m08","Theo Marchetti",0],["m09","Ingrid Solberg",1],["m10","Dev Kapoor",0],["m11","Carla Mendes",0],
+	["m12","Walt Pedersen",0],["m13","June Okafor",0],["m14","Rosa Delgado",0],["m16","Hannah Voss",0],["m18","Mei Tanaka",1],
+	["m19","Felix Brandauer",0],["m21","Ravi Menon",0],["m22","Kate Sorensen",1],["m26","Nora Lindahl",0],["m28","Gwen Harlow",1],
+	["m30","Elsa Nyberg",0],["m32","Lucy Pham",0],["m40","Dina Abbott",0],
+	["m51","Jonah Wells",0,"guest"],["m52","Ellie Marsh",0,"guest"]
+]
+</script>
+
+<script>
+(() => {
+	const $ = (s, r = document) => r.querySelector(s);
+	const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+	const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+	const members = Object.fromEntries(JSON.parse($('#memberData').textContent).map(([id, name, show, guest]) => [id, { name, show: !!show, guest: !!guest }]));
+	const P = (...ids) => ids.map(id => members[id]);
+
+	/* v2's sample days (prototype-3-court-lines-v2.html) */
+	const indoor = [
+		{ c: [1,2,3], s: '9:00',  e: '11:00', type: 'class', program: 'Senior Doubles' },
+		{ c: [4],     s: '8:00',  e: '9:30',  type: 'member', players: P('m02', 'm05') },
+		{ c: [6],     s: '8:30',  e: '10:00', type: 'member', players: P('m12') },
+		{ c: [4,5],   s: '10:30', e: '12:00', type: 'class', program: 'Instructional League 4.0+' },
+		{ c: [1],     s: '12:00', e: '13:30', type: 'member', players: P('m03', 'm09') },
+		{ c: [2],     s: '12:30', e: '13:30', type: 'private', players: P('m26'), instructor: 'Josh Heiden' },
+		{ c: [6],     s: '14:00', e: '15:00', type: 'private', players: P('m28'), instructor: '' },
+		{ c: [3],     s: '15:00', e: '16:30', type: 'member', players: P('m01', 'm06', 'm08', 'm10') },
+		{ c: [4],     s: '17:30', e: '18:00', type: 'member', players: P('m11') },
+		{ c: [3],     s: '17:00', e: '17:30', type: 'private', players: P('m13'), instructor: 'Josh Heiden' },
+		{ c: [1,2],   s: '16:00', e: '18:00', type: 'class', program: 'Junior Development' },
+		{ c: [5,6],   s: '16:30', e: '18:00', type: 'class', program: 'APD Big Dogs' },
+		{ c: [1,2],   s: '18:00', e: '19:00', type: 'class', program: 'JD Intermediate / Advanced' },
+		{ c: [3],     s: '18:00', e: '19:00', type: 'class', program: 'Group Lessons' },
+		{ c: [4],     s: '18:00', e: '19:00', type: 'class', program: 'Drill and Play' },
+		{ c: [1,2],   s: '19:00', e: '20:30', type: 'class', program: 'Instructional League 2.5+' },
+		{ c: [5],     s: '19:00', e: '20:30', type: 'pct', names: 'PCT Hanson group' },
+		{ c: [6],     s: '19:00', e: '20:30', type: 'pct', names: 'PCT Wed night men’s doubles' },
+		{ c: [3],     s: '20:30', e: '22:00', type: 'pct', names: 'PCT' },
+		{ c: [4],     s: '20:30', e: '22:00', type: 'member', players: P('m14', 'm51') }
+	];
+	const outdoor = [
+		{ c: [1,2,3,4], s: '9:00', e: '11:00', type: 'class', program: 'Junior Development (Saturday)' },
+		{ c: [5],     s: '8:00',  e: '9:30',  type: 'member', players: P('m16', 'm21') },
+		{ c: [6,7],   s: '9:00',  e: '10:30', type: 'member', players: P('m04', 'm08', 'm18', 'm30') },
+		{ c: [8],     s: '10:00', e: '11:00', type: 'private', players: P('m32'), instructor: 'Korni Staniszewska' },
+		{ c: [1,2],   s: '11:30', e: '13:00', type: 'member', players: P('m02', 'm11') },
+		{ c: [9],     s: '11:00', e: '12:30', type: 'member', players: P('m19') },
+		{ c: [10],    s: '13:00', e: '14:30', type: 'member', players: P('m22', 'm52') },
+		{ c: [11],    s: '8:30',  e: '10:00', type: 'pct', names: 'PCT Early birds' },
+		{ c: [12,13,14], s: '10:00', e: '12:00', type: 'class', program: 'Adult Group Lessons' },
+		{ c: [3,4],   s: '14:00', e: '16:00', type: 'member', players: P('m01', 'm03') },
+		{ c: [12],    s: '16:00', e: '17:30', type: 'private', players: P('m40'), instructor: '' },
+		{ c: [5,6],   s: '18:00', e: '19:30', type: 'pct', names: 'PCT Saturday mixed' },
+		{ c: [1,2,3,4,5,6,7,8], s: '19:30', e: '21:00', type: 'class', program: 'Club round robin' }
+	];
+	const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+	[indoor, outdoor].forEach(list => list.forEach(b => { b.a = toMin(b.s); b.b = toMin(b.e); }));
+	const sites = {
+		indoor: { name: 'Indoor Courts', courts: 6, open: 8 * 60, close: 22 * 60, date: '2026-11-04', bookings: indoor, tomorrow: 'Open tomorrow 8am–10pm' },
+		outdoor: { name: 'Outdoor Courts', courts: 14, open: 8 * 60, close: 21 * 60, date: '2026-06-13', bookings: outdoor, tomorrow: 'Open tomorrow 8am–9pm' }
+	};
+
+	const params = new URLSearchParams(location.search);
+	const state = {
+		style: params.get('style') || 'a',
+		board: params.get('board') || 'grid',
+		earlier: params.get('earlier') || 'show',
+		site: params.get('site') || 'indoor',
+		names: params.get('names') || 'public',
+		avail: params.get('avail') || 'off',
+		every: +(params.get('every') || 30),
+		now: +(params.get('now') || 940),
+		screen: params.get('screen') || 'window'
+	};
+	const site = () => sites[state.site === 'scroll' ? 'outdoor' : state.site];
+	const scrolling = () => state.style === 'a' && state.site === 'scroll';
+
+	/* times: "4pm", "4:30pm"; ranges drop a shared am/pm: "4–6pm" */
+	const ap = m => Math.floor(m / 60) % 24 < 12 ? 'am' : 'pm';
+	const hm0 = m => { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + (mm ? ':' + String(mm).padStart(2, '0') : ''); };
+	const hm = m => hm0(m) + ap(m);
+	const rng = (a, b) => ap(a) === ap(b) ? `${hm0(a)}–${hm(b)}` : `${hm(a)}–${hm(b)}`;
+	const clock = m => { const h = Math.floor(m / 60); return `${(h + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')}${ap(m)}`; };
+	const left = n => n < 60 ? `${n} min left` : `${Math.floor(n / 60)} hr${n % 60 ? ' ' + (n % 60) + ' min' : ''} left`;
+	const longDate = s => new Date(s + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+	function textOf(b) {
+		const names = state.names === 'labels' ? []
+			: state.names === 'all' ? (b.players || []).map(p => p.name + (p.guest ? ' (G)' : ''))
+			: (b.players || []).filter(p => p.show && !p.guest).map(p => p.name);
+		if (b.type === 'class') return { title: b.program, who: [] };
+		if (b.type === 'pct') return { title: b.names || 'PCT', who: [] };
+		if (b.type === 'private') return { title: 'Private Lesson', who: [b.instructor ? 'with ' + b.instructor : '', names.join(', ')].filter(Boolean) };
+		return { title: 'Reservation', who: names.length ? [names.join(', ')] : [] };
+	}
+
+	function courtSegs(c) {
+		const st = site(), out = [];
+		let t = st.open;
+		st.bookings.filter(b => b.c.includes(c)).sort((x, y) => x.a - y.a).forEach(b => {
+			if (b.a > t) out.push({ a: t, b: b.a, open: true });
+			out.push({ a: b.a, b: b.b, bk: b });
+			t = Math.max(t, b.b);
+		});
+		if (t < st.close) out.push({ a: t, b: st.close, open: true });
+		return out;
+	}
+
+	/* the hero's capacity count (v2's plan and capacity, on half-hour slots) */
+	function freeMap() {
+		const st = site(), rows = (st.close - st.open) / 30;
+		const f = Array.from({ length: st.courts + 1 }, () => Array(rows).fill(true));
+		st.bookings.forEach(b => { for (let i = (b.a - st.open) / 30; i < (b.b - st.open) / 30; i++) b.c.forEach(c => { f[c][i] = false; }); });
+		return f;
+	}
+	function plan(f, s, d) {
+		const n = f.length - 1, singles = [];
+		for (let c = 1; c <= n; c++) { let ok = true; for (let i = s; i < s + d; i++) if (!f[c][i]) { ok = false; break; } if (ok) singles.push(c); }
+		if (singles.length) return { segs: [{ c: singles[0], a: s, b: s + d }] };
+		const INF = 1e9, back = [];
+		let row = Array(n + 1).fill(INF);
+		for (let c = 1; c <= n; c++) if (f[c][s]) row[c] = 0;
+		for (let i = s + 1; i < s + d; i++) {
+			let best = INF, bestC = 0;
+			for (let c = 1; c <= n; c++) if (row[c] < best) { best = row[c]; bestC = c; }
+			const nr = Array(n + 1).fill(INF), bk = Array(n + 1).fill(0);
+			for (let c = 1; c <= n; c++) {
+				if (!f[c][i]) continue;
+				if (row[c] <= best + 1) { nr[c] = row[c]; bk[c] = c; } else if (best < INF) { nr[c] = best + 1; bk[c] = bestC; }
+			}
+			back.push(bk); row = nr;
+		}
+		let c = 0, best = INF;
+		for (let k = 1; k <= n; k++) if (row[k] < best) { best = row[k]; c = k; }
+		if (best >= INF) return null;
+		const path = Array(d); path[d - 1] = c;
+		for (let k = back.length - 1; k >= 0; k--) { c = back[k][c]; path[k] = c; }
+		const segs = [];
+		path.forEach((ct, k) => { const last = segs[segs.length - 1]; if (last && last.c === ct) last.b = s + k + 1; else segs.push({ c: ct, a: s + k, b: s + k + 1 }); });
+		return { segs };
+	}
+	function capacity(f, s, d) {
+		const g = f.map(r => r.slice()), n = f.length - 1;
+		if (s + d > f[1].length) return 0;
+		let count = 0;
+		for (let c = 1; c <= n; c++) if (g[c].slice(s, s + d).every(Boolean)) { count++; g[c].fill(false, s, s + d); }
+		for (let p, k = 0; k < n && (p = plan(g, s, d)); k++) { count++; p.segs.forEach(x => g[x.c].fill(false, x.a, x.b)); }
+		return count;
+	}
+	function availHTML() {
+		const st = site(), f = freeMap(), rows = f[1].length;
+		const s0 = Math.max(0, Math.ceil((state.now - st.open) / 30));
+		const col = len => {
+			const out = [];
+			for (let s = s0; out.length < 3 && s + len <= rows; s++) { const n = capacity(f, s, len); if (n) out.push(`<li><b>${n}</b> available ${rng(st.open + s * 30, st.open + (s + len) * 30)}</li>`); }
+			return out.length ? out.join('') : '<li><b>0</b> available until close</li>';
+		};
+		return `<footer class="cd-avail"><div><h2>60-Min Reservations</h2><ul>${col(2)}</ul></div><div><h2>90-Min Reservations</h2><ul>${col(3)}</ul></div></footer>`;
+	}
+	const headHTML = extra => `<header class="cd-head"><span class="cd-site">${site().name}</span><span class="cd-date">${longDate(site().date)}</span>${extra || ''}<span class="cd-clock">${clock(state.now)}</span></header>`;
+	const closedHTML = () => `<div class="cd-closed"><b>Closed for the Day</b><span>${site().tomorrow}</span></div>`;
+
+	/* ---------- A, Court Floor ---------- */
+	const COURT_SVG = `<svg viewBox="0 0 78 36" preserveAspectRatio="none" aria-hidden="true">
+		<rect x="0" y="0" width="78" height="36"/>
+		<path d="M0 4.5H78M0 31.5H78M18 4.5V31.5M60 4.5V31.5M18 18H60M0 18H1.4M76.6 18H78"/>
+		<path class="net" d="M39 -1.2V37.2"/></svg>`;
+	let lastNow = {};
+	function courtA(c) {
+		const st = site(), now = state.now, segs = courtSegs(c);
+		const cur = segs.find(s => s.a <= now && now < s.b);
+		const from = cur ? cur.b : now;
+		const later = segs.filter(s => s.a >= from);
+		let nowH, key;
+		if (!cur) { nowH = `<span class="until">Opens at ${hm(st.open)}</span>`; key = 'pre'; }
+		else if (cur.open) {
+			nowH = `<span class="cd-open">Open</span><span class="until">${cur.b >= st.close ? 'Until close' : 'Until ' + hm(cur.b)}</span>`;
+			key = 'open';
+		} else {
+			const t = textOf(cur.bk);
+			nowH = `<span class="ttl">${esc(t.title)}</span>${t.who.map(w => `<span class="who">${esc(w)}</span>`).join('')}<span class="until">Until ${cur.b >= st.close ? 'close' : hm(cur.b)}</span><span class="left">${left(cur.b - now)}</span>`;
+			key = st.bookings.indexOf(cur.bk);
+		}
+		const changed = lastNow[c] !== undefined && lastNow[c] !== key;
+		lastNow[c] = key;
+		const items = later.map(s => s.open
+			? `<li class="is-open"><span class="t">${rng(s.a, s.b)}</span><span class="w">Open</span></li>`
+			: `<li><span class="t">${rng(s.a, s.b)}</span><span class="w">${esc(textOf(s.bk).title)}</span></li>`).join('');
+		return `<section class="cd-court" aria-label="Court ${c}"><div class="cd-surface">${COURT_SVG}
+			<span class="cd-num">${c}</span>
+			<div class="cd-now${changed ? ' is-changed' : ''}">${nowH}</div>
+			<ul class="cd-later">${items ? '<li class="is-head">Later</li>' + items : ''}</ul></div></section>`;
+	}
+	function renderA(el) {
+		const st = site(), closed = state.now >= st.close;
+		let h = headHTML();
+		if (closed) h += closedHTML();
+		else if (scrolling()) h += scrollHTML() + (state.avail === 'on' ? availHTML() : '<span></span>');
+		else {
+			let courts = '';
+			for (let c = 1; c <= st.courts; c++) courts += courtA(c);
+			h += `<main class="cd-floor" id="floor">${courts}</main>${state.avail === 'on' ? availHTML() : '<span></span>'}`;
+		}
+		el.className = 'cd cd-a';
+		el.innerHTML = h;
+		if (closed) return;
+		if (scrolling()) sizeScroll(); else fitFloor();
+		$$('.cd-later', el).forEach(clipList);
+	}
+
+	/* Outdoor Scroll: rows of three courts, two rows on screen; the first two rows repeat at the end so the loop never jumps */
+	const PER_ROW = 3;
+	const scrollRows = () => Math.ceil(site().courts / PER_ROW);
+	let scrollPos = 0, rowStep = 0, scrollTimer = null, snapTimer = null;
+	const ARROW = d => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+	const rowCourts = r => Array.from({ length: PER_ROW }, (_, k) => r * PER_ROW + k + 1).filter(c => c <= site().courts);
+	function scrollHTML() {
+		const n = scrollRows();
+		let courts = '';
+		for (let r = 0; r < n + 2; r++) {
+			const row = rowCourts(r % n);
+			courts += row.map(courtA).join('') + '<div class="cd-court is-empty" aria-hidden="true"></div>'.repeat(PER_ROW - row.length);
+		}
+		const shown = p => [...rowCourts(p % n), ...rowCourts((p + 1) % n)];
+		const dots = Array.from({ length: n }, (_, p) => { const cs = shown(p); return `<button type="button" class="dot" data-page="${p}" aria-label="Show Courts ${cs.join(', ')}" title="Courts ${cs.join(', ')}"><i></i></button>`; }).join('');
+		return `<main class="cd-scroll"><div class="cd-viewport" id="viewport"><div class="cd-floor" id="floor">${courts}</div></div>
+			<nav class="cd-pager" aria-label="Courts on screen"><button type="button" data-step="-1" aria-label="Previous courts">${ARROW('M3 10l5-5 5 5')}</button>${dots}<button type="button" data-step="1" aria-label="Next courts">${ARROW('M3 6l5 5 5-5')}</button></nav></main>`;
+	}
+	function sizeScroll() {
+		const vp = $('#viewport'), fl = $('#floor'), gap = parseFloat(getComputedStyle(fl).rowGap) || 0;
+		const rowH = (vp.clientHeight - gap) / 2;
+		fl.style.gridAutoRows = `${rowH}px`;
+		rowStep = rowH + gap;
+		moveTo(scrollPos, false);
+	}
+	function moveTo(p, animate) {
+		const fl = $('#floor'); if (!fl) return;
+		fl.classList.toggle('is-moving', animate);
+		fl.style.transform = `translateY(${-p * rowStep}px)`;
+		$$('.cd-pager .dot').forEach(d => d.setAttribute('aria-current', String(+d.dataset.page === p % scrollRows())));
+	}
+	/* past the last page it slides onto the repeated rows, then quietly resets to the first */
+	function goTo(p) {
+		const n = scrollRows();
+		clearTimeout(snapTimer);
+		if (p < 0) { moveTo(n, false); $('#floor').offsetHeight; p = n - 1; }
+		scrollPos = p;
+		moveTo(p, true);
+		if (p >= n) snapTimer = setTimeout(() => { scrollPos = 0; moveTo(0, false); }, 1200);
+	}
+	function syncScrollTimer() {
+		clearInterval(scrollTimer); scrollTimer = null;
+		if (scrolling() && state.now < site().close) scrollTimer = setInterval(() => goTo(scrollPos + 1), state.every * 1000);
+	}
+	$('#stage').addEventListener('click', e => {
+		const b = e.target.closest('.cd-pager button'); if (!b) return;
+		goTo(b.dataset.page !== undefined ? +b.dataset.page : (scrollPos % scrollRows()) + +b.dataset.step);
+		syncScrollTimer();
+	});
+	/* the column count whose cells come closest to a court's shape */
+	function fitFloor() {
+		const fl = $('#floor'), n = site().courts, gap = parseFloat(getComputedStyle(fl).columnGap) || 0;
+		const W = fl.clientWidth, H = fl.clientHeight;
+		let best = 1, score = Infinity;
+		for (let cols = 1; cols <= n; cols++) {
+			const rows = Math.ceil(n / cols), w = (W - gap * (cols - 1)) / cols, h = (H - gap * (rows - 1)) / rows;
+			const s = Math.abs(Math.log((w / h) / 2)) + (cols * rows - n) * .04;
+			if (s < score) { score = s; best = cols; }
+		}
+		fl.style.setProperty('--cols', best);
+	}
+	/* hide the items that don't fit and say how many more there are */
+	function clipList(ul) {
+		const items = $$('li:not(.is-head)', ul);
+		if (!items.length) return;
+		const bottom = ul.getBoundingClientRect().bottom;
+		const cut = items.findIndex(li => li.getBoundingClientRect().bottom > bottom + 1);
+		if (cut < 0) return;
+		const keep = Math.max(0, cut - 1);
+		items.slice(keep).forEach(li => li.remove());
+		const more = document.createElement('li');
+		more.className = 'is-more';
+		more.textContent = `${items.length - keep} more today`;
+		ul.appendChild(more);
+	}
+
+	/* ---------- B, Day Sheet ---------- */
+	const KEY_TYPES = `<span class="cd-key"><span><i class="k-member"></i>Reservation</span><span><i class="k-pct"></i>Permanent Court Time</span><span><i class="k-class"></i>Class / Program</span><span><i class="k-private"></i>Private Lesson</span></span>`;
+	const KEY_OPEN = `<span class="cd-key"><span><i class="open"></i>Open</span><span><i class="off"></i>Booked or Closed</span></span>`;
+	function sheetB() {
+		const st = site(), n = st.courts, rows = (st.close - st.open) / 30, now = state.now;
+		const nowRow = Math.floor((now - st.open) / 30);
+		const inDay = now > st.open && now < st.close;
+		const fold = state.earlier === 'fold' && inDay ? nowRow : 0;
+		const tpl = [`2.2em`];
+		if (fold) tpl.push(`repeat(${fold}, minmax(0, .28fr))`);
+		tpl.push(`repeat(${rows - fold}, minmax(0, 1fr))`);
+		const gr = i => i + 2;
+		let h = `<div class="cd-sheet" style="grid-template-columns:5.2em repeat(${n}, minmax(0, 1fr));grid-template-rows:${tpl.join(' ')}">`;
+		h += `<div class="cd-tm-gut" style="grid-column:1;grid-row:1"></div>`;
+		for (let c = 1; c <= n; c++) h += `<div class="cd-ch" style="grid-column:${c + 1};grid-row:1">Court ${c}</div>`;
+		if (fold) {
+			h += `<div class="cd-fold" style="grid-column:1;grid-row:${gr(0)} / ${gr(fold)}"><b>Earlier</b>${rng(st.open, st.open + fold * 30)}</div>`;
+			h += `<div class="cd-foldline" style="grid-column:1 / -1;grid-row:${gr(fold - 1)}"></div>`;
+		}
+		for (let i = fold; i < rows; i++) {
+			const m = st.open + i * 30, hour = m % 60 === 0;
+			h += `<div class="cd-tm${i === fold ? ' is-first' : ''}" style="grid-column:1;grid-row:${gr(i)}">${hour ? hm(m) : ''}</div>`;
+		}
+		for (let i = 0; i < rows; i++) {
+			const hour = (st.open + i * 30) % 60 === 0, folded = i < fold;
+			for (let c = 1; c <= n; c++) h += `<div class="cd-cell${folded ? ' is-folded' : hour ? ' is-hour' : ''}" style="grid-column:${c + 1};grid-row:${gr(i)}"></div>`;
+		}
+		st.bookings.forEach(b => {
+			const t = textOf(b), r0 = (b.a - st.open) / 30, r1 = (b.b - st.open) / 30;
+			const runs = [];
+			[...b.c].sort((x, y) => x - y).forEach(c => { const r = runs[runs.length - 1]; if (r && r[1] === c - 1) r[1] = c; else runs.push([c, c]); });
+			const body = `<b>${esc(t.title)}</b><span class="t">${rng(b.a, b.b)}</span>${t.who.map(w => `<span class="who">${esc(w)}</span>`).join('')}`;
+			runs.forEach(([c0, c1]) => {
+				const col = `grid-column:${c0 + 1} / ${c1 + 2}`;
+				if (r0 < fold) h += `<div class="cd-bk cd-bk--${b.type} is-folded" style="${col};grid-row:${gr(r0)} / ${gr(Math.min(r1, fold))}" aria-hidden="true"></div>`;
+				if (r1 > fold) {
+					const past = state.earlier === 'show' && inDay && b.b <= now;
+					h += `<div class="cd-bk cd-bk--${b.type}${past ? ' is-past' : ''}" style="${col};grid-row:${gr(Math.max(r0, fold))} / ${gr(r1)}">${body}</div>`;
+				}
+			});
+		});
+		if (inDay) h += `<div class="cd-nowrow" style="grid-column:1 / -1;grid-row:${gr(nowRow)};--f:${((now - st.open) % 30) / 30}"><i></i><span>${clock(now)}</span></div>`;
+		return h + '</div>';
+	}
+	function openBoardB() {
+		const st = site(), a = Math.max(state.now, st.open), b = st.close, hours = (b - a) / 60;
+		const step = hours <= 3 ? 30 : hours <= 9 ? 60 : 120;
+		const pct = m => ((m - a) / (b - a) * 100).toFixed(3);
+		const ticks = [], lines = [];
+		if (state.now > st.open) ticks.push(`<span class="cd-ot-tick is-now is-start" style="left:0"><span>Now ${hm(a)}</span></span>`);
+		for (let m = Math.ceil(a / step) * step; m <= b; m += step) {
+			const p = +pct(m);
+			if (p > 0 && p < 100) lines.push(`<i style="left:${p}%"></i>`);
+			if (state.now > st.open && p < 6) continue;
+			ticks.push(`<span class="cd-ot-tick${p < 3 ? ' is-start' : p > 97 ? ' is-end' : ''}" style="left:${p}%"><span>${hm(m)}</span></span>`);
+		}
+		let rows = '';
+		for (let c = 1; c <= st.courts; c++) {
+			const wins = courtSegs(c).filter(s => s.open && s.b > a).map(s => [Math.max(s.a, a), s.b]);
+			const bars = wins.map(([x, y]) => { const w = (y - x) / (b - a) * 100; return `<span class="cd-ot-open" style="left:${pct(x)}%;width:${w.toFixed(3)}%">${w >= 9 ? rng(x, y) : w >= 4 ? hm(x) : ''}</span>`; }).join('');
+			rows += `<div class="cd-ot-row"><b>Court ${c}</b><div class="cd-ot-track" role="img" aria-label="Court ${c}: ${wins.length ? 'open ' + wins.map(([x, y]) => rng(x, y)).join(', ') : 'no open time'}">${bars}</div></div>`;
+		}
+		return `<div class="cd-ot"><div class="cd-ot-ruler" aria-hidden="true">${ticks.join('')}</div><div class="cd-ot-rows"><div class="cd-ot-lines" aria-hidden="true">${lines.join('')}</div>${rows}</div></div>`;
+	}
+	function renderB(el) {
+		const st = site(), closed = state.now >= st.close, open = state.board === 'open';
+		let h = headHTML(closed ? '' : open ? KEY_OPEN : KEY_TYPES);
+		h += closed ? closedHTML() : (open ? openBoardB() : sheetB()) + (state.avail === 'on' ? availHTML() : '<span></span>');
+		el.className = 'cd cd-b';
+		el.innerHTML = h;
+	}
+
+	/* ---------- stage, switches and clock ---------- */
+	const stage = $('#stage');
+	const view = document.createElement('div');
+	stage.appendChild(view);
+	function sizeStage() {
+		document.body.style.setProperty('--bar-h', document.body.classList.contains('is-full') ? '0px' : $('#protoBar').offsetHeight + 'px');
+		const room = $('#room');
+		if (state.screen === 'window') { stage.style.setProperty('--w', '100%'); stage.style.setProperty('--h', '100%'); return; }
+		const [w, h] = state.screen.split('x').map(Number), W = room.clientWidth, H = room.clientHeight;
+		const k = Math.min(W / w, H / h);
+		stage.style.setProperty('--w', Math.floor(w * k) + 'px');
+		stage.style.setProperty('--h', Math.floor(h * k) + 'px');
+	}
+	function render() {
+		sizeStage();
+		(state.style === 'a' ? renderA : renderB)(view);
+		syncBar();
+	}
+	function press(group, v) { $$('button[data-v]', group).forEach(b => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+	function syncBar() {
+		press($('#pStyle'), state.style);
+		press($('#pBoard'), state.board);
+		press($('#pEarlier'), state.earlier);
+		press($('#pSite'), state.site);
+		press($('#pNames'), state.names);
+		press($('#pAvail'), state.avail);
+		press($('#pEvery'), state.every);
+		$('#pEvery').hidden = !scrolling();
+		press($('#pClock'), running ? 'run' : state.now);
+		$('#pBoard').hidden = state.style !== 'b';
+		$('#pEarlier').hidden = state.style !== 'b' || state.board !== 'grid';
+		$('#pScreen').value = state.screen;
+	}
+	let running = null;
+	const stopRun = () => { clearInterval(running); running = null; };
+	[['#pStyle', 'style'], ['#pBoard', 'board'], ['#pEarlier', 'earlier'], ['#pNames', 'names'], ['#pAvail', 'avail']].forEach(([sel, k]) => $(sel).addEventListener('click', e => {
+		const b = e.target.closest('[data-v]'); if (!b) return;
+		state[k] = b.dataset.v; lastNow = {}; render(); syncScrollTimer();
+	}));
+	$('#pSite').addEventListener('click', e => {
+		const b = e.target.closest('[data-v]'); if (!b) return;
+		state.site = b.dataset.v; lastNow = {}; scrollPos = 0; render(); syncScrollTimer();
+	});
+	$('#pEvery').addEventListener('click', e => {
+		const b = e.target.closest('[data-v]'); if (!b) return;
+		state.every = +b.dataset.v; render(); syncScrollTimer();
+	});
+	$('#pClock').addEventListener('click', e => {
+		const b = e.target.closest('[data-v]'); if (!b) return;
+		stopRun();
+		if (b.dataset.v === 'run') {
+			state.now = site().open + 5; lastNow = {};
+			running = setInterval(() => {
+				state.now += 5;
+				if (state.now > site().close + 10) { stopRun(); state.now = 940; }
+				render();
+			}, 300);
+		} else { state.now = +b.dataset.v; lastNow = {}; }
+		render();
+	});
+	$('#pScreen').addEventListener('change', e => { state.screen = e.target.value; render(); });
+	$('#pNotes').addEventListener('click', e => {
+		const n = $('#notes'), show = n.hidden;
+		n.hidden = !show;
+		e.currentTarget.classList.toggle('on', show);
+		e.currentTarget.setAttribute('aria-pressed', String(show));
+	});
+	$('#pFull').addEventListener('click', () => {
+		document.body.classList.add('is-full');
+		document.documentElement.requestFullscreen?.().catch(() => {});
+		render();
+	});
+	document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('is-full'); render(); } });
+	document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('is-full') && !document.fullscreenElement) { document.body.classList.remove('is-full'); render(); } });
+	let resizeTimer;
+	addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { lastNow = {}; render(); }, 80); });
+	document.fonts?.ready.then(() => { lastNow = {}; render(); });
+	render();
+	syncScrollTimer();
+})();
+</script>
+</body>
+</html>

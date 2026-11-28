@@ -3786,6 +3786,592 @@ a.rtc-ev-year:hover .rtc-ev-year-pic {
 	gap: .25rem 1.25rem;
 }
 
+/* Court Availability (/courts/{site}): open time light grey with navy times, booked or closed time dark grey with a fine hatch */
+
+:root {
+	--rtc-open-bg: #e3e8f0;
+	--rtc-booked-bg: repeating-linear-gradient(-45deg, #556075 0 6px, #626d82 6px 12px);
+	--rtc-booked-sm: repeating-linear-gradient(-45deg, #556075 0 3px, #626d82 3px 6px);
+}
+
+.rtc-courts-head {
+	padding-top: .9rem;
+	padding-bottom: 1.5rem;
+}
+
+.rtc-loc.nav-tabs {
+	gap: 2rem;
+}
+
+.rtc-loc.nav-tabs .nav-link {
+	padding-bottom: .5rem;
+	font-size: 1.35rem;
+	font-stretch: 118%;
+	font-weight: 800;
+	border-bottom-width: 4px;
+}
+
+.rtc-loc.nav-tabs .nav-link small {
+	margin-left: .3rem;
+	font-size: .8rem;
+	font-stretch: 87.5%;
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-loc .nav-link[data-loc=indoor].active {
+	border-bottom-color: var(--rtc-blue);
+}
+
+.rtc-loc .nav-link[data-loc=outdoor].active {
+	border-bottom-color: var(--rtc-green);
+}
+
+.rtc-week-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 1rem 2.5rem;
+	margin-top: 1.1rem;
+}
+
+.rtc-week-main {
+	flex: 1 1 24rem;
+	min-width: 0;
+	max-width: 44rem;
+}
+
+.rtc-weeknav {
+	display: flex;
+	align-items: stretch;
+	gap: .4rem;
+}
+
+.rtc-wk-step {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2.6rem;
+	font-size: 1.3rem;
+	font-weight: 800;
+	color: var(--rtc-navy);
+	background: #fff;
+	border: 2px solid var(--rtc-navy);
+}
+
+a.rtc-wk-step:hover {
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+.rtc-wk-step.is-off {
+	color: #b3bccd;
+	border-color: var(--rtc-line);
+}
+
+.rtc-weekpick {
+	display: grid;
+	flex: 1;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	min-width: 0;
+	border: 1px solid var(--rtc-line);
+}
+
+.rtc-weekpick > * {
+	min-width: 0;
+	padding: .4rem .15rem .45rem;
+	text-align: center;
+	color: var(--rtc-navy);
+	background: #fff;
+	border-left: 1px solid var(--rtc-line);
+}
+
+.rtc-weekpick > :first-child {
+	border-left: 0;
+}
+
+.rtc-weekpick span {
+	display: block;
+	font-size: .68rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.rtc-weekpick b {
+	font-size: 1.1rem;
+	font-stretch: 118%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-weekpick .is-today {
+	box-shadow: inset 0 -4px 0 var(--rtc-green);
+}
+
+.rtc-weekpick .is-on {
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+.rtc-weekpick .is-on span {
+	color: #c9d3e6;
+}
+
+.rtc-weekpick a:not(.is-on):hover {
+	color: var(--rtc-navy);
+	background: var(--rtc-mist);
+}
+
+.rtc-weekpick a.is-on:hover {
+	color: #fff;
+}
+
+.rtc-weekpick .is-off,
+.rtc-weekpick .is-off span {
+	color: #c8cfdb;
+}
+
+/* The 60-Min and 90-Min lines beside the week strip, their rule level with its bottom edge */
+.rtc-qb {
+	flex: 0 1 24rem;
+	min-width: 0;
+}
+
+.rtc-qb .rtc-av {
+	gap: .3rem 2rem;
+	padding-bottom: .45rem;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-qb .rtc-av li {
+	padding: .05rem 0;
+	white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-qb {
+		flex-basis: 100%;
+	}
+
+	.rtc-weekpick b {
+		font-size: 1rem;
+	}
+}
+
+@media (min-width: 992px) {
+	.rtc-week-row {
+		display: grid;
+		grid-template-columns: minmax(0, 44rem) minmax(18rem, 1fr);
+		gap: 0 2.5rem;
+	}
+
+	.rtc-week-main {
+		max-width: none;
+	}
+}
+
+/* The date on the left, the Full Schedule's legend on the right, then the heavy rule */
+.rtc-day-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: .5rem 1.5rem;
+	min-height: 1.75rem;
+	margin: 1.1rem 0 .6rem;
+}
+
+.rtc-day-label {
+	font-stretch: 105%;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-day-label .is-today {
+	color: var(--rtc-green-ink);
+}
+
+.rtc-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .4rem 1.1rem;
+	margin: 0;
+	padding: 0;
+	font-size: .85rem;
+	list-style: none;
+}
+
+.rtc-legend li {
+	display: flex;
+	align-items: center;
+	gap: .4rem;
+}
+
+.rtc-legend i {
+	display: inline-block;
+	width: 1rem;
+	height: 1rem;
+	border-left: 4px solid;
+}
+
+.rtc-open-list {
+	border-top: 2px solid var(--rtc-navy);
+}
+
+.rtc-courts-closed {
+	margin: 0;
+	padding-top: 1rem;
+	font-weight: 650;
+}
+
+/* Open Times: every court's open time on one ruler, from now (or opening) to close */
+.rtc-ctl {
+	--lab: 5.5rem;
+}
+
+.rtc-ctl-ruler {
+	position: relative;
+	height: 2rem;
+	margin-left: var(--lab);
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-ctl-ruler.has-now {
+	height: 3.1rem;
+}
+
+.rtc-ctl-tick {
+	position: absolute;
+	bottom: -2px;
+	height: .45rem;
+	border-left: 1px solid var(--rtc-navy);
+}
+
+.rtc-ctl-tick span {
+	position: absolute;
+	bottom: .65rem;
+	left: 0;
+	font-size: .74rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+
+.rtc-ctl-tick.is-start span {
+	transform: none;
+}
+
+.rtc-ctl-tick.is-end span {
+	transform: translateX(-100%);
+}
+
+/* "Now" is raised above the ruler, so the first hour mark after it always has room. */
+.rtc-ctl-tick.is-now {
+	height: 1.9rem;
+	border-left: 2px solid var(--rtc-green-ink);
+}
+
+.rtc-ctl-tick.is-now span {
+	bottom: 1.65rem;
+	left: -2px;
+	font-weight: 700;
+	color: var(--rtc-green-ink);
+}
+
+.rtc-ctl-body {
+	position: relative;
+}
+
+.rtc-ctl-lines {
+	position: absolute;
+	inset: 0 0 0 var(--lab);
+	z-index: 1;
+	pointer-events: none;
+}
+
+.rtc-ctl-lines i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	border-left: 1px dashed rgba(11, 26, 58, .18);
+}
+
+.rtc-ctl-row {
+	display: grid;
+	grid-template-columns: var(--lab) minmax(0, 1fr);
+	align-items: center;
+	padding: .3rem 0;
+	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-ctl-row > b {
+	font-size: .95rem;
+	font-stretch: 110%;
+	font-weight: 800;
+}
+
+.rtc-ctl-row .is-short {
+	display: none;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-ctl-row .is-short {
+		display: inline;
+	}
+}
+
+.rtc-ctl-track {
+	position: relative;
+	height: 1.6rem;
+	background: var(--rtc-booked-bg);
+}
+
+.rtc-ctl-open {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	padding: 0 .35rem;
+	overflow: hidden;
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--rtc-navy);
+	background: var(--rtc-open-bg);
+}
+
+/* Each bar carries both labels; its width class picks which one fits, and phones need twice the room. */
+.rtc-ctl-open > span {
+	display: none;
+}
+
+.rtc-ctl-open:is(.is-xl, .is-l, .is-m) .is-times,
+.rtc-ctl-open.is-s .is-start {
+	display: inline;
+}
+
+.rtc-ctl-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .3rem 1.1rem;
+	margin-top: .6rem;
+	font-size: .8rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-ctl-key i {
+	display: inline-block;
+	width: 1.4rem;
+	height: .75rem;
+	margin-right: .35rem;
+	vertical-align: -.05rem;
+	background: var(--rtc-open-bg);
+	box-shadow: inset 0 0 0 1px rgba(11, 26, 58, .12);
+}
+
+.rtc-ctl-key i.off {
+	background: var(--rtc-booked-sm);
+}
+
+@media (max-width: 575.98px) {
+	.rtc-ctl {
+		--lab: 2.6rem;
+	}
+
+	.rtc-ctl-row > b {
+		font-size: .85rem;
+	}
+
+	.rtc-ctl-row .is-long {
+		display: none;
+	}
+
+	.rtc-ctl-tick.is-minor {
+		display: none;
+	}
+
+	.rtc-ctl-open:is(.is-l, .is-m, .is-s) .is-times,
+	.rtc-ctl-open:is(.is-m, .is-s) .is-start {
+		display: none;
+	}
+
+	.rtc-ctl-open.is-l .is-start {
+		display: inline;
+	}
+}
+
+/* Full Schedule: courts as columns, half hours as rows; the time column stays put while the grid scrolls sideways */
+.rtc-courts-wrap {
+	position: relative;
+	overflow-x: auto;
+	border-top: 2px solid var(--rtc-navy);
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-court-grid {
+	--slot: 30px;
+	--head: 2.6rem;
+	--col: 6.5rem;
+	position: relative;
+	display: grid;
+	grid-template-columns: 4.5rem repeat(var(--courts), minmax(var(--col), 1fr));
+	grid-template-rows: var(--head) repeat(var(--rows), var(--slot));
+	min-width: calc(4.5rem + var(--courts) * var(--col));
+}
+
+.rtc-court-grid.is-many {
+	--col: 4.6rem;
+}
+
+.rtc-cg-head {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: .4rem;
+	font-stretch: 110%;
+	font-weight: 800;
+	background: #fff;
+	border-bottom: 1px solid var(--rtc-navy);
+}
+
+.rtc-cg-head small {
+	font-stretch: 87.5%;
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-cg-time {
+	position: sticky;
+	left: 0;
+	z-index: 2;
+	padding: .15rem .5rem 0 0;
+	font-size: .78rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	color: var(--rtc-muted);
+	background: #fff;
+	border-right: 1px solid var(--rtc-navy);
+}
+
+.rtc-cg-time.is-hour {
+	font-weight: 700;
+	color: var(--rtc-navy);
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-cg-cell {
+	border-top: 1px dotted #e3e8f0;
+	border-left: 1px solid var(--rtc-line);
+}
+
+.rtc-cg-cell.is-hour {
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-bk {
+	position: relative;
+	z-index: 1;
+	margin: 2px 3px;
+	padding: .3rem .5rem;
+	overflow: hidden;
+	font-size: .8rem;
+	line-height: 1.25;
+	border-left: 5px solid;
+}
+
+.rtc-bk b {
+	display: block;
+	font-stretch: 95%;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.rtc-bk .t {
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.rtc-bk .who {
+	display: block;
+	font-weight: 500;
+	color: var(--rtc-navy);
+}
+
+.rtc-bk--member,
+.rtc-lg-member {
+	background: var(--rtc-blue-tint);
+	border-color: var(--rtc-blue) !important;
+}
+
+.rtc-bk--pct {
+	background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 6px, #d3ddf3 6px 12px);
+	border-color: var(--rtc-navy);
+}
+
+.rtc-lg-pct {
+	background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 3px, #c5d2ef 3px 6px);
+	border-color: var(--rtc-navy) !important;
+}
+
+.rtc-bk--class,
+.rtc-lg-class {
+	background: var(--rtc-green-tint);
+	border-color: var(--rtc-green-ink) !important;
+}
+
+.rtc-bk--private,
+.rtc-lg-private {
+	background: var(--rtc-sand);
+	border-color: var(--rtc-ochre) !important;
+}
+
+.rtc-bk--closed {
+	background: var(--rtc-booked-sm);
+	border-color: var(--rtc-navy);
+	color: #fff;
+}
+
+.rtc-bk--closed .t {
+	color: #e3e8f0;
+}
+
+.rtc-cg-now {
+	position: absolute;
+	top: calc(var(--head) + var(--now) * var(--slot));
+	right: 0;
+	left: 4.5rem;
+	z-index: 3;
+	border-top: 2px solid var(--rtc-green);
+	pointer-events: none;
+}
+
+.rtc-cg-now span {
+	position: absolute;
+	top: -.6rem;
+	left: -4.5rem;
+	width: 4.3rem;
+	padding-right: .5rem;
+	font-size: .7rem;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	text-align: right;
+	color: var(--rtc-green-ink);
+	background: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after {
 		transition: none !important;

@@ -31,6 +31,7 @@ erDiagram
   Site ||--o{ Booking : has
   BookingSeries |o--o{ Booking : "one row per date"
   Booking ||--|{ BookingSegment : "court per stretch"
+  BookingSegment ||--|{ BookingSlot : "half hours held"
   Court ||--o{ BookingSegment : "booked by"
   Booking ||--o{ BookingPlayer : players
   Site ||--o{ CourtRate : prices
@@ -121,6 +122,9 @@ erDiagram
     string GroupName
     string ProgramName
     string Instructor
+    string Notes
+    string CreatedBy
+    datetime CreatedAt
   }
   Booking {
     int Id PK
@@ -135,8 +139,15 @@ erDiagram
     string Instructor
     bool BallMachine
     bool MovedInside
+    string MovedInsideBy
+    datetime MovedInsideAt
     int RainFromBookingId FK "null"
     bool IsException
+    string Notes "Desk Notes"
+    string CreatedBy
+    datetime CreatedAt
+    string UpdatedBy
+    datetime UpdatedAt
     datetime CancelledAt
   }
   BookingSegment {
@@ -145,6 +156,13 @@ erDiagram
     int CourtId FK
     time Start
     time End
+  }
+  BookingSlot {
+    int Id PK
+    int BookingSegmentId FK
+    int CourtId FK "unique with Date, Slot"
+    date Date
+    int Slot "half hours after midnight"
   }
   BookingPlayer {
     int Id PK
@@ -431,7 +449,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `ContentHistory` | One row per admin save: the fields it changed, before (`BeforeJson`) and after (`AfterJson`), for Restore this Change. `PageTitle` names the page, `ItemName` the child row (e.g. a rate), `Action` is Modified, Restored, Added or Deleted, and `SiteId` lets a page's history include its child rows |
 
 ### Reservations (built in Phase 4)
-`BookingSeries`, `Booking`, `BookingSegment` and `BookingPlayer` as RTC-04 describes and the diagram shows. The approved booking dialog (2026-11-25) picks players from `Member` (email, No Charge, Display My Name), with typed guests kept by name and `MemberId` null; whether the member list exists at go-live is the club's call (RTC-10 question 3), asked again at the start of Phase 4. There's no booking count column: "busiest first" is a query. The fee split comes after reservations go live. These tables aren't created in Phase 1.
+`BookingSeries`, `Booking`, `BookingSegment`, `BookingSlot` (the unique (court, date, half hour) backstop) and `BookingPlayer` as RTC-04 describes and the diagram shows, built in RTC-15 step 1 (2026-11-28). The approved booking dialog (2026-11-25) picks players from `Member` (email, No Charge, Display My Name); a typed guest becomes a `Member` row with `IsGuest` (2026-11-28). Made-up members are sample data (`Import:SampleData`); the club's list comes from Terry's CSV. There's no booking count column: "busiest first" is a query. The fee split comes after reservations go live. These tables aren't created in Phase 1.
 
 ## Where the prototype's data comes from
 | Feature | Data |
@@ -622,3 +640,5 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-28 | Event times (Terry): built after Phase 4 |
 | 2026-11-28 | `BookingPlayer.PaidBy` (Terry, the sheets' CASH or CHARGE): null (not paid), `Cash` or `Credit`, set from the player's payment button in the booking dialog (RTC-04) |
 | 2026-11-28 | Sample bookings (Terry, "need mock data to show how things would flow"): with `MockBookings.cs` gone, the importer turns the mock week into real `Booking` rows for the next 14 days, players from the seeded made-up members only, behind an `Import:SampleBookings` switch that's off for the production import |
+| 2026-11-28 | RTC-15 step 1 approved as built (Terry): `Member`, `Booking`, `BookingSeries`, `BookingSegment`, `BookingPlayer` as the diagram has them, plus `Booking.Notes` (Desk Notes), `CreatedBy`/`CreatedAt`, `UpdatedBy`/`UpdatedAt`, `MovedInsideBy`/`MovedInsideAt` and `BookingSeries.Notes`, `CreatedBy`/`CreatedAt` from RTC-04's Data table. `Member` leaves out RTC-04's membership type, `HasDaytimePackage` and notes. The (court, slot) backstop is **`BookingSlot`**: one row per court per half hour (`Slot` = half hours after midnight), unique on `CourtId`, `Date`, `Slot`, written with each segment and deleted when the booking stops holding the court (cancel, Move Inside). `Booking.Type` is text (`Reservation`, `Pct`, `Program`, `PrivateLesson`, `Closed`; a Closed court's public reason comes with step 6), like every enum here. `BookingSeries.Weekdays` reuses `RateDays`, stored as text. `BookingPlayer.MemberId` is required; deleting a member or rate a player points at is refused |
+| 2026-11-28 | Made-up members are sample data (Terry): `Import:SampleBookings` becomes **`Import:SampleData`**, seeding the v2 prototype's members (`Import:MembersPath`) and their bookings; the production import seeds no members. The club's real list comes from a CSV Terry provides, through a one-time import Claude writes before go-live (RTC-15). Replaces "the importer seeds it on every import" (2026-11-25) |

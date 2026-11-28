@@ -1,0 +1,34 @@
+@model Rtc.Web.Pages.Courts.WeekStrip.View
+<nav class="rtc-weeknav" aria-label="Choose a day">
+	@if ( Model.PreviousHref is not null )
+	{
+		<a class="rtc-wk-step" href="@Url.Content( Model.PreviousHref )" aria-label="Previous week">&lsaquo;</a>
+	}
+	else
+	{
+		<span class="rtc-wk-step is-off" aria-hidden="true">&lsaquo;</span>
+	}
+	<div class="rtc-weekpick">
+		@foreach ( var day in Model.Days )
+		{
+			var label = day.Date.ToString( "dddd, MMMM d" );
+			var classes = $"{( day.IsToday ? "is-today" : null )} {( day.IsSelected ? "is-on" : null )}".Trim();
+			if ( day.Href is not null )
+			{
+				<a href="@Url.Content( day.Href )" class="@classes" aria-label="@label" aria-current="@( day.IsSelected ? "date" : null )"><span>@day.Date.ToString( "ddd" )</span><b>@day.Date.Day</b></a>
+			}
+			else
+			{
+				<span class="@( $"is-off {classes}".Trim() )" aria-label="@label" aria-disabled="true"><span>@day.Date.ToString( "ddd" )</span><b>@day.Date.Day</b></span>
+			}
+		}
+	</div>
+	@if ( Model.NextHref is not null )
+	{
+		<a class="rtc-wk-step" href="@Url.Content( Model.NextHref )" aria-label="Next week">&rsaquo;</a>
+	}
+	else
+	{
+		<span class="rtc-wk-step is-off" aria-hidden="true">&rsaquo;</span>
+	}
+</nav>

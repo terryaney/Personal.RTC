@@ -1,0 +1,35 @@
+@model Rtc.Web.Pages.Courts.OpenTimes.View
+@* Scripts/rtc/court-refresh.ts redraws this markup from the Refresh handler; change both together. *@
+<div class="rtc-ctl">
+	<div class="rtc-ctl-ruler @( Model.Now is null ? null : "has-now" )" aria-hidden="true">
+		@if ( Model.Now is not null )
+		{
+			<span class="rtc-ctl-tick is-now is-start" style="left:0"><span>@Model.Now</span></span>
+		}
+		@foreach ( var tick in Model.Ticks )
+		{
+			<span class="rtc-ctl-tick @( tick.Edge is null ? null : $"is-{tick.Edge}" ) @( tick.Minor ? "is-minor" : null )" style="left:@tick.Left%"><span>@tick.Label</span></span>
+		}
+	</div>
+	<div class="rtc-ctl-body">
+		<div class="rtc-ctl-lines" aria-hidden="true">
+			@foreach ( var line in Model.Lines )
+			{
+				<i style="left:@line%"></i>
+			}
+		</div>
+		@foreach ( var row in Model.Rows )
+		{
+			<div class="rtc-ctl-row">
+				<b><span class="is-long">Court </span><span class="is-short">C </span>@row.Court</b>
+				<div class="rtc-ctl-track" role="img" aria-label="@row.Say">
+					@foreach ( var bar in row.Bars )
+					{
+						<span class="rtc-ctl-open @( bar.Size == "" ? null : $"is-{bar.Size}" )" style="left:@bar.Left%;width:@bar.Width%" title="Open @bar.Times"><span class="is-times">@bar.Times</span><span class="is-start">@bar.Start</span></span>
+					}
+				</div>
+			</div>
+		}
+	</div>
+	<div class="rtc-ctl-key"><span><i></i>Open</span><span><i class="off"></i>Booked or Closed</span></div>
+</div>

@@ -71,7 +71,8 @@ public sealed class CourtDay
 	}
 
 	/// <param name="minute">The slot's start, in minutes after midnight.</param>
-	private bool IsFree( int court, int minute )
+	/// <returns>The court is inside open hours and not booked for that half hour.</returns>
+	public bool IsFree( int court, int minute )
 	{
 		var end = minute + SlotMinutes;
 

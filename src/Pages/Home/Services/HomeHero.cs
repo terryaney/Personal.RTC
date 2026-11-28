@@ -13,21 +13,12 @@ public static class HomeHero
 	/// <summary>How far ahead a closed site's reopening is looked for.</summary>
 	public const int LookAheadDays = 366;
 
-	private static readonly int[] Lengths = [ 60, 90 ];
-
-	/// <param name="Count">How many reservations of the column's length could still start then; never 0.</param>
-	/// <param name="Times">"4pm–5pm".</param>
-	public sealed record StartTime( int Count, string Times );
-
-	/// <param name="Starts">The next three start times with a reservation free; empty when none are left today.</param>
-	public sealed record Column( int Minutes, IReadOnlyList<StartTime> Starts );
-
 	/// <param name="Status">"Open today 8:00am–10:00pm", "Closed for the season · reopens May 16".</param>
 	/// <param name="Columns">The 60-min and 90-min columns; empty when the site is closed today.</param>
 	/// <param name="CourtsPath">The site's courts page, app-relative; null when it has no open hours in the next <see cref="CourtsLeadDays"/> days.</param>
 	/// <param name="CourtsFrom">With no <paramref name="CourtsPath"/>, the day it gets one; null when no reopening is known.</param>
 	/// <param name="Detail">The address's first line and the current junior session or season.</param>
-	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail );
+	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail );
 
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
 	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
@@ -62,7 +53,7 @@ public static class HomeHero
 				PublicLayout.PhoneHref( site.Phone ),
 				site.MapUrl,
 				Status( day, reopens is { } date ? hours.For( site.Id, date ) : null, today ),
-				day.IsOpen ? await ColumnsAsync( db, site, now ) : [],
+				day.IsOpen ? Availability.Columns( await CourtDay.LoadAsync( db, site, today ), TimeOnly.FromDateTime( now ) ) : [],
 				courtsFrom <= today ? CourtsPath( site.Code ) : null,
 				courtsFrom > today ? courtsFrom : null,
 				Detail( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today )
@@ -76,29 +67,7 @@ public static class HomeHero
 		);
 	}
 
-	public static string CourtsPath( string siteCode ) => siteCode == "outdoor" ? "~/courts/outdoor" : "~/courts";
-
-	private static async Task<IReadOnlyList<Column>> ColumnsAsync( RtcDbContext db, Site site, DateTime now )
-	{
-		var day = await CourtDay.LoadAsync( db, site, DateOnly.FromDateTime( now ) );
-		var closes = day.Hours.Ranges.Max( r => r.Closes.Hour * 60 + r.Closes.Minute );
-		var from = (int)Math.Ceiling( now.TimeOfDay.TotalMinutes / CourtDay.SlotMinutes ) * CourtDay.SlotMinutes;
-
-		return [ .. Lengths.Select( minutes =>
-		{
-			var starts = new List<StartTime>();
-
-			for ( var start = from; starts.Count < 3 && start + minutes <= closes; start += CourtDay.SlotMinutes )
-			{
-				var count = CourtDay.Capacity( day, new TimeOnly( start / 60, start % 60 ), minutes );
-				if ( count == 0 ) continue;
-
-				starts.Add( new StartTime( count, $"{Short( start )}–{Short( start + minutes )}" ) );
-			}
-
-			return new Column( minutes, starts );
-		} ) ];
-	}
+	public static string CourtsPath( string siteCode ) => $"~/courts/{siteCode}";
 
 	public static DateOnly? NextOpen( SiteHours hours, int siteId, DateOnly today )
 	{
@@ -148,15 +117,5 @@ public static class HomeHero
 		var address = site.Address?.Split( '\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ).FirstOrDefault();
 
 		return string.Join( " · ", new[] { address, note }.Where( part => !string.IsNullOrEmpty( part ) ) );
-	}
-
-	/// <returns>"4pm", "4:30pm".</returns>
-	private static string Short( int minutes )
-	{
-		var hour = minutes / 60 % 24;
-		var minute = minutes % 60;
-		var clock = ( hour + 11 ) % 12 + 1;
-
-		return $"{clock}{( minute == 0 ? "" : $":{minute:00}" )}{( hour < 12 ? "am" : "pm" )}";
 	}
 }

@@ -10,7 +10,7 @@ public sealed record SeededMember( Member Member, int Bookings );
 /// <summary>The made-up members in the approved prototype's <c>memberData</c> JSON (RTC-07, 2026-11-25).</summary>
 public static partial class MemberSeed
 {
-	private sealed record PrototypeMember( string Name, string? Email, bool NoCharge, bool DisplayMyName, int Bookings );
+	private sealed record PrototypeMember( string Name, string? Email, bool NoCharge, bool DisplayMyName, int Bookings, bool Guest );
 
 	public static IReadOnlyList<SeededMember> Seed( string prototypePath, RtcDbContext db, ImportReport report )
 	{
@@ -32,6 +32,7 @@ public static partial class MemberSeed
 				Email = row.Email,
 				NoCharge = row.NoCharge,
 				DisplayMyName = row.DisplayMyName,
+				IsGuest = row.Guest,
 				Active = true
 			};
 

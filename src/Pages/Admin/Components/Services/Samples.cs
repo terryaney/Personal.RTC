@@ -1,4 +1,5 @@
 using Rtc.Web.Infrastructure;
+using Rtc.Web.Pages.Courts;
 using Rtc.Web.Pages.Events;
 using Rtc.Web.Pages.Home;
 using Rtc.Web.Pages.Programs;
@@ -26,6 +27,38 @@ public static class Samples
 		new( "outdoor", "Outdoor Site", false, "(507) 281-6176", "tel:+15072816176", "#", "Closed for the season · reopens May 16", [],
 			null, new DateOnly( today.Year + 1, 5, 2 ), "Soldiers Field Park · Season May 16 – Sep 15" )
 	];
+
+	/// <summary>A made-up Indoor day, 8am to 10pm on six courts, for Court Availability's components.</summary>
+	public static CourtDay Courts( DateOnly today )
+	{
+		static TimeOnly T( int hour, int minute = 0 ) => new( hour, minute );
+		var id = 0;
+
+		IEnumerable<PublicBookingView> Booking( BookingType type, string label, TimeOnly start, TimeOnly end, string? instructor, string[] names, params int[] courts )
+		{
+			id++;
+			return courts.Select( c => new PublicBookingView( id, type, c, start, end, label, instructor, names ) );
+		}
+
+		return new CourtDay
+		{
+			Date = today,
+			Hours = new SiteHours.Day( today, [ new SiteHours.Range( T( 8 ), T( 22 ) ) ], true ),
+			Courts = [ 1, 2, 3, 4, 5, 6 ],
+			Bookings =
+			[
+				.. Booking( BookingType.Program, "Senior Doubles", T( 9 ), T( 11 ), null, [], 1, 2, 3 ),
+				.. Booking( BookingType.Reservation, "Reservation", T( 12 ), T( 13, 30 ), null, [ "Priya Raman", "Ingrid Solberg" ], 1 ),
+				.. Booking( BookingType.PrivateLesson, "Private Lesson", T( 12, 30 ), T( 13, 30 ), "Josh Heiden", [], 2 ),
+				.. Booking( BookingType.Reservation, "Reservation", T( 15 ), T( 16, 30 ), null, [], 3 ),
+				.. Booking( BookingType.Program, "Junior Development", T( 16 ), T( 18 ), null, [], 1, 2 ),
+				.. Booking( BookingType.Program, "APD Big Dogs", T( 16, 30 ), T( 18 ), null, [], 5, 6 ),
+				.. Booking( BookingType.Pct, "PCT Hanson group", T( 19 ), T( 20, 30 ), null, [], 5 ),
+				.. Booking( BookingType.Closed, "Closed", T( 19 ), T( 22 ), null, [], 6 ),
+				.. Booking( BookingType.Pct, "PCT", T( 20, 30 ), T( 22 ), null, [], 3 )
+			]
+		};
+	}
 
 	public static IReadOnlyList<WhatsNewBuilder.BannerLine> Banners() =>
 	[

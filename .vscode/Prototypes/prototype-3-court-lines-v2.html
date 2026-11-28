@@ -373,6 +373,41 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
 .rtc-done-facts dt:last-of-type, .rtc-done-facts dd:last-of-type { border-bottom: 0; }
 .rtc-done-facts dt { font-stretch: 87.5%; font-weight: 650; font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; color: var(--rtc-muted); padding-top: .55rem; }
 
+/* Public quick-book: the same lines as plain text */
+.rtc-qb .rtc-av-txt { display: inline-flex; align-items: baseline; gap: .25rem; font-weight: 600; white-space: nowrap; }
+.rtc-qb .rtc-av-txt b { font-weight: 800; }
+
+/* Paid: an icon button after the player's rate, with a Cash / Credit menu */
+.rtc-paid-btn.rtc-icon-btn { width: 2.1rem; height: 2.1rem; border: 1.5px solid #9aa6bd; background: #fff; }
+.rtc-paid-btn.rtc-icon-btn svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+.rtc-paid-btn.is-unpaid { color: #9aa3b5; border-style: dashed; }
+.rtc-paid-btn.is-unpaid svg { opacity: .55; }
+.rtc-paid-btn.is-paid { color: var(--rtc-green-ink); border-color: var(--rtc-green-ink); }
+.rtc-paid-menu { --bs-dropdown-min-width: 8.5rem; }
+@media (min-width: 576px) {
+  .rtc-player { grid-template-columns: minmax(0, 1fr) 7rem 13rem auto; }
+  .rtc-player > .rtc-paid { grid-column: 4; }
+}
+/* The Guest Fee switch, right-aligned in the rate menu's Rates header */
+.rtc-gf { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.rtc-gf .form-check { margin: 0; min-height: 0; display: flex; align-items: center; gap: .35rem; padding-left: 0; text-transform: none; letter-spacing: 0; font-size: .78rem; font-weight: 650; color: var(--rtc-navy); }
+.rtc-gf .form-check-input { float: none; margin: 0; width: 2em; height: 1.1em; }
+.rtc-gf .form-check-label { cursor: pointer; }
+/* Save's confirm: guests to add or with the fee waived, players already booked */
+.rtc-check { border: 2px solid var(--rtc-ochre); border-left-width: 6px; background: #fbf6ec; padding: .9rem 1rem; margin-bottom: 1rem; }
+.rtc-check h4 { font-size: .95rem; font-weight: 750; margin: .75rem 0 .35rem; }
+.rtc-check h4:first-of-type { margin-top: 0; }
+.rtc-check ul { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.rtc-check li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .2rem 0; }
+.rtc-check li b { font-weight: 700; }
+/* Payment needed, above the staff's Open Times or Full Schedule */
+.rtc-pay { border-left: 4px solid #b42318; background: #fdecea; padding: .6rem .8rem; margin-bottom: .75rem; font-size: .92rem; }
+.rtc-pay ul { list-style: none; margin: .25rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.rtc-pay .rtc-action { color: #8a1c12; font-weight: 700; }
+.rtc-mi { flex: none; width: 1.1em; height: 1.1em; fill: currentColor; color: var(--rtc-green-ink); }
+.rtc-pay .rtc-action:hover { text-decoration: underline; }
+.rtc-pay small { color: #5c2a24; font-variant-numeric: tabular-nums; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
@@ -401,6 +436,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     <span class="grp" id="protoLook" role="group" aria-label="Open and booked look"><span class="k">Open/booked:</span><button type="button" data-look="grey" class="on" aria-pressed="true">New, grey</button><button type="button" data-look="red" aria-pressed="false">New, red</button><button type="button" data-look="old" aria-pressed="false">Old</button></span>
     <span class="grp" id="protoRates" role="group" aria-label="Where player rates are picked"><span class="k">Rates:</span><button type="button" data-rates="picker" class="on" aria-pressed="true">In picker</button><button type="button" data-rates="rows" aria-pressed="false">Rows below</button></span>
     <span class="grp" id="protoPub" role="group" aria-label="The public will see line"><span class="k">&ldquo;The public will see&rdquo;:</span><button type="button" data-pub="off" class="on" aria-pressed="true">Hidden</button><button type="button" data-pub="on" aria-pressed="false">Shown</button></span>
+    <span class="grp" id="protoPubGrid" role="group" aria-label="The public's Full Schedule"><span class="k">Public Full Schedule:</span><button type="button" data-pubgrid="off" class="on" aria-pressed="true">Hidden</button><button type="button" data-pubgrid="on" aria-pressed="false">Shown</button></span>
     <span class="grp" id="protoClock" role="group" aria-label="Prototype time of day"><span class="k">Clock:</span><button type="button" data-now="940" class="on" aria-pressed="true">3:40pm</button><button type="button" data-now="1245" aria-pressed="false">8:45pm</button><button type="button" data-now="1290" aria-pressed="false">9:30pm</button></span>
     <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
     <a href="prototype-3-court-lines.html#courts">Original (v1)</a>
@@ -459,7 +495,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     </ul>
     <div class="rtc-week-row">
       <div class="rtc-week-main">
-        <div class="btn-group rtc-seg" role="group" aria-label="View">
+        <div class="btn-group rtc-seg" role="group" aria-label="View" id="viewSwitch">
           <input type="radio" class="btn-check" name="cView" id="vList" value="list" checked><label class="btn btn-outline-primary" for="vList">Open Times</label>
           <input type="radio" class="btn-check" name="cView" id="vGrid" value="grid"><label class="btn btn-outline-primary" for="vGrid">Full Schedule</label>
         </div>
@@ -480,12 +516,14 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
         <li><i class="rtc-lg-private"></i>Private Lesson</li>
       </ul>
     </div>
+    <div class="rtc-pay" id="payCallout" role="status" hidden></div>
     <div class="rtc-open-list" id="openList"></div>
     <div class="rtc-courts-wrap" id="courtsWrap" hidden>
       <div class="rtc-court-grid" id="courtGrid" role="grid" aria-label="Court bookings by half hour"></div>
     </div>
     <div class="proto-note"><b>v2 (Terry, 2026-11-24):</b> Open time is now the light, quiet colour with navy times, and booked time is the dark one; the bar above switches between grey, red and the old green look. Open Times is the default for everyone, staff included. The switch sits under the site tabs, and the date shares a row with the Full Schedule legend above the one heavy rule.</div>
-    <div class="proto-note"><b>Staff quick-book:</b> turn on staff view. Beside the week strip, the next three start times for 60 and 90 minutes show how many reservations of that length could still be booked (the hero's capacity count). Each one opens the booking dialog with that start and length, ready for <i>Use This</i>; <i>Find Other Time</i> opens it blank. Each column lists the next three start times with at least one free, skipping full ones, from the time of day (on another day too). With none left a column reads <i>0 available until close</i>, and when both do, Find Other Time is off. The bar's <i>Clock</i> switch moves the prototype's time to try 8:45pm and 9:30pm.</div>
+    <div class="proto-note"><b>Round 3 (2026-11-28, RTC-15 step 2):</b> the <b>public</b> (staff view off) sees Open Times only, with no Open Times / Full Schedule switch, and the 60-Min and 90-Min lines as plain text. The bar's <i>Public Full Schedule</i> switch brings the public's Full Schedule back to look at; it stays built but hidden. Staff get the lines as links and <b>Book Other Time</b>, which is off only when no court has any open time left today (try the 9:30pm clock). In the booking dialog: each player's <b>Paid</b> button after the rate (Cash or Credit, tap again to clear), a guest's <b>Guest Fee</b> switch in the rate menu's Rates header (<i>CT w/GF</i> while on), and Save's <b>confirm</b> for guests to add or with the fee waived and for players already booked at that time (try Abby Lindqvist at 4:00pm). For staff, <b>payment needed</b> lists each unpaid player on a Reservation or Private Lesson above Open Times or the Full Schedule, all day, and the booking blocks aren't marked (Terry, 2026-11-28). A name opens a small menu: <i>Cash</i> or <i>Credit</i> sets how that player paid right there, and <i>Open Booking</i> opens the dialog for anything more.</div>
+    <div class="proto-note"><b>Staff quick-book:</b> turn on staff view. Beside the week strip, the next three start times for 60 and 90 minutes show how many reservations of that length could still be booked (the hero's capacity count). Each one opens the booking dialog with that start and length, ready for <i>Use This</i>; <i>Book Other Time</i> opens it blank. Each column lists the next three start times with at least one free, skipping full ones, from the time of day (on another day too). With none left a column reads <i>0 available until close</i>. The bar's <i>Clock</i> switch moves the prototype's time to try 8:45pm and 9:30pm.</div>
     <div class="proto-note"><b>Names on the public schedule:</b> the booking's Hide names switch is gone. Each member has a <i>Display My Name on Reservations</i> flag; the public sees only flagged members' names (Court 1 at 12:00 and Court 6 at 2:00 here). Guests' names are never shown. A PCT booking shows its group name, which starts as PCT (e.g. <i>PCT Hanson group</i>).</div>
   </div>
 </section>
@@ -516,6 +554,14 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
           <div class="d-flex flex-wrap gap-3 align-items-center">
             <button type="button" class="btn btn-danger btn-sm" id="bConfirmYes">Delete</button>
             <button type="button" class="rtc-action" id="bConfirmNo">Keep It</button>
+          </div>
+        </div>
+        <div class="rtc-check" id="bCheck" role="alertdialog" aria-labelledby="bCheckTitle" hidden>
+          <h3 class="h5 mb-2" id="bCheckTitle">Please Confirm</h3>
+          <div id="bCheckBody"></div>
+          <div class="d-flex flex-wrap gap-3 align-items-center mt-2">
+            <button type="button" class="btn btn-primary btn-sm" id="bCheckYes">Save Booking</button>
+            <button type="button" class="rtc-action" id="bCheckNo">Go Back</button>
           </div>
         </div>
         <div class="rtc-series-note" id="bSeriesNote" hidden>
@@ -636,7 +682,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
 
 <div class="proto-toast" id="toast" role="status"></div>
 
-<!-- Made-up members: no schema change. displayMyName is "Display My Name on Reservations"; bookings orders the picker (busiest first). -->
+<!-- Made-up members, seeded by Rtc.Import with Import:SampleData on. displayMyName is "Display My Name on Reservations"; guest marks a typed guest saved earlier; bookings orders the picker (busiest first). -->
 <script type="application/json" id="memberData">
 [
   { "id": "m01", "name": "Abby Lindqvist",   "email": "abby.lindqvist@example.com", "noCharge": false, "displayMyName": false, "bookings": 41 },
@@ -688,7 +734,10 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   { "id": "m47", "name": "Finn Ostby",       "email": "finn.ostby@example.com",     "noCharge": false, "displayMyName": false, "bookings": 1 },
   { "id": "m48", "name": "Greta Pruitt",     "email": "greta.pruitt@example.com",   "noCharge": false, "displayMyName": false, "bookings": 1 },
   { "id": "m49", "name": "Owen Tveit",       "email": "owen.tveit@example.com",     "noCharge": false, "displayMyName": false, "bookings": 1 },
-  { "id": "m50", "name": "Zoe Kincaid",      "email": "zoe.kincaid@example.com",    "noCharge": false, "displayMyName": false, "bookings": 0 }
+  { "id": "m50", "name": "Zoe Kincaid",      "email": "zoe.kincaid@example.com",    "noCharge": false, "displayMyName": false, "bookings": 0 },
+  { "id": "m51", "name": "Jonah Wells",      "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 3, "guest": true },
+  { "id": "m52", "name": "Ellie Marsh",      "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 2, "guest": true },
+  { "id": "m53", "name": "Pat Quinlan",      "email": null,                         "noCharge": false, "displayMyName": false, "bookings": 1, "guest": true }
 ]
 </script>
 
@@ -737,11 +786,28 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     document.body.classList.toggle('show-publine', b.dataset.pub === 'on');
     pressOne($('#protoPub'), b);
   });
+  let pubGrid = false;
+  $('#protoPubGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-pubgrid]'); if (!b) return;
+    pubGrid = b.dataset.pubgrid === 'on';
+    pressOne($('#protoPubGrid'), b);
+    syncViewSwitch();
+  });
 
   /* ---------- members and rates ---------- */
   const members = JSON.parse($('#memberData').textContent);
   const memberById = Object.fromEntries(members.map(m => [m.id, m]));
-  const busiest = [...members].sort((a, b) => b.bookings - a.bookings || a.name.localeCompare(b.name));
+  let busiest = [];
+  const sortBusiest = () => { busiest = [...members].sort((a, b) => b.bookings - a.bookings || a.name.localeCompare(b.name)); };
+  sortBusiest();
+  /* "pat  quinlan" → "Pat Quinlan"; a guest needs a first and a last name, split at the last space */
+  const titleCase = s => s.trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  const lastFirst = name => { const k = name.lastIndexOf(' '); return k < 0 ? name : `${name.slice(k + 1)}, ${name.slice(0, k)}`; };
+  const PAY = { cash: 'Cash', credit: 'Credit' };
+  const BILL = '<svg viewBox="0 0 640 640" aria-hidden="true"><path d="M64 173.5L64 483.6C64 503 75.8 520.9 94.3 526.9C188.3 556.9 253.1 535.3 317.6 513.8C380 493 442 472.3 529.7 498.5C551.9 505.1 575.9 489.7 575.9 466.5L575.9 156.4C575.9 137 564.1 119.1 545.6 113.1C451.6 83.1 386.8 104.7 322.3 126.2C259.9 147 197.9 167.7 110.2 141.5C88 134.9 63.9 150.3 63.9 173.5zM320 432C267 432 224 381.9 224 320C224 258.1 267 208 320 208C373 208 416 258.1 416 320C416 381.9 373 432 320 432zM191.1 469.5C191.8 473.9 188.3 477.6 183.9 477.6C168.2 477.6 151.8 475.8 133.9 471.5C130.4 470.7 127.9 467.5 127.9 463.8L128 424C128 419.6 131.6 415.9 136 416.5C164.1 420 186.6 441.7 191.2 469.5zM512 418.6C512 423.6 507.4 427.4 502.5 426.6C487.1 424.1 472.3 422.7 458.1 422.3C453.2 422.2 449.4 417.8 450.9 413.1C458.2 389.4 478.9 371.7 504.1 368.5C508.5 368 512.1 371.6 512.1 376L512.1 418.6zM504 223.5C475.9 220 453.4 198.3 448.8 170.5C448.1 166.1 451.6 162.4 456 162.4C471.7 162.4 488.1 164.2 506 168.5C509.5 169.3 512 172.5 512 176.2L512 216.1C512 220.5 508.4 224.2 504 223.6zM181.9 217.7C186.8 217.8 190.6 222.2 189.1 226.9C181.8 250.6 161.1 268.3 135.9 271.5C131.5 272 127.9 268.4 127.9 264L127.9 221.4C127.9 216.4 132.5 212.6 137.4 213.4C152.8 215.9 167.6 217.3 181.8 217.7zM304 252C293 252 284 261 284 272C284 281.7 290.9 289.7 300 291.6L300 340L296 340C285 340 276 349 276 360C276 371 285 380 296 380L344 380C355 380 364 371 364 360C364 349 355 340 344 340L340 340L340 272C340 261 331 252 320 252L304 252z"/></svg>';
+  const CARD = '<svg viewBox="0 0 640 640" aria-hidden="true"><path d="M512 176C520.8 176 528 183.2 528 192L528 224L112 224L112 192C112 183.2 119.2 176 128 176L512 176zM528 288L528 448C528 456.8 520.8 464 512 464L128 464C119.2 464 112 456.8 112 448L112 288L528 288zM128 128C92.7 128 64 156.7 64 192L64 448C64 483.3 92.7 512 128 512L512 512C547.3 512 576 483.3 576 448L576 192C576 156.7 547.3 128 512 128L128 128zM144 408C144 421.3 154.7 432 168 432L216 432C229.3 432 240 421.3 240 408C240 394.7 229.3 384 216 384L168 384C154.7 384 144 394.7 144 408zM288 408C288 421.3 298.7 432 312 432L376 432C389.3 432 400 421.3 400 408C400 394.7 389.3 384 376 384L312 384C298.7 384 288 394.7 288 408z"/></svg>';
+  const icon = svg => svg.replace('<svg ', '<svg class="rtc-mi" ');
+  const BILL_SM = icon(BILL), CARD_SM = icon(CARD);
   const RATES = [
     { key: 'court', name: 'Court Time', note: '$24/hr per court' },
     { key: 'prime', name: 'Prime-Time', note: '$30/hr · weekdays 4–9pm' },
@@ -761,7 +827,8 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     const wd = date.getDay();
     return wd >= 1 && wd <= 5 && min >= 16 * 60 && min < 21 * 60 ? 'prime' : 'court';
   }
-  const P = (...xs) => xs.map(x => x.startsWith('g:') ? { guest: true, name: x.slice(2) } : { id: x, name: memberById[x].name });
+  /* 'm03' or 'm03:cash': a member, and how they paid */
+  const P = (...xs) => xs.map(x => { const [id, paid = ''] = x.split(':'); return { id, name: memberById[id].name, guest: !!memberById[id].guest, paid, feeWaived: false }; });
   const playersText = pl => (pl || []).map(p => p.name + (p.guest ? ' (G)' : '')).join(', ');
   const shownNames = pl => (pl || []).filter(p => !p.guest && memberById[p.id]?.displayMyName).map(p => p.name);
 
@@ -774,13 +841,13 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   const label = i => { const mins = START + i * STEP, h = Math.floor(mins / 60), m = mins % 60; const h12 = ((h + 11) % 12) + 1; return `${h12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
   const indoorBookings = [
     { c: [1,2,3], s: '9:00',  e: '11:00', type: 'class', program: 'Senior Doubles' },
-    { c: [4],     s: '8:00',  e: '9:30',  type: 'member', players: P('m02', 'm05') },
-    { c: [6],     s: '8:30',  e: '10:00', type: 'member', players: P('m12'), notes: 'Daytime package' },
+    { c: [4],     s: '8:00',  e: '9:30',  type: 'member', players: P('m02:cash', 'm05:credit') },
+    { c: [6],     s: '8:30',  e: '10:00', type: 'member', players: P('m12:cash'), notes: 'Daytime package' },
     { c: [4,5],   s: '10:30', e: '12:00', type: 'class', program: 'Instructional League 4.0+' },
-    { c: [1],     s: '12:00', e: '13:30', type: 'member', players: P('m03', 'm09') },
-    { c: [2],     s: '12:30', e: '13:30', type: 'private', players: P('m26'), instructor: 'Josh Heiden' },
+    { c: [1],     s: '12:00', e: '13:30', type: 'member', players: P('m03:credit', 'm09') },
+    { c: [2],     s: '12:30', e: '13:30', type: 'private', players: P('m26:credit'), instructor: 'Josh Heiden' },
     { c: [6],     s: '14:00', e: '15:00', type: 'private', players: P('m28'), instructor: '' },
-    { c: [3],     s: '15:00', e: '16:30', type: 'member', players: P('m01', 'm06', 'm08', 'm10') },
+    { c: [3],     s: '15:00', e: '16:30', type: 'member', players: P('m01:cash', 'm06:cash', 'm08', 'm10') },
     { c: [4],     s: '17:30', e: '18:00', type: 'member', players: P('m11') },
     { c: [3],     s: '17:00', e: '17:30', type: 'private', players: P('m13'), instructor: 'Josh Heiden' },
     { c: [1,2],   s: '16:00', e: '18:00', type: 'class', program: 'Junior Development' },
@@ -792,19 +859,19 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     { c: [5],     s: '19:00', e: '20:30', type: 'pct', names: 'PCT Hanson group' },
     { c: [6],     s: '19:00', e: '20:30', type: 'pct', names: 'PCT Wed night men’s doubles' },
     { c: [3],     s: '20:30', e: '22:00', type: 'pct', names: 'PCT' },
-    { c: [4],     s: '20:30', e: '22:00', type: 'member', players: P('m14', 'g:Jonah Wells') }
+    { c: [4],     s: '20:30', e: '22:00', type: 'member', players: P('m14', 'm51') }
   ];
   const outdoorBookings = [
     { c: [1,2,3,4], s: '9:00',  e: '11:00', type: 'class', program: 'Junior Development (Saturday)' },
-    { c: [5],     s: '8:00',  e: '9:30',  type: 'member', players: P('m16', 'm21') },
-    { c: [6,7],   s: '9:00',  e: '10:30', type: 'member', players: P('m04', 'm08', 'm18', 'm30') },
-    { c: [8],     s: '10:00', e: '11:00', type: 'private', players: P('m32'), instructor: 'Korni Staniszewska' },
-    { c: [1,2],   s: '11:30', e: '13:00', type: 'member', players: P('m02', 'm11') },
-    { c: [9],     s: '11:00', e: '12:30', type: 'member', players: P('m19') },
-    { c: [10],    s: '13:00', e: '14:30', type: 'member', players: P('m22', 'g:Ellie Marsh') },
+    { c: [5],     s: '8:00',  e: '9:30',  type: 'member', players: P('m16:cash', 'm21:cash') },
+    { c: [6,7],   s: '9:00',  e: '10:30', type: 'member', players: P('m04', 'm08:credit', 'm18:credit', 'm30:cash') },
+    { c: [8],     s: '10:00', e: '11:00', type: 'private', players: P('m32:credit'), instructor: 'Korni Staniszewska' },
+    { c: [1,2],   s: '11:30', e: '13:00', type: 'member', players: P('m02:cash', 'm11') },
+    { c: [9],     s: '11:00', e: '12:30', type: 'member', players: P('m19:credit') },
+    { c: [10],    s: '13:00', e: '14:30', type: 'member', players: P('m22:cash', 'm52') },
     { c: [11],    s: '8:30',  e: '10:00', type: 'pct', names: 'PCT Early birds' },
     { c: [12,13,14], s: '10:00', e: '12:00', type: 'class', program: 'Adult Group Lessons' },
-    { c: [3,4],   s: '14:00', e: '16:00', type: 'member', players: P('m01', 'm03') },
+    { c: [3,4],   s: '14:00', e: '16:00', type: 'member', players: P('m01:cash', 'm03') },
     { c: [12],    s: '16:00', e: '17:30', type: 'private', players: P('m40'), instructor: '' },
     { c: [5,6],   s: '18:00', e: '19:30', type: 'pct', names: 'PCT Saturday mixed' },
     { c: [1,2,3,4,5,6,7,8], s: '19:30', e: '21:00', type: 'class', program: 'Club round robin' }
@@ -836,6 +903,36 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     if (b.type === 'pct') return { title: b.names || 'PCT', who: extra.slice(3) };
     return { title: typeName.member, who: playersText(b.players) + extra };
   }
+  /* payment needed: every Reservation or Private Lesson that day with a player not yet paid (Terry, 2026-11-28: all day) */
+  const unpaid = b => ['member', 'private'].includes(b.type) ? (b.players || []).filter(p => !p.paid) : [];
+  const needsPay = b => unpaid(b).length > 0;
+  function renderPayCallout() {
+    if (!staff) { $('#payCallout').hidden = true; return; }
+    const seen = new Set(), rows = [];
+    bookings.filter(b => needsPay(b)).sort((x, y) => toMin(x.s) - toMin(y.s)).forEach(b => {
+      if (seen.has(b.grp)) return; seen.add(b.grp);
+      const g = bookings.filter(x => x.grp === b.grp), first = g.reduce((x, y) => toMin(y.s) < toMin(x.s) ? y : x), last = g.reduce((x, y) => toMin(y.e) > toMin(x.e) ? y : x);
+      const ct = `Court${first.c.length > 1 ? 's' : ''} ${first.c.join(', ')}`;
+      const ref = `data-bk="${first.id}"`;
+      unpaid(b).forEach(p => rows.push(`<li><span class="dropdown"><button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">${esc(p.name)}</button>
+        <span class="dropdown-menu rtc-pick-menu rtc-paid-menu" role="menu"><button type="button" class="dropdown-item" role="menuitem" ${ref} data-pid="${p.id}" data-set="cash">${BILL_SM}Cash</button><button type="button" class="dropdown-item" role="menuitem" ${ref} data-pid="${p.id}" data-set="credit">${CARD_SM}Credit</button>
+        <hr class="dropdown-divider"><button type="button" class="dropdown-item" role="menuitem" ${ref} data-open>Open Booking</button></span></span>
+        <small>${ct}, ${label(idx(first.s))}–${label(idx(last.e))}</small></li>`));
+    });
+    const el = $('#payCallout');
+    el.innerHTML = rows.length ? `<strong>Payment Needed</strong> <span class="text-secondary">(${rows.length} ${rows.length === 1 ? 'player' : 'players'}; pick a name to set how they paid)</span><ul>${rows.join('')}</ul>` : '';
+    el.hidden = !rows.length;
+  }
+  /* a name's menu sets Cash or Credit on that player in place, or opens the booking for anything more */
+  $('#payCallout').addEventListener('click', e => {
+    const it = e.target.closest('[data-bk]'); if (!it) return;
+    const b = bookings.find(x => x.id === it.dataset.bk); if (!b) return;
+    if (it.dataset.open !== undefined) { openEdit(b.id); return; }
+    const p = b.players.find(x => x.id === it.dataset.pid); if (!p) return;
+    p.paid = it.dataset.set;
+    renderGrid();
+    toast(`${p.name} paid by ${PAY[p.paid]}.`);
+  });
   let staff = false;
   const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
   function renderGrid() {
@@ -866,6 +963,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     });
     if (isToday() && NOW_MIN >= START && NOW_MIN < END) h += `<div class="rtc-cg-now" style="--now:${(NOW_MIN - START) / STEP}"><span>${hm(NOW_MIN)}</span></div>`;
     g.innerHTML = h;
+    renderPayCallout();
   }
 
   /* prototype clock: 3:40pm on each site's sample day, changed by the bar's Clock switch */
@@ -957,20 +1055,24 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   }
 
   /* staff quick-book: the next three starts with at least one reservation free, from the time of day on whichever day is picked */
+  /* the public gets the same lines as plain text, and no Book Other Time */
   function renderQuick() {
     const el = $('#quickBook');
-    el.hidden = !staff;
-    if (!staff) return;
+    el.hidden = false;
+    el.setAttribute('aria-label', staff ? 'Quick book' : 'Reservations available');
     const f = freeMap(), s0 = nowSlot();
     const cols = [2, 3].map(len => {
       const rows = [];
       for (let s = s0; rows.length < 3 && s + len <= ROWS; s++) { const c = capacity(f, s, len), n = c.whole.length + c.moves.length; if (n) rows.push({ s, len, n }); }
       return { len, rows };
     });
-    const full = cols.every(c => !c.rows.length);
-    const line = r => `<li><button type="button" class="rtc-action" data-s="${r.s}" data-len="${r.len}" aria-label="Book ${r.len * 30} minutes at ${label(r.s)}: ${r.n} available"><b>${r.n}</b> <span class="w">available </span><span class="t">${span(slotMin(r.s), slotMin(r.s + r.len))}</span></button></li>`;
+    const anyOpen = f.slice(1).some(court => court.slice(s0).some(Boolean));
+    const body = r => `<b>${r.n}</b> <span class="w">available </span><span class="t">${span(slotMin(r.s), slotMin(r.s + r.len))}</span>`;
+    const line = r => staff
+      ? `<li><button type="button" class="rtc-action" data-s="${r.s}" data-len="${r.len}" aria-label="Book ${r.len * 30} minutes at ${label(r.s)}: ${r.n} available">${body(r)}</button></li>`
+      : `<li><span class="rtc-av-txt">${body(r)}</span></li>`;
     el.innerHTML = `<div class="rtc-av">${cols.map(({ len, rows }) => `<div><div class="rtc-av-h">${len * 30}-Min Reservations</div><ul>${rows.length ? rows.map(line).join('') : '<li class="is-none"><b>0</b> available until close</li>'}</ul></div>`).join('')}</div>
-      <button type="button" class="rtc-action rtc-qb-other" data-other${full ? ' disabled' : ''}>Find Other Time</button>`;
+      ${staff ? `<button type="button" class="rtc-action rtc-qb-other" data-other${anyOpen ? '' : ' disabled'}>Book Other Time</button>` : ''}`;
   }
   $('#quickBook').addEventListener('click', e => {
     const t = e.target.closest('[data-s]');
@@ -989,6 +1091,13 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   function setView(v) {
     $('#vList').checked = v === 'list'; $('#vGrid').checked = v === 'grid';
     $('#openList').hidden = v !== 'list'; $('#courtsWrap').hidden = v !== 'grid'; $('#legend').hidden = v !== 'grid';
+    renderPayCallout();
+  }
+  /* the public sees Open Times only; its Full Schedule stays built, shown by the bar's switch */
+  function syncViewSwitch() {
+    const show = staff || pubGrid;
+    $('#viewSwitch').hidden = !show;
+    if (!show) setView('list');
   }
   $$('input[name="cView"]').forEach(r => r.addEventListener('change', () => setView(r.value)));
 
@@ -1017,6 +1126,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     staff = e.target.checked;
     $('#s-courts').classList.toggle('is-staff', staff);
     $('#staffBar').hidden = !staff;
+    syncViewSwitch();
     renderWeek(); renderGrid(); renderQuick();
   });
   $('#signOut').addEventListener('click', e => { e.preventDefault(); $('#staffToggle').checked = false; $('#staffToggle').dispatchEvent(new Event('change')); });
@@ -1062,7 +1172,12 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
       const groups = [...sel.children].filter(ch => ch.tagName === 'OPTGROUP' && ch.children.length);
       // data-pick-columns puts each option group in its own column when there's more than one.
       if (sel.dataset.pickColumns !== undefined && groups.length > 1) {
-        list.innerHTML = `<div class="rtc-pick-cols">${groups.map(g => `<div><h6 class="dropdown-header" role="presentation">${esc(g.label)}</h6>${[...g.children].map(item).join('')}</div>`).join('')}</div><div class="rtc-pick-extra"></div>`;
+        // data-guest-fee ("on" or "off") puts a guest's Guest Fee switch in the first column's header.
+        const gf = sel.dataset.guestFee;
+        const head = (g, gi) => gi === 0 && gf
+          ? `<div class="dropdown-header rtc-gf" role="presentation"><span>${esc(g.label)}</span><span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="${sel.id}Gf" data-gf="${sel.dataset.k}"${gf === 'on' ? ' checked' : ''}><label class="form-check-label" for="${sel.id}Gf">Guest Fee</label></span></div>`
+          : `<h6 class="dropdown-header" role="presentation">${esc(g.label)}</h6>`;
+        list.innerHTML = `<div class="rtc-pick-cols">${groups.map((g, gi) => `<div>${head(g, gi)}${[...g.children].map(item).join('')}</div>`).join('')}</div><div class="rtc-pick-extra"></div>`;
         return;
       }
       for (const ch of sel.children) {
@@ -1100,6 +1215,8 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     };
     btn.addEventListener('show.bs.dropdown', () => { if (search) search.value = ''; fill(); });
     btn.addEventListener('shown.bs.dropdown', () => requestAnimationFrame(() => (search || menu.querySelector('[aria-selected=true]:not(:disabled)') || menu.querySelector('[role=option]:not(:disabled)'))?.focus()));
+    // A click on the switch's label would otherwise reach Bootstrap's outside-click check and close the menu.
+    menu.addEventListener('click', e => { if (e.target.closest('.rtc-gf')) e.stopPropagation(); });
     menu.addEventListener('click', e => {
       const it = e.target.closest('[role=option]'); if (!it || it.disabled) return;
       if (it.dataset.typed !== undefined) { const v = search.value.trim(); sel.add(new Option(v, v)); it.dataset.value = v; }
@@ -1117,6 +1234,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   function opts(n, from = 0) { return Array.from({ length: n }, (_, k) => `<option value="${k + from}">${label(k + from)}</option>`).join(''); }
   setSite('indoor');
   setView('list');
+  syncViewSwitch();
   const curType = () => $('#bType').value;
   $('#bType').addEventListener('change', () => { if (curType() === 'pct' && !$('#bNames').value.trim()) $('#bNames').value = 'PCT'; });
   const toT = i => { const m = START + i * STEP; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
@@ -1193,7 +1311,9 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   const price = v => { const s = String(v ?? '').replace(/[$,\s]/g, ''), n = Number(s); return s && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
   const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
   const customText = (p, sep) => p.rate === 'custom' && price(p.custom) ? sep + money(price(p.custom)) : '';
-  const rateLine = p => `<b>${esc(p.name)}</b>${p.guest ? ' (guest)' : ''}: ${esc(rateByKey[p.rate].name)}${customText(p, ', ')}${customText(p, '') ? ' per hour' : ''}`;
+  const feeText = p => !p.guest ? '' : p.feeWaived ? ', Guest Fee waived' : ', with Guest Fee';
+  const paidText = p => p.paid ? `, paid ${PAY[p.paid]}` : ', not paid';
+  const rateLine = p => `<b>${esc(p.name)}</b>${p.guest ? ' (guest)' : ''}: ${esc(rateByKey[p.rate].name)}${customText(p, ', ')}${customText(p, '') ? ' per hour' : ''}${feeText(p)}${paidText(p)}`;
   // Bootstrap allows one component per element and the button holds the dropdown, so the tooltip sits on its text.
   // Shown only while the names are cut off; an empty popover never opens.
   const pTip = new bootstrap.Popover($('#bPlayersTxt'), {
@@ -1202,39 +1322,46 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   });
   function renderPlayerText() {
     const tag = p => {
-      const parts = [p.guest ? 'G' : '', ratesInPicker ? rateAcr(p.rate) + customText(p, ' ') : ''].filter(Boolean);
+      const parts = [p.guest ? 'G' : '', ratesInPicker ? rateAcr(p.rate) + customText(p, ' ') + (p.guest && !p.feeWaived ? ' w/GF' : '') : ''].filter(Boolean);
       return p.name + (parts.length ? ` (${parts.join(', ')})` : '');
     };
     $('#bPlayersTxt').textContent = picked.map(tag).join(', ') || 'Choose players';
     pBtn.classList.toggle('is-empty', !picked.length);
   }
   const curStartMin = () => slotMin($('#bStart').value === '' ? nowSlot() : +$('#bStart').value);
-  const newPlayer = p => ({ ...p, rate: rateAt(p, curStartMin(), selDate), custom: '', touched: false });
+  const newPlayer = p => ({ ...p, rate: rateAt(p, curStartMin(), selDate), custom: '', touched: false, paid: '', feeWaived: false });
   function memberOpt(m, on) {
-    const note = [m.email || 'No email', m.displayMyName ? 'Name shown publicly' : ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="dropdown-item" role="option" aria-selected="${on}" data-id="${m.id}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(m.name)}<small>${esc(note)}</small></span>${m.noCharge ? NC_CHIP : ''}</button>`;
+    const note = m.guest ? 'Guest' : [m.email || 'No email', m.displayMyName ? 'Name shown publicly' : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="dropdown-item" role="option" aria-selected="${on}" data-id="${m.id}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(m.name)}<small>${esc(note)}</small></span>${m.guest ? G_CHIP : m.noCharge ? NC_CHIP : ''}</button>`;
   }
-  /* an anchored player; with rates in the picker, their rate picker sits beside them */
+  const gfAttr = p => p.guest ? ` data-guest-fee="${p.feeWaived ? 'off' : 'on'}"` : '';
+  /* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it */
+  const paidHTML = (p, k) => `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${p.paid ? 'is-paid' : 'is-unpaid'}" data-paid-btn="${k}" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${esc(p.name)}: ${p.paid ? PAY[p.paid] : 'not paid'}" title="${p.paid ? 'Paid by ' + PAY[p.paid] : 'Not paid'}">${p.paid === 'credit' ? CARD : BILL}</button>
+    <div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${esc(p.name)} paid">${Object.entries(PAY).map(([v, t]) => `<button type="button" class="dropdown-item" role="option" aria-selected="${p.paid === v}" data-paid="${v}" data-k="${k}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${t}</span></button>`).join('')}</div></div>`;
+  const makePaid = root => $$('[data-paid-btn]', root).forEach(b => bootstrap.Dropdown.getOrCreateInstance(b, { popperConfig: c => ({ ...noFlip(c), strategy: 'fixed' }) }));
+  /* an anchored player; with rates in the picker, their rate picker and Paid sit beside them */
   function anchoredOpt(p, k) {
-    const opt = p.guest
-      ? `<button type="button" class="dropdown-item" role="option" aria-selected="true" data-gi="${k}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(p.name)}<small>Guest</small></span>${G_CHIP}</button>`
-      : memberOpt(memberById[p.id], true);
+    const opt = p.id
+      ? memberOpt(memberById[p.id], true)
+      : `<button type="button" class="dropdown-item" role="option" aria-selected="true" data-gi="${k}"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${esc(p.name)}<small>New guest, added when the booking saves</small></span>${G_CHIP}</button>`;
     if (!ratesInPicker) return opt;
-    return `<div class="rtc-pick-row">${opt}<div class="rtc-pick-rate">${customBox(p, k, ' form-control-sm')}<label class="visually-hidden" for="bPRate${k}">Rate for ${esc(p.name)}</label><select id="bPRate${k}" data-k="${k}" data-pick-columns>${rateOptions(p.rate)}</select></div></div>`;
+    return `<div class="rtc-pick-row">${opt}<div class="rtc-pick-rate">${customBox(p, k, ' form-control-sm')}<label class="visually-hidden" for="bPRate${k}">Rate for ${esc(p.name)}</label><select id="bPRate${k}" data-k="${k}" data-pick-columns${gfAttr(p)}>${rateOptions(p.rate)}</select>${paidHTML(p, k)}</div></div>`;
   }
   const customBox = (p, k, size = '') => `<input class="form-control${size} rtc-num rtc-custom" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="$ per hour" aria-label="Custom hourly price for ${esc(p.name)}" data-k="${k}" value="${esc(p.custom || '')}"${p.rate === 'custom' ? '' : ' hidden'}>`;
   function renderPlayerMenu() {
     const q = pSearch.value.trim(), words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = s => words.every(w => s.toLowerCase().includes(w));
     const mText = m => m.name + ' ' + (m.email || '');
-    const ids = new Set(picked.filter(p => !p.guest).map(p => p.id));
+    const ids = new Set(picked.filter(p => p.id).map(p => p.id));
     const top = picked.map((p, k) => ({ p, k })).filter(({ p }) => hit(p.name)).map(({ p, k }) => anchoredOpt(p, k)).join('');
-    const guest = words.length && !members.some(m => hit(mText(m)))
-      ? `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-new-guest><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Use '${esc(q)}' as a guest</span>${G_CHIP}</button>` : '';
+    const twoNames = words.length >= 2, typedName = titleCase(q);
+    const guest = words.length && !members.some(m => hit(mText(m))) && !picked.some(p => p.name.toLowerCase() === typedName.toLowerCase())
+      ? `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-new-guest${twoNames ? '' : ' disabled'}><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Use '${esc(typedName)}' as a guest${twoNames ? '' : '<small>Type a first and a last name</small>'}</span>${G_CHIP}</button>` : '';
     const rest = guest + busiest.filter(m => !ids.has(m.id) && hit(mText(m))).slice(0, 100).map(m => memberOpt(m, false)).join('');
     pItems.innerHTML = (top + (top && rest ? '<hr class="dropdown-divider">' : '') + rest || '<div class="rtc-pick-foot border-0 mt-0">No matches.</div>')
-      + '<div class="rtc-pick-foot">Busiest reservers first, up to 100. The real picker asks the server for more as you type.</div>';
+      + '<div class="rtc-pick-foot">Busiest reservers first, up to 100, guests (G) included. The real picker asks the server for more as you type.</div>';
     $$('select', pItems).forEach(s => makePicker(s, { fixed: true }));
+    makePaid(pItems);
   }
   function rateOptions(sel) {
     const sunday = selDate.getDay() === 0;
@@ -1246,9 +1373,11 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     $('#bRates').innerHTML = ratesInPicker ? '' : picked.map((p, k) => `<div class="rtc-player">
         <span class="rtc-player-name">${esc(p.name)}${p.guest ? G_CHIP : memberById[p.id].noCharge ? NC_CHIP : ''}</span>
         ${customBox(p, k)}
-        <div class="rtc-player-rate"><label class="visually-hidden" for="bRate${k}">Rate for ${esc(p.name)}</label><select id="bRate${k}" data-k="${k}" data-pick-columns>${rateOptions(p.rate)}</select></div>
+        <div class="rtc-player-rate"><label class="visually-hidden" for="bRate${k}">Rate for ${esc(p.name)}</label><select id="bRate${k}" data-k="${k}" data-pick-columns${gfAttr(p)}>${rateOptions(p.rate)}</select></div>
+        ${paidHTML(p, k)}
       </div>`).join('');
     $$('#bRates select').forEach(s => makePicker(s));
+    makePaid($('#bRates'));
     syncPickers();
   }
   function afterPick() { pSearch.value = ''; renderPlayers(); renderPlayerMenu(); syncForm(); pSearch.focus(); }
@@ -1269,15 +1398,36 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   pItems.addEventListener('click', e => {
     if (e.target.closest('.rtc-pick-rate')) return;
     const it = e.target.closest('[role=option]'); if (!it) return;
-    if (it.dataset.newGuest !== undefined) { const name = pSearch.value.trim(); if (name) picked.push(newPlayer({ guest: true, name })); }
+    if (it.disabled) return;
+    if (it.dataset.newGuest !== undefined) { const name = titleCase(pSearch.value); if (name.includes(' ')) picked.push(newPlayer({ guest: true, isNew: true, name })); }
     else if (it.dataset.gi !== undefined) picked.splice(+it.dataset.gi, 1);
     else {
-      const k = picked.findIndex(p => p.id === it.dataset.id);
-      if (k >= 0) picked.splice(k, 1); else picked.push(newPlayer({ id: it.dataset.id, name: memberById[it.dataset.id].name }));
+      const k = picked.findIndex(p => p.id === it.dataset.id), m = memberById[it.dataset.id];
+      if (k >= 0) picked.splice(k, 1); else picked.push(newPlayer({ id: m.id, name: m.name, guest: !!m.guest }));
     }
     afterPick();
   });
+  function onPaidClick(e) {
+    const it = e.target.closest('[data-paid]'); if (!it) return;
+    const k = +it.dataset.k, p = picked[k];
+    p.paid = p.paid === it.dataset.paid ? '' : it.dataset.paid;
+    const btn = it.closest('.rtc-paid').querySelector('[data-paid-btn]');
+    bootstrap.Dropdown.getOrCreateInstance(btn).hide();
+    btn.outerHTML = $(`[data-paid-btn]`, new DOMParser().parseFromString(paidHTML(p, k), 'text/html').body).outerHTML;
+    $$('[data-paid]', it.closest('.rtc-paid')).forEach(o => o.setAttribute('aria-selected', String(o.dataset.paid === p.paid)));
+    makePaid(it.closest('.rtc-paid'));
+    it.closest('.rtc-paid').querySelector('[data-paid-btn]').focus();
+  }
+  [$('#bRates'), pItems].forEach(el => el.addEventListener('click', onPaidClick));
   function onRateChange(e) {
+    const gf = e.target.closest('[data-gf]');
+    if (gf) {
+      const p = picked[+gf.dataset.gf];
+      p.feeWaived = !gf.checked;
+      $(`select[data-k="${gf.dataset.gf}"]`).dataset.guestFee = gf.checked ? 'on' : 'off';
+      renderPlayerText();
+      return;
+    }
     const sel = e.target.closest('select[data-k]'); if (!sel) return;
     const p = picked[+sel.dataset.k];
     p.rate = sel.value; p.touched = true;
@@ -1369,6 +1519,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     renderAvail();
     syncPickers();
     $('#bConflict').hidden = true;
+    $('#bCheck').hidden = true; checkOk = false;
   }
   const formEvent = e => { if (!e.target.closest('.rtc-pick-search, .rtc-custom')) syncForm(); };
   $('#bookForm').addEventListener('input', formEvent);
@@ -1471,6 +1622,22 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
   }
   $('#courtGrid').addEventListener('click', gridAct);
   $('#courtGrid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && gridAct(e)) e.preventDefault(); });
+  /* Save's confirm: players already on a booking at an overlapping time (never a block), and guests to add or with the fee waived */
+  let checkOk = false;
+  function checkHTML(si, ei) {
+    const booked = picked.filter(p => p.id).flatMap(p => {
+      const hit = bookings.find(b => b.grp !== editGrp && (b.players || []).some(x => x.id === p.id) && idx(b.s) < ei && si < idx(b.e));
+      return hit ? [`<li><span><b>${esc(p.name)}</b> is already booked ${label(idx(hit.s))}–${label(idx(hit.e))} on ${courtsText(hit.c)}. Book them here too?</span></li>`] : [];
+    });
+    const guests = picked.filter(p => p.guest && (p.isNew || p.feeWaived)).map(p =>
+      `<li><b>${esc(lastFirst(p.name))}</b>${p.isNew ? '<span class="badge rounded-pill admin-chip">To Add</span>' : ''}${p.feeWaived ? '<span class="badge rounded-pill admin-chip admin-chip-warning">Fee Waived</span>' : ''}</li>`);
+    let h = '';
+    if (booked.length) h += `<h4>Already Booked</h4><ul>${booked.join('')}</ul>`;
+    if (guests.length) h += `<h4>Guests</h4><p class="mb-1">The following guests will be added to the database or have their guest fee waived for this booking. Please confirm the information is correct.</p><ul>${guests.join('')}</ul>`;
+    return h;
+  }
+  $('#bCheckYes').addEventListener('click', () => { checkOk = true; $('#bCheck').hidden = true; $('#bookForm').requestSubmit(); });
+  $('#bCheckNo').addEventListener('click', () => { $('#bCheck').hidden = true; $('#bookForm button[type=submit]').focus(); });
   $('#bookForm').addEventListener('submit', e => {
     e.preventDefault();
     const err = m => { $('#bConflict').innerHTML = m; $('#bConflict').hidden = false; };
@@ -1498,7 +1665,19 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
         return err(`<strong>Court ${c} is already booked</strong> ${label(idx(hit.s))}–${label(idx(hit.e))}: ${esc(ht.title)}${ht.who ? ' (' + esc(ht.who) + ')' : ''}. Court availability above shows what's free.`);
       }
     }
+    if (withPlayers && !checkOk) {
+      const html = checkHTML(wsi, wei);
+      if (html) { $('#bCheckBody').innerHTML = html; $('#bCheck').hidden = false; $('#bCheck').scrollIntoView({ block: 'nearest' }); $('#bCheckYes').focus(); return; }
+    }
+    checkOk = false;
     const pl = withPlayers ? picked.map(p => ({ ...p })) : [];
+    const added = pl.filter(p => p.isNew).map(p => p.name);
+    pl.filter(p => p.isNew).forEach((p, k) => {
+      const id = `g${Date.now()}${k}`;
+      members.push(memberById[id] = { id, name: p.name, email: null, noCharge: false, displayMyName: false, bookings: 0, guest: true });
+      p.id = id; delete p.isNew;
+    });
+    if (added.length) sortBusiest();
     const emails = pl.filter(p => !p.guest && memberById[p.id].email).map(p => p.name);
     bookings.forEach(b => delete b.isNew);
     const editing = curEdit, grp = editGrp || 'n' + Date.now(), weekly = !editing && t !== 'member' && $('#bRepeat').value === 'weekly';
@@ -1517,7 +1696,7 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
     const note = editing ? (editing.series ? ($('input[name="editScope"]:checked').value === 'one' ? 'Changed this booking only. The rest of the series is unchanged.' : 'Changed this booking and every later one in the series.') : '')
       : weekly ? 'The prototype shows this day only.' : '';
     const weeks = weekly ? Math.floor((D($('#bUntil').value) - selDate) / (7 * DAY)) + 1 : 0;
-    fillDone({ editing: !!editing, segs, t, pl, emails, series: weekly ? `${series} (${weeks} bookings)` : series, note,
+    fillDone({ editing: !!editing, segs, t, pl, emails, added, series: weekly ? `${series} (${weeks} bookings)` : series, note,
       names: $('#bNames').value.trim() || 'PCT', program: $('#bProgram').value, instructor: $('#bInstructor').value, ball: $('#bBall').checked, notes: $('#bNotes').value.trim() });
     // A second modal shown while the first is still closing loses its backdrop, so it waits for hidden.
     $('#bookModal').addEventListener('hidden.bs.modal', () => doneModal.show(), { once: true });
@@ -1535,12 +1714,13 @@ h3 { font-size: 1.15rem; font-stretch: 110%; font-weight: 750; letter-spacing: -
       : `Booked ${when}, changing courts:`;
     $('#doneMoves').hidden = d.segs.length === 1;
     $('#doneMoves').innerHTML = d.segs.map(s => `<li>At ${label(s.a)}, use ${courtsSay(s.c)}</li>`).join('');
-    const rate = p => `${rateByKey[p.rate].name}${customText(p, ', ')}${customText(p, '') ? ' per hour' : ''}`;
+    const rate = p => `${rateByKey[p.rate].name}${customText(p, ', ')}${customText(p, '') ? ' per hour' : ''}${feeText(p)}${paidText(p)}`;
     const facts = [['Type', typeName[d.t]]];
     if (d.t === 'pct') facts.push(['Group Name', esc(d.names)]);
     if (d.t === 'class') facts.push(['Program', esc(d.program)]);
     if (d.t === 'private') facts.push(['Instructor', esc(d.instructor || 'None')]);
     if (d.pl.length) facts.push([d.pl.length === 1 ? 'Player' : 'Players', d.pl.map(p => `${esc(p.name)}${p.guest ? ' (guest)' : ''}: ${esc(rate(p))}`).join('<br>')]);
+    if (d.added.length) facts.push(['Guests Added', `${esc(d.added.map(lastFirst).join('; '))} <span class="text-secondary">(found by name next time)</span>`]);
     if (d.t === 'member') facts.push(['Ball Machine', d.ball ? 'Yes' : 'No']);
     if (d.series) facts.push(['Repeats', esc(d.series)]);
     if (d.emails.length) facts.push(['Email', `${esc(d.emails.join(', '))} <span class="text-secondary">(the prototype sends nothing)</span>`]);
