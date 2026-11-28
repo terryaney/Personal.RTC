@@ -2,13 +2,22 @@
 @* Scripts/rtc/court-refresh.ts redraws this markup from the Refresh handler; change both together. *@
 @{
 	var many = Model.Courts.Count > 6;
+	var shown = Rtc.Web.Pages.Courts.CourtSchedule.PhoneCourts;
+}
+@if ( Model.Courts.Count > shown )
+{
+	<div class="rtc-cg-pager" data-court-pager>
+		<button type="button" class="rtc-wk-step" data-court-step="-1" aria-label="Previous courts" disabled>&lsaquo;</button>
+		<span aria-live="polite"><b data-court-shown>Courts @Model.Courts[ 0 ]–@Model.Courts[ shown - 1 ]</b> <small>of @Model.Courts.Count</small></span>
+		<button type="button" class="rtc-wk-step" data-court-step="1" aria-label="Next courts">&rsaquo;</button>
+	</div>
 }
 <div class="rtc-courts-wrap">
 	<div class="rtc-court-grid @( many ? "is-many" : null )" style="--courts:@Model.Courts.Count;--rows:@Model.Rows.Count" role="grid" aria-label="Court bookings by half hour">
 		<div class="rtc-cg-head" style="grid-column:1;grid-row:1"></div>
 		@for ( var c = 0; c < Model.Courts.Count; c++ )
 		{
-			<div class="rtc-cg-head" style="grid-column:@( c + 2 );grid-row:1" role="columnheader">@if ( many ) {<small>Ct</small>@Model.Courts[ c ]} else {<text>Court @Model.Courts[ c ]</text>}</div>
+			<div class="rtc-cg-head" style="grid-column:@( c + 2 );grid-row:1" role="columnheader" data-court="@Model.Courts[ c ]">@if ( many ) {<small>Ct</small>@Model.Courts[ c ]} else {<text>Court @Model.Courts[ c ]</text>}</div>
 		}
 		@for ( var i = 0; i < Model.Rows.Count; i++ )
 		{

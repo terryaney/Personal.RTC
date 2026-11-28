@@ -1,3 +1,5 @@
+import { placeCourts } from "./court-pager.js";
+
 const Every = 120000;
 
 interface StartTime { count: number; start: number; times: string; }
@@ -55,10 +57,17 @@ const openHtml = ( view: OpenView ): string => {
 /* Mirrors Shared/Public/_CourtSchedule.cshtml. */
 const scheduleHtml = ( view: ScheduleView ): string => {
 	const many = view.courts.length > 6;
+	const pager = view.courts.length > 2
+		? `<div class="rtc-cg-pager" data-court-pager>
+			<button type="button" class="rtc-wk-step" data-court-step="-1" aria-label="Previous courts" disabled>&lsaquo;</button>
+			<span aria-live="polite"><b data-court-shown>Courts ${ view.courts[ 0 ] }–${ view.courts[ 1 ] }</b> <small>of ${ view.courts.length }</small></span>
+			<button type="button" class="rtc-wk-step" data-court-step="1" aria-label="Next courts">&rsaquo;</button>
+		</div>`
+		: "";
 	let cells = "<div class=\"rtc-cg-head\" style=\"grid-column:1;grid-row:1\"></div>";
 
 	view.courts.forEach( ( court, c ) => {
-		cells += `<div class="rtc-cg-head" style="grid-column:${ c + 2 };grid-row:1" role="columnheader">${ many ? `<small>Ct</small>${ court }` : `Court ${ court }` }</div>`;
+		cells += `<div class="rtc-cg-head" style="grid-column:${ c + 2 };grid-row:1" role="columnheader" data-court="${ court }">${ many ? `<small>Ct</small>${ court }` : `Court ${ court }` }</div>`;
 	} );
 
 	view.rows.forEach( ( label, i ) => {
@@ -74,7 +83,7 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 
 	const now = view.now ? `<div class="rtc-cg-now" style="--now:${ view.now }"><span>${ text( view.nowLabel ) }</span></div>` : "";
 
-	return `<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour">${ cells }${ blocks }${ now }</div></div>`;
+	return `${ pager }<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour">${ cells }${ blocks }${ now }</div></div>`;
 };
 
 export function startCourtRefresh(): void {
@@ -107,6 +116,7 @@ export function startCourtRefresh(): void {
 
 				schedule.innerHTML = data.schedule ? scheduleHtml( data.schedule ) : closed.replace( "class=\"", "class=\"rtc-open-list " );
 				schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" )?.scrollTo( { left: scroll } );
+				placeCourts( schedule );
 			}
 		}
 		catch {

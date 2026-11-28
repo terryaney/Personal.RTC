@@ -6,6 +6,7 @@ import { startSubmenus } from "./shared/submenu.js";
 import { startShowLess } from "./shared/show-more.js";
 import { startFlyers } from "./shared/flyers.js";
 import { startCourtRefresh } from "./rtc/court-refresh.js";
+import { startCourtPager } from "./rtc/court-pager.js";
 
 startSubmenus();
 startBanners();
@@ -15,3 +16,4 @@ startEventLists();
 startShowLess();
 startFlyers();
 startCourtRefresh();
+startCourtPager();

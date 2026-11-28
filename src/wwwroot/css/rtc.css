@@ -4307,6 +4307,11 @@ a.rtc-wk-step:hover {
 	border-bottom: 1px solid var(--rtc-navy);
 }
 
+.rtc-cg-head:first-child {
+	left: 0;
+	z-index: 3;
+}
+
 .rtc-cg-head small {
 	font-stretch: 87.5%;
 	font-weight: 600;
@@ -4438,6 +4443,84 @@ a.rtc-wk-step:hover {
 	text-align: right;
 	color: var(--rtc-green-ink);
 	background: #fff;
+}
+
+/* Full Schedule on a phone: two courts at a time, paged by court-pager.ts */
+.rtc-cg-pager {
+	display: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: .5rem;
+	margin-bottom: .5rem;
+}
+
+.rtc-cg-pager .rtc-wk-step {
+	height: 2.4rem;
+}
+
+.rtc-cg-pager .rtc-wk-step:hover:not(:disabled) {
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+.rtc-cg-pager .rtc-wk-step:disabled {
+	color: #b3bccd;
+	border-color: var(--rtc-line);
+}
+
+.rtc-cg-pager b {
+	font-stretch: 110%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-cg-pager small {
+	color: var(--rtc-muted);
+}
+
+.rtc-bk.is-cut-l {
+	margin-left: 0;
+	padding-left: calc(var(--cut-l) * var(--col) + .6rem);
+}
+
+.rtc-bk.is-cut-r {
+	margin-right: 0;
+	padding-right: calc(var(--cut-r) * var(--col) + .5rem);
+}
+
+.rtc-bk.is-cut-l::before,
+.rtc-bk.is-cut-r::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	border-left: 3px dashed;
+	border-left-color: inherit;
+}
+
+.rtc-bk.is-cut-l::before {
+	left: calc(var(--cut-l) * var(--col));
+}
+
+.rtc-bk.is-cut-r::after {
+	right: calc(var(--cut-r) * var(--col));
+}
+
+@media (max-width: 575.98px) {
+	.rtc-courts-wrap {
+		container-type: inline-size;
+		overflow-x: hidden;
+		touch-action: pan-y;
+	}
+
+	.rtc-court-grid,
+	.rtc-court-grid.is-many {
+		--col: calc((100cqw - 4.5rem) / 2);
+	}
+
+	.rtc-cg-pager {
+		display: flex;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
