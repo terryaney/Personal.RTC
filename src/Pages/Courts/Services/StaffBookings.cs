@@ -1,0 +1,74 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Courts;
+
+/// <summary>The staff Full Schedule's bookings: every player, guests marked (G), the ball machine and court moves (RTC-04). Staff screens only; public pages read <see cref="PublicBookingView"/>.</summary>
+public static class StaffBookings
+{
+	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, string? ProgramName, string? Instructor, bool BallMachine, bool Repeats, List<string> Players );
+
+	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
+	{
+		var segments = await db.BookingSegments.AsNoTracking()
+			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside )
+			.Select( s => new Segment(
+				s.BookingId,
+				s.Booking.Type,
+				s.Court.Number,
+				s.Start,
+				s.End,
+				s.Booking.GroupName,
+				s.Booking.ProgramName,
+				s.Booking.Instructor,
+				s.Booking.BallMachine,
+				s.Booking.SeriesId != null,
+				s.Booking.Players
+					.OrderBy( p => p.Sort )
+					.Select( p => p.Member.FirstName + " " + p.Member.LastName + ( p.Member.IsGuest ? " (G)" : "" ) )
+					.ToList()
+			) )
+			.ToListAsync();
+
+		var items = new List<CourtSchedule.Item>();
+
+		foreach ( var booking in segments.GroupBy( s => s.BookingId ) )
+		{
+			var stretches = booking.GroupBy( s => ( s.Start, s.End ) ).OrderBy( g => g.Key.Start ).ToList();
+
+			for ( var k = 0; k < stretches.Count; k++ )
+			{
+				var move = stretches.Count < 2 ? null
+					: k < stretches.Count - 1 ? $"moves to {Courts( stretches[ k + 1 ] )} at {Short( stretches[ k + 1 ].Key.Start )}"
+					: $"moved from {Courts( stretches[ k - 1 ] )}";
+
+				foreach ( var s in stretches[ k ] )
+				{
+					var players = s.Players.Count == 0 ? null : string.Join( ", ", s.Players );
+					var ball = s.BallMachine ? "ball machine" : null;
+
+					var (title, who) = s.Type switch
+					{
+						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, ball, move ) ),
+						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
+						BookingType.Pct => ( string.IsNullOrWhiteSpace( s.GroupName ) ? "PCT" : s.GroupName, CourtSchedule.Join( move ) ),
+						BookingType.Program => ( s.ProgramName ?? "Class", CourtSchedule.Join( move ) ),
+						_ => ( "Closed", CourtSchedule.Join( move ) )
+					};
+
+					items.Add( new CourtSchedule.Item( s.BookingId, s.Type, s.Court, s.Start, s.End, title, who, s.Repeats ) );
+				}
+			}
+		}
+
+		return items;
+
+		static string Courts( IEnumerable<Segment> stretch )
+		{
+			var numbers = stretch.Select( s => s.Court ).Order().ToList();
+
+			return numbers.Count == 1 ? $"Court {numbers[ 0 ]}" : $"Courts {string.Join( ", ", numbers )}";
+		}
+
+		static string Short( TimeOnly time ) => Availability.Short( time.Hour * 60 + time.Minute );
+	}
+}

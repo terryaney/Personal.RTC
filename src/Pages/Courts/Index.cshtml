@@ -1,10 +1,12 @@
-@page "/courts/{site:adminsite}"
+@page "/courts/{site:adminsite}/{view:regex(^(open|schedule)$)?}"
 @model Rtc.Web.Pages.Courts.CourtsModel
+@using Rtc.Web.Pages.Courts
 @using Rtc.Web.Pages.Shared
 @{
 	var site = Model.Site;
 	string[] words = [ "No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty" ];
 	var count = Model.Courts < words.Length ? words[ Model.Courts ] : Model.Courts.ToString();
+	var refresh = Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = Model.IsToday ? null : Model.Date.ToString( "yyyy-MM-dd" ), view = Model.View } );
 
 	ViewData[ "Title" ] = $"{site.ShortName} Court Availability";
 	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the next {Model.BookingWindowDays} days.";
@@ -12,7 +14,16 @@
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Court Details", Url.Page( "/Admin/CourtDetails/Index", new { site = site.Code } )! );
 }
 
-<section class="rtc-courts" aria-label="Court availability">
+<section class="rtc-courts @( Model.Staff ? "is-staff" : null )" aria-label="Court availability">
+	@if ( Model.Staff )
+	{
+		<div class="rtc-staff-bar">
+			<div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+				<span>Signed in as <strong>@Model.StaffName</strong>. Staff view shows every name.</span>
+				<form method="post" asp-page="/Account/Logout"><button type="submit" class="rtc-action rtc-staff-out">Sign Out</button></form>
+			</div>
+		</div>
+	}
 	<div class="container rtc-courts-head">
 		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Court Availability" ) ], "Court Availability", null, null, "" ) )" />
 		<p class="rtc-lede mb-0">
@@ -23,23 +34,30 @@
 			@foreach ( var (tab, courts) in Model.Tabs )
 			{
 				var on = tab.Code == site.Code;
-				<li class="nav-item"><a class="nav-link @( on ? "active" : null )" data-loc="@tab.Code" href="@Url.Content( $"~/courts/{tab.Code}{Model.DateQuery}" )" aria-current="@( on ? "page" : null )">@tab.ShortName <small>@courts Courts</small></a></li>
+				<li class="nav-item"><a class="nav-link @( on ? "active" : null )" data-loc="@tab.Code" href="@Url.Content( Model.PathFor( tab.Code, Model.View ) )" aria-current="@( on ? "page" : null )">@tab.ShortName <small>@courts Courts</small></a></li>
 			}
 		</ul>
 
 		<div class="rtc-week-row">
 			<div class="rtc-week-main">
+				@if ( Model.Staff )
+				{
+					<div class="btn-group rtc-seg" role="group" aria-label="View">
+						<a class="btn btn-outline-primary @( Model.View is null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, null ) )" aria-current="@( Model.View is null ? "page" : null )">Open Times</a>
+						<a class="btn btn-outline-primary @( Model.View is not null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, CourtsModel.ScheduleView ) )" aria-current="@( Model.View is not null ? "page" : null )">Full Schedule</a>
+					</div>
+				}
 				<partial name="Public/_WeekStrip" model="Model.Week" />
 			</div>
-			<div class="rtc-qb" data-court-lines aria-label="Reservations available" role="region" hidden="@( Model.Lines.Count == 0 )">
+			<div class="rtc-qb" data-court-lines aria-label="@( Model.Staff ? "Quick book" : "Reservations available" )" role="region" hidden="@( Model.Lines.Columns.Count == 0 )">
 				<partial name="Public/_AvailLines" model="Model.Lines" />
 			</div>
 		</div>
 
-		<div data-court-board="@Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = Model.IsToday ? null : Model.Date.ToString( "yyyy-MM-dd" ) } )">
+		<div data-court-board="@refresh">
 			<div class="rtc-day-bar">
 				<div class="rtc-day-label">@Model.Date.ToString( "ddd, MMM d" )@if ( Model.IsToday ) {<span class="is-today"> &middot; Today</span>}</div>
-				@if ( Model.Schedule is not null )
+				@if ( Model.View is not null )
 				{
 					<ul class="rtc-legend" aria-label="Legend">
 						<li><i class="rtc-lg-member"></i>Reservation</li>
@@ -49,9 +67,18 @@
 					</ul>
 				}
 			</div>
-			@if ( Model.Schedule is not null )
+			@if ( Model.View is not null )
 			{
-				<partial name="Public/_CourtSchedule" model="Model.Schedule" />
+				<div data-court-schedule>
+					@if ( Model.Schedule is not null )
+					{
+						<partial name="Public/_CourtSchedule" model="Model.Schedule" />
+					}
+					else
+					{
+						<p class="rtc-open-list rtc-courts-closed">@Model.Closed</p>
+					}
+				</div>
 			}
 			else
 			{

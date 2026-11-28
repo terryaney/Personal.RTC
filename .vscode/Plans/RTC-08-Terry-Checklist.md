@@ -1,22 +1,23 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-28 (sixty-eighth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-28 (seventieth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](RTC-00-Goals-and-Decisions.md) (goals, decisions, session rules), then the plans the next step names. Memory applies.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
-- **Where it stands:** steps 1 to 3 are approved (schema and seed, RTC-05 pattern 40; the prototype round; public Court Availability at `/courts/{site}`, pattern 41).
-- **Next:** step 4, staff view and quick-book (RTC-15, RTC-04 Screens).
+- **Where it stands:** steps 1 to 4 are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42).
+- **Next:** step 4a, the Full Schedule on a phone (two courts at a time), then step 5, the booking dialog (RTC-15; RTC-04 "Booking dialog (staff)" and the v2 prototype's dialog). "Next from Claude" below has both.
 
-**Last review's answers were recorded in:** RTC-04 (step 3 approved: `/courts` alone is a 404, the refresh through the `Refresh` JSON handler, later days' 60/90 lines from opening for quick-book too, "C 1" on phones), RTC-05 (pattern 41), RTC-10 (the public Full Schedule's URL for the club), RTC-15 and RTC-00 (step 3 done).
+**Last review's answers were recorded in:** RTC-04 (step 4 approved: the Full Schedule at `/courts/{site}/schedule`, any day for staff, Sign Out to Home, the rain icon for step 13, the phone Full Schedule to build next), RTC-05 (pattern 42, and pattern 41's route note), RTC-03 (the sign-in page's Home link, Sign Out to Home, the dashboard's Current Season popover and See Court Availability link and menu item), RTC-10 (the new public Full Schedule address), RTC-15 (step 4 done, step 4a added).
 
 ## Waiting on you
-Nothing. Step 4 comes here when it's built.
+Nothing.
 
 ## Next from Claude (in this order)
-1. **RTC-15 step 4, staff view and quick-book:** the `Bookings` policy, the Open Times / Full Schedule switch with every name, the 60-Min and 90-Min links (from opening on a later day, as the public's) and Book Other Time.
+1. **RTC-15 step 4a, the Full Schedule on a phone** (first thing next session): like Apple Calendar's day view, two courts at a time with ‹ › to the next or previous courts, no wrap at the ends, and an edge style on a booking that continues past the two courts shown (RTC-04 Screens). Reviewed before step 5.
+2. **RTC-15 step 5, the booking dialog (a Reservation):** Start and Length, Suggested and Use This, court rows, the small availability grid, Players with rates, Paid and Guest Fee, Ball Machine, Desk Notes, Save's confirms, the server's conflict check, Booking Saved. The quick-book links and Book Other Time open it.
 
 ## Later (not blocking)
 - **Member list import:** you provide the club's members as a CSV; Claude writes a one-time import (RTC-15 step 15).

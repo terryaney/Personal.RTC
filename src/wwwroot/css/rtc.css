@@ -3951,6 +3951,68 @@ a.rtc-wk-step:hover {
 	white-space: nowrap;
 }
 
+/* Staff: the bar under the menu, the Open Times / Full Schedule switch, and quick-book's lines as actions */
+.rtc-staff-bar {
+	padding: .55rem 0;
+	font-size: .9rem;
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+.rtc-staff-bar form {
+	margin: 0;
+}
+
+.rtc-staff-bar .rtc-staff-out,
+.rtc-staff-bar .rtc-staff-out:hover {
+	color: var(--rtc-optic);
+}
+
+.rtc-seg .btn {
+	--bs-btn-padding-x: 1rem;
+	--bs-btn-padding-y: .4rem;
+	--bs-btn-border-width: 2px;
+}
+
+.rtc-seg + .rtc-weeknav {
+	margin-top: 1rem;
+}
+
+.rtc-qb .rtc-action {
+	display: inline-flex;
+	align-items: baseline;
+	gap: .25rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.rtc-qb .rtc-action b {
+	font-weight: 800;
+}
+
+.rtc-qb .rtc-action:not(:disabled):hover,
+.rtc-qb .rtc-action:focus-visible {
+	color: var(--rtc-green-ink);
+}
+
+.rtc-qb .rtc-action:disabled {
+	color: var(--rtc-muted);
+	cursor: default;
+	opacity: .6;
+}
+
+.rtc-qb .rtc-qb-other {
+	display: block;
+	margin: .45rem auto 0;
+	font-size: .92rem;
+}
+
+@media (min-width: 992px) {
+	.rtc-week-row:has(.rtc-seg) .rtc-qb {
+		align-self: start;
+	}
+}
+
 @media (max-width: 575.98px) {
 	.rtc-qb {
 		flex-basis: 100%;
@@ -4308,6 +4370,12 @@ a.rtc-wk-step:hover {
 	display: block;
 	font-weight: 500;
 	color: var(--rtc-navy);
+}
+
+.rtc-bk .rpt {
+	margin-left: .2rem;
+	font-size: .7rem;
+	color: var(--rtc-muted);
 }
 
 .rtc-bk--member,

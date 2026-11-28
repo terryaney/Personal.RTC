@@ -1,4 +1,5 @@
 @model Rtc.Web.Pages.Courts.CourtSchedule.View
+@* Scripts/rtc/court-refresh.ts redraws this markup from the Refresh handler; change both together. *@
 @{
 	var many = Model.Courts.Count > 6;
 }
@@ -20,8 +21,8 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" — {block.Who}" ), @block.Times">
-				<b>@block.Title</b><span class="t">@block.Times</span>
+			<div class="rtc-bk rtc-bk--@block.Kind" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" — {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+				<b>@block.Title@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b><span class="t">@block.Times</span>
 				@if ( block.Who is not null )
 				{
 					<span class="who">@block.Who</span>

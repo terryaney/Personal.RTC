@@ -1,23 +1,38 @@
 const Every = 120000;
 
-interface StartTime { count: number; times: string; }
+interface StartTime { count: number; start: number; times: string; }
 interface Column { minutes: number; starts: StartTime[]; }
+interface Lines { columns: Column[]; staff: boolean; anyOpen: boolean; }
 interface Tick { left: string; label: string; edge: string | null; minor: boolean; }
 interface Bar { left: string; width: string; times: string; start: string; size: string; }
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
-interface Refresh { lines: Column[]; open: OpenView | null; closed: string | null; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; }
+interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; }
+interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; }
 
 const text = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
 
 /* Mirrors Shared/Public/_AvailLines.cshtml. */
-const linesHtml = ( columns: Column[] ): string => `<div class="rtc-av">${ columns.map( column => `<div>
-	<div class="rtc-av-h">${ column.minutes }-Min Reservations</div>
-	<ul>${ column.starts.length === 0
-		? "<li class=\"is-none\"><b>0</b> available until close</li>"
-		: column.starts.map( s => `<li><b>${ s.count }</b> <span class="w">available </span><span class="t">${ text( s.times ) }</span></li>` ).join( "" ) }</ul>
-</div>` ).join( "" ) }</div>`;
+const linesHtml = ( lines: Lines ): string => {
+	const line = ( column: Column, s: StartTime ): string => {
+		const body = `<b>${ s.count }</b> <span class="w">available </span><span class="t">${ text( s.times ) }</span>`;
+
+		return lines.staff
+			? `<li><button type="button" class="rtc-action" data-book-start="${ s.start }" data-book-minutes="${ column.minutes }" aria-label="Book ${ column.minutes } minutes at ${ text( s.times ) }: ${ s.count } available">${ body }</button></li>`
+			: `<li>${ body }</li>`;
+	};
+
+	const columns = lines.columns.map( column => `<div>
+		<div class="rtc-av-h">${ column.minutes }-Min Reservations</div>
+		<ul>${ column.starts.length === 0 ? "<li class=\"is-none\"><b>0</b> available until close</li>" : column.starts.map( s => line( column, s ) ).join( "" ) }</ul>
+	</div>` ).join( "" );
+
+	const other = lines.staff ? `<button type="button" class="rtc-action rtc-qb-other" data-book-other${ lines.anyOpen ? "" : " disabled" }>Book Other Time</button>` : "";
+
+	return `<div class="rtc-av">${ columns }</div>${ other }`;
+};
 
 /* Mirrors Shared/Public/_OpenTimes.cshtml. */
 const openHtml = ( view: OpenView ): string => {
@@ -37,12 +52,38 @@ const openHtml = ( view: OpenView ): string => {
 	</div>`;
 };
 
+/* Mirrors Shared/Public/_CourtSchedule.cshtml. */
+const scheduleHtml = ( view: ScheduleView ): string => {
+	const many = view.courts.length > 6;
+	let cells = "<div class=\"rtc-cg-head\" style=\"grid-column:1;grid-row:1\"></div>";
+
+	view.courts.forEach( ( court, c ) => {
+		cells += `<div class="rtc-cg-head" style="grid-column:${ c + 2 };grid-row:1" role="columnheader">${ many ? `<small>Ct</small>${ court }` : `Court ${ court }` }</div>`;
+	} );
+
+	view.rows.forEach( ( label, i ) => {
+		const hour = label !== "" ? " is-hour" : "";
+		cells += `<div class="rtc-cg-time${ hour }" style="grid-column:1;grid-row:${ i + 2 }">${ text( label ) }</div>`;
+		view.courts.forEach( ( _, c ) => { cells += `<div class="rtc-cg-cell${ hour }" style="grid-column:${ c + 2 };grid-row:${ i + 2 }"></div>`; } );
+	} );
+
+	const blocks = view.blocks.map( b =>
+		`<div class="rtc-bk rtc-bk--${ b.kind }" style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+			<b>${ text( b.title ) }${ b.repeats ? "<span class=\"rpt\" aria-hidden=\"true\">↻</span>" : "" }</b><span class="t">${ text( b.times ) }</span>${ b.who ? `<span class="who">${ text( b.who ) }</span>` : "" }
+		</div>` ).join( "" );
+
+	const now = view.now ? `<div class="rtc-cg-now" style="--now:${ view.now }"><span>${ text( view.nowLabel ) }</span></div>` : "";
+
+	return `<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour">${ cells }${ blocks }${ now }</div></div>`;
+};
+
 export function startCourtRefresh(): void {
 	const board = document.querySelector<HTMLElement>( "[data-court-board]" );
 	const lines = document.querySelector<HTMLElement>( "[data-court-lines]" );
-	const open = document.querySelector<HTMLElement>( "[data-court-open]" );
 	if ( !board || !lines ) return;
 
+	const open = board.querySelector<HTMLElement>( "[data-court-open]" );
+	const schedule = board.querySelector<HTMLElement>( "[data-court-schedule]" );
 	let last = Date.now();
 
 	const refresh = async (): Promise<void> => {
@@ -53,12 +94,19 @@ export function startCourtRefresh(): void {
 			if ( !response.ok ) return;
 
 			const data = await response.json() as Refresh;
+			const closed = `<p class="rtc-courts-closed">${ text( data.closed ?? "" ) }</p>`;
 
-			lines.hidden = data.lines.length === 0;
+			lines.hidden = data.lines.columns.length === 0;
 			lines.innerHTML = linesHtml( data.lines );
 
-			if ( open ) {
-				open.innerHTML = data.open ? openHtml( data.open ) : `<p class="rtc-courts-closed">${ text( data.closed ?? "" ) }</p>`;
+			if ( open ) open.innerHTML = data.open ? openHtml( data.open ) : closed;
+
+			if ( schedule ) {
+				const wrap = schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" );
+				const scroll = wrap ? wrap.scrollLeft : 0;
+
+				schedule.innerHTML = data.schedule ? scheduleHtml( data.schedule ) : closed.replace( "class=\"", "class=\"rtc-open-list " );
+				schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" )?.scrollTo( { left: scroll } );
 			}
 		}
 		catch {

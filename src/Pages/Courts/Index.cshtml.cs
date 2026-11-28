@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +10,16 @@ namespace Rtc.Web.Pages.Courts;
 
 public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines and Open Times, or why there are none.</summary>
-	public sealed record Refresh( IReadOnlyList<Availability.Column> Lines, OpenTimes.View? Open, string? Closed );
+	public const string ScheduleView = "schedule";
+
+	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule );
+
+	/// <summary>Signed in with the Bookings policy: every name, the Full Schedule switch, quick-book and any date (RTC-04).</summary>
+	public bool Staff { get; private set; }
+
+	/// <summary>The staff member's name and email, for the staff bar; empty for the public.</summary>
+	public string StaffName { get; private set; } = "";
 
 	/// <summary>Both sites, Indoor first, with their active court counts, for the site tabs.</summary>
 	public IReadOnlyList<(PublicLayout.SiteInfo Site, int Courts)> Tabs { get; private set; } = [];
@@ -25,13 +34,12 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 
 	public bool IsToday { get; private set; }
 
-	/// <summary>"?date=2026-12-02" for a day other than today, kept by the site tabs; empty for today.</summary>
-	public string DateQuery { get; private set; } = "";
+	/// <summary>"schedule" while the Full Schedule shows; null for Open Times.</summary>
+	public string? View { get; private set; }
 
 	public WeekStrip.View Week { get; private set; } = null!;
 
-	/// <summary>The 60-Min and 90-Min lines; empty when the site is closed that day.</summary>
-	public IReadOnlyList<Availability.Column> Lines { get; private set; } = [];
+	public Availability.Lines Lines { get; private set; } = null!;
 
 	/// <summary>Null when the site is closed that day or for the rest of it; <see cref="Closed"/> says which.</summary>
 	public OpenTimes.View? Open { get; private set; }
@@ -39,25 +47,28 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 	/// <summary>"Closed for the rest of the day", "Closed for the season · reopens May 16"; null while open.</summary>
 	public string? Closed { get; private set; }
 
-	/// <summary>The public's Full Schedule, drawn only for <c>?view=schedule</c> until Terry decides to show it (RTC-04).</summary>
+	/// <summary>The Full Schedule, at <c>/courts/{site}/schedule</c>: every name for staff; the public's render is reachable only by that address until Terry decides (RTC-04).</summary>
 	public CourtSchedule.View? Schedule { get; private set; }
+
+	/// <returns>This page for the same site and day, with <paramref name="view"/>; app-relative.</returns>
+	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, ClubTime.Today( time ), view );
 
 	public async Task<IActionResult> OnGetAsync( string site, string? date, string? view )
 	{
-		if ( !await LoadAsync( site, date, view == "schedule" ) ) return NotFound();
+		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
 		return Page();
 	}
 
-	public async Task<IActionResult> OnGetRefreshAsync( string site, string? date )
+	public async Task<IActionResult> OnGetRefreshAsync( string site, string? date, string? view )
 	{
-		if ( !await LoadAsync( site, date, false ) ) return NotFound();
+		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule ) );
 	}
 
 	/// <returns>False for an unknown site.</returns>
-	private async Task<bool> LoadAsync( string site, string? date, bool schedule )
+	private async Task<bool> LoadAsync( string site, string? date, string? view )
 	{
 		var now = ClubTime.Now( time );
 		var today = DateOnly.FromDateTime( now );
@@ -66,12 +77,16 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		var row = sites.SingleOrDefault( s => s.Code == site.ToLowerInvariant() );
 		if ( row is null ) return false;
 
+		Staff = User.MakesBookings();
+		StaffName = Staff ? $"{User.FindFirstValue( ClaimTypes.Name )} ({User.FindFirstValue( ClaimTypes.Email )})" : "";
+
 		var counts = await db.Courts.AsNoTracking().Where( c => c.Active ).GroupBy( c => c.SiteId ).Select( g => new { g.Key, Count = g.Count() } ).ToDictionaryAsync( g => g.Key, g => g.Count );
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : today;
-		if ( chosen < today || chosen > today.AddDays( row.BookingWindowDays ) ) chosen = today;
+		if ( !Staff && ( chosen < today || chosen > today.AddDays( row.BookingWindowDays ) ) ) chosen = today;
 
 		var day = await CourtDay.LoadAsync( db, row, chosen );
 		var timeOfDay = TimeOnly.FromDateTime( now );
+		var from = chosen == today ? timeOfDay : TimeOnly.MinValue;
 
 		Tabs = [ .. sites.Select( s => ( PublicLayout.Info( s ), counts.GetValueOrDefault( s.Id ) ) ) ];
 		Site = PublicLayout.Info( row );
@@ -79,13 +94,18 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		BookingWindowDays = row.BookingWindowDays;
 		Date = chosen;
 		IsToday = chosen == today;
-		DateQuery = IsToday ? "" : $"?date={chosen:yyyy-MM-dd}";
-		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays );
-		Lines = Availability.Columns( day, IsToday ? timeOfDay : TimeOnly.MinValue );
+		View = view == ScheduleView ? ScheduleView : null;
+		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
+		Lines = chosen < today ? new Availability.Lines( [], Staff, false ) : new Availability.Lines( Availability.Columns( day, from ), Staff, Staff && Availability.AnyOpen( day, from ) );
 		Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 
 		if ( Open is null ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
-		if ( schedule ) Schedule = CourtSchedule.For( day, IsToday ? timeOfDay : null );
+
+		if ( View is not null )
+		{
+			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen ) : CourtSchedule.Public( day );
+			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null );
+		}
 
 		return true;
 	}

@@ -18,7 +18,7 @@
 	}
 	else if ( Model.IsOpen )
 	{
-		<partial name="Public/_AvailLines" model="Model.Columns" />
+		<partial name="Public/_AvailLines" model="@( new Rtc.Web.Pages.Courts.Availability.Lines( Model.Columns, false, false ) )" />
 	}
 	<div class="rtc-panel-avail">
 		@if ( Model.CourtsPath is not null )

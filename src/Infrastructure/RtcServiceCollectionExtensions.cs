@@ -109,7 +109,8 @@ public static class RtcServiceCollectionExtensions
 
 		services.AddAuthorizationBuilder()
 			.AddPolicy( nameof( StaffRole.Admin ), policy => policy.RequireRole( nameof( StaffRole.Admin ) ) )
-			.AddPolicy( StaffPolicies.Content, policy => policy.RequireRole( StaffPolicies.ContentRoles ) );
+			.AddPolicy( StaffPolicies.Content, policy => policy.RequireRole( StaffPolicies.ContentRoles ) )
+			.AddPolicy( StaffPolicies.Bookings, policy => policy.RequireRole( StaffPolicies.BookingsRoles ) );
 
 		services.AddRateLimiter( options =>
 		{

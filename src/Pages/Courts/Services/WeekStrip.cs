@@ -10,23 +10,26 @@ public static class WeekStrip
 	/// <param name="NextHref">The same weekday a week later, or the last day that can be picked; null when this week holds it.</param>
 	public sealed record View( IReadOnlyList<Day> Days, string? PreviousHref, string? NextHref );
 
-	/// <param name="windowDays">How many days past today can be picked (<see cref="Site.BookingWindowDays"/>).</param>
-	public static View For( string siteCode, DateOnly selected, DateOnly today, int windowDays )
+	/// <param name="windowDays">How many days past today the public can pick (<see cref="Site.BookingWindowDays"/>).</param>
+	/// <param name="staff">Staff can pick any day, before today too.</param>
+	/// <param name="view">"schedule" for the Full Schedule, kept on every link; null for Open Times.</param>
+	public static View For( string siteCode, DateOnly selected, DateOnly today, int windowDays, bool staff = false, string? view = null )
 	{
 		var last = today.AddDays( windowDays );
 		var monday = Monday( selected );
-		string? Href( DateOnly date ) => date < today || date > last ? null : Path( siteCode, date, today );
+		string Link( DateOnly date ) => Path( siteCode, date, today, view );
+		string? Href( DateOnly date ) => !staff && ( date < today || date > last ) ? null : Link( date );
 
 		return new View(
 			[ .. Enumerable.Range( 0, 7 ).Select( k => monday.AddDays( k ) ).Select( d => new Day( d, Href( d ), d == today, d == selected ) ) ],
-			monday > Monday( today ) ? Path( siteCode, Max( selected.AddDays( -7 ), today ), today ) : null,
-			monday.AddDays( 7 ) <= last ? Path( siteCode, Min( selected.AddDays( 7 ), last ), today ) : null
+			staff ? Link( selected.AddDays( -7 ) ) : monday > Monday( today ) ? Link( Max( selected.AddDays( -7 ), today ) ) : null,
+			staff ? Link( selected.AddDays( 7 ) ) : monday.AddDays( 7 ) <= last ? Link( Min( selected.AddDays( 7 ), last ) ) : null
 		);
 	}
 
-	/// <returns>"~/courts/indoor", with "?date=2026-12-02" for a day other than today.</returns>
-	public static string Path( string siteCode, DateOnly date, DateOnly today ) =>
-		date == today ? $"~/courts/{siteCode}" : $"~/courts/{siteCode}?date={date:yyyy-MM-dd}";
+	/// <returns>"~/courts/indoor", "~/courts/indoor/schedule" for the Full Schedule, with "?date=2026-12-02" for a day other than today.</returns>
+	public static string Path( string siteCode, DateOnly date, DateOnly today, string? view = null ) =>
+		$"~/courts/{siteCode}{( view is null ? "" : $"/{view}" )}{( date == today ? "" : $"?date={date:yyyy-MM-dd}" )}";
 
 	public static DateOnly Monday( DateOnly date ) => date.AddDays( -( ( (int)date.DayOfWeek + 6 ) % 7 ) );
 

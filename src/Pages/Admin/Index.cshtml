@@ -64,6 +64,10 @@
 		@{
 			var todayName = Model.Sites.FirstOrDefault( s => s.Code == Model.SeasonToday )?.Name.Replace( " Site", "" ) ?? Model.SeasonToday;
 			var turns = Model.SeasonTurns.Select( t => $"{t.SiteName.Replace( " Site", "" )} from {t.From:MMMM d} (opens {t.Opens:MMMM d})" ).ToList();
+			var seasonHelp = "Current Season decides which site's programs the public site shows first. "
+				+ ( turns.Count == 0 ? "Auto: neither site has a Registration Opens date, so Indoor is current. " : $"Auto makes a site current {CurrentSeason.LeadDays} days before its registration opens: {string.Join( "; ", turns )}. " )
+				+ $"Today: {todayName}{( Model.SeasonPicked is null ? " (Auto)" : " (picked)" )}.";
+			var courtsUrl = Url.Content( $"~/courts/{Model.SeasonToday}" );
 		}
 		<div class="admin-table-card">
 			<table class="admin-table">
@@ -85,10 +89,14 @@
 						<tr>
 							<td>
 								<div class="admin-cell-sort">
-									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs, Links: site.Code == AdminSite.Club ? [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ) ] : null ) )" />
 									<span>
 										<a href="@manageUrl" class="admin-row-link">@site.Name</a>
 										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code ).Select( s => s.Title ) )</span>
+										@if ( site.Code == AdminSite.Club )
+										{
+											<a class="admin-courts-link" href="@courtsUrl" target="_blank"><span class="admin-dot" aria-hidden="true"></span>See Court Availability</a>
+										}
 									</span>
 								</div>
 							</td>
@@ -131,6 +139,7 @@
 								{
 									<form method="post" asp-page-handler="CurrentSeason" class="d-inline-flex align-items-center gap-2 admin-season-form">
 										<label for="current-season" class="small text-body-secondary text-nowrap">Current Season</label>
+										<button type="button" class="btn admin-help-btn" aria-label="About Current Season" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="@seasonHelp"><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
 										<select id="current-season" name="season" class="form-select form-select-sm" data-picker data-autosubmit>
 											<option value="auto" selected="@( Model.SeasonPicked is null )">Auto</option>
 											@foreach ( var area in Model.Sites.Where( s => s.Code != AdminSite.Club ) )
@@ -142,28 +151,6 @@
 								}
 							</td>
 						</tr>
-						@if ( site.Code == AdminSite.Club )
-						{
-							<tr class="admin-callout-row admin-callout-row-no-grip">
-								<td colspan="3">
-									<div class="alert alert-info admin-row-callout mb-0" role="note">
-										<svg class="admin-row-callout-ico" aria-hidden="true"><use href="#admin-i-info" /></svg>
-										<div>
-											<strong>Current Season</strong> decides which site's programs the public site shows first.
-											@if ( turns.Count == 0 )
-											{
-												<text>Auto: neither site has a Registration Opens date, so Indoor is current.</text>
-											}
-											else
-											{
-												<text>Auto makes a site current @CurrentSeason.LeadDays days before its registration opens: @string.Join( "; ", turns ).</text>
-											}
-											Today: <strong>@todayName</strong>@( Model.SeasonPicked is null ? " (Auto)" : " (picked)" ).
-										</div>
-									</div>
-								</td>
-							</tr>
-						}
 					}
 				</tbody>
 			</table>

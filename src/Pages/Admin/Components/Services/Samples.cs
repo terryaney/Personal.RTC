@@ -18,7 +18,7 @@ public static class Samples
 	[
 		new( "indoor", "Indoor Site", true, "(507) 288-4851", "tel:+15072884851", "#", "Open today 8:00am–10:00pm",
 			[
-				new( 60, [ new( 3, "4pm–5pm" ), new( 2, "4:30pm–5:30pm" ), new( 1, "5pm–6pm" ) ] ),
+				new( 60, [ new( 3, 960, "4pm–5pm" ), new( 2, 990, "4:30pm–5:30pm" ), new( 1, 1020, "5pm–6pm" ) ] ),
 				new( 90, [] )
 			],
 			"#", null, $"2700 Country Club Road SW · Junior Session 2 runs {today.AddDays( -21 ):MMM d} – {today.AddDays( 35 ):MMM d}" ),

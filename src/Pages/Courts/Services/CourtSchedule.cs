@@ -2,24 +2,40 @@ using System.Globalization;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>The Full Schedule: courts as columns, half hours as rows, each booking a block over its courts (RTC-04). The public's render is built but not linked (Terry, 2026-11-28).</summary>
+/// <summary>The Full Schedule: courts as columns, half hours as rows, each booking a block over its courts (RTC-04). Staff see every name; the public's render is built but not linked (Terry, 2026-11-28).</summary>
 public static class CourtSchedule
 {
+	/// <summary>One court's stretch of a booking, worded for whoever is looking.</summary>
+	/// <param name="Who">The players, instructor or notes under the title; null with none.</param>
+	/// <param name="Repeats">Part of a weekly series.</param>
+	public sealed record Item( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Title, string? Who, bool Repeats );
+
 	/// <param name="Column">The first court's grid column, counting the time column as 1.</param>
 	/// <param name="ColumnEnd">The grid line after the last court.</param>
 	/// <param name="Row">The first half hour's grid row, counting the header as 1.</param>
 	/// <param name="Kind">"member", "pct", "class", "private" or "closed", for the block's colour.</param>
-	/// <param name="Who">The instructor and the names the public may see; null with none.</param>
 	/// <param name="Times">"4pm–5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
-	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times );
+	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
 	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel );
 
+	/// <returns>The public's items: the label, an instructor as "with {name}", and the names the public may see.</returns>
+	public static IReadOnlyList<Item> Public( CourtDay day ) => [ .. day.Bookings.Select( b => new Item(
+		b.BookingId,
+		b.Type,
+		b.Court,
+		b.Start,
+		b.End,
+		b.Label,
+		Join( b.Instructor is null ? null : $"with {b.Instructor}", b.Names.Count == 0 ? null : string.Join( ", ", b.Names ) ),
+		false
+	) ) ];
+
 	/// <param name="now">The time of day when <paramref name="day"/> is today; null otherwise.</param>
 	/// <returns>Null when the site is closed that day.</returns>
-	public static View? For( CourtDay day, TimeOnly? now )
+	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now )
 	{
 		if ( !day.Hours.IsOpen ) return null;
 
@@ -35,14 +51,16 @@ public static class CourtSchedule
 		var blocks = new List<Block>();
 		var column = day.Courts.Select( ( court, i ) => ( court, i ) ).ToDictionary( x => x.court, x => x.i );
 
-		foreach ( var booking in day.Bookings.GroupBy( b => ( b.BookingId, b.Start, b.End ) ) )
+		foreach ( var booking in items.GroupBy( b => ( b.BookingId, b.Start, b.End ) ) )
 		{
 			var first = booking.First();
-			var columns = booking.Where( b => column.ContainsKey( b.Court ) ).Select( b => column[ b.Court ] ).Order().ToList();
-			if ( columns.Count == 0 ) continue;
-			var row = ( Minutes( first.Start ) - opens ) / CourtDay.SlotMinutes + 2;
-			var rowEnd = ( Minutes( first.End ) - opens ) / CourtDay.SlotMinutes + 2;
-			var who = string.Join( " · ", new[] { first.Instructor is null ? null : $"with {first.Instructor}", first.Names.Count == 0 ? null : string.Join( ", ", first.Names ) }.Where( s => s is not null ) );
+			var columns = booking.Where( b => column.ContainsKey( b.Court ) ).Select( b => column[ b.Court ] ).Distinct().Order().ToList();
+			var from = Math.Max( Minutes( first.Start ), opens );
+			var to = Math.Min( Minutes( first.End ), closes );
+			if ( columns.Count == 0 || to <= from ) continue;
+
+			var row = ( from - opens ) / CourtDay.SlotMinutes + 2;
+			var rowEnd = ( to - opens + CourtDay.SlotMinutes - 1 ) / CourtDay.SlotMinutes + 2;
 			var courts = columns.Count > 1 ? $" · Courts {string.Join( ", ", columns.Select( i => day.Courts[ i ] ) )}" : "";
 			var times = $"{OpenTimes.Range( Minutes( first.Start ), Minutes( first.End ) )}{courts}";
 
@@ -51,7 +69,7 @@ public static class CourtSchedule
 				var run = k;
 				while ( run + 1 < columns.Count && columns[ run + 1 ] == columns[ run ] + 1 ) run++;
 
-				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Label, who == "" ? null : who, times ) );
+				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats ) );
 				k = run + 1;
 			}
 		}
@@ -66,6 +84,14 @@ public static class CourtSchedule
 			showNow ? ( ( nowMinute - opens ) / (double)CourtDay.SlotMinutes ).ToString( "0.##", CultureInfo.InvariantCulture ) : null,
 			showNow ? Availability.Short( nowMinute ) : ""
 		);
+	}
+
+	/// <returns>The parts that aren't null or empty, joined by " · "; null with none.</returns>
+	public static string? Join( params string?[] parts )
+	{
+		var text = string.Join( " · ", parts.Where( p => !string.IsNullOrEmpty( p ) ) );
+
+		return text == "" ? null : text;
 	}
 
 	private static string Kind( BookingType type ) => type switch

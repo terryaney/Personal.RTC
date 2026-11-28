@@ -1633,6 +1633,30 @@ main h2.h5 {
 	color: var(--bs-secondary-color);
 }
 
+/* The public site's glowing green dot and action link, as on Home's hero panels */
+.admin-courts-link {
+	display: block;
+	margin-top: .2rem;
+	font-size: .875rem;
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.admin-courts-link:hover {
+	text-decoration: underline;
+}
+
+.admin-dot {
+	display: inline-block;
+	width: .55rem;
+	height: .55rem;
+	margin-right: .375rem;
+	vertical-align: .08em;
+	background: #3bab23;
+	border-radius: 50%;
+	box-shadow: 0 0 6px color-mix(in srgb, #3bab23 70%, transparent);
+}
+
 .admin-preview-subhead {
 	margin-bottom: .25rem;
 	font-size: 1rem;

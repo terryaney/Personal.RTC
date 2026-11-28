@@ -10,6 +10,6 @@ public sealed class LogoutModel : PageModel
 	public async Task<IActionResult> OnPostAsync()
 	{
 		await HttpContext.SignOutAsync( CookieAuthenticationDefaults.AuthenticationScheme );
-		return RedirectToPage( "/Account/Login" );
+		return LocalRedirect( "~/" );
 	}
 }

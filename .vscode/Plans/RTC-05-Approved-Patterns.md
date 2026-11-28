@@ -583,7 +583,17 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - The site is always in the URL; `/courts` alone is a 404, and every link names a site. Another day is `?date=yyyy-MM-dd`; anything outside today and the booking window shows today.
 - Builders turn `CourtDay` (site hours and `PublicBookingView`) into display-ready views, with CSS values pre-formatted (percents as invariant strings) and labels for every screen size in the markup; the stylesheet picks one by width.
 - **Self-refresh (Terry, 2026-11-28):** a timer (2 minutes) calls the page's named `Refresh` handler, which returns the changing parts as JSON, and the page script redraws them in place. A tab in the background skips its turns and catches up when shown. The script's templates mirror the partials, each marked so the two change together.
-- A part not ready for the public (the Full Schedule) is built, on the component sheet, and reachable only by a query (`?view=schedule`) until Terry decides.
+- A part not ready for the public (the Full Schedule) is built, on the component sheet, and reachable only by its address (`/courts/{site}/schedule`) until Terry decides. Views are route segments, not query strings (Terry, 2026-11-28); a picked day stays `?date=`.
+
+## 42. Staff features on a public page (approved 2026-11-28)
+**What:** Court Availability adds staff tools for a sign-in with the **Bookings** policy (Admin or Bookings), on the same page and URL (RTC-15 step 4; RTC-04 Screens).
+
+**Example files:** `Configuration/RtcOptions.cs` (`StaffPolicies.Bookings`, `User.MakesBookings()`), `Pages/Courts/Index.cshtml(.cs)`, `Pages/Courts/Services/StaffBookings.cs`, `CourtSchedule.Item`, `Shared/Public/_AvailLines` (staff buttons).
+
+**Decisions:**
+- The page model sets `Staff` from the policy; a Content-only sign-in sees the public page. Staff get v2's navy staff bar (Sign Out goes to the public Home page), the Open Times / Full Schedule switch as two links, any day, and quick-book.
+- Staff wording comes from its own query (`StaffBookings`) over the tables; public wording only from `PublicBookingView`. Both become `CourtSchedule.Item` rows, so one grid and one partial draw both.
+- The `Refresh` handler returns the staff parts too, so a desk screen stays current.
 
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.
