@@ -25,7 +25,7 @@
 			<div class="rtc-cg-time @( hour ? "is-hour" : null )" style="grid-column:1;grid-row:@( i + 2 )">@Model.Rows[ i ]</div>
 			for ( var c = 0; c < Model.Courts.Count; c++ )
 			{
-				<div class="rtc-cg-cell @( hour ? "is-hour" : null )" style="grid-column:@( c + 2 );grid-row:@( i + 2 )"></div>
+				<div class="rtc-cg-cell @( hour ? "is-hour" : null )" style="grid-column:@( c + 2 );grid-row:@( i + 2 )" data-court="@Model.Courts[ c ]" data-start="@( Model.Opens + i * Rtc.Web.Pages.Courts.CourtDay.SlotMinutes )"></div>
 			}
 		}
 		@foreach ( var block in Model.Blocks )

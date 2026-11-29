@@ -54,7 +54,7 @@
 			</div>
 		</div>
 
-		<div data-court-board="@refresh">
+		<div data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : null )">
 			<div class="rtc-day-bar">
 				<div class="rtc-day-label">@Model.Date.ToString( "ddd, MMM d" )@if ( Model.IsToday ) {<span class="is-today"> &middot; Today</span>}</div>
 				@if ( Model.View is not null )
@@ -96,3 +96,7 @@
 		</div>
 	</div>
 </section>
+@if ( Model.CanBook )
+{
+	<partial name="_BookingDialog" model="Model" />
+}

@@ -59,6 +59,11 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 
 **Bring back when** reservations need a desk role that can do more than book, e.g. change a booking's price: a `BookingAdmin` role between Staff and Admin, added to `StaffRole` with its own policy.
 
+## Booking earlier start times today (Terry, 2026-11-28)
+**Admin only for now.** The booking dialog lets only Admin book a start already past today (a walk-in recorded afterwards); Bookings staff start from the half hour under way (RTC-04). Terry uses it alone first to see whether desk staff need it.
+
+**Bring back when** desk staff need it: give it to the Bookings role, or add a new role for it (`StaffRole`, `StaffPolicies`, and `CourtsModel.BooksAnyStart`).
+
 ## Shared loads for a page and its layout
 **Deferred (Terry, 2026-11-25).** A public PageModel runs before `_Layout`, which loads its own data through `PublicLayout.LoadAsync`, so Home reads several small tables twice: `Site`, `ClubSettings` (the current season), `SiteProgram` and `SiteHours`' three tables (`SiteSeason`, `SeasonHours`, `SiteException`). Inside Home, `SiteSeason` is read again by `HomeHero` and `SiteCards`, and `CourtDay.LoadAsync` loads `SiteHours` once more for today. About 15 small queries a page; not worth the change yet.
 

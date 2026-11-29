@@ -10,7 +10,7 @@ interface Bar { left: string; width: string; times: string; start: string; size:
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
 interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; }
-interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; }
+interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; }
 interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; }
 
 const text = ( value: string ): string =>
@@ -73,7 +73,7 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 	view.rows.forEach( ( label, i ) => {
 		const hour = label !== "" ? " is-hour" : "";
 		cells += `<div class="rtc-cg-time${ hour }" style="grid-column:1;grid-row:${ i + 2 }">${ text( label ) }</div>`;
-		view.courts.forEach( ( _, c ) => { cells += `<div class="rtc-cg-cell${ hour }" style="grid-column:${ c + 2 };grid-row:${ i + 2 }"></div>`; } );
+		view.courts.forEach( ( court, c ) => { cells += `<div class="rtc-cg-cell${ hour }" style="grid-column:${ c + 2 };grid-row:${ i + 2 }" data-court="${ court }" data-start="${ view.opens + i * 30 }"></div>`; } );
 	} );
 
 	const blocks = view.blocks.map( b =>
@@ -85,6 +85,11 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 
 	return `${ pager }<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour">${ cells }${ blocks }${ now }</div></div>`;
 };
+
+let refreshNow: () => Promise<void> = async () => { };
+
+/** Redraws the 60/90-Min lines and the board now, e.g. after a booking saves. */
+export const refreshCourts = (): Promise<void> => refreshNow();
 
 export function startCourtRefresh(): void {
 	const board = document.querySelector<HTMLElement>( "[data-court-board]" );
@@ -123,6 +128,8 @@ export function startCourtRefresh(): void {
 			// Offline or the server restarting: the next turn tries again.
 		}
 	};
+
+	refreshNow = refresh;
 
 	setInterval( () => {
 		if ( !document.hidden ) void refresh();

@@ -137,7 +137,7 @@ The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Terry, 2026
   - Picking a court in an earlier row drops the rows after it and rebuilds from there.
   - **Save checks:** a court is chosen in every row, the rows cover the booking from start to end, and no chosen court clashes with another booking. A clash names the booking in the way. A Reservation also needs at least one player, a Class / Program a program, and a Custom rate a valid price.
 - **Court Availability** (always shown, no toggle): a small grid with courts as columns and half-hours as rows, from an hour before the booking to an hour after (around now while there's no start). Open cells are light grey, booked dark grey with a fine hatch, as Open Times. It doesn't outline the booking or label what's booked.
-- **Type** (Reservation by default), with the Ball Machine switch beside it in the same row, vertically centred (Reservation only). Then fields by type:
+- **Type** (Reservation by default), with the Ball Machine switch beside it in the same row, vertically centred on the Type box's midline (Reservation only). Right after the switch's label, "{N} Free": the season's machines less those booked at any time the booking covers; at 0 Free the switch is off and disabled (Terry, 2026-11-28). Then fields by type:
   - **Reservation:** Players, **Ball Machine**. No Repeat. (Anyone can reserve, so the type is "Reservation", not "Member".)
   - **Permanent Court Time:** **Group Name**, filled with "PCT" when the type is picked; staff keep it or add the group's name ("PCT Hanson group"), and an empty one saves as "PCT". It's shown publicly. Repeat. No players or rates: a PCT group buys its court time for the whole season up front, so the club doesn't track who plays or charge per booking (2026-11-17).
   - **Class / Program:** a **Class or Program** picker with a search over every program, grouped (Juniors, Adults & Seniors, Club Events), and "Use '{typed}'" (Enter too) for a name not in the list, kept on the booking. Required. Repeat.
@@ -166,6 +166,14 @@ The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Terry, 2026
 - **Desk Notes** (staff only), and the conflict message naming the clashing booking.
 - **After a save (Terry, 2026-11-24):** a **Booking Saved** (or **Booking Updated**) dialog with a green top edge, headed **Tell the Caller**: a speech bubble whose arrow points at the heading, with the booked sentence in bold ("Court 4 is booked Wednesday, November 4, from 4:00pm to 5:00pm.", or each "At {time}, use Court N" for a booking with moves), then Type, Group Name / Program / Instructor, each player with their rate, Ball Machine, Repeats with the number of bookings, who's emailed, and Desk Notes; the last row has no rule above the footer. **Done** has focus. Deletes still show a short message.
 - **How a player paid** (the sheets' CASH or CHARGE): the Paid button under Players (Terry, 2026-11-28).
+- **As built for a Reservation (RTC-15 step 5, approved 2026-11-28; RTC-05 pattern 43):**
+  - Type lists only Reservation until step 6 adds the other types.
+  - An open half hour on the staff Full Schedule opens the dialog on that court and start (mouse or touch, light blue hover); Book Other Time is the keyboard way.
+  - Save's confirm is worked out on the server: Save sends the booking, and the server answers with a problem, a confirm (players already booked at either site, the other site named before the court; guests to add or with the fee waived), or the saved booking. Confirming re-sends it.
+  - **A promotion is offered** inside its Available dates and, when it has When rows, only on days they cover (Sunday Is Family Day is disabled Monday to Saturday); one not offered is listed but disabled, and the server refuses it. For promotions this is the exception to "windows only choose the default".
+  - A typed guest whose name matches a guest already listed (two staff adding the same name at once) is saved onto that guest instead of adding a second.
+  - **Today's earlier start times (Terry, 2026-11-28):** only Admin can book a start before the half hour under way (a walk-in recorded afterwards); Bookings staff start from the current half hour. Past days have no dialog and the server refuses them. Whether another role (or Bookings) gets this is in RTC-11.
+  - Booking Saved has no Email row until the booking email (RTC-15 step 16), and a new booking writes no history row until History (step 8).
 
 ## Members and fee split (after reservations go live)
 A `Member` table would let staff pick players by name instead of retyping them, and let reports work out who owes what.

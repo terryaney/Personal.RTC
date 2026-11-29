@@ -34,6 +34,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 
 	public bool IsToday { get; private set; }
 
+	/// <summary>Staff on today or a later day: quick-book, Book Other Time and the Full Schedule's open slots open the booking dialog.</summary>
+	public bool CanBook { get; private set; }
+
 	/// <summary>"schedule" while the Full Schedule shows; null for Open Times.</summary>
 	public string? View { get; private set; }
 
@@ -67,6 +70,40 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule ) );
 	}
 
+	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members.</summary>
+	public async Task<IActionResult> OnGetDialogAsync( string site, string? date )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		var now = ClubTime.Now( time );
+		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : DateOnly.FromDateTime( now );
+
+		return new JsonResult( await BookingDialog.LoadAsync( db, row, chosen, now, BooksAnyStart ) );
+	}
+
+	/// <summary>The Players picker's search, busiest first.</summary>
+	public async Task<IActionResult> OnGetMembersAsync( string? q )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+
+		return new JsonResult( await BookingMembers.SearchAsync( db, q, ClubTime.Today( time ) ) );
+	}
+
+	public async Task<IActionResult> OnPostSaveAsync( string site, [FromBody] BookingSave.Input? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		return new JsonResult( await BookingSave.SaveAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+	}
+
+	/// <summary>Only Admin books a start already past today, until Terry decides whether another role should (RTC-04, RTC-11).</summary>
+	private bool BooksAnyStart => User.IsInRole( nameof( StaffRole.Admin ) );
+
+	private Task<Site?> SiteAsync( string site ) => db.Sites.AsNoTracking().SingleOrDefaultAsync( s => s.Code == site.ToLowerInvariant() );
+
 	/// <returns>False for an unknown site.</returns>
 	private async Task<bool> LoadAsync( string site, string? date, string? view )
 	{
@@ -94,6 +131,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		BookingWindowDays = row.BookingWindowDays;
 		Date = chosen;
 		IsToday = chosen == today;
+		CanBook = Staff && chosen >= today;
 		View = view == ScheduleView ? ScheduleView : null;
 		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
 		Lines = chosen < today ? new Availability.Lines( [], Staff, false ) : new Availability.Lines( Availability.Columns( day, from ), Staff, Staff && Availability.AnyOpen( day, from ) );

@@ -22,7 +22,8 @@ public static class CourtSchedule
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
-	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel );
+	/// <param name="Opens">The first row's start, minutes after midnight; each cell carries its own start for the booking dialog.</param>
+	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens );
 
 	/// <returns>The public's items: the label, an instructor as "with {name}", and the names the public may see.</returns>
 	public static IReadOnlyList<Item> Public( CourtDay day ) => [ .. day.Bookings.Select( b => new Item(
@@ -85,7 +86,8 @@ public static class CourtSchedule
 			rows,
 			blocks,
 			showNow ? ( ( nowMinute - opens ) / (double)CourtDay.SlotMinutes ).ToString( "0.##", CultureInfo.InvariantCulture ) : null,
-			showNow ? Availability.Short( nowMinute ) : ""
+			showNow ? Availability.Short( nowMinute ) : "",
+			opens
 		);
 	}
 

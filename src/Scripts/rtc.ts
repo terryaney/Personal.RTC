@@ -7,6 +7,7 @@ import { startShowLess } from "./shared/show-more.js";
 import { startFlyers } from "./shared/flyers.js";
 import { startCourtRefresh } from "./rtc/court-refresh.js";
 import { startCourtPager } from "./rtc/court-pager.js";
+import { startBookingDialog } from "./rtc/booking-dialog.js";
 
 startSubmenus();
 startBanners();
@@ -17,3 +18,4 @@ startShowLess();
 startFlyers();
 startCourtRefresh();
 startCourtPager();
+startBookingDialog();

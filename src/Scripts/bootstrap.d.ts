@@ -6,6 +6,7 @@ declare namespace bootstrap {
 	}
 
 	interface DropdownOptions {
+		autoClose?: boolean | "inside" | "outside";
 		popperConfig?: PopperConfig | ( ( defaultConfig: PopperConfig ) => PopperConfig );
 	}
 
@@ -41,6 +42,8 @@ declare namespace bootstrap {
 		static getOrCreateInstance( element: Element ): Tooltip;
 		show(): void;
 		hide(): void;
+		enable(): void;
+		disable(): void;
 	}
 
 	interface PopoverOptions {
@@ -49,7 +52,8 @@ declare namespace bootstrap {
 		html?: boolean;
 		customClass?: string;
 		title?: () => Element;
-		content?: () => Element;
+		/** An empty string keeps the popover from opening. */
+		content?: () => Element | string;
 	}
 
 	class Popover extends Tooltip {

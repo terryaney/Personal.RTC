@@ -1,0 +1,98 @@
+@model Rtc.Web.Pages.Courts.CourtsModel
+@* Scripts/rtc/booking-dialog.ts fills and drives this markup. *@
+@{
+	var date = Model.Date.ToString( "yyyy-MM-dd" );
+	const string close = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
+}
+<div class="modal fade rtc-book" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true"
+	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.Site.Code, date } )"
+	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.Site.Code } )"
+	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.Site.Code } )">
+	<div class="modal-dialog modal-lg">
+		<form class="modal-content" data-book-form novalidate>
+			@Html.AntiForgeryToken()
+			<div class="modal-header gap-2">
+				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle">New Booking <small class="text-secondary fw-normal fs-6" data-book-date></small></h2>
+				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
+			</div>
+			<div class="modal-body">
+				<div class="rtc-check" data-book-check role="alertdialog" aria-labelledby="rtcBookCheckTitle" hidden>
+					<h3 class="h5 mb-2" id="rtcBookCheckTitle">Please Confirm</h3>
+					<div data-book-check-body></div>
+					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
+						<button type="button" class="btn btn-primary btn-sm" data-book-check-yes>Save Booking</button>
+						<button type="button" class="rtc-action" data-book-check-no>Go Back</button>
+					</div>
+				</div>
+				<div class="row g-3">
+					<div class="col-12">
+						<div class="rtc-bk-when">
+							<div><label class="form-label" for="rtcBookStart">Start</label><select class="rtc-num" id="rtcBookStart" data-pick></select></div>
+							<div>
+								<span class="form-label d-block" id="rtcBookLenLabel">Length</span>
+								<div class="btn-group rtc-seg rtc-len d-flex" role="group" aria-labelledby="rtcBookLenLabel">
+									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLen2" value="2" checked><label class="btn btn-outline-primary" for="rtcBookLen2">1 Hr</label>
+									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLen3" value="3"><label class="btn btn-outline-primary" for="rtcBookLen3">1&frac12; Hr</label>
+									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLen4" value="4"><label class="btn btn-outline-primary" for="rtcBookLen4">2 Hr</label>
+									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLenX" value="other"><label class="btn btn-outline-primary" for="rtcBookLenX">Other</label>
+								</div>
+								<div class="mt-2" data-book-end-wrap hidden><label class="form-label small mb-1" for="rtcBookEnd">End Time</label><select class="rtc-num" id="rtcBookEnd" data-pick></select></div>
+							</div>
+						</div>
+						<div data-book-suggest aria-live="polite"></div>
+						<div class="rtc-chain" data-book-chain></div>
+						<div class="rtc-avgrid-wrap">
+							<div class="rtc-avgrid-head"><span class="form-label mb-0">Court Availability</span><span class="rtc-ctl-key mt-0"><span><i></i>Open</span><span><i class="off"></i>Not Open</span></span></div>
+							<div data-book-grid></div>
+						</div>
+					</div>
+					<div class="col-sm-6">
+						<label class="form-label" for="rtcBookType">Type</label>
+						<select id="rtcBookType" data-pick><option value="Reservation" selected>Reservation</option></select>
+					</div>
+					<div class="col-sm-6 rtc-ball-col">
+						<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><span class="rtc-ball-free" data-book-ball-note></span></div>
+					</div>
+					<div class="col-12">
+						<label class="form-label" id="rtcBookPlayersLabel" for="rtcBookPlayers">Players</label>
+						<div class="dropdown rtc-pick rtc-players" data-book-players>
+							<button type="button" class="form-select rtc-pick-toggle is-empty" id="rtcBookPlayers" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rtcBookPlayersLabel rtcBookPlayers"><span class="rtc-players-txt" data-book-players-text>Choose Players</span></button>
+							<div class="dropdown-menu rtc-pick-menu" role="listbox" aria-multiselectable="true" aria-labelledby="rtcBookPlayersLabel">
+								<div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" data-book-players-search placeholder="Search members, or type a guest's name" aria-label="Search members, or type a guest's name" autocomplete="off"></div>
+								<div data-book-players-items></div>
+							</div>
+						</div>
+					</div>
+					<div class="col-12"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. paid at booking" autocomplete="off"></div>
+					<div class="col-12"><div class="rtc-conflict" data-book-problem role="alert" hidden></div></div>
+				</div>
+			</div>
+			<div class="modal-footer justify-content-between">
+				<button type="button" class="btn btn-link fw-semibold" data-bs-dismiss="modal">Cancel</button>
+				<button type="submit" class="btn btn-primary" data-book-submit>Save Booking</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+<div class="modal fade" id="rtcBookDone" tabindex="-1" aria-labelledby="rtcBookDoneTitle" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content rtc-done-modal">
+			<div class="modal-header gap-2">
+				<h2 class="modal-title fs-5 me-auto" id="rtcBookDoneTitle">Booking Saved</h2>
+				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
+			</div>
+			<div class="modal-body">
+				<div class="rtc-label mb-1">Tell the Caller</div>
+				<div class="rtc-done-say">
+					<p class="rtc-done-lead" data-done-lead></p>
+					<ul class="rtc-done-moves" data-done-moves hidden></ul>
+				</div>
+				<dl class="rtc-done-facts" data-done-facts></dl>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-done-ok>Done</button>
+			</div>
+		</div>
+	</div>
+</div>

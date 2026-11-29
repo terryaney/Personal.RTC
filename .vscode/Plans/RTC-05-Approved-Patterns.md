@@ -595,5 +595,18 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - Staff wording comes from its own query (`StaffBookings`) over the tables; public wording only from `PublicBookingView`. Both become `CourtSchedule.Item` rows, so one grid and one partial draw both.
 - The `Refresh` handler returns the staff parts too, so a desk screen stays current.
 
+## 43. Booking dialog: a JSON save with a server confirm (approved 2026-11-28)
+**What:** the staff booking dialog for a Reservation on Court Availability: a Bootstrap modal filled from a GET handler and saved through a POST JSON handler that answers with a problem, a confirm or the saved result (RTC-15 step 5; RTC-04 "Booking dialog (staff)").
+
+**Example files:** `Pages/Courts/_BookingDialog.cshtml`, `Pages/Courts/Index.cshtml.cs` (`OnGetDialogAsync`, `OnGetMembersAsync`, `OnPostSaveAsync`, `CanBook`, `BooksAnyStart`), `Pages/Courts/Services/` (`BookingDialog`, `BookingMembers`, `BookingSave`), `Scripts/rtc/booking-dialog.ts`, `CourtSchedule.View.Opens` and `refreshCourts()` in `court-refresh.ts`, the Booking dialog section of `rtc.css`.
+
+**Decisions:**
+- **Handlers:** named handlers on the page (RTC-00), each refusing a sign-in without the policy with a bare 403. The dialog's markup is rendered only when it can be used (`CanBook`: staff on today or later), with the handler URLs and the antiforgery token on it; POSTs send the token in the `RequestVerificationToken` header.
+- **Open fresh:** opening the dialog fetches the day's data each time (open and booked half hours from `CourtDay`, rates, ball machines, the busiest members), so it never works from a stale page. A search box over a large list asks the server 200ms after the last key.
+- **One save, three answers:** the POST returns a `Result` with exactly one of `Problem` (message plus the field to focus), `Check` (what staff must confirm; confirming re-sends with `Confirmed`) or `Saved` (display-ready text for the follow-up dialog). The server repeats every check the script makes; the script's checks only answer faster.
+- **One transaction:** the checks that read other bookings (conflicts, ball machines) and the inserts run in one transaction, and a `DbUpdateException` from the slot unique index becomes a "someone else just booked" problem.
+- **After a save:** the follow-up dialog opens once the first has closed (a modal shown while another closes loses its backdrop), and the page's parts redraw through the Refresh handler.
+- **Pickers:** the dialog's single-choice dropdowns are to use the shared pattern 14 picker (RTC-15 step 5a); multi-pick lists built from data (Players, the court rows) stay the dialog's own, in the picker's menu style.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.
