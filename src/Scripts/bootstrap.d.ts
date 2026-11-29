@@ -14,6 +14,7 @@ declare namespace bootstrap {
 		static getOrCreateInstance( element: Element, options?: DropdownOptions ): Dropdown;
 		show(): void;
 		hide(): void;
+		update(): void;
 	}
 
 	class Modal {

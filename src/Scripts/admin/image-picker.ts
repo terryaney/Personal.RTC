@@ -1,5 +1,6 @@
 import { closest, requestToken } from "./dom.js";
 import { filesOf, clearFiles } from "./file-drop.js";
+import { pickerPopper } from "../shared/picker.js";
 
 export interface PickerImage {
 	id: number;
@@ -82,10 +83,7 @@ function build( host: HTMLElement ): void {
 		} );
 	}
 
-	// Flipped above the button, the panel's top (and its filters) would sit under the sticky header; it opens below and the page scrolls to it.
-	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle, {
-		popperConfig: config => ( { ...config, modifiers: [ ...( config.modifiers as object[] | undefined ?? [] ), { name: "flip", enabled: false } ] } )
-	} );
+	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle, { popperConfig: pickerPopper( false ) } );
 
 	const popover = new bootstrap.Popover( thumb, {
 		trigger: "click",
@@ -137,6 +135,8 @@ function build( host: HTMLElement ): void {
 
 		list.replaceChildren( ...top, ...divider, ...result.images.map( row ), ...empty, ...more );
 		list.removeAttribute( "aria-busy" );
+		// The panel opened at the loading note's height; placed again, it moves above when the list no longer fits below.
+		dropdown.update();
 	};
 
 	const load = async () => {
@@ -184,11 +184,8 @@ function build( host: HTMLElement ): void {
 		void load();
 	} );
 	toggle.addEventListener( "shown.bs.dropdown", () => {
-		// Popper places the menu after this event, so the scroll and focus wait a frame.
-		requestAnimationFrame( () => {
-			list.parentElement?.scrollIntoView( { block: "nearest" } );
-			search.focus();
-		} );
+		// Popper places the menu after this event, so the focus waits a frame.
+		requestAnimationFrame( () => search.focus() );
 	} );
 
 	filter.addEventListener( "change", () => void load() );

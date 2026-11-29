@@ -27,7 +27,7 @@
 				<div class="row g-3">
 					<div class="col-12">
 						<div class="rtc-bk-when">
-							<div><label class="form-label" for="rtcBookStart">Start</label><select class="rtc-num" id="rtcBookStart" data-pick></select></div>
+							<div><label class="form-label" for="rtcBookStart">Start</label><select id="rtcBookStart" data-picker data-picker-button="rtc-num"></select></div>
 							<div>
 								<span class="form-label d-block" id="rtcBookLenLabel">Length</span>
 								<div class="btn-group rtc-seg rtc-len d-flex" role="group" aria-labelledby="rtcBookLenLabel">
@@ -36,7 +36,7 @@
 									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLen4" value="4"><label class="btn btn-outline-primary" for="rtcBookLen4">2 Hr</label>
 									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLenX" value="other"><label class="btn btn-outline-primary" for="rtcBookLenX">Other</label>
 								</div>
-								<div class="mt-2" data-book-end-wrap hidden><label class="form-label small mb-1" for="rtcBookEnd">End Time</label><select class="rtc-num" id="rtcBookEnd" data-pick></select></div>
+								<div class="mt-2" data-book-end-wrap hidden><label class="form-label small mb-1" for="rtcBookEnd">End Time</label><select id="rtcBookEnd" data-picker data-picker-button="rtc-num"></select></div>
 							</div>
 						</div>
 						<div data-book-suggest aria-live="polite"></div>
@@ -48,7 +48,7 @@
 					</div>
 					<div class="col-sm-6">
 						<label class="form-label" for="rtcBookType">Type</label>
-						<select id="rtcBookType" data-pick><option value="Reservation" selected>Reservation</option></select>
+						<select id="rtcBookType" data-picker><option value="Reservation" selected>Reservation</option></select>
 					</div>
 					<div class="col-sm-6 rtc-ball-col">
 						<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><span class="rtc-ball-free" data-book-ball-note></span></div>
@@ -58,7 +58,7 @@
 						<div class="dropdown rtc-pick rtc-players" data-book-players>
 							<button type="button" class="form-select rtc-pick-toggle is-empty" id="rtcBookPlayers" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rtcBookPlayersLabel rtcBookPlayers"><span class="rtc-players-txt" data-book-players-text>Choose Players</span></button>
 							<div class="dropdown-menu rtc-pick-menu" role="listbox" aria-multiselectable="true" aria-labelledby="rtcBookPlayersLabel">
-								<div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" data-book-players-search placeholder="Search members, or type a guest's name" aria-label="Search members, or type a guest's name" autocomplete="off"></div>
+								<div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" data-book-players-search data-picker-find placeholder="Search members, or type a guest's name" aria-label="Search members, or type a guest's name" autocomplete="off"></div>
 								<div data-book-players-items></div>
 							</div>
 						</div>

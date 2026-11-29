@@ -209,6 +209,7 @@
 
 .admin-picker-menu {
 	--bs-dropdown-min-width: 100%;
+	--bs-dropdown-zindex: 1025;
 	max-height: 20rem;
 	overflow-y: auto;
 }
@@ -808,7 +809,7 @@ body.admin-dragging {
 .admin-thumb-popover { --bs-popover-max-width: none; }
 .admin-thumb-popover .popover-header { max-width: 13.5rem; overflow-wrap: anywhere; font-size: .875rem; }
 .admin-thumb-pop { display: block; width: 12rem; max-height: 16rem; object-fit: contain; border-radius: .375rem; }
-.admin-img-panel { width: min(30rem, 92vw); padding: .5rem; }
+.admin-img-panel { --bs-dropdown-zindex: 1025; width: min(30rem, 92vw); padding: .5rem; }
 .admin-img-panel-filters { display: flex; gap: .5rem; padding: .25rem .25rem .5rem; }
 .admin-img-panel-filters > .admin-picker { flex: 0 1 12rem; min-width: 0; }
 .admin-img-panel-filters > .form-control { flex: 1 1 0; min-width: 0; }

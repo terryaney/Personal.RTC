@@ -1,4 +1,5 @@
-import { esc, makePicker, popper, syncPickers } from "./pick.js";
+import { esc } from "../shared/dom.js";
+import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 
 /* The staff booking dialog, a Reservation (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
@@ -79,7 +80,7 @@ export function startBookingDialog(): void {
 	let confirmed = false;
 	let saving = false;
 
-	root.querySelectorAll<HTMLSelectElement>( "select[data-pick]" ).forEach( s => makePicker( s ) );
+	startPickers( publicLook, root );
 
 	const d = (): Day => day!;
 	const rateById = ( id: number ): Rate => d().rates.find( r => r.id === id )!;
@@ -305,7 +306,7 @@ export function startBookingDialog(): void {
 	bootstrap.Dropdown.getOrCreateInstance( pBtn, {
 		autoClose: "outside",
 		popperConfig: config => {
-			const base = popper( false )( config );
+			const base = pickerPopper( false )( config );
 			// A transform on this menu would become the containing block of the fixed rate menus inside it and misplace them.
 			return { ...base, modifiers: [ ...( base.modifiers as unknown[] ), { name: "computeStyles", options: { gpuAcceleration: false } } ] };
 		}
@@ -371,7 +372,7 @@ export function startBookingDialog(): void {
 	/* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it. */
 	const paidHtml = ( p: Picked, k: number ): string => `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ p.paid ? PAY[ p.paid ] : "not paid" }" title="${ p.paid ? `Paid by ${ PAY[ p.paid ] }` : "Not paid" }">${ p.paid === "Credit" ? CARD : BILL }</button>
 		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ ( Object.keys( PAY ) as Exclude<Paid, "">[] ).map( v => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v }" data-paid="${ v }" data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ PAY[ v ] }</span></button>` ).join( "" ) }</div></div>`;
-	const makePaid = ( scope: ParentNode ): void => scope.querySelectorAll( "[data-paid-btn]" ).forEach( b => bootstrap.Dropdown.getOrCreateInstance( b, { popperConfig: popper( true ) } ) );
+	const makePaid = ( scope: ParentNode ): void => scope.querySelectorAll( "[data-paid-btn]" ).forEach( b => bootstrap.Dropdown.getOrCreateInstance( b, { popperConfig: pickerPopper( true ) } ) );
 	const customBox = ( p: Picked, k: number ): string => `<input class="form-control form-control-sm rtc-num rtc-custom" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="$ per hour" aria-label="Custom hourly price for ${ esc( p.name ) }" data-k="${ k }" value="${ esc( p.custom ) }"${ rateById( p.rate ).kind === "custom" ? "" : " hidden" }>`;
 
 	/** A picked player anchored at the top, with their rate picker and Paid beside them. */
@@ -381,7 +382,15 @@ export function startBookingDialog(): void {
 			: `<button type="button" class="dropdown-item" role="option" aria-selected="true" data-gi="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( p.name ) }<small>New guest, added when the booking saves</small></span>${ G_CHIP }</button>`;
 		const fee = p.guest ? ` data-guest-fee="${ p.feeWaived ? "off" : "on" }"` : "";
 
-		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-pick-columns${ fee }>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k ) }</div></div>`;
+		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-picker data-picker-columns${ fee }>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k ) }</div></div>`;
+	};
+
+	/** A guest's Guest Fee switch in the Rates header of their rate picker. */
+	const guestFeeSwitch = ( select: HTMLSelectElement ): string => {
+		const fee = select.dataset.guestFee;
+		const k = select.dataset.k;
+
+		return !fee ? "" : `<span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookGf${ k }" data-gf="${ k }"${ fee === "on" ? " checked" : "" }><label class="form-check-label" for="rtcBookGf${ k }">Guest Fee</label></span>`;
 	};
 
 	const words = (): string[] => pSearch.value.trim().toLowerCase().split( /\s+/ ).filter( Boolean );
@@ -404,7 +413,7 @@ export function startBookingDialog(): void {
 
 		pItems.innerHTML = ( top + ( top && rest ? "<hr class=\"dropdown-divider\">" : "" ) + rest || waiting || "<div class=\"rtc-pick-foot border-0 mt-0\">No matches.</div>" )
 			+ "<div class=\"rtc-pick-foot\">Busiest reservers first, up to 100, guests (G) included. Type to search everyone.</div>";
-		pItems.querySelectorAll<HTMLSelectElement>( "select" ).forEach( s => makePicker( s, true ) );
+		pItems.querySelectorAll<HTMLSelectElement>( "select[data-picker]" ).forEach( s => makePicker( s, publicLook, { headControl: guestFeeSwitch } ) );
 		makePaid( pItems );
 		syncPickers();
 	};
@@ -466,17 +475,6 @@ export function startBookingDialog(): void {
 			( pItems.querySelector<HTMLElement>( "[data-new-guest]:not(:disabled)" ) ?? pItems.querySelector<HTMLElement>( ":scope > [data-id][aria-selected=false]" ) )?.click();
 		}
 	} );
-
-	// Bootstrap closes the menu (and the dialog) on Escape, so a search with text is only cleared first.
-	window.addEventListener( "keydown", e => {
-		const box = e.target instanceof Element ? e.target.closest<HTMLInputElement>( ".rtc-book .rtc-pick-search input" ) : null;
-		if ( e.key !== "Escape" || !box?.value ) return;
-
-		e.preventDefault();
-		e.stopPropagation();
-		box.value = "";
-		box.dispatchEvent( new Event( "input" ) );
-	}, true );
 
 	pItems.addEventListener( "click", e => {
 		const target = e.target as Element;
@@ -635,7 +633,7 @@ export function startBookingDialog(): void {
 		problemBox.textContent = message;
 		problemBox.hidden = false;
 
-		if ( field === "start" ) document.getElementById( "rtcBookStartBtn" )?.focus();
+		if ( field === "start" ) document.getElementById( "rtcBookStart" )?.focus();
 		else if ( field === "courts" ) chainBox.querySelector<HTMLElement>( ".rtc-chain-pick > button" )?.focus();
 		else if ( field === "players" ) pBtn.focus();
 		else if ( field?.startsWith( "custom:" ) ) {

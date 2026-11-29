@@ -1,5 +1,4 @@
-export const closest = <T extends Element = HTMLElement>( target: EventTarget | null, selector: string ): T | null =>
-	target instanceof Element ? target.closest<T>( selector ) : null;
+export { closest } from "../shared/dom.js";
 
 export const requestToken = ( scope: ParentNode = document ): string =>
 	scope.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )?.value ?? "";

@@ -4531,7 +4531,7 @@ a.rtc-wk-step:hover {
 	}
 }
 
-/* Picker (Scripts/rtc/pick.ts): pattern 14's behaviour on the plain 1px dropdown, a green glowing dot for the chosen rows */
+/* Picker (Scripts/shared/picker.ts, publicLook): pattern 14's behaviour on the plain 1px dropdown, a green glowing dot for the chosen rows */
 .rtc-pick {
 	min-width: 0;
 }
@@ -4555,6 +4555,7 @@ a.rtc-wk-step:hover {
 
 .rtc-pick-menu {
 	--bs-dropdown-min-width: 100%;
+	--bs-dropdown-zindex: 1025;
 	--bs-dropdown-padding-x: .3rem;
 	--bs-dropdown-padding-y: .3rem;
 	--bs-dropdown-item-padding-x: .55rem;
@@ -4995,14 +4996,14 @@ a.rtc-wk-step:hover {
 }
 
 /* The Guest Fee switch, right-aligned in the rate menu's Rates header */
-.rtc-gf {
+.rtc-pick-head {
 	display: flex;
 	gap: .75rem;
 	align-items: center;
 	justify-content: space-between;
 }
 
-.rtc-book .rtc-gf .form-check {
+.rtc-book .rtc-pick-head .form-check {
 	display: flex;
 	gap: .35rem;
 	align-items: center;
@@ -5016,14 +5017,14 @@ a.rtc-wk-step:hover {
 	text-transform: none;
 }
 
-.rtc-book .rtc-gf .form-check-input {
+.rtc-book .rtc-pick-head .form-check-input {
 	float: none;
 	width: 2em;
 	height: 1.1em;
 	margin: 0;
 }
 
-.rtc-gf .form-check-label {
+.rtc-pick-head .form-check-label {
 	cursor: pointer;
 }
 

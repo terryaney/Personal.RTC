@@ -1,5 +1,5 @@
 import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit, startReveals } from "./admin/form-fields.js";
-import { startPickers } from "./admin/picker.js";
+import { startPickers, adminLook } from "./shared/picker.js";
 import { startConfirm } from "./admin/confirm.js";
 import { startRowSort } from "./admin/row-sort.js";
 import { startCardSort } from "./admin/card-sort.js";
@@ -31,7 +31,7 @@ import { startFlyers } from "./shared/flyers.js";
 scrollToFormErrors();
 startRowLists();
 startNumberBoxes();
-startPickers();
+startPickers( adminLook );
 startConfirm();
 startRowSort();
 startCardSort();
