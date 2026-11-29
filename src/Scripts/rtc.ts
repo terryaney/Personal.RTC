@@ -8,6 +8,7 @@ import { startFlyers } from "./shared/flyers.js";
 import { startCourtRefresh } from "./rtc/court-refresh.js";
 import { startCourtPager } from "./rtc/court-pager.js";
 import { startBookingDialog } from "./rtc/booking-dialog.js";
+import { startPaymentNeeded } from "./rtc/payment-needed.js";
 
 startSubmenus();
 startBanners();
@@ -19,3 +20,4 @@ startFlyers();
 startCourtRefresh();
 startCourtPager();
 startBookingDialog();
+startPaymentNeeded();

@@ -13,7 +13,10 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 	public const string ScheduleView = "schedule";
 
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
-	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule );
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Player> Payments );
+
+	/// <param name="PaidBy">"Cash" or "Credit".</param>
+	public sealed record PaidInput( int PlayerId, string? PaidBy );
 
 	/// <summary>Signed in with the Bookings policy: every name, the Full Schedule switch, quick-book and any date (RTC-04).</summary>
 	public bool Staff { get; private set; }
@@ -53,6 +56,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 	/// <summary>The Full Schedule, at <c>/courts/{site}/schedule</c>: every name for staff; the public's render is reachable only by that address until Terry decides (RTC-04).</summary>
 	public CourtSchedule.View? Schedule { get; private set; }
 
+	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
+	public IReadOnlyList<PaymentNeeded.Player> Payments { get; private set; } = [];
+
 	/// <returns>This page for the same site and day, with <paramref name="view"/>; app-relative.</returns>
 	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, ClubTime.Today( time ), view );
 
@@ -67,7 +73,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments ) );
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members.</summary>
@@ -97,6 +103,17 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		return new JsonResult( await BookingSave.SaveAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+	}
+
+	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>
+	public async Task<IActionResult> OnPostPaidAsync( string site, [FromBody] PaidInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null || !Enum.TryParse<PaymentMethod>( input.PaidBy, out var paidBy ) || !Enum.IsDefined( paidBy ) ) return BadRequest();
+
+		var set = await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId, paidBy, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+
+		return set ? new NoContentResult() : NotFound();
 	}
 
 	/// <summary>Only Admin books a start already past today, until Terry decides whether another role should (RTC-04, RTC-11).</summary>
@@ -144,6 +161,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen ) : CourtSchedule.Public( day );
 			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null );
 		}
+
+		if ( Staff ) Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );
 
 		return true;
 	}

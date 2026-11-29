@@ -3959,14 +3959,21 @@ a.rtc-wk-step:hover {
 
 /* The 60-Min and 90-Min lines beside the week strip, their rule level with its bottom edge */
 .rtc-qb {
-	flex: 0 1 24rem;
+	flex: 1 1 24rem;
 	min-width: 0;
 }
 
+/* The 90-Min column stacks under the 60-Min one when both don't fit side by side */
 .rtc-qb .rtc-av {
-	gap: .3rem 2rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: .6rem 2rem;
 	padding-bottom: .45rem;
 	border-bottom: 1px solid var(--rtc-line);
+}
+
+.rtc-qb .rtc-av > div {
+	flex: 1 0 auto;
 }
 
 .rtc-qb .rtc-av li {
@@ -4049,7 +4056,7 @@ a.rtc-wk-step:hover {
 @media (min-width: 992px) {
 	.rtc-week-row {
 		display: grid;
-		grid-template-columns: minmax(0, 44rem) minmax(18rem, 1fr);
+		grid-template-columns: minmax(0, 44rem) minmax(30rem, 1fr);
 		gap: 0 2.5rem;
 	}
 
@@ -5187,6 +5194,62 @@ a.rtc-wk-step:hover {
 
 [data-bookable] .rtc-cg-cell:hover {
 	background: var(--rtc-blue-tint);
+}
+
+/* Payment Needed, above the staff's Open Times or Full Schedule: _PaymentNeeded.cshtml and Scripts/rtc/payment-needed.ts */
+.rtc-pay {
+	padding: .6rem .8rem;
+	margin-bottom: .75rem;
+	font-size: .92rem;
+	background: #fdecea;
+	border-left: 4px solid #b42318;
+}
+
+.rtc-pay ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1.25rem;
+	padding: 0;
+	margin: .25rem 0 0;
+	list-style: none;
+}
+
+.rtc-pay .rtc-action,
+.rtc-pay .rtc-action:focus {
+	font-weight: 700;
+	color: #8a1c12;
+}
+
+.rtc-pay .rtc-action:hover {
+	text-decoration: underline;
+}
+
+.rtc-pay small {
+	color: #5c2a24;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-pay-menu {
+	--bs-dropdown-min-width: 8.5rem;
+}
+
+.rtc-pay-menu .dropdown-item {
+	display: flex;
+	gap: .5rem;
+	align-items: center;
+}
+
+.rtc-pay-cash,
+.rtc-pay-credit {
+	flex: none;
+	width: 1.1em;
+	height: 1.1em;
+	background: var(--rtc-green-ink);
+	mask: url(../img/pay-cash.svg) center / contain no-repeat;
+}
+
+.rtc-pay-credit {
+	mask-image: url(../img/pay-credit.svg);
 }
 
 @media (max-width: 575.98px) {

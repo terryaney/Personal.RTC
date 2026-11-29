@@ -1,0 +1,23 @@
+@model IReadOnlyList<Rtc.Web.Pages.Courts.PaymentNeeded.Player>
+@* Scripts/rtc/court-refresh.ts mirrors this markup (paymentHtml). *@
+@if ( Model.Count > 0 )
+{
+	<div class="rtc-pay" role="region" aria-label="Payment Needed">
+		<strong>Payment Needed</strong> <span class="text-secondary">(@Model.Count @( Model.Count == 1 ? "player" : "players" ); pick a name to set how they paid)</span>
+		<ul>
+			@foreach ( var player in Model )
+			{
+				<li>
+					<span class="dropdown">
+						<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@player.Name</button>
+						<span class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
+							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay="Cash"><i class="rtc-pay-cash" aria-hidden="true"></i>Cash</button>
+							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay="Credit"><i class="rtc-pay-credit" aria-hidden="true"></i>Credit</button>
+						</span>
+					</span>
+					<small>@player.Where</small>
+				</li>
+			}
+		</ul>
+	</div>
+}

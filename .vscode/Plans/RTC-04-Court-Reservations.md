@@ -191,6 +191,12 @@ The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Terry, 2026
   - Group Name, Reason and a typed program are 100 characters at most.
   - Booking Saved names the type's field (Group Name, Program, Instructor or Reason), Players only when there are any, and Ball Machine only for a Reservation; a Closed booking reads "Court 5 is closed {day}, from … to …".
   - Repeat isn't offered until series (step 9).
+- **As built for Payment Needed (RTC-15 step 7, approved 2026-11-29; RTC-05 pattern 42):**
+  - The callout sits under the date row, above Open Times or the Full Schedule, for staff on any day, past and future included, so the desk can catch up on a payment later. The "no past days" rule is only for new bookings.
+  - Each unpaid player is listed by the booking's start, as "{First Last} Court N, 10am–11:30am" (the courts the booking starts on and its whole time), with no "(G)" for a guest, as v2 has it. With nobody unpaid there's no callout.
+  - A name's menu has Cash and Credit; picking one saves at once and the callout redraws without that name, with focus on the next name. No toast: the name leaving the list is the confirmation.
+  - Open Booking comes with Edit Booking (step 8). Until then setting Paid writes the booking's Updated By and At but no history row.
+  - The 2-minute refresh redraws the callout too, except while one of its menus is open.
 
 ## Members and fee split (after reservations go live)
 A `Member` table would let staff pick players by name instead of retyping them, and let reports work out who owes what.
@@ -238,6 +244,7 @@ An admin **Reports** section (Terry, 2026-11-28, replacing `/staff/reports`), fo
   - **Quick-book** (staff only, Terry, 2026-11-24): to the right of the week strip, **60-Min Reservations** and **90-Min Reservations** columns, top-aligned with the Open Times / Full Schedule switch, a light rule under both on the week strip's bottom edge, and **Book Other Time** centred below.
     - Each column lists the next three start times from the time of day today, or from opening on a later day (Terry, 2026-11-28), that have at least one reservation free, skipping full ones, with the capacity count: "**2** available 4pm–5pm". Each is an action link (colour change on hover, no underline) opening the booking dialog with that start and length.
     - A column with none left reads "**0** available until close". Fewer than three left shows fewer rows.
+    - The two columns never overlap (Terry, 2026-11-29): on desktop the quick-book column is at least 30rem wide so both fit side by side, below that it takes its own row under the week strip, and whenever the two still don't fit the 90-Min column stacks under the 60-Min one.
     - **Book Other Time** (Terry, 2026-11-28, renamed from Find Other Time) opens the dialog with no start. It's on only while any court has any open time (even 30 minutes) from now until close.
   - Click an open slot on the Full Schedule to open the booking dialog (below): court(s), start, length, type, players or group or program, instructor, repeat (weekly on chosen days until a date), and desk notes.
   - The conflict message names the clashing booking; the "public will see" line is hidden for now.

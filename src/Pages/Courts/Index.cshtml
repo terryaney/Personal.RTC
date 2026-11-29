@@ -6,7 +6,11 @@
 	var site = Model.Site;
 	string[] words = [ "No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty" ];
 	var count = Model.Courts < words.Length ? words[ Model.Courts ] : Model.Courts.ToString();
-	var refresh = Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = Model.IsToday ? null : Model.Date.ToString( "yyyy-MM-dd" ), view = Model.View } );
+	var refreshDate = Model.IsToday ? null : Model.Date.ToString( "yyyy-MM-dd" );
+	@* A null view fails the route's regex and the link comes back empty, so Open Times leaves it out. *@
+	var refresh = Model.View is null
+		? Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = refreshDate } )
+		: Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = refreshDate, view = Model.View } );
 
 	ViewData[ "Title" ] = $"{site.ShortName} Court Availability";
 	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the next {Model.BookingWindowDays} days.";
@@ -67,6 +71,13 @@
 					</ul>
 				}
 			</div>
+			@if ( Model.Staff )
+			{
+				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )">
+					@Html.AntiForgeryToken()
+					<div data-court-pay-list><partial name="_PaymentNeeded" model="Model.Payments" /></div>
+				</div>
+			}
 			@if ( Model.View is not null )
 			{
 				<div data-court-schedule>

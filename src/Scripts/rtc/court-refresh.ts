@@ -11,7 +11,8 @@ interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
 interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; }
 interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; }
-interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; }
+interface PayPlayer { id: number; name: string; where: string; }
+interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; }
 
 const text = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
@@ -86,6 +87,27 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 	return `${ pager }<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour">${ cells }${ blocks }${ now }</div></div>`;
 };
 
+/* Mirrors Pages/Courts/_PaymentNeeded.cshtml. */
+const paymentHtml = ( players: PayPlayer[] ): string => {
+	if ( players.length === 0 ) return "";
+
+	const item = ( p: PayPlayer, paid: string ): string =>
+		`<button type="button" class="dropdown-item" role="menuitem" data-pay-player="${ p.id }" data-pay="${ paid }"><i class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"></i>${ paid }</button>`;
+
+	const rows = players.map( p => `<li>
+		<span class="dropdown">
+			<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">${ text( p.name ) }</button>
+			<span class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">${ item( p, "Cash" ) }${ item( p, "Credit" ) }</span>
+		</span>
+		<small>${ text( p.where ) }</small>
+	</li>` ).join( "" );
+
+	return `<div class="rtc-pay" role="region" aria-label="Payment Needed">
+		<strong>Payment Needed</strong> <span class="text-secondary">(${ players.length } ${ players.length === 1 ? "player" : "players" }; pick a name to set how they paid)</span>
+		<ul>${ rows }</ul>
+	</div>`;
+};
+
 let refreshNow: () => Promise<void> = async () => { };
 
 /** Redraws the 60/90-Min lines and the board now, e.g. after a booking saves. */
@@ -98,6 +120,7 @@ export function startCourtRefresh(): void {
 
 	const open = board.querySelector<HTMLElement>( "[data-court-open]" );
 	const schedule = board.querySelector<HTMLElement>( "[data-court-schedule]" );
+	const pay = board.querySelector<HTMLElement>( "[data-court-pay-list]" );
 	let last = Date.now();
 
 	const refresh = async (): Promise<void> => {
@@ -114,6 +137,9 @@ export function startCourtRefresh(): void {
 			lines.innerHTML = linesHtml( data.lines );
 
 			if ( open ) open.innerHTML = data.open ? openHtml( data.open ) : closed;
+
+			// Redrawing would close a name's menu under the pointer; the next turn catches up.
+			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.payments );
 
 			if ( schedule ) {
 				const wrap = schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" );
