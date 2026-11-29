@@ -2335,7 +2335,7 @@ li:first-child > .rtc-menu-group {
 
 /* Our Pros (/pros, /pros/{slug}) */
 
-/* A pro's portrait, cropped from the top; an empty one is a grey box */
+/* A pro's portrait, cropped from the top; one with no photo is a grey box with a stock silhouette (Shared/Public/_ProSilhouette) */
 
 .rtc-portrait {
 	display: block;
@@ -2344,6 +2344,24 @@ li:first-child > .rtc-menu-group {
 	object-fit: cover;
 	object-position: top;
 	background: var(--rtc-line);
+}
+
+.rtc-portrait-blank {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	overflow: hidden;
+	color: var(--rtc-muted);
+}
+
+.rtc-portrait-blank svg {
+	width: 78%;
+	fill: currentColor;
+	opacity: .35;
+}
+
+.rtc-pro-grid .rtc-portrait-blank {
+	margin-bottom: .5rem;
 }
 
 .rtc-bio {

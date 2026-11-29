@@ -44,6 +44,10 @@ else
 									{
 										<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1" data-bs-toggle="tooltip" data-bs-title="Hidden from the public site. Enabled in the row menu shows them.">Disabled</span>
 									}
+									else if ( !pro.HasBio )
+									{
+										<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1" data-bs-toggle="tooltip" data-bs-title="Not listed on Our Pros or Private Lessons until they have a Bio. Still picked as a lesson's instructor.">Not on Our Pros page</span>
+									}
 									@if ( pro.Role is not null )
 									{
 										<span class="d-block small text-body-secondary fw-normal">@pro.Role</span>

@@ -9,6 +9,10 @@
 				{
 					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
 				}
+				else
+				{
+					<partial name="Public/_ProSilhouette" />
+				}
 				<strong>@pro.Name</strong>
 				@if ( pro.Line is not null )
 				{
@@ -22,6 +26,10 @@
 				@if ( pro.PhotoUrl is not null )
 				{
 					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+				}
+				else
+				{
+					<partial name="Public/_ProSilhouette" />
 				}
 				@pro.Name
 			</a>

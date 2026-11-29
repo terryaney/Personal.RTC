@@ -15,8 +15,8 @@ public static class PublicPage
 	public static string? Program( string site, SiteProgram? program ) =>
 		program is { Active: true, IsDeleted: false } ? $"~/{site}/programs/{program.Slug}" : null;
 
-	/// <returns>The pro's page while they're enabled and not deleted.</returns>
-	public static string? Pro( Pro? pro ) => pro is { Active: true, IsDeleted: false } ? $"~/pros/{pro.Slug}" : null;
+	/// <returns>The pro's page while they're enabled, not deleted and have a Bio.</returns>
+	public static string? Pro( Pro? pro ) => pro is { Active: true, IsDeleted: false } && !string.IsNullOrEmpty( pro.Bio ) ? $"~/pros/{pro.Slug}" : null;
 
 	/// <summary>The public site's service pages read the Indoor Site's groups: built-in ones by code, the shop's from Pro Shop.</summary>
 	/// <param name="groupCode">The group's built-in code; null for a shop group or the Pro Shop list.</param>

@@ -11,11 +11,11 @@ public static partial class ProCards
 	/// <param name="Teaching">The Bio's Teaching Experience section; null when it has none.</param>
 	public sealed record Row( ProCard Card, ProBio.Section? Teaching );
 
-	/// <returns>Active pros not deleted, in admin order, with their photos.</returns>
+	/// <returns>Active pros not deleted that have a Bio, in admin order, with their photos; an active pro with no Bio is still an instructor for a Private Lesson.</returns>
 	public static async Task<IReadOnlyList<Pro>> ActiveAsync( RtcDbContext db ) =>
 		await db.Pros.AsNoTracking()
 			.Include( p => p.Photo )
-			.Where( p => p.Active && !p.IsDeleted )
+			.Where( p => p.Active && !p.IsDeleted && p.Bio != null && p.Bio != "" )
 			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
 			.ToListAsync();
 
