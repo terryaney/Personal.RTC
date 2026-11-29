@@ -37,7 +37,7 @@ public static class Samples
 		IEnumerable<PublicBookingView> Booking( BookingType type, string label, TimeOnly start, TimeOnly end, string? instructor, string[] names, params int[] courts )
 		{
 			id++;
-			return courts.Select( c => new PublicBookingView( id, type, c, start, end, label, instructor, names ) );
+			return courts.Select( c => new PublicBookingView( id, type, c, start, end, label, instructor, type == BookingType.Closed ? "Net repair" : null, names ) );
 		}
 
 		return new CourtDay

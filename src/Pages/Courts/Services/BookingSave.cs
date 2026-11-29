@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>Saves a Reservation from the booking dialog: RTC-04's save checks, the conflict and ball machine checks with the insert in one transaction, then what Booking Saved shows.</summary>
+/// <summary>Saves a booking of any type from the booking dialog: RTC-04's save checks, the conflict and ball machine checks with the insert in one transaction, then what Booking Saved shows.</summary>
 public static class BookingSave
 {
 	/// <param name="MemberId">Null for a guest typed in the dialog, saved from <paramref name="Name"/>.</param>
@@ -15,10 +15,17 @@ public static class BookingSave
 	public sealed record SegmentInput( int Start, IReadOnlyList<int> Courts );
 
 	/// <param name="Start">Minutes after midnight.</param>
+	/// <param name="Type">A <see cref="BookingType"/> name; null is a Reservation.</param>
+	/// <param name="GroupName">Permanent Court Time's public name; blank saves as "PCT".</param>
+	/// <param name="ProgramName">Class / Program's program, picked or typed.</param>
+	/// <param name="Instructor">Private Lesson's instructor; blank for none.</param>
+	/// <param name="Reason">Closed's public reason; required for Closed.</param>
 	/// <param name="Confirmed">Staff answered Save's confirm, so players already booked and guests to add or with the fee waived are accepted.</param>
-	public sealed record Input( string Date, int Start, int End, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? Notes, bool Confirmed );
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed );
 
-	/// <param name="Field">What the dialog focuses: "start", "courts", "players" or "custom:{player index}"; null for none.</param>
+	public const int TextLimit = 100;
+
+	/// <param name="Field">What the dialog focuses: "start", "courts", "players", "custom:{player index}", "group", "program", "instructor" or "reason"; null for none.</param>
 	public sealed record Problem( string Message, string? Field );
 
 	/// <param name="Name">"Quinlan, Pat".</param>
@@ -49,24 +56,31 @@ public static class BookingSave
 		if ( date < DateOnly.FromDateTime( now ) ) return Fail( "A booking can't be made on a day that's already past.", null );
 		if ( date == DateOnly.FromDateTime( now ) && !anyStart && input.Start < BookingDialog.CurrentSlot( now ) ) return Fail( "That start time has already passed. Only an Admin can book an earlier start today.", "start" );
 
+		if ( !Enum.TryParse<BookingType>( input.Type ?? nameof( BookingType.Reservation ), out var type ) || !Enum.IsDefined( type ) ) return Fail( "Choose a type for the booking.", null );
+
 		var day = await CourtDay.LoadAsync( db, site, date );
 		if ( Shape( input, day ) is { } shape ) return new Result( shape, null, null );
 
+		var details = Details( type, input );
+		if ( details.Problem is not null ) return new Result( details.Problem, null, null );
+
 		var stretches = Stretches( input );
 		var lines = new List<Line>();
+		var players = TakesPlayers( type ) ? input.Players : [];
+		var ballMachine = type == BookingType.Reservation && input.BallMachine;
 
 		var rates = await db.CourtRates
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted && r.Kind != CourtRateKind.Pct )
 			.ToDictionaryAsync( r => r.Id );
 
-		var ids = input.Players.Where( p => p.MemberId is not null ).Select( p => p.MemberId!.Value ).Distinct().ToList();
+		var ids = players.Where( p => p.MemberId is not null ).Select( p => p.MemberId!.Value ).Distinct().ToList();
 		var members = await db.Members.Where( m => ids.Contains( m.Id ) && m.Active ).ToDictionaryAsync( m => m.Id );
 
-		if ( input.Players.Count == 0 ) return Fail( "Add at least one player to save a reservation.", "players" );
+		if ( type == BookingType.Reservation && players.Count == 0 ) return Fail( "Add at least one player to save a reservation.", "players" );
 
-		for ( var k = 0; k < input.Players.Count; k++ )
+		for ( var k = 0; k < players.Count; k++ )
 		{
-			var player = input.Players[ k ];
+			var player = players[ k ];
 			Member? member = null;
 			string name;
 
@@ -120,7 +134,7 @@ public static class BookingSave
 		await using var transaction = await db.Database.BeginTransactionAsync();
 
 		if ( await ClashAsync( db, site, date, stretches ) is { } clash ) return Fail( clash, "courts" );
-		if ( input.BallMachine && await MachineProblemAsync( db, site, date, input ) is { } machines ) return Fail( machines, null );
+		if ( ballMachine && await MachineProblemAsync( db, site, date, input ) is { } machines ) return Fail( machines, null );
 
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToDictionaryAsync( c => c.Number );
 
@@ -130,8 +144,12 @@ public static class BookingSave
 			Date = date,
 			Start = Time( input.Start ),
 			End = Time( input.End ),
-			Type = BookingType.Reservation,
-			BallMachine = input.BallMachine,
+			Type = type,
+			GroupName = details.GroupName,
+			ProgramName = details.ProgramName,
+			Instructor = details.Instructor,
+			Reason = details.Reason,
+			BallMachine = ballMachine,
 			Notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim(),
 			CreatedBy = staff,
 			CreatedAt = now
@@ -178,7 +196,39 @@ public static class BookingSave
 			return Fail( "Someone else just booked one of these courts. Court Availability above shows what's free now.", "courts" );
 		}
 
-		return new Result( null, null, Done( date, input, stretches, lines, added ) );
+		return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added ) );
+	}
+
+	/// <summary>A type's own fields, trimmed, with blanks as null; Group Name defaults to "PCT".</summary>
+	private sealed record Detail( Problem? Problem, string? GroupName = null, string? ProgramName = null, string? Instructor = null, string? Reason = null );
+
+	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
+	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;
+
+	private static Detail Details( BookingType type, Input input )
+	{
+		(string? Value, string? Field, string? Label) text = type switch
+		{
+			BookingType.Pct => ( input.GroupName, "group", "Group Name" ),
+			BookingType.Program => ( input.ProgramName, "program", "Class or Program" ),
+			BookingType.PrivateLesson => ( input.Instructor, "instructor", "Instructor" ),
+			BookingType.Closed => ( input.Reason, "reason", "Reason" ),
+			_ => ( null, null, null )
+		};
+
+		var value = string.IsNullOrWhiteSpace( text.Value ) ? null : text.Value.Trim();
+		if ( value?.Length > TextLimit ) return new Detail( new Problem( $"Keep the {text.Label} to {TextLimit} characters or fewer.", text.Field ) );
+
+		return type switch
+		{
+			BookingType.Pct => new Detail( null, GroupName: value ?? "PCT" ),
+			BookingType.Program when value is null => new Detail( new Problem( "Choose a class or program, or type its name.", "program" ) ),
+			BookingType.Program => new Detail( null, ProgramName: value ),
+			BookingType.PrivateLesson => new Detail( null, Instructor: value ),
+			BookingType.Closed when value is null => new Detail( new Problem( "Type why the court is closed, e.g. Net repair.", "reason" ) ),
+			BookingType.Closed => new Detail( null, Reason: value ),
+			_ => new Detail( null )
+		};
 	}
 
 	/// <returns>Why the times or courts can't be booked as sent, before anything is read but the day; null when they can.</returns>
@@ -295,24 +345,39 @@ public static class BookingSave
 		return guest;
 	}
 
-	private static Saved Done( DateOnly date, Input input, List<Stretch> stretches, List<Line> lines, List<string> added )
+	/// <returns>"Reservation", "Permanent Court Time", "Class / Program", "Private Lesson", "Closed".</returns>
+	public static string TypeName( BookingType type ) => type switch
+	{
+		BookingType.Pct => "Permanent Court Time",
+		BookingType.Program => "Class / Program",
+		BookingType.PrivateLesson => "Private Lesson",
+		BookingType.Closed => "Closed",
+		_ => "Reservation"
+	};
+
+	private static Saved Done( DateOnly date, Input input, BookingType type, Detail details, bool ballMachine, List<Stretch> stretches, List<Line> lines, List<string> added )
 	{
 		var when = $"{Long( date )}, from {Clock( input.Start )} to {Clock( input.End )}";
 		var first = stretches[ 0 ];
+		var verb = type == BookingType.Closed ? "closed" : "booked";
 
 		var lead = stretches.Count == 1
-			? $"{CourtsSay( first.Courts )} {( first.Courts.Count == 1 ? "is" : "are" )} booked {when}."
-			: $"Booked {when}, changing courts:";
+			? $"{CourtsSay( first.Courts )} {( first.Courts.Count == 1 ? "is" : "are" )} {verb} {when}."
+			: $"{char.ToUpperInvariant( verb[ 0 ] )}{verb[ 1.. ]} {when}, changing courts:";
 
-		var facts = new List<Fact>
+		var facts = new List<Fact> { new( "Type", [ TypeName( type ) ] ) };
+
+		switch ( type )
 		{
-			new( "Type", [ "Reservation" ] ),
-			new( lines.Count == 1 ? "Player" : "Players", [ .. lines.Select( RateLine ) ] )
-		};
+			case BookingType.Pct: facts.Add( new Fact( "Group Name", [ details.GroupName! ] ) ); break;
+			case BookingType.Program: facts.Add( new Fact( "Program", [ details.ProgramName! ] ) ); break;
+			case BookingType.PrivateLesson: facts.Add( new Fact( "Instructor", [ details.Instructor ?? "None" ] ) ); break;
+			case BookingType.Closed when details.Reason is not null: facts.Add( new Fact( "Reason", [ details.Reason ] ) ); break;
+		}
 
+		if ( lines.Count > 0 ) facts.Add( new Fact( lines.Count == 1 ? "Player" : "Players", [ .. lines.Select( RateLine ) ] ) );
 		if ( added.Count > 0 ) facts.Add( new Fact( "Guests Added", [ $"{string.Join( "; ", added )} (found by name next time)" ] ) );
-
-		facts.Add( new Fact( "Ball Machine", [ input.BallMachine ? "Yes" : "No" ] ) );
+		if ( type == BookingType.Reservation ) facts.Add( new Fact( "Ball Machine", [ ballMachine ? "Yes" : "No" ] ) );
 
 		if ( !string.IsNullOrWhiteSpace( input.Notes ) ) facts.Add( new Fact( "Desk Notes", [ input.Notes.Trim() ] ) );
 

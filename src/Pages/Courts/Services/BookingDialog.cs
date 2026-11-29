@@ -23,7 +23,11 @@ public static class BookingDialog
 	/// <param name="Machines">Ball machines booked per half hour from <paramref name="Opens"/>.</param>
 	/// <param name="Now">Minutes after midnight the grid centres on before a start is chosen: now today, opening on a later day.</param>
 	/// <param name="Earliest">The first start the Start picker offers, minutes after midnight: the half hour under way today, unless the sign-in may book earlier ones.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players );
+	/// <param name="Programs">The Class or Program picker's groups: Juniors, Adults &amp; Seniors, Club Events; a group with no names is left out.</param>
+	/// <param name="Instructors">The active pros' names, for a Private Lesson's Instructor.</param>
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors );
+
+	public sealed record ProgramChoices( string Label, IReadOnlyList<string> Names );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
@@ -56,8 +60,35 @@ public static class BookingDialog
 			await MachineCountAsync( db, site.Id, date ),
 			[ .. Enumerable.Range( 0, slots ).Select( i => machines.Count( m => m.Start <= opens + i * CourtDay.SlotMinutes && opens + i * CourtDay.SlotMinutes < m.End ) ) ],
 			await RatesAsync( db, site.Id, date ),
-			await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ) )
+			await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ) ),
+			await ProgramsAsync( db, site.Id ),
+			await db.Pros.AsNoTracking().Where( p => p.Active && !p.IsDeleted ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync()
 		);
+	}
+
+	/// <returns>The site's programs (Juniors; Adults &amp; Seniors) in admin order, then the site's and the club's events by title.</returns>
+	private static async Task<IReadOnlyList<ProgramChoices>> ProgramsAsync( RtcDbContext db, int siteId )
+	{
+		var programs = await db.SitePrograms.AsNoTracking()
+			.Where( p => p.SiteId == siteId && !p.IsDeleted )
+			.OrderBy( p => p.Sort )
+			.Select( p => new { p.Group, p.Name } )
+			.ToListAsync();
+
+		var events = await db.Events.AsNoTracking()
+			.Where( e => !e.IsDeleted && ( e.SiteId == null || e.SiteId == siteId ) )
+			.OrderBy( e => e.Title )
+			.Select( e => e.Title )
+			.ToListAsync();
+
+		List<ProgramChoices> groups =
+		[
+			new( "Juniors", [ .. programs.Where( p => p.Group == ProgramGroup.Junior ).Select( p => p.Name ).Distinct() ] ),
+			new( "Adults & Seniors", [ .. programs.Where( p => p.Group != ProgramGroup.Junior ).OrderBy( p => p.Group ).Select( p => p.Name ).Distinct() ] ),
+			new( "Club Events", [ .. events.Distinct() ] )
+		];
+
+		return [ .. groups.Where( g => g.Names.Count > 0 ) ];
 	}
 
 	/// <returns>The site's rates a player can be given, in admin order: every kind but PCT, which is a booking type (RTC-04).</returns>

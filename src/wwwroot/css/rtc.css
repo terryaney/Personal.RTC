@@ -284,6 +284,11 @@ h3 {
 	border: 1.5px solid #9aa6bd;
 }
 
+.form-control::placeholder {
+	color: var(--bs-secondary-color);
+	opacity: .55;
+}
+
 /* Bootstrap draws the chevron inside this padding, so long text would run under it. */
 .form-select {
 	padding-right: 2.25rem;
@@ -4550,7 +4555,7 @@ a.rtc-wk-step:hover {
 }
 
 .rtc-pick-toggle.is-empty {
-	color: #6b7487;
+	color: color-mix(in srgb, var(--bs-secondary-color) 55%, transparent);
 }
 
 .rtc-pick-menu {

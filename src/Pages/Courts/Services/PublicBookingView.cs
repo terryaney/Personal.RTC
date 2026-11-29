@@ -8,7 +8,8 @@ namespace Rtc.Web.Pages.Courts;
 /// </summary>
 /// <param name="Label">"Reservation", the PCT group's name, the class or program's name, "Private Lesson" or "Closed".</param>
 /// <param name="Instructor">A Private Lesson's instructor, shown as "with {instructor}"; null otherwise.</param>
-public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, IReadOnlyList<string> Names )
+/// <param name="Reason">A Closed court's reason; null otherwise.</param>
+public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, string? Reason, IReadOnlyList<string> Names )
 {
 	/// <returns>The site's bookings holding a court on <paramref name="date"/>, by court and start; cancelled and moved-inside bookings are left out.</returns>
 	public static async Task<IReadOnlyList<PublicBookingView>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
@@ -26,6 +27,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 				s.Booking.GroupName,
 				s.Booking.ProgramName,
 				s.Booking.Instructor,
+				s.Booking.Reason,
 				Names = s.Booking.Players
 					.Where( p => p.Member.DisplayMyName && !p.Member.IsGuest )
 					.OrderBy( p => p.Sort )
@@ -49,6 +51,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 				_ => "Closed"
 			},
 			r.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( r.Instructor ) ? r.Instructor : null,
+			r.Type == BookingType.Closed && !string.IsNullOrWhiteSpace( r.Reason ) ? r.Reason : null,
 			r.Names
 		) ) ];
 	}

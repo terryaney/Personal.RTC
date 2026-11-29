@@ -18,6 +18,8 @@ public class Booking
 	/// <summary>A Class / Program booking's program, as picked or typed.</summary>
 	public string? ProgramName { get; set; }
 	public string? Instructor { get; set; }
+	/// <summary>A Closed court's reason, shown publicly under "Closed"; null for none.</summary>
+	public string? Reason { get; set; }
 	/// <summary>A Reservation uses a ball machine (billing and the season's machine count).</summary>
 	public bool BallMachine { get; set; }
 	/// <summary>An outdoor class or lesson moved inside for rain on this date; its courts count as free.</summary>

@@ -89,3 +89,8 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 **Not built; RTC-10 question 11.** Pros sometimes run a small drop-in group that isn't a set program, promoted with a flyer and joined by asking at the desk. Today it's booked as a Private Lesson with several players (any number allowed).
 
 **Bring back when** the club wants them named and promoted: an instructor-led program with only the program editor's first step (Details: name, description, instructor), not in Events or the program pages' schedules, that a Private Lesson booking can be tied to, so the desk adds players to it and reports count it.
+
+## PCT groups and their members (Terry, 2026-11-29)
+**Not built.** A PCT booking keeps only its Group Name; it has no players (RTC-04), so closing a court over a PCT booking can only name the group, with no one to contact or email.
+
+**Bring back when** PCT is managed as a group: a PCT table (the group's name, its contact, linked members) that PCT bookings and their weekly series point at, so a series is managed per group and a cancellation can reach its members.

@@ -1,4 +1,6 @@
 @model Rtc.Web.Pages.Courts.CourtsModel
+@using Rtc.Web.Data
+@using Rtc.Web.Pages.Courts
 @* Scripts/rtc/booking-dialog.ts fills and drives this markup. *@
 @{
 	var date = Model.Date.ToString( "yyyy-MM-dd" );
@@ -48,12 +50,34 @@
 					</div>
 					<div class="col-sm-6">
 						<label class="form-label" for="rtcBookType">Type</label>
-						<select id="rtcBookType" data-picker><option value="Reservation" selected>Reservation</option></select>
+						<select id="rtcBookType" data-picker data-book-type>
+							@foreach ( var type in Enum.GetValues<BookingType>() )
+							{
+								<option value="@type" selected="@( type == BookingType.Reservation )">@BookingSave.TypeName( type )</option>
+							}
+						</select>
 					</div>
-					<div class="col-sm-6 rtc-ball-col">
+					<div class="col-sm-6 rtc-ball-col" data-book-for="Reservation">
 						<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><span class="rtc-ball-free" data-book-ball-note></span></div>
 					</div>
-					<div class="col-12">
+					<div class="col-sm-6" data-book-for="Pct" hidden>
+						<label class="form-label" for="rtcBookGroup">Group Name</label>
+						<input class="form-control" id="rtcBookGroup" data-book-group maxlength="@BookingSave.TextLimit" placeholder="PCT" autocomplete="off">
+					</div>
+					<div class="col-sm-6" data-book-for="Program" hidden>
+						<label class="form-label" for="rtcBookProgram">Class or Program</label>
+						<select id="rtcBookProgram" data-picker data-picker-search="Search programs, or type a new name" data-picker-typed data-book-program></select>
+					</div>
+					<div class="col-sm-6" data-book-for="PrivateLesson" hidden>
+						<label class="form-label" for="rtcBookInstructor">Instructor <span class="text-secondary fw-normal">(Optional)</span></label>
+						<select id="rtcBookInstructor" data-picker="optional" data-book-instructor></select>
+					</div>
+					<div class="col-sm-6" data-book-for="Closed" hidden>
+						<label class="form-label" for="rtcBookReason">Reason</label>
+						<input class="form-control" id="rtcBookReason" data-book-reason maxlength="@BookingSave.TextLimit" placeholder="e.g. Net repair" autocomplete="off" aria-describedby="rtcBookReasonHelp">
+						<div class="form-text" id="rtcBookReasonHelp">Shown on the public schedule under "Closed".</div>
+					</div>
+					<div class="col-12" data-book-for="Reservation PrivateLesson">
 						<label class="form-label" id="rtcBookPlayersLabel" for="rtcBookPlayers">Players</label>
 						<div class="dropdown rtc-pick rtc-players" data-book-players>
 							<button type="button" class="form-select rtc-pick-toggle is-empty" id="rtcBookPlayers" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rtcBookPlayersLabel rtcBookPlayers"><span class="rtc-players-txt" data-book-players-text>Choose Players</span></button>
@@ -63,12 +87,12 @@
 							</div>
 						</div>
 					</div>
-					<div class="col-12"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. paid at booking" autocomplete="off"></div>
+					<div class="col-12"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Help set up the ball machine" autocomplete="off"></div>
 					<div class="col-12"><div class="rtc-conflict" data-book-problem role="alert" hidden></div></div>
 				</div>
 			</div>
 			<div class="modal-footer justify-content-between">
-				<button type="button" class="btn btn-link fw-semibold" data-bs-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
 				<button type="submit" class="btn btn-primary" data-book-submit>Save Booking</button>
 			</div>
 		</form>

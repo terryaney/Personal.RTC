@@ -25,7 +25,7 @@ public static class CourtSchedule
 	/// <param name="Opens">The first row's start, minutes after midnight; each cell carries its own start for the booking dialog.</param>
 	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens );
 
-	/// <returns>The public's items: the label, an instructor as "with {name}", and the names the public may see.</returns>
+	/// <returns>The public's items: the label, an instructor as "with {name}", a Closed court's reason, and the names the public may see.</returns>
 	public static IReadOnlyList<Item> Public( CourtDay day ) => [ .. day.Bookings.Select( b => new Item(
 		b.BookingId,
 		b.Type,
@@ -33,7 +33,7 @@ public static class CourtSchedule
 		b.Start,
 		b.End,
 		b.Label,
-		Join( b.Instructor is null ? null : $"with {b.Instructor}", b.Names.Count == 0 ? null : string.Join( ", ", b.Names ) ),
+		Join( b.Instructor is null ? null : $"with {b.Instructor}", b.Reason, b.Names.Count == 0 ? null : string.Join( ", ", b.Names ) ),
 		false
 	) ) ];
 

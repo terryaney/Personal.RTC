@@ -83,7 +83,14 @@ A player's name shows publicly only when that member's **Display My Name on Rese
 
 The public grid is built from a **projection** (`PublicBookingView`) that includes only the names the public may see. Other names never reach the public page's HTML or JSON, so it isn't just CSS hiding them. It's a C# record and query in the Courts feature, not a SQL view, and its PCT label is the group name ("PCT"), where the mock said "Permanent Court Time" (approved 2026-11-28, RTC-15 step 1).
 
-Whole-site closures use site hours exceptions (below). A **Closed** booking type covers a single court under repair, showing "Closed" plus an optional reason (confirmed for the first implementation, 2026-11-16).
+Whole-site closures use site hours exceptions (below). A **Closed** booking type covers a single court under repair, showing "Closed" plus its reason (confirmed for the first implementation, 2026-11-16; the reason is required, Terry, 2026-11-29).
+
+**Closed over existing bookings (Terry, 2026-11-29; built after Edit, delete and History, RTC-15 step 8a):**
+- Closed can take any time on one or more courts for the whole time: every court is offered, booked or not, and there are no moves.
+- A danger alert in the dialog warns that bookings in that window will be cancelled or shortened, and asks staff to reschedule any reservations before closing the court if they can.
+- **What happens to each booking on a closed court in the window:** wholly inside it, cancelled; overlapping one end, shortened to the time outside it; running through the whole window (before and after), cancelled, since a booking can't be split in two; also on other courts then (a class on Courts 1 and 2), it only loses the closed court. Cancelling and shortening are step 8's delete and edit, with their History rows; a series date closed over becomes that date's exception (step 9).
+- **Save's confirm lists:** each cancelled or shortened Reservation's players to contact, and whether each gets an email; a PCT booking's group name only (it has no players; a PCT table with members is in RTC-11); "Let {pros} know the court is closed." for lessons (each pro once); and "The following classes were cancelled: …".
+- **Email:** each Reservation player with an email gets a plain-text email naming the reason ("cancelled", or "shortened to 4pm–5pm"), sent through the email stub (logged in Development) until the booking email's prototype (RTC-15 step 16) styles it.
 
 ## Data
 | Table | Columns |
@@ -167,13 +174,23 @@ The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Terry, 2026
 - **After a save (Terry, 2026-11-24):** a **Booking Saved** (or **Booking Updated**) dialog with a green top edge, headed **Tell the Caller**: a speech bubble whose arrow points at the heading, with the booked sentence in bold ("Court 4 is booked Wednesday, November 4, from 4:00pm to 5:00pm.", or each "At {time}, use Court N" for a booking with moves), then Type, Group Name / Program / Instructor, each player with their rate, Ball Machine, Repeats with the number of bookings, who's emailed, and Desk Notes; the last row has no rule above the footer. **Done** has focus. Deletes still show a short message.
 - **How a player paid** (the sheets' CASH or CHARGE): the Paid button under Players (Terry, 2026-11-28).
 - **As built for a Reservation (RTC-15 step 5, approved 2026-11-28; RTC-05 pattern 43):**
-  - Type lists only Reservation until step 6 adds the other types.
+  - Type listed only Reservation until step 6 added the other types (below).
   - An open half hour on the staff Full Schedule opens the dialog on that court and start (mouse or touch, light blue hover); Book Other Time is the keyboard way.
   - Save's confirm is worked out on the server: Save sends the booking, and the server answers with a problem, a confirm (players already booked at either site, the other site named before the court; guests to add or with the fee waived), or the saved booking. Confirming re-sends it.
   - **A promotion is offered** inside its Available dates and, when it has When rows, only on days they cover (Sunday Is Family Day is disabled Monday to Saturday); one not offered is listed but disabled, and the server refuses it. For promotions this is the exception to "windows only choose the default".
   - A typed guest whose name matches a guest already listed (two staff adding the same name at once) is saved onto that guest instead of adding a second.
   - **Today's earlier start times (Terry, 2026-11-28):** only Admin can book a start before the half hour under way (a walk-in recorded afterwards); Bookings staff start from the current half hour. Past days have no dialog and the server refuses them. Whether another role (or Bookings) gets this is in RTC-11.
   - Booking Saved has no Email row until the booking email (RTC-15 step 16), and a new booking writes no history row until History (step 8).
+  - The dialog's Cancel is a grey button (`btn-secondary`), like admin's (Terry, 2026-11-29).
+- **As built for the other types (RTC-15 step 6, approved 2026-11-29; RTC-05 pattern 43):**
+  - Type lists Reservation, Permanent Court Time, Class / Program, Private Lesson and Closed. Each type's one field sits beside Type, where Ball Machine is for a Reservation: Group Name (filled with "PCT" when picked, blank saves as "PCT", no note under it), Class or Program, Instructor (Optional), Reason (required).
+  - **Class or Program** lists the site's programs that aren't deleted, disabled ones included (a class may run while its public page is off; the club is asked in RTC-10 question 12), in admin order with Adult before Senior under Adults & Seniors, and Club Events: events at the site or club-wide that aren't deleted, by title. A typed name is kept on the booking only; no program is added.
+  - **Instructor** lists every Enabled pro, with or without a Bio, for both sites, with no typed name; None first.
+  - **A Private Lesson needs no player**, so a pro can hold a court before the student is known; its players get rates and Paid as on a Reservation.
+  - Changing the type keeps the players picked, hidden while the type takes none; only a Reservation or Private Lesson sends them, and only a Reservation a ball machine.
+  - Group Name, Reason and a typed program are 100 characters at most.
+  - Booking Saved names the type's field (Group Name, Program, Instructor or Reason), Players only when there are any, and Ball Machine only for a Reservation; a Closed booking reads "Court 5 is closed {day}, from … to …".
+  - Repeat isn't offered until series (step 9).
 
 ## Members and fee split (after reservations go live)
 A `Member` table would let staff pick players by name instead of retyping them, and let reports work out who owes what.

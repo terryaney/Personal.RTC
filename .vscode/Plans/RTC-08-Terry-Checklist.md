@@ -1,22 +1,23 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-29 (seventy-sixth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-29 (seventy-eighth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](RTC-00-Goals-and-Decisions.md) (goals, decisions, session rules), then the plans the next step names. Memory applies.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
-- **Where it stands:** steps 1 to 5a are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog for a Reservation, pattern 43; one shared picker with its menu placement, pattern 14).
-- **Next:** step 6, the other booking types ("Next from Claude" has the notes). Read RTC-04 "Booking types" and "Booking dialog (staff)", RTC-05 patterns 14 and 43, and `Scripts/rtc/booking-dialog.ts` with `Pages/Courts/Services/BookingSave.cs` first.
+- **Where it stands:** steps 1 to 6 are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog for a Reservation, pattern 43; one shared picker with its menu placement, pattern 14; every booking type in the dialog, pattern 43). Closed over existing bookings is planned as step 8a (RTC-04). Series stay step 9.
+- **Next:** step 7, Payment needed ("Next from Claude"). Read RTC-04 "Payment needed for staff", the v2 prototype's callout (`Prototypes/prototype-3-court-lines-v2.html`), RTC-05 patterns 42 and 43, and `Pages/Courts/Index.cshtml` with `Scripts/rtc/booking-dialog.ts` first.
 
-**Last review's answers were recorded in:** RTC-05 pattern 14 ("One shared picker", "Menu placement"), pattern 27 (the image picker's placement) and pattern 43 (Pickers), RTC-15 (step 5a approved), RTC-00 (where things stand).
+**Last review's answers were recorded in:** RTC-04 ("As built for the other types", "Closed over existing bookings"), RTC-05 pattern 43 ("Every booking type") and pattern 37 (pros without a Bio), RTC-07 log (`Booking.Reason`), RTC-10 question 12 (hidden programs when booking), RTC-11 (PCT groups and their members), RTC-15 (step 6 approved, step 8a added), RTC-00 (where things stand).
 
 ## Waiting on you
 Nothing right now.
 
 ## Next from Claude (in this order)
-1. **RTC-15 step 6, the other booking types:** Permanent Court Time (Group Name, "PCT" when picked, Repeat), Class / Program (the program picker with "Use '{typed}'", now `data-picker-search` plus `data-picker-typed`, grouped Juniors / Adults & Seniors / Club Events), Private Lesson (Instructor, Players with rates), and Closed for one court with a reason (RTC-04 "Booking types", "Booking dialog (staff)"). Repeat and series are step 9, so Repeat isn't offered yet unless Terry says otherwise. `BookingSave` takes the type; `StaffBookings` already words every type, and `PublicBookingView` already shows each type's public label.
+1. **RTC-15 step 7, Payment needed:** the danger callout above the staff's Open Times and Full Schedule listing each unpaid player on a Reservation or Private Lesson that day, a name opening Cash, Credit and Open Booking, as prototyped in v2 round 3 (RTC-04 "Payment needed for staff"). Open Booking needs Edit Booking (step 8), so until then it's left out or opens nothing; Claude raises which in the step's review.
+2. **Then step 8 (Edit, delete and History) and 8a (Closed over existing bookings),** as RTC-15 and RTC-04 "Closed over existing bookings" have them.
 
 ## Later (not blocking)
 - **Phone Full Schedule:** remember the page of courts per site for the browser tab, instead of resetting to Courts 1–2 on another day or view (a few lines; say if you want it).

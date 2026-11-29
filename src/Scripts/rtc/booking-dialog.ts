@@ -2,15 +2,19 @@ import { esc } from "../shared/dom.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 
-/* The staff booking dialog, a Reservation (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
+/* The staff booking dialog, every booking type (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
 
 interface RateWindow { days: number; from: number; until: number; }
 interface Rate { id: number; name: string; initials: string; kind: string; note: string; available: boolean; windows: RateWindow[]; }
 interface Member { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; }
+interface ProgramChoices { label: string; names: string[]; }
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
 	courts: number[]; free: string[]; ballMachines: number; machines: number[]; rates: Rate[]; players: Member[];
+	programs: ProgramChoices[]; instructors: string[];
 }
+/** BookingType names, as the Type picker's values. */
+type BookingType = "Reservation" | "Pct" | "Program" | "PrivateLesson" | "Closed";
 type Paid = "" | "Cash" | "Credit";
 /** A player on the booking; id is null for a guest typed in, added when the booking saves. */
 interface Picked { id: number | null; name: string; email: string | null; guest: boolean; noCharge: boolean; displayMyName: boolean; rate: number; custom: string; touched: boolean; paid: Paid; feeWaived: boolean; }
@@ -59,6 +63,11 @@ export function startBookingDialog(): void {
 	const endSel = $<HTMLSelectElement>( "#rtcBookEnd" );
 	const ball = $<HTMLInputElement>( "[data-book-ball]" );
 	const notes = $<HTMLInputElement>( "[data-book-notes]" );
+	const typeSel = $<HTMLSelectElement>( "[data-book-type]" );
+	const group = $<HTMLInputElement>( "[data-book-group]" );
+	const programSel = $<HTMLSelectElement>( "[data-book-program]" );
+	const instructorSel = $<HTMLSelectElement>( "[data-book-instructor]" );
+	const reason = $<HTMLInputElement>( "[data-book-reason]" );
 	const problemBox = $( "[data-book-problem]" );
 	const checkBox = $( "[data-book-check]" );
 	const chainBox = $( "[data-book-chain]" );
@@ -88,6 +97,8 @@ export function startBookingDialog(): void {
 	const label = ( slot: number ): string => clock( toMinute( slot ) );
 	const courtsText = ( v: number[] ): string => !v.length ? "Choose Courts" : v.length === 1 ? `Court ${ d().courts[ v[ 0 ] ] }` : `Courts ${ v.map( j => d().courts[ j ] ).join( ", " ) }`;
 	const nowSlot = (): number => Math.floor( ( d().now - d().opens ) / Step );
+	const type = (): BookingType => typeSel.value as BookingType;
+	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson";
 
 	/* ---------- courts ---------- */
 	const freeMap = (): boolean[][] => d().free.map( s => [ ...s ].map( ch => ch === "1" ) );
@@ -596,6 +607,7 @@ export function startBookingDialog(): void {
 		const length = form.querySelector<HTMLInputElement>( "input[name=rtcBookLen]:checked" )!.value;
 
 		$( "[data-book-end-wrap]" ).hidden = !has || length !== "other";
+		form.querySelectorAll<HTMLElement>( "[data-book-for]" ).forEach( el => el.hidden = !el.dataset.bookFor!.split( " " ).includes( type() ) );
 
 		if ( has ) {
 			const si = ( Number( startSel.value ) - d().opens ) / Step;
@@ -625,8 +637,22 @@ export function startBookingDialog(): void {
 	}
 
 	form.addEventListener( "change", e => {
-		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes]" ) ) syncForm();
+		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes], [data-book-group], [data-book-reason]" ) ) syncForm();
 	} );
+
+	/* Group Name starts as "PCT" (RTC-04); the select's own change runs syncForm through the form listener above. */
+	typeSel.addEventListener( "change", () => {
+		if ( type() === "Pct" && !group.value.trim() ) group.value = "PCT";
+	} );
+
+	/** The Class or Program groups, and the active pros for Instructor, from the day just loaded. */
+	const fillChoices = (): void => {
+		programSel.innerHTML = "<option value=\"\">Choose a Program</option>" + d().programs.map( g =>
+			`<optgroup label="${ esc( g.label ) }">${ g.names.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" ) }</optgroup>` ).join( "" );
+		instructorSel.innerHTML = "<option value=\"\">None</option>" + d().instructors.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" );
+		programSel.value = "";
+		instructorSel.value = "";
+	};
 
 	/* ---------- save ---------- */
 	const showProblem = ( message: string, field: string | null ): void => {
@@ -636,6 +662,9 @@ export function startBookingDialog(): void {
 		if ( field === "start" ) document.getElementById( "rtcBookStart" )?.focus();
 		else if ( field === "courts" ) chainBox.querySelector<HTMLElement>( ".rtc-chain-pick > button" )?.focus();
 		else if ( field === "players" ) pBtn.focus();
+		else if ( field === "group" ) group.focus();
+		else if ( field === "reason" ) reason.focus();
+		else if ( field === "program" || field === "instructor" ) document.getElementById( field === "program" ? "rtcBookProgram" : "rtcBookInstructor" )?.focus();
 		else if ( field?.startsWith( "custom:" ) ) {
 			bootstrap.Dropdown.getOrCreateInstance( pBtn ).show();
 			setTimeout( () => pItems.querySelector<HTMLElement>( `.rtc-custom[data-k="${ field.slice( 7 ) }"]` )?.focus(), 50 );
@@ -691,18 +720,26 @@ export function startBookingDialog(): void {
 		const segs = segments();
 		const empty = segs.find( s => !s.c.length );
 		if ( empty ) return showProblem( `Choose a court for ${ label( empty.a ) }–${ label( empty.b ) }.`, "courts" );
-		if ( !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
+		if ( type() === "Reservation" && !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
+		if ( type() === "Program" && !programSel.value.trim() ) return showProblem( "Choose a class or program, or type its name.", "program" );
+		if ( type() === "Closed" && !reason.value.trim() ) return showProblem( "Type why the court is closed, e.g. Net repair.", "reason" );
 
-		const custom = picked.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
-		if ( custom >= 0 ) return showProblem( `Type an hourly price for ${ picked[ custom ].name }'s Custom rate, e.g. 15 or $15.50.`, `custom:${ custom }` );
+		const players = takesPlayers() ? picked : [];
+		const custom = players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
+		if ( custom >= 0 ) return showProblem( `Type an hourly price for ${ players[ custom ].name }'s Custom rate, e.g. 15 or $15.50.`, `custom:${ custom }` );
 
 		const body = {
 			date: d().date,
 			start: toMinute( w[ 0 ] ),
 			end: toMinute( w[ 1 ] ),
+			type: type(),
 			segments: segs.map( s => ( { start: toMinute( s.a ), courts: s.c.map( j => d().courts[ j ] ) } ) ),
-			players: picked.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
-			ballMachine: ball.checked,
+			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
+			ballMachine: type() === "Reservation" && ball.checked,
+			groupName: type() === "Pct" ? group.value : null,
+			programName: type() === "Program" ? programSel.value : null,
+			instructor: type() === "PrivateLesson" ? instructorSel.value : null,
+			reason: type() === "Closed" ? reason.value : null,
 			notes: notes.value,
 			confirmed
 		};
@@ -758,6 +795,7 @@ export function startBookingDialog(): void {
 
 		rows = ( d().closes - d().opens ) / Step;
 		form.reset();
+		fillChoices();
 		hideMessages();
 		$( "[data-book-date]" ).textContent = d().dateLabel;
 
