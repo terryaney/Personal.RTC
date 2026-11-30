@@ -10,6 +10,7 @@ import { startAutoDismiss, startTooltips, startPopovers } from "./admin/alerts.j
 import { startSwitches } from "./admin/switches.js";
 import { startImagePickers } from "./admin/image-picker.js";
 import { startPhotoListFields } from "./admin/photo-list-field.js";
+import { startPctMembers } from "./admin/pct-members.js";
 import { startWhatsNewPreview, startWhatsNewLive } from "./admin/whats-new-preview.js";
 import { startSidePanel, startUsageFilter } from "./admin/side-panel.js";
 import { startChecklists } from "./admin/maintenance.js";
@@ -48,6 +49,7 @@ startAutoSubmit();
 startReveals();
 startImagePickers();
 startPhotoListFields();
+startPctMembers();
 startWhatsNewPreview();
 startWhatsNewLive();
 startPopovers();

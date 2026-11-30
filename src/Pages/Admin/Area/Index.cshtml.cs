@@ -64,6 +64,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			await data.SitePrograms.CountAsync( p => p.SiteId == site.Id && !p.IsDeleted && !p.Active ) is > 0 and var disabled ? $"{disabled} disabled" : null,
 			site.RegistrationOpens is { } opens ? $"Registration opens {opens:MMM d, yyyy}" : null
 		),
+		"/Admin/PctGroups/Index" => Count( await data.PctGroups.CountAsync( g => g.SiteId == site.Id && !g.IsDeleted ), "group", "groups" ),
 		"/Admin/PageText/Index" => Count( await data.PageTexts.CountAsync( t => t.SiteId == site.Id ), "block", "blocks" ),
 		_ => ""
 	};

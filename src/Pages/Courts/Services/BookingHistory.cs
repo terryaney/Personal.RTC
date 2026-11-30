@@ -14,6 +14,7 @@ public static class BookingHistory
 	/// <summary>Loads a booking with everything <see cref="Snapshot"/> reads, tracked for a save.</summary>
 	public static IQueryable<Booking> WithParts( RtcDbContext db ) => db.Bookings
 		.Include( b => b.Series )
+		.Include( b => b.PctGroup )
 		.Include( b => b.Segments ).ThenInclude( s => s.Court )
 		.Include( b => b.Segments ).ThenInclude( s => s.Slots )
 		.Include( b => b.Players ).ThenInclude( p => p.CourtRate )
@@ -30,7 +31,7 @@ public static class BookingHistory
 			[ "Type" ] = BookingSave.TypeName( booking.Type )
 		};
 
-		Put( values, "Group Name", booking.GroupName );
+		Put( values, "Group", booking.Type == BookingType.Pct ? GroupName( booking.PctGroup ) : null );
 		Put( values, "Program", booking.ProgramName );
 		Put( values, "Instructor", booking.Instructor );
 		Put( values, "Reason", booking.Reason );
@@ -95,6 +96,9 @@ public static class BookingHistory
 
 		return $"{p.Name}{( p.IsMember ? "" : " (guest)" )}: {p.CourtRate.Name}{custom}{fee}{paid}";
 	}
+
+	/// <returns>A PCT booking's group as staff know it: its name, or "No Group".</returns>
+	public static string GroupName( PctGroup? group ) => group?.Name ?? "No Group";
 
 	private static void Put( Dictionary<string, string> values, string label, string? value )
 	{

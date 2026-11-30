@@ -6,7 +6,7 @@ namespace Rtc.Web.Pages.Courts;
 /// One court's stretch of a booking as the public may see it (RTC-04): the label, and only the names of members whose Display My Name is on.
 /// Every public page reads bookings through this, so no other name reaches its HTML or JSON.
 /// </summary>
-/// <param name="Label">"Reservation", the PCT group's name, the class or program's name, "Private Lesson" or "Closed".</param>
+/// <param name="Label">"Reservation", the PCT group's name when it's shown (else "PCT"), the class or program's name, "Private Lesson" or "Closed".</param>
 /// <param name="Instructor">A Private Lesson's instructor, shown as "with {instructor}"; null otherwise.</param>
 /// <param name="Reason">A Closed court's reason; null otherwise.</param>
 public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, string? Reason, IReadOnlyList<string> Names )
@@ -24,7 +24,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 				s.Start,
 				s.End,
 				s.Booking.Type,
-				s.Booking.GroupName,
+				GroupName = s.Booking.PctGroup != null && s.Booking.PctGroup.DisplayName ? s.Booking.PctGroup.Name : null,
 				s.Booking.ProgramName,
 				s.Booking.Instructor,
 				s.Booking.Reason,
@@ -45,7 +45,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 			r.Type switch
 			{
 				BookingType.Reservation => "Reservation",
-				BookingType.Pct => string.IsNullOrWhiteSpace( r.GroupName ) ? "PCT" : r.GroupName,
+				BookingType.Pct => r.GroupName ?? PctGroup.DefaultLabel,
 				BookingType.Program => r.ProgramName ?? "Class",
 				BookingType.PrivateLesson => "Private Lesson",
 				_ => "Closed"

@@ -8,12 +8,14 @@ interface RateWindow { days: number; from: number; until: number; }
 interface Rate { id: number; name: string; initials: string; kind: string; note: string; available: boolean; windows: RateWindow[]; }
 interface Member { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; }
 interface ProgramChoices { label: string; names: string[]; }
+/** A PCT group; shown is what the public schedule shows for it, its name or "PCT". */
+interface GroupChoice { id: number; name: string; shown: string; }
 interface EditPlayer { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; rateId: number; custom: string; feeWaived: boolean; paid: string | null; }
 interface EditSegment { start: number; courts: number[]; }
 /** A booking opened for Edit Booking; times are minutes after midnight. */
 interface Editing {
 	id: number; start: number; end: number; type: string; segments: EditSegment[]; players: EditPlayer[]; ballMachine: boolean;
-	groupName: string | null; programName: string | null; instructor: string | null; reason: string | null; notes: string | null; say: string;
+	groupId: number | null; programName: string | null; instructor: string | null; reason: string | null; notes: string | null; say: string;
 	/** "Every Wednesday, until May 12" for a series date. */
 	series: string | null;
 	/** The series' last date, "yyyy-MM-dd". */
@@ -22,7 +24,7 @@ interface Editing {
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
 	courts: number[]; free: string[]; hours: string; ballMachines: number; machines: number[]; rates: Rate[]; players: Member[];
-	programs: ProgramChoices[]; instructors: string[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
+	programs: ProgramChoices[]; instructors: string[]; groups: GroupChoice[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
 }
 interface Deleted { problem: string | null; message: string | null; }
 /** BookingType names, as the Type picker's values. */
@@ -79,7 +81,8 @@ export function startBookingDialog(): void {
 	const ball = $<HTMLInputElement>( "[data-book-ball]" );
 	const notes = $<HTMLInputElement>( "[data-book-notes]" );
 	const typeSel = $<HTMLSelectElement>( "[data-book-type]" );
-	const group = $<HTMLInputElement>( "[data-book-group]" );
+	const groupSel = $<HTMLSelectElement>( "[data-book-group]" );
+	const groupHelp = $( "[data-book-group-help]" );
 	const programSel = $<HTMLSelectElement>( "[data-book-program]" );
 	const instructorSel = $<HTMLSelectElement>( "[data-book-instructor]" );
 	const reason = $<HTMLInputElement>( "[data-book-reason]" );
@@ -784,13 +787,17 @@ export function startBookingDialog(): void {
 		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes], [data-book-group], [data-book-reason], [data-book-check]" ) ) syncForm();
 	} );
 
-	/* Group Name starts as "PCT" (RTC-04); the select's own change runs syncForm through the form listener above. */
-	typeSel.addEventListener( "change", () => {
-		if ( type() === "Pct" && !group.value.trim() ) group.value = "PCT";
-	} );
+	const syncGroupHelp = (): void => {
+		const shown = d().groups.find( g => String( g.id ) === groupSel.value )?.shown ?? "PCT";
+		groupHelp.textContent = `Shown publicly as "${ shown }".`;
+	};
+	groupSel.addEventListener( "change", syncGroupHelp );
 
-	/** The Class or Program groups, and the active pros for Instructor, from the day just loaded. */
+	/** The Class or Program groups, the active pros for Instructor and the PCT groups, from the day just loaded. */
 	const fillChoices = (): void => {
+		groupSel.innerHTML = "<option value=\"\">No Group</option>" + d().groups.map( g => `<option value="${ g.id }">${ esc( g.name ) }</option>` ).join( "" );
+		groupSel.value = "";
+		syncGroupHelp();
 		programSel.innerHTML = "<option value=\"\">Choose a Program</option>" + d().programs.map( g =>
 			`<optgroup label="${ esc( g.label ) }">${ g.names.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" ) }</optgroup>` ).join( "" );
 		instructorSel.innerHTML = "<option value=\"\">None</option>" + d().instructors.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" );
@@ -806,7 +813,7 @@ export function startBookingDialog(): void {
 		if ( field === "start" ) document.getElementById( "rtcBookStart" )?.focus();
 		else if ( field === "courts" ) chainBox.querySelector<HTMLElement>( ".rtc-chain-pick > button" )?.focus();
 		else if ( field === "players" ) pBtn.focus();
-		else if ( field === "group" ) group.focus();
+		else if ( field === "group" ) document.getElementById( "rtcBookGroup" )?.focus();
 		else if ( field === "reason" ) reason.focus();
 		else if ( field === "until" ) until.focus();
 		else if ( field === "repeat" ) document.getElementById( "rtcBookRepeat" )?.focus();
@@ -1016,7 +1023,7 @@ export function startBookingDialog(): void {
 			segments: segs.map( s => ( { start: toMinute( s.a ), courts: s.c.map( j => d().courts[ j ] ) } ) ),
 			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
 			ballMachine: type() === "Reservation" && ball.checked,
-			groupName: type() === "Pct" ? group.value : null,
+			groupId: type() === "Pct" && groupSel.value ? Number( groupSel.value ) : null,
 			programName: type() === "Program" ? programSel.value : null,
 			instructor: type() === "PrivateLesson" ? instructorSel.value : null,
 			reason: type() === "Closed" ? reason.value : null,
@@ -1174,7 +1181,8 @@ export function startBookingDialog(): void {
 		chain = b.segments.map( s => ( { a: ( s.start - d().opens ) / Step, c: s.courts.map( n => d().courts.indexOf( n ) ).filter( j => j >= 0 ) } ) );
 		chainWindow = chainKey( [ si, Math.min( si + length, rows ) ] );
 
-		group.value = b.groupName ?? "";
+		groupSel.value = b.groupId === null ? "" : String( b.groupId );
+		syncGroupHelp();
 		keepOption( programSel, b.programName );
 		keepOption( instructorSel, b.instructor );
 		reason.value = b.reason ?? "";

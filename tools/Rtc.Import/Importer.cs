@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Rtc.Import.Report;
 using Rtc.Import.Source;
@@ -56,7 +57,9 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		if ( importOptions.Value.SampleData )
 		{
 			var members = MemberSeed.Seed( importOptions.Value.MembersPath, db, report );
-			await SampleBookingImport.ImportAsync( members, db, report, cancellationToken );
+			await db.SaveChangesAsync( cancellationToken );
+			var groups = PctGroupSeed.Seed( members, await db.Sites.ToListAsync( cancellationToken ), db, report );
+			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
 		}
 

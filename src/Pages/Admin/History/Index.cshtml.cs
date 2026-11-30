@@ -149,7 +149,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 		{
 			if ( await FindEntryAsync( h ) is not { } current ) continue;
 
-			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) or nameof( Pro ) or nameof( MediaFile ) )
+			if ( h.TableName is nameof( Update ) or nameof( Event ) or nameof( EventOccurrence ) or nameof( Site ) or nameof( Pro ) or nameof( MediaFile ) or nameof( PctGroup ) )
 			{
 				names ??= await RowNamesAsync();
 			}
@@ -310,7 +310,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 			[ nameof( Update.EventOccurrenceId ) ] = ( await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).ToListAsync() ).ToDictionary( o => o.Id, WhatsNew.UpdateLinks.EventName ),
 			[ nameof( Event.SiteId ) ] = await db.Sites.AsNoTracking().ToDictionaryAsync( s => s.Id, s => s.Name ),
 			[ nameof( EventOccurrence.EntryFormDocumentId ) ] = documents,
-			[ nameof( Site.BrochureDocumentId ) ] = documents
+			[ nameof( Site.BrochureDocumentId ) ] = documents,
+			[ nameof( PctGroup.MemberIds ) ] = await db.Members.AsNoTracking().ToDictionaryAsync( m => m.Id, m => m.FirstName + " " + m.LastName )
 		};
 	}
 
@@ -354,6 +355,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 		TimeOnly clock => clock.ToString( "h:mm tt", CultureInfo.InvariantCulture ),
 		List<ProgramLevel> levels => levels.Count == 1 ? "1 level" : $"{levels.Count} levels",
 		List<ProgramSchedule> schedules => schedules.Count == 1 ? "1 schedule" : $"{schedules.Count} schedules",
+		List<int> ids when names?.GetValueOrDefault( column ) is { } byId => ids.Count == 0 ? "(none)" : string.Join( ", ", ids.Select( id => byId.GetValueOrDefault( id ) ?? $"#{id}" ) ),
 		IEnumerable items => string.Join( "; ", items.Cast<object>() ) is { Length: > 0 } joined ? joined : "(none)",
 		_ => Convert.ToString( value, CultureInfo.InvariantCulture ) ?? ""
 	};

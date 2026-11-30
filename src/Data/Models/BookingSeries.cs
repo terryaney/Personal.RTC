@@ -12,7 +12,8 @@ public class BookingSeries
 	public DateOnly FirstDate { get; set; }
 	public DateOnly LastDate { get; set; }
 	public BookingType Type { get; set; }
-	public string? GroupName { get; set; }
+	public int? PctGroupId { get; set; }
+	public PctGroup? PctGroup { get; set; }
 	public string? ProgramName { get; set; }
 	public string? Instructor { get; set; }
 	public string? Notes { get; set; }

@@ -13,8 +13,9 @@ public class Booking
 	public TimeOnly Start { get; set; }
 	public TimeOnly End { get; set; }
 	public BookingType Type { get; set; }
-	/// <summary>A PCT booking's public name, "PCT" unless staff add the group's.</summary>
-	public string? GroupName { get; set; }
+	/// <summary>A PCT booking's group; null is No Group.</summary>
+	public int? PctGroupId { get; set; }
+	public PctGroup? PctGroup { get; set; }
 	/// <summary>A Class / Program booking's program, as picked or typed.</summary>
 	public string? ProgramName { get; set; }
 	public string? Instructor { get; set; }

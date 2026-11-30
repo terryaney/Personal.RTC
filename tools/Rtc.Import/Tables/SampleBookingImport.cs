@@ -13,12 +13,12 @@ public static class SampleBookingImport
 	private const int Days = 14;
 	private const string CreatedBy = "import";
 
-	/// <param name="Name">The program's name for a Class / Program booking; ignored otherwise.</param>
+	/// <param name="Name">The program's name for a Class / Program booking, the group's for a PCT booking (null is No Group); ignored otherwise.</param>
 	private sealed record Template( TimeOnly Start, TimeOnly End, BookingType Type, string? Name, int[] Courts );
 
 	private static readonly Template[] IndoorWeekday =
 	[
-		T( "8:00", "9:30", BookingType.Pct, null, 4, 5 ),
+		T( "8:00", "9:30", BookingType.Pct, "Morning Regulars", 4, 5 ),
 		T( "9:00", "11:00", BookingType.Program, "Senior Doubles", 1, 2, 3 ),
 		T( "9:30", "11:00", BookingType.Reservation, null, 6 ),
 		T( "11:00", "12:30", BookingType.Reservation, null, 4 ),
@@ -31,8 +31,8 @@ public static class SampleBookingImport
 		T( "17:30", "19:00", BookingType.Program, "Junior Development", 1, 2 ),
 		T( "18:00", "19:30", BookingType.Reservation, null, 5 ),
 		T( "18:00", "20:00", BookingType.PrivateLesson, null, 6 ),
-		T( "19:00", "20:30", BookingType.Pct, null, 1, 2 ),
-		T( "19:30", "21:00", BookingType.Pct, null, 3, 4 ),
+		T( "19:00", "20:30", BookingType.Pct, "Hanson Group", 1, 2 ),
+		T( "19:30", "21:00", BookingType.Pct, "Tuesday Night Doubles", 3, 4 ),
 		T( "20:00", "21:00", BookingType.Program, "Boot Camp", 5, 6 )
 	];
 
@@ -63,7 +63,7 @@ public static class SampleBookingImport
 		T( "12:00", "15:30", BookingType.Program, "USTA League", 1, 2, 3, 4 ),
 		T( "15:30", "17:00", BookingType.Reservation, null, 5 ),
 		T( "16:00", "17:30", BookingType.Reservation, null, 6 ),
-		T( "17:00", "18:30", BookingType.Pct, null, 1, 2, 3 ),
+		T( "17:00", "18:30", BookingType.Pct, "Hanson Group", 1, 2, 3 ),
 		T( "18:30", "20:00", BookingType.Reservation, null, 2 )
 	];
 
@@ -79,7 +79,7 @@ public static class SampleBookingImport
 		T( "18:00", "19:00", BookingType.Program, "Cardio-Tennis", 11, 12 )
 	];
 
-	public static async Task ImportAsync( IReadOnlyList<SeededMember> members, RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
+	public static async Task ImportAsync( IReadOnlyList<SeededMember> members, IReadOnlyDictionary<string, PctGroup> groups, RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
 	{
 		var table = report.Table( "Booking (sample)", sourceRows: null, "Site", "Date", "Start", "End", "Type", "Shown As", "Courts", "Players" );
 
@@ -114,7 +114,7 @@ public static class SampleBookingImport
 						Start = cut.Start,
 						End = cut.End,
 						Type = cut.Type,
-						GroupName = cut.Type == BookingType.Pct ? "PCT" : null,
+						PctGroup = cut.Type == BookingType.Pct && cut.Name is not null ? groups[ cut.Name ] : null,
 						ProgramName = cut.Type == BookingType.Program ? cut.Name : null,
 						Instructor = cut.Type == BookingType.PrivateLesson && instructors.Count > 0 ? instructors[ random.Next( instructors.Count ) ] : null,
 						CreatedBy = CreatedBy,
@@ -156,7 +156,7 @@ public static class SampleBookingImport
 					db.Bookings.Add( booking );
 					table.Row(
 						site.Name, date.ToString( "ddd MMM d", CultureInfo.InvariantCulture ), SiteHours.Clock( cut.Start ), SiteHours.Clock( cut.End ), cut.Type,
-						booking.GroupName ?? booking.ProgramName ?? booking.Instructor, string.Join( ", ", cut.Courts ),
+						cut.Type == BookingType.Pct ? PctGroup.PublicLabel( booking.PctGroup ) : booking.ProgramName ?? booking.Instructor, string.Join( ", ", cut.Courts ),
 						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate.Name}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
 					);
 				}

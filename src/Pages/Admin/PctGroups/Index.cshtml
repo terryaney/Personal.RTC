@@ -1,0 +1,53 @@
+@page "/admin/{site:adminsite}/pct-groups"
+@model Rtc.Web.Pages.Admin.PctGroups.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PublicPage.ViewDataKey ] = $"~/courts/{Model.SiteCode}";
+}
+
+@section SubNavActions {
+	<partial name="_ActionButton" model='new ActionButton( GroupModel.AddHeading, Url.Page( "/Admin/PctGroups/Group", new { site = Model.SiteCode } ), "admin-i-plus" )' />
+}
+
+@section SubNavHistory {
+	<partial name="_HistoryButton" />
+}
+
+<p class="text-body-secondary mb-4">Groups that buy Permanent Court Time for the season. A Permanent Court Time booking picks one; its members are who staff tell about a problem with the group's court time.</p>
+
+@if ( Model.Groups.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No PCT groups yet.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col" style="width: 30%">Group</th><th scope="col">Members</th><th scope="col" style="width: 10rem">Upcoming Bookings</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var group in Model.Groups )
+				{
+					var editUrl = Url.Page( "/Admin/PctGroups/Group", new { site = Model.SiteCode, id = group.Id } )!;
+					<tr data-id="@group.Id" data-name="@group.Name">
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="@( new RowMenu( group.Name, editUrl, new( "Delete", "id", group.Id, IndexModel.DeleteWarning( group ), "Delete This Group?" ) ) )" />
+								<span>
+									<a href="@editUrl" class="admin-row-link">@group.Name</a>
+									@if ( !group.DisplayName )
+									{
+										<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1" data-bs-toggle="tooltip" data-bs-title="The public schedule shows &quot;PCT&quot; for this group's bookings.">Shown as PCT</span>
+									}
+								</span>
+							</div>
+						</td>
+						<td data-label="Members">@group.Members</td>
+						<td data-label="Upcoming Bookings">@group.Upcoming</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

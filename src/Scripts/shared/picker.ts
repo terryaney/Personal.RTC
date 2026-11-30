@@ -3,7 +3,7 @@ import { closest, esc } from "./dom.js";
 /*
 	A <select data-picker> stays in the markup and drives a button and a listbox menu (RTC-05 pattern 14), on admin and the public site.
 	data-picker="optional" lists the empty option as the first row; data-picker-search (its placeholder) adds a search box;
-	data-picker-typed offers "Use '{typed}'" when the search matches nothing; data-picker-columns puts each option group in its own column;
+	data-picker-typed offers "Use '{typed}'" when the search matches nothing, and data-picker-none replaces "No matches."; data-picker-columns puts each option group in its own column;
 	data-picker-picked-first lists the chosen option first; data-picker-class, data-picker-button and data-picker-menu add classes to those parts.
 	An option's data-note is a second line, data-chip (with data-chip-tone) a chip after it.
 */
@@ -288,7 +288,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 
 		extra.innerHTML = words.length === 0 || shown > 0 ? "" : typed
 			? `<button type="button" class="dropdown-item" role="option" tabindex="-1" aria-selected="false" data-typed><span class="${ look.dot }" aria-hidden="true"></span><span class="${ look.label }">Use '${ esc( query ) }'</span></button>`
-			: `<div class="${ look.none }">No matches.</div>`;
+			: `<div class="${ look.none }">${ esc( select.dataset.pickerNone ?? "No matches." ) }</div>`;
 	};
 
 	if ( search ) {

@@ -18,7 +18,7 @@ public static class StaffBookings
 				s.Court.Number,
 				s.Start,
 				s.End,
-				s.Booking.GroupName,
+				s.Booking.PctGroup != null ? s.Booking.PctGroup.Name : null,
 				s.Booking.ProgramName,
 				s.Booking.Instructor,
 				s.Booking.Reason,
@@ -52,7 +52,7 @@ public static class StaffBookings
 					{
 						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, ball, move ) ),
 						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
-						BookingType.Pct => ( string.IsNullOrWhiteSpace( s.GroupName ) ? "PCT" : s.GroupName, CourtSchedule.Join( move ) ),
+						BookingType.Pct => ( s.GroupName ?? PctGroup.DefaultLabel, CourtSchedule.Join( move ) ),
 						BookingType.Program => ( s.ProgramName ?? "Class", CourtSchedule.Join( move ) ),
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )
 					};

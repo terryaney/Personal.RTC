@@ -96,8 +96,9 @@
 						<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><span class="rtc-ball-free" data-book-ball-note></span></div>
 					</div>
 					<div class="col-sm-6" data-book-for="Pct" hidden>
-						<label class="form-label" for="rtcBookGroup">Group Name</label>
-						<input class="form-control" id="rtcBookGroup" data-book-group maxlength="@BookingSave.TextLimit" placeholder="PCT" autocomplete="off">
+						<label class="form-label" for="rtcBookGroup">Group</label>
+						<select id="rtcBookGroup" data-picker="optional" data-book-group aria-describedby="rtcBookGroupHelp"></select>
+						<div class="form-text" id="rtcBookGroupHelp" data-book-group-help></div>
 					</div>
 					<div class="col-sm-6" data-book-for="Program" hidden>
 						<label class="form-label" for="rtcBookProgram">Class or Program</label>
@@ -131,7 +132,7 @@
 						<input class="form-control" type="date" id="rtcBookUntil" data-book-until aria-describedby="rtcBookUntilHelp">
 						<div class="form-text" id="rtcBookUntilHelp" data-book-until-count></div>
 					</div>
-					<div class="col-12"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Help set up the ball machine" autocomplete="off"></div>
+					<div class="col-12"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Set up the ball machine, explain rate override" autocomplete="off"></div>
 					<div class="col-12"><div class="rtc-conflict" data-book-problem role="alert" hidden></div></div>
 				</div>
 			</div>

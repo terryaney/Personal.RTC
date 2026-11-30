@@ -38,6 +38,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
 	public DbSet<MaintenanceCheck> MaintenanceChecks => Set<MaintenanceCheck>();
 	public DbSet<Member> Members => Set<Member>();
+	public DbSet<PctGroup> PctGroups => Set<PctGroup>();
 	public DbSet<BookingSeries> BookingSeries => Set<BookingSeries>();
 	public DbSet<Booking> Bookings => Set<Booking>();
 	public DbSet<BookingSegment> BookingSegments => Set<BookingSegment>();
@@ -132,11 +133,20 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			) );
 		} );
 
+		modelBuilder.Entity<PctGroup>( b =>
+		{
+			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			JsonColumn( b.Property( g => g.MemberIds ) );
+		} );
+
 		modelBuilder.Entity<Booking>( b =>
 		{
 			b.HasIndex( k => new { k.SiteId, k.Date } );
 			b.HasOne( k => k.RainFromBooking ).WithMany().HasForeignKey( k => k.RainFromBookingId );
+			b.HasOne( k => k.PctGroup ).WithMany().HasForeignKey( k => k.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
 		} );
+
+		modelBuilder.Entity<BookingSeries>().HasOne( s => s.PctGroup ).WithMany().HasForeignKey( s => s.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
 
 		modelBuilder.Entity<BookingSlot>( b =>
 		{

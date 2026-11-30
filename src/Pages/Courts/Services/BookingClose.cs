@@ -21,7 +21,7 @@ public static class BookingClose
 	/// <summary>What Save's confirm lists and Booking Saved repeats.</summary>
 	/// <param name="Affected">"Reservation, Court 4, 4pm–5pm: cancelled", one per booking.</param>
 	/// <param name="Players">Each cancelled or changed Reservation's players, once each.</param>
-	/// <param name="Groups">The PCT bookings' group names.</param>
+	/// <param name="Groups">The PCT bookings' group names; a booking with No Group is only under <paramref name="Affected"/>.</param>
 	/// <param name="Pros">The instructors of the Private Lessons changed.</param>
 	/// <param name="Classes">The Class / Program bookings cancelled.</param>
 	public sealed record Closing( IReadOnlyList<string> Affected, IReadOnlyList<Player> Players, IReadOnlyList<string> Groups, IReadOnlyList<string> Pros, IReadOnlyList<string> Classes );
@@ -103,7 +103,7 @@ public static class BookingClose
 		return new Closing(
 			affected,
 			players,
-			[ .. effects.Where( e => e.Booking.Type == BookingType.Pct ).Select( e => e.Booking.GroupName ?? "PCT" ).Distinct() ],
+			[ .. effects.Where( e => e.Booking.Type == BookingType.Pct && e.Booking.PctGroup is not null ).Select( e => e.Booking.PctGroup!.Name ).Distinct() ],
 			[ .. effects.Where( e => e.Booking.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( e.Booking.Instructor ) ).Select( e => e.Booking.Instructor! ).Distinct() ],
 			[ .. effects.Where( e => e.Booking.Type == BookingType.Program && e.Outcome == Outcome.Cancelled ).Select( e => e.Booking.ProgramName ?? "Class" ).Distinct() ]
 		);

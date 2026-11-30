@@ -1,0 +1,91 @@
+@page "/admin/{site:adminsite}/pct-groups/group/{id:int?}"
+@model Rtc.Web.Pages.Admin.PctGroups.GroupModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PublicPage.ViewDataKey ] = $"~/courts/{Model.SiteCode}";
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/PctGroups/Index", new { site = Model.SiteCode } );
+	var membersKey = $"{nameof( Model.Input )}.{nameof( Model.Input.MemberIds )}";
+	var membersInvalid = ViewData.ModelState.TryGetValue( membersKey, out var membersEntry ) && membersEntry.Errors.Count > 0;
+}
+
+@section SubNavHistory {
+	@if ( Model.Id is not null )
+	{
+		<partial name="_HistoryButton" />
+	}
+}
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Name" class="form-label"></label>
+			<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
+			<span asp-validation-for="Input.Name"></span>
+		</div>
+		<div class="col-12">
+			<div class="form-check form-switch admin-switch mb-0">
+				<input asp-for="Input.DisplayName" class="form-check-input" role="switch" aria-describedby="pctDisplayHelp" />
+				<label asp-for="Input.DisplayName" class="form-check-label"></label>
+			</div>
+			<div class="form-text" id="pctDisplayHelp">On, the public schedule shows the group's name on its bookings; off, it shows &ldquo;PCT&rdquo;.</div>
+		</div>
+	</div>
+
+	<div data-pct-members>
+		<div class="border-bottom pb-2 mb-3">
+			<h2 class="h5 mb-1">Members</h2>
+			<p class="small text-body-secondary mb-0">Who staff tell about a problem with the group's court time. At least 2, picked from the member list.</p>
+		</div>
+		<p class="text-body-secondary mb-3" hidden="@( Model.Members.Count > 0 )" data-pct-members-empty>No members yet.</p>
+		<div class="admin-table-card mb-3" hidden="@( Model.Members.Count == 0 )" data-pct-members-table>
+			<table class="admin-table">
+				<thead>
+					<tr><th scope="col">Member</th><th scope="col" class="text-end"><span class="visually-hidden">Remove</span></th></tr>
+				</thead>
+				<tbody data-pct-members-rows>
+					@foreach ( var member in Model.Members )
+					{
+						<tr data-id="@member.Id">
+							<td>
+								<input type="hidden" name="@membersKey" value="@member.Id" />
+								<span class="admin-picker-label">
+									<span>@member.Name</span>
+									<span class="admin-picker-note" hidden="@( member.Email is null )">@member.Email</span>
+								</span>
+							</td>
+							<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-pct-remove aria-label="Remove @member.Name">Remove</button></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<template data-pct-member-row>
+			<tr>
+				<td>
+					<input type="hidden" name="@membersKey" />
+					<span class="admin-picker-label">
+						<span data-pct-member-name></span>
+						<span class="admin-picker-note" data-pct-member-email></span>
+					</span>
+				</td>
+				<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-pct-remove>Remove</button></td>
+			</tr>
+		</template>
+		<div class="row mb-4">
+			<div class="col-md-6">
+				<label for="pctAddMember" class="form-label">Add a Member</label>
+				<select id="pctAddMember" class="@( membersInvalid ? "input-validation-error" : null )" data-picker data-picker-search="Search members" data-picker-none="No member matches. Add them as a member first, then update this PCT group." data-pct-add>
+					<option value="">Choose a Member</option>
+					@foreach ( var choice in Model.Choices )
+					{
+						<option value="@choice.Id" data-note="@choice.Email">@choice.Name</option>
+					}
+				</select>
+				<span class="field-validation-error" hidden="@( !membersInvalid )">@( membersInvalid ? membersEntry!.Errors[ 0 ].ErrorMessage : null )</span>
+			</div>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>

@@ -16,7 +16,7 @@ public static class BookingSave
 
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Type">A <see cref="BookingType"/> name; null is a Reservation.</param>
-	/// <param name="GroupName">Permanent Court Time's public name; blank saves as "PCT".</param>
+	/// <param name="GroupId">Permanent Court Time's <see cref="PctGroup"/>; null is No Group.</param>
 	/// <param name="ProgramName">Class / Program's program, picked or typed.</param>
 	/// <param name="Instructor">Private Lesson's instructor; blank for none.</param>
 	/// <param name="Reason">Closed's public reason; required for Closed.</param>
@@ -25,7 +25,7 @@ public static class BookingSave
 	/// <param name="RepeatUntil">"yyyy-MM-dd": a new booking repeats weekly through this date, or a series changed from this date on runs to it; null for neither.</param>
 	/// <param name="Scope">Editing a series date: "one" or "following".</param>
 	/// <param name="Conflicts">"leave" or "cancel": what happens to later dates that can't take a change to all that follow.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null );
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null );
 
 	/// <param name="BookingId">The booking to delete.</param>
 	/// <param name="Scope">A series date: "one" or "following".</param>
@@ -98,6 +98,16 @@ public static class BookingSave
 
 		var details = Details( type, input );
 		if ( details.Problem is not null ) return new Result( details.Problem, null, null );
+
+		if ( type == BookingType.Pct && input.GroupId is { } groupId )
+		{
+			// A group deleted since the booking was made stays on it until staff pick another.
+			var kept = existing?.PctGroupId;
+			var group = await db.PctGroups.SingleOrDefaultAsync( g => g.Id == groupId && g.SiteId == site.Id && ( !g.IsDeleted || g.Id == kept ) );
+			if ( group is null ) return Fail( "That PCT group was deleted meanwhile. Choose another group, or No Group.", "group" );
+
+			details = details with { Group = group };
+		}
 
 		var scope = existing?.SeriesId is null ? BookingRepeat.Scope.One : BookingRepeat.ParseScope( input.Scope );
 		var following = scope == BookingRepeat.Scope.Following;
@@ -324,7 +334,8 @@ public static class BookingSave
 			row.Start = Time( input.Start );
 			row.End = Time( input.End );
 			row.Type = type;
-			row.GroupName = details.GroupName;
+			row.PctGroup = details.Group;
+			row.PctGroupId = details.Group?.Id;
 			row.ProgramName = details.ProgramName;
 			row.Instructor = details.Instructor;
 			row.Reason = details.Reason;
@@ -422,7 +433,8 @@ public static class BookingSave
 			series.Start = Time( input.Start );
 			series.End = Time( input.End );
 			series.Type = type;
-			series.GroupName = details.GroupName;
+			series.PctGroup = details.Group;
+			series.PctGroupId = details.Group?.Id;
 			series.ProgramName = details.ProgramName;
 			series.Instructor = details.Instructor;
 			series.Notes = booking.Notes;
@@ -500,12 +512,12 @@ public static class BookingSave
 		return new Deleted( null, $"Deleted: {Say( booking )}, {Long( booking.Date )}{more}." );
 	}
 
-	/// <returns>"Reservation, Court 4, 4pm–5pm", "PCT Hanson group, Courts 5 and 6, 6pm–8pm": the type or its name, the courts it starts on and its whole time.</returns>
+	/// <returns>"Reservation, Court 4, 4pm–5pm", "Hanson Group, Courts 5 and 6, 6pm–8pm": the type or its name, the courts it starts on and its whole time.</returns>
 	public static string Say( Booking booking )
 	{
 		var title = booking.Type switch
 		{
-			BookingType.Pct => booking.GroupName ?? "PCT",
+			BookingType.Pct => booking.PctGroup?.Name ?? PctGroup.DefaultLabel,
 			BookingType.Program => booking.ProgramName ?? TypeName( booking.Type ),
 			_ => TypeName( booking.Type )
 		};
@@ -530,14 +542,14 @@ public static class BookingSave
 			.ToList();
 
 		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
-		var details = new Detail( null, booking.GroupName, booking.ProgramName, booking.Instructor, booking.Reason );
+		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason );
 		List<Fact> repeat = booking.Series is { } series ? [ new( "Repeats", [ BookingRepeat.Say( series ) ] ) ] : [];
 
 		return Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [], null, repeat );
 	}
 
-	/// <summary>A type's own fields, trimmed, with blanks as null; Group Name defaults to "PCT".</summary>
-	private sealed record Detail( Problem? Problem, string? GroupName = null, string? ProgramName = null, string? Instructor = null, string? Reason = null );
+	/// <summary>A type's own fields, trimmed, with blanks as null; a PCT booking's group is null for No Group.</summary>
+	private sealed record Detail( Problem? Problem, PctGroup? Group = null, string? ProgramName = null, string? Instructor = null, string? Reason = null );
 
 	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
 	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;
@@ -546,7 +558,6 @@ public static class BookingSave
 	{
 		(string? Value, string? Field, string? Label) text = type switch
 		{
-			BookingType.Pct => ( input.GroupName, "group", "Group Name" ),
 			BookingType.Program => ( input.ProgramName, "program", "Class or Program" ),
 			BookingType.PrivateLesson => ( input.Instructor, "instructor", "Instructor" ),
 			BookingType.Closed => ( input.Reason, "reason", "Reason" ),
@@ -558,7 +569,6 @@ public static class BookingSave
 
 		return type switch
 		{
-			BookingType.Pct => new Detail( null, GroupName: value ?? "PCT" ),
 			BookingType.Program when value is null => new Detail( new Problem( "Choose a class or program, or type its name.", "program" ) ),
 			BookingType.Program => new Detail( null, ProgramName: value ),
 			BookingType.PrivateLesson => new Detail( null, Instructor: value ),
@@ -712,7 +722,7 @@ public static class BookingSave
 
 		switch ( type )
 		{
-			case BookingType.Pct: facts.Add( new Fact( "Group Name", [ details.GroupName! ] ) ); break;
+			case BookingType.Pct: facts.Add( new Fact( "Group", [ BookingHistory.GroupName( details.Group ) ] ) ); break;
 			case BookingType.Program: facts.Add( new Fact( "Program", [ details.ProgramName! ] ) ); break;
 			case BookingType.PrivateLesson: facts.Add( new Fact( "Instructor", [ details.Instructor ?? "None" ] ) ); break;
 			case BookingType.Closed when details.Reason is not null: facts.Add( new Fact( "Reason", [ details.Reason ] ) ); break;
