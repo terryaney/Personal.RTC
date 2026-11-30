@@ -33,6 +33,14 @@ public static partial class EventImport
 			"Round robin play for high school players, grouped by level, with competitive and social groups. Pizza and snacks after play!" )
 	};
 
+	private static readonly Dictionary<string, EventTheme> Themes = new()
+	{
+		[ "Junior Ice Cream Tournament" ] = EventTheme.IceCream,
+		[ "July 4th Family Tennis Extravaganza" ] = EventTheme.FourthOfJuly,
+		[ "Halloween Tennis Party" ] = EventTheme.Halloween,
+		[ "Ladies Night Out" ] = EventTheme.LadiesNightOut
+	};
+
 	private const string NoBreakSpace = "\u00A0";
 
 	private sealed record Added( string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates );
@@ -161,7 +169,7 @@ public static partial class EventImport
 				table.Guess( $"{where} When", item.When!, $"FirstDate = {Format( when.Value.First )} (no year in the text; used {source.CurrentYear})" );
 			}
 
-			var row = new Event { Title = copy.Title, Slug = Slug( copy.Title ), IsRecurring = true, Who = item.Who };
+			var row = new Event { Title = copy.Title, Slug = Slug( copy.Title ), IsRecurring = true, Who = item.Who, Theme = Themes.GetValueOrDefault( copy.Title ) };
 			var occurrence = new EventOccurrence { Event = row, FirstDate = when?.First, LastDate = when?.Last, Body = copy.Body };
 			row.Occurrences.Add( occurrence );
 
@@ -208,7 +216,7 @@ public static partial class EventImport
 
 		foreach ( var added in fromFacebook )
 		{
-			var row = new Event { Title = added.Title, Slug = Slug( added.Title ), IsRecurring = true, Who = added.Who, Site = added.Site( sites ) };
+			var row = new Event { Title = added.Title, Slug = Slug( added.Title ), IsRecurring = true, Who = added.Who, Site = added.Site( sites ), Theme = Themes.GetValueOrDefault( added.Title ) };
 			foreach ( var date in added.Dates )
 			{
 				var occurrence = new EventOccurrence

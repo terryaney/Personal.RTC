@@ -3,11 +3,11 @@
 <ul class="rtc-ev-tiles">
 	@foreach ( var tile in Model )
 	{
-		<li class="rtc-ev-tile @( tile.Flag.IsPast ? "is-past" : null )">
+		<li class="rtc-ev-tile @( tile.Flag.IsPast ? "is-past" : null ) @( tile.Theme == EventTheme.None ? null : $"rtc-theme-{EventThemeArt.Slug( tile.Theme )}" )">
 			<figure class="rtc-ev-photo">
 				@if ( tile.Ball is { } ball )
 				{
-					<span class="rtc-ball @( ball.IsLong ? "is-long" : null )" aria-hidden="true"><b>@ball.Month</b><span>@ball.Days</span></span>
+					<span class="rtc-ball @( ball.IsLong ? "is-long" : null ) @( tile.Theme == EventTheme.None ? null : $"is-themed rtc-ball--{EventThemeArt.Slug( tile.Theme )}" )" aria-hidden="true">@EventThemeArt.BallArt( tile.Theme )<b>@ball.Month</b><span>@ball.Days</span></span>
 					<span class="visually-hidden">@tile.Flag.Days, @tile.Flag.Weekdays</span>
 				}
 				else
@@ -27,7 +27,8 @@
 					<partial name="Public/_EventCourt" model="@( new EventCourt( tile.IsIndoor, tile.Flag.IsPast ) )" />
 				}
 			</figure>
-			<h3><a href="@Url.Content( tile.Path )">@tile.Title</a></h3>
+			@EventThemeArt.TitleRule( tile.Theme )
+			<h3>@EventThemeArt.Icon( tile.Theme )<a href="@Url.Content( tile.Path )">@tile.Title</a></h3>
 			@if ( tile.Who is not null || tile.Soon is not null )
 			{
 				<div class="rtc-ev-tile-who">

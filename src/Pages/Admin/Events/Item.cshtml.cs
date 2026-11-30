@@ -34,6 +34,8 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 
 		[StringLength( 150 ), Rule( WhereRule ), Display( Name = "Other Location" ), EditsColumn( nameof( Event.LocationText ) )]
 		public string? LocationText { get; set; }
+
+		public EventTheme Theme { get; set; }
 	}
 
 	/// <param name="When">"Jun 19–21, 2026"; empty with no date.</param>
@@ -104,7 +106,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 
 		if ( linked is not null )
 		{
-			Input = new EventInput { Title = linked.Title, Who = linked.Who, SiteId = linked.SiteId, LocationText = linked.LocationText };
+			Input = new EventInput { Title = linked.Title, Who = linked.Who, SiteId = linked.SiteId, LocationText = linked.LocationText, Theme = linked.Theme };
 
 			if ( !linked.IsRecurring && linked.Occurrences.FirstOrDefault() is { } only )
 			{
@@ -168,6 +170,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		linked.Who = Text( Input.Who );
 		linked.SiteId = Input.SiteId;
 		linked.LocationText = locationText;
+		linked.Theme = Input.Theme;
 
 		var occurrence = linked.IsRecurring ? null : linked.Occurrences.FirstOrDefault();
 		var addingOccurrence = !linked.IsRecurring && occurrence is null;

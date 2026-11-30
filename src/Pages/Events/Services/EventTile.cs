@@ -11,7 +11,7 @@ namespace Rtc.Web.Pages.Events;
 /// <param name="Line">"Enter by Jun 17", or a past date's "4 photos"; null with nothing to say.</param>
 public sealed record EventTile(
 	string Path, string Title, string? Who, string? SiteTag, bool IsIndoor, EventWhen.Flag Flag, EventWhen.Ball? Ball,
-	PhotoViewer.Photo? Photo, string TextHtml, string Summary, string? Soon, string? Line )
+	PhotoViewer.Photo? Photo, string TextHtml, string Summary, string? Soon, string? Line, EventTheme Theme )
 {
 	public static EventTile For( EventList.Dated date, DateOnly today )
 	{
@@ -23,7 +23,7 @@ public sealed record EventTile(
 		return new EventTile(
 			date.Path, date.Event.Title, date.Event.Who, date.Event.Site is { } site ? PublicLayout.ShortName( site ) : null, date.IsIndoor,
 			EventWhen.FlagFor( date ), date.IsPast ? null : EventWhen.BallFor( date ), date.Lead,
-			date.TextHtml, date.Summary, EventWhen.Soon( date, today ), line
+			date.TextHtml, date.Summary, EventWhen.Soon( date, today ), line, date.Event.Theme
 		);
 	}
 

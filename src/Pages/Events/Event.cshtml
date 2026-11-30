@@ -5,6 +5,7 @@
 @using Rtc.Web.Pages.Shared
 @{
 	var linked = Model.Date.Event;
+	var textTheme = linked.Theme == EventTheme.None ? null : $" is-themed-text rtc-theme-{EventThemeArt.Slug( linked.Theme )}";
 	var editUrl = linked.IsRecurring
 		? Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = linked.Id, id = Model.Date.Occurrence.Id } )!
 		: Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = linked.Id } )!;
@@ -17,11 +18,18 @@
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( linked.Title, editUrl );
 }
 
+@section Head {
+	@if ( linked.Theme == EventTheme.Halloween )
+	{
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Knewave&family=Rubik+Wet+Paint&display=swap" />
+	}
+}
+
 <partial name="Public/_EventBand" model="Model.Band" />
 
 @if ( Model.Date.SummaryHtml != "" )
 {
-	<section class="rtc-section rtc-section--mist" aria-labelledby="summary-title">
+	<section class="rtc-section rtc-section--mist @textTheme" aria-labelledby="summary-title">
 		<div class="container">
 			<div class="rtc-head"><h2 id="summary-title">How It Turned Out&hellip;</h2></div>
 			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.Date.SummaryHtml )</div>
@@ -30,7 +38,7 @@
 }
 else if ( Model.TextHtml != "" )
 {
-	<section class="rtc-section rtc-section--mist" aria-label="About @linked.Title">
+	<section class="rtc-section rtc-section--mist @textTheme" aria-label="About @linked.Title">
 		<div class="container">
 			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.TextHtml )</div>
 		</div>

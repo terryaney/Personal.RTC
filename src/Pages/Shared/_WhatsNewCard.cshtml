@@ -1,4 +1,5 @@
 @model Rtc.Web.Infrastructure.WhatsNewBuilder.Card
+@using Rtc.Web.Pages.Events
 @{
 	var details = Model.IsFlyer ? null : Model.Event;
 	var label = details is null ? Model.Label : details.Who;
@@ -14,7 +15,7 @@ else
 {
 	@if ( details is not null && details.Days != "" )
 	{
-		<div class="rtc-event-date"><div class="m">@details.Month</div><div class="d">@details.Days</div></div>
+		<div class="rtc-event-date@( details.Theme == EventTheme.None ? null : " is-themed" )">@EventThemeArt.Rule( details.Theme )<div class="m">@details.Month</div><div class="d">@details.Days</div></div>
 	}
 	@if ( label is not null )
 	{

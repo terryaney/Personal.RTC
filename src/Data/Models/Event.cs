@@ -1,5 +1,8 @@
 namespace Rtc.Web.Data;
 
+/// <summary>A preset look for an event's page, its Coming Up tile and its What's New card; the art lives in code.</summary>
+public enum EventTheme { None, IceCream, FourthOfJuly, Halloween, LadiesNightOut }
+
 /// <summary>What stays the same each time an event happens; its dates and details are its <see cref="Occurrences"/>.</summary>
 public class Event
 {
@@ -13,6 +16,8 @@ public class Event
 	public int? SiteId { get; set; }
 	public Site? Site { get; set; }
 	public string? LocationText { get; set; }
+	/// <summary>Carries to every date of the event, earlier years included.</summary>
+	public EventTheme Theme { get; set; }
 	/// <summary>Deleting flags only the event: its occurrences keep their own flag and leave with it.</summary>
 	public bool IsDeleted { get; set; }
 	public List<EventOccurrence> Occurrences { get; set; } = [];

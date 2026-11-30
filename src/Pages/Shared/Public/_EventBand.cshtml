@@ -1,7 +1,13 @@
 @model Rtc.Web.Pages.Events.EventBand
 @using Rtc.Web.Pages.Events
-<header class="rtc-ev-band">
+@{
+	var theme = Model.Theme;
+	var words = Model.Title.Split( ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries );
+}
+<header class="rtc-ev-band@( theme == EventTheme.None ? null : $" is-themed rtc-theme-{EventThemeArt.Slug( theme )}" )">
+	@EventThemeArt.BandTop( theme )
 	<div class="container">
+		@EventThemeArt.BandContainer( theme )
 		<nav class="rtc-crumbs" aria-label="Breadcrumb">
 			@for ( var i = 0; i < Model.Crumbs.Count; i++ )
 			{
@@ -22,7 +28,18 @@
 		</nav>
 		<div class="rtc-ev-band-grid">
 			<div class="rtc-ev-band-main">
-				<h1>@Model.Title</h1>
+				@if ( theme == EventTheme.FourthOfJuly )
+				{
+					<div class="rtc-ev-title">@EventThemeArt.TitleBehind<h1>@Model.Title</h1></div>
+				}
+				else if ( theme == EventTheme.Halloween && words.Length > 0 )
+				{
+					<h1><span class="th-drip">@words[ 0 ]</span>@if ( words.Length > 1 ) {<text> </text><span class="th-brush">@string.Join( ' ', words.Skip( 1 ) )</span>}</h1>
+				}
+				else
+				{
+					<h1>@Model.Title</h1>
+				}
 				@if ( Model.Who is not null )
 				{
 					<div class="rtc-ev-who">For @Model.Who</div>
@@ -55,6 +72,10 @@
 						}
 					</dl>
 					<span class="rtc-ev-flag @( Model.Flag.IsPast ? "is-past" : null )">@Model.Flag.Days<small>@Model.Flag.Weekdays</small></span>
+					@if ( theme == EventTheme.Halloween )
+					{
+						@EventThemeArt.Pumpkin
+					}
 				</div>
 			</div>
 			<figure class="rtc-ev-photo rtc-courtframe">
@@ -66,6 +87,7 @@
 				{
 					<partial name="Public/_EventCourt" model="@( new EventCourt( Model.IsIndoor, Model.Flag.IsPast ) )" />
 				}
+				@EventThemeArt.Photo( theme )
 			</figure>
 		</div>
 	</div>

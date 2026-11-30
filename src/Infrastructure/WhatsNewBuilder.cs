@@ -19,7 +19,7 @@ public static class WhatsNewBuilder
 	/// <param name="Month">The date block's month, e.g. "June" or "Jun–Jul".</param>
 	/// <param name="Days">The date block's days, e.g. "19–21".</param>
 	/// <param name="Html">The event's rendered text.</param>
-	public sealed record EventDetails( string Month, string Days, string? Who, string? Where, string? Cost, DateOnly? EntryDeadline, string? EntryFormUrl, string Html );
+	public sealed record EventDetails( string Month, string Days, string? Who, string? Where, string? Cost, DateOnly? EntryDeadline, string? EntryFormUrl, string Html, EventTheme Theme = EventTheme.None );
 
 	/// <summary>One update's line in the home page banner strip, under the hero photo.</summary>
 	/// <param name="LinkUrl">The link's href, path base included; null with no link.</param>
@@ -146,7 +146,8 @@ public static class WhatsNewBuilder
 			linked.CostText,
 			linked.EntryDeadline,
 			linked.EntryFormDocument is { IsDeleted: false } form ? $"{pathBase}{DocumentUploads.PublicPath( form.FileName )}" : null,
-			StaffText.Render( linked.Body, values, preview, pathBase ).Html
+			StaffText.Render( linked.Body, values, preview, pathBase ).Html,
+			linked.Event.Theme
 		);
 	}
 }

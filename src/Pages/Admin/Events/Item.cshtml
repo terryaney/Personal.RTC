@@ -59,6 +59,18 @@
 			<input asp-for="Input.LocationText" class="form-control" placeholder="When it isn't at a site" />
 			<span asp-validation-for="Input.LocationText"></span>
 		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.Theme" class="form-label"></label>
+			<select asp-for="Input.Theme" class="form-select" data-picker>
+				<option value="@EventTheme.None">None</option>
+				<option value="@EventTheme.IceCream">Ice Cream</option>
+				<option value="@EventTheme.FourthOfJuly">Fourth of July</option>
+				<option value="@EventTheme.Halloween">Halloween</option>
+				<option value="@EventTheme.LadiesNightOut">Ladies Night Out</option>
+			</select>
+			<div class="form-text">Dresses the event's page, tile and What's New card, every year.</div>
+			<span asp-validation-for="Input.Theme"></span>
+		</div>
 		@if ( Model.Current is null )
 		{
 			<div class="col-lg-6">

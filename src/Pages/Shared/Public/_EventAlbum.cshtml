@@ -1,8 +1,9 @@
 @model Rtc.Web.Pages.Events.EventAlbum
 @using Rtc.Web.Pages.Events
 <article class="rtc-ev-album" aria-labelledby="album-@Model.Id">
+	@EventThemeArt.TitleRule( Model.Theme )
 	<div class="rtc-ev-album-head">
-		<h3 id="album-@Model.Id"><a href="@Url.Content( Model.Path )">@Model.Title</a></h3>
+		<h3 id="album-@Model.Id">@EventThemeArt.Icon( Model.Theme )<a href="@Url.Content( Model.Path )">@Model.Title</a></h3>
 		<span class="rtc-num">@Model.Days</span>
 	</div>
 	<div class="rtc-ev-mosaic">

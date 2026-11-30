@@ -54,6 +54,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<HistoryAction>().HaveConversion<string>();
 		configurationBuilder.Properties<PhotoList>().HaveConversion<string>();
 		configurationBuilder.Properties<UpdateImageStyle>().HaveConversion<string>();
+		configurationBuilder.Properties<EventTheme>().HaveConversion<string>();
 		configurationBuilder.Properties<BookingType>().HaveConversion<string>();
 		configurationBuilder.Properties<PaymentMethod>().HaveConversion<string>();
 		configurationBuilder.Properties<RateDays>().HaveConversion<string>();
