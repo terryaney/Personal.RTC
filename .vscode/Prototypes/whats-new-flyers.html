@@ -173,15 +173,16 @@ body { padding-bottom: 3rem; }
 
   /* Terry's What's New items on Nov 27, 2026: Ladies Night Out's promotion and Fall Shout Out are in the database; the Ice Cream and July 4th flyers aren't yet */
   const DIR = '../WhatsNewPhotos/';
+  const FLYERS = '../Flyers/';
   const CARDS = [
-    { key: 'ladies', title: 'Ladies Night Out', kind: 'flyer', show: 55, promotion: '/events/ladies-night-out', photos: [ DIR + 'LadiesNightOut-2026.jpg' ],
+    { key: 'ladies', title: 'Ladies Night Out', kind: 'flyer', show: 55, promotion: '/events/ladies-night-out', photos: [ FLYERS + 'LadiesNightOut-2026.jpg' ],
       text: '<p>Register at the front desk.</p>' },
     { key: 'shout', title: 'Fall Shout Out!', kind: 'thumbnail', focus: 0, photos: [ DIR + 'FallShoutOut-01.jpg', DIR + 'FallShoutOut-02.jpg' ],
       text: '<div class="rtc-more"><div class="rtc-more-lead"><p><strong>Impressive two months of the competition for our players!</strong></p><p>Level 5 Open: Baseline Fall Cup (Boys 14s/18s); Minneapolis, MN; September 11-13, 2026.</p><ol><li>Daniel McKie - 1st place; Boys’ 18 &amp; under singles</li></ol><p>Level 3 Open: Rochester, MN; September 12-14, 2026.</p><ol><li>Mia Huang - runner up, south draw, Girls’ 12 &amp; under singles</li></ol></div>'
         + '<details class="rtc-more-rest"><summary>Show More...</summary><p>Level 5 Open: Baseline Fall Cup (Boys 12s/16s); Minneapolis, MN; September 18-20, 2026.</p><ol><li>Otto Miller - 1st place; Boys’ 12 &amp; under singles</li><li>Otto Miller/Landon Crossley - 3rd place, Boys’ 12 &amp; under doubles</li></ol><p><strong>Congrats!</strong> 💪🏼 🎾</p><button type="button" class="rtc-more-less" data-show-less>Show Less</button></details></div>' },
-    { key: 'icecream', title: 'Junior Ice Cream Tournament', kind: 'flyer', show: null, promotion: '/events/junior-ice-cream-tournament', photos: [ DIR + 'IceCream-2026.jpg' ],
+    { key: 'icecream', title: 'Junior Ice Cream Tournament', kind: 'flyer', show: null, promotion: '/events/junior-ice-cream-tournament', photos: [ FLYERS + 'IceCream-2026.jpg' ],
       text: '' },
-    { key: 'july', title: 'July 4th Family Tennis Extravaganza', kind: 'flyer', show: null, photos: [ DIR + 'JulyFourth-2026.jpg' ],
+    { key: 'july', title: 'July 4th Family Tennis Extravaganza', kind: 'flyer', show: null, photos: [ FLYERS + 'JulyFourth-2026.jpg' ],
       text: '<p>Bring the whole family: games, food and fireworks after.</p>' },
     { key: 'lessons', title: 'Free Adult Beginner/Advanced Beginner Lessons', label: 'Indoor Site · 1st Saturday', kind: 'thumbnail', photos: [ '../RTC%20Event%20Photos/adult-tourney-01.jpg' ],
       text: '<p>Free lessons for adults (18+) who are new to tennis or building on the basics, on the first Saturday of each month, 3:30–4:30pm.</p>' }

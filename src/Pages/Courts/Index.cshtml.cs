@@ -121,7 +121,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
 	}
 
 	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>

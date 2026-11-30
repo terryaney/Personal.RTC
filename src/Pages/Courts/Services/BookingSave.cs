@@ -22,10 +22,14 @@ public static class BookingSave
 	/// <param name="Reason">Closed's public reason; required for Closed.</param>
 	/// <param name="Confirmed">Staff answered Save's confirm, so players already booked and guests to add or with the fee waived are accepted.</param>
 	/// <param name="BookingId">The booking Edit Booking changes; null for a new one. Its date stays the booking's.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null );
+	/// <param name="RepeatUntil">"yyyy-MM-dd": a new booking repeats weekly through this date, or a series changed from this date on runs to it; null for neither.</param>
+	/// <param name="Scope">Editing a series date: "one" or "following".</param>
+	/// <param name="Conflicts">"leave" or "cancel": what happens to later dates that can't take a change to all that follow.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null );
 
 	/// <param name="BookingId">The booking to delete.</param>
-	public sealed record DeleteInput( int BookingId );
+	/// <param name="Scope">A series date: "one" or "following".</param>
+	public sealed record DeleteInput( int BookingId, string? Scope = null );
 
 	/// <param name="Problem">Why it wasn't deleted; null once it is.</param>
 	/// <param name="Message">"Deleted: Reservation, Court 4, 4pm–5pm, Sunday, November 29."</param>
@@ -41,7 +45,10 @@ public static class BookingSave
 
 	/// <param name="Booked">"Pat Quinlan is already booked 4pm–5pm on Court 3. Book them here too?"</param>
 	/// <param name="Closing">A Closed booking's cancelled and shortened bookings and who to tell; null otherwise.</param>
-	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null );
+	/// <param name="Skipped">The new dates a series can't take, "Wednesday, December 23: closed"; left out when it saves.</param>
+	/// <param name="Conflicts">Later dates that can't take a change to all that follow; staff choose to leave or cancel them.</param>
+	/// <param name="Cancelled">"Dec 22, Dec 29": the dates a shorter Until cancels.</param>
+	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null, IReadOnlyList<string>? Skipped = null, IReadOnlyList<string>? Conflicts = null, string? Cancelled = null );
 
 	public sealed record Fact( string Label, IReadOnlyList<string> Lines );
 
@@ -52,7 +59,8 @@ public static class BookingSave
 	/// <summary>Exactly one is set: why it can't save, what staff must confirm first, or what was saved.</summary>
 	public sealed record Result( Problem? Problem, Check? Check, Saved? Saved );
 
-	private sealed record Stretch( int Start, int End, IReadOnlyList<int> Courts );
+	/// <param name="Start">Minutes after midnight.</param>
+	public sealed record Stretch( int Start, int End, IReadOnlyList<int> Courts );
 
 	private sealed record Line( Member? Member, string Name, CourtRate Rate, int Cents, bool Guest, bool FeeWaived, PaymentMethod? Paid );
 
@@ -90,6 +98,33 @@ public static class BookingSave
 
 		var details = Details( type, input );
 		if ( details.Problem is not null ) return new Result( details.Problem, null, null );
+
+		var scope = existing?.SeriesId is null ? BookingRepeat.Scope.One : BookingRepeat.ParseScope( input.Scope );
+		var following = scope == BookingRepeat.Scope.Following;
+		if ( following && !BookingRepeat.Repeats( type ) ) return Fail( $"A {TypeName( type )} doesn't repeat. Choose Change Just This One to make this date a {TypeName( type )}.", "scope" );
+
+		// A new series' Until, or a changed Until for this date and all that follow.
+		DateOnly? until = null;
+
+		if ( ( existing is null || following ) && !string.IsNullOrWhiteSpace( input.RepeatUntil ) )
+		{
+			if ( existing is null && !BookingRepeat.Repeats( type ) ) return Fail( $"A {TypeName( type )} doesn't repeat. Choose Does Not Repeat.", "repeat" );
+
+			var parsed = DateOnly.TryParseExact( input.RepeatUntil, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var last );
+			if ( !parsed || last < date || ( existing is null && last == date ) ) return Fail( $"Choose an Until date after {Long( date )}.", "until" );
+
+			var max = await BookingRepeat.MaxUntilAsync( db, site.Id, date );
+			if ( last > max ) return Fail( $"A series can't run past the season's last date. Choose an Until date by {max.ToString( "MMMM d, yyyy", CultureInfo.InvariantCulture )}.", "until" );
+
+			until = last;
+		}
+
+		var conflictChoice = input.Conflicts?.ToLowerInvariant() switch
+		{
+			"leave" => BookingRepeat.Conflicts.Leave,
+			"cancel" => BookingRepeat.Conflicts.Cancel,
+			_ => (BookingRepeat.Conflicts?)null
+		};
 
 		var stretches = Stretches( input );
 		var lines = new List<Line>();
@@ -157,17 +192,58 @@ public static class BookingSave
 
 		var closedCourts = type == BookingType.Closed ? stretches[ 0 ].Courts : [];
 
-		if ( !input.Confirmed )
+		// Changing this and all that follow: the series this date is in, its later dates not changed on their own, and the dates a shorter Until cancels.
+		var rule = following ? await db.BookingSeries.SingleAsync( s => s.Id == existing!.SeriesId ) : null;
+		List<Booking> follow = following
+			? await BookingHistory.WithParts( db ).Where( b => b.SeriesId == existing!.SeriesId && b.Id != existing.Id && b.Date > date && b.CancelledAt == null && !b.IsException ).OrderBy( b => b.Date ).ToListAsync()
+			: [];
+		List<Booking> cut = rule is not null && until is { } end && end < rule.LastDate
+			? await BookingHistory.WithParts( db ).Where( b => b.SeriesId == rule.Id && b.Date > end && b.CancelledAt == null ).OrderBy( b => b.Date ).ToListAsync()
+			: [];
+		follow = [ .. follow.Where( b => !cut.Contains( b ) ) ];
+
+		// A new series' dates, or the weeks a longer Until adds after the series' last date.
+		List<DateOnly> later = until is not { } through ? []
+			: rule is null ? BookingRepeat.Later( date, through )
+			: [ .. BookingRepeat.Later( date, through ).Where( d => d > rule.LastDate ) ];
+
+		var rewritten = follow.Select( b => b.Id ).ToList();
+		if ( existing is not null ) rewritten.Add( existing.Id );
+
+		var conflicts = await BookingRepeat.SkipsAsync( db, site, [ .. follow.Select( b => b.Date ) ], input.Start, input.End, stretches, rewritten );
+
+		if ( !input.Confirmed || ( conflicts.Count > 0 && conflictChoice is null ) )
 		{
 			var closing = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, existing?.Id ) : [];
-			var booked = await BookedAsync( db, site, date, input, lines, existing?.Id );
+			var skipped = await BookingRepeat.SkipsAsync( db, site, later, input.Start, input.End, stretches, [] );
+
+			List<(DateOnly Date, int? Id)> dates =
+			[
+				( date, existing?.Id ),
+				.. later.Where( d => skipped.All( s => s.Date != d ) ).Select( d => ( d, (int?)null ) ),
+				.. follow.Where( b => conflicts.All( c => c.Date != b.Date ) ).Select( b => ( b.Date, (int?)b.Id ) )
+			];
+
+			var booked = new List<string>();
+			foreach ( var (when, id) in dates ) booked.AddRange( await BookedAsync( db, site, when, input, lines, id, dates.Count > 1 ) );
+
 			var guests = lines
 				.Select( l => ( Line: l, NewlyWaived: l.FeeWaived && !( l.Member is not null && had.TryGetValue( l.Member.Id, out var was ) && was.GuestFeeWaived ) ) )
 				.Where( x => x.Line.Member is null || x.NewlyWaived )
 				.Select( x => new CheckGuest( LastFirst( x.Line.Name ), x.Line.Member is null, x.NewlyWaived ) )
 				.ToList();
 
-			if ( booked.Count > 0 || guests.Count > 0 || closing.Count > 0 ) return new Result( null, new Check( booked, guests, closing.Count > 0 ? BookingClose.Describe( closing ) : null ), null );
+			if ( booked.Count > 0 || guests.Count > 0 || closing.Count > 0 || skipped.Count > 0 || conflicts.Count > 0 || cut.Count > 0 )
+			{
+				return new Result( null, new Check(
+					booked,
+					guests,
+					closing.Count > 0 ? BookingClose.Describe( closing ) : null,
+					skipped.Count > 0 ? [ .. skipped.Select( BookingRepeat.Line ) ] : null,
+					conflicts.Count > 0 ? [ .. conflicts.Select( BookingRepeat.Line ) ] : null,
+					cut.Count > 0 ? BookingRepeat.Dates( cut.Select( b => b.Date ) ) : null
+				), null );
+			}
 		}
 
 		await using var transaction = await db.Database.BeginTransactionAsync();
@@ -177,111 +253,251 @@ public static class BookingSave
 		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, existing?.Id ) is { } clash ) return Fail( clash, "courts" );
 		if ( ballMachine && await MachineProblemAsync( db, site, date, input, existing?.Id ) is { } machines ) return Fail( machines, null );
 
+		conflicts = await BookingRepeat.SkipsAsync( db, site, [ .. follow.Select( b => b.Date ) ], input.Start, input.End, stretches, rewritten );
+		if ( conflicts.Count > 0 && conflictChoice is null ) return Fail( "Some later dates can't take this change now. Save again to choose what happens to them.", "courts" );
+
+		var clashing = follow.Where( b => conflicts.Any( c => c.Date == b.Date ) ).ToList();
+		follow = [ .. follow.Except( clashing ) ];
+
+		var skips = await BookingRepeat.SkipsAsync( db, site, later, input.Start, input.End, stretches, [] );
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToDictionaryAsync( c => c.Number );
-		var beforeValues = existing is null ? null : BookingHistory.Snapshot( existing );
+		List<Booking> rows = existing is null ? [] : [ existing, .. follow ];
+		List<Booking> cancelled = [ .. cut, .. conflictChoice == BookingRepeat.Conflicts.Cancel ? clashing : [] ];
+		var befores = rows.ToDictionary( b => b, BookingHistory.Snapshot );
 		var booking = existing ?? new Booking { SiteId = site.Id, Date = date, CreatedBy = staff, CreatedAt = now };
+		var created = later.Where( d => skips.All( s => s.Date != d ) ).Select( d => new Booking { SiteId = site.Id, Date = d, CreatedBy = staff, CreatedAt = now } ).ToList();
+		var added = new List<string>();
+		var guestRows = new Dictionary<string, Member>( StringComparer.OrdinalIgnoreCase );
 
 		try
 		{
 			if ( effects.Count > 0 ) await BookingClose.ApplyAsync( db, effects, staff, now );
 
-			if ( existing is not null )
+			foreach ( var row in cancelled ) CancelRow( db, row, staff, now );
+			if ( conflictChoice == BookingRepeat.Conflicts.Leave ) foreach ( var row in clashing ) row.IsException = true;
+
+			if ( rows.Count > 0 || cancelled.Count > 0 )
 			{
 				// The old slots go first, so the unique slot index never sees the old and new rows of the same court at once.
-				db.BookingSlots.RemoveRange( existing.Segments.SelectMany( s => s.Slots ) );
-				db.BookingSegments.RemoveRange( existing.Segments );
+				db.BookingSlots.RemoveRange( rows.SelectMany( b => b.Segments ).SelectMany( s => s.Slots ) );
+				db.BookingSegments.RemoveRange( rows.SelectMany( b => b.Segments ) );
 				await db.SaveChangesAsync();
 
-				existing.Segments.Clear();
-				existing.UpdatedBy = staff;
-				existing.UpdatedAt = now;
+				foreach ( var row in rows )
+				{
+					row.Segments.Clear();
+					row.UpdatedBy = staff;
+					row.UpdatedAt = now;
+				}
 			}
 
-			booking.Start = Time( input.Start );
-			booking.End = Time( input.End );
-			booking.Type = type;
-			booking.GroupName = details.GroupName;
-			booking.ProgramName = details.ProgramName;
-			booking.Instructor = details.Instructor;
-			booking.Reason = details.Reason;
-			booking.BallMachine = ballMachine;
-			booking.Notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim();
+			await FillAsync( booking, true );
+			foreach ( var row in follow ) await FillAsync( row, false );
+			foreach ( var row in created ) await FillAsync( row, false );
+
+			var series = await SeriesAsync();
+
+			if ( existing is null ) db.Bookings.Add( booking );
+			db.Bookings.AddRange( created );
+
+			await db.SaveChangesAsync();
+
+			if ( existing is null ) BookingHistory.Add( db, booking, HistoryAction.Added, null, BookingHistory.Snapshot( booking ), staff, now );
+			foreach ( var row in created ) BookingHistory.Add( db, row, HistoryAction.Added, null, BookingHistory.Snapshot( row ), staff, now );
+			foreach ( var row in rows ) BookingHistory.Add( db, row, HistoryAction.Modified, befores[ row ], BookingHistory.Snapshot( row ), staff, now );
+
+			await db.SaveChangesAsync();
+			await transaction.CommitAsync();
+
+			if ( effects.Count > 0 ) await BookingClose.EmailAsync( email, site, date, input.Start, input.End, closedCourts, details.Reason!, effects );
+
+			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null, RepeatFacts( series ) ) );
+		}
+		catch ( DbUpdateException )
+		{
+			return Fail( "Someone else just booked one of these courts. Court Availability above shows what's free now.", "courts" );
+		}
+
+		// Only the date open in the dialog takes its Paid; other dates keep their own, so a later lesson isn't marked paid.
+		async Task FillAsync( Booking row, bool edited )
+		{
+			row.Start = Time( input.Start );
+			row.End = Time( input.End );
+			row.Type = type;
+			row.GroupName = details.GroupName;
+			row.ProgramName = details.ProgramName;
+			row.Instructor = details.Instructor;
+			row.Reason = details.Reason;
+			row.BallMachine = ballMachine;
+			row.Notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim();
 
 			foreach ( var stretch in stretches )
 			{
 				foreach ( var number in stretch.Courts )
 				{
-					var segment = new BookingSegment { Booking = booking, Court = courts[ number ], Start = Time( stretch.Start ), End = Time( stretch.End ) };
-					segment.FillSlots( date );
-					booking.Segments.Add( segment );
+					var segment = new BookingSegment { Booking = row, Court = courts[ number ], Start = Time( stretch.Start ), End = Time( stretch.End ) };
+					segment.FillSlots( row.Date );
+					row.Segments.Add( segment );
 				}
 			}
 
-			var added = new List<string>();
+			var players = row.Players.GroupBy( p => p.MemberId ).ToDictionary( g => g.Key, g => g.First() );
 			var kept = new HashSet<BookingPlayer>();
 			var sort = 0;
 
 			foreach ( var line in lines )
 			{
-				var player = line.Member is not null ? had.GetValueOrDefault( line.Member.Id ) : null;
+				var player = line.Member is not null ? players.GetValueOrDefault( line.Member.Id ) : null;
 
 				if ( player is null )
 				{
-					player = new BookingPlayer { Member = line.Member ?? await GuestAsync( db, line.Name, added ), Name = line.Name };
-					booking.Players.Add( player );
+					player = new BookingPlayer { Member = line.Member ?? await GuestRowAsync( line.Name ), Name = line.Name };
+					row.Players.Add( player );
 				}
 
 				player.IsMember = !line.Guest;
 				player.GuestFeeWaived = line.FeeWaived;
-				player.PaidBy = line.Paid;
+				if ( edited ) player.PaidBy = line.Paid;
 				player.CourtRate = line.Rate;
 				player.RateCents = line.Cents;
 				player.Sort = ++sort;
 				kept.Add( player );
 			}
 
-			foreach ( var gone in booking.Players.Where( p => !kept.Contains( p ) ).ToList() )
+			foreach ( var gone in row.Players.Where( p => !kept.Contains( p ) ).ToList() )
 			{
-				booking.Players.Remove( gone );
+				row.Players.Remove( gone );
 				db.BookingPlayers.Remove( gone );
 			}
-
-			if ( existing is null ) db.Bookings.Add( booking );
-
-			await db.SaveChangesAsync();
-
-			BookingHistory.Add( db, booking, existing is null ? HistoryAction.Added : HistoryAction.Modified, beforeValues, BookingHistory.Snapshot( booking ), staff, now );
-			await db.SaveChangesAsync();
-			await transaction.CommitAsync();
-
-			if ( effects.Count > 0 ) await BookingClose.EmailAsync( email, site, date, input.Start, input.End, closedCourts, details.Reason!, effects );
-
-			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null ) );
 		}
-		catch ( DbUpdateException )
+
+		// The guest isn't saved yet when later dates look it up, so every date shares the one row.
+		async Task<Member> GuestRowAsync( string name ) => guestRows.TryGetValue( name, out var guest ) ? guest : guestRows[ name ] = await GuestAsync( db, name, added );
+
+		async Task<BookingSeries?> SeriesAsync()
 		{
-			return Fail( "Someone else just booked one of these courts. Court Availability above shows what's free now.", "courts" );
+			if ( existing is null && until is not null )
+			{
+				var series = new BookingSeries { SiteId = site.Id, Weekdays = BookingDialog.DayFlag( date ), FirstDate = date, LastDate = later.Count > 0 ? later[ ^1 ] : date, CreatedBy = staff, CreatedAt = now };
+				Rule( series );
+				db.BookingSeries.Add( series );
+				booking.Series = series;
+				foreach ( var row in created ) row.Series = series;
+
+				return series;
+			}
+
+			if ( existing?.SeriesId is not { } seriesId ) return null;
+
+			if ( scope == BookingRepeat.Scope.One )
+			{
+				existing.IsException = true;
+				return null;
+			}
+
+			var changed = rule!;
+			existing.IsException = false;
+
+			if ( date > changed.FirstDate )
+			{
+				var next = new BookingSeries { SiteId = site.Id, Weekdays = changed.Weekdays, FirstDate = date, LastDate = changed.LastDate, CreatedBy = staff, CreatedAt = now };
+				db.BookingSeries.Add( next );
+				changed.LastDate = date.AddDays( -1 );
+
+				var moving = await db.Bookings.Where( b => b.SeriesId == seriesId && b.Date >= date && b.CancelledAt == null ).ToListAsync();
+				foreach ( var row in moving ) row.Series = next;
+
+				changed = next;
+			}
+
+			if ( until is { } last ) changed.LastDate = last;
+			foreach ( var row in created ) row.Series = changed;
+			Rule( changed );
+
+			return changed;
+		}
+
+		void Rule( BookingSeries series )
+		{
+			series.Start = Time( input.Start );
+			series.End = Time( input.End );
+			series.Type = type;
+			series.GroupName = details.GroupName;
+			series.ProgramName = details.ProgramName;
+			series.Instructor = details.Instructor;
+			series.Notes = booking.Notes;
+		}
+
+		List<Fact> RepeatFacts( BookingSeries? series )
+		{
+			if ( existing is null && until is not null )
+			{
+				List<Fact> facts = [ new( "Repeats", [ $"{BookingRepeat.Say( series! )} ({1 + created.Count} bookings)" ] ) ];
+				if ( skips.Count > 0 ) facts.Add( new Fact( "Dates Skipped", [ .. skips.Select( BookingRepeat.Line ) ] ) );
+
+				return facts;
+			}
+
+			if ( existing?.SeriesId is null ) return [];
+			if ( series is null ) return [ new( "Repeats", [ "Changed this date only. The rest of the series is unchanged." ] ) ];
+
+			var rest = follow.Count switch { 0 => "", 1 => " and the one that follows", _ => $" and the {follow.Count} that follow" };
+			List<Fact> changes = [ new( "Repeats", [ $"{BookingRepeat.Say( series )}. Changed this date{rest}." ] ) ];
+
+			if ( clashing.Count > 0 )
+			{
+				changes.Add( conflictChoice == BookingRepeat.Conflicts.Cancel
+					? new Fact( "Conflicts Cancelled", [ .. conflicts.Select( BookingRepeat.Line ) ] )
+					: new Fact( "Conflicts Left As They Were", [ .. conflicts.Select( BookingRepeat.Line ) ] ) );
+			}
+
+			if ( created.Count > 0 ) changes.Add( new Fact( "Dates Added", [ BookingRepeat.Dates( created.Select( b => b.Date ) ) ] ) );
+			if ( skips.Count > 0 ) changes.Add( new Fact( "Dates Skipped", [ .. skips.Select( BookingRepeat.Line ) ] ) );
+			if ( cut.Count > 0 ) changes.Add( new Fact( "Dates Cancelled", [ BookingRepeat.Dates( cut.Select( b => b.Date ) ) ] ) );
+
+			return changes;
 		}
 	}
 
-	/// <summary>Cancels a booking (a soft delete), freeing its courts, with its history row.</summary>
+	/// <summary>Cancels <paramref name="row"/> (a soft delete) with its history row; its slots go when the context saves.</summary>
+	private static void CancelRow( RtcDbContext db, Booking row, string staff, DateTime now )
+	{
+		var before = BookingHistory.Snapshot( row );
+
+		db.BookingSlots.RemoveRange( row.Segments.SelectMany( s => s.Slots ) );
+		row.CancelledAt = now;
+		row.UpdatedBy = staff;
+		row.UpdatedAt = now;
+		BookingHistory.Add( db, row, HistoryAction.Deleted, before, null, staff, now );
+	}
+
+	/// <summary>Cancels a booking (a soft delete), freeing its courts, with its history row; for a series date, also every later date.</summary>
 	/// <param name="anyStart">Admin: may delete a booking on a day already past.</param>
-	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, string staff, DateTime now, bool anyStart )
+	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, BookingRepeat.Scope scope, string staff, DateTime now, bool anyStart )
 	{
 		var booking = await BookingHistory.WithParts( db ).SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id );
 		if ( booking is null || booking.CancelledAt is not null ) return new Deleted( "This booking was already deleted. The schedule shows what's booked now.", null );
 		if ( !BookingDialog.CanChange( booking.Date, now, anyStart ) ) return new Deleted( "Only an Admin can delete a booking on a day that's already past.", null );
 
-		var before = BookingHistory.Snapshot( booking );
+		List<Booking> rows = [ booking ];
 
-		db.BookingSlots.RemoveRange( booking.Segments.SelectMany( s => s.Slots ) );
-		booking.CancelledAt = now;
-		booking.UpdatedBy = staff;
-		booking.UpdatedAt = now;
-		BookingHistory.Add( db, booking, HistoryAction.Deleted, before, null, staff, now );
+		if ( booking.SeriesId is { } seriesId && scope == BookingRepeat.Scope.Following )
+		{
+			rows.AddRange( await BookingHistory.WithParts( db ).Where( b => b.SeriesId == seriesId && b.Id != booking.Id && b.CancelledAt == null && b.Date >= booking.Date ).OrderBy( b => b.Date ).ToListAsync() );
+
+			var rule = await db.BookingSeries.SingleAsync( s => s.Id == seriesId );
+			var last = booking.Date.AddDays( -1 );
+			if ( last >= rule.FirstDate && last < rule.LastDate ) rule.LastDate = last;
+		}
+
+		foreach ( var row in rows ) CancelRow( db, row, staff, now );
+
 		await db.SaveChangesAsync();
 
-		return new Deleted( null, $"Deleted: {Say( booking )}, {Long( booking.Date )}." );
+		var others = rows.Count - 1;
+		var more = others switch { 0 => "", 1 => ", and 1 later date in the series", _ => $", and {others} later dates in the series" };
+
+		return new Deleted( null, $"Deleted: {Say( booking )}, {Long( booking.Date )}{more}." );
 	}
 
 	/// <returns>"Reservation, Court 4, 4pm–5pm", "PCT Hanson group, Courts 5 and 6, 6pm–8pm": the type or its name, the courts it starts on and its whole time.</returns>
@@ -315,8 +531,9 @@ public static class BookingSave
 
 		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
 		var details = new Detail( null, booking.GroupName, booking.ProgramName, booking.Instructor, booking.Reason );
+		List<Fact> repeat = booking.Series is { } series ? [ new( "Repeats", [ BookingRepeat.Say( series ) ] ) ] : [];
 
-		return Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [] );
+		return Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [], null, repeat );
 	}
 
 	/// <summary>A type's own fields, trimmed, with blanks as null; Group Name defaults to "PCT".</summary>
@@ -390,8 +607,10 @@ public static class BookingSave
 
 	/// <returns>Each picked player on another booking that overlaps, at either site: never a block, only a question (RTC-04).</returns>
 	/// <param name="except">The booking being edited, whose own players don't count.</param>
-	private static async Task<IReadOnlyList<string>> BookedAsync( RtcDbContext db, Site site, DateOnly date, Input input, List<Line> lines, int? except )
+	/// <param name="sayDate">Several dates are checked (a series), so each line names its date.</param>
+	private static async Task<IReadOnlyList<string>> BookedAsync( RtcDbContext db, Site site, DateOnly date, Input input, List<Line> lines, int? except, bool sayDate )
 	{
+		var on = sayDate ? $" on {Long( date )}" : "";
 		var ids = lines.Where( l => l.Member is not null ).Select( l => l.Member!.Id ).ToList();
 		if ( ids.Count == 0 ) return [];
 
@@ -406,14 +625,16 @@ public static class BookingSave
 		return [ .. lines
 			.Where( l => l.Member is not null )
 			.SelectMany( l => rows.Where( r => r.MemberId == l.Member!.Id ).Take( 1 ).Select( r =>
-				$"{l.Name} is already booked {Range( Minutes( r.Start ), Minutes( r.End ) )} on {( r.SiteId == site.Id ? "" : $"the {r.Site} " )}{CourtsSay( [ .. r.Courts.Distinct().Order() ] )}. Book them here too?" ) ) ];
+				$"{l.Name} is already booked {Range( Minutes( r.Start ), Minutes( r.End ) )} on {( r.SiteId == site.Id ? "" : $"the {r.Site} " )}{CourtsSay( [ .. r.Courts.Distinct().Order() ] )}{on}. Book them here too?" ) ) ];
 	}
 
 	/// <returns>The first chosen court another booking holds, naming that booking; null when every court is free.</returns>
-	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except )
-	{
-		var items = await StaffBookings.ListAsync( db, site.Id, date, except );
+	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except ) =>
+		ClashText( await StaffBookings.ListAsync( db, site.Id, date, except ), stretches ) is { } clash ? $"{clash}. Court Availability above shows what's free." : null;
 
+	/// <returns>"Court 5 is already booked 4pm–5pm: Reservation (Pat Quinlan)" for the first chosen court one of <paramref name="items"/> holds; null when none does.</returns>
+	public static string? ClashText( IReadOnlyList<CourtSchedule.Item> items, IReadOnlyList<Stretch> stretches )
+	{
 		foreach ( var stretch in stretches )
 		{
 			foreach ( var court in stretch.Courts )
@@ -421,7 +642,7 @@ public static class BookingSave
 				var hit = items.FirstOrDefault( i => i.Court == court && Minutes( i.Start ) < stretch.End && Minutes( i.End ) > stretch.Start );
 				if ( hit is null ) continue;
 
-				return $"Court {court} is already booked {Range( Minutes( hit.Start ), Minutes( hit.End ) )}: {hit.Title}{( hit.Who is null ? "" : $" ({hit.Who})" )}. Court Availability above shows what's free.";
+				return $"Court {court} is already booked {Range( Minutes( hit.Start ), Minutes( hit.End ) )}: {hit.Title}{( hit.Who is null ? "" : $" ({hit.Who})" )}";
 			}
 		}
 
@@ -476,7 +697,8 @@ public static class BookingSave
 		_ => "Reservation"
 	};
 
-	private static Saved Done( DateOnly date, Input input, BookingType type, Detail details, bool ballMachine, List<Stretch> stretches, List<Line> lines, List<string> added, BookingClose.Closing? closing = null )
+	/// <param name="repeat">The Repeats line, and a new series' skipped dates.</param>
+	private static Saved Done( DateOnly date, Input input, BookingType type, Detail details, bool ballMachine, List<Stretch> stretches, List<Line> lines, List<string> added, BookingClose.Closing? closing, IReadOnlyList<Fact> repeat )
 	{
 		var when = $"{Long( date )}, from {Clock( input.Start )} to {Clock( input.End )}";
 		var first = stretches[ 0 ];
@@ -499,6 +721,8 @@ public static class BookingSave
 		if ( lines.Count > 0 ) facts.Add( new Fact( lines.Count == 1 ? "Player" : "Players", [ .. lines.Select( RateLine ) ] ) );
 		if ( added.Count > 0 ) facts.Add( new Fact( "Guests Added", [ $"{string.Join( "; ", added )} (found by name next time)" ] ) );
 		if ( type == BookingType.Reservation ) facts.Add( new Fact( "Ball Machine", [ ballMachine ? "Yes" : "No" ] ) );
+
+		facts.AddRange( repeat );
 
 		if ( !string.IsNullOrWhiteSpace( input.Notes ) ) facts.Add( new Fact( "Desk Notes", [ input.Notes.Trim() ] ) );
 		if ( closing is not null ) facts.AddRange( BookingClose.Facts( closing ) );

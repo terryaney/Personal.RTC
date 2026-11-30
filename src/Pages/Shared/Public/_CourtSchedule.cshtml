@@ -36,7 +36,7 @@
 					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
 					@if ( Model.Deletes )
 					{
-						<button type="button" class="rtc-bk-del" data-book-delete="@booking" data-book-say="@block.Say" aria-label="Delete @block.Say" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>
+						<button type="button" class="rtc-bk-del" data-book-delete="@booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" aria-label="Delete @block.Say" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>
 					}
 				}
 				else

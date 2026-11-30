@@ -2,10 +2,11 @@
 
 namespace Rtc.Import.Tables;
 
-/// <summary>What's New items Terry entered on the site, kept so a re-import doesn't lose them; their images come from <c>Import:WhatsNewPhotosPath</c>.</summary>
+/// <summary>What's New items Terry entered on the site, kept so a re-import doesn't lose them; their images come from <c>Import:WhatsNewPhotosPath</c>, event flyers from <c>Import:FlyersPath</c>.</summary>
 public static class WhatsNewImport
 {
-	private sealed record Image( string File, string FolderCode, string? Caption );
+	/// <param name="EventFlyer">The file is in <c>Import:FlyersPath</c>, not the What's New photos.</param>
+	private sealed record Image( string File, string FolderCode, string? Caption, bool EventFlyer = false );
 
 	private sealed record Banner( string Text, string LinkText, string LinkUrl );
 
@@ -29,7 +30,7 @@ public static class WhatsNewImport
 			"Ladies Night Out",
 			new DateOnly( 2026, 11, 27 ),
 			new DateOnly( 2027, 3, 20 ),
-			[ new( "LadiesNightOut-2026.jpg", MediaFolder.FlyersCode, "Ladies Night Out!!!" ) ],
+			[ new( "LadiesNightOut-2026.jpg", MediaFolder.FlyersCode, "Ladies Night Out!!!", EventFlyer: true ) ],
 			UpdateImageStyle.FlyerLink,
 			FlyerShowPercent: 70,
 			Promotes: ( "Ladies Night Out", new DateOnly( 2027, 3, 20 ) ) ),
@@ -155,7 +156,7 @@ public static class WhatsNewImport
 	];
 
 	/// <summary>Adds Terry's items after <see cref="UpdateImport"/> has added the source's, then puts every update in Terry's order.</summary>
-	public static void Import( string photosPath, string dataPath, RtcDbContext db, ImportReport report )
+	public static void Import( string photosPath, string flyersPath, string dataPath, RtcDbContext db, ImportReport report )
 	{
 		var media = report.Table( "MediaFile (What's New photos)", sourceRows: fromTerry.Sum( a => a.Images.Length ), "Folder", "FileName", "Caption", "FilePath", "ThumbPath", "Stored size", "UploadedAt" );
 		var table = report.Table( "Update (entered on the site)", sourceRows: fromTerry.Length, "Title", "ShowFrom", "ShowUntil", "Event", "Shown As" );
@@ -198,7 +199,7 @@ public static class WhatsNewImport
 			var photoSort = 0;
 			foreach ( var image in added.Images )
 			{
-				var file = MediaImport.AddFile( image.File, folders[ image.FolderCode ], image.Caption, photosPath, dataPath, db, media );
+				var file = MediaImport.AddFile( image.File, folders[ image.FolderCode ], image.Caption, image.EventFlyer ? flyersPath : photosPath, dataPath, db, media );
 				row.Photos.Add( new Photo { MediaFile = file, List = PhotoList.Update, Sort = ++photoSort, Active = true } );
 			}
 

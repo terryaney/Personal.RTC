@@ -5108,6 +5108,18 @@ a.rtc-wk-step:hover {
 	border-left-width: 6px;
 }
 
+.rtc-series-note {
+	margin-bottom: 1rem;
+	padding: .6rem .8rem;
+	background: var(--rtc-mist);
+	border-left: 4px solid var(--rtc-navy);
+	font-size: .92rem;
+}
+
+.rtc-conflicts-pick {
+	max-width: 20rem;
+}
+
 .rtc-check h4 {
 	margin: .75rem 0 .35rem;
 	font-size: .95rem;

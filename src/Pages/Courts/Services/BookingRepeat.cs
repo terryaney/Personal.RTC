@@ -1,0 +1,134 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Courts;
+
+/// <summary>Weekly series (RTC-04 "Series"): the rule in <see cref="BookingSeries"/>, one <see cref="Booking"/> row per date, the dates a series can't take, and how a series reads.</summary>
+public static class BookingRepeat
+{
+	/// <summary>What a change or delete on a series date covers.</summary>
+	public enum Scope { One, Following }
+
+	/// <summary>What happens to later dates that can't take a change to all that follow.</summary>
+	public enum Conflicts { Leave, Cancel }
+
+	/// <param name="Why">"closed", "Court 5 is already booked 4pm–5pm: Reservation (Pat Quinlan)".</param>
+	public sealed record Skip( DateOnly Date, string Why );
+
+	/// <returns>Reservation and Closed bookings never repeat (RTC-04).</returns>
+	public static bool Repeats( BookingType type ) => type is BookingType.Pct or BookingType.Program or BookingType.PrivateLesson;
+
+	/// <returns>The last date a series from <paramref name="date"/> may run to: the last date of the site's season covering it (Terry, 2026-11-30); <paramref name="date"/> itself with no season.</returns>
+	public static async Task<DateOnly> MaxUntilAsync( RtcDbContext db, int siteId, DateOnly date ) => await db.SiteSeasons.AsNoTracking()
+		.Where( s => s.SiteId == siteId && s.FirstDate <= date && s.LastDate >= date )
+		.OrderByDescending( s => s.FirstDate )
+		.Select( s => (DateOnly?)s.LastDate )
+		.FirstOrDefaultAsync() ?? date;
+
+	/// <returns>Following for "following"; One for anything else.</returns>
+	public static Scope ParseScope( string? scope ) => string.Equals( scope, "following", StringComparison.OrdinalIgnoreCase ) ? Scope.Following : Scope.One;
+
+	/// <returns>"Dec 22, Dec 29".</returns>
+	public static string Dates( IEnumerable<DateOnly> dates ) => string.Join( ", ", dates.Order().Select( d => d.ToString( "MMM d", CultureInfo.InvariantCulture ) ) );
+
+	/// <returns>The last date the series actually runs: a split or delete ends it the day before, not on its weekday.</returns>
+	public static DateOnly LastRun( BookingSeries series )
+	{
+		var last = series.LastDate;
+		while ( last > series.FirstDate && !series.Weekdays.HasFlag( BookingDialog.DayFlag( last ) ) ) last = last.AddDays( -1 );
+
+		return last;
+	}
+
+	/// <returns>Every seventh day after <paramref name="first"/>, through <paramref name="until"/>.</returns>
+	public static List<DateOnly> Later( DateOnly first, DateOnly until )
+	{
+		var dates = new List<DateOnly>();
+
+		for ( var date = first.AddDays( 7 ); date <= until; date = date.AddDays( 7 ) ) dates.Add( date );
+
+		return dates;
+	}
+
+	/// <returns>"Every Wednesday, until May 12", with the year when it isn't the first date's.</returns>
+	public static string Say( BookingSeries series )
+	{
+		var days = Enumerable.Range( 0, 7 )
+			.Select( i => series.FirstDate.AddDays( i ) )
+			.Where( d => series.Weekdays.HasFlag( BookingDialog.DayFlag( d ) ) )
+			.Select( d => d.DayOfWeek.ToString() )
+			.ToList();
+
+		var last = LastRun( series );
+		var until = last.ToString( last.Year == series.FirstDate.Year ? "MMMM d" : "MMMM d, yyyy", CultureInfo.InvariantCulture );
+
+		return $"Every {( days.Count == 0 ? series.FirstDate.DayOfWeek.ToString() : And( days ) )}, until {until}";
+	}
+
+	/// <returns>"Wednesday, December 23: closed".</returns>
+	public static string Line( Skip skip ) => $"{skip.Date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture )}: {skip.Why}";
+
+	/// <summary>The dates of <paramref name="dates"/> a booking can't take at its time and courts: the site closed or not open the whole time, a court no longer in use, or a court another booking holds.</summary>
+	/// <param name="start">Minutes after midnight.</param>
+	/// <param name="except">The bookings being rewritten, whose courts count as free.</param>
+	public static async Task<IReadOnlyList<Skip>> SkipsAsync( RtcDbContext db, Site site, IReadOnlyList<DateOnly> dates, int start, int end, IReadOnlyList<BookingSave.Stretch> stretches, IReadOnlyCollection<int> except )
+	{
+		if ( dates.Count == 0 ) return [];
+
+		var hours = await SiteHours.LoadAsync( db, dates.Min(), dates.Max() );
+		var active = await db.Courts.AsNoTracking().Where( c => c.SiteId == site.Id && c.Active ).Select( c => c.Number ).ToListAsync();
+		var wanted = stretches.SelectMany( s => s.Courts ).Distinct().ToList();
+		var from = Time( start );
+		var to = Time( end );
+
+		var taken = await db.BookingSegments.AsNoTracking()
+			.Where( s => s.Booking.SiteId == site.Id && dates.Contains( s.Booking.Date ) && s.Booking.CancelledAt == null && !s.Booking.MovedInside
+				&& !except.Contains( s.BookingId ) && wanted.Contains( s.Court.Number ) && s.Start < to && s.End > from )
+			.Select( s => s.Booking.Date )
+			.Distinct()
+			.ToListAsync();
+
+		var skips = new List<Skip>();
+
+		foreach ( var date in dates )
+		{
+			var day = hours.For( site.Id, date );
+
+			if ( !day.IsOpen )
+			{
+				skips.Add( new Skip( date, "closed" ) );
+				continue;
+			}
+
+			var open = Enumerable.Range( 0, ( end - start ) / CourtDay.SlotMinutes )
+				.Select( i => start + i * CourtDay.SlotMinutes )
+				.All( m => day.Ranges.Any( r => Minutes( r.Opens ) <= m && m + CourtDay.SlotMinutes <= Minutes( r.Closes ) ) );
+
+			if ( !open )
+			{
+				skips.Add( new Skip( date, $"open only {SiteHours.Format( day.Ranges )}" ) );
+				continue;
+			}
+
+			if ( wanted.FirstOrDefault( c => !active.Contains( c ) ) is var gone and > 0 )
+			{
+				skips.Add( new Skip( date, $"Court {gone} isn't in use" ) );
+				continue;
+			}
+
+			if ( !taken.Contains( date ) ) continue;
+
+			var items = ( await StaffBookings.ListAsync( db, site.Id, date ) ).Where( i => !except.Contains( i.BookingId ) ).ToList();
+			var clash = BookingSave.ClashText( items, stretches );
+			if ( clash is not null ) skips.Add( new Skip( date, clash ) );
+		}
+
+		return skips;
+	}
+
+	private static string And( IReadOnlyList<string> names ) => names.Count == 1 ? names[ 0 ] : $"{string.Join( ", ", names.Take( names.Count - 1 ) )} and {names[ ^1 ]}";
+
+	private static TimeOnly Time( int minutes ) => new( minutes / 60 % 24, minutes % 60 );
+
+	private static int Minutes( TimeOnly time ) => time.Hour * 60 + time.Minute;
+}

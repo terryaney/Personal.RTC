@@ -82,7 +82,7 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 		const head = b.booking === null
 			? `<b>${ text( b.title ) }${ repeat }</b>`
 			: `<b><button type="button" class="rtc-bk-open" data-open-booking="${ b.booking }" aria-label="Open ${ text( b.say ?? "" ) }">${ text( b.title ) }</button>${ repeat }</b>${ view.deletes
-				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }" aria-label="Delete ${ text( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
+				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" } aria-label="Delete ${ text( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
 				: "" }`;
 
 		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }" style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">

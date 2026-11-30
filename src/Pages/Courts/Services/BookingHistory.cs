@@ -13,6 +13,7 @@ public static class BookingHistory
 
 	/// <summary>Loads a booking with everything <see cref="Snapshot"/> reads, tracked for a save.</summary>
 	public static IQueryable<Booking> WithParts( RtcDbContext db ) => db.Bookings
+		.Include( b => b.Series )
 		.Include( b => b.Segments ).ThenInclude( s => s.Court )
 		.Include( b => b.Segments ).ThenInclude( s => s.Slots )
 		.Include( b => b.Players ).ThenInclude( p => p.CourtRate )

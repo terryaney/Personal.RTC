@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Themes · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Fredoka:wght@600&family=Knewave&family=Rubik+Wet+Paint&display=swap">
+<link rel="stylesheet" href="../../src/wwwroot/css/rtc.css">
+<link rel="stylesheet" href="../../src/wwwroot/css/whats-new.css">
+
+<style>
+/* ==== NEW for event themes: moves into rtc.css once Terry picks ==== */
+
+.rtc-theme-icecream {
+	--th-ground: #fdf3f1;
+	--th-ink: var(--rtc-navy);
+	--th-soft: #6a4b5c;
+	--th-title: #c42d6b;
+	--th-hover: #c42d6b;
+	--th-rule: #13a0ad;
+	--th-flag: #c42d6b;
+	--th-flag-ink: #fff;
+	--th-flag-edge: #0f7f8b;
+	--th-mark-a: #c42d6b;
+	--th-mark-b: #13a0ad;
+}
+
+.rtc-theme-fourth {
+	--th-ground: var(--rtc-navy);
+	--th-ink: #fff;
+	--th-soft: #b9c8ee;
+	--th-title: #fff;
+	--th-hover: var(--rtc-optic);
+	--th-rule: rgba(255, 255, 255, .85);
+	--th-flag: #c8202a;
+	--th-flag-ink: #fff;
+	--th-flag-edge: #fff;
+	--th-mark-a: #c8202a;
+	--th-mark-b: #2453d6;
+}
+
+.rtc-theme-halloween {
+	--th-ground: #f9f7f4;
+	--th-ink: #1a1714;
+	--th-soft: #4d4741;
+	--th-title: #1a1714;
+	--th-hover: #b34d00;
+	--th-rule: #1a1714;
+	--th-flag: transparent;
+	--th-flag-ink: #1a1714;
+	--th-flag-edge: transparent;
+	--th-mark-a: #ff7a1a;
+	--th-mark-b: #1a1714;
+}
+
+.rtc-theme-party {
+	--th-ground: #1e4b2e;
+	--th-ink: #fff;
+	--th-soft: #d3e3cc;
+	--th-title: #f7c548;
+	--th-hover: #ff8cc6;
+	--th-rule: rgba(255, 255, 255, .85);
+	--th-flag: #d1267a;
+	--th-flag-ink: #fff;
+	--th-flag-edge: #9be34a;
+	--th-mark-a: #d1267a;
+	--th-mark-b: #1e4b2e;
+}
+
+:root {
+	--th-swatch-orange: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath fill='%23ff7a1a' d='M7 11C42 7 88 12 130 8C170 5 206 10 231 6L237 13L229 19L239 26L231 33L240 41L230 47L236 56C200 59 160 54 120 58C80 61 40 55 8 59L12 51L2 45L10 38L1 31L9 24L0 17Z'/%3E%3Cpath fill='none' stroke='%23ff7a1a' stroke-width='2' stroke-linecap='round' d='M226 4L240 3M229 60L239 61M4 8L16 7M3 61L14 60'/%3E%3Cpath fill='none' stroke='%23ffa35e' stroke-width='1.6' stroke-linecap='round' d='M18 20C60 17 100 21 150 18M70 46C110 48 160 44 222 47'/%3E%3C/svg%3E");
+	--th-glasses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cg fill='none' stroke='%23ffe4f1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(16 12) rotate(-18)'%3E%3Cpath fill='%23ff6fb0' stroke='none' d='M-6.6 5C-6 11 -3.5 14 0 14C3.5 14 6 11 6.6 5Z'/%3E%3Cpath d='M-7 0C-7 10 -4 14 0 14C4 14 7 10 7 0ZM0 14V25M-5 25H5'/%3E%3C/g%3E%3Cg transform='translate(32 12) rotate(18)'%3E%3Cpath fill='%23ff6fb0' stroke='none' d='M-6.6 5C-6 11 -3.5 14 0 14C3.5 14 6 11 6.6 5Z'/%3E%3Cpath d='M-7 0C-7 10 -4 14 0 14C4 14 7 10 7 0ZM0 14V25M-5 25H5'/%3E%3C/g%3E%3C/g%3E%3Cpath stroke='%239be34a' stroke-width='1.6' stroke-linecap='round' d='M24 1V5M18 3L20 6M30 3L28 6'/%3E%3C/svg%3E");
+}
+
+/* The band: one set of rules reads the theme's colours */
+
+.rtc-ev-band.is-themed {
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
+	color: var(--th-ink);
+	background: var(--th-ground);
+}
+
+.rtc-ev-band.is-themed > .container {
+	position: relative;
+	z-index: 1;
+}
+
+.rtc-ev-band.is-themed h1 {
+	color: var(--th-title);
+}
+
+.rtc-ev-band.is-themed .rtc-crumbs,
+.rtc-ev-band.is-themed .rtc-crumbs a:not(.btn),
+.rtc-ev-band.is-themed .rtc-ev-who,
+.rtc-ev-band.is-themed .rtc-ev-band-facts .rtc-label,
+.rtc-ev-band.is-themed .rtc-ev-band-facts dd small {
+	color: var(--th-soft);
+}
+
+.rtc-ev-band.is-themed a:not(.btn) {
+	color: var(--th-ink);
+}
+
+.rtc-ev-band.is-themed a:not(.btn):hover,
+.rtc-ev-band.is-themed .rtc-crumbs a:not(.btn):hover {
+	color: var(--th-hover);
+}
+
+.rtc-ev-band.is-themed .rtc-ev-band-details {
+	border-color: var(--th-rule);
+}
+
+.rtc-ev-band.is-themed .rtc-ev-flag {
+	color: var(--th-flag-ink);
+	background: var(--th-flag);
+	border-bottom-color: var(--th-flag-edge);
+}
+
+.rtc-ev-band [class^="th-"] {
+	pointer-events: none;
+}
+
+.rtc-ev-photo > svg[class^="th-"] {
+	display: block;
+	height: auto;
+	aspect-ratio: auto;
+}
+
+.rtc-ev-title {
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+	margin: .9rem 0 .5rem;
+}
+
+.rtc-ev-band .rtc-ev-title > h1 {
+	margin: 0;
+}
+
+@media (min-width: 992px) {
+	.rtc-ev-band-main > .rtc-ev-title {
+		align-self: flex-start;
+		margin-top: 0;
+	}
+}
+
+/* Ice Cream: teal drips across the top, a raspberry title, a cone on the photo */
+
+.rtc-ev-band.rtc-theme-icecream {
+	padding-top: 4.4rem;
+}
+
+.rtc-theme-icecream .th-drips {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	display: block;
+	width: 100%;
+	height: 3.75rem;
+}
+
+.rtc-ev-band.rtc-theme-icecream h1 {
+	font-stretch: 125%;
+	font-weight: 900;
+	letter-spacing: -.025em;
+}
+
+.rtc-ev-band.rtc-theme-icecream.is-alt-font h1 {
+	font-family: 'Fredoka', 'Archivo', sans-serif;
+	font-stretch: 100%;
+	font-weight: 600;
+	letter-spacing: 0;
+}
+
+.rtc-theme-icecream .th-cone {
+	position: absolute;
+	bottom: -1.7rem;
+	left: -1.9rem;
+	z-index: 2;
+	width: 4.6rem;
+	transform: rotate(-12deg);
+	filter: drop-shadow(0 3px 4px rgba(11, 26, 58, .25));
+}
+
+/* Fourth of July: red and blue brush strokes behind a white condensed title, firework bursts */
+
+.rtc-ev-band.rtc-theme-fourth h1 {
+	font-size: clamp(2.6rem, 6.4vw, 4.75rem);
+	font-stretch: 75%;
+	font-weight: 900;
+	letter-spacing: 0;
+	line-height: .9;
+	text-transform: uppercase;
+}
+
+.rtc-theme-fourth .rtc-ev-title {
+	margin-bottom: 1rem;
+	padding: .35rem .2rem .25rem;
+}
+
+.rtc-theme-fourth .th-brush {
+	position: absolute;
+	top: -.55rem;
+	left: -1.6rem;
+	z-index: -1;
+	width: calc(100% + 3.4rem);
+	height: calc(100% + 1.1rem);
+}
+
+.rtc-theme-fourth .th-burst {
+	position: absolute;
+	z-index: 0;
+}
+
+.rtc-theme-fourth .th-burst--big {
+	top: -3rem;
+	right: -2.6rem;
+	z-index: 2;
+	width: 7.5rem;
+}
+
+.rtc-theme-fourth .th-burst--small {
+	top: -2.6rem;
+	right: -3.4rem;
+	width: 3.6rem;
+}
+
+/* Halloween: the flyer's paper, a dripping orange first word over black brush capitals, bats and a cobweb in the white space */
+
+.rtc-ev-band.rtc-theme-halloween h1 {
+	margin-bottom: .9rem;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rtc-theme-halloween .th-drip,
+.rtc-theme-halloween .th-brush {
+	display: block;
+}
+
+.rtc-theme-halloween .th-drip {
+	padding-bottom: .08em;
+	font-family: 'Rubik Wet Paint', 'Archivo', sans-serif;
+	font-size: clamp(2.6rem, 12.5vw, 5rem);
+	letter-spacing: .01em;
+	color: #ff7a1a;
+	text-shadow: -.035em -.035em 0 #1a1714, .035em -.035em 0 #1a1714, -.035em .035em 0 #1a1714, .035em .035em 0 #1a1714, 0 -.05em 0 #1a1714, 0 .05em 0 #1a1714, -.05em 0 0 #1a1714, .05em 0 0 #1a1714, .07em .1em 0 #1a1714;
+}
+
+.rtc-theme-halloween .th-brush {
+	margin-top: .12em;
+	font-family: 'Knewave', 'Archivo', sans-serif;
+	font-size: clamp(1.9rem, 8.4vw, 3.4rem);
+	letter-spacing: .01em;
+	line-height: 1.02;
+	color: #1a1714;
+}
+
+.rtc-ev-band.rtc-theme-halloween .rtc-ev-flag {
+	padding: .55rem 1.15rem .6rem;
+	background: var(--th-swatch-orange) center / 100% 100% no-repeat;
+	border-bottom: 0;
+}
+
+.rtc-theme-halloween .th-web {
+	position: absolute;
+	top: -2.2rem;
+	left: -2.6rem;
+	z-index: 2;
+	width: 8.5rem;
+}
+
+.rtc-theme-halloween .th-bats {
+	position: absolute;
+	top: -.2rem;
+	right: .75rem;
+	width: 10rem;
+}
+
+.rtc-theme-halloween .th-pumpkin {
+	display: none;
+}
+
+@media (min-width: 992px) {
+	.rtc-theme-halloween .rtc-ev-band-grid {
+		margin-top: 3rem;
+	}
+
+	.rtc-theme-halloween .rtc-ev-band-details {
+		position: relative;
+	}
+
+	.rtc-theme-halloween .th-pumpkin {
+		display: block;
+		position: absolute;
+		right: .2rem;
+		bottom: calc(100% + 1px);
+		width: 7rem;
+	}
+}
+
+@media (max-width: 991.98px) {
+	.rtc-theme-halloween .rtc-crumbs {
+		padding-right: 7rem;
+	}
+
+	.rtc-theme-halloween .th-bats {
+		width: 6.5rem;
+	}
+
+	.rtc-theme-halloween .th-web {
+		top: -1.3rem;
+		left: -.75rem;
+		width: 6rem;
+	}
+}
+
+/* Party: forest green under a felt-flower garland and fairy lights, a hot pink date, balloons beside the photo */
+
+.rtc-ev-band.rtc-theme-party {
+	padding-top: 5.4rem;
+}
+
+.rtc-theme-party .th-garland {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	display: block;
+	width: 100%;
+	height: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.rtc-theme-party .th-bulb {
+		animation: th-twinkle 2.8s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes th-twinkle {
+	to {
+		opacity: .35;
+	}
+}
+
+.rtc-ev-band.rtc-theme-party h1 {
+	font-size: clamp(2.3rem, 5.6vw, 4.25rem);
+	font-stretch: 125%;
+	font-weight: 900;
+	letter-spacing: -.01em;
+	line-height: .92;
+	text-transform: uppercase;
+}
+
+.rtc-ev-band.rtc-theme-party .rtc-ev-who {
+	position: relative;
+	display: inline-block;
+	align-self: flex-start;
+	margin-right: 4rem;
+	padding: .2rem 1rem .25rem;
+	color: #ff8cc6;
+	border: 2px solid #ff8cc6;
+	border-radius: 999px;
+}
+
+.rtc-ev-band.rtc-theme-party .rtc-ev-who::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: calc(100% + .6rem);
+	width: 3.2rem;
+	height: 2.7rem;
+	background: var(--th-glasses) center / contain no-repeat;
+	transform: translateY(-58%);
+}
+
+.rtc-theme-party .th-balloons {
+	position: absolute;
+	top: -9.3rem;
+	right: -3.25rem;
+	z-index: 2;
+	width: 8rem;
+	filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25));
+}
+
+@media (min-width: 992px) {
+	.rtc-theme-party .rtc-ev-band-grid {
+		margin-top: 3rem;
+	}
+}
+
+@media (max-width: 1199.98px) {
+	.rtc-theme-party .th-balloons {
+		right: -1rem;
+	}
+}
+
+@media (max-width: 991.98px) {
+	.rtc-ev-band.rtc-theme-party {
+		padding-top: 4.4rem;
+		padding-bottom: 5.5rem;
+	}
+
+	.rtc-theme-party .th-garland {
+		height: 4rem;
+	}
+
+	.rtc-theme-party .th-balloons {
+		top: auto;
+		right: -.4rem;
+		bottom: -6.4rem;
+		width: 5rem;
+	}
+}
+
+@media (max-width: 575.98px) {
+	.rtc-ev-band.rtc-theme-icecream {
+		padding-top: 3.4rem;
+	}
+
+	.rtc-theme-icecream .th-drips {
+		height: 2.75rem;
+	}
+
+	.rtc-theme-icecream .th-cone {
+		bottom: -1.3rem;
+		left: .3rem;
+		width: 3.6rem;
+	}
+
+	.rtc-theme-fourth .th-burst--big {
+		top: -2.1rem;
+		right: -.6rem;
+		width: 5rem;
+	}
+
+	.rtc-theme-fourth .th-burst--small {
+		display: none;
+	}
+}
+
+/* The event's text on mist: only the marker squares take the theme */
+
+.is-themed-text .rtc-ev-summary.is-marked::before {
+	background: linear-gradient(var(--th-mark-a) 0 .75rem, transparent .75rem .9rem, var(--th-mark-b) .9rem);
+}
+
+/* A tile's date ball, drawn per theme */
+
+.rtc-ball.is-themed {
+	overflow: visible;
+	background: none;
+	box-shadow: none;
+}
+
+.rtc-ball.is-themed::before,
+.rtc-ball.is-themed::after {
+	display: none;
+}
+
+.rtc-ball.is-themed > svg {
+	position: absolute;
+	filter: drop-shadow(0 2px 3px rgba(11, 26, 58, .3));
+}
+
+.rtc-ball.is-themed > b,
+.rtc-ball.is-themed > span {
+	position: relative;
+}
+
+.rtc-ball--icecream {
+	padding-bottom: .55rem;
+	color: #fff;
+}
+
+.rtc-ball--icecream > svg {
+	top: -12%;
+	left: -6%;
+	width: 112%;
+	height: 128%;
+}
+
+.rtc-ball--fourth {
+	color: #fff;
+}
+
+.rtc-ball--fourth > svg {
+	top: -10%;
+	left: -10%;
+	width: 120%;
+	height: 120%;
+}
+
+.rtc-ball.rtc-ball--halloween {
+	width: 5.6rem;
+	height: 3.7rem;
+	color: #1a1714;
+	background: var(--th-swatch-orange) center / 100% 100% no-repeat;
+	border-radius: 0;
+	filter: drop-shadow(0 2px 3px rgba(11, 26, 58, .35));
+}
+
+@media (min-width: 768px) {
+	.rtc-ball.rtc-ball--halloween {
+		width: 6.3rem;
+		height: 4.1rem;
+	}
+}
+
+.rtc-ball--party {
+	color: #fff;
+}
+
+.rtc-ball--party > svg {
+	top: -4%;
+	left: -4%;
+	width: 108%;
+	height: 148%;
+}
+
+/* What's New: the date's rule takes the theme */
+
+.rtc-whats-new .rtc-event-date.is-themed {
+	position: relative;
+	padding-top: .85rem;
+	border-top: 0;
+}
+
+.th-rule {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	display: block;
+	height: 4px;
+}
+
+.th-rule > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.th-rule--icecream,
+.th-rule--party {
+	height: 13px;
+}
+
+.th-rule--fourth {
+	background: linear-gradient(90deg, #c8202a 0 50%, #2453d6 50%);
+}
+
+.th-rule--halloween {
+	top: -3px;
+	height: 10px;
+	background: var(--th-swatch-orange) center / 100% 100% no-repeat;
+}
+</style>
+
+<style>
+/* ==== prototype-only chrome (not part of rtc.css) ==== */
+body.is-harness { margin: 0; background: #d9dde5; }
+.proto-top { position: sticky; top: 0; z-index: 20; background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-top .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-top .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-top .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-top .grp[hidden] { display: none; }
+.proto-top .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-top button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-top button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-notes { border-bottom: 1.5px dashed #8a6d00; background: #fffbea; color: #3d2f00; font: 13px/1.5 system-ui, sans-serif; padding: .8rem 14px 1rem; }
+.proto-notes[hidden] { display: none; }
+.proto-notes h2 { margin: 0 0 .5rem; font: 700 15px/1.3 system-ui, sans-serif; color: #3d2f00; letter-spacing: 0; }
+.proto-notes .cols { display: grid; gap: .5rem 2rem; }
+@media (min-width: 900px) { .proto-notes .cols { grid-template-columns: 1.3fr 1fr 1.1fr; } }
+.proto-notes h3 { margin: 0 0 .3rem; font: 700 13px/1.3 system-ui, sans-serif; color: #5c4700; letter-spacing: 0; }
+.proto-notes ul { margin: 0; padding-left: 1.1rem; }
+.proto-notes li + li { margin-top: .2rem; }
+.proto-notes .sw { display: grid; grid-template-columns: 1.1rem 6.5rem 4.6rem 1fr; align-items: center; gap: .15rem .5rem; }
+.proto-notes .sw i { width: 1rem; height: 1rem; border: 1px solid rgba(0, 0, 0, .25); }
+.proto-notes .sw code { color: #3d2f00; font-size: 12px; }
+.proto-notes .all { margin-top: .75rem; padding-top: .6rem; border-top: 1px dashed #c9a92a; }
+.proto-stage { display: flex; justify-content: center; }
+.proto-stage iframe { display: block; width: 100%; height: 100vh; border: 0; background: #fff; }
+.proto-stage.is-phone { padding: 1.5rem 0 3rem; }
+.proto-stage.is-phone iframe { width: 390px; box-shadow: 0 0 0 1px #9aa3b5, 0 12px 30px rgba(11, 26, 58, .25); }
+.proto-sec { font: 600 12px/1.3 system-ui, sans-serif; color: #5c4700; background: #fffbea; border-top: 1.5px dashed #8a6d00; border-bottom: 1.5px dashed #8a6d00; padding: .45rem 0; }
+.proto-sec b { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="harness" hidden>
+  <div class="proto-top">
+    <div class="bar">
+      <span class="lbl">Prototype &middot; Event Themes</span>
+      <span class="grp" id="pTheme" role="group" aria-label="Theme"><span class="k">Theme:</span></span>
+      <span class="grp" id="pWidth" role="group" aria-label="Width"><span class="k">Width:</span><button type="button" data-w="desktop">Desktop</button><button type="button" data-w="phone">Phone</button></span>
+      <span class="grp" id="pFont" role="group" aria-label="Title Font"><span class="k">Title Font:</span><button type="button" data-font="archivo">Archivo</button><button type="button" data-font="alt" id="pFontAlt"></button></span>
+      <button type="button" id="pNotes" class="on" aria-pressed="true">Notes</button>
+    </div>
+  </div>
+  <section class="proto-notes" id="notes" aria-label="Notes"></section>
+  <div class="proto-stage" id="stage"><iframe id="frame" title="Event theme preview"></iframe></div>
+</div>
+
+<div id="site" hidden>
+<a class="visually-hidden-focusable rtc-skip" href="#main">Skip to content</a>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a>&nbsp;&middot;&nbsp;Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am&ndash;10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="/">
+      <img src="../../src/wwwroot/img/logo.png" alt="" width="46" height="46">
+      <span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span>
+    </a>
+    <ul class="navbar-nav ms-auto d-none d-xl-flex rtc-nav-list">
+      <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+      <li class="nav-item"><button type="button" class="nav-link dropdown-toggle">Facilities</button></li>
+      <li class="nav-item"><button type="button" class="nav-link dropdown-toggle">Programs</button></li>
+      <li class="nav-item"><a class="nav-link" href="/pros">Our Pros</a></li>
+      <li class="nav-item"><a class="nav-link active" aria-current="true" href="/events">Events</a></li>
+      <li class="nav-item"><a class="nav-link rtc-nav-cta" href="/courts"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+    </ul>
+    <div class="d-xl-none ms-auto rtc-menu">
+      <button type="button" class="btn rtc-menu-btn" aria-label="Menu" title="Menu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="rtc-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3">
+        <h2>Indoor Site</h2>
+        <address>2700 Country Club Road SW<br>Rochester, MN 55902<br><a href="tel:+15072884851">(507) 288-4851</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Outdoor Site</h2>
+        <address>Kutzky Park, 13th Ave. &amp; 2nd St. NW<br>Rochester MN, 55901<br><a href="tel:+15072816186">(507) 281-6186</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Questions</h2>
+        <p class="mb-0"><a href="mailto:manager@rochestertennis.com">manager@rochestertennis.com</a></p>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Brochures</h2>
+        <p class="mb-0"><a href="/documents/Indoor_Brochure.pdf">Indoor (PDF)</a><br><a href="/documents/Outdoor_Brochure.pdf">Outdoor (PDF)</a></p>
+      </div>
+    </div>
+    <div class="rtc-footer-bottom">
+      <span>&copy; 2026 Rochester Tennis Connection</span>
+      <a href="/login">Staff Sign In</a>
+    </div>
+  </div>
+</footer>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const q = new URLSearchParams(location.search);
+  const PHOTOS = '../RTC%20Event%20Photos/';
+
+  const OUTDOOR = { tag: 'Outdoor', name: 'Outdoor Site', path: '/outdoor', address: 'Kutzky Park, 13th Ave. & 2nd St. NW', outdoor: true };
+  const INDOOR = { tag: 'Indoor', name: 'Indoor Site', path: '/indoor', address: '2700 Country Club Road SW', outdoor: false };
+
+  const THEMES = {
+    none: {
+      label: 'None',
+      ev: { slug: 'rochester-city-championships', title: 'City Championships', who: 'Juniors and Adults', site: OUTDOOR,
+        flag: ['Jun 19–21, 2026', 'Friday to Sunday'], ball: ['Jun', '19–21'], sort: '2026-06-19',
+        when: ['5:30 PM Friday', 'From 8 AM Saturday and Sunday'], cost: '$40 per player per singles event, $20 per player per doubles event',
+        enterBy: 'Wednesday, Jun 17', form: 'Rochester_City_Tennis_Championships.pdf', photo: 'adult-tourney-01.jpg',
+        text: 'Kicks off Friday night with a parent/child round robin. Events: parent/child doubles, JD Advanced through Big Dogs, and adult singles, doubles and mixed. Players may enter up to two events.' }
+    },
+    icecream: {
+      label: 'Ice Cream', font: 'Fredoka',
+      ev: { slug: 'ice-cream-tourney', title: 'Ice Cream Tourney', who: 'JD Advanced through APD', site: OUTDOOR,
+        flag: ['Jul 26–27, 2025', 'Saturday to Sunday'], ball: ['Jul', '26–27'], sort: '2026-07-26',
+        when: ['Singles Saturday, Doubles Sunday', 'Round robin by level'], cost: '$20 per player for singles, $15 for doubles',
+        enterBy: 'Wednesday, Jul 23', form: 'Ice_Cream_Tourney.pdf', photo: 'ice-cream-01.jpg',
+        text: 'A round robin by level for JD Advanced through APD. Singles on Saturday, doubles on Sunday; enter one or both.' }
+    },
+    fourth: {
+      label: 'Fourth of July',
+      ev: { slug: '4th-of-july-tennis-celebration', title: '4th of July Tennis Celebration', who: 'Juniors, Adults and Families', site: OUTDOOR,
+        flag: ['Jul 4, 2026', 'Saturday'], ball: ['Jul', '4'], sort: '2026-07-04',
+        when: ['9:30 AM – Noon', 'Saturday'], cost: '$10 per person, $25 per family',
+        enterBy: null, form: null, photo: 'july-4th-01.jpg',
+        text: '- APD juniors and adults: a round robin\n- JD: three courts of instruction and games\n\nThe club’s 7th annual tennis celebration. Sign up at Kutzky Park or call (507) 281-6186.' }
+    },
+    halloween: {
+      label: 'Halloween',
+      ev: { slug: 'halloween-tennis-event', title: 'Halloween Tennis Event', who: 'Drill and Play Players and Up', site: INDOOR,
+        flag: ['Oct 30, 2026', 'Friday'], ball: ['Oct', '30'], sort: '2026-10-30',
+        when: ['7–10 PM', 'Games 7–9, social time 9–10'], cost: '$20 members, $30 public',
+        enterBy: 'Wednesday, Oct 28', form: null, photo: 'halloween-01.jpg',
+        text: 'Costume contest and prizes. BYOB, and bring snacks to share. Sign up at the front desk or call (507) 288-4851 by October 28.' }
+    },
+    party: {
+      label: 'Ladies Night Out',
+      ev: { slug: 'ladies-night-out', title: 'Ladies Night Out!', who: 'Women, Levels 2.5+', site: INDOOR,
+        flag: ['Mar 21, 2026', 'Saturday'], ball: ['Mar', '21'], sort: '2026-03-21',
+        when: ['6–8 PM', 'Social hour to follow'], cost: '$30 public, $25 members',
+        enterBy: null, form: null, photo: 'ladies-night-01.jpg',
+        text: 'Games, scrimmaging and more, then a social hour (BYOB). A great way to meet potential teammates. Register at the front desk.' }
+    }
+  };
+  const KEYS = Object.keys(THEMES);
+
+  const NOTES = {
+    none: {
+      changes: ['As built: the navy band, white court lines, the optic date flag and the optic tennis ball on the tile.', 'Shown for comparison; a Theme of None changes nothing.'],
+      tokens: [['Navy', '#0b1a3a', 'band ground'], ['Optic', '#d8f13a', 'flag, ball'], ['Sky', '#b9c8ee', 'labels on navy'], ['Green / Blue', '#3bab23', 'text markers']],
+      ask: []
+    },
+    icecream: {
+      changes: [
+        'The band turns strawberry-milk cream, with teal drips hanging across its top (a repeating SVG pattern, so any width); the crumbs start under them.',
+        'The title turns raspberry, Archivo at its widest and heaviest; the rest of the text stays navy.',
+        'The details’ court lines turn teal (white lines vanish on cream). The date flag is raspberry with white text on a teal edge.',
+        'A waffle cone, its scoop topped with a tennis ball, leans on the photo’s lower-left corner.',
+        'Tile: the date ball becomes a dripping raspberry scoop. Text on mist: the marker squares turn raspberry over teal.'
+      ],
+      tokens: [['Cream', '#fdf3f1', 'band ground'], ['Raspberry', '#c42d6b', 'title, flag (white text 5.3:1)'], ['Teal', '#13a0ad', 'drips, court lines'], ['Teal Deep', '#0f7f8b', 'flag edge'], ['Cocoa', '#6a4b5c', 'crumbs, labels (7:1)'], ['Waffle', '#f0b85a', 'cone']],
+      ask: ['Title in Fredoka (the flyer’s rounded letters; switch Title Font) or Archivo?', 'On cream the details’ lines are teal, not white. Fine, or keep the navy band and add only the drips?']
+    },
+    fourth: {
+      changes: [
+        'The band stays navy. Red and blue brush strokes sit behind the title, which turns white, uppercase and condensed (Archivo at 75% width).',
+        'Firework bursts in red, white and blue: a big one bursting off the photo’s upper-right corner, a small one off the title’s corner (not on phones).',
+        'The date flag is red with white text on a white edge; the court lines stay white.',
+        'Tile: the date sits on a navy disc ringed by a red and blue burst. Text on mist: red over blue markers.'
+      ],
+      tokens: [['Navy', '#0b1a3a', 'band ground'], ['Brush Red', '#d42a2a', 'brush, tile burst'], ['Flag Red', '#c8202a', 'flag (white text 5.6:1)'], ['Brush Blue', '#2453d6', 'brush, tile burst'], ['Spark Blue', '#6f9bff', 'band bursts'], ['Sky', '#b9c8ee', 'labels']],
+      ask: ['The title is uppercased by CSS (the stored title stays title case, as the house rule wants). Fine for this theme?', 'Archivo at 75% width is narrower than the house 87.5%; it is what makes it read like the flyer. Keep?']
+    },
+    halloween: {
+      changes: [
+        'The band turns the flyer’s white paper. Crumbs, the For line, the fact labels and values and the details’ two court lines turn near-black ink.',
+        'The title follows the flyer’s HALLOWEEN TENNIS EVENT: the first word in Rubik Wet Paint, pumpkin orange with dripping letters, a near-black outline and an offset drop; the remaining words below it in Knewave, near-black slanted brush capitals. A one-word title is all orange. Uppercased by CSS; the stored title stays title case. The Title Font switch and Creepster are gone.',
+        'Bats fly in the white space above the photo’s upper right (beside the crumbs on phones), never on the photo. A black-line cobweb is anchored in the space off the photo’s upper-left corner and reaches over the corner, its spider hanging outside the photo on desktop. Over the photo the threads get a faint white edge so they still read on the courts.',
+        'The date flag is the flyer’s orange brush swatch (the “Costume Contest & Prizes” banner) with near-black date and weekday, sized to its text.',
+        'From 992px a scary jack-o’-lantern sits on the details’ top court line, right above the date; hidden on phones and tablets.',
+        'Tile: the date sits on the same orange swatch instead of a ball, so tile and page match. What’s New: the rule over the date is a thin orange brush stroke. Text on mist: orange over near-black markers.'
+      ],
+      tokens: [['Paper', '#f9f7f4', 'band ground'], ['Ink', '#1a1714', 'brush words, text, lines, outline (16.7:1)'], ['Smoke', '#4d4741', 'crumbs, For, labels (8.6:1)'], ['Pumpkin', '#ff7a1a', 'first word, swatch (Ink on it 6.8:1)'], ['Ember', '#b34d00', 'link hover (4.9:1)']],
+      ask: [
+        'The flyer’s lettering is not a font (it looks generated); Rubik Wet Paint and Knewave are the closest on Google Fonts. Its drips are smaller and more even than the flyer’s. Close enough?',
+        'Orange alone on white is only 2.4:1; the near-black outline is what makes the first word readable. Fine as decoration on a large title?',
+        'A long first word (say “Spooktacular”) is too wide for a phone at this size and breaks mid-word. Acceptable, or shrink the orange word for long titles?',
+        'On desktop the bats need about 2rem more above the photo and title. Fine?'
+      ]
+    },
+    party: {
+      changes: [
+        'The band stays forest green (the clubhouse chairs, the flyer). Across its top hangs the lime felt vine garland with pink, light blue and purple felt flowers, and a string of warm fairy lights swags through it. The lights twinkle gently only when the visitor allows motion; otherwise they are still.',
+        'A cluster of pastel balloons (lavender, mint, peach, pink) floats off the photo’s upper-right corner, mostly outside it; on phones and tablets it rises from below the photo’s lower-right corner instead. Neither covers the facts or faces.',
+        'The title stays warm yellow, uppercase, Archivo at its widest: it keeps the flyer’s look and the strongest contrast (6.2:1, pink would be 4.7:1 at best), and hot pink already carries the date. The “For” line sits in a blush pink oval with two clinking wine glasses beside it.',
+        'The clay court under the photo is gone: its red-orange fought the hot pink and it filled the space the balloons need.',
+        'The date flag is hot pink (the tablecloths) with white text on a lime edge. Tile: the date on a hot pink balloon with its string over the photo. What’s New: the rule over the date is a little lime garland with felt flowers. Text on mist: pink over green markers.'
+      ],
+      tokens: [['Forest', '#1e4b2e', 'band ground'], ['Marquee', '#f7c548', 'title (6.2:1)'], ['Hot Pink', '#d1267a', 'flag, tile balloon (white text 4.9:1)'], ['Blush', '#ff8cc6', 'For oval, link hover (4.7:1)'], ['Lime', '#9be34a', 'garland, flag edge'], ['Sage', '#d3e3cc', 'crumbs, labels (7.4:1)'], ['Lavender', '#c8b2f0', 'balloon'], ['Mint', '#a6e3c4', 'balloon'], ['Peach', '#ffc29e', 'balloon'], ['Fairy Light', '#ffd77a', 'bulbs']],
+      ask: [
+        'Title in yellow (as the flyer, more contrast) or hot pink (more feminine, competes with the pink flag)?',
+        'Twinkling lights on (only for visitors who allow motion), or always still?',
+        'Drop the clay court for good, or bring it back for a plainer evening social?'
+      ]
+    }
+  };
+  const ALL_ASK = [
+    'Tiles carry the theme on the date ball only (Coming Up shows all five). Keep, or leave tiles plain?',
+    'What’s New: only the rule over the date takes the theme (bottom of the preview). Keep or drop?',
+    'The event’s text on mist only recolours its marker squares. Enough, or none at all?',
+    'Theme on the Event (every year, every earlier-year page) rather than on each date?',
+    'An event with no photo shows the drawn court; its decoration stays (cone, web, balloons).'
+  ];
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const textHtml = src => src.split(/\n\s*\n/).map(block => {
+    const lines = block.split('\n');
+    return lines.every(l => /^-\s/.test(l)) ? `<ul>${lines.map(l => `<li>${esc(l.replace(/^-\s+/, ''))}</li>`).join('')}</ul>` : `<p>${esc(block)}</p>`;
+  }).join('');
+
+  if (q.get('frame') !== '1') return harness();
+
+  /* ---------- drawings ---------- */
+  let uid = 0;
+  const f1 = n => +n.toFixed(1);
+
+  const dripPath = t => {
+    let d = `M0 0H${t.w}V${t.y0}H0Z`;
+    t.bumps.forEach(([cx, cy, r]) => { d += `M${cx + r} ${cy}A${r} ${r} 0 1 1 ${cx - r} ${cy}A${r} ${r} 0 1 1 ${cx + r} ${cy}Z`; });
+    t.drips.forEach(([cx, w, L]) => {
+      const x1 = cx - w / 2, x2 = cx + w / 2, r = w / 2, y = t.y0, k = Math.min(9, w * .7);
+      if (L - r < y + k) { d += `M${f1(x1 - k)} ${y}C${f1(x1)} ${y} ${f1(x1)} ${L} ${cx} ${L}C${f1(x2)} ${L} ${f1(x2)} ${y} ${f1(x2 + k)} ${y}Z`; return; }
+      d += `M${f1(x1 - k)} ${y}Q${f1(x1)} ${y} ${f1(x1)} ${y + k}V${f1(L - r)}A${r} ${r} 0 0 0 ${f1(x2)} ${f1(L - r)}V${y + k}Q${f1(x2)} ${y} ${f1(x2 + k)} ${y}Z`;
+    });
+    return d;
+  };
+  const dripShine = t => t.drips.filter(([, w, L]) => w >= 10 && w < 20 && L > 30).map(([cx, w, L]) =>
+    `<ellipse cx="${f1(cx - w * .18)}" cy="${f1(L - w / 2 - 5)}" rx="${f1(w * .12)}" ry="${f1(w * .3)}" fill="#fff" fill-opacity=".45"/>`).join('');
+
+  const DRIP_CREAM = { w: 240, h: 64, y0: 15, bumps: [],
+    drips: [[22, 14, 46], [46, 24, 25], [70, 9, 30], [108, 18, 58], [136, 28, 24], [160, 11, 37], [186, 22, 23], [206, 9, 27], [228, 8, 34]] };
+
+  const dripStrip = (cls, t, color, shade, vbW = 2400) => {
+    const id = 'drip' + (++uid), d = dripPath(t);
+    return `<svg class="${cls}" viewBox="0 0 ${vbW} ${t.h}" preserveAspectRatio="xMinYMin slice" aria-hidden="true" focusable="false"><defs><pattern id="${id}" width="${t.w}" height="${t.h}" patternUnits="userSpaceOnUse"><path fill="${shade}" transform="translate(0 3)" d="${d}"/><path fill="${color}" d="${d}"/>${dripShine(t)}</pattern></defs><rect width="${vbW}" height="${t.h}" fill="url(#${id})"/></svg>`;
+  };
+
+  const burst = ({ n, r0, r1, colors, w, gap = 7 }) => {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 - Math.PI / 2, c = colors[i % colors.length], r = r1[i % r1.length];
+      const p = rr => [f1(Math.cos(a) * rr), f1(Math.sin(a) * rr)];
+      const [x0, y0] = p(r0), [x1, y1] = p(r), [xd, yd] = p(r + gap);
+      s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${c}"/><circle cx="${xd}" cy="${yd}" r="${f1(w * .62)}" fill="${c}"/>`;
+    }
+    return `<g stroke-width="${w}" stroke-linecap="round">${s}</g>`;
+  };
+  const bandBurst = cls => `<svg class="th-burst ${cls}" viewBox="-60 -60 120 120" aria-hidden="true" focusable="false">${burst({ n: 18, r0: 14, r1: [44, 32], colors: ['#ff5a5a', '#ffffff', '#6f9bff'], w: 3.2 })}<circle r="3.5" fill="#fff"/></svg>`;
+
+  const BRUSH = `<svg class="th-brush" viewBox="0 0 640 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path fill="#d42a2a" d="M18 22L40 12L120 18L300 6L520 15L612 8L630 22L604 31L636 41L598 51L630 63L590 75L612 89L480 97L300 92L120 101L30 96L48 86L8 78L36 66L4 54L30 44L6 33Z"/>
+    <path fill="#2453d6" d="M24 102L80 94L260 103L470 92L620 99L636 113L606 124L640 138L600 150L628 164L580 176L602 190L420 186L220 193L40 185L60 172L10 162L44 150L2 138L34 126L8 113Z"/>
+    <path fill="none" stroke="#0b1a3a" stroke-opacity=".55" stroke-width="2.2" d="M470 36H640M520 66H640M0 58H92M560 82H640M0 136H118M0 168H70M500 158H640M540 128H640"/>
+  </svg>`;
+
+  const BAT = 'M46 14L43 5L48 10Q50 9 52 10L57 5L54 14Q62 10 72 8Q84 5 98 2Q92 12 94 22Q86 16 80 24Q74 16 66 26Q62 20 56 24Q53 33 50 36Q47 33 44 24Q38 20 34 26Q26 16 20 24Q14 16 6 22Q8 12 2 2Q16 5 28 8Q38 10 46 14Z';
+  const BATS = `<svg class="th-bats" viewBox="0 0 160 70" aria-hidden="true" focusable="false"><g fill="#1a1714">
+    <path d="${BAT}" transform="translate(66 4) scale(.78)"/><path d="${BAT}" transform="translate(10 30) rotate(-10) scale(.5)"/>
+    <path d="${BAT}" transform="translate(124 42) rotate(12) scale(.32)"/><path d="${BAT}" transform="translate(30 4) rotate(8) scale(.24)"/></g></svg>`;
+
+  const WEB = (() => {
+    const ang = [0, 15, 30, 45, 60, 75, 90].map(d => d * Math.PI / 180);
+    const P = (a, r) => `${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)}`;
+    let d = ang.map(a => `M0 0L${P(a, 118)}`).join('');
+    [22, 40, 60, 82, 104].forEach(r => {
+      d += `M${P(ang[0], r)}`;
+      for (let i = 0; i < ang.length - 1; i++) d += `Q${P((ang[i] + ang[i + 1]) / 2, r * .86)} ${P(ang[i + 1], r)}`;
+    });
+    d += 'M17 24V104';
+    const legs = 'M14 110q-6-5-10-1M14 113q-7-2-10 3M14 116q-6 1-8 7M15 118q-4 3-4 8M20 110q6-5 10-1M20 113q7-2 10 3M20 116q6 1 8 7M19 118q4 3 4 8';
+    return `<svg class="th-web" viewBox="0 0 120 130" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round">
+      <path d="${d}" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><path d="${d}" stroke="#1a1714" stroke-width="1.1"/>
+      <path d="${legs}" stroke="#1a1714" stroke-width="1.6"/></g>
+      <ellipse cx="17" cy="115" rx="5.2" ry="6.4" fill="#1a1714"/><circle cx="17" cy="106.6" r="3.2" fill="#1a1714"/></svg>`;
+  })();
+
+  const PUMPKIN = `<svg class="th-pumpkin" viewBox="0 0 140 120" aria-hidden="true" focusable="false">
+    <g stroke="#1a1714" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M66 30C64 18 69 8 80 3C86 1 90 6 85 10C78 14 76 20 78 30Z" fill="#3a4a1c"/>
+      <ellipse cx="38" cy="74" rx="34" ry="40" fill="#e8600c"/><ellipse cx="102" cy="74" rx="34" ry="40" fill="#e8600c"/>
+      <ellipse cx="56" cy="72" rx="28" ry="44" fill="#ff7a1a"/><ellipse cx="84" cy="72" rx="28" ry="44" fill="#ff7a1a"/>
+      <ellipse cx="70" cy="72" rx="22" ry="45" fill="#ff8a2e"/>
+    </g>
+    <g fill="#1a1714">
+      <path d="M30 54L62 68L38 78Z"/><path d="M110 54L78 68L102 78Z"/><path d="M70 74L62 88H78Z"/>
+      <path d="M24 88L36 95L42 89L50 98L58 91L64 100L70 93L76 100L82 91L90 98L98 89L104 95L116 88C108 110 32 110 24 88Z"/>
+    </g>
+    <g fill="#ffc53d"><path d="M50 72L56 70L52 75Z"/><path d="M90 72L84 70L88 75Z"/></g>
+    <path d="M44 103L49 96L54 104ZM86 104L91 96L96 103Z" fill="#ff8a2e"/>
+  </svg>`;
+
+  const FELT = ['#ff8cc6', '#8fd3f4', '#b58cf0'];
+  const flower = (x, y, r, c) => {
+    let s = '';
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; s += `<circle cx="${f1(x + Math.cos(a) * r)}" cy="${f1(y + Math.sin(a) * r)}" r="${f1(r * .95)}"/>`; }
+    return `<g fill="${c}">${s}</g><circle cx="${x}" cy="${y}" r="${f1(r * .55)}" fill="#fff3b0"/>`;
+  };
+
+  const GARLAND = (() => {
+    const U = 160, N = 20, vines = [[20, 46], [60, 60], [100, 38], [140, 54]];
+    let vine = '', wires = '', bulbs = '', flowers = '', k = 0;
+    for (let u = 0; u < N; u++) {
+      const ox = u * U;
+      vines.forEach(([x, len], i) => {
+        const cx = ox + x;
+        vine += `<path d="M${cx} 6V${len}" stroke="#6cbf22" stroke-width="1.2"/>`;
+        for (let y = 11, j = 0; y < len; y += 6.5, j++) {
+          const dx = j % 2 ? 3.6 : -3.6;
+          vine += `<ellipse cx="${f1(cx + dx)}" cy="${y}" rx="5" ry="2.7" transform="rotate(${j % 2 ? 32 : -32} ${f1(cx + dx)} ${y})"/>`;
+        }
+        flowers += flower(cx, i % 2 ? 15 : 26, 4.4, FELT[(k++) % 3]);
+      });
+      wires += `M${ox} 7Q${ox + U / 2} 66 ${ox + U} 7`;
+      for (let t = .1; t < .95; t += .1) {
+        const x = (1 - t) ** 2 * ox + 2 * (1 - t) * t * (ox + U / 2) + t ** 2 * (ox + U), y = (1 - t) ** 2 * 7 + 2 * (1 - t) * t * 66 + t ** 2 * 7;
+        bulbs += `<g class="th-bulb" style="animation-delay:-${f1((x * 7.3) % 2.8)}s"><circle cx="${f1(x)}" cy="${f1(y + 2)}" r="5.6" fill="#ffd77a" fill-opacity=".38"/><circle cx="${f1(x)}" cy="${f1(y + 2)}" r="2.4" fill="#fff1c4"/></g>`;
+      }
+    }
+    return `<svg class="th-garland" viewBox="0 0 ${U * N} 64" preserveAspectRatio="xMinYMin slice" aria-hidden="true" focusable="false">
+      <g fill="#9be34a">${vine}</g><path d="${wires}" fill="none" stroke="#e9dcae" stroke-opacity=".8" stroke-width="1.1"/>${bulbs}
+      <rect width="${U * N}" height="6" fill="#9be34a"/><rect y="5" width="${U * N}" height="1.4" fill="#6cbf22"/>${flowers}</svg>`;
+  })();
+
+  const balloonArt = (cx, cy, rx, ry, base, light, dark, id, knotY = 6) => `<defs><radialGradient id="${id}" cx=".32" cy=".28" r=".8"><stop offset="0" stop-color="${light}"/><stop offset=".3" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></radialGradient></defs>
+    <path d="M${cx} ${cy - ry}C${f1(cx + rx * 1.1)} ${cy - ry} ${cx + rx} ${f1(cy + ry * .6)} ${cx} ${cy + ry}C${cx - rx} ${f1(cy + ry * .6)} ${f1(cx - rx * 1.1)} ${cy - ry} ${cx} ${cy - ry}Z" fill="url(#${id})"/>
+    <path d="M${cx - 3.5} ${cy + ry + knotY}L${cx} ${cy + ry - 1}L${cx + 3.5} ${cy + ry + knotY}Z" fill="${dark}"/>
+    <ellipse cx="${f1(cx - rx * .42)}" cy="${f1(cy - ry * .42)}" rx="${f1(rx * .16)}" ry="${f1(ry * .26)}" transform="rotate(25 ${f1(cx - rx * .42)} ${f1(cy - ry * .42)})" fill="#fff" fill-opacity=".55"/>`;
+
+  const BALLOONS = (() => {
+    const b = [[34, 40, 24, 28, '#c8b2f0', '#e6dbfb', '#9f86d6'], [86, 36, 23, 27, '#a6e3c4', '#d6f5e5', '#73c49d'], [98, 86, 18, 22, '#ff9fcb', '#ffd0e6', '#e472a6'], [58, 80, 24, 28, '#ffc29e', '#ffe2d0', '#ec9b6c']];
+    const strings = b.map(([cx, cy, , ry]) => `M${cx} ${cy + ry + 6}C${cx - 4} ${cy + ry + 26} 66 132 60 160`).join('');
+    return `<svg class="th-balloons" viewBox="0 0 124 170" aria-hidden="true" focusable="false"><path d="${strings}" fill="none" stroke="#f6eefa" stroke-width="1.1"/>
+      ${b.map(([cx, cy, rx, ry, base, light, dark]) => balloonArt(cx, cy, rx, ry, base, light, dark, 'bal' + (++uid))).join('')}
+      <path d="M60 160L50 154L51 166ZM60 160L70 154L69 166Z" fill="#d1267a"/><circle cx="60" cy="160" r="2.4" fill="#a81a60"/></svg>`;
+  })();
+
+  const MINI_GARLAND = (() => {
+    let s = '';
+    for (let x = 6, i = 0; x < 1200; x += 14, i++) s += flower(x, 7, 2.4, ['#ff6fb0', '#5cc4ef', '#a678e8'][i % 3]);
+    return `<svg viewBox="0 0 1200 13" preserveAspectRatio="xMinYMin slice" aria-hidden="true" focusable="false"><rect y="5.5" width="1200" height="2.6" fill="#5fb81e"/>${s}</svg>`;
+  })();
+
+  const SCOOP = 'M8 60C2 30 22 4 50 4C78 4 98 30 92 60C91 66 86 66 85 72C84 82 76 82 76 72C76 67 71 66 67 70C64 76 66 92 59 92C52 92 55 76 51 71C47 67 41 68 38 73C35 80 37 104 29 104C21 104 25 80 22 73C19 68 13 68 11 74C9 80 4 80 4 72C4 67 9 66 8 60Z';
+  const scoopArt = () => `<path d="${SCOOP}" fill="#9e1f53" transform="translate(0 3)"/><path d="${SCOOP}" fill="#c42d6b"/>
+    <path d="M22 22C28 14 36 10 44 10" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
+    <g stroke-width="3.4" stroke-linecap="round"><path d="M14 40l3-6" stroke="#13a0ad"/><path d="M84 32l3 6" stroke="#f7d154"/><path d="M60 13l7-1" stroke="#fff"/><path d="M88 52l2-6" stroke="#13a0ad"/><path d="M11 54l5 3" stroke="#f7d154"/><path d="M27 28l3 5" stroke="#fff"/></g>
+    <g transform="translate(76 6) rotate(20)"><circle r="9.5" fill="#d8f13a" stroke="#b6cc22"/><path d="M-6 -6.5C-2 -3 -2 3 -6 6.5M6 -6.5C2 -3 2 3 6 6.5" fill="none" stroke="#fff" stroke-width="1.6"/></g>`;
+
+  const CONE = (() => {
+    const id = 'cone' + (++uid);
+    let lines = '';
+    for (let i = 0; i <= 10; i++) lines += `M${-30 + i * 10} 60l60 70M${110 - i * 10} 60l-60 70`;
+    return `<svg class="th-cone" viewBox="0 0 80 130" aria-hidden="true" focusable="false"><defs><clipPath id="${id}"><path d="M10 62H70L40 126Z"/></clipPath></defs>
+      <path d="M10 62H70L40 126Z" fill="#f0b85a" stroke="#b97425" stroke-width="2" stroke-linejoin="round"/>
+      <path clip-path="url(#${id})" d="${lines}" stroke="#c98a36" stroke-width="1.8"/>
+      <g transform="translate(6 8) scale(.68)">${scoopArt()}</g></svg>`;
+  })();
+
+  const BALL_ART = {
+    icecream: `<svg viewBox="-6 -12 112 128" aria-hidden="true">${scoopArt()}</svg>`,
+    fourth: `<svg viewBox="-60 -60 120 120" aria-hidden="true">${burst({ n: 20, r0: 44, r1: [52, 47], colors: ['#d42a2a', '#2453d6'], w: 3, gap: 5 })}<circle r="41" fill="#0b1a3a"/><circle r="37" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/></svg>`,
+    halloween: '',
+    party: `<svg viewBox="0 0 100 134" aria-hidden="true">${balloonArt(50, 50, 44, 48, '#d1267a', '#ec4f97', '#a81a60', 'bal' + (++uid), 7)}<path d="M50 105C43 113 57 120 50 134" fill="none" stroke="#fff" stroke-width="1.6"/></svg>`
+  };
+
+  /* ---------- the pages ---------- */
+  const state = {
+    theme: KEYS.includes(q.get('theme')) ? q.get('theme') : 'icecream',
+    font: q.get('font') === 'alt' ? 'alt' : 'archivo'
+  };
+  const T = state.theme, ev = THEMES[T].ev, themed = T !== 'none';
+
+  const facts = e => {
+    const rows = [['When', `${esc(e.when[0])}${e.when[1] ? `<small>${esc(e.when[1])}</small>` : ''}`]];
+    rows.push(['Where', `<a href="${e.site.path}">${e.site.name}</a><small>${esc(e.site.address)}</small>`]);
+    rows.push(['Cost', esc(e.cost), e.cost.length > 34]);
+    if (e.enterBy) rows.push(['Enter By', esc(e.enterBy)]);
+    if (e.form) rows.push(['Entry Form', `<a href="/documents/${e.form}" target="_blank" rel="noopener">Entry Form (PDF)</a>`]);
+    return rows;
+  };
+
+  const title = () => {
+    const h1 = `<h1>${esc(ev.title)}</h1>`;
+    if (T === 'fourth') return `<div class="rtc-ev-title">${BRUSH}${bandBurst('th-burst--small')}${h1}</div>`;
+    if (T === 'halloween') {
+      const [first, ...rest] = ev.title.trim().split(/\s+/);
+      return `<h1><span class="th-drip">${esc(first)}</span>${rest.length ? ` <span class="th-brush">${esc(rest.join(' '))}</span>` : ''}</h1>`;
+    }
+    return h1;
+  };
+
+  const bandDeco = () => T === 'icecream' ? dripStrip('th-drips', DRIP_CREAM, '#13a0ad', '#0e7d88') : T === 'party' ? GARLAND : '';
+  const containerDeco = () => T === 'halloween' ? BATS : '';
+  const photoDeco = () => T === 'icecream' ? CONE : T === 'fourth' ? bandBurst('th-burst--big') : T === 'halloween' ? WEB : T === 'party' ? BALLOONS : '';
+
+  const band = () => `
+<header class="rtc-ev-band${themed ? ` is-themed rtc-theme-${T}` : ''}${state.font === 'alt' && THEMES[T].font ? ' is-alt-font' : ''}">
+  ${bandDeco()}
+  <div class="container">
+    ${containerDeco()}
+    <nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/events">Events</a> / ${esc(ev.title)}</nav>
+    <div class="rtc-ev-band-grid">
+      <div class="rtc-ev-band-main">
+        ${title()}
+        <div class="rtc-ev-who">For ${esc(ev.who)}</div>
+        <div class="rtc-ev-band-details">
+          <dl class="rtc-ev-band-facts">${facts(ev).map(([l, v, wide]) => `<div${wide ? ' class="is-wide"' : ''}><dt class="rtc-label">${l}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          <span class="rtc-ev-flag">${ev.flag[0]}<small>${ev.flag[1]}</small></span>
+          ${T === 'halloween' ? PUMPKIN : ''}
+        </div>
+      </div>
+      <figure class="rtc-ev-photo rtc-courtframe"><img src="${PHOTOS + ev.photo}" alt="">${photoDeco()}</figure>
+    </div>
+  </div>
+</header>
+<section class="rtc-section rtc-section--mist${themed ? ` is-themed-text rtc-theme-${T}` : ''}" aria-label="About ${esc(ev.title)}">
+  <div class="container"><div class="rtc-ev-summary is-marked rtc-text">${textHtml(ev.text)}</div></div>
+</section>`;
+
+  const tile = key => {
+    const e = THEMES[key].ev, k = key !== 'none';
+    return `
+      <li class="rtc-ev-tile">
+        <figure class="rtc-ev-photo">
+          <span class="rtc-ball${k ? ` is-themed rtc-ball--${key}` : ''}" aria-hidden="true">${k ? BALL_ART[key] : ''}<b>${e.ball[0]}</b><span>${e.ball[1]}</span></span>
+          <span class="visually-hidden">${e.flag[0]}, ${e.flag[1]}</span>
+          <span class="rtc-ev-site"><span class="rtc-site-tag${e.site.outdoor ? ' rtc-site-tag--outdoor' : ''}">${e.site.tag}</span></span>
+          <img src="${PHOTOS + e.photo}" alt="" loading="lazy">
+        </figure>
+        <h3><a href="/events/${e.slug}">${esc(e.title)}</a></h3>
+        <div class="rtc-ev-tile-who"><p>For ${esc(e.who)}</p></div>
+        <div class="rtc-ev-tile-text rtc-text">${textHtml(e.text)}</div>
+      </li>`;
+  };
+
+  const ruleFor = key => key === 'icecream' ? `<span class="th-rule th-rule--icecream" aria-hidden="true">${dripStrip('', DRIP_CREAM, '#13a0ad', '#0e7d88')}</span>`
+    : key === 'party' ? `<span class="th-rule th-rule--party" aria-hidden="true">${MINI_GARLAND}</span>`
+    : `<span class="th-rule th-rule--${key}" aria-hidden="true"></span>`;
+
+  const card = key => {
+    const e = THEMES[key].ev, k = key !== 'none', first = e.text.replace(/^-\s.*$/gm, '').trim().split(/(?<=\.)\s/)[0];
+    return `
+        <article class="rtc-update">
+          <div class="rtc-event-date${k ? ' is-themed' : ''}">${k ? ruleFor(key) : ''}<div class="m">${e.ball[0]}</div><div class="d">${e.ball[1]}</div></div>
+          <div class="rtc-label">${esc(e.who)}</div>
+          <h3>${esc(e.title)}</h3>
+          <p class="rtc-event-facts">${esc(e.site.address.split(',')[0])}.${e.enterBy ? ` Entries due ${esc(e.enterBy.split(', ')[1])}.` : ''}</p>
+          <div class="rtc-text"><p>${esc(first)}</p></div>
+          <p class="rtc-event-cost">${esc(e.cost)}</p>
+        </article>`;
+  };
+
+  const byDate = [...KEYS].sort((a, b) => THEMES[a].ev.sort.localeCompare(THEMES[b].ev.sort));
+  const sec = html => `<div class="proto-sec"><div class="container">${html}</div></div>`;
+
+  $('#main').innerHTML = `
+${sec(`<b>Event page</b>, /events/${ev.slug}: ${THEMES[T].label === 'None' ? 'no theme' : `the ${THEMES[T].label} theme`}`)}
+${band()}
+${sec('<b>Events, Coming Up</b>: one tile per theme, for comparing; the theme reaches only the date ball')}
+<section class="rtc-section" aria-labelledby="up-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="up-title">Coming Up</h2></div>
+    <ul class="rtc-ev-tiles">${byDate.map(tile).join('')}</ul>
+  </div>
+</section>
+${sec('<b>Home, What&rsquo;s New</b> (optional): the rule over the date takes the theme; nothing else')}
+<section class="rtc-section">
+  <div class="container">
+    <div class="rtc-whats-new">
+      <div class="rtc-head"><h2>What&rsquo;s New</h2></div>
+      <div class="rtc-news rtc-news--even">
+        <div class="rtc-news-stack">${card('none')}${card('party')}</div>
+        <div class="rtc-news-stack">${card('icecream')}${card('halloween')}</div>
+        <div class="rtc-news-stack">${card('fourth')}</div>
+      </div>
+    </div>
+  </div>
+</section>`;
+
+  document.title = `${ev.title} · Rochester Tennis Connection`;
+  $('#site').hidden = false;
+  if (parent !== window) document.documentElement.style.overflowY = 'hidden';
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="/"]'); if (a) e.preventDefault(); });
+
+  const post = () => parent.postMessage({ rtcFrameH: document.documentElement.scrollHeight }, '*');
+  new ResizeObserver(post).observe(document.body);
+  window.addEventListener('load', post);
+  document.fonts?.ready.then(post);
+
+  /* ---------- the harness: bar, notes and the preview frame ---------- */
+  function harness() {
+    document.body.classList.add('is-harness');
+    $('#harness').hidden = false;
+    const st = {
+      theme: KEYS.includes(q.get('theme')) ? q.get('theme') : 'icecream',
+      w: q.get('w') === 'phone' ? 'phone' : 'desktop',
+      font: q.get('font') === 'alt' ? 'alt' : 'archivo',
+      notes: q.get('notes') !== 'off'
+    };
+    $('#pTheme').insertAdjacentHTML('beforeend', KEYS.map(k => `<button type="button" data-theme="${k}">${THEMES[k].label}</button>`).join(''));
+    const press = (g, attr, v) => $$('button', g).forEach(b => { const on = b.dataset[attr] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const frame = $('#frame');
+    let src = '';
+
+    const notesHtml = k => {
+      const n = NOTES[k];
+      return `<h2>${THEMES[k].label}${k === 'none' ? ' (plain)' : ''}</h2>
+        <div class="cols">
+          <div><h3>What changes</h3><ul>${n.changes.map(c => `<li>${c}</li>`).join('')}</ul></div>
+          <div><h3>Colours</h3><div class="sw">${n.tokens.map(([name, hex, use]) => `<i style="background:${hex}"></i><span>${name}</span><code>${hex}</code><span>${use}</span>`).join('')}</div></div>
+          <div><h3>Open questions</h3>${n.ask.length ? `<ul>${n.ask.map(a => `<li>${a}</li>`).join('')}</ul>` : '<p class="mb-0">None for the plain band.</p>'}</div>
+        </div>
+        <div class="all"><h3>For every theme</h3><ul>${ALL_ASK.map(a => `<li>${a}</li>`).join('')}<li>Decoration is CSS and inline SVG only, nothing animates (bar Ladies Night Out’s lights, for visitors who allow motion), and none of it covers the details; the page chrome, crumbs, facts grid, court-line frame, flag and ball stay. Sample dates follow the flyers.</li></ul></div>`;
+    };
+
+    function render() {
+      const hasFont = !!THEMES[st.theme].font;
+      if (!hasFont) st.font = 'archivo';
+      press($('#pTheme'), 'theme', st.theme);
+      press($('#pWidth'), 'w', st.w);
+      $('#pFont').hidden = !hasFont;
+      $('#pFontAlt').textContent = THEMES[st.theme].font || '';
+      press($('#pFont'), 'font', st.font);
+      $('#pNotes').classList.toggle('on', st.notes);
+      $('#pNotes').setAttribute('aria-pressed', String(st.notes));
+      $('#notes').hidden = !st.notes;
+      $('#notes').innerHTML = notesHtml(st.theme);
+      $('#stage').classList.toggle('is-phone', st.w === 'phone');
+      const next = `${location.pathname}?frame=1&theme=${st.theme}&font=${st.font}`;
+      if (next !== src) { src = next; frame.src = next; }
+      const p = new URLSearchParams({ theme: st.theme, w: st.w });
+      if (st.font === 'alt') p.set('font', 'alt');
+      if (!st.notes) p.set('notes', 'off');
+      history.replaceState(null, '', '?' + p.toString());
+    }
+
+    window.addEventListener('message', e => { if (e.source === frame.contentWindow && e.data?.rtcFrameH) frame.style.height = e.data.rtcFrameH + 'px'; });
+    $('#pTheme').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) { st.theme = b.dataset.theme; render(); } });
+    $('#pWidth').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) { st.w = b.dataset.w; render(); } });
+    $('#pFont').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if (b) { st.font = b.dataset.font; render(); } });
+    $('#pNotes').addEventListener('click', () => { st.notes = !st.notes; render(); });
+    render();
+  }
+})();
+</script>
+</body>
+</html>

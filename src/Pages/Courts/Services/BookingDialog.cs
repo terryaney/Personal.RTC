@@ -26,9 +26,12 @@ public static class BookingDialog
 	/// <param name="Earliest">The first start the Start picker offers, minutes after midnight: the half hour under way today, unless the sign-in may book earlier ones.</param>
 	/// <param name="Programs">The Class or Program picker's groups: Juniors, Adults &amp; Seniors, Club Events; a group with no names is left out.</param>
 	/// <param name="Instructors">The active pros' names, for a Private Lesson's Instructor.</param>
+	/// <param name="Weekday">"Wednesday", for Repeat's "Every Week on Wednesday".</param>
+	/// <param name="RepeatUntil">Until's first value, "yyyy-MM-dd": the season's last date.</param>
+	/// <param name="RepeatMax">The latest Until, "yyyy-MM-dd": the season's last date.</param>
 	/// <param name="Booking">The booking opened for Edit Booking; null for a new one.</param>
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, Editing? Booking = null, BookingSave.Saved? ReadOnly = null );
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<string> Names );
 
@@ -43,7 +46,9 @@ public static class BookingDialog
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Type">A <see cref="BookingType"/> name.</param>
 	/// <param name="Say">"Reservation, Court 4, 4pm–5pm", for the delete confirm.</param>
-	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, string Say );
+	/// <param name="Series">"Every Wednesday, until May 12" for a series date; null otherwise.</param>
+	/// <param name="SeriesUntil">The series' last date, "yyyy-MM-dd", for Until on Change This and All That Follow; null when not a series.</param>
+	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, string Say, string? Series, string? SeriesUntil );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
@@ -93,7 +98,9 @@ public static class BookingDialog
 			booking.Instructor,
 			booking.Reason,
 			booking.Notes,
-			BookingSave.Say( booking )
+			BookingSave.Say( booking ),
+			booking.Series is { } series ? BookingRepeat.Say( series ) : null,
+			booking.Series is { } rule ? BookingRepeat.LastRun( rule ).ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ) : null
 		);
 
 		return view with { Booking = editing };
@@ -120,6 +127,8 @@ public static class BookingDialog
 
 		if ( keepStart is { } kept ) earliest = Math.Max( opens, Math.Min( earliest, kept ) );
 
+		var repeatMax = await BookingRepeat.MaxUntilAsync( db, site.Id, date );
+
 		return new View(
 			date.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ),
 			date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture ),
@@ -136,7 +145,10 @@ public static class BookingDialog
 			await RatesAsync( db, site.Id, date, keepRates ),
 			await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ) ),
 			await ProgramsAsync( db, site.Id ),
-			await db.Pros.AsNoTracking().Where( p => p.Active && !p.IsDeleted ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync()
+			await db.Pros.AsNoTracking().Where( p => p.Active && !p.IsDeleted ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync(),
+			date.DayOfWeek.ToString(),
+			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ),
+			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture )
 		);
 	}
 
