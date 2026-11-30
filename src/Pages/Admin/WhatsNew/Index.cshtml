@@ -18,7 +18,7 @@
 	<partial name="_HistoryButton" />
 }
 
-@if ( Model.Updates.Count == 0 )
+@if ( Model.Updates.Count == 0 && Model.Expired.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No updates yet.</p>
 }
@@ -29,8 +29,18 @@ else
 			<thead>
 				<tr><th scope="col">Update</th><th scope="col">Visibility</th><th scope="col">Last Updated</th></tr>
 			</thead>
-			<tbody data-sort-url="@Url.Page( "/Admin/WhatsNew/Index", "Sort", new { site = AdminSite.Club } )">
-				@foreach ( var update in Model.Updates )
+			@foreach ( var ( rows, expired ) in new[] { ( Model.Updates, false ), ( Model.Expired, true ) } )
+			{
+				if ( rows.Count == 0 )
+				{
+					continue;
+				}
+			<tbody data-sort-url="@( expired ? null : Url.Page( "/Admin/WhatsNew/Index", "Sort", new { site = AdminSite.Club } ) )">
+				@if ( expired )
+				{
+					<tr class="admin-group-row"><th colspan="3" scope="rowgroup">Expired</th></tr>
+				}
+				@foreach ( var update in rows )
 				{
 					var editUrl = UpdateLinks.EditUrl( Url, update.Id, update.IsEvent );
 					var menu = new RowMenu(
@@ -44,7 +54,14 @@ else
 					<tr data-id="@update.Id" data-name="@update.Name">
 						<td>
 							<div class="admin-cell-sort">
-								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @update.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+								@if ( expired )
+								{
+									<span class="admin-drag-spacer" aria-hidden="true"></span>
+								}
+								else
+								{
+									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @update.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+								}
 								<partial name="_RowMenu" model="menu" />
 								<span>
 									<a href="@editUrl" class="admin-row-link">@update.Name</a>
@@ -77,6 +94,7 @@ else
 					</tr>
 				}
 			</tbody>
+			}
 		</table>
 	</div>
 

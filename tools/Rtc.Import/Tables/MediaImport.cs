@@ -84,7 +84,7 @@ public static partial class MediaImport
 
 	/// <returns>The imported images by their file name in the old img folder (a pro's without the <c>Pros/</c> prefix).</returns>
 	public static IReadOnlyDictionary<string, MediaFile> Import(
-		string imagesPath, string pagesPath, string dataPath, SeededSites sites, SeededPriceGroups groups, IReadOnlyDictionary<string, Pro> prosByPhoto,
+		string imagesPath, string pagesPath, string proPhotosPath, string dataPath, SeededSites sites, SeededPriceGroups groups, IReadOnlyDictionary<string, Pro> prosByPhoto,
 		RtcDbContext db, ImportReport report )
 	{
 		var folderRows = SeedFolders( db, report );
@@ -121,6 +121,27 @@ public static partial class MediaImport
 			else
 			{
 				table.Moved( $"img/{file}", file, "Not imported: not a pro on the old Pros page" );
+			}
+		}
+
+		var stock = Directory.GetFiles( proPhotosPath )
+			.Select( Path.GetFileName )
+			.OrderBy( f => f, StringComparer.OrdinalIgnoreCase )
+			.ToDictionary( f => f!, f => AddFile( f!, folderRows[ MediaFolder.ProsCode ], "Stock pro photo", proPhotosPath, dataPath, db, table ), StringComparer.OrdinalIgnoreCase );
+
+		foreach ( var pro in db.Pros.Local.Where( p => p.Photo is null ) )
+		{
+			if ( ProImport.StockPhotos.TryGetValue( pro.Slug, out var file ) )
+			{
+				if ( stock.TryGetValue( file, out var image ) )
+				{
+					pro.Photo = image;
+					table.Moved( $"ProPhotos/{file}", file, $"Pro.PhotoId on {pro.Slug} (Terry, 2026-11-30)" );
+				}
+				else
+				{
+					table.NotParsed( "ProPhotos", file, $"Stock photo for {pro.Slug} is missing; the pro has no photo" );
+				}
 			}
 		}
 

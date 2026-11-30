@@ -8,7 +8,7 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Courts;
 
-public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSender email ) : PageModel
 {
 	public const string ScheduleView = "schedule";
 
@@ -111,7 +111,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingSave.SaveAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+		return new JsonResult( await BookingSave.SaveAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
 	}
 
 	/// <summary>Edit Booking's trash can and the Full Schedule's quick delete: cancels the booking.</summary>

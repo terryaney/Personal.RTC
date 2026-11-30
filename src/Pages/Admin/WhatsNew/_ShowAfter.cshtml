@@ -1,0 +1,11 @@
+@model (IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Choices, int Value)
+<div class="col-lg-6">
+	<label for="ShowAfter" class="form-label">Show After</label>
+	<select id="ShowAfter" name="ShowAfter" class="form-select" data-picker>
+		@foreach ( var choice in Model.Choices )
+		{
+			<option value="@choice.Value" selected="@( choice.Value == Model.Value.ToString() )">@choice.Text</option>
+		}
+	</select>
+	<div class="form-text">Where it goes in What's New when its dates keep it from expiring. Drag it on the list to move it later.</div>
+</div>

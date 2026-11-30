@@ -20,6 +20,7 @@ public static class BookingDialog
 	/// <param name="Day">The date's <see cref="RateDays"/> flag, for the rate windows.</param>
 	/// <param name="Opens">The first open half hour, minutes after midnight; equals <paramref name="Closes"/> when the site is closed all day.</param>
 	/// <param name="Free">One string per court in <paramref name="Courts"/>' order, a character per half hour from <paramref name="Opens"/>: "1" open, "0" booked or closed.</param>
+	/// <param name="Hours">A character per half hour from <paramref name="Opens"/>: "1" while the site is open, booked or not, for a Closed booking's courts.</param>
 	/// <param name="Machines">Ball machines booked per half hour from <paramref name="Opens"/>.</param>
 	/// <param name="Now">Minutes after midnight the grid centres on before a start is chosen: now today, opening on a later day.</param>
 	/// <param name="Earliest">The first start the Start picker offers, minutes after midnight: the half hour under way today, unless the sign-in may book earlier ones.</param>
@@ -27,7 +28,7 @@ public static class BookingDialog
 	/// <param name="Instructors">The active pros' names, for a Private Lesson's Instructor.</param>
 	/// <param name="Booking">The booking opened for Edit Booking; null for a new one.</param>
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, Editing? Booking = null, BookingSave.Saved? ReadOnly = null );
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, Editing? Booking = null, BookingSave.Saved? ReadOnly = null );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<string> Names );
 
@@ -129,6 +130,7 @@ public static class BookingDialog
 			earliest,
 			day.Courts,
 			free,
+			string.Concat( Enumerable.Range( 0, slots ).Select( i => day.Hours.Ranges.Any( r => Minutes( r.Opens ) <= opens + i * CourtDay.SlotMinutes && opens + ( i + 1 ) * CourtDay.SlotMinutes <= Minutes( r.Closes ) ) ? '1' : '0' ) ),
 			await MachineCountAsync( db, site.Id, date ),
 			[ .. Enumerable.Range( 0, slots ).Select( i => machines.Count( m => m.Start <= opens + i * CourtDay.SlotMinutes && opens + i * CourtDay.SlotMinutes < m.End ) ) ],
 			await RatesAsync( db, site.Id, date, keepRates ),

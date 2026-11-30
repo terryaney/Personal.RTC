@@ -73,6 +73,10 @@
 							"type": "string",
 							"description": "Terry's What's New images (flyers and shout-outs) for the updates he entered on the site."
 						},
+						"ProPhotosPath": {
+							"type": "string",
+							"description": "Stock pro photos (the silhouettes), added to the Pros media folder; the Staff sheet pros use one."
+						},
 						"MembersPath": {
 							"type": "string",
 							"description": "The court availability v2 prototype, whose memberData block holds the made-up members; read only when SampleData is on."

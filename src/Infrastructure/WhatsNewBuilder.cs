@@ -37,7 +37,7 @@ public static class WhatsNewBuilder
 	public static bool IsLive( DateOnly? from, DateOnly? until, DateOnly today ) =>
 		( from is null || from <= today ) && ( until is null || until >= today );
 
-	/// <param name="editing">The update being edited, as its form reads, with its <see cref="Update.EventOccurrence"/> and event loaded: it shows in its sort position even when it isn't live today.</param>
+	/// <param name="editing">The update being edited, as its form reads, with its <see cref="Update.EventOccurrence"/> and event loaded: it shows in its sort position even when it isn't live today, after any update with the same sort.</param>
 	/// <param name="preview">Marks staff text problems, as the editor's preview does.</param>
 	/// <param name="editingImages">The image ids <paramref name="editing"/>'s form holds, in order, in place of its saved images.</param>
 	public static async Task<Section> BuildAsync( RtcDbContext db, DateOnly today, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase, Update? editing = null, IReadOnlyList<int>? editingImages = null )
@@ -80,7 +80,7 @@ public static class WhatsNewBuilder
 			return photos.Count == 0 ? null : new( $"update-{update.Id}", title, photos );
 		}
 
-		var ordered = updates.OrderBy( u => u.Sort ).ThenBy( u => u.Id == 0 ? int.MaxValue : u.Id ).ToList();
+		var ordered = updates.OrderBy( u => u.Sort ).ThenBy( u => u == editing ).ThenBy( u => u.Id ).ToList();
 		var lead = editing is { IsFeatured: true } ? editing : ordered.FirstOrDefault( u => u.IsFeatured && u != editing );
 
 		var eventPages = new Dictionary<Update, string>();

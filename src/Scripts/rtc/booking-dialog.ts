@@ -17,7 +17,7 @@ interface Editing {
 }
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
-	courts: number[]; free: string[]; ballMachines: number; machines: number[]; rates: Rate[]; players: Member[];
+	courts: number[]; free: string[]; hours: string; ballMachines: number; machines: number[]; rates: Rate[]; players: Member[];
 	programs: ProgramChoices[]; instructors: string[]; booking: Editing | null; readOnly: Saved | null;
 }
 interface Deleted { problem: string | null; message: string | null; }
@@ -32,7 +32,10 @@ interface Segment { c: number; a: number; b: number; }
 interface Plan { segs: Segment[]; also: number[]; }
 interface Problem { message: string; field: string | null; }
 interface CheckGuest { name: string; toAdd: boolean; feeWaived: boolean; }
-interface Check { booked: string[]; guests: CheckGuest[]; }
+interface ClosingPlayer { name: string; email: string | null; }
+/** A Closed booking's cancelled and shortened bookings, and who staff tell. */
+interface Closing { affected: string[]; players: ClosingPlayer[]; groups: string[]; pros: string[]; classes: string[]; }
+interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; }
 interface Fact { label: string; lines: string[]; }
 interface Saved { lead: string; moves: string[]; facts: Fact[]; }
 interface Result { problem: Problem | null; check: Check | null; saved: Saved | null; }
@@ -78,6 +81,7 @@ export function startBookingDialog(): void {
 	const reason = $<HTMLInputElement>( "[data-book-reason]" );
 	const problemBox = $( "[data-book-problem]" );
 	const checkBox = $( "[data-book-check]" );
+	const closeWarn = $( "[data-book-close-warn]" );
 	const chainBox = $( "[data-book-chain]" );
 	const pBtn = $<HTMLButtonElement>( "#rtcBookPlayers" );
 	const pText = $( "[data-book-players-text]" );
@@ -116,7 +120,15 @@ export function startBookingDialog(): void {
 	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson";
 
 	/* ---------- courts ---------- */
-	const freeMap = (): boolean[][] => d().free.map( s => [ ...s ].map( ch => ch === "1" ) );
+	const realFree = (): boolean[][] => d().free.map( s => [ ...s ].map( ch => ch === "1" ) );
+	/** Closed takes any court while the site is open, booked or not (RTC-04 "Closed over existing bookings"). */
+	const freeMap = (): boolean[][] => type() === "Closed" ? d().courts.map( () => [ ...d().hours ].map( ch => ch === "1" ) ) : realFree();
+	/** Whether court c holds a booking in half hours [a, b). */
+	const bookedIn = ( c: number, a: number, b: number ): boolean => {
+		const f = realFree();
+		for ( let i = a; i < b; i++ ) if ( d().hours[ i ] === "1" && !f[ c ][ i ] ) return true;
+		return false;
+	};
 
 	/** A single court if one is free the whole time, else the chain with the fewest court changes; null when none covers it. */
 	const plan = ( f: boolean[][], s: number, len: number ): Plan | null => {
@@ -235,7 +247,7 @@ export function startBookingDialog(): void {
 	const firstMove = ( f: boolean[][], ei: number ): number | null => {
 		const k = chain.length - 1;
 		const row = chain[ k ];
-		if ( row.c.length !== 1 || runFrom( f, row.c[ 0 ], row.a ) < ei - row.a ) return null;
+		if ( type() === "Closed" || row.c.length !== 1 || runFrom( f, row.c[ 0 ], row.a ) < ei - row.a ) return null;
 
 		for ( let t = row.a + 1; t < ei; t++ ) {
 			if ( d().courts.some( ( _, c ) => c !== row.c[ 0 ] && canUse( f, c, t, ei ) ) ) return t;
@@ -258,8 +270,9 @@ export function startBookingDialog(): void {
 				const ok = possible && canUse( f, c, row.a, ei ) && !prev?.c.includes( c );
 				const multi = full && k === 0;
 				const hours = k > 0 ? Math.min( run, ei - row.a ) : run;
+				const note = type() === "Closed" ? ( bookedIn( c, row.a, ei ) ? "has bookings" : "free" ) : run ? hrsText( hours ) : "0 hrs free";
 
-				return `<button type="button" class="dropdown-item${ multi ? " is-full" : "" }" role="option" aria-selected="${ row.c.includes( c ) }" data-row="${ k }" data-c="${ c }"${ ok ? "" : " disabled" }><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label is-inline">Court ${ d().courts[ c ] } <small>(${ run ? hrsText( hours ) : "0 hrs free" })</small></span></button>`;
+				return `<button type="button" class="dropdown-item${ multi ? " is-full" : "" }" role="option" aria-selected="${ row.c.includes( c ) }" data-row="${ k }" data-c="${ c }"${ ok ? "" : " disabled" }><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label is-inline">Court ${ d().courts[ c ] } <small>(${ note })</small></span></button>`;
 			} ).join( "" );
 
 			const none = possible ? "" : "<div class=\"rtc-pick-none\">No Reservation Possible</div><hr class=\"dropdown-divider\">";
@@ -344,7 +357,10 @@ export function startBookingDialog(): void {
 	/* ---------- suggestion and the small availability grid ---------- */
 	const renderAvail = (): void => {
 		const w = windowOf();
-		const f = freeMap();
+		const f = realFree();
+		const closing = type() === "Closed";
+
+		closeWarn.hidden = !closing || !w || !chain[ 0 ]?.c.some( c => bookedIn( c, w[ 0 ], w[ 1 ] ) );
 		const n = d().courts.length;
 		let a: number, b: number;
 
@@ -365,7 +381,7 @@ export function startBookingDialog(): void {
 				? segs.map( g => `Court ${ d().courts[ g.c ] } ${ label( g.a ) }–${ label( g.b ) }` ).join( " → " )
 				: rest ? `Court ${ d().courts[ segs[ 0 ].c ] }${ rest.also.length ? ` (or ${ rest.also.map( c => d().courts[ c ] ).join( ", " ) })` : "" }, the whole time` : "";
 
-			$( "[data-book-suggest]" ).innerHTML = open < 0 && chain.length > 0 ? "" : !rest
+			$( "[data-book-suggest]" ).innerHTML = closing || ( open < 0 && chain.length > 0 ) ? "" : !rest
 				? `<div class="rtc-suggest is-none"><span><b>No reservation possible</b> ${ label( from ) }–${ label( ei ) }. Try another ${ open > 0 ? "move time, or Start Over" : "start time or length" }.</span></div>`
 				: `<div class="rtc-suggest"><span><b>Suggested:</b> ${ say }</span><button type="button" class="btn btn-outline-primary" data-apply="${ esc( JSON.stringify( segs ) ) }">Use This</button></div>`;
 			a = Math.max( 0, si - 2 );
@@ -695,6 +711,9 @@ export function startBookingDialog(): void {
 		confirmed = false;
 	};
 
+	/** The chain is rebuilt when the window changes, or when Closed is picked or left, since Closed offers every court. */
+	const chainKey = ( w: [ number, number ] ): string => `${ w.join( "-" ) }${ type() === "Closed" ? "-closed" : "" }`;
+
 	function syncForm(): void {
 		const has = startSel.value !== "";
 		const length = form.querySelector<HTMLInputElement>( "input[name=rtcBookLen]:checked" )!.value;
@@ -713,7 +732,7 @@ export function startBookingDialog(): void {
 		const w = windowOf();
 
 		if ( w ) {
-			const key = w.join( "-" );
+			const key = chainKey( w );
 			if ( key !== chainWindow ) { chainWindow = key; resetChain( chain[ 0 ]?.c ?? [] ); }
 			chainBox.innerHTML = chainHtml();
 		}
@@ -768,11 +787,25 @@ export function startBookingDialog(): void {
 	const showCheck = ( check: Check ): void => {
 		let html = "";
 
+		const cl = check.closing;
+		const list = ( items: string[] ): string => `<ul>${ items.map( t => `<li><span>${ esc( t ) }</span></li>` ).join( "" ) }</ul>`;
+		const and = ( names: string[] ): string => names.length === 1 ? names[ 0 ] : `${ names.slice( 0, -1 ).join( ", " ) } and ${ names[ names.length - 1 ] }`;
+
+		if ( cl ) {
+			html += `<h4>Bookings Cancelled or Shortened</h4>${ list( cl.affected ) }`;
+			if ( cl.players.length ) html += `<h4>Players to Contact</h4><ul>${ cl.players.map( p => `<li><b>${ esc( p.name ) }</b><span>${ p.email ? `emailed at ${ esc( p.email ) }` : "no email: call them" }</span></li>` ).join( "" ) }</ul>`;
+			if ( cl.groups.length ) html += `<h4>PCT Groups to Tell</h4>${ list( cl.groups ) }`;
+			if ( cl.pros.length ) html += `<h4>Pros to Tell</h4><p class="mb-1">Let ${ esc( and( cl.pros ) ) } know the court is closed.</p>`;
+			if ( cl.classes.length ) html += `<h4>Classes</h4><p class="mb-1">The following classes will be cancelled: ${ esc( cl.classes.join( ", " ) ) }.</p>`;
+		}
+
 		if ( check.booked.length ) html += `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>`;
 		if ( check.guests.length ) html += `<h4>Guests</h4><p class="mb-1">The following guests will be added to the database or have their guest fee waived for this booking. Please confirm the information is correct.</p><ul>${ check.guests.map( g =>
 			`<li><b>${ esc( g.name ) }</b>${ g.toAdd ? "<span class=\"badge rounded-pill admin-chip\">To Add</span>" : "" }${ g.feeWaived ? "<span class=\"badge rounded-pill admin-chip admin-chip-warning\">Fee Waived</span>" : "" }</li>` ).join( "" ) }</ul>`;
 
 		$( "[data-book-check-body]" ).innerHTML = html;
+		$( "[data-book-check-yes]" ).textContent = cl ? "Close and Notify" : editing ? "Save Changes" : "Save Booking";
+		$( "[data-book-check-yes]" ).className = `btn btn-sm ${ cl ? "btn-danger" : "btn-primary" }`;
 		checkBox.hidden = false;
 		checkBox.scrollIntoView( { block: "nearest" } );
 		$<HTMLButtonElement>( "[data-book-check-yes]" ).focus();
@@ -1070,12 +1103,12 @@ export function startBookingDialog(): void {
 		( form.querySelector<HTMLInputElement>( `#rtcBookLen${ length }` ) ?? form.querySelector<HTMLInputElement>( "#rtcBookLenX" )! ).checked = true;
 		endSel.innerHTML = options( si + 1, rows );
 		endSel.value = String( b.end );
+		typeSel.value = b.type;
 
 		// The chain is the booking's own, so syncForm mustn't rebuild it for a new window.
 		chain = b.segments.map( s => ( { a: ( s.start - d().opens ) / Step, c: s.courts.map( n => d().courts.indexOf( n ) ).filter( j => j >= 0 ) } ) );
-		chainWindow = `${ si }-${ Math.min( si + length, rows ) }`;
+		chainWindow = chainKey( [ si, Math.min( si + length, rows ) ] );
 
-		typeSel.value = b.type;
 		group.value = b.groupName ?? "";
 		keepOption( programSel, b.programName );
 		keepOption( instructorSel, b.instructor );

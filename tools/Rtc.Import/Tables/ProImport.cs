@@ -39,6 +39,79 @@ public static partial class ProImport
 		[ "Staniszewska.Korni" ] = [ ( "Resides", "Rochester, MN" ) ]
 	};
 
+	/// <summary>Wording from the club's Staff sheet Terry approved (2026-11-29), keyed by pro page; applied after <see cref="typoFixes"/>, to its index card and its page.</summary>
+	private static readonly Dictionary<string, (string Old, string New)[]> sheetWording = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Kauss.John" ] =
+		[
+			( "Interlochen Country Club", "Interlachen Country Club" ),
+			( "Woodale Tennis and Healthclub, White Bear Lake Tennis and Life Center", "Wooddale Tennis Club, White Bear Lifetime Fitness" ),
+			( "Four time All-American", "Four year All-American at Gustavus Adolphus" )
+		],
+		[ "Butorac.Jeff" ] =
+		[
+			( "Four years John Marshall Varsity and All-Conference player", "Letter winner and four-time All-Conference player for John Marshall" ),
+			( "St. John's University class of '07", "St. John's University class of '07; Masters in Kinesiology and Coaching" )
+		],
+		[ "Heiden.Josh" ] = [ ( "All-American at Gustavus", "Division III All-American at Gustavus" ) ]
+	};
+
+	/// <summary>Bullets from the club's Staff sheet Terry approved (2026-11-29), keyed by pro page, added to the end of the Bio section named.</summary>
+	private static readonly Dictionary<string, (string Section, string Bullet)[]> sheetBullets = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Butorac.Tim" ] =
+		[
+			( "Teaching Experience", "USPTA Professional" ),
+			( "Playing Experience", "Continues to compete in sectional and national tournaments" )
+		],
+		[ "Heiden.Josh" ] =
+		[
+			( "Teaching Experience", "USPTA Certified Professional" ),
+			( "Teaching Experience", "Former Head Coach, Century High School girls' tennis" ),
+			( "Teaching Experience", "Former Head Coach, John Marshall High School boys' tennis" ),
+			( "Teaching Experience", "Former Assistant Coach, Carleton College men's tennis" )
+		],
+		[ "Butorac.Jeff" ] = [ ( "Teaching Experience", "Author of *Inner Rival - Silencing the Negativity Within*" ) ],
+		[ "Staniszewska.Korni" ] = [ ( "Playing Experience", "Career-high national rankings: #6 in singles and #3 in doubles (Division II)" ) ]
+	};
+
+	/// <summary>Role and start year from the club's Staff sheet (Terry, 2026-11-29), keyed by pro page.</summary>
+	private static readonly Dictionary<string, (string? Role, int? StartYear)> sheetProfile = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Butorac.Tim" ] = ( "Director of Rochester Tennis Connection", null ),
+		[ "Lee.Dang" ] = ( null, 2023 ),
+		[ "Butorac.Jeff" ] = ( null, 2002 )
+	};
+
+	private sealed record NewPro( string Slug, string Name, string Photo, int? StartYear, string? Education, string Bio );
+
+	/// <summary>Pros on the club's Staff sheet with no old-site page (Terry, 2026-11-29); added after the old site's pros, with a stock photo from Import:ProPhotosPath (Terry, 2026-11-30).</summary>
+	private static readonly NewPro[] sheetPros =
+	[
+		new( "ani-bulbulian", "Ani Bulbulian", "silhouette-female.webp", 2021, null, """
+			# Teaching Experience
+
+			- Coached Lourdes High School women's tennis, 2021
+			- Rochester Tennis Connection since 2021
+
+			# Playing Experience
+
+			- Rochester Mayo High School varsity, 2015–2021
+			- UW-La Crosse, 2022–2023
+			""" ),
+		new( "ivana-nemet", "Ivana Nemet", "silhouette-female.webp", null,"Nova Southeastern University", """
+			# Playing Experience
+
+			- 14U and 16U Vojvodina Cup Champion
+			- Nova Southeastern University, 2017–2021, undefeated her junior and senior years
+			- Student-Athlete Advisory Committee (SAAC) representative
+			- ITA Scholar Athlete, 2018–2021
+			""" )
+	];
+
+	/// <summary>The Staff sheet pros' stock photo, by slug, as a file name in Import:ProPhotosPath.</summary>
+	public static IReadOnlyDictionary<string, string> StockPhotos { get; } = sheetPros.ToDictionary( p => p.Slug, p => p.Photo );
+
 	/// <returns>The imported pros by their photo's file name in the old img/pros folder.</returns>
 	public static IReadOnlyDictionary<string, Pro> Import( string pagesPath, RtcDbContext db, ImportReport report )
 	{
@@ -63,7 +136,7 @@ public static partial class ProImport
 			table.NotParsed( $"Pros/{page}.cshtml", page, "No card on the Pros index page; not imported" );
 		}
 
-		foreach ( var page in typoFixes.Keys.Concat( joinedBullets.Keys ).Concat( removedSections.Keys ).Distinct( StringComparer.OrdinalIgnoreCase ).Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
+		foreach ( var page in typoFixes.Keys.Concat( joinedBullets.Keys ).Concat( removedSections.Keys ).Concat( sheetWording.Keys ).Concat( sheetBullets.Keys ).Concat( sheetProfile.Keys ).Distinct( StringComparer.OrdinalIgnoreCase ).Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
 		{
 			table.NotParsed( $"Pros/{page}.cshtml", page, "Has approved fixes but no pro" );
 		}
@@ -81,19 +154,25 @@ public static partial class ProImport
 
 			var html = File.ReadAllText( Path.Combine( folder, $"{card.Page}.cshtml" ) );
 			var highlights = card.Highlights;
-			foreach ( var ( typo, fix ) in typoFixes.GetValueOrDefault( card.Page ) ?? [] )
-			{
-				var pattern = new Regex( $@"\b{Regex.Escape( typo )}\b" );
-				var count = pattern.Count( html ) + highlights.Sum( h => pattern.Count( h ) );
-				if ( count == 0 )
-				{
-					table.NotParsed( where, typo, "Approved typo fix matches nothing" );
-					continue;
-				}
+			Replace( typoFixes, "Approved typo fix matches nothing", "Terry, 2026-11-16" );
+			Replace( sheetWording, "Staff sheet wording matches nothing", "club's Staff sheet, Terry, 2026-11-29" );
 
-				html = pattern.Replace( html, fix );
-				highlights = [ .. highlights.Select( h => pattern.Replace( h, fix ) ) ];
-				table.Moved( where, typo, $"Fixed to \"{fix}\" ({count} on the page and its index card; Terry, 2026-11-16)" );
+			void Replace( Dictionary<string, (string Old, string New)[]> pairs, string missing, string source )
+			{
+				foreach ( var ( typo, fix ) in pairs.GetValueOrDefault( card.Page ) ?? [] )
+				{
+					var pattern = new Regex( $@"\b{Regex.Escape( typo )}\b" );
+					var count = pattern.Count( html ) + highlights.Sum( h => pattern.Count( h ) );
+					if ( count == 0 )
+					{
+						table.NotParsed( where, typo, missing );
+						continue;
+					}
+
+					html = pattern.Replace( html, fix );
+					highlights = [ .. highlights.Select( h => pattern.Replace( h, fix ) ) ];
+					table.Moved( where, typo, $"Changed to \"{fix}\" ({count} on the page and its index card; {source})" );
+				}
 			}
 
 			foreach ( var start in joinedBullets.GetValueOrDefault( card.Page ) ?? [] )
@@ -166,17 +245,34 @@ public static partial class ProImport
 				}
 			}
 
+			var markdown = bio.Value.Markdown;
+			foreach ( var ( section, bullet ) in sheetBullets.GetValueOrDefault( card.Page ) ?? [] )
+			{
+				markdown = AddBullet( markdown, section, bullet, out var created );
+				table.Moved( where, $"- {bullet}", created
+					? $"Added under a new \"{section}\" section, from the club's Staff sheet (Terry, 2026-11-29)"
+					: $"Added to \"{section}\", from the club's Staff sheet (Terry, 2026-11-29)" );
+			}
+
+			var profile = sheetProfile.GetValueOrDefault( card.Page );
 			var row = new Pro
 			{
 				Slug = Slug( card.Page ),
 				Name = card.Name,
+				Role = profile.Role,
+				StartYear = profile.StartYear,
 				Birthplace = bio.Value.Facts.GetValueOrDefault( "Birthplace" ),
 				Resides = bio.Value.Facts.GetValueOrDefault( "Resides" ),
 				Education = bio.Value.Facts.GetValueOrDefault( "Education" ),
-				Bio = bio.Value.Markdown,
+				Bio = markdown,
 				Sort = ++sort,
 				Active = true
 			};
+
+			if ( profile.Role is not null || profile.StartYear is not null )
+			{
+				table.Moved( where, $"Role: {profile.Role}; Start Year: {profile.StartYear}", "From the club's Staff sheet (Terry, 2026-11-29)" );
+			}
 			db.Pros.Add( row );
 			byPhoto.Add( card.Photo, row );
 			table.Row( row.Sort, row.Slug, row.Name, row.Birthplace, row.Resides, row.Education, row.Bio );
@@ -184,7 +280,48 @@ public static partial class ProImport
 				"Not imported: the index card's highlights; one Bio per pro, whose Teaching Experience section the Pros page can show (Terry, 2026-11-23)" );
 		}
 
+		foreach ( var added in sheetPros )
+		{
+			var row = new Pro
+			{
+				Slug = added.Slug,
+				Name = added.Name,
+				StartYear = added.StartYear,
+				Education = added.Education,
+				Bio = added.Bio.ReplaceLineEndings( "\n" ).Trim(),
+				Sort = ++sort,
+				Active = true
+			};
+			db.Pros.Add( row );
+			table.Row( row.Sort, row.Slug, row.Name, row.Birthplace, row.Resides, row.Education, row.Bio );
+			table.Moved( "Staff sheet", added.Name, "No old-site page; added from the club's Staff sheet (Terry, 2026-11-29)" );
+		}
+
 		return byPhoto;
+	}
+
+	/// <returns>The Bio with "- {bullet}" after the last line of the section headed <paramref name="section"/>, or a new section at the end when there's none.</returns>
+	private static string AddBullet( string markdown, string section, string bullet, out bool created )
+	{
+		var lines = markdown.Split( '\n' ).ToList();
+		var start = lines.IndexOf( $"# {section}" );
+		created = start < 0;
+
+		if ( created )
+		{
+			return $"{markdown}\n\n# {section}\n\n- {bullet}";
+		}
+
+		var next = lines.FindIndex( start + 1, l => l.StartsWith( "# ", StringComparison.Ordinal ) );
+		var end = next < 0 ? lines.Count : next;
+		while ( end > start + 1 && string.IsNullOrWhiteSpace( lines[ end - 1 ] ) )
+		{
+			end--;
+		}
+
+		var afterList = lines[ end - 1 ].StartsWith( "- ", StringComparison.Ordinal );
+		lines.InsertRange( end, afterList ? [ $"- {bullet}" ] : [ "", $"- {bullet}" ] );
+		return string.Join( "\n", lines );
 	}
 
 	/// <param name="remove">Headings of sections to leave out; each one found is taken out of the set.</param>

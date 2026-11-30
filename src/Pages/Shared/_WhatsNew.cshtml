@@ -1,8 +1,8 @@
 @model Rtc.Web.Infrastructure.WhatsNewBuilder.Section
 @{
-	var stackCount = Model.Lead is null ? 3 : 2;
-	var perStack = (int)Math.Ceiling( Model.Others.Count / (double)stackCount );
-	IReadOnlyList<Rtc.Web.Infrastructure.WhatsNewBuilder.Card[]> stacks = perStack == 0 ? [] : Model.Others.Chunk( perStack ).ToList();
+	var stackCount = Math.Min( Model.Lead is null ? 3 : 2, Model.Others.Count );
+	var sizes = Enumerable.Range( 0, stackCount ).Select( i => Model.Others.Count / stackCount + ( i < Model.Others.Count % stackCount ? 1 : 0 ) ).ToList();
+	IReadOnlyList<Rtc.Web.Infrastructure.WhatsNewBuilder.Card[]> stacks = [ .. sizes.Select( ( size, i ) => Model.Others.Skip( sizes.Take( i ).Sum() ).Take( size ).ToArray() ) ];
 	var columns = stacks.Count + ( Model.Lead is null ? 0 : 1 );
 }
 @if ( !Model.IsEmpty )

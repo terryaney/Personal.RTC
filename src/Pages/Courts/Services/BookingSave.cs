@@ -40,7 +40,8 @@ public static class BookingSave
 	public sealed record CheckGuest( string Name, bool ToAdd, bool FeeWaived );
 
 	/// <param name="Booked">"Pat Quinlan is already booked 4pm–5pm on Court 3. Book them here too?"</param>
-	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests );
+	/// <param name="Closing">A Closed booking's cancelled and shortened bookings and who to tell; null otherwise.</param>
+	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null );
 
 	public sealed record Fact( string Label, IReadOnlyList<string> Lines );
 
@@ -58,7 +59,8 @@ public static class BookingSave
 	/// <param name="staff">The signed-in staff member's email, for <see cref="Booking.CreatedBy"/>.</param>
 	/// <param name="now">Club time.</param>
 	/// <param name="anyStart">The sign-in may book a start already past today (Admin for now; RTC-04).</param>
-	public static async Task<Result> SaveAsync( RtcDbContext db, Site site, Input input, string staff, DateTime now, bool anyStart )
+	/// <param name="email">Emails the Reservation players a Closed booking cancels or shortens.</param>
+	public static async Task<Result> SaveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool anyStart )
 	{
 		Booking? existing = null;
 		DateOnly date;
@@ -84,6 +86,7 @@ public static class BookingSave
 
 		var day = await CourtDay.LoadAsync( db, site, date );
 		if ( Shape( input, day ) is { } shape ) return new Result( shape, null, null );
+		if ( type == BookingType.Closed && input.Segments.Count > 1 ) return Fail( $"A court is closed the whole time, with no moves: choose courts for {Range( input.Start, input.End )} again.", "courts" );
 
 		var details = Details( type, input );
 		if ( details.Problem is not null ) return new Result( details.Problem, null, null );
@@ -152,8 +155,11 @@ public static class BookingSave
 			lines.Add( new Line( member, name, rate, cents, guest, guest && player.GuestFeeWaived, paid ) );
 		}
 
+		var closedCourts = type == BookingType.Closed ? stretches[ 0 ].Courts : [];
+
 		if ( !input.Confirmed )
 		{
+			var closing = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, existing?.Id ) : [];
 			var booked = await BookedAsync( db, site, date, input, lines, existing?.Id );
 			var guests = lines
 				.Select( l => ( Line: l, NewlyWaived: l.FeeWaived && !( l.Member is not null && had.TryGetValue( l.Member.Id, out var was ) && was.GuestFeeWaived ) ) )
@@ -161,12 +167,14 @@ public static class BookingSave
 				.Select( x => new CheckGuest( LastFirst( x.Line.Name ), x.Line.Member is null, x.NewlyWaived ) )
 				.ToList();
 
-			if ( booked.Count > 0 || guests.Count > 0 ) return new Result( null, new Check( booked, guests ), null );
+			if ( booked.Count > 0 || guests.Count > 0 || closing.Count > 0 ) return new Result( null, new Check( booked, guests, closing.Count > 0 ? BookingClose.Describe( closing ) : null ), null );
 		}
 
 		await using var transaction = await db.Database.BeginTransactionAsync();
 
-		if ( await ClashAsync( db, site, date, stretches, existing?.Id ) is { } clash ) return Fail( clash, "courts" );
+		var effects = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, existing?.Id ) : [];
+
+		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, existing?.Id ) is { } clash ) return Fail( clash, "courts" );
 		if ( ballMachine && await MachineProblemAsync( db, site, date, input, existing?.Id ) is { } machines ) return Fail( machines, null );
 
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToDictionaryAsync( c => c.Number );
@@ -175,6 +183,8 @@ public static class BookingSave
 
 		try
 		{
+			if ( effects.Count > 0 ) await BookingClose.ApplyAsync( db, effects, staff, now );
+
 			if ( existing is not null )
 			{
 				// The old slots go first, so the unique slot index never sees the old and new rows of the same court at once.
@@ -244,7 +254,9 @@ public static class BookingSave
 			await db.SaveChangesAsync();
 			await transaction.CommitAsync();
 
-			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added ) );
+			if ( effects.Count > 0 ) await BookingClose.EmailAsync( email, site, date, input.Start, input.End, closedCourts, details.Reason!, effects );
+
+			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null ) );
 		}
 		catch ( DbUpdateException )
 		{
@@ -464,7 +476,7 @@ public static class BookingSave
 		_ => "Reservation"
 	};
 
-	private static Saved Done( DateOnly date, Input input, BookingType type, Detail details, bool ballMachine, List<Stretch> stretches, List<Line> lines, List<string> added )
+	private static Saved Done( DateOnly date, Input input, BookingType type, Detail details, bool ballMachine, List<Stretch> stretches, List<Line> lines, List<string> added, BookingClose.Closing? closing = null )
 	{
 		var when = $"{Long( date )}, from {Clock( input.Start )} to {Clock( input.End )}";
 		var first = stretches[ 0 ];
@@ -489,6 +501,7 @@ public static class BookingSave
 		if ( type == BookingType.Reservation ) facts.Add( new Fact( "Ball Machine", [ ballMachine ? "Yes" : "No" ] ) );
 
 		if ( !string.IsNullOrWhiteSpace( input.Notes ) ) facts.Add( new Fact( "Desk Notes", [ input.Notes.Trim() ] ) );
+		if ( closing is not null ) facts.AddRange( BookingClose.Facts( closing ) );
 
 		return new Saved(
 			lead,

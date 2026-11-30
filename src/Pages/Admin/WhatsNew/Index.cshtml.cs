@@ -14,7 +14,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="LastChangedAt">Null when no one has saved it since the import.</param>
 	public sealed record UpdateRow( int Id, string Name, string? Label, bool IsEvent, Visibility Visibility, bool IsFeatured, bool ShowAsBanner, DateTime? LastChangedAt, string? LastChangedBy );
 
+	/// <summary>Updates that haven't expired, in their order.</summary>
 	public IReadOnlyList<UpdateRow> Updates { get; private set; } = [];
+
+	/// <summary>Expired updates, the most recently expired first.</summary>
+	public IReadOnlyList<UpdateRow> Expired { get; private set; } = [];
 
 	/// <summary>An event hasn't ended, so Promote Event has something to offer.</summary>
 	public bool CanPromote { get; private set; }
@@ -46,22 +50,26 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			} )
 			.ToListAsync();
 
-		Updates =
-		[
-			.. updates.Select( r => new UpdateRow(
-				r.Update.Id,
-				UpdateLinks.Name( r.Update ),
-				r.Update.EventOccurrence is null ? r.Update.Label : null,
-				r.Update.EventOccurrenceId is not null,
-				Visibility.For( r.Update.ShowFrom, r.Update.ShowUntil, today ),
-				r.Update.IsFeatured,
-				r.Update.ShowAsBanner,
-				r.Last?.ChangedAt,
-				r.Last?.ChangedBy
-			) )
-		];
+		UpdateRow Row( Update u, DateTime? changedAt, string? changedBy ) => new(
+			u.Id,
+			UpdateLinks.Name( u ),
+			u.EventOccurrence is null ? u.Label : null,
+			u.EventOccurrenceId is not null,
+			Visibility.For( u.ShowFrom, u.ShowUntil, today ),
+			u.IsFeatured,
+			u.ShowAsBanner,
+			changedAt,
+			changedBy
+		);
 
-		var current = updates.Select( r => r.Update ).Where( u => u.ShowUntil is null || u.ShowUntil >= today ).ToList();
+		Updates = [ .. updates.Where( r => !UpdateOrder.IsExpired( r.Update.ShowUntil, today ) ).Select( r => Row( r.Update, r.Last?.ChangedAt, r.Last?.ChangedBy ) ) ];
+		Expired =
+		[
+			.. updates.Where( r => UpdateOrder.IsExpired( r.Update.ShowUntil, today ) )
+				.OrderByDescending( r => r.Update.ShowUntil ).ThenBy( r => r.Update.Sort )
+				.Select( r => Row( r.Update, r.Last?.ChangedAt, r.Last?.ChangedBy ) )
+		];
+		var current = updates.Select( r => r.Update ).Where( u => !UpdateOrder.IsExpired( u.ShowUntil, today ) ).ToList();
 		HasBanner = current.Any( u => u.ShowAsBanner );
 		HasFeature = current.Any( u => u.IsFeatured );
 		CanPromote = await EventModel.Promotable( db, today ).AnyAsync();
@@ -79,7 +87,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )
 	{
-		var updates = await Listed().ToListAsync();
+		var updates = await UpdateOrder.CurrentAsync( db, ClubTime.Today( time ) );
 
 		if ( !RowOrder.Apply( updates, ids, u => u.Id, ( u, sort ) => u.Sort = sort ) )
 		{

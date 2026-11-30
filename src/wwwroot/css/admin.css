@@ -408,6 +408,12 @@ html {
 	cursor: grabbing;
 }
 
+.admin-drag-spacer {
+	flex: none;
+	width: 1.25rem;
+	margin-inline-start: -.375rem;
+}
+
 .admin-drag-handle svg {
 	width: 1rem;
 	height: 1rem;
