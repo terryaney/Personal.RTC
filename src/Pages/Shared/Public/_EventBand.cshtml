@@ -81,7 +81,7 @@
 			<figure class="rtc-ev-photo rtc-courtframe">
 				@if ( Model.Photo is not null )
 				{
-					<img src="@Url.Content( Model.Photo.Url )" alt="@( Model.Photo.Caption ?? "" )" />
+					<img src="@Url.Content( Model.Photo.Url )" alt="@( Model.Photo.Caption ?? "" )" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( Model.Photo.Focus )" />
 				}
 				else
 				{

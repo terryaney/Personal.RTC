@@ -25,7 +25,7 @@ else
 						<td>
 							<div class="admin-cell-sort">
 								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @photo.FileName" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-								<img class="admin-photo-thumb" src="@Url.Content( $"~/{photo.Thumb}" )" alt="" />
+								<img class="admin-photo-thumb" src="@Url.Content( $"~/{photo.Thumb}" )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( photo.Focus )" />
 								<span class="admin-picker-label">
 									<span>@photo.FileName</span>
 									@if ( photo.Caption is not null )

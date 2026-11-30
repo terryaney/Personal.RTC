@@ -11,7 +11,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>An event: a one-time event edits its one occurrence on the same form; a recurring event lists its occurrences.</summary>
-public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	[EditsTable( nameof( Event ) )]
 	public sealed class EventInput
@@ -115,6 +115,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		}
 
 		await LoadFormAsync();
+		Occurrence.Crop = Form.Thumbnail.Picked?.Focus;
 
 		return Page();
 	}
@@ -188,7 +189,8 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
 		var now = ClubTime.Now( time );
-		var changed = false;
+		var cropped = occurrence is null ? null : await Media.MediaCrop.SetAsync( db, Occurrence.ImageId, Occurrence.Crop, changedBy, now );
+		var changed = cropped is not null;
 
 		if ( adding || addingOccurrence )
 		{
@@ -201,7 +203,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		}
 		else
 		{
-			changed = ContentHistoryWriter.AddChanges( db, linked, IndexModel.Title, linked.Title, changedBy, now );
+			changed |= ContentHistoryWriter.AddChanges( db, linked, IndexModel.Title, linked.Title, changedBy, now );
 		}
 
 		if ( occurrence is not null )
@@ -225,6 +227,11 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		}
 
 		await db.SaveChangesAsync();
+
+		if ( cropped is { } croppedId )
+		{
+			await drafts.SyncMediaFilesAsync( [ croppedId ] );
+		}
 
 		if ( adding && linked.IsRecurring )
 		{

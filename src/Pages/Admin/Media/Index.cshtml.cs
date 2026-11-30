@@ -148,7 +148,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	{
 		var list = await media.PickAsync( filter, Query, picked );
 
-		return new JsonResult( new { images = list.Images.Select( PickerJson ), more = list.HasMore } );
+		return new JsonResult( new { images = list.Images.Select( i => PickerJson( Url, i ) ), more = list.HasMore } );
 	}
 
 	/// <summary>The image picker's Upload New: one image and its caption, filed in <paramref name="folder"/>.</summary>
@@ -165,7 +165,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 		if ( result.Image is null ) return BadRequest( new { message = result.Problem } );
 
-		return new JsonResult( PickerJson( ( await media.FindAsync( result.Image.Id ) )! ) );
+		return new JsonResult( PickerJson( Url, ( await media.FindAsync( result.Image.Id ) )! ) );
 	}
 
 	public async Task<IActionResult> OnPostDeleteAsync( int id )
@@ -257,8 +257,9 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 	private static object DocumentJson( Document document ) => new { id = document.Id, title = document.Title, fileName = document.FileName };
 
-	private object PickerJson( MediaLibrary.Image image ) =>
-		new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) };
+	/// <summary>An image as <c>Scripts/admin/image-picker.ts</c> reads it.</summary>
+	public static object PickerJson( IUrlHelper url, MediaLibrary.Image image ) =>
+		new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = url.Content( $"~/{image.ThumbPath}" ), focus = image.Focus };
 
 	/// <returns>A batch's selected image ids from the URL's <c>sel</c>, up to <see cref="MaxBatch"/>.</returns>
 	public static IReadOnlyList<int> ParseIds( string? ids ) =>

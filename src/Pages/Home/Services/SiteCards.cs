@@ -12,7 +12,8 @@ public static class SiteCards
 	/// <param name="Season">That season's dates, "Sep 1 – May 31".</param>
 	/// <param name="CourtTime">"Court Time $24/hr · Prime Time $30/hr"; empty hides the row. Set by the page, which reads the values (pattern 19).</param>
 	/// <param name="GuestFee">"$10"; empty hides the row. Set by the page, like <paramref name="CourtTime"/>.</param>
-	public sealed record Card( string Code, string Name, string ShortName, string SummaryHtml, string? PhotoUrl, string? Address, string? Phone, string? PhoneHref, string? MapUrl, string? Hours, string? Season, string CourtTime = "", string GuestFee = "" );
+	/// <param name="PhotoFocus">The photo's <see cref="MediaFile.Focus"/>.</param>
+	public sealed record Card( string Code, string Name, string ShortName, string SummaryHtml, string? PhotoUrl, string? Address, string? Phone, string? PhoneHref, string? MapUrl, string? Hours, string? Season, string CourtTime = "", string GuestFee = "", int? PhotoFocus = null );
 
 	/// <param name="sites">Indoor, then Outdoor.</param>
 	public static async Task<IReadOnlyList<Card>> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, IReadOnlyDictionary<string, string?> values, string pathBase, DateOnly today )
@@ -36,7 +37,8 @@ public static class SiteCards
 				PublicLayout.PhoneHref( site.Phone ),
 				site.MapUrl,
 				season is null ? null : Weekly( hours[ season.Id ] ),
-				season is null ? null : $"{season.FirstDate:MMM d} – {season.LastDate:MMM d}"
+				season is null ? null : $"{season.FirstDate:MMM d} – {season.LastDate:MMM d}",
+				PhotoFocus: site.Photo is { IsDeleted: false } focused ? focused.Focus : null
 			);
 		} ) ];
 	}

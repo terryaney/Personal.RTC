@@ -20,7 +20,7 @@
 				}
 				@if ( tile.Photo is not null )
 				{
-					<img src="@Url.Content( tile.Photo.ThumbUrl )" alt="" loading="lazy" />
+					<img src="@Url.Content( tile.Photo.ThumbUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( tile.Photo.Focus )" />
 				}
 				else
 				{

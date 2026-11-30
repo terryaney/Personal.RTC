@@ -2,6 +2,7 @@ interface ViewerPhoto {
 	url: string;
 	thumb: string;
 	caption: string | null;
+	focus: number | null;
 }
 
 interface ViewerGallery {
@@ -77,6 +78,7 @@ export function startPhotoViewer(): void {
 			thumb.setAttribute( "aria-label", `Photo ${i + 1}${photo.caption ? `: ${photo.caption}` : ""}` );
 			const image = document.createElement( "img" );
 			image.src = photo.thumb;
+			if ( photo.focus != null ) image.style.objectPosition = `50% ${photo.focus}%`;
 			image.alt = "";
 			image.loading = "lazy";
 			thumb.append( image );

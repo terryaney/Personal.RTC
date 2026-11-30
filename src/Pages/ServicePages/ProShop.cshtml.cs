@@ -22,8 +22,8 @@ public sealed class ProShopModel( RtcDbContext db, SiteValuesCache valuesCache )
 	/// <summary>The Pro Shop's own price groups, in admin order.</summary>
 	public IReadOnlyList<PriceGroups.Group> Groups { get; private set; } = [];
 
-	/// <summary>Racquets, Apparel &amp; Shoes, Strings: each column's photo URL, app-relative; null when that file is gone from Media.</summary>
-	public IReadOnlyList<string?> ShopPhotos { get; private set; } = [];
+	/// <summary>Racquets, Apparel &amp; Shoes, Strings: each column's photo; null when that file is gone from Media.</summary>
+	public IReadOnlyList<IndexModel.ClubPhoto?> ShopPhotos { get; private set; } = [];
 
 	/// <summary>The Indoor Site's Pro Shop photo list, in list order.</summary>
 	public IReadOnlyList<IndexModel.ClubPhoto> Photos { get; private set; } = [];
@@ -39,14 +39,14 @@ public sealed class ProShopModel( RtcDbContext db, SiteValuesCache valuesCache )
 
 		var files = await db.MediaFiles.AsNoTracking()
 			.Where( m => ShopPhotoFiles.Contains( m.FilePath ) && !m.IsDeleted )
-			.Select( m => m.FilePath )
+			.Select( m => new IndexModel.ClubPhoto( "~/" + m.FilePath, "~/" + ( m.ThumbPath ?? m.FilePath ), m.Caption, m.Focus ) )
 			.ToListAsync();
-		ShopPhotos = [ .. ShopPhotoFiles.Select( f => files.Contains( f ) ? $"~/{f}" : null ) ];
+		ShopPhotos = [ .. ShopPhotoFiles.Select( f => files.FirstOrDefault( p => p.Url == $"~/{f}" ) ) ];
 
 		Photos = await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.Shop && p.SiteId == site.Id && p.Active && !p.MediaFile.IsDeleted )
 			.OrderBy( p => p.Sort )
-			.Select( p => new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption ) )
+			.Select( p => new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();
 	}
 }

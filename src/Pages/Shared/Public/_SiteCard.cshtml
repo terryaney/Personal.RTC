@@ -2,7 +2,7 @@
 <article class="col-md-6 rtc-site rtc-site--@Model.Code">
 	@if ( Model.PhotoUrl is not null )
 	{
-		<figure><img src="@Url.Content( Model.PhotoUrl )" alt="The @Model.Name" loading="lazy" /></figure>
+		<figure><img src="@Url.Content( Model.PhotoUrl )" alt="The @Model.Name" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( Model.PhotoFocus )" /></figure>
 	}
 	<div class="rtc-site-rule"></div>
 	<span class="rtc-site-tag rtc-site-tag--@Model.Code">@Model.ShortName@if ( Model.Season is not null ) {<text> &middot; @Model.Season</text>}</span>

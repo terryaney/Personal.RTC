@@ -1,14 +1,15 @@
 @model IReadOnlyList<Rtc.Web.Pages.Home.IndexModel.ClubPhoto>
+@using Rtc.Web.Pages.Shared
 @if ( Model.Count == 1 )
 {
-	<figure class="rtc-figure"><img src="@Url.Content( Model[ 0 ].Url )" alt="@( Model[ 0 ].Caption ?? "" )" loading="lazy" /></figure>
+	<figure class="rtc-figure"><img src="@Url.Content( Model[ 0 ].Url )" alt="@( Model[ 0 ].Caption ?? "" )" loading="lazy" style="@PhotoFocus.Style( Model[ 0 ].Focus )" /></figure>
 }
 else if ( Model.Count > 1 )
 {
 	<figure class="rtc-photo-pair">
 		@foreach ( var photo in Model )
 		{
-			<img src="@Url.Content( photo.Url )" alt="@( photo.Caption ?? "" )" loading="lazy" />
+			<img src="@Url.Content( photo.Url )" alt="@( photo.Caption ?? "" )" loading="lazy" style="@PhotoFocus.Style( photo.Focus )" />
 		}
 	</figure>
 }

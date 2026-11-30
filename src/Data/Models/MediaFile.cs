@@ -15,6 +15,8 @@ public class MediaFile
 	public string? ThumbPath { get; set; }
 	public string? Caption { get; set; }
 	public DateOnly? TakenOn { get; set; }
+	/// <summary>Where a crop sits on the photo, in percent from the top; null keeps each view's own default.</summary>
+	public int? Focus { get; set; }
 	public int Width { get; set; }
 	public int Height { get; set; }
 	public long Bytes { get; set; }

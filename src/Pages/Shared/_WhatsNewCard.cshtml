@@ -34,7 +34,7 @@ else if ( images is not null )
 	var count = images.Photos.Count;
 	<button type="button" class="rtc-update-shot@( Model.IsFlyer ? " rtc-update-shot--flyer" : "" )" data-photo-viewer="@images.Key" data-index="0" data-flyer-show="@( Model.IsFlyer ? Model.FlyerShowPercent?.ToString() ?? "" : null )"
 			aria-label="@( count == 1 ? "Open the image" : $"Open the {count} images" ): @Model.Title">
-		<img src="@Url.Content( images.Photos[ 0 ].ThumbUrl )" alt="" loading="lazy" style="@( Model.IsFlyer || Model.ImageFocus == 50 ? null : $"object-position: 50% {Model.ImageFocus}%" )" />
+		<img src="@Url.Content( images.Photos[ 0 ].ThumbUrl )" alt="" loading="lazy" style="@( Model.IsFlyer ? null : Rtc.Web.Pages.Shared.PhotoFocus.Style( images.Photos[ 0 ].Focus ) )" />
 		@if ( count > 1 )
 		{
 			<span class="rtc-update-more" aria-hidden="true">+@( count - 1 )</span>

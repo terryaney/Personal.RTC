@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Media;
@@ -24,6 +25,9 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 		[Rule( "Enter a date, or leave it blank." ), Display( Name = "Taken On" )]
 		public DateOnly? TakenOn { get; set; }
+
+		[Rule( CropField.Rule ), Display( Name = "Crop" )]
+		public int? Focus { get; set; }
 
 		[Rule( "Pick a JPEG, PNG or WebP image up to 15 MB." ), Display( Name = "Replace Image" )]
 		public IFormFile? File { get; set; }
@@ -78,7 +82,7 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 	{
 		if ( !await LoadAsync() ) return NotFound();
 
-		Input = new ImageInput { Caption = Image.Caption, FolderId = Image.FolderId, TakenOn = Image.TakenOn };
+		Input = new ImageInput { Caption = Image.Caption, FolderId = Image.FolderId, TakenOn = Image.TakenOn, Focus = Image.Focus };
 
 		return Page();
 	}
@@ -94,6 +98,11 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.FolderId )}", ImageInput.FolderRule );
 		}
 
+		if ( !PhotoFocus.IsStep( Input.Focus ) )
+		{
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Focus )}", CropField.Rule );
+		}
+
 		if ( Input.File is not null && !ModelState.IsValid )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.File )}", FileAgain );
@@ -103,8 +112,10 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
 		var takenOnKept = Input.TakenOn == Image.TakenOn;
+		var focusKept = Input.Focus == Image.Focus;
 		Image.Caption = Text( Input.Caption );
 		Image.TakenOn = Input.TakenOn;
+		Image.Focus = Input.Focus;
 
 		if ( Input.File is { } file )
 		{
@@ -118,6 +129,7 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 			// A date typed on this save wins over the new picture's own.
 			Image.TakenOn = keptTakenOn ?? Image.TakenOn;
+			if ( focusKept ) Image.Focus = null;
 		}
 
 		var undoMove = folder is not null && folder.Id != Image.FolderId ? await uploads.MoveAsync( Image, folder ) : null;

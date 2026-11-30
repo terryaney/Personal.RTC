@@ -1,7 +1,7 @@
 @model Rtc.Web.Pages.Shared.PhotoViewer.Shot
 <button type="button" class="rtc-shot" data-photo-viewer="@Model.Gallery" data-index="@Model.Index"
 		aria-label="Open photo @( Model.Index + 1 ) of @Model.Count@( Model.Photo.Caption is { } caption ? $": {caption}" : "" )">
-	<img src="@Url.Content( Model.Photo.ThumbUrl )" alt="" loading="lazy" />
+	<img src="@Url.Content( Model.Photo.ThumbUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( Model.Photo.Focus )" />
 	@if ( Model.More > 0 )
 	{
 		<span class="rtc-shot-more" aria-hidden="true">+@Model.More</span>

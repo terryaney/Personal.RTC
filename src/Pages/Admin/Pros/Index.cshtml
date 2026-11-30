@@ -36,7 +36,7 @@ else
 								<partial name="_RowMenu" model="@( new RowMenu( pro.Name, editUrl, new( "Delete", "id", pro.Id, $"{pro.Name} will no longer be listed. View History can restore them.", "Delete This Pro?" ), Toggles: toggles ) )" />
 								@if ( pro.Photo is not null )
 								{
-									<img class="admin-pro-thumb" src="@pro.Photo" alt="" />
+									<img class="admin-pro-thumb" src="@pro.Photo" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( pro.PhotoFocus )" />
 								}
 								<span>
 									<a href="@editUrl" class="admin-row-link">@pro.Name</a>

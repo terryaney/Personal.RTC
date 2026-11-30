@@ -6,7 +6,7 @@
 	{
 		<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @Model.FileName" title="Drag to reorder (Alt+← / Alt+→)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
 	}
-	<img src="@Model.Thumb" alt="" loading="lazy" />
+	<img src="@Model.Thumb" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( Model.Focus )" />
 	@if ( Model.IsNew )
 	{
 		<span class="badge rounded-pill admin-chip admin-chip-success">New</span>

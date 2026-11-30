@@ -4,7 +4,7 @@
 	var owner = Model.Owner;
 	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
 }
-<div data-photo-list-field data-photo-list-rule="@PhotoLists.ImageRule">
+<div data-photo-list-field data-photo-list-name="@Model.Name" data-photo-list-rule="@PhotoLists.ImageRule">
 	<div class="border-bottom pb-2 mb-3">
 		<h2 class="h5 mb-1">@owner.Heading</h2>
 		<p class="small text-body-secondary mb-0">@owner.Description</p>
@@ -18,12 +18,12 @@
 			<tbody data-sort-url="">
 				@foreach ( var photo in Model.Rows )
 				{
-					<tr data-id="@photo.Id" data-name="@photo.FileName">
+					<tr data-id="@photo.Id" data-name="@photo.FileName" data-thumb="@Url.Content( $"~/{photo.Thumb}" )" data-focus="@photo.Focus">
 						<td>
 							<input type="hidden" name="@Model.Name" value="@photo.Id" />
 							<div class="admin-cell-sort">
 								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @photo.FileName" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-								<img class="admin-photo-thumb" src="@Url.Content( $"~/{photo.Thumb}" )" alt="" />
+								<img class="admin-photo-thumb" src="@Url.Content( $"~/{photo.Thumb}" )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( photo.Focus )" />
 								<span class="admin-picker-label">
 									<span>@photo.FileName</span>
 									<span class="admin-picker-note" hidden="@( photo.Caption is null )">@photo.Caption</span>

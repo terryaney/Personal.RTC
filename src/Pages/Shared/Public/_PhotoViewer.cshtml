@@ -5,7 +5,7 @@
 	var galleries = Model.Galleries.ToDictionary( g => g.Key, g => new
 	{
 		title = g.Title,
-		photos = g.Photos.Select( p => new { url = Url.Content( p.Url ), thumb = Url.Content( p.ThumbUrl ), caption = p.Caption } )
+		photos = g.Photos.Select( p => new { url = Url.Content( p.Url ), thumb = Url.Content( p.ThumbUrl ), caption = p.Caption, focus = p.Focus } )
 	} );
 
 	<div class="modal fade rtc-lightbox" id="photo-viewer" tabindex="-1" aria-labelledby="photo-viewer-title" aria-hidden="true" data-photo-viewer-modal>

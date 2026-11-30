@@ -7,7 +7,8 @@ namespace Rtc.Web.Pages.Home;
 public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCache valuesCache ) : PageModel
 {
 	/// <param name="ThumbUrl">App-relative, like <paramref name="Url"/>.</param>
-	public sealed record ClubPhoto( string Url, string ThumbUrl, string? Caption );
+	/// <param name="Focus">The photo's <see cref="MediaFile.Focus"/>.</param>
+	public sealed record ClubPhoto( string Url, string ThumbUrl, string? Caption, int? Focus = null );
 
 	public HomeHero.View Hero { get; private set; } = null!;
 
@@ -29,7 +30,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 	/// <returns>At the Club's gallery for the photo viewer.</returns>
 	public static PhotoViewer.Gallery ClubGalleryFor( IReadOnlyList<ClubPhoto> photos ) =>
-		new( ClubGallery, "At the Club", [ .. photos.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption ) ) ] );
+		new( ClubGallery, "At the Club", [ .. photos.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption, p.Focus ) ) ] );
 
 	/// <summary>The page's one photo viewer: What's New's images and At the Club.</summary>
 	public PhotoViewer Viewer => new( [ .. WhatsNew.Viewer.Galleries, .. Photos.Count > 0 ? [ ClubGalleryFor( Photos ) ] : Array.Empty<PhotoViewer.Gallery>() ] );
@@ -59,7 +60,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		Photos = await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.Home && p.Active && !p.MediaFile.IsDeleted )
 			.OrderBy( p => p.Sort )
-			.Select( p => new ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption ) )
+			.Select( p => new ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();
 	}
 }

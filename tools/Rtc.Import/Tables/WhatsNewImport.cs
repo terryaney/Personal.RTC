@@ -6,7 +6,8 @@ namespace Rtc.Import.Tables;
 public static class WhatsNewImport
 {
 	/// <param name="EventFlyer">The file is in <c>Import:FlyersPath</c>, not the What's New photos.</param>
-	private sealed record Image( string File, string FolderCode, string? Caption, bool EventFlyer = false );
+	/// <param name="Focus">The photo's Crop, in percent from the top; null for Default.</param>
+	private sealed record Image( string File, string FolderCode, string? Caption, bool EventFlyer = false, int? Focus = null );
 
 	private sealed record Banner( string Text, string LinkText, string LinkUrl );
 
@@ -17,7 +18,6 @@ public static class WhatsNewImport
 		DateOnly? ShowUntil,
 		Image[] Images,
 		UpdateImageStyle ShownAs = UpdateImageStyle.Thumbnail,
-		int ImageFocus = 50,
 		int? FlyerShowPercent = null,
 		string? Body = null,
 		Banner? Banner = null,
@@ -38,8 +38,7 @@ public static class WhatsNewImport
 			"Fall Shout Out!",
 			new DateOnly( 2026, 11, 27 ),
 			new DateOnly( 2026, 12, 27 ),
-			[ new( "FallShoutOut-01.jpg", MediaFolder.ShoutOutsCode, "Daniel McKie" ), new( "FallShoutOut-02.jpg", MediaFolder.ShoutOutsCode, "Theo Li" ) ],
-			ImageFocus: 25,
+			[ new( "FallShoutOut-01.jpg", MediaFolder.ShoutOutsCode, "Daniel McKie", Focus: 25 ), new( "FallShoutOut-02.jpg", MediaFolder.ShoutOutsCode, "Theo Li" ) ],
 			Body: """
 			**Impressive two months of the competition for our players!**
 
@@ -191,7 +190,6 @@ public static class WhatsNewImport
 				BannerLinkText = added.Banner?.LinkText,
 				BannerLinkUrl = added.Banner?.LinkUrl,
 				ImageShownAs = added.ShownAs,
-				ImageFocus = added.ImageFocus,
 				FlyerShowPercent = added.FlyerShowPercent,
 				Sort = ++sort
 			};
@@ -200,6 +198,7 @@ public static class WhatsNewImport
 			foreach ( var image in added.Images )
 			{
 				var file = MediaImport.AddFile( image.File, folders[ image.FolderCode ], image.Caption, image.EventFlyer ? flyersPath : photosPath, dataPath, db, media );
+				file.Focus = image.Focus;
 				row.Photos.Add( new Photo { MediaFile = file, List = PhotoList.Update, Sort = ++photoSort, Active = true } );
 			}
 

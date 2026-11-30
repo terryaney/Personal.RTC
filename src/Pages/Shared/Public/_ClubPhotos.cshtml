@@ -8,7 +8,7 @@
 		{
 			var photo = Model[ i ];
 			<div class="carousel-item @( i == 0 ? "active" : null )" data-caption="@photo.Caption">
-				<img src="@Url.Content( photo.Url )" alt="@( photo.Caption ?? "" )" />
+				<img src="@Url.Content( photo.Url )" alt="@( photo.Caption ?? "" )" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( photo.Focus )" />
 			</div>
 		}
 	</div>
@@ -29,7 +29,7 @@
 		{
 			var photo = Model[ i ];
 			<button type="button" class="@( i == 0 ? "active" : null )" data-bs-target="#club-photos" data-bs-slide-to="@i" aria-label="Photo @( i + 1 )@( photo.Caption is null ? "" : $": {photo.Caption}" )" aria-current="@( i == 0 ? "true" : null )">
-				<img src="@Url.Content( photo.ThumbUrl )" alt="" loading="lazy" />
+				<img src="@Url.Content( photo.ThumbUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( photo.Focus )" />
 			</button>
 		}
 	</div>

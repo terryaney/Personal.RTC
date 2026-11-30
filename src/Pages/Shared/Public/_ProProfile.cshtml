@@ -9,7 +9,7 @@
 			<figure class="rtc-courtframe rtc-profile-photo">
 				@if ( pro.PhotoUrl is not null )
 				{
-					<img class="rtc-portrait" src="@Url.Content( pro.PhotoUrl )" alt="@pro.Name" />
+					<img class="rtc-portrait" src="@Url.Content( pro.PhotoUrl )" alt="@pro.Name" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( pro.PhotoFocus )" />
 				}
 				else
 				{

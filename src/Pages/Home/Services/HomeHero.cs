@@ -22,7 +22,8 @@ public static class HomeHero
 
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
 	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
-	public sealed record View( string? PhotoUrl, string CourtsPath, IReadOnlyList<Panel> Panels );
+	/// <param name="PhotoFocus">The photo's <see cref="MediaFile.Focus"/>.</param>
+	public sealed record View( string? PhotoUrl, string CourtsPath, IReadOnlyList<Panel> Panels, int? PhotoFocus = null );
 
 	/// <param name="sites">The current season's site first.</param>
 	/// <param name="hours">Covering today to <see cref="LookAheadDays"/> ahead.</param>
@@ -33,8 +34,9 @@ public static class HomeHero
 
 		var photos = await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.Hero && p.SiteId == current.Id && p.Active && !p.MediaFile.IsDeleted )
-			.Select( p => p.MediaFile.FilePath )
+			.Select( p => new { p.MediaFile.FilePath, p.MediaFile.Focus } )
 			.ToListAsync();
+		var photo = photos.Count == 0 ? null : photos[ Random.Shared.Next( photos.Count ) ];
 
 		var seasons = await db.SiteSeasons.AsNoTracking().Where( s => s.LastDate >= today ).OrderBy( s => s.FirstDate ).ToListAsync();
 		var panels = new List<Panel>();
@@ -61,9 +63,10 @@ public static class HomeHero
 		}
 
 		return new View(
-			photos.Count == 0 ? null : $"~/{photos[ Random.Shared.Next( photos.Count ) ]}",
+			photo is null ? null : $"~/{photo.FilePath}",
 			CourtsPath( current.Code ),
-			panels
+			panels,
+			photo?.Focus
 		);
 	}
 

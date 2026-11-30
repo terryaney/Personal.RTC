@@ -9,7 +9,8 @@ public sealed class MediaLibrary( RtcDbContext db )
 	/// <param name="ThumbPath">The 600px copy's path, or <paramref name="Path"/> when there is none.</param>
 	/// <param name="Caption">The image's caption; null when it has none.</param>
 	/// <param name="Where">Its folder's name, or "{event} · {year}" for an image an occurrence owns.</param>
-	public sealed record Image( int Id, string Path, string ThumbPath, string FileName, string? Caption, string Where );
+	/// <param name="Focus">The photo's <see cref="MediaFile.Focus"/>.</param>
+	public sealed record Image( int Id, string Path, string ThumbPath, string FileName, string? Caption, string Where, int? Focus = null );
 
 	/// <param name="Value">What the picker's filter posts: <see cref="AllFilter"/>, a folder's code or <see cref="EventFilter"/>.</param>
 	public sealed record Filter( string Value, string Name );
@@ -97,13 +98,13 @@ public sealed class MediaLibrary( RtcDbContext db )
 		var rows = await files
 			.Select( m => new
 			{
-				m.Id, m.FilePath, m.ThumbPath, m.FileName, m.Caption,
+				m.Id, m.FilePath, m.ThumbPath, m.FileName, m.Caption, m.Focus,
 				Folder = m.Folder == null ? null : m.Folder.Name,
 				Event = m.EventOccurrence == null ? null : m.EventOccurrence.Event.Title,
 				FirstDate = m.EventOccurrence == null ? null : m.EventOccurrence.FirstDate
 			} )
 			.ToListAsync();
 
-		return [ .. rows.Select( m => new Image( m.Id, m.FilePath, m.ThumbPath ?? m.FilePath, m.FileName, m.Caption, m.Folder ?? EventName( m.Event ?? "", m.FirstDate ) ) ) ];
+		return [ .. rows.Select( m => new Image( m.Id, m.FilePath, m.ThumbPath ?? m.FilePath, m.FileName, m.Caption, m.Folder ?? EventName( m.Event ?? "", m.FirstDate ), m.Focus ) ) ];
 	}
 }

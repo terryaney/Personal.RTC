@@ -6,7 +6,7 @@
 		<span class="rtc-ev-year-pic">
 			@if ( box.Photo is not null )
 			{
-				<img src="@Url.Content( box.Photo.ThumbUrl )" alt="" loading="lazy" />
+				<img src="@Url.Content( box.Photo.ThumbUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( box.Photo.Focus )" />
 			}
 			else
 			{

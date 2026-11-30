@@ -12,7 +12,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	/// <param name="Photo">The photo's URL, its 600px copy when there is one; null with no photo.</param>
 	/// <param name="LastChangedAt">The latest save to the pro; null when no one has saved it since the import.</param>
-	public sealed record ProRow( int Id, string Name, string? Role, string? Photo, int? StartYear, string? Resides, bool Enabled, bool HasBio, DateTime? LastChangedAt, string? LastChangedBy );
+	/// <param name="PhotoFocus">The photo's <see cref="MediaFile.Focus"/>.</param>
+	public sealed record ProRow( int Id, string Name, string? Role, string? Photo, int? StartYear, string? Resides, bool Enabled, bool HasBio, DateTime? LastChangedAt, string? LastChangedBy, int? PhotoFocus = null );
 
 	public IReadOnlyList<ProRow> Pros { get; private set; } = [];
 
@@ -26,6 +27,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				p.Name,
 				p.Role,
 				Photo = p.Photo == null ? null : p.Photo.ThumbPath ?? p.Photo.FilePath,
+				Focus = p.Photo == null ? null : p.Photo.Focus,
 				p.StartYear,
 				p.Resides,
 				p.Active,
@@ -42,7 +44,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[
 			.. pros.Select( p => new ProRow(
 				p.Id, p.Name, p.Role, p.Photo is null ? null : Url.Content( $"~/{p.Photo}" ),
-				p.StartYear, p.Resides, p.Active, p.HasBio, p.Last?.ChangedAt, p.Last?.ChangedBy
+				p.StartYear, p.Resides, p.Active, p.HasBio, p.Last?.ChangedAt, p.Last?.ChangedBy, p.Focus
 			) )
 		];
 	}

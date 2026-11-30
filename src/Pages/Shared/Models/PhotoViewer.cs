@@ -5,7 +5,8 @@ public sealed record PhotoViewer( IReadOnlyList<PhotoViewer.Gallery> Galleries )
 {
 	/// <param name="Url">App-relative ("~/media/…").</param>
 	/// <param name="ThumbUrl">The 600px copy, else <paramref name="Url"/>.</param>
-	public sealed record Photo( string Url, string ThumbUrl, string? Caption );
+	/// <param name="Focus">The photo's <see cref="MediaFile.Focus"/>.</param>
+	public sealed record Photo( string Url, string ThumbUrl, string? Caption, int? Focus = null );
 
 	/// <param name="Title">The viewer's heading: "Rochester City Championships, 2025".</param>
 	public sealed record Gallery( string Key, string Title, IReadOnlyList<Photo> Photos );

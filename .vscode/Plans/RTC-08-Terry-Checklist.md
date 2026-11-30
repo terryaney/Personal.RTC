@@ -1,24 +1,23 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-30 (eighty-eighth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-30 (ninetieth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](RTC-00-Goals-and-Decisions.md) (goals, decisions, session rules), then the plans the next step names. Memory applies.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
-- **Where it stands:** steps 1 to 9 are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog, pattern 43; one shared picker, pattern 14; every booking type, pattern 43; Payment Needed, pattern 42; edit, delete and history with Start Over and Add a Move, pattern 43; Closed over existing bookings, pattern 43; weekly series, pattern 43, 2026-11-30; PCT groups, step 9a, pattern 14 "Picked into a table", 2026-11-30).
-- **Next (Terry's order, 2026-11-29):** photo focus (below: discuss with Terry, then build; read RTC-03's Media plan and `Update.ImageFocus` first); then step 10, drag and drop (RTC-04 "Series" Conflicts, RTC-05 pattern 43). Event themes are approved and done (RTC-01 Events, "Event themes"). Terry's What's New items are in `WhatsNewImport`; any he adds later go there the same way.
+- **Where it stands:** steps 1 to 9 are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog, pattern 43; one shared picker, pattern 14; every booking type, pattern 43; Payment Needed, pattern 42; edit, delete and history with Start Over and Add a Move, pattern 43; Closed over existing bookings, pattern 43; weekly series, pattern 43, 2026-11-30; PCT groups, step 9a, pattern 14 "Picked into a table", 2026-11-30). Photo focus, built in between, is approved (pattern 44, 2026-11-30).
+- **Next (Terry's order, 2026-11-29):** step 10, drag and drop (RTC-04 "Series" Conflicts, RTC-05 pattern 43). Terry's What's New items are in `WhatsNewImport`; any he adds later go there the same way.
 
-**Last review's answers were recorded in:** RTC-04 "PCT groups" (step 9a approved as built; Claude's calls kept; Closed lists group names only), RTC-15 step 9a, RTC-05 pattern 14 "Picked into a table", and RTC-07's log.
+**Last review's answers were recorded in:** RTC-03 Media plan ("Photo focus", approved as built with Claude's calls), RTC-05 pattern 44, RTC-07's log and RTC-00.
 
 ## Waiting on you
-Nothing right now. Photo focus (below) starts with a discussion.
+Nothing right now. Step 10 comes next.
 
 ## Next from Claude (in this order)
-1. **Photo focus, to discuss then build (Terry, 2026-11-30):** today only a What's New item has a crop offset (`Update.ImageFocus`, percent from the top, its Thumbnail only). Terry's idea: set the offset on the photo itself so it holds wherever the photo is cropped, e.g. the Earlier This Year and Last Year album grid, event tiles and What's New thumbnails. Claude's lean, to discuss: a focus on `MediaFile` set where a photo is edited (library and an event's gallery), used by every cropped view; whether What's New keeps its own override. Answer recorded in RTC-03 (Media plan) and RTC-07's log.
-2. **Step 10, drag and drop,** with the series Conflicts choice (RTC-04).
-3. **Recurring event save bug (found 2026-11-30, any time):** saving a recurring event from its own editor fails with "The First Day field is required" and "The Last Day field is required", with or without a Theme; it was already on HEAD before themes (RTC-07 log).
+1. **Step 10, drag and drop,** with the series Conflicts choice (RTC-04).
+2. **Recurring event save bug (found 2026-11-30, any time):** saving a recurring event from its own editor fails with "The First Day field is required" and "The Last Day field is required", with or without a Theme; it was already on HEAD before themes (RTC-07 log).
 
 ## Later (not blocking)
 - **Event times** after Phase 4 (RTC-07 log, RTC-01 Events).

@@ -31,7 +31,7 @@ public static class PriceGroups
 		var photos = ( await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.Service && p.PriceGroupId != null && ids.Contains( p.PriceGroupId.Value ) && p.Active && !p.MediaFile.IsDeleted )
 			.OrderBy( p => p.Sort )
-			.Select( p => new { GroupId = p.PriceGroupId!.Value, Photo = new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption ) } )
+			.Select( p => new { GroupId = p.PriceGroupId!.Value, Photo = new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) } )
 			.ToListAsync() ).ToLookup( p => p.GroupId, p => p.Photo );
 
 		return [ .. groups.Select( g => new Group(

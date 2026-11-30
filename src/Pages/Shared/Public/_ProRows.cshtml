@@ -7,7 +7,7 @@
 			<a class="rtc-pro-row-photo" href="@Url.Content( pro.Path )" tabindex="-1" aria-hidden="true">
 				@if ( pro.PhotoUrl is not null )
 				{
-					<img class="rtc-portrait" src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+					<img class="rtc-portrait" src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( pro.PhotoFocus )" />
 				}
 				else
 				{

@@ -8,7 +8,11 @@ export interface PickerImage {
 	caption: string | null;
 	where: string;
 	thumb: string;
+	focus: number | null;
 }
+
+/** A cropped img's object-position for a photo's focus; empty keeps the stylesheet's. */
+export const focusPosition = ( focus: number | null | undefined ): string => focus == null ? "" : `50% ${focus}%`;
 
 interface PickList {
 	images: PickerImage[];
@@ -105,7 +109,9 @@ function build( host: HTMLElement ): void {
 		item.innerHTML = '<span class="admin-picker-dot" aria-hidden="true"></span>';
 
 		if ( image ) {
-			item.append( Object.assign( document.createElement( "img" ), { src: image.thumb, alt: "", loading: "lazy" } ) );
+			const img = Object.assign( document.createElement( "img" ), { src: image.thumb, alt: "", loading: "lazy" } );
+			img.style.objectPosition = focusPosition( image.focus );
+			item.append( img );
 		}
 		else {
 			item.append( Object.assign( document.createElement( "span" ), { className: "admin-img-none" } ) );
@@ -172,7 +178,11 @@ function build( host: HTMLElement ): void {
 		toggle.textContent = image?.fileName ?? placeholder;
 		toggle.classList.toggle( "admin-picker-empty", !image );
 		thumb.hidden = !image;
-		thumb.querySelector( "img" )?.setAttribute( "src", image?.thumb ?? "" );
+		const thumbImage = thumb.querySelector( "img" );
+		if ( thumbImage ) {
+			thumbImage.src = image?.thumb ?? "";
+			thumbImage.style.objectPosition = focusPosition( image?.focus );
+		}
 		shown = new Map();
 		host.dispatchEvent( new CustomEvent<PickerImage | null>( "admin:image-picked", { bubbles: true, detail: image } ) );
 	};

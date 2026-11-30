@@ -6,11 +6,12 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Pros;
 
-public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
@@ -44,6 +45,10 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		[Rule( MediaLibrary.PickRule ), Display( Name = "Photo" )]
 		public int? PhotoId { get; set; }
 
+		/// <summary>Saved on the photo (<see cref="MediaFile.Focus"/>), not the pro.</summary>
+		[Rule( CropField.Rule )]
+		public int? Crop { get; set; }
+
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown]
 		public string? Bio { get; set; }
 	}
@@ -60,6 +65,8 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
 
 	public ImagePicker Photo { get; private set; } = null!;
+
+	public CropField Crop => CropField.For( $"{nameof( Input )}.{nameof( Input.Crop )}", Photo.Picked, Input.Crop, Photo.Name, fromTop: true );
 
 	public StaffText.Result BioPreview { get; private set; } = new( "", [] );
 
@@ -88,6 +95,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		}
 
 		await LoadFormAsync();
+		Input.Crop = Photo.Picked?.Focus;
 
 		return Page();
 	}
@@ -108,6 +116,11 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		if ( Input.PhotoId is { } photo && !await media.ExistsAsync( photo ) )
 		{
 			AddError( nameof( Input.PhotoId ), MediaLibrary.PickRule );
+		}
+
+		if ( !PhotoFocus.IsStep( Input.Crop ) )
+		{
+			AddError( nameof( Input.Crop ), CropField.Rule );
 		}
 
 		await LoadFormAsync();
@@ -138,19 +151,25 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		pro.Bio = Text( Input.Bio );
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var cropped = await Media.MediaCrop.SetAsync( db, Input.PhotoId, Input.Crop, changedBy, ClubTime.Now( time ) );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
 			ContentHistoryWriter.AddCreated( db, pro, IndexModel.Title, pro.Name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, pro, IndexModel.Title, pro.Name, changedBy, ClubTime.Now( time ) ) )
+		else if ( !ContentHistoryWriter.AddChanges( db, pro, IndexModel.Title, pro.Name, changedBy, ClubTime.Now( time ) ) && cropped is null )
 		{
 			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return RedirectToPage( "/Admin/Pros/Index", new { site = AdminSite.Club } );
 		}
 
 		await db.SaveChangesAsync();
+
+		if ( cropped is { } croppedId )
+		{
+			await drafts.SyncMediaFilesAsync( [ croppedId ] );
+		}
 
 		TempData[ "Message" ] = adding
 			? $"Added {pro.Name}. They're disabled until Enabled in the row menu shows them on the public site."

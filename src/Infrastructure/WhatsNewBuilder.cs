@@ -12,9 +12,8 @@ public static class WhatsNewBuilder
 	/// <param name="Images">The update's images in order, the card showing the first; null when it has none.</param>
 	/// <param name="IsFlyer">Set only with <paramref name="Images"/>: the card is the first image whole and the text, with no label, title, figure or event details.</param>
 	/// <param name="LinkUrl">Set only on a Flyer: its image opens this page (path base included) in place of the photo viewer.</param>
-	/// <param name="ImageFocus">Where a Thumbnail's crop sits on its first image, in percent from the top.</param>
 	/// <param name="FlyerShowPercent">How much of a Flyer shows before it fades; null lines it up with its row (<c>Scripts/shared/flyers.ts</c>).</param>
-	public sealed record Card( string Title, string? Label, string Html, string? Figure, string? FigureNote, EventDetails? Event, PhotoViewer.Gallery? Images = null, bool IsFlyer = false, string? LinkUrl = null, int ImageFocus = 50, int? FlyerShowPercent = null );
+	public sealed record Card( string Title, string? Label, string Html, string? Figure, string? FigureNote, EventDetails? Event, PhotoViewer.Gallery? Images = null, bool IsFlyer = false, string? LinkUrl = null, int? FlyerShowPercent = null );
 
 	/// <param name="Month">The date block's month, e.g. "June" or "Jun–Jul".</param>
 	/// <param name="Days">The date block's days, e.g. "19–21".</param>
@@ -40,7 +39,8 @@ public static class WhatsNewBuilder
 	/// <param name="editing">The update being edited, as its form reads, with its <see cref="Update.EventOccurrence"/> and event loaded: it shows in its sort position even when it isn't live today, after any update with the same sort.</param>
 	/// <param name="preview">Marks staff text problems, as the editor's preview does.</param>
 	/// <param name="editingImages">The image ids <paramref name="editing"/>'s form holds, in order, in place of its saved images.</param>
-	public static async Task<Section> BuildAsync( RtcDbContext db, DateOnly today, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase, Update? editing = null, IReadOnlyList<int>? editingImages = null )
+	/// <param name="editingFocus">The Crop the form holds for the first of <paramref name="editingImages"/>, in place of its saved one.</param>
+	public static async Task<Section> BuildAsync( RtcDbContext db, DateOnly today, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase, Update? editing = null, IReadOnlyList<int>? editingImages = null, int? editingFocus = null )
 	{
 		var updates = await db.Updates.AsNoTracking()
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).ThenInclude( e => e.Site )
@@ -74,7 +74,8 @@ public static class WhatsNewBuilder
 			var photos = imageIdsOf.GetValueOrDefault( update.Id, [] )
 				.Select( id => media.GetValueOrDefault( id ) )
 				.OfType<MediaFile>()
-				.Select( m => new PhotoViewer.Photo( $"~/{m.FilePath}", $"~/{m.ThumbPath ?? m.FilePath}", m.Caption ) )
+				.Select( ( m, i ) => new PhotoViewer.Photo( $"~/{m.FilePath}", $"~/{m.ThumbPath ?? m.FilePath}", m.Caption,
+					i == 0 && update == editing && editingImages is not null ? editingFocus : m.Focus ) )
 				.ToList();
 
 			return photos.Count == 0 ? null : new( $"update-{update.Id}", title, photos );
@@ -111,7 +112,6 @@ public static class WhatsNewBuilder
 				images,
 				update.ImageShownAs != UpdateImageStyle.Thumbnail && images is not null,
 				linkUrl,
-				update.ImageFocus,
 				update.FlyerShowPercent
 			);
 		}

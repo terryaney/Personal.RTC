@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
@@ -32,6 +33,10 @@ public sealed class OccurrenceInput
 
 	[Rule( MediaLibrary.PickRule ), Display( Name = "Thumbnail" )]
 	public int? ImageId { get; set; }
+
+	/// <summary>Saved on the Thumbnail's photo (<see cref="MediaFile.Focus"/>), not the occurrence.</summary>
+	[Rule( CropField.Rule )]
+	public int? Crop { get; set; }
 
 	[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), Markdown]
 	public string? Body { get; set; }
@@ -113,7 +118,14 @@ public sealed class OccurrenceInput
 		{
 			AddError( nameof( ImageId ), MediaLibrary.PickRule );
 		}
+
+		if ( !PhotoFocus.IsStep( Crop ) )
+		{
+			AddError( nameof( Crop ), CropField.Rule );
+		}
 	}
+
+	public CropField CropFor( ImagePicker thumbnail ) => CropField.For( $"{OccurrenceForm.Prefix}.{nameof( Crop )}", thumbnail.Picked, Crop, thumbnail.Name );
 }
 
 /// <summary>What <c>_OccurrenceFields</c> needs besides the fields, passed in <c>ViewData[ ViewDataKey ]</c>.</summary>

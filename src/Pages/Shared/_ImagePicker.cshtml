@@ -1,11 +1,11 @@
 @using Rtc.Web.Pages.Admin
+@using Rtc.Web.Pages.Shared
 @model ImagePicker
 @{
 	var id = Model.ElementId;
 	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
-	var picked = Model.Picked is { } image
-		? new { id = image.Id, fileName = image.FileName, caption = image.Caption, where = image.Where, thumb = Url.Content( $"~/{image.ThumbPath}" ) }
-		: null;
+	var picked = Model.Picked is { } image ? Rtc.Web.Pages.Admin.Media.IndexModel.PickerJson( Url, image ) : null;
+	var thumb = Model.Picked is { } shown ? Url.Content( $"~/{shown.ThumbPath}" ) : null;
 
 	if ( Model.UploadFolder is not null )
 	{
@@ -44,7 +44,7 @@
 		</div>
 	</div>
 	<button type="button" class="btn admin-thumb-btn" aria-label="Show the picture" hidden="@( Model.Picked is null )" data-image-thumb>
-		<img src="@picked?.thumb" alt="" />
+		<img src="@thumb" alt="" style="@PhotoFocus.Style( Model.Picked?.Focus )" />
 	</button>
 	@if ( Model.AddSelected )
 	{

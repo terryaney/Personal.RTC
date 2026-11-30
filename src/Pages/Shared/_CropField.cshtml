@@ -1,0 +1,31 @@
+@using Rtc.Web.Pages.Admin
+@using Rtc.Web.Pages.Shared
+@model CropField
+@{
+	var id = Model.ElementId;
+	var invalid = ViewData.ModelState.TryGetValue( Model.Name, out var entry ) && entry.Errors.Count > 0;
+	var fallback = Model.FromTop ? 0 : 50;
+	var position = $"50% {Model.Value ?? fallback}%";
+	var thumb = Model.Thumb is null ? null : Url.Content( Model.Thumb );
+}
+<div class="admin-crop" data-crop data-crop-source="@Model.Source" data-crop-list="@( Model.IsList ? "true" : null )" data-crop-default="@fallback" hidden="@( thumb is null )">
+	<label for="@id" class="form-label">@Model.Label</label>
+	<div class="admin-crop-row">
+		<div class="admin-crop-pick">
+			<select id="@id" name="@Model.Name" class="form-select@( invalid ? " input-validation-error" : "" )" data-picker="optional" data-crop-select>
+				<option value="" selected="@( Model.Value is null )">Default (@( Model.FromTop ? "Top" : "Middle" ))</option>
+				@foreach ( var step in PhotoFocus.Steps )
+				{
+					<option value="@step.Value" selected="@( Model.Value == step.Value )">@step.Text</option>
+				}
+			</select>
+		</div>
+		<div class="admin-crop-shapes" aria-hidden="true">
+			<img class="admin-crop-wide" src="@thumb" alt="" style="object-position: @position" title="Wide, as a carousel or the Home hero" />
+			<img class="admin-crop-card" src="@thumb" alt="" style="object-position: @position" title="3:2, as a tile or What's New" />
+			<img class="admin-crop-tall" src="@thumb" alt="" style="object-position: @position" title="4:5, as a pro's portrait" />
+		</div>
+	</div>
+	<span class="field-validation-error" data-valmsg-for="@Model.Name" hidden="@( !invalid )">@( invalid ? entry!.Errors[ 0 ].ErrorMessage : null )</span>
+	<div class="form-text">Which part of the photo stays in view where a page crops it (Top for faces near the top). It&rsquo;s saved on the photo, so every page that uses it follows.</div>
+</div>

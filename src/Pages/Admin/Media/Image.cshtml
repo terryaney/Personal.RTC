@@ -57,6 +57,9 @@
 				<span asp-validation-for="Input.Caption"></span>
 			</div>
 			<div class="mb-3">
+				<partial name="_CropField" model="@( new CropField( "Input.Focus", Model.Input.Focus, $"~/{image.ThumbPath ?? image.FilePath}" ) )" />
+			</div>
+			<div class="mb-3">
 				<label asp-for="Input.FolderId" class="form-label"></label>
 				@if ( image.Folder is null )
 				{

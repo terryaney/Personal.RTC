@@ -6,12 +6,13 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.WhatsNew;
 
 /// <summary>An update that promotes an event: its title and dates come from the event.</summary>
-public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	// No [EditsTable]: History labels these columns from the normal update's form, and EventOccurrenceId from its shared label.
 	public sealed class EventInput
@@ -35,14 +36,15 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		[Rule( ItemModel.FlyerRule ), Display( Name = "Image Shown As" )]
 		public UpdateImageStyle ImageShownAs { get; set; }
 
-		[Range( 0, 100 ), Rule( "Pick where the Thumbnail's crop sits." ), Display( Name = "Thumbnail Crop" )]
-		public int ImageFocus { get; set; } = 50;
-
 		[Range( 10, 100 ), Rule( "Enter a whole number from 10 to 100, or leave it blank." ), Display( Name = "Flyer Show %" )]
 		public int? FlyerShowPercent { get; set; }
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Additional Notes" )]
 		public string? Body { get; set; }
+
+		/// <summary>Saved on the first image (<see cref="MediaFile.Focus"/>), not the update.</summary>
+		[Rule( CropField.Rule )]
+		public int? Crop { get; set; }
 	}
 
 	public sealed record PreviewRequest( string? Text );
@@ -72,6 +74,8 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
 
 	public PhotoLists.Field Images { get; private set; } = null!;
+
+	public CropField Crop => ItemModel.CropFor( Images, Input.Crop );
 
 	public IReadOnlyList<EventOption> Events { get; private set; } = [];
 
@@ -113,15 +117,15 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 				ShowUntil = update.ShowUntil,
 				ImageIds = await PhotoLists.ImageIdsAsync( db, Owner ),
 				ImageShownAs = update.ImageShownAs,
-				ImageFocus = update.ImageFocus,
 				FlyerShowPercent = update.FlyerShowPercent,
 				Body = update.Body
 			};
 		}
 
 		Preview = Render( Input.Body );
-		Section = await SectionAsync();
 		Images = await LoadImagesAsync();
+		Input.Crop = Images.Rows.FirstOrDefault()?.Focus;
+		Section = await SectionAsync();
 
 		return Page();
 	}
@@ -162,6 +166,11 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			AddError( nameof( Input.ShowUntil ), EventInput.ShowUntilRule );
 		}
 
+		if ( !PhotoFocus.IsStep( Input.Crop ) )
+		{
+			AddError( nameof( Input.Crop ), CropField.Rule );
+		}
+
 		if ( !ModelState.IsValid )
 		{
 			Section = await SectionAsync();
@@ -186,7 +195,6 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		update.ShowFrom = Input.ShowFrom;
 		update.ShowUntil = showUntil;
 		update.ImageShownAs = Input.ImageShownAs;
-		update.ImageFocus = Input.ImageFocus;
 		update.FlyerShowPercent = Input.FlyerShowPercent;
 
 		if ( Placing && !UpdateOrder.IsExpired( update.ShowUntil, ClubTime.Today( time ) ) )
@@ -197,6 +205,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		var name = UpdateLinks.EventName( linked );
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
 		var changedAt = ClubTime.Now( time );
+		var cropped = await Media.MediaCrop.SetAsync( db, Input.ImageIds.Count > 0 ? Input.ImageIds[ 0 ] : (int?)null, Input.Crop, changedBy, changedAt );
 
 		if ( adding )
 		{
@@ -209,7 +218,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			var fieldsChanged = ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
 			var imagesChanged = await PhotoLists.SyncAsync( db, Owner, Input.ImageIds, changedBy, changedAt );
 
-			if ( !fieldsChanged && !imagesChanged )
+			if ( !fieldsChanged && !imagesChanged && cropped is null )
 			{
 				TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 				return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
@@ -217,6 +226,11 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		}
 
 		await db.SaveChangesAsync();
+
+		if ( cropped is { } croppedId )
+		{
+			await drafts.SyncMediaFilesAsync( [ croppedId ] );
+		}
 
 		TempData[ "Message" ] = adding ? $"Added {name}." : $"Saved {name}.";
 
@@ -273,12 +287,11 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			BannerLinkText = Current?.BannerLinkText,
 			BannerLinkUrl = Current?.BannerLinkUrl,
 			ImageShownAs = Input.ImageShownAs,
-			ImageFocus = Input.ImageFocus,
 			FlyerShowPercent = Input.FlyerShowPercent,
 			Sort = Placing && !UpdateOrder.IsExpired( Input.ShowUntil ?? linked?.LastDate ?? linked?.FirstDate, ClubTime.Today( time ) )
 				? UpdateOrder.PreviewSort( current, ShowAfter )
 				: Current?.Sort ?? await UpdatePreview.NextSortAsync( db )
-		}, Input.ImageIds );
+		}, Input.ImageIds, Input.Crop );
 	}
 
 	/// <returns>The tracked update in the route, with its event, the values and the events the picker offers loaded; null when adding or not found.</returns>

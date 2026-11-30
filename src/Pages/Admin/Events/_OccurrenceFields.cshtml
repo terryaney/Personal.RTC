@@ -33,6 +33,9 @@
 		<partial name="_ImagePicker" model="form.Thumbnail" />
 		<span asp-validation-for="ImageId"></span>
 	</div>
+	<div class="col-12">
+		<partial name="_CropField" model="Model.CropFor( form.Thumbnail )" />
+	</div>
 </div>
 
 <div class="admin-text-editor mb-4">

@@ -103,7 +103,7 @@ public static partial class EventList
 	public static IReadOnlyList<Dated> PastIn( IReadOnlyList<Dated> dates, int year ) =>
 		[ .. dates.Where( d => d.IsPast && d.Year == year ).OrderByDescending( d => d.First ).ThenBy( d => d.Event.Title ) ];
 
-	private static Photo ToPhoto( MediaFile file ) => new( "~/" + file.FilePath, "~/" + ( file.ThumbPath ?? file.FilePath ), file.Caption );
+	private static Photo ToPhoto( MediaFile file ) => new( "~/" + file.FilePath, "~/" + ( file.ThumbPath ?? file.FilePath ), file.Caption, file.Focus );
 
 	/// <returns>The rendered text's words without its markup, for a tile's three lines.</returns>
 	private static string PlainText( string html ) =>

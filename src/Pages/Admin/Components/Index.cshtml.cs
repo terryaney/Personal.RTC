@@ -49,7 +49,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 			.Where( p => p.List == PhotoList.Home && p.Active && !p.MediaFile.IsDeleted )
 			.OrderBy( p => p.Sort )
 			.Take( 5 )
-			.Select( p => new Home.IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption ) )
+			.Select( p => new Home.IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();
 
 		var sites = await db.Sites.AsNoTracking().Include( s => s.Photo ).OrderBy( s => s.Id ).ToListAsync();

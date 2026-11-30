@@ -10,8 +10,6 @@ public class Update
 	public string? Label { get; set; }
 	public string? Body { get; set; }
 	public UpdateImageStyle ImageShownAs { get; set; }
-	/// <summary>Where a Thumbnail's 3:2 crop sits on its first image, in percent from the top (0 the top, 50 the middle).</summary>
-	public int ImageFocus { get; set; } = 50;
 	/// <summary>How much of a Flyer shows before its bottom fades, in percent of its height (100 shows it whole); null lines it up with its row's other flyers.</summary>
 	public int? FlyerShowPercent { get; set; }
 	/// <summary>Its images, in Sort order; inactive ones were removed.</summary>

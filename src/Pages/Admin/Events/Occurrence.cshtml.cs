@@ -8,7 +8,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>One occurrence of a recurring event; a new one starts with the previous occurrence's text.</summary>
-public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
@@ -60,6 +60,7 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 			: new OccurrenceInput { Body = Event.Occurrences.OrderByDescending( o => o.FirstDate?.DayNumber ?? 0 ).ThenByDescending( o => o.Id ).FirstOrDefault()?.Body };
 
 		await LoadFormAsync();
+		Occurrence.Crop = Form.Thumbnail.Picked?.Focus;
 
 		return Page();
 	}
@@ -84,19 +85,25 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 
 		var name = ItemModel.OccurrenceName( Event, occurrence );
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		var cropped = await Media.MediaCrop.SetAsync( db, Occurrence.ImageId, Occurrence.Crop, changedBy, ClubTime.Now( time ) );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
 			ContentHistoryWriter.AddCreated( db, occurrence, IndexModel.Title, name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, ClubTime.Now( time ) ) )
+		else if ( !ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, ClubTime.Now( time ) ) && cropped is null )
 		{
 			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
 			return Redirect( EventUrl( Url ) );
 		}
 
 		await db.SaveChangesAsync();
+
+		if ( cropped is { } croppedId )
+		{
+			await drafts.SyncMediaFilesAsync( [ croppedId ] );
+		}
 
 		TempData[ "Message" ] = adding ? $"Added {name}." : $"Saved {name}.";
 

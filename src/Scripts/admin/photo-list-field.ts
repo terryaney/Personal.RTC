@@ -1,5 +1,5 @@
 import { closest } from "./dom.js";
-import type { PickerImage } from "./image-picker.js";
+import { focusPosition, type PickerImage } from "./image-picker.js";
 
 // A [data-photo-list-field] (Shared/_PhotoListField) is a photo list held in its form: Add Selected and Upload New add a row,
 // Remove and dragging change the rows, and the form's Save posts each row's image id in order.
@@ -16,6 +16,7 @@ export function startPhotoListFields(): void {
 		const count = body?.children.length ?? 0;
 		if ( empty ) empty.hidden = count > 0;
 		if ( table ) table.hidden = count === 0;
+		field.dispatchEvent( new Event( "admin:photo-list-changed" ) );
 		field.closest( "form" )?.dispatchEvent( new Event( "change" ) );
 	};
 
@@ -40,8 +41,12 @@ export function startPhotoListFields(): void {
 		const row = ( template.content.firstElementChild as HTMLTableRowElement ).cloneNode( true ) as HTMLTableRowElement;
 		row.dataset.id = String( image.id );
 		row.dataset.name = image.fileName;
+		row.dataset.thumb = image.thumb;
+		row.dataset.focus = image.focus == null ? "" : String( image.focus );
 		row.querySelector<HTMLInputElement>( "input" )!.value = String( image.id );
-		row.querySelector<HTMLImageElement>( "img" )!.src = image.thumb;
+		const thumb = row.querySelector<HTMLImageElement>( "img" )!;
+		thumb.src = image.thumb;
+		thumb.style.objectPosition = focusPosition( image.focus );
 		row.querySelector<HTMLElement>( "[data-photo-list-name]" )!.textContent = image.fileName;
 		row.querySelector( "[data-drag]" )?.setAttribute( "aria-label", `Move ${image.fileName}` );
 		const caption = row.querySelector<HTMLElement>( "[data-photo-list-caption]" )!;

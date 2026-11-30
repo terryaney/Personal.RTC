@@ -24,7 +24,8 @@ public static partial class ProCards
 		"~/pros/" + pro.Slug,
 		pro.Photo is { IsDeleted: false } photo ? "~/" + photo.FilePath : null,
 		!string.IsNullOrWhiteSpace( pro.Role ) ? pro.Role : pro.StartYear is { } year ? $"Since {year}" : null,
-		isCurrent
+		isCurrent,
+		pro.Photo is { IsDeleted: false } focused ? focused.Focus : null
 	);
 
 	/// <returns>The name with a nickname's straight quotes made curly: Kornelia “Korni” Staniszewska.</returns>

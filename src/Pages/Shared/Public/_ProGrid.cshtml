@@ -7,7 +7,7 @@
 			<li class="is-current" aria-current="page">
 				@if ( pro.PhotoUrl is not null )
 				{
-					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( pro.PhotoFocus )" />
 				}
 				else
 				{
@@ -25,7 +25,7 @@
 			<a href="@Url.Content( pro.Path )">
 				@if ( pro.PhotoUrl is not null )
 				{
-					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" />
+					<img src="@Url.Content( pro.PhotoUrl )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( pro.PhotoFocus )" />
 				}
 				else
 				{

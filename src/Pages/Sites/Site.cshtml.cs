@@ -92,7 +92,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 		Photos = await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.SitePage && p.SiteId == row.Id && p.Active && !p.MediaFile.IsDeleted )
 			.OrderBy( p => p.Sort )
-			.Select( p => new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption ) )
+			.Select( p => new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();
 
 		return Page();

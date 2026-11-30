@@ -24,7 +24,9 @@
 		[ "outdoor" ] = Values.Text( "outdoor.site.guest-fee" )
 	};
 
-	var heroImage = Model.Hero.PhotoUrl is { } heroPhoto ? $"--rtc-hero-img: url('{Url.Content( heroPhoto )}')" : null;
+	var heroImage = Model.Hero.PhotoUrl is { } heroPhoto
+		? $"--rtc-hero-img: url('{Url.Content( heroPhoto )}')" + ( Rtc.Web.Pages.Shared.PhotoFocus.Position( Model.Hero.PhotoFocus ) is { } at ? $"; --rtc-hero-at: {at}" : "" )
+		: null;
 }
 
 @section Head {
