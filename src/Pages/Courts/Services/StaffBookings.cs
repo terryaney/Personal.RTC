@@ -7,10 +7,11 @@ public static class StaffBookings
 {
 	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, string? ProgramName, string? Instructor, string? Reason, bool BallMachine, bool Repeats, List<string> Players );
 
-	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
+	/// <param name="except">A booking being edited, left out; null for none.</param>
+	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date, int? except = null )
 	{
 		var segments = await db.BookingSegments.AsNoTracking()
-			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside )
+			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside && s.BookingId != except )
 			.Select( s => new Segment(
 				s.BookingId,
 				s.Booking.Type,

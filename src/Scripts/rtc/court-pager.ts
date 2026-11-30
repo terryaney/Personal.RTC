@@ -69,6 +69,29 @@ export function startCourtPager(): void {
 		swipe = phone.matches && pager && e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, pager } : null;
 	}, { passive: true } );
 
+	let weekSwipe: { x: number; y: number; nav: HTMLElement } | null = null;
+
+	document.addEventListener( "touchstart", e => {
+		const nav = ( e.target as Element ).closest<HTMLElement>( ".rtc-weekpick" )?.closest<HTMLElement>( ".rtc-weeknav" );
+		const touch = e.touches[ 0 ];
+
+		weekSwipe = nav && e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, nav } : null;
+	}, { passive: true } );
+
+	document.addEventListener( "touchend", e => {
+		if ( !weekSwipe ) return;
+
+		const touch = e.changedTouches[ 0 ];
+		const dx = touch.clientX - weekSwipe.x;
+		const dy = touch.clientY - weekSwipe.y;
+		const nav = weekSwipe.nav;
+		weekSwipe = null;
+
+		if ( Math.abs( dx ) >= 50 && Math.abs( dx ) > Math.abs( dy ) * 1.5 ) nav.querySelector<HTMLAnchorElement>( `[data-week-step='${ dx < 0 ? 1 : -1 }']` )?.click();
+	}, { passive: true } );
+
+	document.querySelectorAll( ".rtc-weeknav [data-bs-toggle='tooltip']" ).forEach( tip => bootstrap.Tooltip.getOrCreateInstance( tip ) );
+
 	document.addEventListener( "touchend", e => {
 		if ( !swipe ) return;
 

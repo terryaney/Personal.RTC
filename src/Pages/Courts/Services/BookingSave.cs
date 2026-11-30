@@ -21,7 +21,15 @@ public static class BookingSave
 	/// <param name="Instructor">Private Lesson's instructor; blank for none.</param>
 	/// <param name="Reason">Closed's public reason; required for Closed.</param>
 	/// <param name="Confirmed">Staff answered Save's confirm, so players already booked and guests to add or with the fee waived are accepted.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed );
+	/// <param name="BookingId">The booking Edit Booking changes; null for a new one. Its date stays the booking's.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, string? GroupName, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null );
+
+	/// <param name="BookingId">The booking to delete.</param>
+	public sealed record DeleteInput( int BookingId );
+
+	/// <param name="Problem">Why it wasn't deleted; null once it is.</param>
+	/// <param name="Message">"Deleted: Reservation, Court 4, 4pm–5pm, Sunday, November 29."</param>
+	public sealed record Deleted( string? Problem, string? Message );
 
 	public const int TextLimit = 100;
 
@@ -52,9 +60,25 @@ public static class BookingSave
 	/// <param name="anyStart">The sign-in may book a start already past today (Admin for now; RTC-04).</param>
 	public static async Task<Result> SaveAsync( RtcDbContext db, Site site, Input input, string staff, DateTime now, bool anyStart )
 	{
-		if ( !DateOnly.TryParseExact( input.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date ) ) return Fail( "Choose a day for the booking.", null );
-		if ( date < DateOnly.FromDateTime( now ) ) return Fail( "A booking can't be made on a day that's already past.", null );
-		if ( date == DateOnly.FromDateTime( now ) && !anyStart && input.Start < BookingDialog.CurrentSlot( now ) ) return Fail( "That start time has already passed. Only an Admin can book an earlier start today.", "start" );
+		Booking? existing = null;
+		DateOnly date;
+
+		if ( input.BookingId is { } bookingId )
+		{
+			existing = await BookingHistory.WithParts( db ).SingleOrDefaultAsync( b => b.Id == bookingId && b.SiteId == site.Id && b.CancelledAt == null );
+			if ( existing is null ) return Fail( "This booking was deleted meanwhile. Close the dialog to see the schedule now.", null );
+
+			date = existing.Date;
+			if ( !BookingDialog.CanChange( date, now, anyStart ) ) return Fail( "Only an Admin can change a booking on a day that's already past.", null );
+		}
+		else
+		{
+			if ( !DateOnly.TryParseExact( input.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date ) ) return Fail( "Choose a day for the booking.", null );
+			if ( date < DateOnly.FromDateTime( now ) ) return Fail( "A booking can't be made on a day that's already past.", null );
+		}
+
+		var keptStart = existing is not null && input.Start == Minutes( existing.Start );
+		if ( date == DateOnly.FromDateTime( now ) && !anyStart && !keptStart && input.Start < BookingDialog.CurrentSlot( now ) ) return Fail( "That start time has already passed. Only an Admin can book an earlier start today.", "start" );
 
 		if ( !Enum.TryParse<BookingType>( input.Type ?? nameof( BookingType.Reservation ), out var type ) || !Enum.IsDefined( type ) ) return Fail( "Choose a type for the booking.", null );
 
@@ -68,13 +92,16 @@ public static class BookingSave
 		var lines = new List<Line>();
 		var players = TakesPlayers( type ) ? input.Players : [];
 		var ballMachine = type == BookingType.Reservation && input.BallMachine;
+		var had = existing?.Players.GroupBy( p => p.MemberId ).ToDictionary( g => g.Key, g => g.First() ) ?? [];
+		var hadMembers = had.Keys.ToList();
+		var hadRates = had.Values.Select( p => p.CourtRateId ).ToList();
 
 		var rates = await db.CourtRates
-			.Where( r => r.SiteId == site.Id && !r.IsDeleted && r.Kind != CourtRateKind.Pct )
+			.Where( r => r.SiteId == site.Id && ( !r.IsDeleted || hadRates.Contains( r.Id ) ) && r.Kind != CourtRateKind.Pct )
 			.ToDictionaryAsync( r => r.Id );
 
 		var ids = players.Where( p => p.MemberId is not null ).Select( p => p.MemberId!.Value ).Distinct().ToList();
-		var members = await db.Members.Where( m => ids.Contains( m.Id ) && m.Active ).ToDictionaryAsync( m => m.Id );
+		var members = await db.Members.Where( m => ids.Contains( m.Id ) && ( m.Active || hadMembers.Contains( m.Id ) ) ).ToDictionaryAsync( m => m.Id );
 
 		if ( type == BookingType.Reservation && players.Count == 0 ) return Fail( "Add at least one player to save a reservation.", "players" );
 
@@ -98,9 +125,14 @@ public static class BookingSave
 
 			if ( lines.Any( l => member is not null ? l.Member == member : l.Member is null && string.Equals( l.Name, name, StringComparison.OrdinalIgnoreCase ) ) ) continue;
 			if ( !rates.TryGetValue( player.RateId, out var rate ) ) return Fail( $"Choose a rate for {name}.", "players" );
-			if ( !BookingDialog.IsOffered( rate, date ) ) return Fail( $"{rate.Name} isn't offered on {Long( date )}. Choose another rate for {name}.", "players" );
 
-			var cents = rate.HourlyCents ?? 0;
+			// A player kept on their rate keeps the price they were booked at, and a rate since deleted or no longer offered stays allowed for them.
+			var before = member is null ? null : had.GetValueOrDefault( member.Id );
+			var keptRate = before?.CourtRateId == rate.Id;
+
+			if ( !keptRate && ( rate.IsDeleted || !BookingDialog.IsOffered( rate, date ) ) ) return Fail( $"{rate.Name} isn't offered on {Long( date )}. Choose another rate for {name}.", "players" );
+
+			var cents = keptRate ? before!.RateCents : rate.HourlyCents ?? 0;
 
 			if ( rate.Kind == CourtRateKind.Custom )
 			{
@@ -122,10 +154,11 @@ public static class BookingSave
 
 		if ( !input.Confirmed )
 		{
-			var booked = await BookedAsync( db, site, date, input, lines );
+			var booked = await BookedAsync( db, site, date, input, lines, existing?.Id );
 			var guests = lines
-				.Where( l => l.Member is null || l.FeeWaived )
-				.Select( l => new CheckGuest( LastFirst( l.Name ), l.Member is null, l.FeeWaived ) )
+				.Select( l => ( Line: l, NewlyWaived: l.FeeWaived && !( l.Member is not null && had.TryGetValue( l.Member.Id, out var was ) && was.GuestFeeWaived ) ) )
+				.Where( x => x.Line.Member is null || x.NewlyWaived )
+				.Select( x => new CheckGuest( LastFirst( x.Line.Name ), x.Line.Member is null, x.NewlyWaived ) )
 				.ToList();
 
 			if ( booked.Count > 0 || guests.Count > 0 ) return new Result( null, new Check( booked, guests ), null );
@@ -133,70 +166,145 @@ public static class BookingSave
 
 		await using var transaction = await db.Database.BeginTransactionAsync();
 
-		if ( await ClashAsync( db, site, date, stretches ) is { } clash ) return Fail( clash, "courts" );
-		if ( ballMachine && await MachineProblemAsync( db, site, date, input ) is { } machines ) return Fail( machines, null );
+		if ( await ClashAsync( db, site, date, stretches, existing?.Id ) is { } clash ) return Fail( clash, "courts" );
+		if ( ballMachine && await MachineProblemAsync( db, site, date, input, existing?.Id ) is { } machines ) return Fail( machines, null );
 
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToDictionaryAsync( c => c.Number );
-
-		var booking = new Booking
-		{
-			SiteId = site.Id,
-			Date = date,
-			Start = Time( input.Start ),
-			End = Time( input.End ),
-			Type = type,
-			GroupName = details.GroupName,
-			ProgramName = details.ProgramName,
-			Instructor = details.Instructor,
-			Reason = details.Reason,
-			BallMachine = ballMachine,
-			Notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim(),
-			CreatedBy = staff,
-			CreatedAt = now
-		};
-
-		foreach ( var stretch in stretches )
-		{
-			foreach ( var number in stretch.Courts )
-			{
-				var segment = new BookingSegment { Booking = booking, Court = courts[ number ], Start = Time( stretch.Start ), End = Time( stretch.End ) };
-				segment.FillSlots( date );
-				booking.Segments.Add( segment );
-			}
-		}
-
-		var added = new List<string>();
-
-		foreach ( var line in lines )
-		{
-			var member = line.Member ?? await GuestAsync( db, line.Name, added );
-
-			booking.Players.Add( new BookingPlayer
-			{
-				Member = member,
-				Name = line.Name,
-				IsMember = !line.Guest,
-				GuestFeeWaived = line.FeeWaived,
-				PaidBy = line.Paid,
-				CourtRate = line.Rate,
-				RateCents = line.Cents,
-				Sort = booking.Players.Count + 1
-			} );
-		}
-
-		db.Bookings.Add( booking );
+		var beforeValues = existing is null ? null : BookingHistory.Snapshot( existing );
+		var booking = existing ?? new Booking { SiteId = site.Id, Date = date, CreatedBy = staff, CreatedAt = now };
 
 		try
 		{
+			if ( existing is not null )
+			{
+				// The old slots go first, so the unique slot index never sees the old and new rows of the same court at once.
+				db.BookingSlots.RemoveRange( existing.Segments.SelectMany( s => s.Slots ) );
+				db.BookingSegments.RemoveRange( existing.Segments );
+				await db.SaveChangesAsync();
+
+				existing.Segments.Clear();
+				existing.UpdatedBy = staff;
+				existing.UpdatedAt = now;
+			}
+
+			booking.Start = Time( input.Start );
+			booking.End = Time( input.End );
+			booking.Type = type;
+			booking.GroupName = details.GroupName;
+			booking.ProgramName = details.ProgramName;
+			booking.Instructor = details.Instructor;
+			booking.Reason = details.Reason;
+			booking.BallMachine = ballMachine;
+			booking.Notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim();
+
+			foreach ( var stretch in stretches )
+			{
+				foreach ( var number in stretch.Courts )
+				{
+					var segment = new BookingSegment { Booking = booking, Court = courts[ number ], Start = Time( stretch.Start ), End = Time( stretch.End ) };
+					segment.FillSlots( date );
+					booking.Segments.Add( segment );
+				}
+			}
+
+			var added = new List<string>();
+			var kept = new HashSet<BookingPlayer>();
+			var sort = 0;
+
+			foreach ( var line in lines )
+			{
+				var player = line.Member is not null ? had.GetValueOrDefault( line.Member.Id ) : null;
+
+				if ( player is null )
+				{
+					player = new BookingPlayer { Member = line.Member ?? await GuestAsync( db, line.Name, added ), Name = line.Name };
+					booking.Players.Add( player );
+				}
+
+				player.IsMember = !line.Guest;
+				player.GuestFeeWaived = line.FeeWaived;
+				player.PaidBy = line.Paid;
+				player.CourtRate = line.Rate;
+				player.RateCents = line.Cents;
+				player.Sort = ++sort;
+				kept.Add( player );
+			}
+
+			foreach ( var gone in booking.Players.Where( p => !kept.Contains( p ) ).ToList() )
+			{
+				booking.Players.Remove( gone );
+				db.BookingPlayers.Remove( gone );
+			}
+
+			if ( existing is null ) db.Bookings.Add( booking );
+
+			await db.SaveChangesAsync();
+
+			BookingHistory.Add( db, booking, existing is null ? HistoryAction.Added : HistoryAction.Modified, beforeValues, BookingHistory.Snapshot( booking ), staff, now );
 			await db.SaveChangesAsync();
 			await transaction.CommitAsync();
+
+			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added ) );
 		}
 		catch ( DbUpdateException )
 		{
 			return Fail( "Someone else just booked one of these courts. Court Availability above shows what's free now.", "courts" );
 		}
+	}
 
-		return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added ) );
+	/// <summary>Cancels a booking (a soft delete), freeing its courts, with its history row.</summary>
+	/// <param name="anyStart">Admin: may delete a booking on a day already past.</param>
+	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, string staff, DateTime now, bool anyStart )
+	{
+		var booking = await BookingHistory.WithParts( db ).SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id );
+		if ( booking is null || booking.CancelledAt is not null ) return new Deleted( "This booking was already deleted. The schedule shows what's booked now.", null );
+		if ( !BookingDialog.CanChange( booking.Date, now, anyStart ) ) return new Deleted( "Only an Admin can delete a booking on a day that's already past.", null );
+
+		var before = BookingHistory.Snapshot( booking );
+
+		db.BookingSlots.RemoveRange( booking.Segments.SelectMany( s => s.Slots ) );
+		booking.CancelledAt = now;
+		booking.UpdatedBy = staff;
+		booking.UpdatedAt = now;
+		BookingHistory.Add( db, booking, HistoryAction.Deleted, before, null, staff, now );
+		await db.SaveChangesAsync();
+
+		return new Deleted( null, $"Deleted: {Say( booking )}, {Long( booking.Date )}." );
+	}
+
+	/// <returns>"Reservation, Court 4, 4pm–5pm", "PCT Hanson group, Courts 5 and 6, 6pm–8pm": the type or its name, the courts it starts on and its whole time.</returns>
+	public static string Say( Booking booking )
+	{
+		var title = booking.Type switch
+		{
+			BookingType.Pct => booking.GroupName ?? "PCT",
+			BookingType.Program => booking.ProgramName ?? TypeName( booking.Type ),
+			_ => TypeName( booking.Type )
+		};
+
+		var first = booking.Segments.Where( s => s.Start == booking.Start ).Select( s => s.Court.Number ).Distinct().Order().ToList();
+
+		return $"{title}, {( first.Count == 0 ? "no court" : CourtsSay( first ) )}, {Range( Minutes( booking.Start ), Minutes( booking.End ) )}";
+	}
+
+	/// <returns>A booking worded as Booking Saved words it, for a sign-in that may only look at it.</returns>
+	public static Saved Describe( Booking booking )
+	{
+		var stretches = booking.Segments
+			.GroupBy( s => ( s.Start, s.End ) )
+			.OrderBy( g => g.Key.Start )
+			.Select( g => new Stretch( Minutes( g.Key.Start ), Minutes( g.Key.End ), [ .. g.Select( s => s.Court.Number ).Distinct().Order() ] ) )
+			.ToList();
+
+		var lines = booking.Players
+			.OrderBy( p => p.Sort )
+			.Select( p => new Line( p.Member, p.Name, p.CourtRate, p.RateCents, !p.IsMember, p.GuestFeeWaived, p.PaidBy ) )
+			.ToList();
+
+		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
+		var details = new Detail( null, booking.GroupName, booking.ProgramName, booking.Instructor, booking.Reason );
+
+		return Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [] );
 	}
 
 	/// <summary>A type's own fields, trimmed, with blanks as null; Group Name defaults to "PCT".</summary>
@@ -269,7 +377,8 @@ public static class BookingSave
 	) ) ];
 
 	/// <returns>Each picked player on another booking that overlaps, at either site: never a block, only a question (RTC-04).</returns>
-	private static async Task<IReadOnlyList<string>> BookedAsync( RtcDbContext db, Site site, DateOnly date, Input input, List<Line> lines )
+	/// <param name="except">The booking being edited, whose own players don't count.</param>
+	private static async Task<IReadOnlyList<string>> BookedAsync( RtcDbContext db, Site site, DateOnly date, Input input, List<Line> lines, int? except )
 	{
 		var ids = lines.Where( l => l.Member is not null ).Select( l => l.Member!.Id ).ToList();
 		if ( ids.Count == 0 ) return [];
@@ -278,7 +387,7 @@ public static class BookingSave
 		var end = Time( input.End );
 
 		var rows = await db.BookingPlayers.AsNoTracking()
-			.Where( p => ids.Contains( p.MemberId ) && p.Booking.Date == date && p.Booking.CancelledAt == null && !p.Booking.MovedInside && p.Booking.Start < end && p.Booking.End > start )
+			.Where( p => ids.Contains( p.MemberId ) && p.BookingId != except && p.Booking.Date == date && p.Booking.CancelledAt == null && !p.Booking.MovedInside && p.Booking.Start < end && p.Booking.End > start )
 			.Select( p => new { p.MemberId, p.Booking.Start, p.Booking.End, p.Booking.SiteId, Site = p.Booking.Site.Name, Courts = p.Booking.Segments.Select( s => s.Court.Number ).ToList() } )
 			.ToListAsync();
 
@@ -289,9 +398,9 @@ public static class BookingSave
 	}
 
 	/// <returns>The first chosen court another booking holds, naming that booking; null when every court is free.</returns>
-	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches )
+	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except )
 	{
-		var items = await StaffBookings.ListAsync( db, site.Id, date );
+		var items = await StaffBookings.ListAsync( db, site.Id, date, except );
 
 		foreach ( var stretch in stretches )
 		{
@@ -308,12 +417,12 @@ public static class BookingSave
 	}
 
 	/// <returns>Why a ball machine can't be added: none this season, or every one already booked at some time the booking covers; null when one is free.</returns>
-	private static async Task<string?> MachineProblemAsync( RtcDbContext db, Site site, DateOnly date, Input input )
+	private static async Task<string?> MachineProblemAsync( RtcDbContext db, Site site, DateOnly date, Input input, int? except )
 	{
 		var allowed = await BookingDialog.MachineCountAsync( db, site.Id, date );
 		if ( allowed == 0 ) return $"The {site.Name} has no ball machine this season. Turn Ball Machine off to save.";
 
-		var machines = await BookingDialog.MachinesAsync( db, site.Id, date, null );
+		var machines = await BookingDialog.MachinesAsync( db, site.Id, date, except );
 
 		for ( var minute = input.Start; minute < input.End; minute += CourtDay.SlotMinutes )
 		{

@@ -94,3 +94,8 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 **Not built.** A PCT booking keeps only its Group Name; it has no players (RTC-04), so closing a court over a PCT booking can only name the group, with no one to contact or email.
 
 **Bring back when** PCT is managed as a group: a PCT table (the group's name, its contact, linked members) that PCT bookings and their weekly series point at, so a series is managed per group and a cancellation can reach its members.
+
+## Booking history page (Terry, 2026-11-29)
+**Recorded, not shown.** Since RTC-15 step 8 every booking add, change, Paid and delete writes a `ContentHistory` row (`TableName` Booking, the booking's id and site, Before and After as the labels staff read: Time, Courts, Type, the type's field, Players with rate and Paid, Ball Machine, Desk Notes). Terry doesn't want history on the booking page or in its dialog.
+
+**Bring back when** the admin Reports section (RTC-04 "Reports") is built: a booking history report there, Admin only, reading those rows. No Restore: putting back old times or courts would need the conflict check, so staff edit instead.

@@ -44,13 +44,23 @@
 
 		<div class="rtc-week-row">
 			<div class="rtc-week-main">
-				@if ( Model.Staff )
-				{
-					<div class="btn-group rtc-seg" role="group" aria-label="View">
-						<a class="btn btn-outline-primary @( Model.View is null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, null ) )" aria-current="@( Model.View is null ? "page" : null )">Open Times</a>
-						<a class="btn btn-outline-primary @( Model.View is not null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, CourtsModel.ScheduleView ) )" aria-current="@( Model.View is not null ? "page" : null )">Full Schedule</a>
-					</div>
-				}
+				<div class="rtc-week-top">
+					@if ( Model.Staff )
+					{
+						<div class="btn-group rtc-seg" role="group" aria-label="View">
+							<a class="btn btn-outline-primary @( Model.View is null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, null ) )" aria-current="@( Model.View is null ? "page" : null )">Open Times</a>
+							<a class="btn btn-outline-primary @( Model.View is not null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, CourtsModel.ScheduleView ) )" aria-current="@( Model.View is not null ? "page" : null )">Full Schedule</a>
+						</div>
+					}
+					@if ( Model.IsToday )
+					{
+						<span class="rtc-today-chip is-here" aria-hidden="true">Today</span>
+					}
+					else
+					{
+						<a class="rtc-today-chip" href="@Url.Content( Model.TodayPath( site.Code ) )">Today</a>
+					}
+				</div>
 				<partial name="Public/_WeekStrip" model="Model.Week" />
 			</div>
 			<div class="rtc-qb" data-court-lines aria-label="@( Model.Staff ? "Quick book" : "Reservations available" )" role="region" hidden="@( Model.Lines.Columns.Count == 0 )">
@@ -107,7 +117,7 @@
 		</div>
 	</div>
 </section>
-@if ( Model.CanBook )
+@if ( Model.Staff )
 {
 	<partial name="_BookingDialog" model="Model" />
 }

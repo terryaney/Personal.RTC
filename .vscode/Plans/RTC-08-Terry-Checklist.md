@@ -1,30 +1,37 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-29 (eightieth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-11-29 (eighty-first pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](RTC-00-Goals-and-Decisions.md) (goals, decisions, session rules), then the plans the next step names. Memory applies.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
-- **Where it stands:** steps 1 to 7 are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog for a Reservation, pattern 43; one shared picker with its menu placement, pattern 14; every booking type in the dialog, pattern 43; the staff Payment Needed callout, pattern 42). Closed over existing bookings is planned as step 8a (RTC-04). Series stay step 9.
-- **Next:** step 8, Edit, delete and History ("Next from Claude"). Read RTC-04 "Rules" (edit and delete, quick delete, cancellation) and "As built" sections, RTC-05 patterns 14 (edit history) and 43, and `Pages/Courts/Services/BookingSave.cs`, `BookingDialog.cs`, `_BookingDialog.cshtml` and `Scripts/rtc/booking-dialog.ts` first. Raise in its review whether a past day's booking can be edited.
+- **Where it stands:** steps 1 to 8 are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog, pattern 43; one shared picker, pattern 14; every booking type, pattern 43; Payment Needed, pattern 42; edit, delete and history with Start Over and Add a Move, pattern 43).
+- **Next (Terry's order, 2026-11-29):** two quick jobs first: take in Terry's new What's New items with `WhatsNewImport`, and put his updated pro info into the importer (both wait on item 1). Then step 8a, Closed over existing bookings (read RTC-04 "Closed over existing bookings" and `BookingSave.cs` first), step 9, Series, then step 9a, PCT groups (RTC-04 "PCT groups").
 
-**Last review's answers were recorded in:** RTC-04 ("As built for Payment Needed", and quick-book's columns never overlapping), RTC-05 pattern 42 ("Payment Needed", "Refresh links"), RTC-15 (step 7 approved; Open Booking and Paid's history row moved into step 8), RTC-00 (where things stand).
+**Last review's answers were recorded in:** RTC-04 ("As built for Edit and delete", Suggested, the court rows with Start Over and Add a Move, the dialog's date, the week strip and Today chip, the phone Full Schedule always starting on Courts 1–2, "PCT groups", member management per site area), RTC-05 pattern 34 (filled on hover means white text), 41 (swipe and tooltips) and 43 ("Edit, delete and history", "Court rows", the dialog on any staff day), RTC-15 (step 8 approved; step 9a, PCT groups), RTC-00 (where things stand).
 
 ## Waiting on you
-Nothing right now.
+1. **What's New and the pros: hand-off** (answer recorded in RTC-07's log).
+	- **What's New:** are you done adding items on the site, so `WhatsNewImport` can take them in now?
+	- **Pros:** where's the updated pro info (a file path, or paste it here)? The importer will seed it on every import.
+	- → 
+2. **Split a player's rate: keep it or drop it** (answer recorded in RTC-04 "Members and fee split" and RTC-10 question 4).
+	- **What it is:** a booking that crosses a rate change, say 3:30–5pm with Prime-Time from 4pm. Today a player gets one rate for the whole booking. **Split** would let staff give that player two rates with a time where the second starts (Court Time 3:30–4, Prime-Time 4–5), and the Fees report would do the arithmetic.
+	- **Versus Custom (the override):** Custom is one hourly price staff type in. It covers the same case only if staff work out the blended price themselves.
+	- **Claude's lean:** drop Split. One rate per player plus Custom is enough for version 1, and RTC-10 question 4 stays for the club to ask for it if they need it.
+	- → 
 
 ## Next from Claude (in this order)
-1. **RTC-15 step 8, Edit, delete and History:** a booking opens as Edit Booking with the trash can and its confirm, quick delete on the Full Schedule, the edit history (pattern 14), and Open Booking under a divider in Payment Needed's menu; setting Paid writes a history row from then on.
-2. **Then 8a, Closed over existing bookings,** as RTC-04 "Closed over existing bookings" has it.
+1. **What's New import and the pros' info** in the importer, once item 1 is answered.
+2. **Step 8a, Closed over existing bookings,** as RTC-04 "Closed over existing bookings" has it.
+3. **Step 9, Series.**
+4. **Step 9a, PCT groups:** the table and its members, the admin page under Indoor, and Permanent Court Time picking a group (RTC-04 "PCT groups", with its two questions asked when it's built).
 
 ## Later (not blocking)
-- **Phone Full Schedule:** remember the page of courts per site for the browser tab, instead of resetting to Courts 1–2 on another day or view (a few lines; say if you want it).
-- **Member list import:** you provide the club's members as a CSV; Claude writes a one-time import (RTC-15 step 15).
-- **What's New items:** you're adding more on the site; say when you're done and `WhatsNewImport` takes them in (RTC-07 log).
-- **Split a player's rate** (RTC-04, RTC-10 question 4): a prototype of the manual Split for the club, now that RTC-15 step 5 is approved; say when.
 - **Event times** after Phase 4 (RTC-07 log, RTC-01 Events).
+- **Member list import:** you provide the club's members as a CSV; Claude writes a one-time import (RTC-15 step 15).
 - **Final Polish**
 	- **Refresh flicker (Terry, 2026-11-27; moved here 2026-11-28):** on a refresh, Home jumps. Claude's guess, not measured: content changes height after the first paint (the Archivo font swapping in and rewrapping the hero heading, the banner's stacked lines collapsing to one, flyers being cut once their images load, the hero photo arriving), and with a restored scroll position the view moves with it. The server can pick the banner's random line for everyone and render the others hidden, so the strip never collapses; the script then only rotates when motion is on (tried once and reverted). First step: measure the shifts in the browser (layout-shift entries), then pick a fix.
 		- **The font (Terry, 2026-11-28: why does it swap, can we serve it ourselves or use a standard font?):** Archivo comes from Google Fonts with `display=swap`, so the page paints in the fallback (`system-ui`) and repaints when Archivo arrives. Serving the font file from the site (a `woff2` in `wwwroot`, cached by the browser like any file, preloaded in `_Layout`) removes the trip to Google, but a first visit still waits for the file. Adding `size-adjust` metrics to the fallback, so it takes the same space as Archivo, or `font-display: optional` (keeps the fallback if Archivo isn't ready in time), stops the rewrap. A standard font with no download (Arial, Segoe UI) loses the narrow headings the design uses. Claude's lean: self-host plus fallback metrics, decided after measuring.

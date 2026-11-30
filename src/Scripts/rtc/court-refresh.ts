@@ -9,9 +9,9 @@ interface Tick { left: string; label: string; edge: string | null; minor: boolea
 interface Bar { left: string; width: string; times: string; start: string; size: string; }
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; }
-interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; }
-interface PayPlayer { id: number; name: string; where: string; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; }
+interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; }
+interface PayPlayer { id: number; bookingId: number; name: string; where: string; }
 interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; }
 
 const text = ( value: string ): string =>
@@ -77,10 +77,18 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 		view.courts.forEach( ( court, c ) => { cells += `<div class="rtc-cg-cell${ hour }" style="grid-column:${ c + 2 };grid-row:${ i + 2 }" data-court="${ court }" data-start="${ view.opens + i * 30 }"></div>`; } );
 	} );
 
-	const blocks = view.blocks.map( b =>
-		`<div class="rtc-bk rtc-bk--${ b.kind }" style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
-			<b>${ text( b.title ) }${ b.repeats ? "<span class=\"rpt\" aria-hidden=\"true\">↻</span>" : "" }</b><span class="t">${ text( b.times ) }</span>${ b.who ? `<span class="who">${ text( b.who ) }</span>` : "" }
-		</div>` ).join( "" );
+	const blocks = view.blocks.map( b => {
+		const repeat = b.repeats ? "<span class=\"rpt\" aria-hidden=\"true\">↻</span>" : "";
+		const head = b.booking === null
+			? `<b>${ text( b.title ) }${ repeat }</b>`
+			: `<b><button type="button" class="rtc-bk-open" data-open-booking="${ b.booking }" aria-label="Open ${ text( b.say ?? "" ) }">${ text( b.title ) }</button>${ repeat }</b>${ view.deletes
+				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }" aria-label="Delete ${ text( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
+				: "" }`;
+
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }" style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+			${ head }<span class="t">${ text( b.times ) }</span>${ b.who ? `<span class="who">${ text( b.who ) }</span>` : "" }
+		</div>`;
+	} ).join( "" );
 
 	const now = view.now ? `<div class="rtc-cg-now" style="--now:${ view.now }"><span>${ text( view.nowLabel ) }</span></div>` : "";
 
@@ -95,10 +103,10 @@ const paymentHtml = ( players: PayPlayer[] ): string => {
 		`<button type="button" class="dropdown-item" role="menuitem" data-pay-player="${ p.id }" data-pay="${ paid }"><i class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"></i>${ paid }</button>`;
 
 	const rows = players.map( p => `<li>
-		<span class="dropdown">
+		<div class="dropdown d-inline-block">
 			<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">${ text( p.name ) }</button>
-			<span class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">${ item( p, "Cash" ) }${ item( p, "Credit" ) }</span>
-		</span>
+			<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">${ item( p, "Cash" ) }${ item( p, "Credit" ) }<hr class="dropdown-divider"><button type="button" class="dropdown-item" role="menuitem" data-open-booking="${ p.bookingId }">Open Booking</button></div>
+		</div>
 		<small>${ text( p.where ) }</small>
 	</li>` ).join( "" );
 

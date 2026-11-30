@@ -62,6 +62,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 	/// <returns>This page for the same site and day, with <paramref name="view"/>; app-relative.</returns>
 	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, ClubTime.Today( time ), view );
 
+	/// <returns>This page for today, in the same site and view; app-relative.</returns>
+	public string TodayPath( string siteCode ) => WeekStrip.Path( siteCode, ClubTime.Today( time ), ClubTime.Today( time ), View );
+
 	public async Task<IActionResult> OnGetAsync( string site, string? date, string? view )
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
@@ -76,13 +79,19 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments ) );
 	}
 
-	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members.</summary>
-	public async Task<IActionResult> OnGetDialogAsync( string site, string? date )
+	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
+	public async Task<IActionResult> OnGetDialogAsync( string site, string? date, int? booking )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		var now = ClubTime.Now( time );
+
+		if ( booking is { } id )
+		{
+			return await BookingDialog.LoadBookingAsync( db, row, id, now, BooksAnyStart ) is { } view ? new JsonResult( view ) : NotFound();
+		}
+
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : DateOnly.FromDateTime( now );
 
 		return new JsonResult( await BookingDialog.LoadAsync( db, row, chosen, now, BooksAnyStart ) );
@@ -103,6 +112,16 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		return new JsonResult( await BookingSave.SaveAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+	}
+
+	/// <summary>Edit Booking's trash can and the Full Schedule's quick delete: cancels the booking.</summary>
+	public async Task<IActionResult> OnPostDeleteAsync( string site, [FromBody] BookingSave.DeleteInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
 	}
 
 	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>
@@ -159,7 +178,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( View is not null )
 		{
 			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen ) : CourtSchedule.Public( day );
-			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null );
+			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && BookingDialog.CanChange( chosen, now, BooksAnyStart ) );
 		}
 
 		if ( Staff ) Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );

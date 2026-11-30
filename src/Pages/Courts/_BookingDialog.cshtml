@@ -9,15 +9,25 @@
 <div class="modal fade rtc-book" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true"
 	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.Site.Code, date } )"
 	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.Site.Code } )"
-	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.Site.Code } )">
+	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.Site.Code } )"
+	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.Site.Code } )">
 	<div class="modal-dialog modal-lg">
 		<form class="modal-content" data-book-form novalidate>
 			@Html.AntiForgeryToken()
 			<div class="modal-header gap-2">
-				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle">New Booking <small class="text-secondary fw-normal fs-6" data-book-date></small></h2>
+				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle"><span data-book-heading>New Booking</span> <small class="text-secondary fw-normal fs-6" data-book-date></small></h2>
+				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" data-book-trash aria-label="Delete Booking" title="Delete Booking" hidden><i class="rtc-i-trash" aria-hidden="true"></i></button>
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
+				<div class="rtc-check rtc-del-check" data-book-del role="alertdialog" aria-labelledby="rtcBookDelTitle" hidden>
+					<h3 class="h5 mb-2" id="rtcBookDelTitle">Delete This Booking?</h3>
+					<p class="mb-0"><b data-book-del-say></b> will be cancelled and its courts will be free again.</p>
+					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
+						<button type="button" class="btn btn-danger btn-sm" data-book-del-yes>Delete Booking</button>
+						<button type="button" class="rtc-action" data-book-del-no>Keep It</button>
+					</div>
+				</div>
 				<div class="rtc-check" data-book-check role="alertdialog" aria-labelledby="rtcBookCheckTitle" hidden>
 					<h3 class="h5 mb-2" id="rtcBookCheckTitle">Please Confirm</h3>
 					<div data-book-check-body></div>
@@ -41,12 +51,12 @@
 								<div class="mt-2" data-book-end-wrap hidden><label class="form-label small mb-1" for="rtcBookEnd">End Time</label><select id="rtcBookEnd" data-picker data-picker-button="rtc-num"></select></div>
 							</div>
 						</div>
-						<div data-book-suggest aria-live="polite"></div>
 						<div class="rtc-chain" data-book-chain></div>
 						<div class="rtc-avgrid-wrap">
 							<div class="rtc-avgrid-head"><span class="form-label mb-0">Court Availability</span><span class="rtc-ctl-key mt-0"><span><i></i>Open</span><span><i class="off"></i>Not Open</span></span></div>
 							<div data-book-grid></div>
 						</div>
+						<div data-book-suggest aria-live="polite"></div>
 					</div>
 					<div class="col-sm-6">
 						<label class="form-label" for="rtcBookType">Type</label>
@@ -107,7 +117,7 @@
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
-				<div class="rtc-label mb-1">Tell the Caller</div>
+				<div class="rtc-label mb-1" data-done-tell>Tell the Caller</div>
 				<div class="rtc-done-say">
 					<p class="rtc-done-lead" data-done-lead></p>
 					<ul class="rtc-done-moves" data-done-moves hidden></ul>
@@ -117,6 +127,34 @@
 			<div class="modal-footer">
 				<button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-done-ok>Done</button>
 			</div>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="rtcBookDel" tabindex="-1" aria-labelledby="rtcBookDelQuickTitle" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content rtc-del-modal">
+			<div class="modal-header gap-2">
+				<h2 class="modal-title fs-5 me-auto" id="rtcBookDelQuickTitle">Delete Booking</h2>
+				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
+			</div>
+			<div class="modal-body">
+				<p class="mb-0"><b data-del-say></b> will be cancelled and its courts will be free again.</p>
+				<div class="rtc-conflict mt-3" data-del-problem role="alert" hidden></div>
+			</div>
+			<div class="modal-footer justify-content-between">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-danger" data-del-yes>Delete</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+	<div class="toast rtc-toast" role="status" aria-live="polite" aria-atomic="true" data-book-toast>
+		<div class="d-flex">
+			<div class="toast-body" data-book-toast-text></div>
+			<button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
 		</div>
 	</div>
 </div>

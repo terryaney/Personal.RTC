@@ -23,6 +23,12 @@ declare namespace bootstrap {
 		hide(): void;
 	}
 
+	class Toast {
+		static getOrCreateInstance( element: Element ): Toast;
+		show(): void;
+		hide(): void;
+	}
+
 	class Carousel {
 		static getOrCreateInstance( element: Element ): Carousel;
 		to( index: number ): void;

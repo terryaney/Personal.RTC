@@ -2,7 +2,7 @@
 <nav class="rtc-weeknav" aria-label="Choose a day">
 	@if ( Model.PreviousHref is not null )
 	{
-		<a class="rtc-wk-step" href="@Url.Content( Model.PreviousHref )" aria-label="Previous week">&lsaquo;</a>
+		<a class="rtc-wk-step" href="@Url.Content( Model.PreviousHref )" aria-label="Previous Week" data-bs-toggle="tooltip" data-bs-title="Previous Week" data-week-step="-1">&lsaquo;</a>
 	}
 	else
 	{
@@ -25,7 +25,7 @@
 	</div>
 	@if ( Model.NextHref is not null )
 	{
-		<a class="rtc-wk-step" href="@Url.Content( Model.NextHref )" aria-label="Next week">&rsaquo;</a>
+		<a class="rtc-wk-step" href="@Url.Content( Model.NextHref )" aria-label="Next Week" data-bs-toggle="tooltip" data-bs-title="Next Week" data-week-step="1">&rsaquo;</a>
 	}
 	else
 	{

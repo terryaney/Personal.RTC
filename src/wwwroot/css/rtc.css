@@ -4004,8 +4004,38 @@ a.rtc-wk-step:hover {
 	--bs-btn-border-width: 2px;
 }
 
-.rtc-seg + .rtc-weeknav {
-	margin-top: 1rem;
+/* The view switch on the left and the Today chip on the right, above the week strip */
+.rtc-week-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem 1rem;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 1rem;
+}
+
+.rtc-week-top .rtc-today-chip {
+	margin-left: auto;
+	padding: .3rem .95rem;
+	font-size: .9rem;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--rtc-navy);
+	text-decoration: none;
+	background: #fff;
+	border: 2px solid var(--rtc-navy);
+	border-radius: 999px;
+}
+
+.rtc-week-top a.rtc-today-chip:hover,
+.rtc-week-top a.rtc-today-chip:focus-visible {
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+/* Holds the row's height on today, so the week strip doesn't move between days */
+.rtc-today-chip.is-here {
+	visibility: hidden;
 }
 
 .rtc-qb .rtc-action {
@@ -4050,6 +4080,10 @@ a.rtc-wk-step:hover {
 
 	.rtc-weekpick b {
 		font-size: 1rem;
+	}
+
+	.rtc-weeknav .rtc-wk-step {
+		width: 1.82rem;
 	}
 }
 
@@ -4833,7 +4867,14 @@ a.rtc-wk-step:hover {
 	min-width: 13rem;
 }
 
-.rtc-chain-x {
+.rtc-chain-row .rtc-chain-at {
+	min-width: 7.5rem;
+}
+
+.rtc-chain-acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1rem;
 	margin-left: auto;
 }
 
@@ -5196,6 +5237,98 @@ a.rtc-wk-step:hover {
 	background: var(--rtc-blue-tint);
 }
 
+/* Staff Full Schedule: a booking opens on click (its title is a button stretched over the block), with a trash can top right */
+.rtc-bk-open {
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	background: none;
+	border: 0;
+}
+
+.rtc-bk-open::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	cursor: pointer;
+}
+
+.rtc-bk.is-open:hover {
+	filter: brightness(.96);
+}
+
+.rtc-bk-open:focus-visible {
+	outline: none;
+}
+
+.rtc-bk-open:focus-visible::after {
+	outline: 2px solid var(--rtc-navy);
+	outline-offset: -2px;
+}
+
+.rtc-bk.is-open b {
+	padding-right: 1.3rem;
+}
+
+.rtc-bk-del {
+	position: absolute;
+	top: 2px;
+	right: calc(var(--cut-r, 0) * var(--col, 0px) + 2px);
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 1.4rem;
+	height: 1.4rem;
+	padding: 0;
+	color: var(--rtc-muted);
+	background: transparent;
+	border: 1px solid transparent;
+}
+
+.rtc-bk-del:hover,
+.rtc-bk-del:focus-visible {
+	color: var(--rtc-danger);
+	background: #fff;
+	border-color: currentColor;
+}
+
+.rtc-bk--closed .rtc-bk-del {
+	color: #e3e8f0;
+}
+
+.rtc-i-trash {
+	display: block;
+	width: .95rem;
+	height: .95rem;
+	background: currentColor;
+	mask: url(../img/trash.svg) center / contain no-repeat;
+}
+
+.rtc-icon-btn .rtc-i-trash {
+	width: 1.2rem;
+	height: 1.2rem;
+}
+
+/* Edit Booking's inline delete confirm, and the quick delete dialog */
+.rtc-del-check {
+	background: #fdecea;
+	border-color: #b42318;
+}
+
+.rtc-del-modal .modal-header {
+	background: #fdecea;
+}
+
+.rtc-del-modal .modal-title {
+	color: var(--rtc-danger);
+}
+
+.rtc-toast {
+	--bs-toast-border-radius: 0;
+	border-left: 4px solid var(--rtc-green-ink);
+}
+
 /* Payment Needed, above the staff's Open Times or Full Schedule: _PaymentNeeded.cshtml and Scripts/rtc/payment-needed.ts */
 .rtc-pay {
 	padding: .6rem .8rem;
@@ -5259,6 +5392,10 @@ a.rtc-wk-step:hover {
 
 	.rtc-chain-row .rtc-pick {
 		flex: 1 1 100%;
+	}
+
+	.rtc-chain-row .rtc-chain-at {
+		flex: 0 1 8rem;
 	}
 
 	.rtc-pick-row {

@@ -17,7 +17,8 @@ public sealed class CourtDay
 	/// <summary>One row per court booked, cut to the day's open hours.</summary>
 	public required IReadOnlyList<PublicBookingView> Bookings { get; init; }
 
-	public static async Task<CourtDay> LoadAsync( RtcDbContext db, Site site, DateOnly date )
+	/// <param name="except">A booking being edited, whose courts count as free; null for none.</param>
+	public static async Task<CourtDay> LoadAsync( RtcDbContext db, Site site, DateOnly date, int? except = null )
 	{
 		var hours = ( await SiteHours.LoadAsync( db, date, date ) ).For( site.Id, date );
 
@@ -34,7 +35,7 @@ public sealed class CourtDay
 			Date = date,
 			Hours = hours,
 			Courts = courts,
-			Bookings = [ .. bookings.Where( b => courts.Contains( b.Court ) ).SelectMany( b => Cut( b, hours.Ranges ) ) ]
+			Bookings = [ .. bookings.Where( b => courts.Contains( b.Court ) && b.BookingId != except ).SelectMany( b => Cut( b, hours.Ranges ) ) ]
 		};
 	}
 

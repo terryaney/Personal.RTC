@@ -7,7 +7,7 @@ public static class PaymentNeeded
 {
 	/// <param name="Id">The <see cref="BookingPlayer"/> row.</param>
 	/// <param name="Where">"Court 4, 4pm–5pm": the courts the booking starts on and its whole time.</param>
-	public sealed record Player( int Id, string Name, string Where );
+	public sealed record Player( int Id, int BookingId, string Name, string Where );
 
 	/// <returns>Ordered by the booking's start, then its players' order.</returns>
 	public static async Task<IReadOnlyList<Player>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
@@ -33,7 +33,7 @@ public static class PaymentNeeded
 
 		return [ .. rows
 			.OrderBy( r => r.Start ).ThenBy( r => r.BookingId ).ThenBy( r => r.Sort )
-			.Select( r => new Player( r.Id, r.Name, $"{Courts( r.Courts )}, {OpenTimes.Range( Minutes( r.Start ), Minutes( r.End ) )}" ) ) ];
+			.Select( r => new Player( r.Id, r.BookingId, r.Name, $"{Courts( r.Courts )}, {OpenTimes.Range( Minutes( r.Start ), Minutes( r.End ) )}" ) ) ];
 
 		static string Courts( List<int> numbers )
 		{
@@ -48,18 +48,20 @@ public static class PaymentNeeded
 	/// <returns>False when the player isn't on a live Reservation or Private Lesson at the site (cancelled meanwhile, say).</returns>
 	public static async Task<bool> SetAsync( RtcDbContext db, string siteCode, int playerId, PaymentMethod paidBy, string by, DateTime now )
 	{
-		var player = await db.BookingPlayers
-			.Include( p => p.Booking )
-			.SingleOrDefaultAsync( p => p.Id == playerId
-				&& p.Booking.Site.Code == siteCode
-				&& p.Booking.CancelledAt == null
-				&& ( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson ) );
+		var booking = await BookingHistory.WithParts( db )
+			.SingleOrDefaultAsync( b => b.Players.Any( p => p.Id == playerId )
+				&& b.Site.Code == siteCode
+				&& b.CancelledAt == null
+				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson ) );
 
-		if ( player is null ) return false;
+		if ( booking is null ) return false;
 
-		player.PaidBy = paidBy;
-		player.Booking.UpdatedBy = by;
-		player.Booking.UpdatedAt = now;
+		var before = BookingHistory.Snapshot( booking );
+
+		booking.Players.Single( p => p.Id == playerId ).PaidBy = paidBy;
+		booking.UpdatedBy = by;
+		booking.UpdatedAt = now;
+		BookingHistory.Add( db, booking, HistoryAction.Modified, before, BookingHistory.Snapshot( booking ), by, now );
 		await db.SaveChangesAsync();
 
 		return true;
