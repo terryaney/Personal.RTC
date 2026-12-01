@@ -635,5 +635,31 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **The field:** the picker, then the 600px copy in three shapes (2:1, 3:2, 4:5) that move as it changes; hidden with no image; picking an image shows that image's own Crop. Default's label names the field's default.
 - **Replace Image** clears the Crop unless one is picked on the same save.
 
+## 45. Court display: a full-screen page drawn from JSON (approved 2026-11-30)
+**What:** `/courts/{site}/display`, a reservations-only board for a monitor at the desk, with no site layout and no sign-in (RTC-15 step 11; RTC-04 "Court display").
+
+**Example files:** `Pages/Courts/Display.cshtml(.cs)` (`OnGetRefreshAsync`), `Pages/Courts/Services/CourtDisplay.cs`, `Scripts/court-display.ts`, the Court display section of `rtc.css`.
+
+**Decisions:**
+- A page that has to fit itself to the screen is drawn by its script from JSON (in the page, then from its `Refresh` handler every 2 minutes), not from server HTML with a mirrored template (pattern 41's choice for pages that flow).
+- It shows only what the public may see (`PublicBookingView`), so it needs no sign-in. The clock follows the club's time from the server, not the computer's.
+- More than six courts use Outdoor Scroll (one row every 30 seconds, with the pager); a crowded court drops minutes left first, then shrinks text, then hides its Court Display lines.
+- **Preview a time:** signed-in Bookings staff may add `?date=` and `?at=HH:mm`; the board counts on from it and shows a Preview chip. Signed out, both are ignored.
+- Bookings staff (Admin included) get a "Court Display" link beside See Court Availability, in a new tab, on the dashboard's Club row and in each Home hero panel that shows that link.
+
+## 46. Seasons & Hours: live rows on a drafted page, and bookings left outside open hours (approved 2026-12-01)
+**What:** one site section for seasons (drafted in Seasonal Maintenance) and schedule exceptions (always live), the bookings a change leaves outside open hours with who to tell, and Book Again to move one (RTC-15 step 12; RTC-04 "Site hours, seasons and closures").
+
+**Example files:** `Pages/Admin/Seasons/` (`Index`, `Season`, `ScheduleException`, `_OutsideHoursTable`, `Models/OutsideTable.cs`, `Models/WeeklyHours.cs`, `Services/OutsideHours.cs`), `Admin/Services/SiteSections.cs` (`LivePages`), `Maintenance/Services/DraftPages.cs`, `Maintenance/ChecklistEditsFilter.cs`, `History/Index.cshtml.cs` (`show`), `Courts/Services/CloseNow.cs`, `Courts/Services/BookingDialog.cs` (`LoadAgainAsync`), `Scripts/rtc/booking-dialog.ts` (Book Again), `Home/Services/ScheduleAlerts.cs`, `Shared/_ScheduleAlert.cshtml`, `Scripts/shared/banner.ts`, `Scripts/admin/confirm.ts` (`strong`).
+
+**Decisions:**
+- **Live rows on a drafted page:** a checklist section's page reads the draft, so a page that also edits live rows opens live itself (`db.OpenLive()`) for them, puts their editor in `SiteSections.LivePages`, and names its live handlers so the checklist doesn't count them. In the mode its history splits into a draft view and a live view (`?show=`), kept through paging and Restore.
+- **A kind picked up front:** an Add menu of the kinds (with the picker's notes) passes `?kind=`; the editor shows it as a title chip and never changes it.
+- **Bookings a change strands:** `OutsideHours` lists bookings outside the day's hours (today on), grouped Member Bookings / PCT Groups / Programs / Events, each with who to tell. The editor shows `_OutsideHoursTable` (Cancel, Cancel Bookings per group, Cancel All, Reschedule for members), and a save that changes that list stays on the editor with a warning; lists and dashboards show red counts, and a delete that would revive them warns in bold.
+- **Book Again:** Edit Booking keeps a booking's day, so moving one to another day is a new booking filled from it (`?again=`, `?back=` to an admin page only) whose save cancels the original (`Replaces`), then returns.
+- **Closed days still draw:** `SiteHours.Day.Usual` and `Span` keep a closed day's rows, with one Closed block per stretch.
+- **Strips:** the Home banner and the schedule alert show one line at a time with a Next chevron; motion adds a 30-second fade; no random line.
+- **A confirm's bold lead:** `data-confirm-strong` (`RowMenu.DeleteForm.Strong`); the body stays plain text.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

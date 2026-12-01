@@ -17,7 +17,7 @@
 					<tr class="@( row.Times.Count == 0 ? "is-closed" : null )">
 						@if ( i == 0 )
 						{
-							<th scope="rowgroup" rowspan="@season.Rows.Count">@season.Name<span>@season.Dates</span>@if ( season.IsNow ) {<small>Now</small>}</th>
+							<th scope="rowgroup" rowspan="@( season.Rows.Count + ( season.Note is null ? 0 : 1 ) )">@season.Name<span>@season.Dates</span>@if ( season.IsNow ) {<small>Now</small>}</th>
 						}
 						<td>@row.Days</td>
 						<td>
@@ -31,6 +31,10 @@
 							}
 						</td>
 					</tr>
+				}
+				@if ( season.Note is not null )
+				{
+					<tr><td colspan="2" class="rtc-hours-note">@season.Note</td></tr>
 				}
 			</tbody>
 		}

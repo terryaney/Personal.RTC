@@ -2105,3 +2105,28 @@ body:has(> .admin-footer) > main {
 	width: 1em;
 	height: 1em;
 }
+
+/* A section heading's + Add button (Seasons & Hours) */
+.admin-add-btn {
+	display: inline-flex;
+	gap: .3rem;
+	align-items: center;
+}
+
+.admin-add-btn svg {
+	width: .85rem;
+	height: .85rem;
+}
+
+
+.admin-add-menu {
+	min-width: 19rem;
+}
+
+
+/* A schedule exception's bookings outside open hours: a group's header keeps its button's own lettering */
+.admin-outside-table .admin-group-row .btn {
+	letter-spacing: 0;
+	text-transform: none;
+}
+

@@ -14,6 +14,7 @@ public class SiteException
 	public TimeOnly? Opens { get; set; }
 	public TimeOnly? Closes { get; set; }
 	public string? Reason { get; set; }
-	public bool ShowBanner { get; set; }
-	public string? BannerText { get; set; }
+	/// <summary>Made by Close Now on the staff courts page; Reopen removes it.</summary>
+	public bool IsCloseNow { get; set; }
+	public bool IsDeleted { get; set; }
 }

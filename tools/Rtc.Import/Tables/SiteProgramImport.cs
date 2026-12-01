@@ -68,7 +68,7 @@ public static partial class SiteProgramImport
 	private static readonly Dictionary<(string Id, string Site, string Note), string> droppedNotes = new()
 	{
 		[ ( "Junior.JD", "outdoor", "No Classes Thursday  July 4th, 2023" ) ] =
-			"July 4, 2026 is a Saturday, JD runs Monday–Thursday and its sessions already skip that week (club asked for this year's date, 2026-11-16)"
+			"July 4, 2026 is a Saturday, JD runs Monday-Thursday and its sessions already skip that week (club asked for this year's date, 2026-11-16)"
 	};
 
 	/// <param name="AddsNote">A Take Note line for what Membership can't say (Terry, 2026-11-22, replacing MembershipNote).</param>
@@ -185,7 +185,7 @@ public static partial class SiteProgramImport
 					context.Use( $"added row {program.ID} {site.Code}" );
 					var special = new HoursRow { Label = added.Label, Days = [ added.Day ], Cells = [ new HoursCell { LevelKey = added.LevelKey, Times = [ new TimeRange { Start = added.Start, End = added.End } ] } ] };
 					row.Schedules = [ .. row.Schedules.Select( s => s with { Hours = [ .. HoursRow.InOrder( [ .. s.Hours, special ] ) ] } ) ];
-					context.Table.Moved( $"{where} Weekly Hours", added.Label, $"Special day added from the note: {added.Day} {Time( added.Start )}–{Time( added.End )}, {added.LevelKey}" );
+					context.Table.Moved( $"{where} Weekly Hours", added.Label, $"Special day added from the note: {added.Day} {Time( added.Start )}-{Time( added.End )}, {added.LevelKey}" );
 				}
 
 				if ( approved.Variant is null )
@@ -763,7 +763,7 @@ public static partial class SiteProgramImport
 		+ ( session.Notes is null ? "" : $" ({session.Notes.Replace( "\n", " " )})" );
 
 	private static string Describe( DateRange range ) =>
-		range.First == range.Last ? Format( range.First ) : $"{Format( range.First )}–{Format( range.Last )}";
+		range.First == range.Last ? Format( range.First ) : $"{Format( range.First )}-{Format( range.Last )}";
 
 	private static string Time( TimeOnly time ) => time.ToString( "H:mm", CultureInfo.InvariantCulture );
 

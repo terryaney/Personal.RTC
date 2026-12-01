@@ -88,12 +88,12 @@ public sealed class AddModel( RtcDbContext db, MediaUploads uploads, TimeProvide
 
 	private const string GoneMessage = "The event picked in Goes To was deleted. Reload the page and pick another.";
 
-	/// <returns>"Jun 19 – Jun 21", or "Jun 19" for a one-day event.</returns>
+	/// <returns>"Jun 19 - Jun 21", or "Jun 19" for a one-day event.</returns>
 	private static string Dates( EventOccurrence occurrence )
 	{
 		var first = occurrence.FirstDate!.Value;
 		var last = occurrence.LastDate ?? first;
 
-		return last == first ? $"{first:MMM d}" : $"{first:MMM d} – {last:MMM d}";
+		return last == first ? $"{first:MMM d}" : $"{first:MMM d} - {last:MMM d}";
 	}
 }

@@ -27,7 +27,7 @@ public static class CourtDisplay
 	/// <param name="Now">Club time, minutes after midnight, when this was made; the script counts on from it.</param>
 	/// <param name="Opens">The day's first opening, minutes after midnight; equals <paramref name="Closes"/> when closed all day.</param>
 	/// <param name="Closed">"Closed Today" or "Closed for the Season" when the site doesn't open today; null when it does.</param>
-	/// <param name="Next">"Open tomorrow 8am–10pm", "Open Saturday 8am–9pm", "Reopens May 16"; empty when no opening is known.</param>
+	/// <param name="Next">"Open tomorrow 8am-10pm", "Open Saturday 8am-9pm", "Reopens May 16"; empty when no opening is known.</param>
 	/// <param name="Scroll">More courts than fit at once: the floor moves up a row at a time.</param>
 	/// <param name="Preview">Staff picked the day or time (<c>?date=</c>, <c>?at=</c>): the header says so, and the refresh asks for the time the board has counted on to.</param>
 	public sealed record View( string Name, string Date, string Day, int Now, int Opens, int Closes, string? Closed, string Next, bool Scroll, IReadOnlyList<Court> Courts, bool Preview = false );

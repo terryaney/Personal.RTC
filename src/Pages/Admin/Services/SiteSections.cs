@@ -20,11 +20,15 @@ public static class SiteSections
 		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.Photo ) ], "Name, contact details and brochure", "admin-i-list" ),
 		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee", "admin-i-address-book" ),
 		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates", "admin-i-court" ),
+		new( "/Admin/Seasons/Index", Seasons.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteSeason ), nameof( Rtc.Web.Data.SiteException ) ], "Season dates, weekly hours and ball machines", "admin-i-clock" ),
 		new( "/Admin/PctGroups/Index", PctGroups.IndexModel.Title, [ nameof( Rtc.Web.Data.PctGroup ) ], Icon: "admin-i-repeat" ),
 		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ), nameof( Rtc.Web.Data.Photo ) ], "Stringing, string and service prices", "admin-i-store" ),
 		new( "/Admin/Programs/Index", Programs.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteProgram ) ], "Programs start, registration dates, prices, levels, schedules and sessions", "admin-i-users" ),
 		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
+
+	/// <summary>Pages in a checklist section's folder that always edit live, never a Seasonal Maintenance draft.</summary>
+	public static readonly IReadOnlySet<string> LivePages = new HashSet<string> { Seasons.ScheduleExceptionModel.PageName };
 
 	/// <summary>The club-wide pages, under <c>/admin/club/</c>.</summary>
 	public static readonly IReadOnlyList<Section> Club =

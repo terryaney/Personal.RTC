@@ -12,7 +12,7 @@ public static class SiteSeasonImport
 	private static readonly (string Site, string Name, string[] Keys, int BallMachineCount)[] seasons =
 	[
 		( "Indoor", "Summer", [ "June - July", "August" ], 1 ),
-		( "Indoor", "Sept–May", [ "September - May" ], 2 ),
+		( "Indoor", "Sept-May", [ "September - May" ], 2 ),
 		( "Outdoor", "Summer", [ "May 10th- September 15th" ], 1 )
 	];
 

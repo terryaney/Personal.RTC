@@ -29,6 +29,8 @@ interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
 	courts: number[]; free: string[]; hours: string; ballMachines: number; machines: number[]; rates: Rate[]; players: Member[];
 	programs: ProgramChoices[]; instructors: string[]; groups: GroupChoice[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
+	/** Book Again: the booking a new one replaces; null otherwise. */
+	again: Editing | null;
 }
 interface Deleted { problem: string | null; message: string | null; }
 /** BookingType names, as the Type picker's values. */
@@ -68,8 +70,8 @@ const price = ( v: string ): number | null => {
 };
 const money = ( n: number ): string => `$${ Number.isInteger( n ) ? n : n.toFixed( 2 ) }`;
 /** 990 → "4:30pm". */
-/** "Instructional Leagues – Evening – 3.5", as BookingSave.ProgramFull. */
-const programText = ( p: ProgramChoice ): string => [ p.name, p.schedule, p.level ].filter( Boolean ).join( " – " );
+/** "Instructional Leagues - Evening - 3.5", as BookingSave.ProgramFull. */
+const programText = ( p: ProgramChoice ): string => [ p.name, p.schedule, p.level ].filter( Boolean ).join( " - " );
 
 /** The picker option's value: the links, so a renamed program or level still finds its option. */
 const programValue = ( p: ProgramChoice ): string =>
@@ -130,6 +132,11 @@ export function startBookingDialog(): void {
 	let resultsFor = "";
 	let confirmed = false;
 	let saving = false;
+	/** Book Again (?again=): the booking New Booking is filled from, cancelled once the new one saves. */
+	let againId: number | null = Number( root.dataset.bookAgain ) || null;
+	/** The admin page Reschedule came from; Booking Saved's close returns there once the new booking replaced the old. */
+	const backUrl = root.dataset.bookBack || null;
+	let returnTo: string | null = null;
 
 	startPickers( publicLook, root );
 
@@ -401,11 +408,11 @@ export function startBookingDialog(): void {
 			const rest = plan( f.map( ( col, c ) => leaving.includes( c ) ? col.map( ( v, i ) => v && i < from ) : col ), from, ei - from );
 			const segs = rest ? [ ...kept, ...rest.segs ] : [];
 			const say = segs.length > 1
-				? segs.map( g => `Court ${ d().courts[ g.c ] } ${ label( g.a ) }–${ label( g.b ) }` ).join( " → " )
+				? segs.map( g => `Court ${ d().courts[ g.c ] } ${ label( g.a ) }-${ label( g.b ) }` ).join( " → " )
 				: rest ? `Court ${ d().courts[ segs[ 0 ].c ] }${ rest.also.length ? ` (or ${ rest.also.map( c => d().courts[ c ] ).join( ", " ) })` : "" }, the whole time` : "";
 
 			$( "[data-book-suggest]" ).innerHTML = closing || ( open < 0 && chain.length > 0 ) ? "" : !rest
-				? `<div class="rtc-suggest is-none"><span><b>No reservation possible</b> ${ label( from ) }–${ label( ei ) }. Try another ${ open > 0 ? "move time, or Start Over" : "start time or length" }.</span></div>`
+				? `<div class="rtc-suggest is-none"><span><b>No reservation possible</b> ${ label( from ) }-${ label( ei ) }. Try another ${ open > 0 ? "move time, or Start Over" : "start time or length" }.</span></div>`
 				: `<div class="rtc-suggest"><span><b>Suggested:</b> ${ say }</span><button type="button" class="btn btn-outline-primary" data-apply="${ esc( JSON.stringify( segs ) ) }">Use This</button></div>`;
 			a = Math.max( 0, si - 2 );
 			b = Math.min( rows, ei + 2 );
@@ -1022,7 +1029,7 @@ export function startBookingDialog(): void {
 
 		const segs = segments();
 		const empty = segs.find( s => !s.c.length );
-		if ( empty ) return showProblem( `Choose a court for ${ label( empty.a ) }–${ label( empty.b ) }.`, "courts" );
+		if ( empty ) return showProblem( `Choose a court for ${ label( empty.a ) }-${ label( empty.b ) }.`, "courts" );
 		if ( type() === "Reservation" && !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
 		if ( type() === "Program" && !programSel.value.trim() ) return showProblem( "Choose a class or program, or type its name.", "program" );
 		if ( type() === "Closed" && !reason.value.trim() ) return showProblem( "Type why the court is closed, e.g. Net repair.", "reason" );
@@ -1053,6 +1060,7 @@ export function startBookingDialog(): void {
 			notes: notes.value,
 			confirmed,
 			bookingId: editing?.id ?? null,
+			replaces: editing ? null : againId,
 			repeatUntil: repeats() || following() ? until.value : null,
 			scope: editing?.series ? seriesBox.querySelector<HTMLInputElement>( "input[name=rtcBookScope]:checked" )!.value : null,
 			conflicts: conflictsPick.value || null
@@ -1080,6 +1088,7 @@ export function startBookingDialog(): void {
 			else if ( result.check ) showCheck( result.check );
 			else if ( result.saved ) {
 				showDone( result.saved, editing ? "Booking Updated" : "Booking Saved" );
+				if ( !editing && againId !== null ) endAgain();
 				void refreshCourts();
 			}
 		}
@@ -1092,6 +1101,9 @@ export function startBookingDialog(): void {
 	} );
 
 	doneRoot.addEventListener( "shown.bs.modal", () => doneRoot.querySelector<HTMLElement>( "[data-done-ok]" )!.focus() );
+	doneRoot.addEventListener( "hidden.bs.modal", () => {
+		if ( returnTo ) location.href = returnTo;
+	} );
 
 	/* ---------- opening it ---------- */
 	/** @returns False when it couldn't load; a booking deleted meanwhile says so and redraws the page. */
@@ -1153,10 +1165,20 @@ export function startBookingDialog(): void {
 
 	/** @param court a court to start on (an open slot on the Full Schedule); @param start minutes after midnight, none for Book Other Time; @param minutes 60 or 90. */
 	const openBook = async ( court: number | null, start: number | null, minutes: number ): Promise<void> => {
-		if ( !await load( root.dataset.bookDialog! ) ) return;
+		const url = new URL( root.dataset.bookDialog!, location.href );
+		if ( againId !== null ) url.searchParams.set( "again", String( againId ) );
+
+		if ( !await load( url.toString() ) ) return;
 
 		setMode( null );
 		prepare();
+
+		const again = d().again;
+		if ( again ) {
+			$( "[data-book-heading]" ).textContent = "Book Again";
+			fillFrom( again );
+			if ( start === null ) minutes = again.end - again.start;
+		}
 		startSel.value = start !== null && start >= d().earliest && start < d().closes ? String( Math.min( start, toMinute( rows - 1 ) ) ) : "";
 
 		const length = form.querySelector<HTMLInputElement>( `#rtcBookLen${ minutes / Step }` );
@@ -1170,14 +1192,54 @@ export function startBookingDialog(): void {
 		modal.show();
 	};
 
+	/** Book Again is done: the page goes back to plain booking. */
+	const endAgain = (): void => {
+		againId = null;
+		returnTo = backUrl;
+		document.querySelector( "[data-book-again-banner]" )?.remove();
+		for ( const a of document.querySelectorAll<HTMLAnchorElement>( ".rtc-week-main a[href]" ) ) {
+			const url = new URL( a.href );
+			url.searchParams.delete( "again" );
+			a.href = url.toString();
+		}
+		const here = new URL( location.href );
+		here.searchParams.delete( "again" );
+		history.replaceState( history.state, "", here );
+	};
+
 	/** A picked or typed name no longer in the list (a renamed program, a pro since disabled) stays choosable. */
 	const keepOption = ( select: HTMLSelectElement, value: string | null ): void => {
 		if ( value && ![ ...select.options ].some( o => o.value === value ) ) select.add( new Option( value, value ) );
 		select.value = value ?? "";
 	};
 
-	/** Edit Booking filled from the booking, or a read-only view when the sign-in may not change it. */
-	const openEdit = async ( id: number ): Promise<void> => {
+	/** Sets the form from a booking's values: Edit Booking's own, or the one Book Again replaces. */
+	const fillFrom = ( b: Editing ): void => {
+		typeSel.value = b.type;
+		groupSel.value = b.groupId === null ? "" : String( b.groupId );
+		syncGroupHelp();
+		if ( b.program ) {
+			const value = programValue( b.program );
+			if ( !programParts.has( value ) ) {
+				programParts.set( value, b.program );
+				programSel.add( new Option( programText( b.program ), value ) );
+			}
+			programSel.value = value;
+		}
+		else keepOption( programSel, null );
+		courtDisplay.value = b.courtDisplay ?? "";
+		keepOption( instructorSel, b.instructor );
+		reason.value = b.reason ?? "";
+		notes.value = b.notes ?? "";
+		ball.checked = b.ballMachine;
+
+		picked = b.players.map( p => ( {
+			id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge, displayMyName: p.displayMyName,
+			rate: p.rateId, custom: p.custom, touched: true, paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived
+		} ) );
+	};
+
+	/** Edit Booking filled from the booking, or a read-only view when the sign-in may not change it. */	const openEdit = async ( id: number ): Promise<void> => {
 		const url = new URL( root.dataset.bookDialog!, location.href );
 		url.searchParams.set( "booking", String( id ) );
 
@@ -1204,28 +1266,8 @@ export function startBookingDialog(): void {
 		chain = b.segments.map( s => ( { a: ( s.start - d().opens ) / Step, c: s.courts.map( n => d().courts.indexOf( n ) ).filter( j => j >= 0 ) } ) );
 		chainWindow = chainKey( [ si, Math.min( si + length, rows ) ] );
 
-		groupSel.value = b.groupId === null ? "" : String( b.groupId );
-		syncGroupHelp();
-		if ( b.program ) {
-			const value = programValue( b.program );
-			if ( !programParts.has( value ) ) {
-				programParts.set( value, b.program );
-				programSel.add( new Option( programText( b.program ), value ) );
-			}
-			programSel.value = value;
-		}
-		else keepOption( programSel, null );
-		courtDisplay.value = b.courtDisplay ?? "";
-		keepOption( instructorSel, b.instructor );
-		reason.value = b.reason ?? "";
-		notes.value = b.notes ?? "";
+		fillFrom( b );
 		if ( b.seriesUntil ) until.value = b.seriesUntil;
-		ball.checked = b.ballMachine;
-
-		picked = b.players.map( p => ( {
-			id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge, displayMyName: p.displayMyName,
-			rate: p.rateId, custom: p.custom, touched: true, paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived
-		} ) );
 
 		renderPlayerText();
 		syncForm();
@@ -1246,4 +1288,14 @@ export function startBookingDialog(): void {
 		else if ( other ) void openBook( null, null, 60 );
 		else if ( cell ) void openBook( Number( cell.dataset.court ), Number( cell.dataset.start ), 60 );
 	} );
+
+	if ( againId !== null ) {
+		for ( const a of document.querySelectorAll<HTMLAnchorElement>( ".rtc-week-main a[href]" ) ) {
+			const url = new URL( a.href );
+			url.searchParams.set( "again", String( againId ) );
+			if ( backUrl ) url.searchParams.set( "back", backUrl );
+			a.href = url.toString();
+		}
+		void openBook( null, null, 60 );
+	}
 }

@@ -11,7 +11,7 @@ public static class ThisWeek
 
 	public sealed record Day( DateOnly Date, bool IsToday, IReadOnlyList<Item> Items );
 
-	/// <param name="Dates">"November 23–29", "November 30 – December 6".</param>
+	/// <param name="Dates">"November 23-29", "November 30 - December 6".</param>
 	public sealed record View( string Dates, string SiteName, IReadOnlyList<Day> Days )
 	{
 		public bool IsEmpty => Days.All( d => d.Items.Count == 0 );
@@ -24,7 +24,7 @@ public static class ThisWeek
 		var sunday = monday.AddDays( 6 );
 
 		var exceptions = await db.SiteExceptions.AsNoTracking()
-			.Where( e => e.SiteId == site.Id && e.FirstDate <= sunday && e.LastDate >= monday )
+			.Where( e => e.SiteId == site.Id && !e.IsDeleted && e.FirstDate <= sunday && e.LastDate >= monday )
 			.OrderBy( e => e.FirstDate )
 			.ToListAsync();
 
@@ -123,16 +123,16 @@ public static class ThisWeek
 		return merged;
 	}
 
-	/// <returns>"9:00–11:00am", "11:30am–1:00pm".</returns>
+	/// <returns>"9:00-11:00am", "11:30am-1:00pm".</returns>
 	private static string Span( TimeOnly start, TimeOnly end )
 	{
 		var first = SiteHours.Clock( start );
 		var last = SiteHours.Clock( end );
 
-		return first[ ^2.. ] == last[ ^2.. ] ? $"{first[ ..^2 ]}–{last}" : $"{first}–{last}";
+		return first[ ^2.. ] == last[ ^2.. ] ? $"{first[ ..^2 ]}-{last}" : $"{first}-{last}";
 	}
 
 	private static string Dates( DateOnly monday, DateOnly sunday ) => monday.Month == sunday.Month
-		? $"{monday.ToString( "MMMM d", CultureInfo.InvariantCulture )}–{sunday.Day}"
-		: $"{monday.ToString( "MMMM d", CultureInfo.InvariantCulture )} – {sunday.ToString( "MMMM d", CultureInfo.InvariantCulture )}";
+		? $"{monday.ToString( "MMMM d", CultureInfo.InvariantCulture )}-{sunday.Day}"
+		: $"{monday.ToString( "MMMM d", CultureInfo.InvariantCulture )} - {sunday.ToString( "MMMM d", CultureInfo.InvariantCulture )}";
 }

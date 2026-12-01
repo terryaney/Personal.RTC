@@ -173,7 +173,7 @@ public static class BrochurePrompt
 		  },
 		  "unmatched": [ { "section": "Membership", "label": "Junior Summer", "details": "$85 per season", "suggestion": "Add a due named Junior Summer, $85 per Season." } ],
 		  "review": {
-		    "unsure": [ { "section": "Programs", "match": "junior-development", "field": "hours", "reason": "Thursday's Advanced time reads 6:00-7::00p; corrected to 6:00–7:00 PM." } ],
+		    "unsure": [ { "section": "Programs", "match": "junior-development", "field": "hours", "reason": "Thursday's Advanced time reads 6:00-7::00p; corrected to 6:00-7:00 PM." } ],
 		    "notes": []
 		  }
 		}
@@ -183,7 +183,7 @@ public static class BrochurePrompt
 		- Dates are "YYYY-MM-DD". A skip of one day has the same `first` and `last`.
 		- `unmatched[].section` is one of Site Details, Membership, Court Details, Pro Shop, Programs or Other: the section above whose rows it's most like, or Other when none is; `details` is what the brochure says and `suggestion` what staff might add or change.
 		- `review.unsure` lists each value you aren't sure of, a typo you fixed, or a row matched under another name; `review.notes` is anything else staff should know.
-		- Text staff read (`unmatched` details and suggestions, `review` reasons and notes) gives times as "6:00–7:00 PM" and dates as "September 7, 2026", never the 24-hour or YYYY-MM-DD forms used for values.
+		- Text staff read (`unmatched` details and suggestions, `review` reasons and notes) gives times as "6:00-7:00 PM" and dates as "September 7, 2026", never the 24-hour or YYYY-MM-DD forms used for values.
 		- Before answering, compare each weekly-hours day with the brochure time by time, and check that every typo you fixed is in `review.unsure`.
 		- Return JSON only, with no comments.
 		""";

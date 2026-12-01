@@ -39,6 +39,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 	[BindProperty( SupportsGet = true, Name = "p" )]
 	public int PageNumber { get; set; } = 1;
 
+	/// <summary>Seasons &amp; Hours during Seasonal Maintenance: <see cref="Seasons.IndexModel.ShowSeasons"/> (the draft's) or <see cref="Seasons.IndexModel.ShowExceptions"/> (live's); null shows both.</summary>
+	[BindProperty( SupportsGet = true, Name = Seasons.IndexModel.ShowKey )]
+	public string? HistoryView { get; set; }
+
 	public bool HasOlder { get; private set; }
 
 	public string SiteName { get; private set; } = "";
@@ -72,7 +76,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 			// The Site row is edited on several pages, so each page's history shows its own saves plus its child rows (e.g. Court Details' rates).
 			var section = SiteSections.Find( Owner.Page );
 			var title = section?.Title;
-			var children = section?.ChildTables ?? [];
+			var children = Seasons.IndexModel.HistoryTables( section?.ChildTables ?? [], Owner.Page, HistoryView );
 
 			rows = db.ContentHistory.Where( h =>
 				( h.TableName == nameof( Site ) && h.RowId == siteId && ( title == null || h.PageTitle == title ) )
@@ -178,7 +182,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 
 				changes.Add( new Change(
 					HistoryLabels.For( h.TableName, column ),
-					before.ContainsKey( column ) ? Show( column, beforeValue, names ) : "—",
+					before.ContainsKey( column ) ? Show( column, beforeValue, names ) : "-",
 					Show( column, afterValue, names ),
 					same ? null : Show( column, property.CurrentValue, names ),
 					text,
@@ -267,10 +271,21 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 	}
 
 	/// <returns>This history's URL showing page <paramref name="pageNumber"/>.</returns>
-	public string PageUrl( int pageNumber ) => pageNumber > 1 ? $"{HistoryPath}?p={pageNumber}" : HistoryPath;
+	public string PageUrl( int pageNumber ) => Query( pageNumber > 1 ? $"p={pageNumber}" : null );
+
+	/// <summary>The Restore form's action, keeping <see cref="HistoryView"/> so it posts to the same database.</summary>
+	public string RestoreAction => $"?handler=Restore{( ShowValue is { } show ? $"&{Seasons.IndexModel.ShowKey}={show}" : "" )}";
 
 	// History has one route per owner page, so Url.Page and RedirectToPage can pick another owner's route.
-	private LocalRedirectResult RedirectToHistory() => LocalRedirect( HistoryPath );
+	private LocalRedirectResult RedirectToHistory() => LocalRedirect( Query( null ) );
+
+	private string? ShowValue => HistoryView is Seasons.IndexModel.ShowSeasons or Seasons.IndexModel.ShowExceptions ? HistoryView : null;
+
+	private string Query( string? page )
+	{
+		var parts = new[] { page, ShowValue is { } show ? $"{Seasons.IndexModel.ShowKey}={show}" : null }.Where( p => p is not null ).ToList();
+		return parts.Count == 0 ? HistoryPath : $"{HistoryPath}?{string.Join( "&", parts )}";
+	}
 
 	/// <returns>The route's site id; null for the club, whose rows have no site.</returns>
 	private async Task<int?> LoadAreaAsync()

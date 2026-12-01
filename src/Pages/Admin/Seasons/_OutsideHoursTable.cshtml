@@ -1,0 +1,77 @@
+@model Rtc.Web.Pages.Admin.Seasons.OutsideTable
+@* Renders on a page with Cancel and CancelAll handlers (ScheduleException, Season). *@
+@if ( Model.Rows.Count > 0 )
+{
+	var canCancel = User.MakesBookings();
+	var columns = canCancel ? 4 : 3;
+	<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3 mt-5" id="outside-hours">
+		<h2 class="h5 mb-0">Bookings Outside Open Hours</h2>
+		@if ( canCancel )
+		{
+			<form method="post" asp-page-handler="CancelAll" class="ms-auto" data-confirm="Cancel all @Model.Rows.Count of these bookings: @Rtc.Web.Pages.Admin.Seasons.OutsideHours.Counts( Model.Rows )? Each date is cancelled on its own; a series keeps its other dates." data-confirm-title="Cancel All Bookings?" data-confirm-button="Cancel All" data-confirm-tone="danger">
+				<button type="submit" class="btn btn-sm btn-danger">Cancel All</button>
+			</form>
+		}
+	</div>
+	@if ( Model.JustSaved )
+	{
+		<div class="alert alert-warning" role="alert">The @Model.Owner has been saved. The bookings below are now outside open hours. They aren't cancelled: tell the people listed, then cancel or reschedule them here.</div>
+	}
+	else
+	{
+		<p class="small text-body-secondary">These bookings fall outside this @Model.Owner's open hours. They aren't cancelled, and the Full Schedule doesn't show them. Member bookings are charged if they stand; PCT groups and programs are paid ahead.</p>
+	}
+	<div class="admin-table-card mb-4">
+		<table class="admin-table admin-outside-table">
+			<thead>
+				<tr><th scope="col" style="width: 18%">Day</th><th scope="col" style="width: 38%">Booking</th><th scope="col">Who to Tell</th>@if ( canCancel ) {<th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>}</tr>
+			</thead>
+			@foreach ( var group in Rtc.Web.Pages.Admin.Seasons.OutsideHours.Groups )
+			{
+				var rows = Model.Rows.Where( r => r.Group == group.Group ).ToList();
+				if ( rows.Count == 0 ) continue;
+				var members = group.Group == Rtc.Web.Pages.Admin.Seasons.OutsideHours.Group.Members;
+				<tbody>
+					<tr class="admin-group-row">
+						<th scope="rowgroup" colspan="@columns">
+							<div class="d-flex flex-wrap align-items-center gap-2">
+								<span>@group.Heading <span class="badge rounded-pill text-bg-danger ms-1">@rows.Count</span></span>
+								@if ( canCancel )
+								{
+									<form method="post" asp-page-handler="CancelAll" asp-route-group="@group.Key" class="ms-auto" data-confirm="Cancel all @rows.Count @group.Noun in this @Model.Owner? Each date is cancelled on its own; a series keeps its other dates." data-confirm-title="Cancel @group.Heading?" data-confirm-button="Cancel Bookings" data-confirm-tone="danger">
+										<button type="submit" class="btn btn-sm btn-outline-danger">Cancel Bookings</button>
+									</form>
+								}
+							</div>
+						</th>
+					</tr>
+					@foreach ( var row in rows )
+					{
+						<tr>
+							<td>@row.Date.ToString( "ddd, MMM d" )</td>
+							<td data-label="Booking">@row.Booking</td>
+							<td data-label="Who to Tell">
+								@foreach ( var tell in row.Tell )
+								{
+									<div>@tell</div>
+								}
+							</td>
+							@if ( canCancel )
+							{
+								<td class="admin-cell-actions text-end text-nowrap">
+									@if ( members )
+									{
+										<a class="btn btn-sm btn-outline-primary" href="@Url.Content( $"~/courts/{Model.SiteCode}/schedule?again={row.BookingId}&back={Uri.EscapeDataString( $"{Context.Request.PathBase}{Context.Request.Path}#outside-hours" )}" )" title="Book it at another time; saving the new booking cancels this one">Reschedule</a>
+									}
+									<form method="post" asp-page-handler="Cancel" asp-route-bookingId="@row.BookingId" class="d-inline" data-confirm="Cancel @row.Booking on @row.Date.ToString( "dddd, MMMM d" )? Only this date is cancelled." data-confirm-title="Cancel This Booking?" data-confirm-button="Cancel Booking" data-confirm-tone="danger">
+										<button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+									</form>
+								</td>
+							}
+						</tr>
+					}
+				</tbody>
+			}
+		</table>
+	</div>
+}

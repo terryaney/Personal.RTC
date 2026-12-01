@@ -96,16 +96,16 @@ public static partial class ProImport
 
 			# Playing Experience
 
-			- Rochester Mayo High School varsity, 2015–2021
-			- UW-La Crosse, 2022–2023
+			- Rochester Mayo High School varsity, 2015-2021
+			- UW-La Crosse, 2022-2023
 			""" ),
 		new( "ivana-nemet", "Ivana Nemet", "silhouette-female.webp", null,"Nova Southeastern University", """
 			# Playing Experience
 
 			- 14U and 16U Vojvodina Cup Champion
-			- Nova Southeastern University, 2017–2021, undefeated her junior and senior years
+			- Nova Southeastern University, 2017-2021, undefeated her junior and senior years
 			- Student-Athlete Advisory Committee (SAAC) representative
-			- ITA Scholar Athlete, 2018–2021
+			- ITA Scholar Athlete, 2018-2021
 			""" )
 	];
 

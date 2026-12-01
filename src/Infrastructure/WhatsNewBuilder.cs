@@ -15,8 +15,8 @@ public static class WhatsNewBuilder
 	/// <param name="FlyerShowPercent">How much of a Flyer shows before it fades; null lines it up with its row (<c>Scripts/shared/flyers.ts</c>).</param>
 	public sealed record Card( string Title, string? Label, string Html, string? Figure, string? FigureNote, EventDetails? Event, PhotoViewer.Gallery? Images = null, bool IsFlyer = false, string? LinkUrl = null, int? FlyerShowPercent = null );
 
-	/// <param name="Month">The date block's month, e.g. "June" or "Jun–Jul".</param>
-	/// <param name="Days">The date block's days, e.g. "19–21".</param>
+	/// <param name="Month">The date block's month, e.g. "June" or "Jun-Jul".</param>
+	/// <param name="Days">The date block's days, e.g. "19-21".</param>
 	/// <param name="Html">The event's rendered text.</param>
 	public sealed record EventDetails( string Month, string Days, string? Who, string? Where, string? Cost, DateOnly? EntryDeadline, string? EntryFormUrl, string Html, EventTheme Theme = EventTheme.None );
 
@@ -135,8 +135,8 @@ public static class WhatsNewBuilder
 		var last = linked.LastDate ?? first;
 		var ( month, days ) = first is not { } start || last is not { } end ? ( "", "" )
 			: start == end ? ( $"{start:MMMM}", $"{start.Day}" )
-			: start.Month == end.Month && start.Year == end.Year ? ( $"{start:MMMM}", $"{start.Day}–{end.Day}" )
-			: ( $"{start:MMM}–{end:MMM}", $"{start.Day}–{end.Day}" );
+			: start.Month == end.Month && start.Year == end.Year ? ( $"{start:MMMM}", $"{start.Day}-{end.Day}" )
+			: ( $"{start:MMM}-{end:MMM}", $"{start.Day}-{end.Day}" );
 
 		return new(
 			month,

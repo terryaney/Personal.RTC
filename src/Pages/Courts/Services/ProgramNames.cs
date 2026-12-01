@@ -11,10 +11,10 @@ public sealed class ProgramNames
 	/// <param name="Name">Null when the booking has no program at all.</param>
 	public sealed record Names( string? Name, string? Schedule, string? Level )
 	{
-		/// <returns>"Junior Development – Red Ball", as the schedule shows it.</returns>
+		/// <returns>"Junior Development - Red Ball", as the schedule shows it.</returns>
 		public string? Title => BookingSave.ProgramTitle( Name, Level );
 
-		/// <returns>"Instructional Leagues – Evening – USTA Level: 3.0+", as the picker lists it.</returns>
+		/// <returns>"Instructional Leagues - Evening - USTA Level: 3.0+", as the picker lists it.</returns>
 		public string? Full => BookingSave.ProgramFull( Name, Schedule, Level );
 	}
 

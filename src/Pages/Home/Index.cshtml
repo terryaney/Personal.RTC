@@ -60,6 +60,14 @@
 		<partial name="_HomeBanner" model="Model.WhatsNew.Banners" />
 	</div>
 </div>
+@if ( Model.Alerts.Count > 0 )
+{
+	<div class="rtc-home-alert">
+		<div class="container">
+			<partial name="_ScheduleAlert" model="Model.Alerts" />
+		</div>
+	</div>
+}
 
 @if ( !Model.Week.IsEmpty )
 {

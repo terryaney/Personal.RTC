@@ -12,12 +12,12 @@ public static class DraftPages
 		if ( site is not ( AdminSite.Indoor or AdminSite.Outdoor ) ) return null;
 
 		var page = http.GetEndpoint()?.Metadata.GetMetadata<HistoryOwner>()?.Page ?? http.GetRouteValue( "page" ) as string;
-		if ( page is null || !IsDrafted( site, page ) ) return null;
+		if ( page is null || !IsDrafted( site, page ) || Seasons.IndexModel.IsExceptionHistory( http, page ) ) return null;
 
 		return drafts.Exists( site ) ? site : null;
 	}
 
-	/// <returns>True for the site's own dashboard, or a page in the folder of a section on its Seasonal Maintenance checklist.</returns>
+	/// <returns>True for the site's own dashboard, or a page in the folder of a section on its Seasonal Maintenance checklist that isn't one of <see cref="SiteSections.LivePages"/>.</returns>
 	public static bool IsDrafted( string siteCode, string page ) =>
-		page == Area.IndexModel.PageName || SiteSections.ForSite( siteCode ).Any( s => s.Checklist is not null && page.StartsWith( s.Page[ ..( s.Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) );
+		page == Area.IndexModel.PageName || !SiteSections.LivePages.Contains( page ) && SiteSections.ForSite( siteCode ).Any( s => s.Checklist is not null && page.StartsWith( s.Page[ ..( s.Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) );
 }

@@ -61,7 +61,7 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 	const pager = view.courts.length > 2
 		? `<div class="rtc-cg-pager" data-court-pager>
 			<button type="button" class="rtc-wk-step" data-court-step="-1" aria-label="Previous courts" disabled>&lsaquo;</button>
-			<span aria-live="polite"><b data-court-shown>Courts ${ view.courts[ 0 ] }–${ view.courts[ 1 ] }</b> <small>of ${ view.courts.length }</small></span>
+			<span aria-live="polite"><b data-court-shown>Courts ${ view.courts[ 0 ] }-${ view.courts[ 1 ] }</b> <small>of ${ view.courts.length }</small></span>
 			<button type="button" class="rtc-wk-step" data-court-step="1" aria-label="Next courts">&rsaquo;</button>
 		</div>`
 		: "";
@@ -87,7 +87,7 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 
 		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" }` : "\"";
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }${ drag } style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }${ drag } style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` - ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
 			${ head }<span class="t">${ text( b.times ) }</span>${ b.who ? `<span class="who">${ text( b.who ) }</span>` : "" }
 		</div>`;
 	} ).join( "" );
@@ -131,6 +131,8 @@ export function startCourtRefresh(): void {
 	const open = board.querySelector<HTMLElement>( "[data-court-open]" );
 	const schedule = board.querySelector<HTMLElement>( "[data-court-schedule]" );
 	const pay = board.querySelector<HTMLElement>( "[data-court-pay-list]" );
+	const payCount = document.querySelector<HTMLElement>( "[data-court-pay-count]" );
+	const payLink = document.querySelector<HTMLElement>( "[data-court-pay-link]" );
 	let last = Date.now();
 
 	const refresh = async (): Promise<void> => {
@@ -146,17 +148,28 @@ export function startCourtRefresh(): void {
 			lines.hidden = data.lines.columns.length === 0;
 			lines.innerHTML = linesHtml( data.lines );
 
-			if ( open ) open.innerHTML = data.open ? openHtml( data.open ) : closed;
+			if ( open ) open.innerHTML = ( data.closed ? closed : "" ) + ( data.open ? openHtml( data.open ) : "" );
 
 			// Redrawing would close a name's menu under the pointer; the next turn catches up.
 			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.payments );
+
+			// Mirrors CourtsModel.PaymentsTip.
+			const unpaid = data.payments.length;
+			if ( payCount && payLink ) {
+				payCount.textContent = String( unpaid );
+				payCount.hidden = unpaid === 0;
+				if ( unpaid === 0 ) payLink.removeAttribute( "title" );
+				else payLink.title = unpaid === 1
+					? "There's 1 payment to collect. Open the Full Schedule for the Payment Needed list."
+					: `There are ${ unpaid } payments to collect. Open the Full Schedule for the Payment Needed list.`;
+			}
 
 			// A booking being dragged, or its drop waiting on the server, keeps the board as it is.
 			if ( schedule && !schedule.dataset.courtDrag ) {
 				const wrap = schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" );
 				const scroll = wrap ? wrap.scrollLeft : 0;
 
-				schedule.innerHTML = data.schedule ? scheduleHtml( data.schedule ) : closed.replace( "class=\"", "class=\"rtc-open-list " );
+				schedule.innerHTML = ( data.closed ? closed.replace( "class=\"", "class=\"rtc-open-list " ) : "" ) + ( data.schedule ? scheduleHtml( data.schedule ) : "" );
 				schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" )?.scrollTo( { left: scroll } );
 				placeCourts( schedule );
 			}

@@ -7,19 +7,19 @@ public static class ClassTimes
 	/// <param name="DescriptionHtml">Rendered; empty with none.</param>
 	public sealed record Level( int Number, string Name, string DescriptionHtml );
 
-	/// <param name="Span">"4:00–5:00", or "11:30am–1:00" when it crosses noon.</param>
+	/// <param name="Span">"4:00-5:00", or "11:30am-1:00" when it crosses noon.</param>
 	/// <param name="Meridiem">The end's "am" or "pm".</param>
 	public sealed record Time( string Span, string Meridiem );
 
-	/// <param name="Days">"Monday", "Mon–Thu".</param>
+	/// <param name="Days">"Monday", "Mon-Thu".</param>
 	/// <param name="Label">A special day's name, shown over its day; null on a weekly row.</param>
 	/// <param name="Cells">One per column; an empty cell has no class.</param>
 	public sealed record Row( string Days, string? Label, bool IsToday, IReadOnlyList<IReadOnlyList<Time>> Cells );
 
 	/// <param name="ShowLevels">False for a single level with no description, whose ladder would only repeat the program's name.</param>
 	/// <param name="Columns">"Beginner", "Adv Beginner"; "Time" for a one-level program.</param>
-	/// <param name="Days">Every weekly row's days, "Mon–Thu", "Saturday"; empty with none. Special days are left out.</param>
-	/// <param name="Hours">The weekly rows' earliest start to latest end, "5:30–7:30pm"; empty with none.</param>
+	/// <param name="Days">Every weekly row's days, "Mon-Thu", "Saturday"; empty with none. Special days are left out.</param>
+	/// <param name="Hours">The weekly rows' earliest start to latest end, "5:30-7:30pm"; empty with none.</param>
 	public sealed record View( IReadOnlyList<Level> Levels, bool ShowLevels, IReadOnlyList<string> Columns, IReadOnlyList<Row> Rows, string Days, string Hours );
 
 	/// <summary>What <c>Shared/Public/_ClassTimes</c> shows: the levels and timetable, with the drop-ins' season line between them.</summary>
@@ -85,11 +85,11 @@ public static class ClassTimes
 		var end = SiteHours.Clock( time.End );
 
 		return start[ ^2.. ] == end[ ^2.. ]
-			? new Time( $"{start[ ..^2 ]}–{end[ ..^2 ]}", end[ ^2.. ] )
-			: new Time( $"{start}–{end[ ..^2 ]}", end[ ^2.. ] );
+			? new Time( $"{start[ ..^2 ]}-{end[ ..^2 ]}", end[ ^2.. ] )
+			: new Time( $"{start}-{end[ ..^2 ]}", end[ ^2.. ] );
 	}
 
-	/// <returns>"5:30–7:30pm", "11:30am–1:00pm".</returns>
+	/// <returns>"5:30-7:30pm", "11:30am-1:00pm".</returns>
 	private static string Span( TimeOnly start, TimeOnly end )
 	{
 		var time = Format( new TimeRange { Start = start, End = end } );

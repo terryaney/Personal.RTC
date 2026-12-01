@@ -194,7 +194,7 @@ public static partial class SiteImport
 			return rate.Value.Cents;
 		}
 
-		/// <summary>Court Time runs Monday–Friday over its hours; Prime-Time Monday–Friday over its hours, and Saturday–Sunday from Court Time's start to Prime-Time's end when the text says "Saturday & Sunday".</summary>
+		/// <summary>Court Time runs Monday-Friday over its hours; Prime-Time Monday-Friday over its hours, and Saturday-Sunday from Court Time's start to Prime-Time's end when the text says "Saturday & Sunday".</summary>
 		public (int? Rate, List<RateWindow> Windows, int? PrimeRate, List<RateWindow> PrimeWindows) CourtCost( string key, string? value, bool hasPrime )
 		{
 			if ( value is null )

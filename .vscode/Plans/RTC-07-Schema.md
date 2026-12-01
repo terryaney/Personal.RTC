@@ -100,8 +100,8 @@ erDiagram
     time Opens "null = whole day"
     time Closes
     string Reason
-    bool ShowBanner
-    string BannerText
+    bool IsCloseNow
+    bool IsDeleted
   }
   Court {
     int Id PK
@@ -660,3 +660,6 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-11-30 | Program levels and Court Display (Terry, RTC-04): `Booking` and `BookingSeries` gain `ProgramSchedule` and `ProgramLevel` (text, as picked; null for a program alone or a typed name) beside `ProgramName`, and `CourtDisplay` (a Class / Program's public line, 100 characters). No migration: re-imported 2026-11-30 |
 | 2026-11-30 | Bookings link to their class (Terry): `Booking` and `BookingSeries` gain `SiteProgramId` and `EventId` (nullable foreign keys, restrict) and `ProgramLevelKey` and `ProgramScheduleKey` (the level's and schedule's keys inside the program's JSON). `ProgramName`, `ProgramSchedule` and `ProgramLevel` stay as the names saved, shown for a typed name and when a linked level or schedule was since deleted; screens show a linked program's current names. `SiteProgram` gains `NextKey`, and level and schedule keys become "L1", "S5" (see `Levels` and `Schedules` JSON above); the importer numbers them in order. The sample classes link to a program of the same name at their site (USTA League and Saturday Afternoon Live stay typed). Re-imported 2026-11-30. Approved (Terry, 2026-11-30) |
 | 2026-11-30 | Sample Court Display (Claude, for the Court display): with `Import:SampleData` on, each sample Quickstart class gets a Court Display line splitting its hour between its two levels ("QS1 4:00-4:30, QS2 4:30-5:00"). No schema change |
+| 2026-11-30 | Site hours admin (RTC-15 step 12, Claude): `SiteException` gains `IsCloseNow` (made by Close Now; Reopen deletes it) and `IsDeleted` (soft delete, pattern 15; `SiteHours`, This Week and the banner skip deleted rows). `SiteSeason.Note` now shows on the site page's hours table. RTC-04's "created by and when" columns aren't added: History records who and when. No migration: re-imported 2026-11-30. For Terry's review |
+| 2026-12-01 | Schedule exceptions (Terry): `SiteException.ShowBanner` and `BannerText` are dropped; every exception shows in the Home page's schedule alert from 7 days before its first day. No migration: re-imported 2026-12-01. Also (Terry, 2026-12-01): no en or em dashes in code, so seeded text uses hyphens ("Sept-May", "8am-4pm") |
+| 2026-12-01 | RTC-15 step 12 approved as built (Terry): `SiteException.IsCloseNow` and `IsDeleted` kept, `ShowBanner` and `BannerText` dropped. `SeasonHours` stays a table for now; storing weekly hours as JSON on `SiteSeason` (so History shows them) is listed before release (RTC-08) |

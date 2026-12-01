@@ -11,7 +11,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 {
 	public PublicLayout.SiteInfo Site { get; private set; } = null!;
 
-	/// <summary>"Indoor · Sep 1 – May 31" from the season covering today; "Outdoor · Closed" with none.</summary>
+	/// <summary>"Indoor · Sep 1 - May 31" from the season covering today; "Outdoor · Closed" with none.</summary>
 	public string Tag { get; private set; } = "";
 
 	public bool InSeason { get; private set; }
@@ -72,7 +72,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 
 		Site = PublicLayout.Info( row );
 		InSeason = covering is not null;
-		Tag = covering is null ? $"{Site.ShortName} · Closed" : $"{Site.ShortName} · {covering.FirstDate:MMM d} – {covering.LastDate:MMM d}";
+		Tag = covering is null ? $"{Site.ShortName} · Closed" : $"{Site.ShortName} · {covering.FirstDate:MMM d} - {covering.LastDate:MMM d}";
 		Today = SiteToday.For( row, sites, hours, today );
 		SummaryHtml = StaffText.Render( row.Summary, values, false, pathBase ).Html;
 		Address = row.Address?.Replace( "\n", ", " );
@@ -104,7 +104,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 			var guest = row.GuestFeeCents is { } cents ? ProgramCost.Money( cents ) : null;
 
 			facts.Add( hourly.Count > 0
-				? new KeyFacts.Fact( "Court Time", $"{string.Join( "–", hourly.Distinct() )}/hr", Note: guest is null ? null : $"Non-members add {guest}" )
+				? new KeyFacts.Fact( "Court Time", $"{string.Join( "-", hourly.Distinct() )}/hr", Note: guest is null ? null : $"Non-members add {guest}" )
 				: new KeyFacts.Fact( "Court Time", guest is null ? "Included" : $"{guest} Guest Fee", Note: "Members’ time is included" ) );
 
 			var other = Today.IsOpen || Today.CourtsPath is not null ? null : sites.FirstOrDefault( s => s.Id != row.Id && hours.For( s.Id, today ).InSeason );

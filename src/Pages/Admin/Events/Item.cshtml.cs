@@ -38,7 +38,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		public EventTheme Theme { get; set; }
 	}
 
-	/// <param name="When">"Jun 19–21, 2026"; empty with no date.</param>
+	/// <param name="When">"Jun 19-21, 2026"; empty with no date.</param>
 	/// <param name="Promotions">How many What's New promotions it has, removed with it.</param>
 	public sealed record OccurrenceRow( int Id, string When, string? Cost, DateOnly? EntryDeadline, bool HasEnded, int Promotions );
 
@@ -275,7 +275,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
 
-	/// <returns>"Adult Doubles Tournament · Aug 7–9, 2026", History's name for an occurrence.</returns>
+	/// <returns>"Adult Doubles Tournament · Aug 7-9, 2026", History's name for an occurrence.</returns>
 	public static string OccurrenceName( Event linked, EventOccurrence occurrence ) =>
 		EventDates.Text( occurrence.FirstDate, occurrence.LastDate ) is { Length: > 0 } dates ? $"{linked.Title} · {dates}" : linked.Title;
 

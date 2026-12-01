@@ -12,7 +12,7 @@ public static class OpenTimes
 
 	/// <param name="Left">CSS percent from the ruler's start.</param>
 	/// <param name="Width">CSS percent of the ruler.</param>
-	/// <param name="Times">"4:30pm–6pm".</param>
+	/// <param name="Times">"4:30pm-6pm".</param>
 	/// <param name="Start">"4:30pm", shown when the full times don't fit.</param>
 	/// <param name="Size">How much label fits: "xl", "l", "m", "s", or "" for none; the stylesheet picks the label per screen width.</param>
 	public sealed record Bar( string Left, string Width, string Times, string Start, string Size );
@@ -25,13 +25,14 @@ public static class OpenTimes
 	public sealed record View( string? Now, IReadOnlyList<Tick> Ticks, IReadOnlyList<string> Lines, IReadOnlyList<Row> Rows );
 
 	/// <param name="now">The time of day when <paramref name="day"/> is today; null for another day, which starts at opening.</param>
-	/// <returns>Null when the site is closed that day or closed for the rest of it.</returns>
+	/// <returns>Null when the site has no hours that day or none left of them. A day an exception closes keeps its usual ruler, with no open time on it.</returns>
 	public static View? For( CourtDay day, TimeOnly? now )
 	{
-		if ( !day.Hours.IsOpen ) return null;
+		var hoursShown = day.Hours.Span;
+		if ( hoursShown.Count == 0 ) return null;
 
-		var opens = day.Hours.Ranges.Min( r => Minutes( r.Opens ) );
-		var closes = day.Hours.Ranges.Max( r => Minutes( r.Closes ) );
+		var opens = hoursShown.Min( r => Minutes( r.Opens ) );
+		var closes = hoursShown.Max( r => Minutes( r.Closes ) );
 		var started = now is { } time && Minutes( time ) > opens;
 		var from = started ? Minutes( now!.Value ) : opens;
 		if ( from >= closes ) return null;
@@ -83,8 +84,8 @@ public static class OpenTimes
 		return new View( started ? $"Now {Availability.Short( from )}" : null, ticks, lines, rows );
 	}
 
-	/// <returns>"4:30pm–6pm".</returns>
-	public static string Range( int from, int to ) => $"{Availability.Short( from )}–{Availability.Short( to )}";
+	/// <returns>"4:30pm-6pm".</returns>
+	public static string Range( int from, int to ) => $"{Availability.Short( from )}-{Availability.Short( to )}";
 
 	private static string Css( double percent ) => percent.ToString( "0.###", CultureInfo.InvariantCulture );
 

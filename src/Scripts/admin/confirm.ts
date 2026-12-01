@@ -3,6 +3,8 @@ export interface ConfirmOptions {
 	body: string;
 	button: string;
 	danger?: boolean;
+	/** Bold text before the body. */
+	strong?: string;
 }
 
 let ask: ( ( options: ConfirmOptions ) => Promise<boolean> ) | null = null;
@@ -32,7 +34,13 @@ export function startConfirm(): void {
 
 	const show = ( options: ConfirmOptions, then: () => void, closed: () => void = () => { } ) => {
 		title.textContent = options.title;
-		body.textContent = options.body;
+		body.replaceChildren();
+		if ( options.strong ) {
+			const strong = document.createElement( "strong" );
+			strong.textContent = options.strong;
+			body.append( strong, " " );
+		}
+		body.append( options.body );
 		// No button: the dialog only explains why the action is refused, and closes.
 		ok.textContent = options.button;
 		ok.hidden = options.button === "";
@@ -59,7 +67,7 @@ export function startConfirm(): void {
 		e.preventDefault();
 		returnFocus = form.closest( ".dropdown" )?.querySelector<HTMLElement>( "[data-bs-toggle]" ) ?? null;
 		show(
-			{ title: form.dataset.confirmTitle ?? "Are You Sure?", body: form.dataset.confirm ?? "", button: form.dataset.confirmButton ?? "OK", danger: form.dataset.confirmTone === "danger" },
+			{ title: form.dataset.confirmTitle ?? "Are You Sure?", body: form.dataset.confirm ?? "", button: form.dataset.confirmButton ?? "OK", danger: form.dataset.confirmTone === "danger", strong: form.dataset.confirmStrong },
 			() => {
 				// submit() fires no submit event, so the unsaved-changes guard hears of it here.
 				form.dispatchEvent( new CustomEvent( "admin:confirmed" ) );

@@ -8,8 +8,8 @@ public static class SiteCards
 {
 	/// <param name="SummaryHtml">The site's Summary, rendered.</param>
 	/// <param name="PhotoUrl">App-relative; null with no Site Photo.</param>
-	/// <param name="Hours">"Daily 8:00am–10:00pm", from the season covering today, else the next one; null with neither.</param>
-	/// <param name="Season">That season's dates, "Sep 1 – May 31".</param>
+	/// <param name="Hours">"Daily 8:00am-10:00pm", from the season covering today, else the next one; null with neither.</param>
+	/// <param name="Season">That season's dates, "Sep 1 - May 31".</param>
 	/// <param name="CourtTime">"Court Time $24/hr · Prime Time $30/hr"; empty hides the row. Set by the page, which reads the values (pattern 19).</param>
 	/// <param name="GuestFee">"$10"; empty hides the row. Set by the page, like <paramref name="CourtTime"/>.</param>
 	/// <param name="PhotoFocus">The photo's <see cref="MediaFile.Focus"/>.</param>
@@ -37,13 +37,13 @@ public static class SiteCards
 				PublicLayout.PhoneHref( site.Phone ),
 				site.MapUrl,
 				season is null ? null : Weekly( hours[ season.Id ] ),
-				season is null ? null : $"{season.FirstDate:MMM d} – {season.LastDate:MMM d}",
+				season is null ? null : $"{season.FirstDate:MMM d} - {season.LastDate:MMM d}",
 				PhotoFocus: site.Photo is { IsDeleted: false } focused ? focused.Focus : null
 			);
 		} ) ];
 	}
 
-	/// <returns>"Daily 8:00am–10:00pm", or each set of days with the same hours: "Mon–Thu 9:00am–12:00pm, 5:00pm–9:00pm · Fri 9:00am–12:00pm".</returns>
+	/// <returns>"Daily 8:00am-10:00pm", or each set of days with the same hours: "Mon-Thu 9:00am-12:00pm, 5:00pm-9:00pm · Fri 9:00am-12:00pm".</returns>
 	private static string? Weekly( IEnumerable<SeasonHours> rows )
 	{
 		var byDay = rows

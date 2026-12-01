@@ -91,9 +91,9 @@ public static partial class EventImport
 				Work off the cookies! Four draws over the days after Christmas:
 
 				- Tourney & Excellence Group singles: Friday at 9 AM
-				- Adult doubles 6.0–7.0: Friday at 6 PM
+				- Adult doubles 6.0-7.0: Friday at 6 PM
 				- Tourney & Excellence Group doubles: Saturday at 9 AM
-				- Adult and Big Dog doubles 8.0–9.0: Saturday at 3 PM
+				- Adult and Big Dog doubles 8.0-9.0: Saturday at 3 PM
 
 				Spots fill fast, so sign up at the front desk.
 				""",
@@ -104,9 +104,9 @@ public static partial class EventImport
 				Work off the cookies! Four draws over the weekend after Christmas:
 
 				- Tourney & Excellence Group singles: Saturday at 9 AM
-				- Adult doubles 6.0–7.0: Saturday at 6 PM
+				- Adult doubles 6.0-7.0: Saturday at 6 PM
 				- Tourney & Excellence Group doubles: Sunday at 9 AM
-				- Adult and Big Dog doubles 8.0–9.0: Sunday at 3 PM
+				- Adult and Big Dog doubles 8.0-9.0: Sunday at 3 PM
 
 				Spots fill fast, so sign up at the front desk.
 				""",

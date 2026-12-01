@@ -30,7 +30,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	}
 
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
-	/// <param name="Sessions">"7 · Aug 31, 2026 – May 22, 2027", or "3 schedules · …".</param>
+	/// <param name="Sessions">"7 · Aug 31, 2026 - May 22, 2027", or "3 schedules · …".</param>
 	/// <param name="Warnings">The callout under the row: what keeps it incomplete, and schedules with no class times.</param>
 	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, DateTime? LastChangedAt, string? LastChangedBy );
 
@@ -161,12 +161,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToPage( new { site = SiteCode } );
 	}
 
-	/// <returns>"7 · Aug 31, 2026 – May 22, 2027", "3 schedules · …", or "No sessions".</returns>
+	/// <returns>"7 · Aug 31, 2026 - May 22, 2027", "3 schedules · …", or "No sessions".</returns>
 	public static string SessionsText( SiteProgram program )
 	{
 		var sessions = program.Schedules.SelectMany( s => s.Sessions ).ToList();
 		var dates = sessions.SelectMany( s => s.Ranges ).SelectMany( r => new[] { r.First, r.Last } ).Order().ToList();
-		var span = dates.Count == 0 ? "" : $"{dates[ 0 ]:MMM d, yyyy} – {dates[ ^1 ]:MMM d, yyyy}";
+		var span = dates.Count == 0 ? "" : $"{dates[ 0 ]:MMM d, yyyy} - {dates[ ^1 ]:MMM d, yyyy}";
 
 		if ( program.Schedules.Count > 1 ) return span.Length == 0 ? $"{program.Schedules.Count} schedules" : $"{program.Schedules.Count} schedules · {span}";
 

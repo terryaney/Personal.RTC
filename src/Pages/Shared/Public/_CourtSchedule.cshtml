@@ -8,7 +8,7 @@
 {
 	<div class="rtc-cg-pager" data-court-pager>
 		<button type="button" class="rtc-wk-step" data-court-step="-1" aria-label="Previous courts" disabled>&lsaquo;</button>
-		<span aria-live="polite"><b data-court-shown>Courts @Model.Courts[ 0 ]–@Model.Courts[ shown - 1 ]</b> <small>of @Model.Courts.Count</small></span>
+		<span aria-live="polite"><b data-court-shown>Courts @Model.Courts[ 0 ]-@Model.Courts[ shown - 1 ]</b> <small>of @Model.Courts.Count</small></span>
 		<button type="button" class="rtc-wk-step" data-court-step="1" aria-label="Next courts">&rsaquo;</button>
 	</div>
 }
@@ -30,7 +30,7 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" — {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Booking is { } booking )
 				{
 					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>

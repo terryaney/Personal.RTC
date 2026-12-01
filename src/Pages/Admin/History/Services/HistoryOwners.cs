@@ -33,6 +33,19 @@ public static class HistoryOwners
 			var name = await db.PctGroups.Where( g => g.Id == id ).Select( g => g.Name ).SingleOrDefaultAsync();
 			return name is null ? null : [ new( name, ownerUrl ) ];
 		} ),
+		new( Seasons.ScheduleExceptionModel.PageName, nameof( SiteException ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var exception = await db.SiteExceptions.AsNoTracking().SingleOrDefaultAsync( e => e.Id == id );
+			return exception is null ? null : [ new( Seasons.ScheduleExceptionModel.CrumbFor( exception ), ownerUrl ) ];
+		} ),
+		new( "/Admin/Seasons/Index", nameof( Site ) ),
+		new( "/Admin/Seasons/Season", nameof( SiteSeason ), async ( db, url, values, ownerUrl ) =>
+		{
+			var id = Id( values, "id" );
+			var name = await db.SiteSeasons.Where( s => s.Id == id ).Select( s => s.Name ).SingleOrDefaultAsync();
+			return name is null ? null : [ new( name, ownerUrl ) ];
+		} ),
 		new( "/Admin/Programs/Index", nameof( Site ) ),
 		new( "/Admin/Programs/Program", nameof( SiteProgram ), ProgramCrumbs ),
 		new( "/Admin/Programs/Levels", nameof( SiteProgram ), ProgramCrumbs ),

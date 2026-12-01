@@ -25,6 +25,9 @@ public sealed class ChecklistEditsFilter : IAsyncPageFilter
 		var page = context.ActionDescriptor.ViewEnginePath == HistoryOwners.HistoryPage
 			? http.GetEndpoint()?.Metadata.GetMetadata<HistoryOwner>()?.Page
 			: context.ActionDescriptor.ViewEnginePath;
+		if ( page is null || SiteSections.LivePages.Contains( page ) || Seasons.IndexModel.IsExceptionHistory( http, page ) ) return;
+		if ( page == "/Admin/Seasons/Index" && context.HandlerMethod?.Name is { } handler && Seasons.IndexModel.LiveHandlers.Contains( handler ) ) return;
+
 		var section = SiteSections.ForSite( site ).FirstOrDefault( s => s.Checklist is not null && s.Holds( page ) );
 		if ( section is null ) return;
 

@@ -10,7 +10,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string Title = "Events";
 
-	/// <param name="When">The shown occurrence's dates, e.g. "Jun 19–21, 2026": the next one, or the last once all have ended; empty with none.</param>
+	/// <param name="When">The shown occurrence's dates, e.g. "Jun 19-21, 2026": the next one, or the last once all have ended; empty with none.</param>
 	/// <param name="Occurrences">How many occurrences a recurring event has.</param>
 	/// <param name="Promotions">How many What's New promotions its occurrences have, removed with it.</param>
 	/// <param name="LastChangedAt">The latest save to the event or any of its occurrences; null when no one has saved them since the import.</param>

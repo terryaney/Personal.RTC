@@ -68,14 +68,14 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 	public static string Name( EventOccurrence occurrence ) =>
 		occurrence.FirstDate is { } first ? $"{occurrence.Event.Title} · {first.Year}" : occurrence.Event.Title;
 
-	/// <returns>"2026, Jul 17 – Jul 19", or "2026, Jul 17" for a one-day event; the page's title after the event's name.</returns>
+	/// <returns>"2026, Jul 17 - Jul 19", or "2026, Jul 17" for a one-day event; the page's title after the event's name.</returns>
 	public static string Heading( EventOccurrence occurrence )
 	{
 		if ( occurrence.FirstDate is not { } first ) return Title;
 
 		var last = occurrence.LastDate ?? first;
 
-		return last == first ? $"{first.Year}, {first:MMM d}" : $"{first.Year}, {first:MMM d} – {last:MMM d}";
+		return last == first ? $"{first.Year}, {first:MMM d}" : $"{first.Year}, {first:MMM d} - {last:MMM d}";
 	}
 
 	/// <returns>The occurrence editor's URL: a one-time event edits its occurrence on the event's page.</returns>

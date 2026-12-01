@@ -1,0 +1,68 @@
+@page "/admin/{site:adminsite}/seasons/schedule-exceptions/{id:int?}"
+@model Rtc.Web.Pages.Admin.Seasons.ScheduleExceptionModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PublicPage.ViewDataKey ] = $"~/courts/{Model.SiteCode}";
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Seasons/Index", new { site = Model.SiteCode } );
+	var closed = Model.Input.Kind == SiteExceptionKind.Closed;
+	var what = Model.Input.Kind switch
+	{
+		SiteExceptionKind.Special => "Replaces the season's hours on these days with these times",
+		SiteExceptionKind.Extra => "Adds these times to the season's hours on these days, to open longer or on a day that's closed",
+		_ => "Closes the site on these days, all day or from one time until another"
+	};
+}
+
+@section TitleChips {
+	<span class="badge rounded-pill admin-chip admin-chip-neutral ms-2">@Model.KindLabel</span>
+}
+
+@section SubNavHistory {
+	@if ( Model.Id is not null )
+	{
+		<partial name="_HistoryButton" />
+	}
+}
+
+<p class="text-body-secondary mb-4">@what, everywhere the hours show and in the Home page's schedule alert, the moment it's saved@( Model.InMaintenance ? Html.Raw( ", <strong>even during Seasonal Maintenance</strong>" ) : null ).</p>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="row g-3 mb-4">
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.FirstDate" class="form-label"></label>
+			<input asp-for="Input.FirstDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.FirstDate"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.LastDate" class="form-label"></label>
+			<input asp-for="Input.LastDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<div class="form-text">Blank for one day.</div>
+			<span asp-validation-for="Input.LastDate"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.Opens" class="form-label"></label>
+			<input asp-for="Input.Opens" type="time" step="1800" asp-format="{0:HH:mm}" class="form-control" />
+			@if ( closed )
+			{
+				<div class="form-text">Blank with Until for all day.</div>
+			}
+			<span asp-validation-for="Input.Opens"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.Closes" class="form-label"></label>
+			<input asp-for="Input.Closes" type="time" step="1800" asp-format="{0:HH:mm}" class="form-control" />
+			<span asp-validation-for="Input.Closes"></span>
+		</div>
+		<div class="col-12">
+			<label asp-for="Input.Reason" class="form-label"></label>
+			<input asp-for="Input.Reason" class="form-control" placeholder="e.g. Thanksgiving, USTA tournament, Court resurfacing" />
+			<div class="form-text">Shown in the Home page's schedule alert and This Week.</div>
+			<span asp-validation-for="Input.Reason"></span>
+		</div>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>
+
+<partial name="_OutsideHoursTable" model='new Rtc.Web.Pages.Admin.Seasons.OutsideTable( Model.Outside, Model.SiteCode, "exception", Model.JustSaved )' />

@@ -16,16 +16,16 @@ public static class Samples
 
 	public static IReadOnlyList<HomeHero.Panel> HeroPanels( DateOnly today ) =>
 	[
-		new( "indoor", "Indoor Site", true, "(507) 288-4851", "tel:+15072884851", "#", "Open today 8:00am–10:00pm",
+		new( "indoor", "Indoor Site", true, "(507) 288-4851", "tel:+15072884851", "#", "Open today 8:00am-10:00pm",
 			[
-				new( 60, [ new( 3, 960, "4pm–5pm" ), new( 2, 990, "4:30pm–5:30pm" ), new( 1, 1020, "5pm–6pm" ) ] ),
+				new( 60, [ new( 3, 960, "4pm-5pm" ), new( 2, 990, "4:30pm-5:30pm" ), new( 1, 1020, "5pm-6pm" ) ] ),
 				new( 90, [] )
 			],
-			"#", null, $"2700 Country Club Road SW · Junior Session 2 runs {today.AddDays( -21 ):MMM d} – {today.AddDays( 35 ):MMM d}" ),
-		new( "outdoor", "Outdoor Site", true, "(507) 281-6176", "tel:+15072816176", "#", "Open today 7:00am–9:00pm", [ new( 60, [] ), new( 90, [] ) ],
+			"#", null, $"2700 Country Club Road SW · Junior Session 2 runs {today.AddDays( -21 ):MMM d} - {today.AddDays( 35 ):MMM d}" ),
+		new( "outdoor", "Outdoor Site", true, "(507) 281-6176", "tel:+15072816176", "#", "Open today 7:00am-9:00pm", [ new( 60, [] ), new( 90, [] ) ],
 			"#", null, "Kutzky Park, 13th Ave. & 2nd St. NW" ),
 		new( "outdoor", "Outdoor Site", false, "(507) 281-6176", "tel:+15072816176", "#", "Closed for the season · reopens May 16", [],
-			null, new DateOnly( today.Year + 1, 5, 2 ), "Soldiers Field Park · Season May 16 – Sep 15" )
+			null, new DateOnly( today.Year + 1, 5, 2 ), "Soldiers Field Park · Season May 16 - Sep 15" )
 	];
 
 	/// <summary>A made-up Indoor day, 8am to 10pm on six courts, for Court Availability's components.</summary>
@@ -63,7 +63,7 @@ public static class Samples
 	public static IReadOnlyList<WhatsNewBuilder.BannerLine> Banners() =>
 	[
 		new( "Indoor Session 3 begins January 4", "Registration is open now for every junior and adult program.", "Indoor Brochure (PDF)", "#", true ),
-		new( "Courts 5 and 6 closed Saturday morning", "For the USTA league playoffs, 8:00am–1:00pm.", null, null, false )
+		new( "Courts 5 and 6 closed Saturday morning", "For the USTA league playoffs, 8:00am-1:00pm.", null, null, false )
 	];
 
 	public static ThisWeek.View Week( DateOnly today )
@@ -72,17 +72,17 @@ public static class Samples
 
 		IReadOnlyList<ThisWeek.Item>[] items =
 		[
-			[ new( "Junior Development", "4:00–7:30pm" ), new( "Live Ball Games", "7:00–8:30pm" ) ],
-			[ new( "Quickstart", "4:00–5:00pm" ) ],
-			[ new( "Closed 5:00–10:00pm", "Club holiday party" ), new( "Junior Development", "4:00–5:00pm" ) ],
+			[ new( "Junior Development", "4:00-7:30pm" ), new( "Live Ball Games", "7:00-8:30pm" ) ],
+			[ new( "Quickstart", "4:00-5:00pm" ) ],
+			[ new( "Closed 5:00-10:00pm", "Club holiday party" ), new( "Junior Development", "4:00-5:00pm" ) ],
 			[],
-			[ new( "Adult Doubles Round Robin", "Adults · 6:00–9:00pm" ) ],
-			[ new( "Session 3 begins", "Junior Development" ), new( "Junior Development", "9:00am–2:00pm" ) ],
+			[ new( "Adult Doubles Round Robin", "Adults · 6:00-9:00pm" ) ],
+			[ new( "Session 3 begins", "Junior Development" ), new( "Junior Development", "9:00am-2:00pm" ) ],
 			[]
 		];
 
 		return new ThisWeek.View(
-			$"{monday:MMMM d} – {monday.AddDays( 6 ):MMMM d}",
+			$"{monday:MMMM d} - {monday.AddDays( 6 ):MMMM d}",
 			"Indoor Site",
 			[ .. items.Select( ( list, i ) => new ThisWeek.Day( monday.AddDays( i ), monday.AddDays( i ) == today, list ) ) ]
 		);
@@ -101,7 +101,7 @@ public static class Samples
 			[
 				new WhatsNewBuilder.Card( "June Shoe Sale", "Pro Shop · through June 30", "<p>Take 20% off all in-stock tennis shoes during June.</p>", null, null, null, Images( "kit-news-sale", "June Shoe Sale", 3 ) ),
 				new WhatsNewBuilder.Card( "Rochester City Championships", null, "<p>Up to two events per player.</p>", null, null,
-					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}–{starts.Day + 2}", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ) ),
+					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}-{starts.Day + 2}", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ) ),
 				new WhatsNewBuilder.Card( "Holiday Cup Flyer", "Indoor Site", "<p>Sign up at the front desk.</p>", null, null, null, Images( "kit-news-flyer", "Holiday Cup Flyer", 1 ), IsFlyer: pool.Count > 0 ),
 				new WhatsNewBuilder.Card( "Halloween Tennis Party", null, "", null, null, null, Images( "kit-news-flyer-link", "Halloween Tennis Party", 2 ), IsFlyer: pool.Count > 0, LinkUrl: pool.Count > 0 ? "#kit-events" : null ),
 				new WhatsNewBuilder.Card( "New Ball Machine", "Indoor Site", "<p>A second ball machine is ready to book with your court time.</p>", null, null, null )
@@ -123,8 +123,8 @@ public static class Samples
 	/// <summary>Court Time &amp; Fees: lines with a detail under the name.</summary>
 	public static IReadOnlyList<PriceLine> CourtFees() =>
 	[
-		new( "Court Time", null, "$24/hr", null, Detail: "Mon–Fri 8am–4pm" ),
-		new( "Prime-Time", null, "$30/hr", null, Detail: "Mon–Fri 4pm–10pm, Sat, Sun 8am–10pm" ),
+		new( "Court Time", null, "$24/hr", null, Detail: "Mon-Fri 8am-4pm" ),
+		new( "Prime-Time", null, "$30/hr", null, Detail: "Mon-Fri 4pm-10pm, Sat, Sun 8am-10pm" ),
 		new( "Visit Fee", null, "$10", null, Detail: "Non-members, per person" ),
 		new( "Ball Machine", null, "Free", "/ $5 public", Detail: "Members, with paid court time" )
 	];
@@ -132,15 +132,15 @@ public static class Samples
 	/// <summary>A site page's status line: open, closed today, and closed for the season pointing to the other site.</summary>
 	public static IReadOnlyList<Sites.SiteToday.View> TodayStates() =>
 	[
-		new( true, "Open today", "8:00am–10:00pm", "#", null ),
+		new( true, "Open today", "8:00am-10:00pm", "#", null ),
 		new( false, "Closed today · reopens tomorrow 8:00am", null, "#", null ),
-		new( false, "Closed for the season", null, null, new( "Indoor Site", "#", "8:00am–10:00pm" ) )
+		new( false, "Closed for the season", null, null, new( "Indoor Site", "#", "8:00am-10:00pm" ) )
 	];
 
 	/// <summary>Key facts with a line under each value, one a link.</summary>
 	public static IReadOnlyList<KeyFacts.Fact> SiteFacts() =>
 	[
-		new( "Court Time", "$24–$30/hr", Note: "Non-members add $10" ),
+		new( "Court Time", "$24-$30/hr", Note: "Non-members add $10" ),
 		new( "Book a Court", "(507) 288-4851", "tel:+15072884851", "Up to 7 days ahead" ),
 		new( "Membership", "From $26/month", Note: "Outdoor Site included" ),
 		new( "Registration", "Open Now", Note: "See Indoor Programs", NoteHref: "#kit-site" )
@@ -152,7 +152,7 @@ public static class Samples
 		SiteSeason[] seasons =
 		[
 			new() { Id = 1, SiteId = 1, Name = "Summer", FirstDate = today.AddDays( -170 ), LastDate = today.AddDays( -80 ) },
-			new() { Id = 2, SiteId = 1, Name = "Sept–May", FirstDate = today.AddDays( -79 ), LastDate = today.AddDays( 190 ) }
+			new() { Id = 2, SiteId = 1, Name = "Sept-May", FirstDate = today.AddDays( -79 ), LastDate = today.AddDays( 190 ) }
 		];
 
 		static SeasonHours Open( int season, DayOfWeek day, int from, int until ) => new() { SeasonId = season, Weekday = day, Opens = new TimeOnly( from, 0 ), Closes = new TimeOnly( until, 0 ) };
@@ -380,8 +380,8 @@ public static class Samples
 			Active = true,
 			Levels =
 			[
-				new() { Key = "red", Name = "Red Ball", ShortName = "Red", Description = "Ages 8–10. A short court and a slower ball." },
-				new() { Key = "orange", Name = "Orange Ball", ShortName = "Orange", Description = "Ages 9–11. Three-quarter court, rallies and serves." },
+				new() { Key = "red", Name = "Red Ball", ShortName = "Red", Description = "Ages 8-10. A short court and a slower ball." },
+				new() { Key = "orange", Name = "Orange Ball", ShortName = "Orange", Description = "Ages 9-11. Three-quarter court, rallies and serves." },
 				new() { Key = "green", Name = "Green Dot", ShortName = "Green", Description = "Full court with a softer ball, first match play." },
 				new() { Key = "yellow", Name = "Yellow Ball", ShortName = "Yellow", Description = "Full court and ball; drills, points and doubles." }
 			],

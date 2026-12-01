@@ -3,13 +3,14 @@ namespace Rtc.Web.Pages.Sites;
 /// <summary>A site's hours by season: the seasons of the year around today, each with its runs of days that share hours (RTC-04).</summary>
 public static class HoursTable
 {
-	/// <param name="Days">"Daily", "Mon–Thu", "Fri", "Sat, Sun".</param>
-	/// <param name="Times">"9:00am–12:00pm", one per range; empty when closed.</param>
+	/// <param name="Days">"Daily", "Mon-Thu", "Fri", "Sat, Sun".</param>
+	/// <param name="Times">"9:00am-12:00pm", one per range; empty when closed.</param>
 	public sealed record Row( string Days, IReadOnlyList<string> Times );
 
-	/// <param name="Dates">"Sep 1 – May 31".</param>
+	/// <param name="Dates">"Sep 1 - May 31".</param>
 	/// <param name="IsNow">The season covering today.</param>
-	public sealed record Season( string Name, string Dates, bool IsNow, IReadOnlyList<Row> Rows );
+	/// <param name="Note">Staff's note for anything the rows can't say; null with none.</param>
+	public sealed record Season( string Name, string Dates, bool IsNow, IReadOnlyList<Row> Rows, string? Note = null );
 
 	/// <param name="seasons">The site's seasons.</param>
 	/// <returns>Seasons ending within the last year or starting within the next, the latest of each name, in date order.</returns>
@@ -21,9 +22,10 @@ public static class HoursTable
 			.OrderBy( s => s.FirstDate )
 			.Select( s => new Season(
 				s.Name,
-				$"{s.FirstDate:MMM d} – {s.LastDate:MMM d}",
+				$"{s.FirstDate:MMM d} - {s.LastDate:MMM d}",
 				s.FirstDate <= today && s.LastDate >= today,
-				Rows( hours[ s.Id ] )
+				Rows( hours[ s.Id ] ),
+				s.Note
 			) )
 	];
 
@@ -36,7 +38,7 @@ public static class HoursTable
 				Flag: day.Day,
 				Times: (IReadOnlyList<string>)[ .. byDay[ (DayOfWeek)( ( i + 1 ) % 7 ) ]
 					.OrderBy( h => h.Opens )
-					.Select( h => $"{SiteHours.Clock( h.Opens )}–{SiteHours.Clock( h.Closes )}" ) ]
+					.Select( h => $"{SiteHours.Clock( h.Opens )}-{SiteHours.Clock( h.Closes )}" ) ]
 			) )
 			.GroupBy( d => string.Join( "|", d.Times ) )
 			.Select( g => new

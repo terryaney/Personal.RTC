@@ -29,7 +29,7 @@ public static class UpdateImport
 			EventTitle: "Rochester City Championships",
 			Differences: new()
 			{
-				[ "Date:" ] = "the event's June 19–21, 2026 shows (it starts with Friday night's round robin)",
+				[ "Date:" ] = "the event's June 19-21, 2026 shows (it starts with Friday night's round robin)",
 				[ "Parent Child Doubles" ] = "the divisions are now in the event's approved text"
 			} ),
 		[ "Adult Doubles Tournament" ] = new(
@@ -49,7 +49,7 @@ public static class UpdateImport
 		[ "Members Daytime Play Package" ] = new(
 			"Members Daytime Play Package",
 			"""
-			For $99 a month, members can play 1.5 hours of singles or 2 hours of doubles, Monday to Friday, 8am–4pm.
+			For $99 a month, members can play 1.5 hours of singles or 2 hours of doubles, Monday to Friday, 8am-4pm.
 
 			- Play up to 5 days a week with no court fees
 			- Month to month, no long-term commitment
@@ -59,11 +59,11 @@ public static class UpdateImport
 		[ "Free Adult Beginner/Advanced Beginner Lessons" ] = new(
 			"Free Adult Beginner/Advanced Beginner Lessons",
 			"""
-			Free lessons for adults (18+) who are new to tennis or building on the basics, on the first Saturday of each month, 3:30–4:30pm. Open to members and the public, with drills and play-based instruction.
+			Free lessons for adults (18+) who are new to tennis or building on the basics, on the first Saturday of each month, 3:30-4:30pm. Open to members and the public, with drills and play-based instruction.
 
 			Sign up at the front desk or call 507-288-4851.
 			""",
-			Banner: new( "1st Saturday of each month, 3:30–4:30pm. Members and public welcome.", "Sign up: (507) 288-4851", "tel:+15072884851" ),
+			Banner: new( "1st Saturday of each month, 3:30-4:30pm. Members and public welcome.", "Sign up: (507) 288-4851", "tel:+15072884851" ),
 			ImageFile: "Gallery.HomeImage1.jpg" )
 	};
 

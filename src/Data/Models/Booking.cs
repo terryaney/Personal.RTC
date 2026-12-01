@@ -32,7 +32,7 @@ public class Booking
 	public string? ProgramSchedule { get; set; }
 	/// <summary>The level's name as saved.</summary>
 	public string? ProgramLevel { get; set; }
-	/// <summary>A Class / Program booking's public line under its name, e.g. "QS1 4:00–4:45 · QS2 4:45–5:30"; null for none.</summary>
+	/// <summary>A Class / Program booking's public line under its name, e.g. "QS1 4:00-4:45 · QS2 4:45-5:30"; null for none.</summary>
 	public string? CourtDisplay { get; set; }
 	public string? Instructor { get; set; }
 	/// <summary>A Closed court's reason, shown publicly under "Closed"; null for none.</summary>

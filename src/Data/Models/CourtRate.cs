@@ -26,14 +26,14 @@ public sealed record RateWindow( RateDays Days, TimeOnly From, TimeOnly Until )
 		( RateDays.Friday, "Fri" ), ( RateDays.Saturday, "Sat" ), ( RateDays.Sunday, "Sun" )
 	];
 
-	/// <returns>e.g. "4:00 PM–10:00 PM".</returns>
-	public string Hours() => $"{From:h:mm tt}–{Until:h:mm tt}";
+	/// <returns>e.g. "4:00 PM-10:00 PM".</returns>
+	public string Hours() => $"{From:h:mm tt}-{Until:h:mm tt}";
 
-	/// <returns>e.g. "Mon–Fri 4:00 PM–10:00 PM" or "Fri, Sun 5:00 PM–9:00 PM".</returns>
+	/// <returns>e.g. "Mon-Fri 4:00 PM-10:00 PM" or "Fri, Sun 5:00 PM-9:00 PM".</returns>
 	public override string ToString() => $"{DayList( Days )} {Hours()}";
 
-	/// <param name="full">"Monday–Friday, Sunday" instead.</param>
-	/// <returns>e.g. "Mon–Fri, Sun": three or more days in a row as a range.</returns>
+	/// <param name="full">"Monday-Friday, Sunday" instead.</param>
+	/// <returns>e.g. "Mon-Fri, Sun": three or more days in a row as a range.</returns>
 	public static string DayList( RateDays days, bool full = false )
 	{
 		string Name( int i ) => full ? Week[ i ].Day.ToString() : Week[ i ].Name;
@@ -51,7 +51,7 @@ public sealed record RateWindow( RateDays Days, TimeOnly From, TimeOnly Until )
 				i++;
 			}
 
-			runs.Add( i - start >= 2 ? $"{Name( start )}–{Name( i )}" : i > start ? $"{Name( start )}, {Name( i )}" : Name( i ) );
+			runs.Add( i - start >= 2 ? $"{Name( start )}-{Name( i )}" : i > start ? $"{Name( start )}, {Name( i )}" : Name( i ) );
 		}
 
 		return string.Join( ", ", runs );

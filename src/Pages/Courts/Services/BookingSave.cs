@@ -30,14 +30,15 @@ public static class BookingSave
 	/// <param name="LevelKey">The picked program's level; null for the program alone.</param>
 	/// <param name="EventId">Class / Program's picked club event.</param>
 	/// <param name="CourtDisplay">Class / Program's public line under its name; blank for none.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null );
+	/// <param name="Replaces">Book Again: the booking to cancel once this new one saves; null otherwise.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, int? Replaces = null );
 
 	/// <param name="BookingId">The booking to delete.</param>
 	/// <param name="Scope">A series date: "one" or "following".</param>
 	public sealed record DeleteInput( int BookingId, string? Scope = null );
 
 	/// <param name="Problem">Why it wasn't deleted; null once it is.</param>
-	/// <param name="Message">"Deleted: Reservation, Court 4, 4pm–5pm, Sunday, November 29."</param>
+	/// <param name="Message">"Deleted: Reservation, Court 4, 4pm-5pm, Sunday, November 29."</param>
 	public sealed record Deleted( string? Problem, string? Message );
 
 	public const int TextLimit = 100;
@@ -48,7 +49,7 @@ public static class BookingSave
 	/// <param name="Name">"Quinlan, Pat".</param>
 	public sealed record CheckGuest( string Name, bool ToAdd, bool FeeWaived );
 
-	/// <param name="Booked">"Pat Quinlan is already booked 4pm–5pm on Court 3. Book them here too?"</param>
+	/// <param name="Booked">"Pat Quinlan is already booked 4pm-5pm on Court 3. Book them here too?"</param>
 	/// <param name="Closing">A Closed booking's cancelled and shortened bookings and who to tell; null otherwise.</param>
 	/// <param name="Skipped">The new dates a series can't take, "Wednesday, December 23: closed"; left out when it saves.</param>
 	/// <param name="Conflicts">Later dates that can't take a change to all that follow; staff choose to leave or cancel them.</param>
@@ -533,7 +534,7 @@ public static class BookingSave
 		return new Deleted( null, $"Deleted: {Say( booking )}, {Long( booking.Date )}{more}." );
 	}
 
-	/// <returns>"Reservation, Court 4, 4pm–5pm", "Hanson Group, Courts 5 and 6, 6pm–8pm": the type or its name, the courts it starts on and its whole time.</returns>
+	/// <returns>"Reservation, Court 4, 4pm-5pm", "Hanson Group, Courts 5 and 6, 6pm-8pm": the type or its name, the courts it starts on and its whole time.</returns>
 	public static string Say( Booking booking )
 	{
 		var title = booking.Type switch
@@ -607,12 +608,12 @@ public static class BookingSave
 		return details;
 	}
 
-	/// <returns>"Junior Development – Red Ball", the program as the schedule shows it; null with no program.</returns>
-	public static string? ProgramTitle( string? name, string? level ) => name is null ? null : level is null ? name : $"{name} – {level}";
+	/// <returns>"Junior Development - Red Ball", the program as the schedule shows it; null with no program.</returns>
+	public static string? ProgramTitle( string? name, string? level ) => name is null ? null : level is null ? name : $"{name} - {level}";
 
-	/// <returns>"Instructional Leagues – Evenings – 3.5", as the Class or Program picker lists it.</returns>
+	/// <returns>"Instructional Leagues - Evenings - 3.5", as the Class or Program picker lists it.</returns>
 	public static string? ProgramFull( string? name, string? schedule, string? level ) =>
-		name is null ? null : string.Join( " – ", new[] { name, schedule, level }.Where( p => p is not null ) );
+		name is null ? null : string.Join( " - ", new[] { name, schedule, level }.Where( p => p is not null ) );
 
 	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
 	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;
@@ -712,7 +713,7 @@ public static class BookingSave
 	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except ) =>
 		ClashText( await StaffBookings.ListAsync( db, site.Id, date, except ), stretches ) is { } clash ? $"{clash}. Court Availability above shows what's free." : null;
 
-	/// <returns>"Court 5 is already booked 4pm–5pm: Reservation (Pat Quinlan)" for the first chosen court one of <paramref name="items"/> holds; null when none does.</returns>
+	/// <returns>"Court 5 is already booked 4pm-5pm: Reservation (Pat Quinlan)" for the first chosen court one of <paramref name="items"/> holds; null when none does.</returns>
 	public static string? ClashText( IReadOnlyList<CourtSchedule.Item> items, IReadOnlyList<Stretch> stretches )
 	{
 		foreach ( var stretch in stretches )
@@ -861,7 +862,7 @@ public static class BookingSave
 	/// <returns>"4:00pm".</returns>
 	private static string Clock( int minutes ) => SiteHours.Clock( Time( minutes ) );
 
-	/// <returns>"4pm–5:30pm".</returns>
+	/// <returns>"4pm-5:30pm".</returns>
 	private static string Range( int from, int to ) => OpenTimes.Range( from, to );
 
 	private static TimeOnly Time( int minutes ) => new( minutes / 60 % 24, minutes % 60 );

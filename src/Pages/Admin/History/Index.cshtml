@@ -139,7 +139,7 @@
 				}
 				@if ( version.CanRestore )
 				{
-					<form method="post" action="?handler=Restore" asp-antiforgery="true" class="d-flex justify-content-end mt-3"
+					<form method="post" action="@Model.RestoreAction" asp-antiforgery="true" class="d-flex justify-content-end mt-3"
 						  data-confirm="@confirm" data-confirm-title="Restore This Change?" data-confirm-button="Restore">
 						<input type="hidden" name="historyId" value="@version.Id" />
 						<button type="submit" class="btn btn-sm btn-outline-primary">Restore this Change</button>

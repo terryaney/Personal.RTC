@@ -9,7 +9,7 @@ public static class BookingClose
 {
 	public enum Outcome { Cancelled, Shortened, LosesCourts }
 
-	/// <param name="Where">"Court 4, 4pm–5pm": its courts and time before closing.</param>
+	/// <param name="Where">"Court 4, 4pm-5pm": its courts and time before closing.</param>
 	/// <param name="Start">The booking's start after the change, minutes after midnight; its old start when cancelled.</param>
 	/// <param name="Keep">The segments left, with their new times; empty when cancelled.</param>
 	/// <param name="Lost">The courts a booking on several courts at once gives up.</param>
@@ -19,7 +19,7 @@ public static class BookingClose
 	public sealed record Player( string Name, string? Email );
 
 	/// <summary>What Save's confirm lists and Booking Saved repeats.</summary>
-	/// <param name="Affected">"Reservation, Court 4, 4pm–5pm: cancelled", one per booking.</param>
+	/// <param name="Affected">"Reservation, Court 4, 4pm-5pm: cancelled", one per booking.</param>
 	/// <param name="Players">Each cancelled or changed Reservation's players, once each.</param>
 	/// <param name="Groups">The PCT bookings' group names; a booking with No Group is only under <paramref name="Affected"/>.</param>
 	/// <param name="Pros">The instructors of the Private Lessons changed.</param>
@@ -205,6 +205,18 @@ public static class BookingClose
 			}
 		}
 	}
+
+	/// <returns>Who the desk tells about a booking it can't keep: each player with a phone or email ("Pat Quinlan 507-555-0100"), "PCT group Monday 3.5s", "Tell John Kauss"; empty when there's nobody. Needs <see cref="BookingHistory.WithParts"/>.</returns>
+	public static IReadOnlyList<string> Tell( Booking booking ) => booking.Type switch
+	{
+		BookingType.Pct when booking.PctGroup is not null => [ $"PCT group {booking.PctGroup.Name}" ],
+		BookingType.PrivateLesson when !string.IsNullOrWhiteSpace( booking.Instructor ) => [ $"Tell {booking.Instructor}" ],
+		BookingType.Program => [ "Tell its pro and players" ],
+		_ => [ .. booking.Players
+			.OrderBy( p => p.Sort )
+			.DistinctBy( p => p.MemberId )
+			.Select( p => string.Join( " · ", new[] { p.Name, p.Member.Phone ?? p.Member.Email }.Where( part => !string.IsNullOrWhiteSpace( part ) ) ) ) ]
+	};
 
 	/// <returns>"Court 4", "Courts 5 and 6", "Courts 1, 2 and 3".</returns>
 	public static string CourtsSay( IReadOnlyList<int> courts ) => courts.Count == 1

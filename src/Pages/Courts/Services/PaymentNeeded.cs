@@ -6,7 +6,7 @@ namespace Rtc.Web.Pages.Courts;
 public static class PaymentNeeded
 {
 	/// <param name="Id">The <see cref="BookingPlayer"/> row.</param>
-	/// <param name="Where">"Court 4, 4pm–5pm": the courts the booking starts on and its whole time.</param>
+	/// <param name="Where">"Court 4, 4pm-5pm": the courts the booking starts on and its whole time.</param>
 	public sealed record Player( int Id, int BookingId, string Name, string Where );
 
 	/// <returns>Ordered by the booking's start, then its players' order.</returns>

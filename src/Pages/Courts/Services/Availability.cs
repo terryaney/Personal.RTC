@@ -7,7 +7,7 @@ public static class Availability
 
 	/// <param name="Count">How many reservations of the column's length could still start then; never 0.</param>
 	/// <param name="Start">Minutes after midnight.</param>
-	/// <param name="Times">"4pm–5pm".</param>
+	/// <param name="Times">"4pm-5pm".</param>
 	public sealed record StartTime( int Count, int Start, string Times );
 
 	/// <param name="Starts">The next three start times with a reservation free; empty when none are left that day.</param>
@@ -35,7 +35,7 @@ public static class Availability
 				var count = CourtDay.Capacity( day, new TimeOnly( start / 60, start % 60 ), minutes );
 				if ( count == 0 ) continue;
 
-				starts.Add( new StartTime( count, start, $"{Short( start )}–{Short( start + minutes )}" ) );
+				starts.Add( new StartTime( count, start, $"{Short( start )}-{Short( start + minutes )}" ) );
 			}
 
 			return new Column( minutes, starts );

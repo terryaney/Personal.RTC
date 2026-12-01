@@ -1,0 +1,47 @@
+@model (string Index, Rtc.Web.Pages.Admin.Seasons.SeasonModel.HoursInput Row)
+@{
+	var name = $"Input.WeeklyHours[{Model.Index}]";
+	var id = $"Input_WeeklyHours_{Model.Index}__";
+	string? Error( string field ) => ViewData.ModelState[ $"{name}.{field}" ]?.Errors.FirstOrDefault()?.ErrorMessage;
+	(DayOfWeek Day, string Label)[] week =
+	[
+		( DayOfWeek.Monday, "Mon" ), ( DayOfWeek.Tuesday, "Tue" ), ( DayOfWeek.Wednesday, "Wed" ), ( DayOfWeek.Thursday, "Thu" ),
+		( DayOfWeek.Friday, "Fri" ), ( DayOfWeek.Saturday, "Sat" ), ( DayOfWeek.Sunday, "Sun" )
+	];
+}
+<div class="row g-2 align-items-start border rounded p-2 mb-2 mx-0" data-row>
+	<div class="col-lg-6">
+		<div class="form-label mb-1" id="@( id )Days">Days</div>
+		<div class="d-flex flex-wrap gap-1" role="group" aria-labelledby="@( id )Days">
+			@foreach ( var day in week )
+			{
+				<input type="checkbox" class="btn-check" id="@( id )Days_@day.Day" name="@( name ).Days" value="@day.Day" autocomplete="off" checked="@Model.Row.Days.Contains( day.Day )" />
+				<label class="btn btn-sm btn-outline-primary" for="@( id )Days_@day.Day">@day.Label</label>
+			}
+		</div>
+		@if ( Error( "Days" ) is { } daysError )
+		{
+			<span class="field-validation-error">@daysError</span>
+		}
+	</div>
+	<div class="col-5 col-lg-2">
+		<label class="form-label mb-1" for="@( id )Opens">Opens</label>
+		<input type="time" step="1800" class="form-control@( Error( "Opens" ) is null ? "" : " input-validation-error" )" id="@( id )Opens" name="@( name ).Opens" value="@Model.Row.Opens?.ToString( "HH:mm" )" />
+		@if ( Error( "Opens" ) is { } opensError )
+		{
+			<span class="field-validation-error">@opensError</span>
+		}
+	</div>
+	<div class="col-5 col-lg-2">
+		<label class="form-label mb-1" for="@( id )Closes">Closes</label>
+		<input type="time" step="1800" class="form-control@( Error( "Closes" ) is null ? "" : " input-validation-error" )" id="@( id )Closes" name="@( name ).Closes" value="@Model.Row.Closes?.ToString( "HH:mm" )" />
+		@if ( Error( "Closes" ) is { } closesError )
+		{
+			<span class="field-validation-error">@closesError</span>
+		}
+	</div>
+	<div class="col-2 col-lg-2 text-end">
+		<span class="form-label d-block mb-1">&nbsp;</span>
+		<button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>Remove</button>
+	</div>
+</div>

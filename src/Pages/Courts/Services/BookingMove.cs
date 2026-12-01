@@ -11,7 +11,7 @@ public static class BookingMove
 	/// <param name="Conflicts">"leave" or "cancel", as Save's confirm.</param>
 	public sealed record Input( int BookingId, int Start, IReadOnlyList<int> Courts, string? Scope, string? Conflicts, bool Confirmed );
 
-	/// <param name="Message">"Moved to Courts 3–4, 5pm–6:30pm."</param>
+	/// <param name="Message">"Moved to Courts 3-4, 5pm-6:30pm."</param>
 	/// <param name="From">Where it was, for Undo.</param>
 	public sealed record Moved( string Message, Place From );
 
@@ -80,7 +80,7 @@ public static class BookingMove
 		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, anyStart );
 		if ( result.Saved is not { } saved ) return new Result( result.Problem, result.Check, null );
 
-		var where = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {courts[ 0 ]}–{courts[ ^1 ]}";
+		var where = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {courts[ 0 ]}-{courts[ ^1 ]}";
 		var more = saved.Following switch { 0 => "", 1 => ", and the later date in the series", _ => $", and the {saved.Following} later dates in the series" };
 
 		return new Result( null, null, new Moved( $"Moved to {where}, {OpenTimes.Range( input.Start, input.Start + length )}{more}.", new Place( start, from ) ) );

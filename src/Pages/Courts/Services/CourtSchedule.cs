@@ -17,9 +17,9 @@ public static class CourtSchedule
 	/// <param name="ColumnEnd">The grid line after the last court.</param>
 	/// <param name="Row">The first half hour's grid row, counting the header as 1.</param>
 	/// <param name="Kind">"member", "pct", "class", "private" or "closed", for the block's colour.</param>
-	/// <param name="Times">"4pm–5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
+	/// <param name="Times">"4pm-5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
 	/// <param name="Booking">Staff only: the booking a click opens; null for the public.</param>
-	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm–5pm".</param>
+	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm-5pm".</param>
 	/// <param name="Drags">Staff who may change it, and it's one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
 	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags );
 
@@ -46,13 +46,14 @@ public static class CourtSchedule
 	/// <param name="staff">Blocks carry their booking, so a click opens it.</param>
 	/// <param name="deletes">Blocks get a trash can, and the solid ones can be dragged.</param>
 	/// <param name="earliest">See <see cref="View.Earliest"/>.</param>
-	/// <returns>Null when the site is closed that day.</returns>
+	/// <returns>Null when the site has no hours that day (closed for the season). A day an exception closes keeps its usual rows, under a Closed block.</returns>
 	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false, int? earliest = null )
 	{
-		if ( !day.Hours.IsOpen ) return null;
+		var span = day.Hours.Span;
+		if ( span.Count == 0 ) return null;
 
-		var opens = day.Hours.Ranges.Min( r => Minutes( r.Opens ) );
-		var closes = day.Hours.Ranges.Max( r => Minutes( r.Closes ) );
+		var opens = span.Min( r => Minutes( r.Opens ) );
+		var closes = span.Max( r => Minutes( r.Closes ) );
 		var slots = ( closes - opens ) / CourtDay.SlotMinutes;
 
 		var rows = Enumerable.Range( 0, slots )
@@ -101,6 +102,8 @@ public static class CourtSchedule
 			}
 		}
 
+		blocks.AddRange( Shut( day, opens, closes ) );
+
 		var nowMinute = now is { } time ? Minutes( time ) : -1;
 		var showNow = nowMinute >= opens && nowMinute < closes;
 
@@ -116,7 +119,35 @@ public static class CourtSchedule
 		);
 	}
 
-	/// <returns>"Reservation, Court 4, 4pm–5pm": the title, the courts the booking starts on and its whole time.</returns>
+	/// <returns>One Closed block across every court per stretch of usual hours that an exception closed.</returns>
+	private static IEnumerable<Block> Shut( CourtDay day, int opens, int closes )
+	{
+		bool In( IEnumerable<SiteHours.Range> ranges, int slot ) => ranges.Any( r => Minutes( r.Opens ) <= slot && slot + CourtDay.SlotMinutes <= Minutes( r.Closes ) );
+		var usual = day.Hours.Usual ?? [];
+		int? from = null;
+
+		for ( var slot = opens; slot <= closes; slot += CourtDay.SlotMinutes )
+		{
+			var shut = slot < closes && In( usual, slot ) && !In( day.Hours.Ranges, slot );
+
+			if ( shut )
+			{
+				from ??= slot;
+				continue;
+			}
+
+			if ( from is not { } start ) continue;
+
+			yield return new Block(
+				2, day.Courts.Count + 2,
+				( start - opens ) / CourtDay.SlotMinutes + 2, ( slot - opens ) / CourtDay.SlotMinutes + 2,
+				"closed", "Closed", day.Hours.Reason, OpenTimes.Range( start, slot ), false, null, null, false
+			);
+			from = null;
+		}
+	}
+
+	/// <returns>"Reservation, Court 4, 4pm-5pm": the title, the courts the booking starts on and its whole time.</returns>
 	private static string Say( List<Item> parts )
 	{
 		var start = parts.Min( p => p.Start );

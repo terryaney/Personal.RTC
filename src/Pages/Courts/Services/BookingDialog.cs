@@ -32,7 +32,8 @@ public static class BookingDialog
 	/// <param name="Booking">The booking opened for Edit Booking; null for a new one.</param>
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
 	/// <param name="Groups">The site's PCT groups by name, for Permanent Court Time's Group.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null );
+	/// <param name="Again">Book Again: the booking a new one replaces, whose values fill New Booking; null otherwise.</param>
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
@@ -52,7 +53,7 @@ public static class BookingDialog
 
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Type">A <see cref="BookingType"/> name.</param>
-	/// <param name="Say">"Reservation, Court 4, 4pm–5pm", for the delete confirm.</param>
+	/// <param name="Say">"Reservation, Court 4, 4pm-5pm", for the delete confirm.</param>
 	/// <param name="Series">"Every Wednesday, until May 12" for a series date; null otherwise.</param>
 	/// <param name="SeriesUntil">The series' last date, "yyyy-MM-dd", for Until on Change This and All That Follow; null when not a series.</param>
 	/// <param name="Program">A Class / Program's program, level, schedule or event, with their current names; null for other types.</param>
@@ -79,7 +80,26 @@ public static class BookingDialog
 		var start = Minutes( booking.Start );
 		var view = await LoadAsync( db, site, booking.Date, now, anyStart, booking.Id, start, [ .. booking.Players.Select( p => p.CourtRateId ) ], booking.PctGroupId );
 
-		var editing = new Editing(
+		return view with { Booking = await EditingOfAsync( db, site, booking ) };
+	}
+
+	/// <summary>Book Again: New Booking on <paramref name="date"/>, filled from booking <paramref name="again"/>, which the save then cancels.</summary>
+	/// <returns>Null when that booking isn't at the site or was cancelled.</returns>
+	public static async Task<View?> LoadAgainAsync( RtcDbContext db, Site site, DateOnly date, int again, DateTime now, bool anyStart )
+	{
+		var booking = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == again && b.SiteId == site.Id && b.CancelledAt == null );
+		if ( booking is null ) return null;
+
+		var view = await LoadAsync( db, site, date, now, anyStart, null, null, [ .. booking.Players.Select( p => p.CourtRateId ) ], booking.PctGroupId );
+
+		return view with { Again = await EditingOfAsync( db, site, booking ) };
+	}
+
+	private static async Task<Editing> EditingOfAsync( RtcDbContext db, Site site, Booking booking )
+	{
+		var start = Minutes( booking.Start );
+
+		return new Editing(
 			booking.Id,
 			start,
 			Minutes( booking.End ),
@@ -111,8 +131,6 @@ public static class BookingDialog
 			booking.Series is { } rule ? BookingRepeat.LastRun( rule ).ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ) : null,
 			booking.CourtDisplay
 		);
-
-		return view with { Booking = editing };
 	}
 
 	/// <returns>The booking's class as a choice with its current names, so the picker shows it even when its level or program has since been deleted; null for no class.</returns>
@@ -287,7 +305,7 @@ public static class BookingDialog
 
 	public static RateDays DayFlag( DateOnly date ) => date.DayOfWeek == DayOfWeek.Sunday ? RateDays.Sunday : (RateDays)( 1 << ( (int)date.DayOfWeek - 1 ) );
 
-	/// <returns>"$24/hr per court · Mon–Fri 4:00 PM–9:00 PM", "$0", "Type an hourly price".</returns>
+	/// <returns>"$24/hr per court · Mon-Fri 4:00 PM-9:00 PM", "$0", "Type an hourly price".</returns>
 	private static string Note( CourtRate rate )
 	{
 		var price = rate.Kind == CourtRateKind.Custom ? "Type an hourly price"

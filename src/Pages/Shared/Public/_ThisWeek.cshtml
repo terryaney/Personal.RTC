@@ -8,7 +8,7 @@
 			<div>
 				@foreach ( var item in day.Items )
 				{
-					<p><strong>@item.Title</strong>@if ( item.Detail is not null ) {<small>@item.Detail.Replace( "–", "⁠–⁠" )</small>}</p>
+					<p><strong>@item.Title</strong>@if ( item.Detail is not null ) {<small>@item.Detail.Replace( "-", "⁠-⁠" )</small>}</p>
 				}
 			</div>
 		</li>

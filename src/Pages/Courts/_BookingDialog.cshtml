@@ -10,7 +10,9 @@
 	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.Site.Code, date } )"
 	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.Site.Code } )"
 	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.Site.Code } )"
-	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.Site.Code } )">
+	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.Site.Code } )"
+	data-book-again="@Model.AgainId"
+	data-book-back="@Model.BackUrl">
 	<div class="modal-dialog modal-lg">
 		<form class="modal-content" data-book-form novalidate>
 			@Html.AntiForgeryToken()

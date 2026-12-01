@@ -72,7 +72,7 @@ public static class BookingHistory
 		} );
 	}
 
-	/// <returns>"Court 4", "Courts 5, 6", or "Court 4 4pm–4:30pm → Court 3 4:30pm–5pm" for a booking that moves.</returns>
+	/// <returns>"Court 4", "Courts 5, 6", or "Court 4 4pm-4:30pm → Court 3 4:30pm-5pm" for a booking that moves.</returns>
 	private static string Courts( Booking booking )
 	{
 		var stretches = booking.Segments

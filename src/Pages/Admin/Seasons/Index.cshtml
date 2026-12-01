@@ -1,0 +1,135 @@
+@page "/admin/{site:adminsite}/seasons"
+@model Rtc.Web.Pages.Admin.Seasons.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( Model.SiteCode );
+	var canCancel = User.MakesBookings();
+}
+
+@section SubNavHistory {
+	@if ( Model.IsDraft )
+	{
+		var history = Url.HistoryUrl();
+		<a href="@history?@IndexModel.ShowKey=@IndexModel.ShowSeasons" class="btn btn-sm btn-secondary admin-panel-btn" title="View Season History"><svg aria-hidden="true"><use href="#admin-i-history" /></svg><span class="admin-btn-label">View Season History</span></a>
+		<a href="@history?@IndexModel.ShowKey=@IndexModel.ShowExceptions" class="btn btn-sm btn-secondary admin-panel-btn" title="View Exception History"><svg aria-hidden="true"><use href="#admin-i-history" /></svg><span class="admin-btn-label">View Exception History</span></a>
+	}
+	else
+	{
+		<partial name="_HistoryButton" />
+	}
+}
+
+<p class="text-body-secondary mb-4">When the site is open: each season's weekly hours and schedule exceptions (closures, special hours and extra hours).</p>
+
+<div class="d-flex align-items-center gap-2 border-bottom pb-2 mb-3">
+	<h2 class="h5 mb-0">Seasons</h2>
+	<a class="btn btn-sm btn-outline-primary ms-auto admin-add-btn" href="@Url.Page( "/Admin/Seasons/Season", new { site = Model.SiteCode } )" aria-label="@SeasonModel.AddHeading"><svg aria-hidden="true"><use href="#admin-i-plus" /></svg>Add</a>
+</div>
+@if ( Model.IsDraft )
+{
+	<p class="small text-body-secondary">You're editing the Seasonal Maintenance draft: season changes go live when the draft is applied.</p>
+}
+@if ( Model.Seasons.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No seasons yet. Without one, the site shows as closed for the season.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col" style="width: 20%">Season</th><th scope="col" style="width: 24%">Dates</th><th scope="col">Weekly Hours</th><th scope="col" style="width: 8rem">Ball Machines</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var season in Model.Seasons )
+				{
+					var editUrl = Url.Page( "/Admin/Seasons/Season", new { site = Model.SiteCode, id = season.Id } )!;
+					<tr data-id="@season.Id" data-name="@season.Name">
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="@( new RowMenu( season.Name, editUrl, null, Actions: season.Outside == 0 || !canCancel ? null : [ new( "Cancel All Bookings", Url.Page( "/Admin/Seasons/Season", "CancelAll", new { site = Model.SiteCode, id = season.Id, back = "list" } )!, "admin-i-trash", IndexModel.CancelAllWarning( season ), "Cancel All Bookings?", "Cancel All", Danger: true ) ] ) )" />
+								<span>
+									<a href="@editUrl" class="admin-row-link">@season.Name</a>
+									@if ( season.Status is { } status )
+									{
+										<span class="badge rounded-pill admin-chip @( status == "Current" ? "admin-chip-success" : "admin-chip-neutral" ) ms-1">@status</span>
+									}
+								</span>
+							</div>
+						</td>
+						<td data-label="Dates">@season.Dates</td>
+						<td data-label="Weekly Hours">
+							@for ( var i = 0; i < season.Hours.Count; i++ )
+							{
+								<div>
+									@season.Hours[ i ]
+									@if ( i == 0 && season.Outside > 0 )
+									{
+										<span class="badge rounded-pill text-bg-danger ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@IndexModel.AffectedText( season.Outside ) outside these hours">@season.Outside</span>
+									}
+								</div>
+							}
+						</td>
+						<td data-label="Ball Machines">@season.BallMachines</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+<div class="d-flex align-items-center gap-2 border-bottom pb-2 mb-2 mt-5">
+	<h2 class="h5 mb-0" id="schedule-exceptions">Schedule Exceptions</h2>
+	<div class="dropdown ms-auto">
+		<button type="button" class="btn btn-sm btn-outline-primary admin-add-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@ScheduleExceptionModel.AddHeading"><svg aria-hidden="true"><use href="#admin-i-plus" /></svg>Add</button>
+		<div class="dropdown-menu dropdown-menu-end admin-menu admin-add-menu">
+			@foreach ( var kind in ScheduleExceptionModel.Kinds )
+			{
+				<a class="dropdown-item" href="@Url.Page( "/Admin/Seasons/ScheduleException", new { site = Model.SiteCode, kind = kind.Kind } )">
+					<span class="admin-picker-label">
+						<span>@kind.Label</span>
+						<span class="admin-picker-note">@kind.Note</span>
+					</span>
+				</a>
+			}
+		</div>
+	</div>
+</div>
+<p class="small text-body-secondary">Each one replaces its season's hours on its days the moment it's saved@( Model.IsDraft ? Html.Raw( ", <strong>even during Seasonal Maintenance</strong>" ) : null ).  Bookings, Home page, and the site's hours table all read these.</p>
+@if ( Model.Exceptions.Count == 0 )
+{
+	<p class="text-body-secondary mb-4">No upcoming exceptions.</p>
+}
+else
+{
+	<div class="admin-table-card mb-4">
+		<table class="admin-table">
+			<thead>
+				<tr><th scope="col" style="width: 24%">Dates</th><th scope="col">Exception</th><th scope="col">Reason</th><th scope="col" style="width: 9rem">Home Alert</th></tr>
+			</thead>
+			<tbody>
+				@foreach ( var row in Model.Exceptions )
+				{
+					var editUrl = Url.Page( "/Admin/Seasons/ScheduleException", new { site = Model.SiteCode, id = row.Id } )!;
+					<tr data-id="@row.Id" data-name="@row.Name">
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "DeleteScheduleException", "id", row.Id, IndexModel.DeleteWarning( row ), "Delete This Exception?", Strong: IndexModel.DeleteStrong( row ) ), Actions: row.Outside == 0 || !canCancel ? null : [ new( "Cancel All Bookings", Url.Page( "/Admin/Seasons/ScheduleException", "CancelAll", new { site = Model.SiteCode, id = row.Id, back = "list" } )!, "admin-i-trash", IndexModel.CancelAllWarning( row ), "Cancel All Bookings?", "Cancel All", Danger: true ) ] ) )" />
+								<a href="@editUrl" class="admin-row-link">@row.Dates</a>
+							</div>
+						</td>
+						<td data-label="Exception">
+							@row.Change
+							@if ( row.Outside > 0 )
+							{
+								<span class="badge rounded-pill text-bg-danger ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@IndexModel.AffectedText( row.Outside )">@row.Outside</span>
+							}
+						</td>
+						<td data-label="Reason">@row.Reason</td>
+						<td data-label="Home Alert">@row.Alert</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

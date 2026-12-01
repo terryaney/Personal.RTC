@@ -27,8 +27,8 @@
 			<div class="dropdown-divider"></div>
 			@foreach ( var action in Model.Actions ?? [] )
 			{
-				<form method="post" action="@action.Url" asp-antiforgery="true" data-confirm="@action.Confirm" data-confirm-title="@action.Title" data-confirm-button="@action.Button">
-					<button type="submit" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@action.Icon" /></svg>@action.Label</button>
+				<form method="post" action="@action.Url" asp-antiforgery="true" data-confirm="@action.Confirm" data-confirm-title="@action.Title" data-confirm-button="@action.Button" data-confirm-tone="@( action.Danger ? "danger" : null )">
+					<button type="submit" class="dropdown-item @( action.Danger ? "admin-menu-danger" : null )"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@action.Icon" /></svg>@action.Label</button>
 				</form>
 			}
 			@foreach ( var dialog in Model.Dialogs ?? [] )
@@ -60,7 +60,7 @@
 		else if ( Model.Delete is { } delete )
 		{
 			<form method="post" asp-page-handler="@delete.Handler"
-				  data-confirm="@delete.Confirm" data-confirm-title="@delete.Title" data-confirm-button="@delete.Button" data-confirm-tone="danger">
+				  data-confirm="@delete.Confirm" data-confirm-strong="@delete.Strong" data-confirm-title="@delete.Title" data-confirm-button="@delete.Button" data-confirm-tone="danger">
 				<input type="hidden" name="@delete.IdField" value="@delete.Id" />
 				<button type="submit" class="dropdown-item admin-menu-danger"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>@delete.Label</button>
 			</form>

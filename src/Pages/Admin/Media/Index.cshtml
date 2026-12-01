@@ -99,7 +99,7 @@ else if ( Model.Folder is null )
 						var url = Rtc.Web.Pages.Admin.Events.GalleryModel.UrlFor( Url, row.EventId, row.OccurrenceId );
 						<tr>
 							<td><a href="@url" class="admin-row-link">@row.Name</a></td>
-							<td data-label="Dates">@row.FirstDate?.ToString( "MMM d" )@( row.LastDate != row.FirstDate ? $" – {row.LastDate:MMM d}" : "" )</td>
+							<td data-label="Dates">@row.FirstDate?.ToString( "MMM d" )@( row.LastDate != row.FirstDate ? $" - {row.LastDate:MMM d}" : "" )</td>
 							<td data-label="Images">@row.Images</td>
 							<td data-label="Last Upload">@row.LastUpload.ToString( "MMM d, yyyy h:mm tt" )</td>
 						</tr>

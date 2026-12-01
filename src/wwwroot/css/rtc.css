@@ -418,6 +418,63 @@ h3 {
 	color: var(--rtc-optic);
 }
 
+/* Signed in: the staff name and menu at the right of the top bar, no taller than the bar */
+
+.rtc-staff-btn {
+	display: inline-flex;
+	gap: .4rem;
+	align-items: center;
+	padding: 0;
+	font: inherit;
+	color: var(--rtc-white);
+	background: none;
+	border: 0;
+}
+
+.rtc-staff-btn:hover,
+.rtc-staff-btn[aria-expanded=true] {
+	color: var(--rtc-optic);
+}
+
+.rtc-staff-btn svg {
+	width: .95rem;
+	height: .95rem;
+}
+
+.rtc-staff-menu {
+	--bs-dropdown-border-radius: 0;
+	--bs-dropdown-font-size: .9rem;
+	--bs-dropdown-link-color: var(--rtc-navy);
+	--bs-dropdown-link-hover-color: #fff;
+	--bs-dropdown-link-hover-bg: var(--rtc-navy);
+	--bs-dropdown-link-active-bg: var(--rtc-navy);
+	--bs-dropdown-zindex: 1040;
+	min-width: 15rem;
+	font-stretch: 100%;
+}
+
+.rtc-util .rtc-staff-menu a.dropdown-item {
+	font-weight: 500;
+	color: var(--rtc-navy);
+}
+
+.rtc-util .rtc-staff-menu a.dropdown-item:hover,
+.rtc-util .rtc-staff-menu .dropdown-item:hover {
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+.rtc-staff-who {
+	padding: .35rem 1rem .25rem;
+	line-height: 1.35;
+	color: var(--rtc-navy);
+}
+
+.rtc-staff-who small {
+	display: block;
+	color: var(--rtc-muted);
+}
+
 /* Main menu: inline from xl, one menu button below it */
 
 .rtc-nav {
@@ -983,6 +1040,47 @@ li:first-child > .rtc-menu-group {
 .rtc-home-announce .rtc-announce {
 	padding-right: 0;
 	padding-left: 0;
+}
+
+/* Schedule alert strip: under the banner, the banner's colours turned around so it stands out */
+
+.rtc-home-alert {
+	background: var(--rtc-optic);
+}
+
+.rtc-announce.rtc-alert {
+	min-height: 0;
+	padding-right: 0;
+	padding-left: 0;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+}
+
+.rtc-alert .rtc-alert-lead {
+	display: inline-flex;
+	gap: .4rem;
+	align-items: center;
+	font-weight: 800;
+	font-stretch: 110%;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+}
+
+.rtc-alert .rtc-alert-lead svg {
+	width: 1.05rem;
+	height: 1.05rem;
+}
+
+.rtc-announce.rtc-alert > .rtc-announce-line {
+	background: var(--rtc-optic);
+}
+
+.rtc-alert .rtc-announce-next {
+	color: var(--rtc-navy);
+}
+
+.rtc-alert .rtc-announce-next:hover {
+	color: #000;
 }
 
 /* This Week at RTC: a column per day, a row per day below lg */
@@ -2166,6 +2264,13 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-hours tr.is-closed td {
+	color: var(--rtc-muted);
+}
+
+.rtc-hours td.rtc-hours-note {
+	font-size: .85rem;
+	font-weight: 500;
+	white-space: normal;
 	color: var(--rtc-muted);
 }
 
@@ -4552,21 +4657,54 @@ a.rtc-wk-step:hover {
 	white-space: nowrap;
 }
 
-/* Staff: the bar under the menu, the Open Times / Full Schedule switch, and quick-book's lines as actions */
-.rtc-staff-bar {
-	padding: .55rem 0;
-	font-size: .9rem;
-	color: #fff;
-	background: var(--rtc-navy);
+/* Staff: the Open Times / Full Schedule switch with its payment count, Close Now, and quick-book's lines as actions */
+.rtc-seg .rtc-pay-count {
+	margin-left: .4rem;
+	font-size: .72rem;
+	vertical-align: .1em;
 }
 
-.rtc-staff-bar form {
-	margin: 0;
+/* Book Again: which booking a new one replaces, above the day picker */
+.rtc-again {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1rem;
+	align-items: baseline;
+	justify-content: space-between;
+	margin-top: 1.1rem;
+	padding: .6rem .9rem;
+	font-size: .95rem;
+	background: var(--rtc-optic);
+	border-left: 4px solid var(--rtc-navy);
 }
 
-.rtc-staff-bar .rtc-staff-out,
-.rtc-staff-bar .rtc-staff-out:hover {
-	color: var(--rtc-optic);
+/* Close Now matches the switch's height */
+.rtc-week-top .rtc-close-now {
+	margin-left: auto;
+	--bs-btn-padding-x: 1rem;
+	--bs-btn-padding-y: .4rem;
+	--bs-btn-border-width: 2px;
+	--bs-btn-font-weight: 700;
+	--bs-btn-border-radius: 0;
+}
+
+/* The row's labels shorten when the row itself is narrow (a phone, or quick-book beside it), so nothing wraps */
+.rtc-week-main {
+	container-type: inline-size;
+}
+
+.rtc-week-top .rtc-narrow {
+	display: none;
+}
+
+@container (max-width: 29rem) {
+	.rtc-week-top .rtc-wide {
+		display: none;
+	}
+
+	.rtc-week-top .rtc-narrow {
+		display: inline;
+	}
 }
 
 .rtc-seg .btn {
@@ -5046,13 +5184,19 @@ a.rtc-wk-step:hover {
 	border-color: var(--rtc-ochre) !important;
 }
 
+.rtc-lg-closed {
+	background: var(--rtc-booked-sm);
+	border-color: var(--rtc-navy) !important;
+}
+
 .rtc-bk--closed {
 	background: var(--rtc-booked-sm);
 	border-color: var(--rtc-navy);
 	color: #fff;
 }
 
-.rtc-bk--closed .t {
+.rtc-bk--closed .t,
+.rtc-bk--closed .who {
 	color: #e3e8f0;
 }
 

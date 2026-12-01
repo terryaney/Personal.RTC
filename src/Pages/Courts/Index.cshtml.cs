@@ -21,9 +21,6 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>Signed in with the Bookings policy: every name, the Full Schedule switch, quick-book and any date (RTC-04).</summary>
 	public bool Staff { get; private set; }
 
-	/// <summary>The staff member's name and email, for the staff bar; empty for the public.</summary>
-	public string StaffName { get; private set; } = "";
-
 	/// <summary>Both sites, Indoor first, with their active court counts, for the site tabs.</summary>
 	public IReadOnlyList<(PublicLayout.SiteInfo Site, int Courts)> Tabs { get; private set; } = [];
 
@@ -59,8 +56,28 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
 	public IReadOnlyList<PaymentNeeded.Player> Payments { get; private set; } = [];
 
+	/// <summary>Book Again (<c>?again=</c>, from a schedule exception's Reschedule): the booking a new one replaces; null otherwise.</summary>
+	public int? AgainId { get; private set; }
+
+	/// <summary>"Reservation, Court 6, 9:30am-11am, Thursday, December 3": the booking being booked again.</summary>
+	public string? AgainSay { get; private set; }
+
+	/// <summary>Book Again's way back (<c>?back=</c>): the admin page Reschedule came from, returned to after the save; null otherwise.</summary>
+	public string? BackUrl { get; private set; }
+
+	/// <summary>Staff on today, with open time left: the staff bar offers Close Now.</summary>
+	public bool CanCloseNow { get; private set; }
+
+	/// <summary>Staff on today, after Close Now: the staff bar offers Reopen.</summary>
+	public bool CanReopen { get; private set; }
+
 	/// <returns>This page for the same site and day, with <paramref name="view"/>; app-relative.</returns>
 	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, ClubTime.Today( time ), view );
+
+	/// <returns>The Full Schedule button's tooltip while players are unpaid.</returns>
+	public static string PaymentsTip( int unpaid ) => unpaid == 1
+		? "There's 1 payment to collect. Open the Full Schedule for the Payment Needed list."
+		: $"There are {unpaid} payments to collect. Open the Full Schedule for the Payment Needed list.";
 
 	/// <returns>This page for today, in the same site and view; app-relative.</returns>
 	public string TodayPath( string siteCode ) => WeekStrip.Path( siteCode, ClubTime.Today( time ), ClubTime.Today( time ), View );
@@ -80,7 +97,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
-	public async Task<IActionResult> OnGetDialogAsync( string site, string? date, int? booking )
+	/// <param name="again">Book Again: the booking whose values fill New Booking.</param>
+	public async Task<IActionResult> OnGetDialogAsync( string site, string? date, int? booking, int? again )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
@@ -93,6 +111,11 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		}
 
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : DateOnly.FromDateTime( now );
+
+		if ( again is { } original )
+		{
+			return await BookingDialog.LoadAgainAsync( db, row, chosen, original, now, BooksAnyStart ) is { } view ? new JsonResult( view ) : NotFound();
+		}
 
 		return new JsonResult( await BookingDialog.LoadAsync( db, row, chosen, now, BooksAnyStart ) );
 	}
@@ -111,7 +134,17 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingSave.SaveAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+		var staff = User.FindFirstValue( ClaimTypes.Email )!;
+		var result = await BookingSave.SaveAsync( db, email, row, input, staff, ClubTime.Now( time ), BooksAnyStart );
+
+		if ( result.Saved is { } saved && input.BookingId is null && input.Replaces is { } original )
+		{
+			var cancelled = await BookingSave.DeleteAsync( db, row, original, BookingRepeat.Scope.One, staff, ClubTime.Now( time ), BooksAnyStart );
+			var line = cancelled.Problem ?? cancelled.Message ?? "";
+			result = result with { Saved = saved with { Facts = [ .. saved.Facts, new BookingSave.Fact( "Original", [ line ] ) ] } };
+		}
+
+		return new JsonResult( result );
 	}
 
 	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
@@ -145,6 +178,35 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		return set ? new NoContentResult() : NotFound();
 	}
 
+	/// <summary>Close Now's dialog: the time it closes and the bookings in it.</summary>
+	public async Task<IActionResult> OnGetCloseNowAsync( string site )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		return new JsonResult( await CloseNow.PlanAsync( db, row, ClubTime.Now( time ) ) );
+	}
+
+	/// <returns>204 once closed; 400 with the problem as text.</returns>
+	public async Task<IActionResult> OnPostCloseNowAsync( string site, [FromBody] CloseNow.Input? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		var problem = await CloseNow.CloseAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+
+		return problem is null ? new NoContentResult() : BadRequest( problem );
+	}
+
+	public async Task<IActionResult> OnPostReopenAsync( string site )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		return await CloseNow.ReopenAsync( db, row, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ? new NoContentResult() : NotFound();
+	}
+
 	/// <summary>Only Admin books a start already past today, until Terry decides whether another role should (RTC-04, RTC-11).</summary>
 	private bool BooksAnyStart => User.IsInRole( nameof( StaffRole.Admin ) );
 
@@ -161,7 +223,6 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( row is null ) return false;
 
 		Staff = User.MakesBookings();
-		StaffName = Staff ? $"{User.FindFirstValue( ClaimTypes.Name )} ({User.FindFirstValue( ClaimTypes.Email )})" : "";
 
 		var counts = await db.Courts.AsNoTracking().Where( c => c.Active ).GroupBy( c => c.SiteId ).Select( g => new { g.Key, Count = g.Count() } ).ToDictionaryAsync( g => g.Key, g => g.Count );
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : today;
@@ -183,7 +244,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		Lines = chosen < today ? new Availability.Lines( [], Staff, false ) : new Availability.Lines( Availability.Columns( day, from ), Staff, Staff && Availability.AnyOpen( day, from ) );
 		Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 
-		if ( Open is null ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
+		if ( !day.Hours.Ranges.Any( r => r.Closes > from ) ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
 
 		if ( View is not null )
 		{
@@ -193,16 +254,39 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 		if ( Staff ) Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );
 
+		if ( Staff && int.TryParse( Request.Query[ "again" ], out var again ) )
+		{
+			var original = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == again && b.SiteId == row.Id && b.CancelledAt == null );
+
+			if ( original is not null )
+			{
+				AgainId = original.Id;
+				AgainSay = $"{BookingSave.Say( original )}, {original.Date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture )}";
+
+				// Only a page inside this site's admin, so the link can't send staff elsewhere.
+				var back = Request.Query[ "back" ].ToString();
+				if ( Url.IsLocalUrl( back ) && back.StartsWith( $"{Request.PathBase}/admin/", StringComparison.OrdinalIgnoreCase ) ) BackUrl = back;
+			}
+		}
+
+		if ( Staff && IsToday )
+		{
+			CanReopen = await CloseNow.IsClosedAsync( db, row.Id, today );
+			CanCloseNow = !CanReopen && day.Hours.Ranges.Any( r => r.Closes > TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( BookingDialog.CurrentSlot( now ) ) ) );
+		}
+
 		return true;
 	}
 
 	private async Task<string> ClosedTextAsync( Site row, SiteHours.Day day, DateOnly date )
 	{
-		if ( day.IsOpen ) return "Closed for the rest of the day";
+		var why = day.Reason is null ? "" : $": {day.Reason}";
+
+		if ( day.IsOpen ) return $"Closed for the rest of the day{why}";
 
 		var hours = await SiteHours.LoadAsync( db, date, date.AddDays( HomeHero.LookAheadDays ) );
 		var reopens = HomeHero.NextOpen( hours, row.Id, date );
-		var closed = day.InSeason ? $"Closed {date:dddd}" : "Closed for the season";
+		var closed = day.InSeason ? $"Closed {date:dddd}{why}" : "Closed for the season";
 
 		return reopens is { } next ? $"{closed} · reopens {next:dddd, MMMM d}" : closed;
 	}

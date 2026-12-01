@@ -55,9 +55,9 @@ const clock = ( minutes: number ): string => {
 };
 
 const where = ( place: Place, len: number ): string => {
-	const courts = place.courts.length === 1 ? `Court ${ place.courts[ 0 ] }` : `Courts ${ place.courts[ 0 ] }–${ place.courts[ place.courts.length - 1 ] }`;
+	const courts = place.courts.length === 1 ? `Court ${ place.courts[ 0 ] }` : `Courts ${ place.courts[ 0 ] }-${ place.courts[ place.courts.length - 1 ] }`;
 
-	return `${ courts }, ${ clock( place.start ) }–${ clock( place.start + len * Step ) }`;
+	return `${ courts }, ${ clock( place.start ) }-${ clock( place.start + len * Step ) }`;
 };
 
 export function startCourtDrag(): void {

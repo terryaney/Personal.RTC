@@ -17,6 +17,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	/// <summary>What's New, and the banner strip under the hero.</summary>
 	public WhatsNewBuilder.Section WhatsNew { get; private set; } = null!;
 
+	/// <summary>The schedule alert strip under the banner; empty hides it.</summary>
+	public IReadOnlyList<WhatsNewBuilder.BannerLine> Alerts { get; private set; } = [];
+
 	public FindAProgram.View Programs { get; private set; } = null!;
 
 	/// <summary>Indoor, then Outdoor.</summary>
@@ -53,6 +56,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now );
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
+		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
 		Week = await ThisWeek.LoadAsync( db, current, hours, programs, today );
 		Programs = await FindAProgram.LoadAsync( db, current, programs );
 		Sites = await SiteCards.LoadAsync( db, sites, values, Request.PathBase, today );

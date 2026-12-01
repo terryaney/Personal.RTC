@@ -10,9 +10,14 @@ public sealed class SiteHours
 
 	/// <param name="Ranges">Open times in order; empty when the site is closed all day.</param>
 	/// <param name="InSeason">False when no season covers the day, so it's closed for the season.</param>
-	public sealed record Day( DateOnly Date, IReadOnlyList<Range> Ranges, bool InSeason )
+	/// <param name="Usual">The season's hours for the day before any exception; null or empty out of season.</param>
+	/// <param name="Reason">The reasons of the day's Closed and Special Hours exceptions, joined; null with none.</param>
+	public sealed record Day( DateOnly Date, IReadOnlyList<Range> Ranges, bool InSeason, IReadOnlyList<Range>? Usual = null, string? Reason = null )
 	{
 		public bool IsOpen => Ranges.Count > 0;
+
+		/// <summary>The times a court grid covers: the open hours and the usual hours an exception closed.</summary>
+		public IReadOnlyList<Range> Span => [ .. Ranges.Concat( Usual ?? [] ) ];
 	}
 
 	private readonly List<SiteSeason> seasons;
@@ -30,7 +35,7 @@ public sealed class SiteHours
 	public static async Task<SiteHours> LoadAsync( RtcDbContext db, DateOnly first, DateOnly last ) => new(
 		await db.SiteSeasons.AsNoTracking().ToListAsync(),
 		await db.SeasonHours.AsNoTracking().ToListAsync(),
-		await db.SiteExceptions.AsNoTracking().Where( e => e.FirstDate <= last && e.LastDate >= first ).ToListAsync()
+		await db.SiteExceptions.AsNoTracking().Where( e => !e.IsDeleted && e.FirstDate <= last && e.LastDate >= first ).ToListAsync()
 	);
 
 	public Day For( int siteId, DateOnly date )
@@ -43,19 +48,27 @@ public sealed class SiteHours
 		// Special hours replace the day first, so a partial closure on the same day still cuts into them.
 		var today = exceptions
 			.Where( e => e.SiteId == siteId && e.FirstDate <= date && e.LastDate >= date )
-			.OrderBy( e => e.Kind switch { SiteExceptionKind.Special => 0, SiteExceptionKind.Extra => 1, _ => 2 } );
+			.OrderBy( e => e.Kind switch { SiteExceptionKind.Special => 0, SiteExceptionKind.Extra => 1, _ => 2 } )
+			.ToList();
+		var usual = ranges;
 
 		foreach ( var exception in today )
 		{
 			ranges = Apply( ranges, exception );
 		}
 
-		return new Day( date, [ .. ranges.OrderBy( r => r.Opens ) ], season is not null );
+		var reasons = today
+			.Where( e => e.Kind != SiteExceptionKind.Extra && !string.IsNullOrWhiteSpace( e.Reason ) )
+			.Select( e => e.Reason!.Trim() )
+			.Distinct()
+			.ToList();
+
+		return new Day( date, [ .. ranges.OrderBy( r => r.Opens ) ], season is not null, usual, reasons.Count == 0 ? null : string.Join( "; ", reasons ) );
 	}
 
-	/// <returns>"8:00am–10:00pm", several ranges joined with ", ".</returns>
+	/// <returns>"8:00am-10:00pm", several ranges joined with ", ".</returns>
 	public static string Format( IEnumerable<Range> ranges ) =>
-		string.Join( ", ", ranges.Select( r => $"{Clock( r.Opens )}–{Clock( r.Closes )}" ) );
+		string.Join( ", ", ranges.Select( r => $"{Clock( r.Opens )}-{Clock( r.Closes )}" ) );
 
 	/// <returns>"8:00am", "12:30pm".</returns>
 	public static string Clock( TimeOnly time ) => time.ToString( "h:mmtt", CultureInfo.InvariantCulture ).ToLowerInvariant();

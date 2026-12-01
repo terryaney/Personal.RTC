@@ -13,7 +13,7 @@ public static class HomeHero
 	/// <summary>How far ahead a closed site's reopening is looked for.</summary>
 	public const int LookAheadDays = 366;
 
-	/// <param name="Status">"Open today 8:00am–10:00pm", "Closed for the season · reopens May 16".</param>
+	/// <param name="Status">"Open today 8:00am-10:00pm", "Closed for the season · reopens May 16".</param>
 	/// <param name="Columns">The 60-min and 90-min columns; empty when the site is closed today.</param>
 	/// <param name="CourtsPath">The site's courts page, app-relative; null when it has no open hours in the next <see cref="CourtsLeadDays"/> days.</param>
 	/// <param name="CourtsFrom">With no <paramref name="CourtsPath"/>, the day it gets one; null when no reopening is known.</param>
@@ -112,8 +112,8 @@ public static class HomeHero
 		var running = sessions.Where( s => s.First <= today && s.Last >= today ).MinBy( s => s.First );
 		var next = sessions.Where( s => s.First > today ).MinBy( s => s.First );
 
-		var note = running is not null ? $"Junior {running.Name} runs {running.First:MMM d} – {running.Last:MMM d}"
-			: !inSeason && nextSeason is not null ? $"Season {nextSeason.FirstDate:MMM d} – {nextSeason.LastDate:MMM d}"
+		var note = running is not null ? $"Junior {running.Name} runs {running.First:MMM d} - {running.Last:MMM d}"
+			: !inSeason && nextSeason is not null ? $"Season {nextSeason.FirstDate:MMM d} - {nextSeason.LastDate:MMM d}"
 			: next is not null ? $"Junior {next.Name} starts {next.First:MMM d}"
 			: null;
 

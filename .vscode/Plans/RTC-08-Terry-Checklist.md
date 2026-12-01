@@ -1,43 +1,38 @@
 # RTC: what Terry owes
 
-Refreshed 2026-11-30 (ninety-third pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-12-01 (ninety-fifth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](RTC-00-Goals-and-Decisions.md) (goals, decisions, session rules), then the plans the next step names. Memory applies.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
-- **Where it stands:** steps 1 to 10a are approved (schema and seed, pattern 40; the prototype round; public Court Availability, pattern 41; staff view and quick-book, pattern 42; the phone Full Schedule; the booking dialog, pattern 43; one shared picker, pattern 14; every booking type, pattern 43; Payment Needed, pattern 42; edit, delete and history, pattern 43; Closed over existing bookings, pattern 43; weekly series, pattern 43; PCT groups, pattern 14 "Picked into a table"; drag and drop, pattern 43; class levels, Court Display and linked classes, pattern 43, 2026-11-30). Photo focus is approved (pattern 44). Step 11, the Court display, is built and waiting on Terry's review (below).
-- **Next:** Terry reviews step 11; once approved it goes into RTC-05 and step 12 (Site hours admin, `/admin/hours`, RTC-04 "Site hours, seasons and closures") starts. Terry's What's New items are in `WhatsNewImport`; any he adds later go there the same way.
+- **Where it stands:** steps 1 to 12 are approved; step 12, site hours, as Seasons & Hours (RTC-05 pattern 46, 2026-12-01). The database is disposable for testing (memory).
+- **Next:** item 1 of "Next from Claude" below, Event times.
 
-**Last review's answers were recorded in:** RTC-05 pattern 43 ("A booking's class, linked"), RTC-04 ("Half hours stay; levels and Court Display", approved), RTC-15 step 10a, RTC-07's log and RTC-00.
+**Last review's answers were recorded in:** RTC-05 pattern 46, RTC-04 "Site hours, seasons and closures" (approved; weekly hours stay rows for now), RTC-15 step 12, RTC-07's log and RTC-00 (no en or em dashes).
 
 ## Waiting on you
-1. **Step 11, the Court display (RTC-15; as built in RTC-04 "Court display", answer recorded in RTC-05).** Open `/courts/indoor/display` (no sign-in) on a monitor, or a window made full screen. Style A, Court Floor, as you leaned in the prototype: what's on now left of the net, Later right of it, open time in optic yellow. Indoor's six courts fit the screen; Outdoor (more than six courts) uses Outdoor Scroll every 30 seconds with the pager. Each sample Quickstart now has a Court Display line ("QS1 4:00-4:30, QS2 4:30-5:00"), so a weekday at 4pm shows one. Checked in the preview pane at 4:3 and 16:9: Indoor with a two-line Court Display on now and later classes; Outdoor closed for the season; Outdoor Scroll with Indoor's day copied onto 14 courts, and its pager.
-   - **Court Display lines:** a white tag under the class's name, one line per comma or semicolon, with each time range kept on one line; a crowded court drops minutes left first, then shrinks text, then hides the lines under the title, so the name never runs under the court number.
-   - **Files:** `Pages/Courts/Display.cshtml` and `Display.cshtml.cs` (the page, no layout, and its Refresh handler); `Pages/Courts/Services/CourtDisplay.cs` (new: today's courts as open, booked and closed stretches with the public's names, the closed and next-opening text); `CourtSchedule.cs` (its colour mapping shared); `Scripts/court-display.ts` (new: drawing, the clock, the 2-minute refresh, Outdoor Scroll, the fit steps, Full Screen); `wwwroot/css/rtc.css` (the Court display section, the Home link), `Pages/Shared/Public/_HeroPanel.cshtml` and `_RtcIcons.cshtml` (the Home link and the court icon), `Pages/Admin/Index.cshtml` and `admin.css` (the dashboard link); the importer's `SampleBookingImport` (the Quickstart lines).
-   - **Claude's calls:** no sign-in, since it shows only public names; the page draws from JSON rather than server HTML, since fitting it to the screen needs the script anyway; Outdoor Scroll whenever a site has more than six courts; the clock follows the club's time from the server, not the computer's; a Closed court is greyed; the pointer hides when still; splitting Court Display at commas means "Red Ball, ages 8-10" also becomes two lines.
-   - **Links to it (your follow-up):** signed-in Bookings staff (Admin included) get "{court icon} Court Display" beside See Court Availability, opening in a new tab: on the dashboard's Club row and its row menu (the current season's site), and in each Home hero panel that shows See Court Availability (that panel's site). Checked in the preview pane on Home and the dashboard. Claude's call: Bookings staff rather than Admin only, since the desk runs the display.
-   - **Preview a time (your follow-up):** signed in, `/courts/indoor/display?at=16:15` (add `&date=yyyy-MM-dd` for another day) shows the board as of then, counting on, with a yellow Preview chip; signed out the same link shows the live board. Checked in the preview pane: 4:15pm today (Quickstart's two levels on Court 4), 7:45am tomorrow ("Opens at 8am"), after close, the refresh keeping the chosen day and time, and a signed-out request ignoring it. The presentation's Prep, things to show and questions are in RTC-10 "Club presentation".
-   - **Not tried:** a real monitor.
-   → 
+Nothing right now.
 
 ## Next from Claude (in this order)
-1. **Step 12, Site hours admin** (`/admin/hours`, RTC-15), after step 11 is approved.
+1. **Event times:** a start and end time on each event date, shown in the date flag and the event band (RTC-07 log, RTC-01 Events).
+2. **Step 13, Rain plan:** Move Inside for the day's outdoor classes and lessons, the Home banner, Move Back Outside (RTC-04 "Rain").
+3. **Step 14, Admin Reports:** day sheet, Bookings, Fees, Use and Ball Machine, each printable and as CSV; bookings left in closed time count as "Cancelled by closure" (RTC-04 "Reports").
+4. **Step 15, Members:** the Members page with Indoor and Outdoor memberships, Last Week's Guests, and a one-time import of the club's member list from your CSV (RTC-04 "One member list").
+5. **Step 16, Booking email:** a prototype first, then the build (RTC-04).
+6. **Weekly hours as JSON (your note, 2026-12-01):** store a season's weekly hours on `SiteSeason` like a program's, so History shows and restores them; do it before release.
+7. **Phase 5, cutover:** email provider (SPF, DKIM), Hosting Bundle, staging site, the club checks content, swap `/rtc`, keep `/rtc-old` 30 days, the court display shortcut on the desk laptop (RTC-02).
 
 ## Later (not blocking)
-- **Event times** after Phase 4 (RTC-07 log, RTC-01 Events).
-- **Member list import:** you provide the club's members as a CSV; Claude writes a one-time import (RTC-15 step 15).
-- **Final Polish**
-	- **Refresh flicker (Terry, 2026-11-27; moved here 2026-11-28):** on a refresh, Home jumps. Claude's guess, not measured: content changes height after the first paint (the Archivo font swapping in and rewrapping the hero heading, the banner's stacked lines collapsing to one, flyers being cut once their images load, the hero photo arriving), and with a restored scroll position the view moves with it. The server can pick the banner's random line for everyone and render the others hidden, so the strip never collapses; the script then only rotates when motion is on (tried once and reverted). First step: measure the shifts in the browser (layout-shift entries), then pick a fix.
-		- **The font (Terry, 2026-11-28: why does it swap, can we serve it ourselves or use a standard font?):** Archivo comes from Google Fonts with `display=swap`, so the page paints in the fallback (`system-ui`) and repaints when Archivo arrives. Serving the font file from the site (a `woff2` in `wwwroot`, cached by the browser like any file, preloaded in `_Layout`) removes the trip to Google, but a first visit still waits for the file. Adding `size-adjust` metrics to the fallback, so it takes the same space as Archivo, or `font-display: optional` (keeps the fallback if Archivo isn't ready in time), stops the rewrap. A standard font with no download (Arial, Segoe UI) loses the narrow headings the design uses. Claude's lean: self-host plus fallback metrics, decided after measuring.
-	- **Image picker review:** Terry reviews every place an image is picked and may change which folder each opens on (RTC-03 Media plan).
-	- **Hero photos:** the importer seeds one photo per site's Hero list (RTC-07 log); Terry picks the rest on each site's Site Details (`/admin/indoor/details`, `/admin/outdoor/details`) and the importer's list is updated to match.
-	- Pros' Role and start year are empty today, so no line shows under any name (RTC-10 asks the club for start years).
-	- **Preview of a draft** on the public site, once the public pages exist (RTC-12).
-	- **Event galleries on the Home page:** maybe a "recent activity" carousel drawn from events that allow it (Terry, 2026-11-21), reusing the photo viewer.
-	- Session editor at phone width: stacks into one column for now; Terry reviews all mobile rendering after the first release.
-- **Patterns:** review and apply design patterns as needed (RTC-05).
-	- **Public page usage cards:** titled "{Page Title} · {url}" for a value used on a public page (RTC-05 pattern 19).
-	- **Public pages** get kat-frontend-design prototypes first (RTC-00); each sets its staff Edit link (pattern 32), uses `Public/_PageHead`, and adds its components to the sheet (pattern 34), and each admin page with a public page sets View Site Page (pattern 39).
-	- The club's questions and presentation notes (RTC-10) and its page-by-page review (RTC-09) wait until the public site is in beta and you've reviewed it; the presentation comes when you hold it.
+- **Final polish:**
+	- **Refresh flicker:** Home jumps on refresh; measure layout shifts, then likely self-host Archivo with fallback metrics (RTC-08 history, 2026-11-28).
+	- **Image picker review:** you check which folder each image picker opens on (RTC-03 Media plan).
+	- **Hero photos:** you pick each site's hero photos on Site Details; the importer's list then matches.
+	- **Pros' Role and start year:** empty until the club answers (RTC-10).
+	- **Preview of a draft** on the public site (RTC-12).
+	- **Event galleries on Home:** maybe a "recent activity" carousel (Terry, 2026-11-21).
+	- **Phone review:** you review all mobile rendering after the first release (the session editor stacks today).
+	- **Patterns:** public page usage cards titled "{Page Title} · {url}" (pattern 19); every public page keeps its Edit link, `_PageHead`, component sheet entry and View Site Page (patterns 32, 34, 39).
+- **The club:** the presentation and questions (RTC-10) and the page-by-page review (RTC-09), once the public site is in beta and you've reviewed it.
+- **Not planned yet:** RTC-11 lists ideas set aside (packages and punch cards, payment notifications, instructor-led groups, booking history page, and others).

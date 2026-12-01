@@ -17,8 +17,8 @@ public static partial class Sessions
 	/// <param name="Text">"Session 2", or "S2" when more than four sessions share the ruler.</param>
 	public sealed record Tag( string Left, string Text, bool IsNow );
 
-	/// <param name="Dates">One line per range: "Nov 2 – Nov 21", "Sep 7".</param>
-	/// <param name="Skips">"Skips Sep 7, Nov 23–28"; null with none.</param>
+	/// <param name="Dates">One line per range: "Nov 2 - Nov 21", "Sep 7".</param>
+	/// <param name="Skips">"Skips Sep 7, Nov 23-28"; null with none.</param>
 	/// <param name="NotesHtml">The session's notes, rendered; empty with none.</param>
 	public sealed record Row( string Name, bool IsNow, IReadOnlyList<string> Dates, string? Skips, string NotesHtml );
 
@@ -26,10 +26,10 @@ public static partial class Sessions
 	/// <param name="TodayText">"Today, November 25".</param>
 	public sealed record Timeline( string Label, IReadOnlyList<Tick> Ticks, IReadOnlyList<Bar> Bars, IReadOnlyList<Tag> Tags, string? Today, string TodayText );
 
-	/// <param name="Span">"Aug 31, 2026 – May 29, 2027"; null with no sessions.</param>
+	/// <param name="Span">"Aug 31, 2026 - May 29, 2027"; null with no sessions.</param>
 	/// <param name="Timeline">Null with no sessions.</param>
 	/// <param name="HasNotes">Whether any session has notes, which adds the table's Note column.</param>
-	/// <param name="SeasonLine">Only with no sessions: "Weekly while the Outdoor Site is open, May 16 – Sep 15".</param>
+	/// <param name="SeasonLine">Only with no sessions: "Weekly while the Outdoor Site is open, May 16 - Sep 15".</param>
 	public sealed record View( string? Span, Timeline? Timeline, IReadOnlyList<Row> Rows, bool HasNotes, string? SeasonLine );
 
 	/// <param name="season">The site's season covering today, else its next; null with neither.</param>
@@ -41,7 +41,7 @@ public static partial class Sessions
 		{
 			var line = season is null
 				? $"Weekly while the {site.Name} is open"
-				: $"Weekly while the {site.Name} is open, {Short( season.FirstDate )} – {Short( season.LastDate )}";
+				: $"Weekly while the {site.Name} is open, {Short( season.FirstDate )} - {Short( season.LastDate )}";
 
 			return new View( null, null, [], false, line );
 		}
@@ -89,8 +89,8 @@ public static partial class Sessions
 		}
 
 		var span = first.Year == last.Year
-			? $"{Short( first )} – {Short( last )}, {last.Year}"
-			: $"{Short( first )}, {first.Year} – {Short( last )}, {last.Year}";
+			? $"{Short( first )} - {Short( last )}, {last.Year}"
+			: $"{Short( first )}, {first.Year} - {Short( last )}, {last.Year}";
 
 		var timeline = new Timeline(
 			$"{sessions.Count} {( sessions.Count == 1 ? "session" : "sessions" )}, {span}",
@@ -118,11 +118,11 @@ public static partial class Sessions
 		if ( first <= range.Last ) yield return new DateRange { First = first, Last = range.Last };
 	}
 
-	/// <returns>"Sep 7", "Nov 23–28", "Dec 21 – Jan 2".</returns>
+	/// <returns>"Sep 7", "Nov 23-28", "Dec 21 - Jan 2".</returns>
 	private static string Range( DateRange range ) =>
 		range.First == range.Last ? Short( range.First )
-		: range.First.Year == range.Last.Year && range.First.Month == range.Last.Month ? $"{Short( range.First )}–{range.Last.Day}"
-		: $"{Short( range.First )} – {Short( range.Last )}";
+		: range.First.Year == range.Last.Year && range.First.Month == range.Last.Month ? $"{Short( range.First )}-{range.Last.Day}"
+		: $"{Short( range.First )} - {Short( range.Last )}";
 
 	private static string Short( DateOnly date ) => date.ToString( "MMM d", CultureInfo.InvariantCulture );
 

@@ -7,7 +7,7 @@ namespace Rtc.Web.Pages.Events;
 /// <param name="FillMedium">The same, two across.</param>
 public sealed record PreviousYears( IReadOnlyList<PreviousYears.Box> Boxes, int FillLarge, int FillMedium )
 {
-	/// <param name="Title">"Jun 20–22, 2025".</param>
+	/// <param name="Title">"Jun 20-22, 2025".</param>
 	/// <param name="Photo">A random photo of that date; null draws the court.</param>
 	/// <param name="Summary">The Closing Summary as plain text, cut to four lines; empty shows <paramref name="Count"/>.</param>
 	/// <param name="Count">"6 photos", "No photos".</param>

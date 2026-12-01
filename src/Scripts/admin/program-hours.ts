@@ -25,10 +25,10 @@ const ampm = ( value: number ) => `${clock( value )} ${value >= 720 ? "PM" : "AM
 const showTime = ( time: TimeRange ) => {
 	const start = minutes( time.start );
 	const end = minutes( time.end );
-	return `${clock( start )}${( start >= 720 ) === ( end >= 720 ) ? "" : start >= 720 ? " PM" : " AM"}–${ampm( end )}`;
+	return `${clock( start )}${( start >= 720 ) === ( end >= 720 ) ? "" : start >= 720 ? " PM" : " AM"}-${ampm( end )}`;
 };
 
-// "Monday", "Mon–Thu" or "Mon, Wed", as HoursRow.NameOf names a row.
+// "Monday", "Mon-Thu" or "Mon, Wed", as HoursRow.NameOf names a row.
 const dayName = ( days: number[] ) => {
 	const sorted = WEEK.filter( d => days.includes( d ) );
 	if ( sorted.length === 0 ) return "No days";
@@ -40,7 +40,7 @@ const dayName = ( days: number[] ) => {
 		if ( last && WEEK.indexOf( day ) === WEEK.indexOf( last.at( -1 )! ) + 1 ) last.push( day );
 		else runs.push( [ day ] );
 	}
-	return runs.map( run => run.length >= 3 ? `${DAYS[ run[ 0 ] ].slice( 0, 3 )}–${DAYS[ run.at( -1 )! ].slice( 0, 3 )}` : run.map( d => DAYS[ d ].slice( 0, 3 ) ).join( ", " ) ).join( ", " );
+	return runs.map( run => run.length >= 3 ? `${DAYS[ run[ 0 ] ].slice( 0, 3 )}-${DAYS[ run.at( -1 )! ].slice( 0, 3 )}` : run.map( d => DAYS[ d ].slice( 0, 3 ) ).join( ", " ) ).join( ", " );
 };
 
 // The Weekly Hours step: a pane per schedule, each grid drawn from the page's JSON and written to hidden inputs

@@ -9,7 +9,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	public const string PageName = "/Admin/Area/Index";
 
 	/// <param name="Summary">A short count or fact line for the section; empty when there's nothing to say.</param>
-	public sealed record SectionRow( string Title, string Url, string Summary, string Icon );
+	/// <param name="Warning">Something staff must act on, shown in red after the summary; null with none.</param>
+	public sealed record SectionRow( string Title, string Url, string Summary, string Icon, string? Warning = null );
 
 	/// <summary>Set to <c>live</c> on a site in Seasonal Maintenance Mode to summarize live instead of the draft.</summary>
 	[BindProperty( SupportsGet = true )]
@@ -30,8 +31,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		HasDraft = code != AdminSite.Club && drafts.Exists( code );
 
 		// The request's context is the draft while the site has one; the Live view reads live's own copy.
-		await using var live = ShowsLive ? db.OpenLive() : null;
-		var data = live ?? db;
+		await using var live = HasDraft ? db.OpenLive() : null;
+		var data = ShowsLive ? live! : db;
 
 		var site = code == AdminSite.Club ? null : await data.Sites.AsNoTracking().SingleAsync( s => s.Code == code );
 		AreaName = site?.Name ?? AdminSite.ClubName;
@@ -39,8 +40,11 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		var rows = new List<SectionRow>();
 		foreach ( var section in SiteSections.ForArea( code ) )
 		{
-			var summary = site is null ? await ClubSummaryAsync( data, section.Page ) : await SiteSummaryAsync( data, site, section.Page );
-			rows.Add( new( section.Title, Url.Page( section.Page, new { site = code } )!, summary, section.Icon ) );
+			var summary = site is null ? await ClubSummaryAsync( data, section.Page )
+				: section.Page == Seasons.IndexModel.PageName ? await SeasonsSummaryAsync( data, live ?? db, site.Id )
+				: await SiteSummaryAsync( data, site, section.Page );
+			var warning = site is not null && section.Page == Seasons.IndexModel.PageName ? await OutsideWarningAsync( live ?? db, site.Id ) : null;
+			rows.Add( new( section.Title, Url.Page( section.Page, new { site = code } )!, summary, section.Icon, warning ) );
 		}
 
 		Sections = rows;
@@ -68,6 +72,33 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		"/Admin/PageText/Index" => Count( await data.PageTexts.CountAsync( t => t.SiteId == site.Id ), "block", "blocks" ),
 		_ => ""
 	};
+
+	/// <param name="live">Exceptions always save to live, even while the site has a draft.</param>
+	private async Task<string> SeasonsSummaryAsync( RtcDbContext data, RtcDbContext live, int siteId )
+	{
+		var today = ClubTime.Today( time );
+		var upcoming = await live.SiteExceptions.CountAsync( e => e.SiteId == siteId && !e.IsDeleted && e.LastDate >= today );
+
+		return Join(
+			Count( await data.SiteSeasons.CountAsync( s => s.SiteId == siteId ), "season", "seasons" ),
+			upcoming == 0 ? null : Count( upcoming, "upcoming exception", "upcoming exceptions" )
+		);
+	}
+
+	/// <returns>"3 bookings outside open hours" while upcoming exceptions leave bookings uncancelled; null with none.</returns>
+	private async Task<string?> OutsideWarningAsync( RtcDbContext live, int siteId )
+	{
+		var today = ClubTime.Today( time );
+		var exceptions = await live.SiteExceptions.AsNoTracking().Where( e => e.SiteId == siteId && !e.IsDeleted && e.LastDate >= today ).ToListAsync();
+		var ids = ( await Seasons.OutsideHours.ForExceptionsAsync( live, siteId, exceptions, today ) ).Select( r => r.BookingId ).ToHashSet();
+
+		foreach ( var season in await live.SiteSeasons.AsNoTracking().Where( s => s.SiteId == siteId && s.LastDate >= today ).ToListAsync() )
+		{
+			ids.UnionWith( ( await Seasons.OutsideHours.ForSeasonAsync( live, season, exceptions, today ) ).Select( r => r.BookingId ) );
+		}
+
+		return ids.Count == 0 ? null : ids.Count == 1 ? "1 booking outside open hours" : $"{ids.Count} bookings outside open hours";
+	}
 
 	private async Task<string> ClubSummaryAsync( RtcDbContext data, string page )
 	{

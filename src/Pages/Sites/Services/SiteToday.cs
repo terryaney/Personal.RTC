@@ -6,7 +6,7 @@ namespace Rtc.Web.Pages.Sites;
 public static class SiteToday
 {
 	/// <param name="Path">App-relative.</param>
-	/// <param name="Hours">"8:00am–10:00pm".</param>
+	/// <param name="Hours">"8:00am-10:00pm".</param>
 	public sealed record OtherSite( string Name, string Path, string Hours );
 
 	/// <param name="Status">"Open today", "Closed today · reopens tomorrow 8:00am", "Closed for the season".</param>

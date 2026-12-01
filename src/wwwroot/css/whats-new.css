@@ -369,10 +369,33 @@
 	background: var(--rtc-navy);
 }
 
-/* Lines share one grid cell, so the strip keeps the tallest line's height as they fade. */
+/* Lines share one grid cell, so the strip keeps the tallest line's height as they fade; the Next chevron sits in its own column. */
 .rtc-announce-rotating {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: .75rem;
 	align-items: center;
+}
+
+.rtc-announce-next {
+	grid-area: 1 / 2;
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	color: var(--rtc-optic);
+	background: none;
+	border: 0;
+}
+
+.rtc-announce-next svg {
+	width: 1.1rem;
+	height: 1.1rem;
+}
+
+.rtc-announce-next:hover {
+	color: #fff;
 }
 
 .rtc-announce-rotating > .rtc-announce-line {

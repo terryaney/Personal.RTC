@@ -345,7 +345,7 @@ public static class DataValues
 	private static UseLocation CodeLocation( (string File, int FirstLine, int[] Lines, string Code) block, int index )
 	{
 		var kind = block.File.EndsWith( ".cshtml", StringComparison.Ordinal ) || block.File.EndsWith( ".cshtml.cs", StringComparison.Ordinal ) ? "Razor Page" : "Code";
-		var lines = block.Lines.Length == 1 ? $"Line {block.Lines[ 0 ]}" : $"Lines {block.Lines[ 0 ]}–{block.Lines[ ^1 ]}";
+		var lines = block.Lines.Length == 1 ? $"Line {block.Lines[ 0 ]}" : $"Lines {block.Lines[ 0 ]}-{block.Lines[ ^1 ]}";
 
 		return new( $"code:{index}", kind, Path.GetFileName( block.File ), lines, null, new( block.File, block.FirstLine, block.Lines, block.Code.Split( '\n' ) ) );
 	}

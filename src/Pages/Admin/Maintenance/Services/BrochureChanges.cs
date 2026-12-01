@@ -743,7 +743,7 @@ public sealed partial class BrochureChanges
 		+ ( session.Skips.Count == 0 ? "" : $"; skips {string.Join( ", ", session.Skips.Select( ProgramText.Dates ) )}" )
 		+ ( session.Notes is null ? "" : $"; notes: {Whitespace().Replace( session.Notes, " " )}" );
 
-	/// <returns>e.g. "35 class times, Mon–Sat".</returns>
+	/// <returns>e.g. "35 class times, Mon-Sat".</returns>
 	private static string HoursSummary( IReadOnlyList<HoursRow> rows )
 	{
 		var count = HoursMeaning( rows ).Count();
@@ -759,7 +759,7 @@ public sealed partial class BrochureChanges
 			.Select( d => new Pair( before.GetValueOrDefault( d ), after.GetValueOrDefault( d ) ) )
 	];
 
-	/// <returns>Each day with times, and that day's line: "Tuesday: Beginners 4:00–5:00 PM; Advanced 6:00–7:00 PM".</returns>
+	/// <returns>Each day with times, and that day's line: "Tuesday: Beginners 4:00-5:00 PM; Advanced 6:00-7:00 PM".</returns>
 	private static Dictionary<DayOfWeek, string> HoursByDay( IReadOnlyList<HoursRow> rows, IReadOnlyList<ProgramLevel> levels ) =>
 		rows
 			.SelectMany( r => r.Days.Select( d => ( Day: d, r.Cells ) ) )

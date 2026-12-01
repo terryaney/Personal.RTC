@@ -26,8 +26,8 @@ export const dateText = ( range: DateRange ) => {
 	const short = ( d: Date ) => d.toLocaleDateString( "en-US", { month: "short", day: "numeric" } );
 	if ( range.first === range.last ) return `${short( first )}, ${first.getFullYear()}`;
 	return first.getFullYear() === last.getFullYear()
-		? `${short( first )} – ${short( last )}, ${last.getFullYear()}`
-		: `${short( first )}, ${first.getFullYear()} – ${short( last )}, ${last.getFullYear()}`;
+		? `${short( first )} - ${short( last )}, ${last.getFullYear()}`
+		: `${short( first )}, ${first.getFullYear()} - ${short( last )}, ${last.getFullYear()}`;
 };
 
 // A range with its skipped days cut out, so the timeline draws them as gaps.

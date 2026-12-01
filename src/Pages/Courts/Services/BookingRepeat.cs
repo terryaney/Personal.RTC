@@ -12,7 +12,7 @@ public static class BookingRepeat
 	/// <summary>What happens to later dates that can't take a change to all that follow.</summary>
 	public enum Conflicts { Leave, Cancel }
 
-	/// <param name="Why">"closed", "Court 5 is already booked 4pm–5pm: Reservation (Pat Quinlan)".</param>
+	/// <param name="Why">"closed", "Court 5 is already booked 4pm-5pm: Reservation (Pat Quinlan)".</param>
 	public sealed record Skip( DateOnly Date, string Why );
 
 	/// <returns>Reservation and Closed bookings never repeat (RTC-04).</returns>

@@ -49,7 +49,7 @@ public sealed class PublicLayout
 	/// <summary>The other site's programs, under the menu's "{Site} Programs" item.</summary>
 	public required ProgramMenu Other { get; init; }
 
-	/// <summary>"Indoor open today 8:00am–10:00pm", for the current season's site.</summary>
+	/// <summary>"Indoor open today 8:00am-10:00pm", for the current season's site.</summary>
 	public required string TodayStatus { get; init; }
 
 	public required int Year { get; init; }

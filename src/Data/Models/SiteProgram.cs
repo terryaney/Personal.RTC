@@ -108,7 +108,7 @@ public record HoursRow
 		.ThenBy( r => r.Days.Count == 0 ? 7 : r.Days.Min( d => ( (int)d + 6 ) % 7 ) )
 		.ThenBy( r => r.Label, StringComparer.OrdinalIgnoreCase );
 
-	/// <returns>"Monday" for one day, else e.g. "Mon–Thu" or "Mon, Wed".</returns>
+	/// <returns>"Monday" for one day, else e.g. "Mon-Thu" or "Mon, Wed".</returns>
 	public static string NameOf( IEnumerable<DayOfWeek> days )
 	{
 		var list = days.Distinct().ToList();

@@ -1,0 +1,66 @@
+@page "/admin/{site:adminsite}/seasons/season/{id:int?}"
+@model Rtc.Web.Pages.Admin.Seasons.SeasonModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( Model.SiteCode );
+	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Seasons/Index", new { site = Model.SiteCode } );
+}
+
+@section SubNavHistory {
+	@if ( Model.Id is not null )
+	{
+		<partial name="_HistoryButton" />
+	}
+}
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	<div class="row g-3 mb-4">
+		<div class="col-md-6">
+			<label asp-for="Input.Name" class="form-label"></label>
+			<input asp-for="Input.Name" class="form-control" placeholder="e.g. Fall-Spring, Summer" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
+			<span asp-validation-for="Input.Name"></span>
+		</div>
+		<div class="col-md-6"></div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.FirstDate" class="form-label"></label>
+			<input asp-for="Input.FirstDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.FirstDate"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.LastDate" class="form-label"></label>
+			<input asp-for="Input.LastDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+			<span asp-validation-for="Input.LastDate"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.BallMachines" class="form-label"></label>
+			<input asp-for="Input.BallMachines" type="text" inputmode="numeric" data-number="whole" class="form-control" />
+			<span asp-validation-for="Input.BallMachines"></span>
+		</div>
+		<div class="col-12">
+			<label asp-for="Input.Note" class="form-label"></label>
+			<input asp-for="Input.Note" class="form-control" placeholder="e.g. Closed Sundays in July for court resurfacing" />
+			<div class="form-text">Shown under this season in the site page's hours, for anything the hours can't say.</div>
+			<span asp-validation-for="Input.Note"></span>
+		</div>
+	</div>
+
+	<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2 mb-3">
+		<h2 class="h5 mb-0">Weekly Hours</h2>
+		<button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-add-row="weekly-hours">Add Schedule</button>
+	</div>
+	<p class="small text-body-secondary">One row per opening time. A day with two rows (9am-12pm and 5pm-9pm) is open twice. A day with no row is closed.</p>
+	<div id="weekly-hours" class="mb-4" data-rows>
+		@for ( var i = 0; i < Model.Input.WeeklyHours.Count; i++ )
+		{
+			<partial name="_HoursRow" model="( i.ToString(), Model.Input.WeeklyHours[ i ] )" />
+		}
+		<template>
+			<partial name="_HoursRow" model='( "__i__", new Rtc.Web.Pages.Admin.Seasons.SeasonModel.HoursInput() )' />
+		</template>
+	</div>
+
+	<partial name="_FormButtons" />
+</form>
+
+<partial name="_OutsideHoursTable" model='new Rtc.Web.Pages.Admin.Seasons.OutsideTable( Model.Outside, Model.SiteCode, "season", Model.JustSaved )' />

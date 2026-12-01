@@ -29,7 +29,7 @@ const place = ( pager: HTMLElement, smooth: boolean ): void => {
 	wrap.scrollTo( { left: heads[ first ].offsetLeft - heads[ 0 ].offsetLeft, behavior: smooth && !still.matches ? "smooth" : "auto" } );
 
 	const shown = pager.querySelector<HTMLElement>( "[data-court-shown]" );
-	if ( shown ) shown.textContent = `Courts ${ heads[ first ].dataset.court }–${ heads[ last - 1 ].dataset.court }`;
+	if ( shown ) shown.textContent = `Courts ${ heads[ first ].dataset.court }-${ heads[ last - 1 ].dataset.court }`;
 	pager.querySelector<HTMLButtonElement>( "[data-court-step='-1']" )!.disabled = first === 0;
 	pager.querySelector<HTMLButtonElement>( "[data-court-step='1']" )!.disabled = last === heads.length;
 

@@ -10,22 +10,22 @@ const ScrollEvery = 30000;
 const PerRow = 3;
 const Awake = 3000;
 
-/** "6:15-7:00", "4–5pm": kept on one line so a wrap falls before the time, not inside it. */
-const TimeRange = /\d{1,2}(?::\d{2})?\s*[-–]\s*\d{1,2}(?::\d{2})?(?:\s*[ap]m)?/gi;
+/** "6:15-7:00", "4-5pm": kept on one line so a wrap falls before the time, not inside it. */
+const TimeRange = /\d{1,2}(?::\d{2})?\s*[--]\s*\d{1,2}(?::\d{2})?(?:\s*[ap]m)?/gi;
 
 const $$ = <T extends Element = HTMLElement>( selector: string, root: ParentNode = document ): T[] => [ ...root.querySelectorAll<T>( selector ) ];
 
 const esc = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
 
-/* "4pm", "4:30pm"; a range drops a shared am or pm: "4–6pm" */
+/* "4pm", "4:30pm"; a range drops a shared am or pm: "4-6pm" */
 const ap = ( m: number ): string => Math.floor( m / 60 ) % 24 < 12 ? "am" : "pm";
 const hm0 = ( m: number ): string => {
 	const h = Math.floor( m / 60 ), mm = m % 60;
 	return `${ ( h + 11 ) % 12 + 1 }${ mm ? `:${ String( mm ).padStart( 2, "0" ) }` : "" }`;
 };
 const hm = ( m: number ): string => hm0( m ) + ap( m );
-const range = ( a: number, b: number ): string => ap( a ) === ap( b ) ? `${ hm0( a ) }–${ hm( b ) }` : `${ hm( a ) }–${ hm( b ) }`;
+const range = ( a: number, b: number ): string => ap( a ) === ap( b ) ? `${ hm0( a ) }-${ hm( b ) }` : `${ hm( a ) }-${ hm( b ) }`;
 const clock = ( m: number ): string => `${ ( Math.floor( m / 60 ) + 11 ) % 12 + 1 }:${ String( m % 60 ).padStart( 2, "0" ) }${ ap( m ) }`;
 const left = ( n: number ): string => n < 60 ? `${ n } min left` : `${ Math.floor( n / 60 ) } hr${ n % 60 ? ` ${ n % 60 } min` : "" } left`;
 

@@ -7,7 +7,7 @@ namespace Rtc.Web.Pages.Sites;
 public static class CourtFees
 {
 	/// <param name="Price">"$24/hr".</param>
-	/// <param name="Season">"Sep 8 – May 15"; null with no dates.</param>
+	/// <param name="Season">"Sep 8 - May 15"; null with no dates.</param>
 	/// <param name="DescriptionHtml">The rate's Description, rendered; empty with none.</param>
 	public sealed record Pct( string Price, string? Season, string DescriptionHtml );
 
@@ -58,17 +58,17 @@ public static class CourtFees
 			lines,
 			pct is null ? null : new Pct(
 				$"{Money( pct.HourlyCents!.Value )}/hr",
-				pct.AvailableFrom is { } from && pct.AvailableUntil is { } until ? $"{Short( from )} – {Short( until )}" : null,
+				pct.AvailableFrom is { } from && pct.AvailableUntil is { } until ? $"{Short( from )} - {Short( until )}" : null,
 				Html( pct.Description )
 			),
 			[ .. promotions ]
 		);
 	}
 
-	/// <returns>"Mon–Fri 8am–4pm, Sat, Sun 8am–10pm"; null with no windows.</returns>
+	/// <returns>"Mon-Fri 8am-4pm, Sat, Sun 8am-10pm"; null with no windows.</returns>
 	private static string? Windows( IEnumerable<RateWindow> windows )
 	{
-		var parts = windows.Select( w => $"{RateWindow.DayList( w.Days )} {Clock( w.From )}–{Clock( w.Until )}" ).ToList();
+		var parts = windows.Select( w => $"{RateWindow.DayList( w.Days )} {Clock( w.From )}-{Clock( w.Until )}" ).ToList();
 		return parts.Count == 0 ? null : string.Join( ", ", parts );
 	}
 
