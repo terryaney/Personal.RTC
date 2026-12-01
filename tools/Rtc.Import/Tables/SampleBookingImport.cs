@@ -7,6 +7,7 @@ namespace Rtc.Import.Tables;
 /// <summary>
 /// With <c>Import:SampleData</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
 /// Indoor from Terry's sheets (RTC-04), Outdoor a summer guess, each date cut to its site's hours; players are the seeded made-up members only.
+/// Classes and PCT are weekly series, one per template and weekday, ending on the last sample date (Terry, 2026-11-30).
 /// </summary>
 public static class SampleBookingImport
 {
@@ -95,6 +96,7 @@ public static class SampleBookingImport
 
 		var random = new Random( 2026 );
 		var weights = members.Sum( m => m.Bookings + 1 );
+		var series = new Dictionary<(int Site, DayOfWeek Day, Template Template), BookingSeries>();
 
 		foreach ( var site in sites.OrderBy( s => s.Id ) )
 		{
@@ -120,6 +122,32 @@ public static class SampleBookingImport
 						CreatedBy = CreatedBy,
 						CreatedAt = now
 					};
+
+					if ( cut.Type is BookingType.Pct or BookingType.Program )
+					{
+						var key = ( site.Id, date.DayOfWeek, template );
+
+						if ( !series.TryGetValue( key, out var rule ) )
+						{
+							series[ key ] = rule = new BookingSeries
+							{
+								Site = site,
+								Weekdays = date.DayOfWeek == DayOfWeek.Sunday ? RateDays.Sunday : (RateDays)( 1 << ( (int)date.DayOfWeek - 1 ) ),
+								Start = cut.Start,
+								End = cut.End,
+								FirstDate = date,
+								Type = cut.Type,
+								PctGroup = booking.PctGroup,
+								ProgramName = booking.ProgramName,
+								CreatedBy = CreatedBy,
+								CreatedAt = now
+							};
+							db.BookingSeries.Add( rule );
+						}
+
+						rule.LastDate = date;
+						booking.Series = rule;
+					}
 
 					foreach ( var number in cut.Courts )
 					{
