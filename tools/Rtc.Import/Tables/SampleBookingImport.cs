@@ -93,6 +93,7 @@ public static class SampleBookingImport
 		var courts = await db.Courts.Where( c => c.Active ).ToListAsync( cancellationToken );
 		var rates = await db.CourtRates.Where( r => !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync( cancellationToken );
 		var instructors = await db.Pros.Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync( cancellationToken );
+		var programs = await db.SitePrograms.Where( p => !p.IsDeleted ).ToListAsync( cancellationToken );
 
 		var random = new Random( 2026 );
 		var weights = members.Sum( m => m.Bookings + 1 );
@@ -109,8 +110,11 @@ public static class SampleBookingImport
 				{
 					if ( Cut( template, day.Ranges ) is not { } cut ) continue;
 
+					var program = cut.Type == BookingType.Program ? programs.FirstOrDefault( p => p.SiteId == site.Id && string.Equals( p.Name, cut.Name, StringComparison.OrdinalIgnoreCase ) ) : null;
+
 					var booking = new Booking
 					{
+						SiteProgram = program,
 						Site = site,
 						Date = date,
 						Start = cut.Start,
@@ -138,6 +142,7 @@ public static class SampleBookingImport
 								FirstDate = date,
 								Type = cut.Type,
 								PctGroup = booking.PctGroup,
+								SiteProgram = program,
 								ProgramName = booking.ProgramName,
 								CreatedBy = CreatedBy,
 								CreatedAt = now

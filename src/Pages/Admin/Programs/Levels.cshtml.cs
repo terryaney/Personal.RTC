@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Rtc.Web.Pages.Admin.Forms;
@@ -9,7 +8,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 namespace Rtc.Web.Pages.Admin.Programs;
 
 /// <summary>The program editor's Levels step: the levels grid, each row edited in place and kept in hidden inputs until Save and Continue.</summary>
-public sealed partial class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
+public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
 {
 	[EditsTable( nameof( SiteProgram ) )]
 	public sealed class LevelsInput
@@ -63,12 +62,10 @@ public sealed partial class LevelsModel( RtcDbContext db, TimeProvider time ) : 
 
 		if ( !ModelState.IsValid ) return PageWithForm();
 
-		var keys = new List<string>();
 		var levels = new List<ProgramLevel>();
 		foreach ( var level in kept )
 		{
-			var key = program.Levels.Any( l => l.Key == level.Key ) ? level.Key! : Unique( Slugify( level.Name! ), [ .. keys, .. program.Levels.Select( l => l.Key ) ] );
-			keys.Add( key );
+			var key = program.Levels.Any( l => l.Key == level.Key ) ? level.Key! : program.NewLevelKey();
 			levels.Add( new ProgramLevel { Key = key, Name = level.Name!.Trim(), ShortName = Text( level.ShortName ), Description = Text( level.Description ) } );
 		}
 
@@ -93,22 +90,4 @@ public sealed partial class LevelsModel( RtcDbContext db, TimeProvider time ) : 
 	private IReadOnlyList<string> SchedulesWithTimes( string? levelKey ) =>
 		Current is null || levelKey is null ? [] : [ .. Current.Schedules.Where( s => s.Hours.Any( r => r.Cells.Any( c => c.LevelKey == levelKey && c.Times.Count > 0 ) ) ).Select( s => s.Name ) ];
 
-	private static string Slugify( string name ) => SlugCharsPattern().Replace( ApostrophePattern().Replace( name.ToLowerInvariant(), "" ), "-" ).Trim( '-' ) is { Length: > 0 } slug ? slug : "level";
-
-	/// <returns><paramref name="slug"/>, or with -2, -3… when <paramref name="taken"/> has it.</returns>
-	private static string Unique( string slug, IReadOnlyCollection<string> taken )
-	{
-		var candidate = slug;
-		for ( var n = 2; taken.Contains( candidate ); n++ )
-		{
-			candidate = $"{slug}-{n}";
-		}
-		return candidate;
-	}
-
-	[GeneratedRegex( @"[^a-z0-9]+" )]
-	private static partial Regex SlugCharsPattern();
-
-	[GeneratedRegex( "['’]" )]
-	private static partial Regex ApostrophePattern();
 }

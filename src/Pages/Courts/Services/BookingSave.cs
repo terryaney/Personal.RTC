@@ -25,7 +25,12 @@ public static class BookingSave
 	/// <param name="RepeatUntil">"yyyy-MM-dd": a new booking repeats weekly through this date, or a series changed from this date on runs to it; null for neither.</param>
 	/// <param name="Scope">Editing a series date: "one" or "following".</param>
 	/// <param name="Conflicts">"leave" or "cancel": what happens to later dates that can't take a change to all that follow.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null );
+	/// <param name="ProgramId">Class / Program's picked program; null for an event or a typed name.</param>
+	/// <param name="ScheduleKey">The picked program's schedule, when it has several.</param>
+	/// <param name="LevelKey">The picked program's level; null for the program alone.</param>
+	/// <param name="EventId">Class / Program's picked club event.</param>
+	/// <param name="CourtDisplay">Class / Program's public line under its name; blank for none.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null );
 
 	/// <param name="BookingId">The booking to delete.</param>
 	/// <param name="Scope">A series date: "one" or "following".</param>
@@ -98,6 +103,7 @@ public static class BookingSave
 		if ( type == BookingType.Closed && input.Segments.Count > 1 ) return Fail( $"A court is closed the whole time, with no moves: choose courts for {Range( input.Start, input.End )} again.", "courts" );
 
 		var details = Details( type, input );
+		if ( type == BookingType.Program ) details = await LinkAsync( db, site, details, existing );
 		if ( details.Problem is not null ) return new Result( details.Problem, null, null );
 
 		if ( type == BookingType.Pct && input.GroupId is { } groupId )
@@ -337,7 +343,14 @@ public static class BookingSave
 			row.Type = type;
 			row.PctGroup = details.Group;
 			row.PctGroupId = details.Group?.Id;
+			row.SiteProgramId = details.ProgramId;
+			row.ProgramScheduleKey = details.ScheduleKey;
+			row.ProgramLevelKey = details.LevelKey;
+			row.EventId = details.EventId;
 			row.ProgramName = details.ProgramName;
+			row.ProgramSchedule = details.ProgramSchedule;
+			row.ProgramLevel = details.ProgramLevel;
+			row.CourtDisplay = details.CourtDisplay;
 			row.Instructor = details.Instructor;
 			row.Reason = details.Reason;
 			row.BallMachine = ballMachine;
@@ -436,7 +449,14 @@ public static class BookingSave
 			series.Type = type;
 			series.PctGroup = details.Group;
 			series.PctGroupId = details.Group?.Id;
+			series.SiteProgramId = details.ProgramId;
+			series.ProgramScheduleKey = details.ScheduleKey;
+			series.ProgramLevelKey = details.LevelKey;
+			series.EventId = details.EventId;
 			series.ProgramName = details.ProgramName;
+			series.ProgramSchedule = details.ProgramSchedule;
+			series.ProgramLevel = details.ProgramLevel;
+			series.CourtDisplay = details.CourtDisplay;
 			series.Instructor = details.Instructor;
 			series.Notes = booking.Notes;
 		}
@@ -519,7 +539,7 @@ public static class BookingSave
 		var title = booking.Type switch
 		{
 			BookingType.Pct => booking.PctGroup?.Name ?? PctGroup.DefaultLabel,
-			BookingType.Program => booking.ProgramName ?? TypeName( booking.Type ),
+			BookingType.Program => ProgramTitle( booking.ProgramName, booking.ProgramLevel ) ?? TypeName( booking.Type ),
 			_ => TypeName( booking.Type )
 		};
 
@@ -543,14 +563,56 @@ public static class BookingSave
 			.ToList();
 
 		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
-		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason );
+		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason, booking.ProgramSchedule, booking.ProgramLevel, booking.CourtDisplay );
 		List<Fact> repeat = booking.Series is { } series ? [ new( "Repeats", [ BookingRepeat.Say( series ) ] ) ] : [];
 
 		return Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [], null, repeat );
 	}
 
 	/// <summary>A type's own fields, trimmed, with blanks as null; a PCT booking's group is null for No Group.</summary>
-	private sealed record Detail( Problem? Problem, PctGroup? Group = null, string? ProgramName = null, string? Instructor = null, string? Reason = null );
+	/// <param name="ProgramName">The program's or event's current name, or a typed name; <paramref name="ProgramSchedule"/> and <paramref name="ProgramLevel"/> likewise.</param>
+	private sealed record Detail( Problem? Problem, PctGroup? Group = null, string? ProgramName = null, string? Instructor = null, string? Reason = null, string? ProgramSchedule = null, string? ProgramLevel = null, string? CourtDisplay = null,
+		int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null );
+
+	/// <returns><paramref name="details"/> with the picked program's or event's current names, or the problem when it was deleted meanwhile; a typed name as it is.</returns>
+	/// <param name="existing">The booking being edited: a program, level, schedule or event it already has stays allowed after a delete.</param>
+	private static async Task<Detail> LinkAsync( RtcDbContext db, Site site, Detail details, Booking? existing )
+	{
+		const string again = "Choose the class or program again: what was picked was deleted meanwhile.";
+
+		if ( details.ProgramId is { } programId )
+		{
+			var kept = existing?.SiteProgramId == programId;
+			var program = await db.SitePrograms.AsNoTracking().SingleOrDefaultAsync( p => p.Id == programId && p.SiteId == site.Id && ( !p.IsDeleted || kept ) );
+			if ( program is null ) return details with { Problem = new Problem( again, "program" ) };
+
+			var schedule = details.ScheduleKey is not { } scheduleKey ? null
+				: program.Schedules.FirstOrDefault( s => s.Key == scheduleKey )?.Name ?? ( kept && existing!.ProgramScheduleKey == scheduleKey ? existing.ProgramSchedule : null );
+			var level = details.LevelKey is not { } levelKey ? null
+				: program.Levels.FirstOrDefault( l => l.Key == levelKey )?.Name ?? ( kept && existing!.ProgramLevelKey == levelKey ? existing.ProgramLevel : null );
+			if ( ( details.ScheduleKey is not null && schedule is null ) || ( details.LevelKey is not null && level is null ) ) return details with { Problem = new Problem( again, "program" ) };
+
+			return details with { ProgramName = program.Name, ProgramSchedule = schedule, ProgramLevel = level, EventId = null };
+		}
+
+		if ( details.EventId is { } eventId )
+		{
+			var kept = existing?.EventId == eventId;
+			var title = await db.Events.Where( e => e.Id == eventId && ( e.SiteId == null || e.SiteId == site.Id ) && ( !e.IsDeleted || kept ) ).Select( e => e.Title ).SingleOrDefaultAsync();
+			if ( title is null ) return details with { Problem = new Problem( again, "program" ) };
+
+			return details with { ProgramName = title, ScheduleKey = null, LevelKey = null };
+		}
+
+		return details;
+	}
+
+	/// <returns>"Junior Development – Red Ball", the program as the schedule shows it; null with no program.</returns>
+	public static string? ProgramTitle( string? name, string? level ) => name is null ? null : level is null ? name : $"{name} – {level}";
+
+	/// <returns>"Instructional Leagues – Evenings – 3.5", as the Class or Program picker lists it.</returns>
+	public static string? ProgramFull( string? name, string? schedule, string? level ) =>
+		name is null ? null : string.Join( " – ", new[] { name, schedule, level }.Where( p => p is not null ) );
 
 	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
 	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;
@@ -565,18 +627,25 @@ public static class BookingSave
 			_ => ( null, null, null )
 		};
 
-		var value = string.IsNullOrWhiteSpace( text.Value ) ? null : text.Value.Trim();
+		var value = Trimmed( text.Value );
 		if ( value?.Length > TextLimit ) return new Detail( new Problem( $"Keep the {text.Label} to {TextLimit} characters or fewer.", text.Field ) );
+
+		var display = Trimmed( input.CourtDisplay );
+		if ( type == BookingType.Program && display?.Length > TextLimit ) return new Detail( new Problem( $"Keep the Court Display to {TextLimit} characters or fewer.", "display" ) );
 
 		return type switch
 		{
+			BookingType.Program when input.ProgramId is { } programId => new Detail( null, CourtDisplay: display, ProgramId: programId, ScheduleKey: Trimmed( input.ScheduleKey ), LevelKey: Trimmed( input.LevelKey ) ),
+			BookingType.Program when input.EventId is { } eventId => new Detail( null, CourtDisplay: display, EventId: eventId ),
 			BookingType.Program when value is null => new Detail( new Problem( "Choose a class or program, or type its name.", "program" ) ),
-			BookingType.Program => new Detail( null, ProgramName: value ),
+			BookingType.Program => new Detail( null, ProgramName: value, CourtDisplay: display ),
 			BookingType.PrivateLesson => new Detail( null, Instructor: value ),
 			BookingType.Closed when value is null => new Detail( new Problem( "Type why the court is closed, e.g. Net repair.", "reason" ) ),
 			BookingType.Closed => new Detail( null, Reason: value ),
 			_ => new Detail( null )
 		};
+
+		static string? Trimmed( string? text ) => string.IsNullOrWhiteSpace( text ) ? null : text.Trim();
 	}
 
 	/// <returns>Why the times or courts can't be booked as sent, before anything is read but the day; null when they can.</returns>
@@ -724,7 +793,10 @@ public static class BookingSave
 		switch ( type )
 		{
 			case BookingType.Pct: facts.Add( new Fact( "Group", [ BookingHistory.GroupName( details.Group ) ] ) ); break;
-			case BookingType.Program: facts.Add( new Fact( "Program", [ details.ProgramName! ] ) ); break;
+			case BookingType.Program:
+				facts.Add( new Fact( "Program", [ ProgramFull( details.ProgramName, details.ProgramSchedule, details.ProgramLevel )! ] ) );
+				if ( details.CourtDisplay is not null ) facts.Add( new Fact( "Court Display", [ details.CourtDisplay ] ) );
+				break;
 			case BookingType.PrivateLesson: facts.Add( new Fact( "Instructor", [ details.Instructor ?? "None" ] ) ); break;
 			case BookingType.Closed when details.Reason is not null: facts.Add( new Fact( "Reason", [ details.Reason ] ) ); break;
 		}

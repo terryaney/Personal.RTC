@@ -20,7 +20,7 @@ public static class ContentHistoryWriter
 
 		var entry = db.Entry( row );
 		var changed = entry.Properties
-			.Where( p => p.IsModified && !p.Metadata.GetValueComparer().Equals( p.OriginalValue, p.CurrentValue ) )
+			.Where( p => p.IsModified && !Untracked( p.Metadata ) && !p.Metadata.GetValueComparer().Equals( p.OriginalValue, p.CurrentValue ) )
 			.ToList();
 
 		if ( changed.Count == 0 ) return false;
@@ -41,10 +41,13 @@ public static class ContentHistoryWriter
 		Add( db, entry, pageTitle, itemName, HistoryAction.Added, changedBy, changedAt,
 			[],
 			entry.Properties
-				.Where( p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsForeignKey() && !IsEmpty( p.CurrentValue ) )
+				.Where( p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsForeignKey() && !Untracked( p.Metadata ) && !IsEmpty( p.CurrentValue ) )
 				.ToDictionary( p => p.Metadata.Name, p => p.CurrentValue )
 		);
 	}
+
+	// Restore puts Before values back; a restored counter would hand a deleted level's key to a new one.
+	private static bool Untracked( IProperty property ) => property.DeclaringType.ClrType == typeof( SiteProgram ) && property.Name == nameof( SiteProgram.NextKey );
 
 	private static bool IsEmpty( object? value ) => value switch
 	{

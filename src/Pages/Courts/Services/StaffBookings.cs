@@ -5,7 +5,7 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>The staff Full Schedule's bookings: every player, guests marked (G), the ball machine and court moves (RTC-04). Staff screens only; public pages read <see cref="PublicBookingView"/>.</summary>
 public static class StaffBookings
 {
-	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, string? ProgramName, string? Instructor, string? Reason, bool BallMachine, bool Repeats, List<string> Players );
+	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, ProgramNames.Link Program, string? CourtDisplay, string? Instructor, string? Reason, bool BallMachine, bool Repeats, List<string> Players );
 
 	/// <param name="except">A booking being edited, left out; null for none.</param>
 	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date, int? except = null )
@@ -19,7 +19,8 @@ public static class StaffBookings
 				s.Start,
 				s.End,
 				s.Booking.PctGroup != null ? s.Booking.PctGroup.Name : null,
-				s.Booking.ProgramName,
+				new ProgramNames.Link( s.Booking.SiteProgramId, s.Booking.ProgramScheduleKey, s.Booking.ProgramLevelKey, s.Booking.EventId, s.Booking.ProgramName, s.Booking.ProgramSchedule, s.Booking.ProgramLevel ),
+				s.Booking.CourtDisplay,
 				s.Booking.Instructor,
 				s.Booking.Reason,
 				s.Booking.BallMachine,
@@ -32,6 +33,7 @@ public static class StaffBookings
 			.ToListAsync();
 
 		var items = new List<CourtSchedule.Item>();
+		var names = segments.Any( s => s.Type == BookingType.Program ) ? await ProgramNames.LoadAsync( db, siteId ) : null;
 
 		foreach ( var booking in segments.GroupBy( s => s.BookingId ) )
 		{
@@ -53,7 +55,7 @@ public static class StaffBookings
 						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, ball, move ) ),
 						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
 						BookingType.Pct => ( s.GroupName ?? PctGroup.DefaultLabel, CourtSchedule.Join( move ) ),
-						BookingType.Program => ( s.ProgramName ?? "Class", CourtSchedule.Join( move ) ),
+						BookingType.Program => ( names!.For( s.Program ).Title ?? "Class", CourtSchedule.Join( s.CourtDisplay, move ) ),
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )
 					};
 

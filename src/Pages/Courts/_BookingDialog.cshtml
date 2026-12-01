@@ -132,7 +132,13 @@
 						<input class="form-control" type="date" id="rtcBookUntil" data-book-until aria-describedby="rtcBookUntilHelp">
 						<div class="form-text" id="rtcBookUntilHelp" data-book-until-count></div>
 					</div>
-					<div class="col-12"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Set up the ball machine, explain rate override" autocomplete="off"></div>
+					<div class="w-100 m-0 p-0" aria-hidden="true"></div>
+					<div class="col-sm-6 rtc-display-col" data-book-for="Program" hidden>
+						<label class="form-label" for="rtcBookDisplay">Court Display <span class="text-secondary fw-normal">(Optional)</span></label>
+						<input class="form-control" id="rtcBookDisplay" data-book-display maxlength="@BookingSave.TextLimit" placeholder="e.g. QS1 4:00-4:45, QS2 4:45-5:30" autocomplete="off" aria-describedby="rtcBookDisplayHelp">
+						<div class="form-text" id="rtcBookDisplayHelp">Shown publicly under the class's name.</div>
+					</div>
+					<div class="col-12 rtc-notes-col"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Set up the ball machine, explain rate override" autocomplete="off"></div>
 					<div class="col-12"><div class="rtc-conflict" data-book-problem role="alert" hidden></div></div>
 				</div>
 			</div>

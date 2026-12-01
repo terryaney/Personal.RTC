@@ -138,7 +138,8 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		if ( program is null )
 		{
 			var lastSort = await Db.SitePrograms.Where( p => p.SiteId == siteId && p.Group == Group ).MaxAsync( p => (int?)p.Sort ) ?? 0;
-			program = new SiteProgram { SiteId = siteId, Group = Group, Slug = slug, Name = "", Sort = lastSort + 1, Active = false, Schedules = [ new ProgramSchedule { Name = "Default Schedule" } ] };
+			program = new SiteProgram { SiteId = siteId, Group = Group, Slug = slug, Name = "", Sort = lastSort + 1, Active = false };
+			program.Schedules = [ new ProgramSchedule { Key = program.NewScheduleKey(), Name = "Default Schedule" } ];
 			Db.SitePrograms.Add( program );
 		}
 

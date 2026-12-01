@@ -5680,6 +5680,13 @@ a.rtc-wk-step:hover {
 	max-width: 20rem;
 }
 
+/* A Class / Program's Court Display shares Desk Notes' row, first */
+@media (min-width: 576px) {
+	.rtc-display-col:not([hidden]) + .rtc-notes-col {
+		width: 50%;
+	}
+}
+
 .rtc-check h4 {
 	margin: .75rem 0 .35rem;
 	font-size: .95rem;

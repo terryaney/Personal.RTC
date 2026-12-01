@@ -8,7 +8,9 @@ import { showBookToast } from "./book-toast.js";
 interface RateWindow { days: number; from: number; until: number; }
 interface Rate { id: number; name: string; initials: string; kind: string; note: string; available: boolean; windows: RateWindow[]; }
 interface Member { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; }
-interface ProgramChoices { label: string; names: string[]; }
+/** A program alone, one of its levels (by schedule when it has several), or a club event, with their current names; a typed name has no ids. */
+interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; }
+interface ProgramChoices { label: string; items: ProgramChoice[]; }
 /** A PCT group; shown is what the public schedule shows for it, its name or "PCT". */
 interface GroupChoice { id: number; name: string; shown: string; }
 interface EditPlayer { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; rateId: number; custom: string; feeWaived: boolean; paid: string | null; }
@@ -16,11 +18,12 @@ interface EditSegment { start: number; courts: number[]; }
 /** A booking opened for Edit Booking; times are minutes after midnight. */
 interface Editing {
 	id: number; start: number; end: number; type: string; segments: EditSegment[]; players: EditPlayer[]; ballMachine: boolean;
-	groupId: number | null; programName: string | null; instructor: string | null; reason: string | null; notes: string | null; say: string;
+	groupId: number | null; program: ProgramChoice | null; instructor: string | null; reason: string | null; notes: string | null; say: string;
 	/** "Every Wednesday, until May 12" for a series date. */
 	series: string | null;
 	/** The series' last date, "yyyy-MM-dd". */
 	seriesUntil: string | null;
+	courtDisplay: string | null;
 }
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
@@ -65,6 +68,13 @@ const price = ( v: string ): number | null => {
 };
 const money = ( n: number ): string => `$${ Number.isInteger( n ) ? n : n.toFixed( 2 ) }`;
 /** 990 → "4:30pm". */
+/** "Instructional Leagues – Evening – 3.5", as BookingSave.ProgramFull. */
+const programText = ( p: ProgramChoice ): string => [ p.name, p.schedule, p.level ].filter( Boolean ).join( " – " );
+
+/** The picker option's value: the links, so a renamed program or level still finds its option. */
+const programValue = ( p: ProgramChoice ): string =>
+	p.programId !== null ? `p:${ p.programId }:${ p.scheduleKey ?? "" }:${ p.levelKey ?? "" }` : p.eventId !== null ? `e:${ p.eventId }` : p.name;
+
 const clock = ( minutes: number ): string => {
 	const h = Math.floor( minutes / 60 ) % 24;
 	const m = minutes % 60;
@@ -87,6 +97,7 @@ export function startBookingDialog(): void {
 	const programSel = $<HTMLSelectElement>( "[data-book-program]" );
 	const instructorSel = $<HTMLSelectElement>( "[data-book-instructor]" );
 	const reason = $<HTMLInputElement>( "[data-book-reason]" );
+	const courtDisplay = $<HTMLInputElement>( "[data-book-display]" );
 	const repeatSel = $<HTMLSelectElement>( "[data-book-repeat]" );
 	const until = $<HTMLInputElement>( "[data-book-until]" );
 	const seriesBox = $( "[data-book-series]" );
@@ -784,8 +795,13 @@ export function startBookingDialog(): void {
 	}
 
 	form.addEventListener( "change", e => {
-		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes], [data-book-group], [data-book-reason], [data-book-check]" ) ) syncForm();
+		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes], [data-book-display], [data-book-group], [data-book-reason], [data-book-check]" ) ) syncForm();
 	} );
+
+	/** The picked option's program, schedule and level; a typed name is a program alone. */
+	const programParts = new Map<string, ProgramChoice>();
+	const pickedProgram = (): ProgramChoice =>
+		programParts.get( programSel.value ) ?? { name: programSel.value, schedule: null, level: null, programId: null, scheduleKey: null, levelKey: null, eventId: null };
 
 	const syncGroupHelp = (): void => {
 		const shown = d().groups.find( g => String( g.id ) === groupSel.value )?.shown ?? "PCT";
@@ -798,8 +814,10 @@ export function startBookingDialog(): void {
 		groupSel.innerHTML = "<option value=\"\">No Group</option>" + d().groups.map( g => `<option value="${ g.id }">${ esc( g.name ) }</option>` ).join( "" );
 		groupSel.value = "";
 		syncGroupHelp();
+		programParts.clear();
+		d().programs.forEach( g => g.items.forEach( p => programParts.set( programValue( p ), p ) ) );
 		programSel.innerHTML = "<option value=\"\">Choose a Program</option>" + d().programs.map( g =>
-			`<optgroup label="${ esc( g.label ) }">${ g.names.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" ) }</optgroup>` ).join( "" );
+			`<optgroup label="${ esc( g.label ) }">${ g.items.map( p => `<option value="${ esc( programValue( p ) ) }">${ esc( programText( p ) ) }</option>` ).join( "" ) }</optgroup>` ).join( "" );
 		instructorSel.innerHTML = "<option value=\"\">None</option>" + d().instructors.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" );
 		programSel.value = "";
 		instructorSel.value = "";
@@ -815,6 +833,7 @@ export function startBookingDialog(): void {
 		else if ( field === "players" ) pBtn.focus();
 		else if ( field === "group" ) document.getElementById( "rtcBookGroup" )?.focus();
 		else if ( field === "reason" ) reason.focus();
+		else if ( field === "display" ) courtDisplay.focus();
 		else if ( field === "until" ) until.focus();
 		else if ( field === "repeat" ) document.getElementById( "rtcBookRepeat" )?.focus();
 		else if ( field === "scope" ) seriesBox.querySelector<HTMLInputElement>( "input:checked" )?.focus();
@@ -1023,7 +1042,12 @@ export function startBookingDialog(): void {
 			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
 			ballMachine: type() === "Reservation" && ball.checked,
 			groupId: type() === "Pct" && groupSel.value ? Number( groupSel.value ) : null,
-			programName: type() === "Program" ? programSel.value : null,
+			programName: type() === "Program" ? pickedProgram().name : null,
+			programId: type() === "Program" ? pickedProgram().programId : null,
+			scheduleKey: type() === "Program" ? pickedProgram().scheduleKey : null,
+			levelKey: type() === "Program" ? pickedProgram().levelKey : null,
+			eventId: type() === "Program" ? pickedProgram().eventId : null,
+			courtDisplay: type() === "Program" ? courtDisplay.value : null,
 			instructor: type() === "PrivateLesson" ? instructorSel.value : null,
 			reason: type() === "Closed" ? reason.value : null,
 			notes: notes.value,
@@ -1182,7 +1206,16 @@ export function startBookingDialog(): void {
 
 		groupSel.value = b.groupId === null ? "" : String( b.groupId );
 		syncGroupHelp();
-		keepOption( programSel, b.programName );
+		if ( b.program ) {
+			const value = programValue( b.program );
+			if ( !programParts.has( value ) ) {
+				programParts.set( value, b.program );
+				programSel.add( new Option( programText( b.program ), value ) );
+			}
+			programSel.value = value;
+		}
+		else keepOption( programSel, null );
+		courtDisplay.value = b.courtDisplay ?? "";
 		keepOption( instructorSel, b.instructor );
 		reason.value = b.reason ?? "";
 		notes.value = b.notes ?? "";

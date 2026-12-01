@@ -69,7 +69,12 @@ public static class BookingMove
 			booking.Id,
 			null,
 			input.Scope,
-			input.Conflicts
+			input.Conflicts,
+			booking.SiteProgramId,
+			booking.ProgramScheduleKey,
+			booking.ProgramLevelKey,
+			booking.EventId,
+			booking.CourtDisplay
 		);
 
 		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, anyStart );

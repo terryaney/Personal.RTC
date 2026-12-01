@@ -105,7 +105,7 @@ public static class BookingClose
 			players,
 			[ .. effects.Where( e => e.Booking.Type == BookingType.Pct && e.Booking.PctGroup is not null ).Select( e => e.Booking.PctGroup!.Name ).Distinct() ],
 			[ .. effects.Where( e => e.Booking.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( e.Booking.Instructor ) ).Select( e => e.Booking.Instructor! ).Distinct() ],
-			[ .. effects.Where( e => e.Booking.Type == BookingType.Program && e.Outcome == Outcome.Cancelled ).Select( e => e.Booking.ProgramName ?? "Class" ).Distinct() ]
+			[ .. effects.Where( e => e.Booking.Type == BookingType.Program && e.Outcome == Outcome.Cancelled ).Select( e => BookingSave.ProgramTitle( e.Booking.ProgramName, e.Booking.ProgramLevel ) ?? "Class" ).Distinct() ]
 		);
 	}
 

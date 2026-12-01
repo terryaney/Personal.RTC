@@ -209,6 +209,7 @@ public static partial class SiteProgramImport
 				foreach ( var row in group )
 				{
 					row.Sort = ++sort;
+					row.Rekey();
 					db.SitePrograms.Add( row );
 					table.Row(
 						name, row.Group, row.Sort, row.Slug, row.Name, row.Lede,

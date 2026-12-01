@@ -144,7 +144,8 @@ public sealed class SchedulesModel( RtcDbContext db, TimeProvider time ) : Progr
 
 		program.Schedules = [ .. kept.Select( s => new ProgramSchedule
 		{
-			Name = Text( s.Name ) ?? ( s.Index is { } at ? program.Schedules[ at ].Name : "Default Schedule" ),
+			Key = s.Index is { } saved ? program.Schedules[ saved ].Key : program.NewScheduleKey(),
+			Name =Text( s.Name ) ?? ( s.Index is { } at ? program.Schedules[ at ].Name : "Default Schedule" ),
 			TakeNote = Text( s.TakeNote ),
 			Sessions = [ .. s.Sessions.Where( x => x.State != "deleted" )
 				.Select( x => new ProgramSession

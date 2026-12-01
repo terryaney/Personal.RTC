@@ -16,8 +16,24 @@ public class Booking
 	/// <summary>A PCT booking's group; null is No Group.</summary>
 	public int? PctGroupId { get; set; }
 	public PctGroup? PctGroup { get; set; }
-	/// <summary>A Class / Program booking's program, as picked or typed.</summary>
+	/// <summary>A Class / Program booking's program when one was picked; null for an event or a typed name.</summary>
+	public int? SiteProgramId { get; set; }
+	public SiteProgram? SiteProgram { get; set; }
+	/// <summary>The picked program's level (<see cref="ProgramLevel.Key"/>); null for the program alone.</summary>
+	public string? ProgramLevelKey { get; set; }
+	/// <summary>The picked program's schedule (<see cref="Data.ProgramSchedule.Key"/>) when it has several; null otherwise.</summary>
+	public string? ProgramScheduleKey { get; set; }
+	/// <summary>A Class / Program booking for a club event; null otherwise.</summary>
+	public int? EventId { get; set; }
+	public Event? Event { get; set; }
+	/// <summary>The program's or event's name as saved, or a typed name; shown when there's no link, or its level was deleted.</summary>
 	public string? ProgramName { get; set; }
+	/// <summary>The schedule's name as saved; staff screens only.</summary>
+	public string? ProgramSchedule { get; set; }
+	/// <summary>The level's name as saved.</summary>
+	public string? ProgramLevel { get; set; }
+	/// <summary>A Class / Program booking's public line under its name, e.g. "QS1 4:00–4:45 · QS2 4:45–5:30"; null for none.</summary>
+	public string? CourtDisplay { get; set; }
 	public string? Instructor { get; set; }
 	/// <summary>A Closed court's reason, shown publicly under "Closed"; null for none.</summary>
 	public string? Reason { get; set; }

@@ -267,8 +267,8 @@ public static class DataValues
 					( "notes", "Take Note List", p.Notes )
 				};
 				texts.AddRange( p.Levels.Select( l => ( $"level:{l.Key}", $"Level {l.Name}", l.Description ) ) );
-				texts.AddRange( p.Schedules.Select( ( s, i ) => ( $"schedule:{i}", $"{s.Name} Take Note List", s.TakeNote ) ) );
-				texts.AddRange( p.Schedules.SelectMany( ( s, i ) => s.Sessions.Select( ( x, j ) => ( $"session:{i}:{j}", $"{s.Name} › {x.Name} Notes", x.Notes ) ) ) );
+				texts.AddRange( p.Schedules.Select( s => ( $"schedule:{s.Key}", $"{s.Name} Take Note List", s.TakeNote ) ) );
+				texts.AddRange( p.Schedules.SelectMany( s => s.Sessions.Select( ( x, j ) => ( $"session:{s.Key}:{j}", $"{s.Name} › {x.Name} Notes", x.Notes ) ) ) );
 
 				return texts.Where( t => !string.IsNullOrEmpty( t.Markdown ) ).SelectMany( t =>
 				{

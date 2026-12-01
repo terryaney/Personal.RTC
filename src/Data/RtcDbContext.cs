@@ -144,9 +144,16 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.HasIndex( k => new { k.SiteId, k.Date } );
 			b.HasOne( k => k.RainFromBooking ).WithMany().HasForeignKey( k => k.RainFromBookingId );
 			b.HasOne( k => k.PctGroup ).WithMany().HasForeignKey( k => k.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( k => k.SiteProgram ).WithMany().HasForeignKey( k => k.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( k => k.Event ).WithMany().HasForeignKey( k => k.EventId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
-		modelBuilder.Entity<BookingSeries>().HasOne( s => s.PctGroup ).WithMany().HasForeignKey( s => s.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
+		modelBuilder.Entity<BookingSeries>( b =>
+		{
+			b.HasOne( s => s.PctGroup ).WithMany().HasForeignKey( s => s.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( s => s.SiteProgram ).WithMany().HasForeignKey( s => s.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( s => s.Event ).WithMany().HasForeignKey( s => s.EventId ).OnDelete( DeleteBehavior.Restrict );
+		} );
 
 		modelBuilder.Entity<BookingSlot>( b =>
 		{

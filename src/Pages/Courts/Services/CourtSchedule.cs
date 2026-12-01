@@ -38,7 +38,7 @@ public static class CourtSchedule
 		b.Start,
 		b.End,
 		b.Label,
-		Join( b.Instructor is null ? null : $"with {b.Instructor}", b.Reason, b.Names.Count == 0 ? null : string.Join( ", ", b.Names ) ),
+		Join( b.Display, b.Instructor is null ? null : $"with {b.Instructor}", b.Reason, b.Names.Count == 0 ? null : string.Join( ", ", b.Names ) ),
 		false
 	) ) ];
 

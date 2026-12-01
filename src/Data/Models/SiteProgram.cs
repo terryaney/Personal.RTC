@@ -28,16 +28,38 @@ public class SiteProgram
 	public List<ProgramLevel> Levels { get; set; } = [];
 	/// <summary>At least one; the public page switches between them when there are several.</summary>
 	public List<ProgramSchedule> Schedules { get; set; } = [];
+	/// <summary>The number the next new level or schedule key takes ("L4", "S5"); it never goes down, so a deleted one's key is never handed out again.</summary>
+	public int NextKey { get; set; } = 1;
 	/// <summary>Order within the site's programs of the same group.</summary>
 	public int Sort { get; set; }
 	/// <summary>Shown on the public site; staff call it Enabled.</summary>
 	public bool Active { get; set; }
 	public bool IsDeleted { get; set; }
+
+	/// <returns>A new level's key, "L4", taking the next number.</returns>
+	public string NewLevelKey() => $"L{NextKey++}";
+
+	/// <returns>A new schedule's key, "S5", taking the next number.</returns>
+	public string NewScheduleKey() => $"S{NextKey++}";
+
+	/// <summary>Keys every level "L1", "L2"… and then every schedule, in order, from 1, with the weekly hours following; for a program built from imported or sample data, before it's saved.</summary>
+	public void Rekey()
+	{
+		NextKey = 1;
+		var levels = Levels.ToDictionary( l => l.Key, _ => NewLevelKey() );
+
+		Levels = [ .. Levels.Select( l => l with { Key = levels[ l.Key ] } ) ];
+		Schedules = [ .. Schedules.Select( s => s with
+		{
+			Key = NewScheduleKey(),
+			Hours = [ .. s.Hours.Select( r => r with { Cells = [ .. r.Cells.Where( c => levels.ContainsKey( c.LevelKey ) ).Select( c => c with { LevelKey = levels[ c.LevelKey ] } ) ] } ) ]
+		} ) ];
+	}
 }
 
 public record ProgramLevel
 {
-	/// <summary>Links weekly hours cells to the level; never changes once the level is saved.</summary>
+	/// <summary>"L3": links weekly hours cells and bookings to the level; never changes once the level is saved.</summary>
 	public required string Key { get; init; }
 	public required string Name { get; init; }
 	/// <summary>Used where space is limited (weekly hours headings); null uses <see cref="Name"/>.</summary>
@@ -47,6 +69,8 @@ public record ProgramLevel
 
 public record ProgramSchedule
 {
+	/// <summary>"S2": never changes once the schedule is saved; bookings and usage tracking find it by this. Empty only until <see cref="SiteProgram.Rekey"/>.</summary>
+	public string Key { get; init; } = "";
 	public required string Name { get; init; }
 	/// <summary>A markdown list added to the end of the program's Notes while this schedule shows.</summary>
 	public string? TakeNote { get; init; }
