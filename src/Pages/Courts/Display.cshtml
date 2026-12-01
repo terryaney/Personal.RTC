@@ -1,0 +1,31 @@
+@page "/courts/{site:adminsite}/display"
+@model Rtc.Web.Pages.Courts.DisplayModel
+@using System.Text.Json
+@using Rtc.Web.Pages.Shared
+@* Scripts/court-display.ts draws the board from the JSON below and keeps it current. *@
+@{
+	Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="noindex" />
+	<title>@Model.View.Name Display · @PublicLayout.ClubName</title>
+	<link rel="icon" href="~/favicon.ico" asp-append-version="true" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
+	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/rtc.css" asp-append-version="true" />
+	<script type="module" src="~/js/court-display.js" asp-append-version="true"></script>
+</head>
+<body class="cd-body">
+	<div class="cd-stage" data-court-display="@Url.Page( "/Courts/Display", "Refresh", new { site = RouteData.Values[ "site" ], date = Model.View.Preview ? Model.View.Day : null } )">
+		<div class="cd cd-a" data-cd-board></div>
+	</div>
+	<button type="button" class="cd-full" data-cd-full>Full Screen</button>
+	<script type="application/json" data-cd-data>@Html.Raw( JsonSerializer.Serialize( Model.View, JsonSerializerOptions.Web ) )</script>
+</body>
+</html>

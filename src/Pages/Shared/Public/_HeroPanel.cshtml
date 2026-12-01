@@ -24,6 +24,10 @@
 		@if ( Model.CourtsPath is not null )
 		{
 			<a class="rtc-action" href="@Url.Content( Model.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a>
+			@if ( User.MakesBookings() )
+			{
+				<a class="rtc-action rtc-display-link" href="@Url.Content( $"~/courts/{Model.Code}/display" )" target="_blank"><svg aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Display</a>
+			}
 		}
 		else if ( Model.CourtsFrom is { } from )
 		{

@@ -68,6 +68,7 @@
 				+ ( turns.Count == 0 ? "Auto: neither site has a Registration Opens date, so Indoor is current. " : $"Auto makes a site current {CurrentSeason.LeadDays} days before its registration opens: {string.Join( "; ", turns )}. " )
 				+ $"Today: {todayName}{( Model.SeasonPicked is null ? " (Auto)" : " (picked)" )}.";
 			var courtsUrl = Url.Content( $"~/courts/{Model.SeasonToday}" );
+			var displayUrl = User.MakesBookings() ? Url.Content( $"~/courts/{Model.SeasonToday}/display" ) : null;
 		}
 		<div class="admin-table-card">
 			<table class="admin-table">
@@ -89,13 +90,19 @@
 						<tr>
 							<td>
 								<div class="admin-cell-sort">
-									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs, Links: site.Code == AdminSite.Club ? [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ) ] : null ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs, Links: site.Code != AdminSite.Club ? null : displayUrl is null ? [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ) ] : [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ), new( "Court Display", displayUrl, "admin-i-court", NewTab: true ) ] ) )" />
 									<span>
 										<a href="@manageUrl" class="admin-row-link">@site.Name</a>
 										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code ).Select( s => s.Title ) )</span>
 										@if ( site.Code == AdminSite.Club )
 										{
-											<a class="admin-courts-link" href="@courtsUrl" target="_blank"><span class="admin-dot" aria-hidden="true"></span>See Court Availability</a>
+											<span class="admin-courts-links">
+												<a class="admin-courts-link" href="@courtsUrl" target="_blank"><span class="admin-dot" aria-hidden="true"></span>See Court Availability</a>
+												@if ( displayUrl is not null )
+												{
+													<a class="admin-courts-link" href="@displayUrl" target="_blank"><svg class="admin-courts-ico" aria-hidden="true"><use href="#admin-i-court" /></svg>Court Display</a>
+												}
+											</span>
 										}
 									</span>
 								</div>

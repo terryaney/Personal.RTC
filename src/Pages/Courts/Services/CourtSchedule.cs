@@ -134,7 +134,8 @@ public static class CourtSchedule
 		return text == "" ? null : text;
 	}
 
-	private static string Kind( BookingType type ) => type switch
+	/// <returns>"member", "pct", "class", "private" or "closed", a booking type's colour class.</returns>
+	public static string Kind( BookingType type ) => type switch
 	{
 		BookingType.Reservation => "member",
 		BookingType.Pct => "pct",

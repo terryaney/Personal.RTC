@@ -1650,6 +1650,20 @@ main h2.h5 {
 }
 
 /* The public site's glowing green dot and action link, as on Home's hero panels */
+/* See Court Availability and, for Bookings staff, Court Display side by side */
+.admin-courts-links {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 1.25rem;
+}
+
+.admin-courts-ico {
+	width: 1rem;
+	height: 1rem;
+	margin-right: .35rem;
+	vertical-align: -.17em;
+}
+
 .admin-courts-link {
 	display: block;
 	margin-top: .2rem;

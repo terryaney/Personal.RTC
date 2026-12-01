@@ -123,6 +123,7 @@ public static class SampleBookingImport
 						PctGroup = cut.Type == BookingType.Pct && cut.Name is not null ? groups[ cut.Name ] : null,
 						ProgramName = cut.Type == BookingType.Program ? cut.Name : null,
 						Instructor = cut.Type == BookingType.PrivateLesson && instructors.Count > 0 ? instructors[ random.Next( instructors.Count ) ] : null,
+						CourtDisplay = cut.Name == "Quickstart" ? QuickstartLevels( cut.Start, cut.End ) : null,
 						CreatedBy = CreatedBy,
 						CreatedAt = now
 					};
@@ -144,6 +145,7 @@ public static class SampleBookingImport
 								PctGroup = booking.PctGroup,
 								SiteProgram = program,
 								ProgramName = booking.ProgramName,
+								CourtDisplay = booking.CourtDisplay,
 								CreatedBy = CreatedBy,
 								CreatedAt = now
 							};
@@ -195,6 +197,16 @@ public static class SampleBookingImport
 				}
 			}
 		}
+	}
+
+	/// <returns>"QS1 4:00-4:30, QS2 4:30-5:00": Quickstart's two levels sharing its booking, a sample Court Display line.</returns>
+	private static string QuickstartLevels( TimeOnly start, TimeOnly end )
+	{
+		var middle = start.AddMinutes( ( end - start ).TotalMinutes / 2 );
+
+		return $"QS1 {Short( start )}-{Short( middle )}, QS2 {Short( middle )}-{Short( end )}";
+
+		static string Short( TimeOnly time ) => $"{( time.Hour + 11 ) % 12 + 1}:{time.Minute:00}";
 	}
 
 	private static IEnumerable<Template> Templates( string siteCode, DateOnly date ) => siteCode == "outdoor"

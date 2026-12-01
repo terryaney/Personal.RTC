@@ -17,8 +17,28 @@ Started 2026-11-18. The only document the club staff see. It's given to them onc
 13. **Bookings shorter than a half hour step.** Courts are booked in half hours, so every booking is 30, 60, 90 minutes and so on. Do any classes or lessons run 45 or 75 minutes? We believe only Quickstart does (45 minutes per level, back to back), and the plan is to book both levels as one 90-minute class with each level's time shown on the booking. Is that right, or do other programs or lessons need quarter-hour times? (→ RTC-04)
 
 ## Club presentation (Terry's notes, left out of the staff copy)
-- **Show the club all three past-events layouts** in `.vscode/Prototypes/events-past-layouts.html` (the `prototypes` launch config; `#carousel` or `#side` opens one): Current, Carousel and Side List. Side List is the one on the site (RTC-01 Events).
-- **After the presentation:** tell Claude to turn off `DoubleForPresentation` in `EventPhotoImport` (every event photo is in its gallery twice), then one clean re-import (RTC-07 log).
-- **Ask the club about the public Full Schedule:** the public sees Open Times only. Show them the Full Schedule the public would get (labels, and names only of members who chose to show them) at `/courts/indoor/schedule`, and ask whether the public should see it too (RTC-04).
-- **Show the club the Court display** in `.vscode/Prototypes/court-display.html` (the `prototypes` launch config): A, Court Floor (Terry's lean) and B, Day Sheet, and A's Outdoor Scroll (`?site=scroll&every=5` to watch it loop). Their pick goes to RTC-01 and RTC-04.
-- **Show the club the What's New flyer layouts** in `.vscode/Prototypes/whats-new-flyers.html` (the `prototypes` launch config; `#layout=current`, `original` or `more`): Current, Original and Show More, with Ladies Night Out as a Flyer and as Flyer (navigate on click). The one on the site is Terry's pick (RTC-08).
+
+### Prep
+- **A few days before, tell Claude the presentation's date and time.** Claude re-imports the database (the sample bookings cover the 14 days from the import, so it has to be the same week), checks that day's schedule looks good (a busy afternoon, Quickstart's Court Display line, a lesson, a reservation with a public name, a PCT group) and gives you the exact `?at=` links for it.
+- **On the presentation laptop, sign in as staff:** the Court display's `?date=` and `?at=` only work for signed-in Bookings staff (Admin included), and the board shows a yellow Preview chip while they're used. Signed out, the same links show the live board.
+- **`?at=` links for a weekday** (Indoor; add `&date=yyyy-MM-dd` for another day; times are 24-hour, e.g. `16:15`):
+  - `/courts/indoor/display?at=7:45`: before opening, every court "Opens at 8am" with the day ahead under Later.
+  - `/courts/indoor/display?at=9:00`: Senior Doubles on Courts 1–3, a PCT group on Courts 4–5, Court 6 open until a reservation at 9:30.
+  - `/courts/indoor/display?at=16:15`: Junior Development on Courts 1–3, Quickstart on Court 4 with its two levels' times (the Court Display tag), a private lesson, an open court in optic yellow.
+  - `/courts/indoor/display?at=18:45`: the evening rush, every court busy.
+  - `/courts/indoor/display?at=22:05`: "Closed for the Day" with tomorrow's hours.
+  - **Outdoor Scroll** needs a day the outdoor site is open with bookings: `/courts/outdoor/display?date={a summer weekday}&at=10:00`. In the off-season, ask Claude to set up an Outdoor sample day first.
+- **Leave `DoubleForPresentation` on** in `EventPhotoImport` (every event photo is in its gallery twice, so the albums look full). **After the presentation:** tell Claude to turn it off, then one clean re-import (RTC-07 log).
+
+### Presentation (things to show)
+- **The Court display** (`/courts/indoor/display`, or the Court Display link on Home and the dashboard): style A, Court Floor, with the `?at=` links above: now and Later on each court, the Court Display line on a class, Outdoor Scroll and its pager, Full Screen. For comparison, B, Day Sheet is in `.vscode/Prototypes/court-display.html` (the `prototypes` launch config).
+- **The public Full Schedule** at `/courts/indoor/schedule` (labels, and names only of members who chose to show them); today the public sees Open Times only.
+- **The past-events layouts** in `.vscode/Prototypes/events-past-layouts.html` (`#carousel` or `#side` opens one): Current, Carousel and Side List. Side List is the one on the site (RTC-01 Events).
+- **The What's New flyer layouts** in `.vscode/Prototypes/whats-new-flyers.html` (`#layout=current`, `original` or `more`): Current, Original and Show More, with Ladies Night Out as a Flyer and as Flyer (navigate on click). The one on the site is Terry's pick (RTC-08).
+
+### Questions (to confirm before done)
+- **Court display style:** keep A, Court Floor (built), or switch to B, Day Sheet? (→ RTC-01, RTC-04)
+- **Court display details:** is Outdoor Scroll's 30 seconds a row right? Is it fine that only members who chose to show their name appear, as on Court Availability? Should the 60/90-Min lines show on it (left off for now)? Where will the monitor go, and which computer drives it? (→ RTC-04)
+- **Court Display lines on classes:** each comma starts a new line on the display ("QS1 4:00-4:30, QS2 4:30-5:00" shows as two). Will the desk use it that way, and for which programs besides Quickstart? (→ RTC-04)
+- **The public Full Schedule:** should the public see it too, or keep Open Times only? (→ RTC-04)
+- **Past events and What's New flyers:** which layouts does the club prefer? (→ RTC-01, RTC-08)
