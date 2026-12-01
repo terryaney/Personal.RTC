@@ -5901,6 +5901,57 @@ a.rtc-wk-step:hover {
 	border-left: 4px solid var(--rtc-green-ink);
 }
 
+/* Staff Full Schedule: a solid booking drags to another time or courts (Scripts/rtc/court-drag.ts); a finger holds it first */
+.rtc-bk.is-drag {
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.rtc-bk.is-drag .rtc-bk-open::after {
+	cursor: grab;
+}
+
+.rtc-bk.is-lifted {
+	opacity: .35;
+}
+
+.rtc-dragging,
+.rtc-dragging * {
+	cursor: grabbing !important;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.rtc-dragging .rtc-bk {
+	pointer-events: none;
+}
+
+.rtc-bk-ghost {
+	z-index: 2;
+	margin: 2px 3px;
+	padding: .3rem .5rem;
+	overflow: hidden;
+	font-size: .8rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	line-height: 1.25;
+	color: var(--rtc-green-ink);
+	background: color-mix(in srgb, var(--rtc-green) 22%, #fff);
+	border: 2px dashed var(--rtc-green-ink);
+	pointer-events: none;
+}
+
+.rtc-bk-ghost.is-bad {
+	color: var(--rtc-danger);
+	background: #fdecea;
+	border-color: var(--rtc-danger);
+}
+
+.rtc-move-modal .modal-header {
+	background: var(--rtc-mist);
+}
+
 /* Payment Needed, above the staff's Open Times or Full Schedule: _PaymentNeeded.cshtml and Scripts/rtc/payment-needed.ts */
 .rtc-pay {
 	padding: .6rem .8rem;

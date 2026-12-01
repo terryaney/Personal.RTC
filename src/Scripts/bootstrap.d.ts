@@ -24,9 +24,12 @@ declare namespace bootstrap {
 	}
 
 	class Toast {
+		constructor( element: Element, options?: { delay?: number } );
 		static getOrCreateInstance( element: Element ): Toast;
+		static getInstance( element: Element ): Toast | null;
 		show(): void;
 		hide(): void;
+		dispose(): void;
 	}
 
 	class Carousel {

@@ -9,6 +9,7 @@ import { startCourtRefresh } from "./rtc/court-refresh.js";
 import { startCourtPager } from "./rtc/court-pager.js";
 import { startBookingDialog } from "./rtc/booking-dialog.js";
 import { startPaymentNeeded } from "./rtc/payment-needed.js";
+import { startCourtDrag } from "./rtc/court-drag.js";
 
 startSubmenus();
 startBanners();
@@ -21,3 +22,4 @@ startCourtRefresh();
 startCourtPager();
 startBookingDialog();
 startPaymentNeeded();
+startCourtDrag();

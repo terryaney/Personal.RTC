@@ -1,6 +1,7 @@
 import { esc } from "../shared/dom.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
+import { showBookToast } from "./book-toast.js";
 
 /* The staff booking dialog, every booking type (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
 
@@ -104,7 +105,6 @@ export function startBookingDialog(): void {
 	const submitBtn = $<HTMLButtonElement>( "[data-book-submit]" );
 	const doneRoot = document.getElementById( "rtcBookDone" )!;
 	const delRoot = document.getElementById( "rtcBookDel" )!;
-	const toastRoot = document.querySelector<HTMLElement>( "[data-book-toast]" )!;
 	const modal = bootstrap.Modal.getOrCreateInstance( root );
 	const doneModal = bootstrap.Modal.getOrCreateInstance( doneRoot );
 	const delModal = bootstrap.Modal.getOrCreateInstance( delRoot );
@@ -883,8 +883,7 @@ export function startBookingDialog(): void {
 	};
 
 	const toast = ( message: string ): void => {
-		toastRoot.querySelector( "[data-book-toast-text]" )!.textContent = message;
-		bootstrap.Toast.getOrCreateInstance( toastRoot ).show();
+		showBookToast( message );
 	};
 
 	/** Cancels a booking; the server's answer says why it couldn't, or what was deleted. */

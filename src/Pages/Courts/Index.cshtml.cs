@@ -114,6 +114,16 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		return new JsonResult( await BookingSave.SaveAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
 	}
 
+	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
+	public async Task<IActionResult> OnPostMoveAsync( string site, [FromBody] BookingMove.Input? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		return new JsonResult( await BookingMove.MoveAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart ) );
+	}
+
 	/// <summary>Edit Booking's trash can and the Full Schedule's quick delete: cancels the booking.</summary>
 	public async Task<IActionResult> OnPostDeleteAsync( string site, [FromBody] BookingSave.DeleteInput? input )
 	{
@@ -178,7 +188,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( View is not null )
 		{
 			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen ) : CourtSchedule.Public( day );
-			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && BookingDialog.CanChange( chosen, now, BooksAnyStart ) );
+			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && BookingDialog.CanChange( chosen, now, BooksAnyStart ), IsToday && !BooksAnyStart ? BookingDialog.CurrentSlot( now ) : null );
 		}
 
 		if ( Staff ) Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );

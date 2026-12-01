@@ -54,7 +54,8 @@ public static class BookingSave
 
 	/// <param name="Lead">The sentence staff read to the caller.</param>
 	/// <param name="Moves">"At 4:00pm, use Court 4" per stretch when the booking changes courts; empty otherwise.</param>
-	public sealed record Saved( string Lead, IReadOnlyList<string> Moves, IReadOnlyList<Fact> Facts );
+	/// <param name="Following">How many later series dates changed with this one.</param>
+	public sealed record Saved( string Lead, IReadOnlyList<string> Moves, IReadOnlyList<Fact> Facts, int Following = 0 );
 
 	/// <summary>Exactly one is set: why it can't save, what staff must confirm first, or what was saved.</summary>
 	public sealed record Result( Problem? Problem, Check? Check, Saved? Saved );
@@ -321,7 +322,7 @@ public static class BookingSave
 
 			if ( effects.Count > 0 ) await BookingClose.EmailAsync( email, site, date, input.Start, input.End, closedCourts, details.Reason!, effects );
 
-			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null, RepeatFacts( series ) ) );
+			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null, RepeatFacts( series ) ) with { Following = follow.Count } );
 		}
 		catch ( DbUpdateException )
 		{

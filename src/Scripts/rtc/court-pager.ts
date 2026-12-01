@@ -101,6 +101,7 @@ export function startCourtPager(): void {
 		const pager = swipe.pager;
 		swipe = null;
 
+		if ( pager.parentElement?.dataset.courtNoSwipe ) return;
 		if ( Math.abs( dx ) >= 50 && Math.abs( dx ) > Math.abs( dy ) * 1.5 ) step( pager, dx < 0 ? 1 : -1 );
 	}, { passive: true } );
 

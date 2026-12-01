@@ -9,8 +9,8 @@ interface Tick { left: string; label: string; edge: string | null; minor: boolea
 interface Bar { left: string; width: string; times: string; start: string; size: string; }
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; }
-interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; }
+interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; earliest: number | null; }
 interface PayPlayer { id: number; bookingId: number; name: string; where: string; }
 interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; }
 
@@ -85,14 +85,16 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" } aria-label="Delete ${ text( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
 				: "" }`;
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }" style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" }` : "\"";
+
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }${ drag } style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` — ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
 			${ head }<span class="t">${ text( b.times ) }</span>${ b.who ? `<span class="who">${ text( b.who ) }</span>` : "" }
 		</div>`;
 	} ).join( "" );
 
 	const now = view.now ? `<div class="rtc-cg-now" style="--now:${ view.now }"><span>${ text( view.nowLabel ) }</span></div>` : "";
 
-	return `${ pager }<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour">${ cells }${ blocks }${ now }</div></div>`;
+	return `${ pager }<div class="rtc-courts-wrap"><div class="rtc-court-grid${ many ? " is-many" : "" }" style="--courts:${ view.courts.length };--rows:${ view.rows.length }" role="grid" aria-label="Court bookings by half hour" data-opens="${ view.opens }"${ view.earliest === null ? "" : ` data-earliest="${ view.earliest }"` }>${ cells }${ blocks }${ now }</div></div>`;
 };
 
 /* Mirrors Pages/Courts/_PaymentNeeded.cshtml. */
@@ -149,7 +151,8 @@ export function startCourtRefresh(): void {
 			// Redrawing would close a name's menu under the pointer; the next turn catches up.
 			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.payments );
 
-			if ( schedule ) {
+			// A booking being dragged, or its drop waiting on the server, keeps the board as it is.
+			if ( schedule && !schedule.dataset.courtDrag ) {
 				const wrap = schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" );
 				const scroll = wrap ? wrap.scrollLeft : 0;
 

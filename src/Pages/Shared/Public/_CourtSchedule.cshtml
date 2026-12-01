@@ -13,7 +13,7 @@
 	</div>
 }
 <div class="rtc-courts-wrap">
-	<div class="rtc-court-grid @( many ? "is-many" : null )" style="--courts:@Model.Courts.Count;--rows:@Model.Rows.Count" role="grid" aria-label="Court bookings by half hour">
+	<div class="rtc-court-grid @( many ? "is-many" : null )" style="--courts:@Model.Courts.Count;--rows:@Model.Rows.Count" role="grid" aria-label="Court bookings by half hour" data-opens="@Model.Opens" data-earliest="@Model.Earliest">
 		<div class="rtc-cg-head" style="grid-column:1;grid-row:1"></div>
 		@for ( var c = 0; c < Model.Courts.Count; c++ )
 		{
@@ -30,7 +30,7 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" )" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" — {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" — {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Booking is { } booking )
 				{
 					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>

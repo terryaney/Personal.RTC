@@ -20,13 +20,15 @@ public static class CourtSchedule
 	/// <param name="Times">"4pm–5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
 	/// <param name="Booking">Staff only: the booking a click opens; null for the public.</param>
 	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm–5pm".</param>
-	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say );
+	/// <param name="Drags">Staff who may change it, and it's one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
+	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
 	/// <param name="Opens">The first row's start, minutes after midnight; each cell carries its own start for the booking dialog.</param>
 	/// <param name="Deletes">Staff who may delete on this day: each block gets its trash can.</param>
-	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens, bool Deletes );
+	/// <param name="Earliest">The earliest start a drag may land on, minutes after midnight (the current half hour, for staff who can't book earlier today); null for any.</param>
+	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens, bool Deletes, int? Earliest = null );
 
 	/// <returns>The public's items: the label, an instructor as "with {name}", a Closed court's reason, and the names the public may see.</returns>
 	public static IReadOnlyList<Item> Public( CourtDay day ) => [ .. day.Bookings.Select( b => new Item(
@@ -42,9 +44,10 @@ public static class CourtSchedule
 
 	/// <param name="now">The time of day when <paramref name="day"/> is today; null otherwise.</param>
 	/// <param name="staff">Blocks carry their booking, so a click opens it.</param>
-	/// <param name="deletes">Blocks get a trash can.</param>
+	/// <param name="deletes">Blocks get a trash can, and the solid ones can be dragged.</param>
+	/// <param name="earliest">See <see cref="View.Earliest"/>.</param>
 	/// <returns>Null when the site is closed that day.</returns>
-	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false )
+	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false, int? earliest = null )
 	{
 		if ( !day.Hours.IsOpen ) return null;
 
@@ -60,6 +63,19 @@ public static class CourtSchedule
 		var blocks = new List<Block>();
 		var column = day.Courts.Select( ( court, i ) => ( court, i ) ).ToDictionary( x => x.court, x => x.i );
 		var says = staff ? items.GroupBy( i => i.BookingId ).ToDictionary( g => g.Key, g => Say( g.ToList() ) ) : new Dictionary<int, string>();
+		var drags = staff && deletes
+			? items.GroupBy( i => i.BookingId ).Where( g => Solid( g.ToList() ) ).Select( g => g.Key ).ToHashSet()
+			: [];
+
+		bool Solid( List<Item> parts )
+		{
+			if ( parts.Any( p => p.Start != parts[ 0 ].Start || p.End != parts[ 0 ].End ) ) return false;
+			if ( Minutes( parts[ 0 ].Start ) < opens || Minutes( parts[ 0 ].End ) > closes ) return false;
+
+			var at = parts.Select( p => column.GetValueOrDefault( p.Court, -1 ) ).Distinct().Order().ToList();
+
+			return at[ 0 ] >= 0 && at[ ^1 ] - at[ 0 ] == at.Count - 1;
+		}
 
 		foreach ( var booking in items.GroupBy( b => ( b.BookingId, b.Start, b.End ) ) )
 		{
@@ -80,7 +96,7 @@ public static class CourtSchedule
 				while ( run + 1 < columns.Count && columns[ run + 1 ] == columns[ run ] + 1 ) run++;
 
 				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats,
-					staff ? first.BookingId : null, staff ? says[ first.BookingId ] : null ) );
+					staff ? first.BookingId : null, staff ? says[ first.BookingId ] : null, drags.Contains( first.BookingId ) ) );
 				k = run + 1;
 			}
 		}
@@ -95,7 +111,8 @@ public static class CourtSchedule
 			showNow ? ( ( nowMinute - opens ) / (double)CourtDay.SlotMinutes ).ToString( "0.##", CultureInfo.InvariantCulture ) : null,
 			showNow ? Availability.Short( nowMinute ) : "",
 			opens,
-			staff && deletes
+			staff && deletes,
+			staff && deletes ? earliest : null
 		);
 	}
 
