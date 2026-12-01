@@ -59,7 +59,8 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 	public EventInput Input { get; set; } = new();
 
 	/// <summary>A one-time event's occurrence; unused for a recurring event.</summary>
-	[BindProperty]
+	// Unnamed, a recurring event's post (no Occurrence fields) binds at the empty prefix and its Required errors escape OnPostAsync's removal.
+	[BindProperty( Name = OccurrenceForm.Prefix )]
 	public OccurrenceInput Occurrence { get; set; } = new();
 
 	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
