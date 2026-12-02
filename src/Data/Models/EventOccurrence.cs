@@ -7,6 +7,10 @@ public class EventOccurrence
 	public Event Event { get; set; } = null!;
 	public DateOnly? FirstDate { get; set; }
 	public DateOnly? LastDate { get; set; }
+	/// <summary>Applies to each day; null with no set time.</summary>
+	public TimeOnly? StartTime { get; set; }
+	/// <summary>Null with only a start, or no set time; always after <see cref="StartTime"/>.</summary>
+	public TimeOnly? EndTime { get; set; }
 	public int? EntryFormDocumentId { get; set; }
 	public Document? EntryFormDocument { get; set; }
 	public DateOnly? EntryDeadline { get; set; }

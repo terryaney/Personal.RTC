@@ -5,12 +5,14 @@ public static class EventWhen
 {
 	/// <param name="Days">"Jun 19-21", "Jun 30 - Jul 2"; with the year when <c>Flag</c> was asked for it.</param>
 	/// <param name="Weekdays">"Saturday", "Friday to Sunday".</param>
-	public sealed record Flag( string Days, string Weekdays, bool IsPast );
+	/// <param name="Times">"7:00-9:00pm", each day's; null with no set time.</param>
+	public sealed record Flag( string Days, string Weekdays, bool IsPast, string? Times );
 
 	public static Flag FlagFor( EventList.Dated date, bool withYear = false ) => new(
 		withYear ? Admin.Events.EventDates.Text( date.First, date.Last ) : Days( date.First, date.Last ),
 		date.First == date.Last ? $"{date.First:dddd}" : $"{date.First:dddd} to {date.Last:dddd}",
-		date.IsPast
+		date.IsPast,
+		Admin.Events.EventDates.Times( date.Occurrence.StartTime, date.Occurrence.EndTime )
 	);
 
 	/// <param name="Days">"19", "19-21", "30-Jul 2".</param>

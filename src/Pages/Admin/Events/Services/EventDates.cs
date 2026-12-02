@@ -17,4 +17,17 @@ public static class EventDates
 
 	/// <returns>True once the event's last day (or its only day) is before <paramref name="today"/>; an undated event hasn't ended.</returns>
 	public static bool HasEnded( DateOnly? first, DateOnly? last, DateOnly today ) => ( last ?? first ) < today;
+
+	/// <returns>"7:00-9:00pm", "10:00am-2:00pm" or "7:00pm" with no end; null with no start.</returns>
+	public static string? Times( TimeOnly? start, TimeOnly? end )
+	{
+		if ( start is not { } from ) return null;
+
+		var first = SiteHours.Clock( from );
+		if ( end is not { } until ) return first;
+
+		var last = SiteHours.Clock( until );
+
+		return first[ ^2.. ] == last[ ^2.. ] ? $"{first[ ..^2 ]}-{last}" : $"{first}-{last}";
+	}
 }

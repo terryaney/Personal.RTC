@@ -147,7 +147,7 @@
 	</section>
 
 	<section class="rtc-kit-item" id="kit-news">
-		<h2 class="rtc-kit-name"><b>.rtc-update</b> &middot; <code>_WhatsNew</code>, <code>_WhatsNewCard</code> &middot; a featured lead with a figure, three images (+2, opening the viewer), an event, a Flyer, a Flyer opening its event (navigate on click), plain items</h2>
+		<h2 class="rtc-kit-name"><b>.rtc-update</b> &middot; <code>_WhatsNew</code>, <code>_WhatsNewCard</code> &middot; a featured lead with a figure, three images (+2, opening the viewer), an event with its times under the date, a Flyer, a Flyer opening its event (navigate on click), plain items</h2>
 		<partial name="_WhatsNew" model="Model.WhatsNew" />
 	</section>
 
@@ -256,7 +256,7 @@
 	</section>
 
 	<section class="rtc-kit-item" id="kit-events">
-		<h2 class="rtc-kit-name"><b>.rtc-ev-tiles</b>, <b>.rtc-ev-court</b>, <b>.rtc-ev-side</b>, <b>.rtc-ev-album</b>, <b>.rtc-ev-mosaic</b>, <b>.rtc-shot</b>, <b>.rtc-ev-band</b>, <b>.rtc-ev-gallery</b>, <b>.rtc-ev-years</b>, <b>.rtc-lightbox</b> &middot; <code>Public/_EventTiles</code>, <code>_EventCourt</code>, <code>_EventList</code>, <code>_EventAlbum</code>, <code>_PhotoShot</code>, <code>_EventBand</code>, <code>_EventYears</code>, <code>_PhotoViewer</code> &middot; Events, made up around today: tiles with entries open, in 20 days (a photo from its earlier year), on now (an Indoor court), past with a Closing Summary and past with nothing; a side list of albums of seven, three and no photos (the last dimmed when it has no Closing Summary); an event&rsquo;s band with a long cost and an earlier year&rsquo;s band; a gallery that opens the viewer; Previous Years with the shown year dimmed and filler cells</h2>
+		<h2 class="rtc-kit-name"><b>.rtc-ev-tiles</b>, <b>.rtc-ev-court</b>, <b>.rtc-ev-side</b>, <b>.rtc-ev-album</b>, <b>.rtc-ev-mosaic</b>, <b>.rtc-shot</b>, <b>.rtc-ev-band</b>, <b>.rtc-ev-gallery</b>, <b>.rtc-ev-years</b>, <b>.rtc-lightbox</b> &middot; <code>Public/_EventTiles</code>, <code>_EventCourt</code>, <code>_EventList</code>, <code>_EventAlbum</code>, <code>_PhotoShot</code>, <code>_EventBand</code>, <code>_EventYears</code>, <code>_PhotoViewer</code> &middot; Events, made up around today: tiles with entries open and times across noon, in 20 days with afternoon times (a photo from its earlier year), on now with no set time (an Indoor court), past with a Closing Summary and past with nothing; a side list of albums of seven, three and no photos (the last dimmed when it has no Closing Summary); an event&rsquo;s band with a long cost and its times in the flag, and an earlier year&rsquo;s band; a gallery that opens the viewer; Previous Years with the shown year dimmed and filler cells</h2>
 		<partial name="Public/_EventTiles" model="Model.Events.Tiles" />
 		<div class="mt-4">
 			<partial name="Public/_EventList" model="Model.Events.Albums" />

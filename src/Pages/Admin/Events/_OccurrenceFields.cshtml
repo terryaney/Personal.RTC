@@ -14,11 +14,22 @@
 		<span asp-validation-for="LastDate"></span>
 	</div>
 	<div class="col-sm-6 col-lg-3">
+		<label asp-for="StartTime" class="form-label"></label>
+		<input asp-for="StartTime" type="time" step="900" asp-format="{0:HH:mm}" class="form-control" />
+		<div class="form-text">Each day; blank for no set time.</div>
+		<span asp-validation-for="StartTime"></span>
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		<label asp-for="EndTime" class="form-label"></label>
+		<input asp-for="EndTime" type="time" step="900" asp-format="{0:HH:mm}" class="form-control" />
+		<span asp-validation-for="EndTime"></span>
+	</div>
+	<div class="col-sm-6 col-lg-3">
 		<label asp-for="EntryDeadline" class="form-label"></label>
 		<input asp-for="EntryDeadline" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
 		<span asp-validation-for="EntryDeadline"></span>
 	</div>
-	<div class="col-sm-6 col-lg-3">
+	<div class="col-sm-6 col-lg-9">
 		<label asp-for="CostText" class="form-label"></label>
 		<input asp-for="CostText" class="form-control" placeholder="e.g. $25 per player" />
 		<span asp-validation-for="CostText"></span>

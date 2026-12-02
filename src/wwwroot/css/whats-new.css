@@ -203,6 +203,16 @@
 	white-space: nowrap;
 }
 
+.rtc-whats-new .rtc-event-date .t {
+	margin-top: .3rem;
+	font-size: .8rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--rtc-muted);
+}
+
 .rtc-whats-new .rtc-update .rtc-event-facts {
 	color: var(--rtc-muted);
 }

@@ -44,7 +44,8 @@ public static partial class EventImport
 	private const string NoBreakSpace = "\u00A0";
 
 	private sealed record Added( string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates );
-	private sealed record AddedDate( DateOnly First, DateOnly Last, string Body, string? Cost = null, DateOnly? Deadline = null, string? ClosingSummary = null );
+	private sealed record AddedDate(
+		DateOnly First, DateOnly Last, string Body, string? Cost = null, DateOnly? Deadline = null, string? ClosingSummary = null, TimeOnly? Starts = null, TimeOnly? Ends = null );
 
 	private static readonly Added[] fromFacebook =
 	[
@@ -52,8 +53,9 @@ public static partial class EventImport
 		[
 			new(
 				new( 2025, 11, 1 ), new( 2025, 11, 1 ),
-				"Dress your best and stop by for a thriller night of tennis, 6:30 to 8:30 PM: games, match play and prizes for the best dressed. Levels 2.0 and up, ages 21 and over. BYOB.",
+				"Dress your best and stop by for a thriller night of tennis: games, match play and prizes for the best dressed. Levels 2.0 and up, ages 21 and over. BYOB.",
 				Cost: "$20 members, $30 public",
+				Starts: new( 18, 30 ), Ends: new( 20, 30 ),
 				ClosingSummary: $"""
 				The Halloween party was a spooktacular success!{NoBreakSpace}👻
 
@@ -61,8 +63,9 @@ public static partial class EventImport
 				""" ),
 			new(
 				new( 2026, 10, 30 ), new( 2026, 10, 30 ),
-				"Spooky games on the courts from 7 to 9 PM, then social time until 10. Come in costume: there's a contest, with prizes! Drill & Play level and up. BYOB, and bring a snack to share. Sign up at the front desk or call us.",
+				"Two hours of spooky games on the courts, then social time. Come in costume: there's a contest, with prizes! Drill & Play level and up. BYOB, and bring a snack to share. Sign up at the front desk or call us.",
 				Deadline: new( 2026, 10, 28 ),
+				Starts: new( 19, 0 ), Ends: new( 22, 0 ),
 				ClosingSummary: $"""
 				Lots of spooky games, great costumes, and plenty of fun on the tennis courts!{NoBreakSpace}👻
 
@@ -78,10 +81,11 @@ public static partial class EventImport
 			new(
 				new( 2026, 11, 23 ), new( 2026, 11, 23 ),
 				"""
-				Our 25th annual Turkey Tennis! Two hours of mixed doubles, 4 to 6 PM, with singles if the numbers call for it. Two teams battle it out in fierce (but fun) competition, and the winners take home the coveted title of **Turkey Tennis Top Dogs**.
+				Our 25th annual Turkey Tennis! Two hours of mixed doubles, with singles if the numbers call for it. Two teams battle it out in fierce (but fun) competition, and the winners take home the coveted title of **Turkey Tennis Top Dogs**.
 
 				The best way we know to burn a few extra calories before the feast.
-				""" )
+				""",
+				Starts: new( 16, 0 ), Ends: new( 18, 0 ) )
 		] ),
 		new( "Holiday Cup Tennis", "Juniors and Adults", s => s.Indoor,
 		[
@@ -114,13 +118,13 @@ public static partial class EventImport
 		] ),
 		new( "Ladies Night Out", "Women, 2.5 and up", s => s.Indoor,
 		[
-			new( new( 2026, 3, 21 ), new( 2026, 3, 21 ), LadiesNightBody, Cost: "$25 members, $30 public" ),
-			new( new( 2027, 3, 20 ), new( 2027, 3, 20 ), LadiesNightBody, Cost: "$25 members, $30 public" )
+			new( new( 2026, 3, 21 ), new( 2026, 3, 21 ), LadiesNightBody, Cost: "$25 members, $30 public", Starts: new( 18, 0 ), Ends: new( 21, 0 ) ),
+			new( new( 2027, 3, 20 ), new( 2027, 3, 20 ), LadiesNightBody, Cost: "$25 members, $30 public", Starts: new( 18, 0 ), Ends: new( 21, 0 ) )
 		] )
 	];
 
 	private const string LadiesNightBody =
-		"A night just for the ladies: games, scrimmages and more from 6 to 8 PM, then a social hour (BYOB). It's the easiest way to meet your next doubles partner or teammates. Register at the front desk.";
+		"A night just for the ladies: two hours of games, scrimmages and more, then a social hour (BYOB). It's the easiest way to meet your next doubles partner or teammates. Register at the front desk.";
 
 	/// <summary>Earlier dates of an event from the source, by its approved title; the text is the source date's.</summary>
 	private static readonly Dictionary<string, ( DateOnly First, DateOnly Last, string? ClosingSummary )[]> earlierDates = new()
@@ -143,7 +147,7 @@ public static partial class EventImport
 		var table = report.Table(
 			"Event",
 			sourceRows: source.Events.Length,
-			"Title", "Slug", "Recurring", "Who", "FirstDate", "LastDate", "Site / location", "Entry form", "EntryDeadline", "CostText", "Body" );
+			"Title", "Slug", "Recurring", "Who", "FirstDate", "LastDate", "StartTime", "EndTime", "Site / location", "Entry form", "EntryDeadline", "CostText", "Body" );
 
 		foreach ( var missing in approved.Keys.Where( k => !source.Events.Any( e => e.Title == k ) ) )
 		{
@@ -204,13 +208,13 @@ public static partial class EventImport
 			{
 				row.Occurrences.Add( new EventOccurrence { Event = row, FirstDate = first, LastDate = last, Body = occurrence.Body, ClosingSummary = summary } );
 				table.Moved( where, Format( first ), "Earlier date for its photos (Terry, 2026-11-27)" );
-				table.Row( row.Title, row.Slug, "Yes", row.Who, Format( first ), Format( last ), row.Site?.Code ?? row.LocationText, null, null, null, occurrence.Body );
+				table.Row( row.Title, row.Slug, "Yes", row.Who, Format( first ), Format( last ), null, null, row.Site?.Code ?? row.LocationText, null, null, null, occurrence.Body );
 			}
 
 			db.Events.Add( row );
 			imported.Add( row.Title, occurrence );
 			table.Row(
-				row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site?.Code ?? row.LocationText,
+				row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), null, null, row.Site?.Code ?? row.LocationText,
 				occurrence.EntryFormDocument?.FileName, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
 		}
 
@@ -221,14 +225,15 @@ public static partial class EventImport
 			{
 				var occurrence = new EventOccurrence
 				{
-					Event = row, FirstDate = date.First, LastDate = date.Last, EntryDeadline = date.Deadline, CostText = date.Cost, Body = date.Body, ClosingSummary = date.ClosingSummary
+					Event = row, FirstDate = date.First, LastDate = date.Last, StartTime = date.Starts, EndTime = date.Ends,
+					EntryDeadline = date.Deadline, CostText = date.Cost, Body = date.Body, ClosingSummary = date.ClosingSummary
 				};
 				row.Occurrences.Add( occurrence );
 
 				table.Moved( $"Event \"{row.Title}\"", Format( date.First ), "Added from the club's Facebook (Terry, 2026-11-26)" );
 				table.Row(
-					row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), row.Site.Code,
-					null, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
+					row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), Format( occurrence.StartTime ), Format( occurrence.EndTime ),
+					row.Site.Code, null, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
 			}
 
 			db.Events.Add( row );
@@ -294,6 +299,8 @@ public static partial class EventImport
 		SlugPattern().Replace( title.ToLowerInvariant().Replace( "'", "" ).Replace( "’", "" ), "-" ).Trim( '-' );
 
 	private static string Format( DateOnly? date ) => date?.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ) ?? "";
+
+	private static string Format( TimeOnly? time ) => time?.ToString( "HH:mm", CultureInfo.InvariantCulture ) ?? "";
 
 	[GeneratedRegex( @"^\s*Entry deadline\s*:?\s*(?<date>.+?)\s*$", RegexOptions.IgnoreCase )]
 	private static partial Regex DeadlinePattern();

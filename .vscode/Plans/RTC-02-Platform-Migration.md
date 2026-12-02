@@ -92,7 +92,7 @@ The data comes first, then the screens staff use to edit it, then the public pag
 3. **Public pages:** the layout and `rtc.css` lifted from the prototype, and every public page reading from the database to match today's content.
 4. **Reservations:** courts, bookings, series, site hours, the rain plan, and the public and staff grids ([RTC-04](RTC-04-Court-Reservations.md)).
 5. **Cutover:**
-   - Choose and set up the email provider (SPF, DKIM), the last step before production (2026-11-18).
+   - Choose and set up the email provider (SPF, DKIM), the last step before production (2026-11-18). The club uses Zoho (Terry, 2026-12-01), so start with sending through its Zoho account.
    - Install the Hosting Bundle on the server.
    - Deploy to a staging site on the same server.
    - The club checks the content.

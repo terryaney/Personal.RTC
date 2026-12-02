@@ -29,6 +29,10 @@
 			</figure>
 			@EventThemeArt.TitleRule( tile.Theme )
 			<h3>@EventThemeArt.Icon( tile.Theme )<a href="@Url.Content( tile.Path )">@tile.Title</a></h3>
+			@if ( tile.When is not null )
+			{
+				<p class="rtc-ev-tile-when">@tile.When</p>
+			}
 			@if ( tile.Who is not null || tile.Soon is not null )
 			{
 				<div class="rtc-ev-tile-who">

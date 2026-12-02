@@ -15,12 +15,19 @@ public sealed class OccurrenceInput
 	public const string LastDateRule = "Enter a date on or after First Day; the same day for a one-day event.";
 	public const string DeadlineRule = "Enter a date on or before the last day, or leave it blank.";
 	public const string DocumentRule = "Pick a document, or None.";
+	public const string EndTimeRule = "Enter a time after Start Time, or leave it blank.";
 
 	[Required, Rule( "Enter the first day." ), Display( Name = "First Day" ), EditsColumn( nameof( EventOccurrence.FirstDate ) )]
 	public DateOnly? FirstDate { get; set; }
 
 	[Required, Rule( LastDateRule ), Display( Name = "Last Day" ), EditsColumn( nameof( EventOccurrence.LastDate ) )]
 	public DateOnly? LastDate { get; set; }
+
+	[Rule( "Enter a time, or leave it blank." ), Display( Name = "Start Time" )]
+	public TimeOnly? StartTime { get; set; }
+
+	[Rule( EndTimeRule ), Display( Name = "End Time" )]
+	public TimeOnly? EndTime { get; set; }
 
 	[Rule( DocumentRule ), Display( Name = "Entry Form" ), EditsColumn( nameof( EventOccurrence.EntryFormDocumentId ) )]
 	public int? EntryFormDocumentId { get; set; }
@@ -48,6 +55,8 @@ public sealed class OccurrenceInput
 	{
 		FirstDate = occurrence.FirstDate,
 		LastDate = occurrence.LastDate,
+		StartTime = occurrence.StartTime,
+		EndTime = occurrence.EndTime,
 		EntryFormDocumentId = occurrence.EntryFormDocumentId,
 		EntryDeadline = occurrence.EntryDeadline,
 		CostText = occurrence.CostText,
@@ -60,6 +69,8 @@ public sealed class OccurrenceInput
 	{
 		occurrence.FirstDate = FirstDate;
 		occurrence.LastDate = LastDate;
+		occurrence.StartTime = StartTime;
+		occurrence.EndTime = EndTime;
 		occurrence.EntryFormDocumentId = EntryFormDocumentId;
 		occurrence.EntryDeadline = EntryDeadline;
 		occurrence.CostText = Text( CostText );
@@ -102,6 +113,11 @@ public sealed class OccurrenceInput
 		if ( FirstDate > LastDate )
 		{
 			AddError( nameof( LastDate ), LastDateRule );
+		}
+
+		if ( EndTime is { } end && ( StartTime is not { } start || end <= start ) )
+		{
+			AddError( nameof( EndTime ), EndTimeRule );
 		}
 
 		if ( EntryDeadline > ( LastDate ?? FirstDate ) )

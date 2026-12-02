@@ -44,7 +44,7 @@ public static class ThisWeek
 			var items = new List<Item>();
 
 			items.AddRange( exceptions.Where( e => e.FirstDate <= date && e.LastDate >= date ).Select( Closure ) );
-			items.AddRange( events.Where( o => o.FirstDate <= date && ( o.LastDate ?? o.FirstDate ) >= date ).Select( o => new Item( o.Event.Title, o.Event.Who ) ) );
+			items.AddRange( events.Where( o => o.FirstDate <= date && ( o.LastDate ?? o.FirstDate ) >= date ).Select( EventItem ) );
 			items.AddRange( ofSite
 				.Select( p => ProgramItem( p, date, open ) )
 				.OfType<(Item Item, int Starts)>()
@@ -58,6 +58,14 @@ public static class ThisWeek
 	}
 
 	public static DateOnly Monday( DateOnly date ) => date.AddDays( -( ( (int)date.DayOfWeek + 6 ) % 7 ) );
+
+	/// <returns>The event's title, with its Who and times, e.g. "Adults · 6:00-9:00pm".</returns>
+	private static Item EventItem( EventOccurrence occurrence )
+	{
+		var detail = string.Join( " · ", new[] { occurrence.Event.Who, Admin.Events.EventDates.Times( occurrence.StartTime, occurrence.EndTime ) }.Where( part => !string.IsNullOrEmpty( part ) ) );
+
+		return new Item( occurrence.Event.Title, detail == "" ? null : detail );
+	}
 
 	private static Item Closure( SiteException exception )
 	{

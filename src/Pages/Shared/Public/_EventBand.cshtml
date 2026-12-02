@@ -71,7 +71,7 @@
 							</div>
 						}
 					</dl>
-					<span class="rtc-ev-flag @( Model.Flag.IsPast ? "is-past" : null )">@Model.Flag.Days<small>@Model.Flag.Weekdays</small></span>
+					<span class="rtc-ev-flag @( Model.Flag.IsPast ? "is-past" : null )">@Model.Flag.Days<small>@Model.Flag.Weekdays</small>@if ( Model.Flag.Times is not null ) {<small>@Model.Flag.Times</small>}</span>
 					@if ( theme == EventTheme.Halloween )
 					{
 						@EventThemeArt.Pumpkin

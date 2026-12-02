@@ -4,7 +4,7 @@ Written 2026-11-28, when Terry started Phase 4. The decisions live elsewhere and
 
 ## Ground rules
 - RTC-00 "How the code gets built": one pattern per step, each with its walkthrough in RTC-08, and Terry reviews each step before the next (RTC-00's rule; no once-at-the-end review was asked for). Each approved pattern goes into RTC-05.
-- Event times (RTC-07 log) are built after this phase (Terry, 2026-11-28).
+- Order (Terry, 2026-12-01, replacing "event times after this phase"): event times (RTC-07 log) first (approved 2026-12-01; RTC-05 pattern 38, RTC-01 Events), then step 15 (Members), step 13 (Rain plan), the presentation polish (RTC-10), step 16 (Booking email), step 14 (Reports) and weekly hours as JSON. The step numbers stay as they are.
 - Work on `main`; no commits until Terry asks. Stop the preview server before ending a turn.
 
 ## What exists today

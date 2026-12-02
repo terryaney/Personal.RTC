@@ -15,7 +15,7 @@ else
 {
 	@if ( details is not null && details.Days != "" )
 	{
-		<div class="rtc-event-date@( details.Theme == EventTheme.None ? null : " is-themed" )">@EventThemeArt.Rule( details.Theme )<div class="m">@details.Month</div><div class="d">@details.Days</div></div>
+		<div class="rtc-event-date@( details.Theme == EventTheme.None ? null : " is-themed" )">@EventThemeArt.Rule( details.Theme )<div class="m">@details.Month</div><div class="d">@details.Days</div>@if ( details.Times is not null ) {<div class="t">@details.Times</div>}</div>
 	}
 	@if ( label is not null )
 	{

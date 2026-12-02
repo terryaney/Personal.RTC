@@ -27,7 +27,7 @@
 Approved as RTC-05 pattern 13 (2026-11-18).
 
 The email service is an interface in DI. **The provider is chosen in the last step before production** (RTC-00, 2026-11-18). Until it's chosen, a stub implementation is registered. With a debugger attached it writes the email, code included, to the Debug Console; otherwise it only logs that an email wasn't sent (2026-11-17). The real implementation, when chosen, is one of:
-- SMTP with the club mailbox or any SMTP relay
+- SMTP with the club mailbox or any SMTP relay; the club uses Zoho (Terry, 2026-12-01), so its Zoho account is the first option
 - an HTTP service: Postmark, Resend or SendGrid
 
 Either way, the sending domain needs SPF and DKIM set up. Staff can't sign in on staging or production until a provider is chosen.

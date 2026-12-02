@@ -1,28 +1,28 @@
 # RTC: what Terry owes
 
-Refreshed 2026-12-01 (ninety-fifth pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-12-01 (ninety-seventh pass). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](RTC-00-Goals-and-Decisions.md) (goals, decisions, session rules), then the plans the next step names. Memory applies.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
-- **Where it stands:** steps 1 to 12 are approved; step 12, site hours, as Seasons & Hours (RTC-05 pattern 46, 2026-12-01). The database is disposable for testing (memory).
-- **Next:** item 1 of "Next from Claude" below, Event times.
+- **Where it stands:** steps 1 to 12 are approved, and event times, built ahead of the rest, are approved as built (RTC-05 pattern 38, 2026-12-01). The database is disposable for testing (memory).
+- **Next:** item 1 of "Next from Claude" below, step 15, Members, in a new session (it's a large step).
 
-**Last review's answers were recorded in:** RTC-05 pattern 46, RTC-04 "Site hours, seasons and closures" (approved; weekly hours stay rows for now), RTC-15 step 12, RTC-07's log and RTC-00 (no en or em dashes).
+**Last review's answers were recorded in:** RTC-01 Events (event times approved as built, Claude's calls kept), RTC-05 pattern 38, RTC-07's log, RTC-15's order and RTC-00 "Where things stand".
 
 ## Waiting on you
-Nothing right now.
+Nothing right now. Step 15, Members, comes next.
 
 ## Next from Claude (in this order)
-1. **Event times:** a start and end time on each event date, shown in the date flag and the event band (RTC-07 log, RTC-01 Events).
+1. **Step 15, Members:** the Members page in the Club admin area: one member list, each person with an Indoor and an Outdoor membership line; adding a person writes their `Member` row and a `Membership` for each line filled in, while a guest typed in a booking stays a `Member` with no `Membership`; search, the Guests filter, Merge a guest into a member, Last Week's Guests and a one-time import of the club's member list from your CSV (RTC-04 "One member list", "Members page"). Best started in a new session.
 2. **Step 13, Rain plan:** Move Inside for the day's outdoor classes and lessons, the Home banner, Move Back Outside (RTC-04 "Rain").
-3. **Step 14, Admin Reports:** day sheet, Bookings, Fees, Use and Ball Machine, each printable and as CSV; bookings left in closed time count as "Cancelled by closure" (RTC-04 "Reports").
-4. **Step 15, Members:** the Members page with Indoor and Outdoor memberships, Last Week's Guests, and a one-time import of the club's member list from your CSV (RTC-04 "One member list").
-5. **Step 16, Booking email:** a prototype first, then the build (RTC-04).
+3. **Presentation polish:** the script led by what the old site couldn't do, the prototypes with other options, the odd cases the build guards against, the public site before admin training, and which club questions must be answered to go on (RTC-10 "Polish pass").
+4. **Step 16, Booking email:** a prototype first, then the build; sent through the club's Zoho account once Phase 5 sets it up (RTC-04 "Booking email").
+5. **Step 14, Admin Reports:** day sheet, Bookings, Fees, Use and Ball Machine, each printable and as CSV; bookings left in closed time count as "Cancelled by closure" (RTC-04 "Reports").
 6. **Weekly hours as JSON (your note, 2026-12-01):** store a season's weekly hours on `SiteSeason` like a program's, so History shows and restores them; do it before release.
-7. **Phase 5, cutover:** email provider (SPF, DKIM), Hosting Bundle, staging site, the club checks content, swap `/rtc`, keep `/rtc-old` 30 days, the court display shortcut on the desk laptop (RTC-02).
+7. **Phase 5, cutover:** email through the club's Zoho account (an Azure email service the fallback; SPF, DKIM), Hosting Bundle, staging site, the club checks content, swap `/rtc`, keep `/rtc-old` 30 days, the court display shortcut on the desk laptop (RTC-02).
 
 ## Later (not blocking)
 - **Final polish:**

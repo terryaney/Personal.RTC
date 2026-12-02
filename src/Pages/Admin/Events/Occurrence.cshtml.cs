@@ -7,7 +7,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
 
-/// <summary>One occurrence of a recurring event; a new one starts with the previous occurrence's text.</summary>
+/// <summary>One occurrence of a recurring event; a new one starts with the previous occurrence's text and times.</summary>
 public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
@@ -55,9 +55,10 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 	{
 		if ( !await LoadAsync() ) return NotFound();
 
+		var previous = Event.Occurrences.OrderByDescending( o => o.FirstDate?.DayNumber ?? 0 ).ThenByDescending( o => o.Id ).FirstOrDefault();
 		Occurrence = Current is not null
 			? OccurrenceInput.From( Current )
-			: new OccurrenceInput { Body = Event.Occurrences.OrderByDescending( o => o.FirstDate?.DayNumber ?? 0 ).ThenByDescending( o => o.Id ).FirstOrDefault()?.Body };
+			: new OccurrenceInput { Body = previous?.Body, StartTime = previous?.StartTime, EndTime = previous?.EndTime };
 
 		await LoadFormAsync();
 		Occurrence.Crop = Form.Thumbnail.Picked?.Focus;

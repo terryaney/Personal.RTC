@@ -101,7 +101,7 @@ public static class Samples
 			[
 				new WhatsNewBuilder.Card( "June Shoe Sale", "Pro Shop · through June 30", "<p>Take 20% off all in-stock tennis shoes during June.</p>", null, null, null, Images( "kit-news-sale", "June Shoe Sale", 3 ) ),
 				new WhatsNewBuilder.Card( "Rochester City Championships", null, "<p>Up to two events per player.</p>", null, null,
-					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}-{starts.Day + 2}", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ) ),
+					new WhatsNewBuilder.EventDetails( starts.ToString( "MMMM" ), $"{starts.Day}-{starts.Day + 2}", "9:00am-5:00pm", "Juniors and Adults", "Outdoor Site", "$40 singles · $20 doubles", starts.AddDays( -2 ), "#", "<p>Parent/child round robin kicks off Friday night.</p>" ) ),
 				new WhatsNewBuilder.Card( "Holiday Cup Flyer", "Indoor Site", "<p>Sign up at the front desk.</p>", null, null, null, Images( "kit-news-flyer", "Holiday Cup Flyer", 1 ), IsFlyer: pool.Count > 0 ),
 				new WhatsNewBuilder.Card( "Halloween Tennis Party", null, "", null, null, null, Images( "kit-news-flyer-link", "Halloween Tennis Party", 2 ), IsFlyer: pool.Count > 0, LinkUrl: pool.Count > 0 ? "#kit-events" : null ),
 				new WhatsNewBuilder.Card( "New Ball Machine", "Indoor Site", "<p>A second ball machine is ready to book with your court time.</p>", null, null, null )
@@ -254,7 +254,7 @@ public static class Samples
 		IReadOnlyList<EventTile> Tiles, IReadOnlyList<EventAlbum> Albums, EventBand Band, EventBand YearBand,
 		PreviousYears Years, IReadOnlyList<PhotoViewer.Shot> Shots, PhotoViewer Viewer );
 
-	/// <summary>Made-up events around today with the Home photos: tiles still to come (entries open, In N days), on now, past with a summary and past with nothing;
+	/// <summary>Made-up events around today with the Home photos: tiles still to come (entries open, In N days, with times), on now with no set time, past with a summary and past with nothing;
 	/// albums of seven, three and no photos; a band with a long cost and one for an earlier year; four Previous Years, one shown.</summary>
 	public static EventSheet Events( IReadOnlyList<Home.IndexModel.ClubPhoto> clubPhotos, DateOnly today )
 	{
@@ -273,6 +273,8 @@ public static class Samples
 
 		var city = Linked( "City Championships", outdoor, "Juniors and Adults" );
 		var cityNow = Occurrence( 1, 9, 11 );
+		cityNow.StartTime = new TimeOnly( 9, 0 );
+		cityNow.EndTime = new TimeOnly( 17, 0 );
 		cityNow.CostText = "$40 per player per singles event, $20 per player per doubles event";
 		cityNow.EntryDeadline = today.AddDays( 7 );
 		cityNow.EntryFormDocument = new Document { FileName = "Rochester_City_Tennis_Championships.pdf", Title = "Entry Form", FilePath = "" };
@@ -285,10 +287,14 @@ public static class Samples
 		};
 		var cityLatest = Date( city, cityNow, Pick( 1 ), null );
 
+		var iceCream = Occurrence( 6, 20, 20 );
+		iceCream.StartTime = new TimeOnly( 13, 0 );
+		iceCream.EndTime = new TimeOnly( 15, 0 );
+
 		var tiles = new[]
 		{
 			cityLatest,
-			Date( Linked( "Ice Cream Social", outdoor, "Juniors" ), Occurrence( 6, 20, 20 ), [], earlier[ 0 ].Photos.LastOrDefault() ),
+			Date( Linked( "Ice Cream Social", outdoor, "Juniors" ), iceCream, [], earlier[ 0 ].Photos.LastOrDefault() ),
 			Date( Linked( "Family Day", indoor, "Everyone" ), Occurrence( 7, 0, 1 ), [], null ),
 			Date( Linked( "Adult Doubles", outdoor, "Adults" ), Occurrence( 8, -20, -20, "A full draw in all three events and every team got its two matches, with the mixed final running past eight o'clock under the lights. Thanks to our volunteers at the desk." ), Pick( 3 ), null ),
 			Date( Linked( "Junior Team Challenge", outdoor, "High School Players" ), Occurrence( 9, -40, -40 ), [], null )

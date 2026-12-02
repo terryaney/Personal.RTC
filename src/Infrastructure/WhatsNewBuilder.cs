@@ -17,8 +17,9 @@ public static class WhatsNewBuilder
 
 	/// <param name="Month">The date block's month, e.g. "June" or "Jun-Jul".</param>
 	/// <param name="Days">The date block's days, e.g. "19-21".</param>
+	/// <param name="Times">The date block's last line, e.g. "7:00-9:00pm"; null with no set time.</param>
 	/// <param name="Html">The event's rendered text.</param>
-	public sealed record EventDetails( string Month, string Days, string? Who, string? Where, string? Cost, DateOnly? EntryDeadline, string? EntryFormUrl, string Html, EventTheme Theme = EventTheme.None );
+	public sealed record EventDetails( string Month, string Days, string? Times, string? Who, string? Where, string? Cost, DateOnly? EntryDeadline, string? EntryFormUrl, string Html, EventTheme Theme = EventTheme.None );
 
 	/// <summary>One update's line in the home page banner strip, under the hero photo.</summary>
 	/// <param name="LinkUrl">The link's href, path base included; null with no link.</param>
@@ -141,6 +142,7 @@ public static class WhatsNewBuilder
 		return new(
 			month,
 			days,
+			Pages.Admin.Events.EventDates.Times( linked.StartTime, linked.EndTime ),
 			linked.Event.Who,
 			linked.Event.Site?.Name ?? linked.Event.LocationText,
 			linked.CostText,

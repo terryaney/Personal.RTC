@@ -3203,6 +3203,16 @@ li:first-child > .rtc-menu-group {
 	margin-top: .2rem;
 }
 
+/* A date still to come's day and times, under the title */
+.rtc-ev-tile .rtc-ev-tile-when {
+	font-weight: 700;
+	color: var(--rtc-navy);
+}
+
+.rtc-ev-tile-when + .rtc-ev-tile-who {
+	margin-top: .2rem;
+}
+
 .rtc-ev-tile h3 a::after {
 	content: '';
 	position: absolute;

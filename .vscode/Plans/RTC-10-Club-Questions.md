@@ -30,6 +30,14 @@ Started 2026-11-18. The only document the club staff see. It's given to them onc
   - **Outdoor Scroll** needs a day the outdoor site is open with bookings: `/courts/outdoor/display?date={a summer weekday}&at=10:00`. In the off-season, ask Claude to set up an Outdoor sample day first.
 - **Leave `DoubleForPresentation` on** in `EventPhotoImport` (every event photo is in its gallery twice, so the albums look full). **After the presentation:** tell Claude to turn it off, then one clean re-import (RTC-07 log).
 
+### Polish pass (Terry, 2026-12-01; after RTC-15 step 13)
+Claude reworks this section with Terry:
+- **The script:** review it, leading with what the old site couldn't do.
+- **Other options:** show the prototypes Terry has noted (the layouts below, and any others he names).
+- **Odd and rare scenarios:** point out the member and booking cases the build handles and the protective edge cases it codes for, e.g. weekly hours left as rows until a later review.
+- **Order:** the public site first, then how staff should be trained on admin.
+- **Questions:** mark each club question (here and in the staff list above) as required to continue or not. Question 2 (email) now starts from the club using Zoho.
+
 ### Presentation (things to show)
 - **The Court display** (`/courts/indoor/display`, or the Court Display link on Home and the dashboard): style A, Court Floor, with the `?at=` links above: now and Later on each court, the Court Display line on a class, Outdoor Scroll and its pager, Full Screen. For comparison, B, Day Sheet is in `.vscode/Prototypes/court-display.html` (the `prototypes` launch config).
 - **The public Full Schedule** at `/courts/indoor/schedule` (labels, and names only of members who chose to show them); today the public sees Open Times only.
