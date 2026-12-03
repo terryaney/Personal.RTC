@@ -15,7 +15,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public const string Title = "Membership";
 
 	/// <param name="UsedIn">The page texts and code that use the due's values.</param>
-	public sealed record DueRow( int Id, string Label, string Price, IReadOnlyList<DataValues.UseLocation> UsedIn );
+	public sealed record DueRow( int Id, string Label, string Price, int MemberCount, int NeedsPrimaryCount, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	[EditsTable( nameof( Site ) )]
 	public sealed class MembershipInput
@@ -41,6 +41,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public string SiteCode { get; private set; } = "";
 
 	public IReadOnlyList<DueRow> Dues { get; private set; } = [];
+	public bool ShowMemberCounts => PresentationSettings.FullMembership( HttpContext );
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 
@@ -142,12 +143,24 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.Where( d => d.SiteId == site.Id && !d.IsDeleted )
 			.OrderBy( d => d.Sort ).ThenBy( d => d.Id )
 			.ToListAsync();
+		await using var live = db.DraftSite is null ? null : db.OpenLive();
+		var counts = await ( live ?? db ).Memberships.AsNoTracking()
+			.Where( m => m.SiteId == site.Id && m.Member.MergedIntoMemberId == null )
+			.GroupBy( m => m.MembershipDueId )
+			.Select( g => new
+			{
+				Id = g.Key,
+				Members = g.Count( m => !m.MembershipDue.CoversHousehold || m.IsPrimary ),
+				NeedsPrimary = g.Count( m => m.MembershipDue.CoversHousehold && !m.IsPrimary && m.PrimaryMemberId == null )
+			} )
+			.ToDictionaryAsync( c => c.Id );
 		uses = await DataValues.LoadUsesAsync( db );
 
 		Dues =
 		[
 			.. dues.Select( d => new DueRow(
 				d.Id, d.Label, $"{Money( d.PriceCents )} per {d.Period.ToString().ToLowerInvariant()}",
+				counts.GetValueOrDefault( d.Id )?.Members ?? 0, counts.GetValueOrDefault( d.Id )?.NeedsPrimary ?? 0,
 				DataValues.UsedUnder( uses, d.Key is null ? null : $"{site.Code}.dues.{d.Key}." )
 			) )
 		];

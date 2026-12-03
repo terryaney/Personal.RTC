@@ -43,7 +43,6 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <summary>The group's members, in the order they were added.</summary>
 	public IReadOnlyList<MemberRow> Members { get; private set; } = [];
 
-	/// <summary>Active members who aren't guests or in the group yet, for Add a Member.</summary>
 	public IReadOnlyList<MemberRow> Choices { get; private set; } = [];
 
 	public string Heading => Id is null ? AddHeading : EditHeading;
@@ -74,9 +73,8 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var name = Input.Name?.Trim() ?? "";
 		var ids = Input.MemberIds.Distinct().ToList();
 
-		// Members already in the group stay in it even if made inactive since.
-		var kept = group?.MemberIds ?? [];
-		var valid = await db.Members.Where( m => ids.Contains( m.Id ) && !m.IsGuest && ( m.Active || kept.Contains( m.Id ) ) ).Select( m => m.Id ).ToListAsync();
+		var valid = await db.Members.Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null
+			&& m.Memberships.Any( s => s.SiteId == siteId ) ).Select( m => m.Id ).ToListAsync();
 		Input.MemberIds = [ .. ids.Where( valid.Contains ) ];
 
 		if ( name.Length > 0 && await db.PctGroups.AnyAsync( g => g.SiteId == siteId && !g.IsDeleted && g.Id != Id && g.Name == name ) )
@@ -138,7 +136,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		var ids = Input.MemberIds;
 		var rows = await db.Members.AsNoTracking()
-			.Where( m => ids.Contains( m.Id ) || ( m.Active && !m.IsGuest ) )
+			.Where( m => m.MergedIntoMemberId == null && ( ids.Contains( m.Id ) || m.Memberships.Any( s => s.Site.Code == SiteCode ) ) )
 			.OrderBy( m => m.LastName ).ThenBy( m => m.FirstName )
 			.Select( m => new MemberRow( m.Id, m.FirstName + " " + m.LastName, m.Email ) )
 			.ToListAsync();

@@ -98,6 +98,8 @@ public static class BookingDialog
 	private static async Task<Editing> EditingOfAsync( RtcDbContext db, Site site, Booking booking )
 	{
 		var start = Minutes( booking.Start );
+		var playerIds = booking.Players.Select( p => p.MemberId ).ToList();
+		var noCharge = await db.Memberships.Where( m => m.SiteId == site.Id && playerIds.Contains( m.MemberId ) && m.NoCharge ).Select( m => m.MemberId ).ToListAsync();
 
 		return new Editing(
 			booking.Id,
@@ -112,7 +114,7 @@ public static class BookingDialog
 				p.MemberId,
 				p.Name,
 				p.Member.Email,
-				p.Member.NoCharge,
+				noCharge.Contains( p.MemberId ),
 				p.Member.DisplayMyName,
 				!p.IsMember,
 				p.CourtRateId,
@@ -182,7 +184,7 @@ public static class BookingDialog
 			await MachineCountAsync( db, site.Id, date ),
 			[ .. Enumerable.Range( 0, slots ).Select( i => machines.Count( m => m.Start <= opens + i * CourtDay.SlotMinutes && opens + i * CourtDay.SlotMinutes < m.End ) ) ],
 			await RatesAsync( db, site.Id, date, keepRates ),
-			await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ) ),
+			await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ), site.Id ),
 			await ProgramsAsync( db, site.Id ),
 			await db.Pros.AsNoTracking().Where( p => p.Active && !p.IsDeleted ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync(),
 			await GroupsAsync( db, site.Id, keepGroup ),

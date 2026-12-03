@@ -43,11 +43,19 @@
 							<small>@User.FindFirst( System.Security.Claims.ClaimTypes.Email )?.Value</small>
 						</div>
 						<div class="dropdown-divider"></div>
-						<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
+						@if ( User.EditsContent() )
+						{
+							<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
+						}
+						@if ( User.MakesBookings() )
+						{
+							<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Members</a>
+						}
 						@if ( edit is not null && User.EditsContent() )
 						{
 							<a class="dropdown-item" href="@edit.Url">Edit @edit.Name</a>
 						}
+						<partial name="_PresentationMenu" />
 						<div class="dropdown-divider"></div>
 						<form method="post" asp-page="/Account/Logout">
 							<button type="submit" class="dropdown-item">Sign Out</button>

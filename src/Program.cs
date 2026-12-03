@@ -21,7 +21,7 @@ builder.Services.Configure<RouteOptions>( options =>
 builder.Services.AddSingleton<IPageRouteModelProvider, Rtc.Web.Pages.Admin.History.HistoryOwners.RouteProvider>();
 builder.Services.AddRazorPages( options =>
 {
-	options.Conventions.AuthorizeFolder( "/Admin", StaffPolicies.Content );
+	options.Conventions.AuthorizeFolder( "/Admin", StaffPolicies.AdminPages );
 	options.Conventions.AddFolderApplicationModelConvention( "/Admin", model => model.Filters.Add( new RuleMessagesFilter() ) );
 	options.Conventions.AddFolderApplicationModelConvention( "/Admin", model => model.Filters.Add( new Rtc.Web.Pages.Admin.Maintenance.ChecklistEditsFilter() ) );
 } );

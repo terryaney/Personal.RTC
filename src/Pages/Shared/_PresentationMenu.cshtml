@@ -1,0 +1,26 @@
+@using Rtc.Web.Configuration
+@if ( User.IsInRole( nameof( StaffRole.Admin ) ) )
+{
+	var returnUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+	<div class="dropdown-divider"></div>
+	<div class="dropdown-header">Presentation</div>
+	@foreach ( var toggle in new[]
+	{
+		( Feature: "merge", Label: "User Merge Support", On: PresentationSettings.MergeSupport( Context ) ),
+		( Feature: "membership", Label: "Full Membership", On: PresentationSettings.FullMembership( Context ) )
+	} )
+	{
+		<form method="post" asp-page="/Admin/Presentation">
+			<input type="hidden" name="feature" value="@toggle.Feature" />
+			<input type="hidden" name="enabled" value="@( toggle.On ? "false" : "true" )" />
+			<input type="hidden" name="returnUrl" value="@returnUrl" />
+			<button type="submit" class="dropdown-item" role="menuitemcheckbox" aria-checked="@( toggle.On ? "true" : "false" )">
+				<svg class="me-2" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@if ( toggle.On ) {<path d="m3 8.5 3.2 3L13 4.5" />}</svg>@toggle.Label
+			</button>
+		</form>
+	}
+	<div class="dropdown-divider"></div>
+	<a class="dropdown-item" href="~/prototype/court-display.html" target="_blank" rel="noopener">Court Display Layouts</a>
+	<a class="dropdown-item" href="~/prototype/events-past-layouts.html#side" target="_blank" rel="noopener">Past Events Layouts</a>
+	<a class="dropdown-item" href="~/prototype/whats-new-flyers.html#layout=more" target="_blank" rel="noopener">What's New Flyer Layouts</a>
+}

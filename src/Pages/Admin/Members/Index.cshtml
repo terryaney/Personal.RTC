@@ -1,0 +1,76 @@
+@page "/admin/{site:adminclub}/members"
+@model Rtc.Web.Pages.Admin.Members.IndexModel
+@{
+	ViewData[ "Title" ] = Rtc.Web.Pages.Admin.Members.IndexModel.Title;
+}
+@section SubNavActions {
+	<partial name="_ActionButton" model='new ActionButton( "Add Member", Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, returnUrl = Model.ReturnUrl } ), "admin-i-plus" )' />
+	<partial name="_ActionButton" model='new ActionButton( Model.DownloadLabel, Model.DownloadUrl, "admin-i-download", false )' />
+}
+<partial name="_ListFilter" model="Model.Filter" />
+<p class="small text-body-secondary">@Model.Total @( Model.Total == 1 ? "person" : "people" ) found</p>
+@if ( Model.Members.Count == 0 )
+{
+	<p class="text-body-secondary">No people match this view and filter.</p>
+}
+else
+{
+	<div class="admin-table-card">
+		<table class="admin-table admin-table-sortable">
+			<thead>
+				<tr>
+					@foreach ( var column in new[] { ( Key: "name", Label: "Name" ), ( Key: "contact", Label: "Contact" ), ( Key: "indoor", Label: "Indoor" ), ( Key: "outdoor", Label: "Outdoor" ) } )
+					{
+						<th scope="col" aria-sort="@Model.SortOrder( column.Key )">
+							<a href="@Model.SortUrl( column.Key )" class="d-inline-flex align-items-center gap-1 text-decoration-none" aria-label="Sort by @column.Label @( Model.SortOrder( column.Key ) == "ascending" ? "descending" : "ascending" )">
+								@column.Label
+								@if ( Model.SelectedSort == column.Key ) { <svg class="admin-sort-icon" aria-hidden="true"><use href="#admin-i-back" /></svg> }
+							</a>
+						</th>
+					}
+					@if ( Model.ShowMerge )
+					{
+						<th scope="col" class="d-none d-md-table-cell"><span class="visually-hidden">Actions</span></th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@foreach ( var member in Model.Members )
+				{
+					<tr>
+						<td>
+							<a asp-page="/Admin/Members/Member" asp-route-site="club" asp-route-id="@member.Id" asp-route-returnUrl="@Model.ReturnUrl">@member.FirstName @member.LastName</a>
+						</td>
+						<td data-label="Contact" class="text-break">
+							@if ( !string.IsNullOrEmpty( member.Email ) ) { <div>@member.Email</div> }
+							@if ( !string.IsNullOrEmpty( member.Phone ) ) { <div class="small text-body-secondary">@member.Phone</div> }
+						</td>
+						@foreach ( var code in new[] { AdminSite.Indoor, AdminSite.Outdoor } )
+						{
+							var membership = member.Memberships.FirstOrDefault( m => m.Site.Code == code );
+							<td data-label="@( code == AdminSite.Indoor ? "Indoor" : "Outdoor" )">
+								<div class="d-inline-flex align-items-center gap-1">
+									<span>@Model.MembershipLabel( membership )</span>
+									@if ( Model.FullMembership && membership is { IsPrimary: true, PrimaryMemberId: null, MembershipDue.CoversHousehold: true } )
+									{
+										<span class="badge rounded-pill admin-chip" role="img" aria-label="Primary member" title="Primary member">P</span>
+									}
+								</div>
+							</td>
+						}
+						@if ( Model.ShowMerge )
+						{
+							<td class="text-end">
+								@if ( !member.Memberships.Any() )
+								{
+									<a asp-page="/Admin/Members/Merge" asp-route-site="club" asp-route-id="@member.Id" class="btn btn-sm btn-outline-secondary">Merge</a>
+								}
+							</td>
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+}

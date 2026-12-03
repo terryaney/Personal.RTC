@@ -121,11 +121,12 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	}
 
 	/// <summary>The Players picker's search, busiest first.</summary>
-	public async Task<IActionResult> OnGetMembersAsync( string? q )
+	public async Task<IActionResult> OnGetMembersAsync( string site, string? q )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingMembers.SearchAsync( db, q, ClubTime.Today( time ) ) );
+		return new JsonResult( await BookingMembers.SearchAsync( db, q, ClubTime.Today( time ), row.Id ) );
 	}
 
 	public async Task<IActionResult> OnPostSaveAsync( string site, [FromBody] BookingSave.Input? input )

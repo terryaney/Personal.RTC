@@ -46,6 +46,7 @@ public static class MembershipDueImport
 					Label = due.Key,
 					PriceCents = cents.Value,
 					Period = block.Period,
+					CoversHousehold = due.Key is "Family" || block.Name == "Indoor" && due.Key is "Couple" or "Senior Couple",
 					Sort = sort
 				} );
 				table.Row( block.Name, sort, due.Key, due.Value, cents, block.Period );

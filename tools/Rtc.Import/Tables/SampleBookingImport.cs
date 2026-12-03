@@ -87,7 +87,8 @@ public static class SampleBookingImport
 		var now = ClubTime.Now( TimeProvider.System );
 		var today = DateOnly.FromDateTime( now );
 		var last = today.AddDays( Days - 1 );
-		var hours = await SiteHours.LoadAsync( db, today, last );
+		var first = today.AddDays( -30 );
+		var hours = await SiteHours.LoadAsync( db, first, last );
 
 		var sites = await db.Sites.ToListAsync( cancellationToken );
 		var courts = await db.Courts.Where( c => c.Active ).ToListAsync( cancellationToken );
@@ -101,7 +102,7 @@ public static class SampleBookingImport
 
 		foreach ( var site in sites.OrderBy( s => s.Id ) )
 		{
-			for ( var date = today; date <= last; date = date.AddDays( 1 ) )
+			for ( var date = first; date <= last; date = date.AddDays( 1 ) )
 			{
 				var day = hours.For( site.Id, date );
 				var playing = new List<(Member Member, TimeOnly Start, TimeOnly End)>();
@@ -170,16 +171,19 @@ public static class SampleBookingImport
 						_ => 0
 					};
 
-					var started = date == today && cut.Start <= TimeOnly.FromDateTime( now );
+					var started = date < today || date == today && cut.Start <= TimeOnly.FromDateTime( now );
 
 					foreach ( var member in PickPlayers( members, weights, count, playing, cut, random ) )
 					{
 						var rate = DefaultRate( rates.Where( r => r.SiteId == site.Id ), member, date, cut.Start );
+						var isMember = member.Memberships.Any( m => m.SiteId == site.Id );
 						booking.Players.Add( new BookingPlayer
 						{
 							Member = member,
 							Name = $"{member.FirstName} {member.LastName}",
-							IsMember = !member.IsGuest,
+							IsMember = isMember,
+							GuestFeeCents = isMember ? 0 : site.GuestFeeCents ?? 0,
+							GuestFeeWaived = !isMember && random.NextDouble() < 0.2,
 							CourtRate = rate,
 							RateCents = rate.HourlyCents ?? 0,
 							PaidBy = started && random.NextDouble() < 0.8 ? ( random.NextDouble() < 0.5 ? PaymentMethod.Cash : PaymentMethod.Credit ) : null,
@@ -250,7 +254,7 @@ public static class SampleBookingImport
 	private static CourtRate DefaultRate( IEnumerable<CourtRate> siteRates, Member member, DateOnly date, TimeOnly start )
 	{
 		var rates = siteRates.ToList();
-		if ( member.NoCharge ) return rates.First( r => r.Kind == CourtRateKind.NoCharge );
+		if ( member.Memberships.Any( m => m.SiteId == rates[ 0 ].SiteId && m.NoCharge ) ) return rates.First( r => r.Kind == CourtRateKind.NoCharge );
 
 		var day = date.DayOfWeek == DayOfWeek.Sunday ? RateDays.Sunday : (RateDays)( 1 << ( (int)date.DayOfWeek - 1 ) );
 

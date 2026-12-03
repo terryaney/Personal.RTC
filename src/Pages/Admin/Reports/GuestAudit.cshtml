@@ -1,0 +1,37 @@
+@page "/admin/{site:adminclub}/reports/guest-audit"
+@model Rtc.Web.Pages.Admin.Reports.GuestAuditModel
+@{
+	ViewData[ "Title" ] = Rtc.Web.Pages.Admin.Reports.GuestAuditModel.Title;
+}
+@section SubNavActions {
+	<partial name="_ActionButton" model='new ActionButton( "Download CSV", Model.DownloadUrl, "admin-i-download", false )' />
+}
+<partial name="_ListFilter" model="Model.Filter" />
+<p class="small text-body-secondary">People who visited as a guest at either site. Fees are guest fees only, at the price recorded when booked.</p>
+<p class="small text-body-secondary">@Model.Total @( Model.Total == 1 ? "guest" : "guests" ) found.</p>
+@if ( Model.Rows.Count == 0 )
+{
+	<p class="text-body-secondary">No guest visits match this view and filter.</p>
+}
+else
+{
+	<div class="admin-table-card">
+		<table class="admin-table">
+			<thead><tr><th scope="col">Guest</th><th scope="col">Last Visit</th><th scope="col" class="text-end">Visits</th><th scope="col" class="text-end">Fees Waived</th><th scope="col" class="text-end">Guest Fees</th><th scope="col" class="text-end">Paid</th><th scope="col" class="text-end">Unpaid</th></tr></thead>
+			<tbody>
+				@foreach ( var row in Model.Rows )
+				{
+					<tr>
+						<td><a asp-page="/Admin/Members/Member" asp-route-site="club" asp-route-id="@row.MemberId">@row.FirstName @row.LastName</a><div class="small text-body-secondary">@row.Email</div><div class="small text-body-secondary">@row.Phone</div></td>
+						<td class="text-nowrap" data-label="Last Visit">@row.LastVisit.ToString( "MMM d, yyyy" )</td>
+						<td class="text-end" data-label="Visits">@row.Visits</td><td class="text-end" data-label="Fees Waived">@row.Waived</td>
+						<td class="text-end" data-label="Guest Fees">@(( row.FeesCents / 100m ).ToString( "C" ))</td>
+						<td class="text-end" data-label="Paid">@(( row.PaidCents / 100m ).ToString( "C" ))</td>
+						<td class="text-end" data-label="Unpaid">@(( row.UnpaidCents / 100m ).ToString( "C" ))</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+}

@@ -149,7 +149,6 @@ public static class BookingSave
 		var players = TakesPlayers( type ) ? input.Players : [];
 		var ballMachine = type == BookingType.Reservation && input.BallMachine;
 		var had = existing?.Players.GroupBy( p => p.MemberId ).ToDictionary( g => g.Key, g => g.First() ) ?? [];
-		var hadMembers = had.Keys.ToList();
 		var hadRates = had.Values.Select( p => p.CourtRateId ).ToList();
 
 		var rates = await db.CourtRates
@@ -157,7 +156,7 @@ public static class BookingSave
 			.ToDictionaryAsync( r => r.Id );
 
 		var ids = players.Where( p => p.MemberId is not null ).Select( p => p.MemberId!.Value ).Distinct().ToList();
-		var members = await db.Members.Where( m => ids.Contains( m.Id ) && ( m.Active || hadMembers.Contains( m.Id ) ) ).ToDictionaryAsync( m => m.Id );
+		var members = await db.Members.Include( m => m.Memberships ).Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null ).ToDictionaryAsync( m => m.Id );
 
 		if ( type == BookingType.Reservation && players.Count == 0 ) return Fail( "Add at least one player to save a reservation.", "players" );
 
@@ -197,7 +196,7 @@ public static class BookingSave
 				cents = custom;
 			}
 
-			var guest = member?.IsGuest ?? true;
+			var guest = member is null || !member.Memberships.Any( m => m.SiteId == site.Id );
 			PaymentMethod? paid = player.PaidBy switch
 			{
 				nameof( PaymentMethod.Cash ) => PaymentMethod.Cash,
@@ -381,6 +380,8 @@ public static class BookingSave
 					row.Players.Add( player );
 				}
 
+				if ( !line.Guest ) player.GuestFeeCents = 0;
+				else if ( player.IsMember || player.Id == 0 ) player.GuestFeeCents = site.GuestFeeCents ?? 0;
 				player.IsMember = !line.Guest;
 				player.GuestFeeWaived = line.FeeWaived;
 				if ( edited ) player.PaidBy = line.Paid;
@@ -751,17 +752,18 @@ public static class BookingSave
 		return null;
 	}
 
-	/// <returns>The active guest already listed with this name, else a new guest row (RTC-04: typed guests join the member list when the booking saves).</returns>
 	private static async Task<Member> GuestAsync( RtcDbContext db, string name, List<string> added )
 	{
 		var space = name.LastIndexOf( ' ' );
 		var first = name[ ..space ];
 		var last = name[ ( space + 1 ).. ];
 
-		var existing = await db.Members.FirstOrDefaultAsync( m => m.IsGuest && m.Active && m.FirstName.ToLower() == first.ToLower() && m.LastName.ToLower() == last.ToLower() );
+		var existing = await db.Members.FirstOrDefaultAsync( m => m.MergedIntoMemberId == null
+			&& !m.Memberships.Any()
+			&& m.FirstName.ToLower() == first.ToLower() && m.LastName.ToLower() == last.ToLower() );
 		if ( existing is not null ) return existing;
 
-		var guest = new Member { FirstName = first, LastName = last, IsGuest = true, Active = true };
+		var guest = new Member { FirstName = first, LastName = last };
 		db.Members.Add( guest );
 		added.Add( LastFirst( name ) );
 

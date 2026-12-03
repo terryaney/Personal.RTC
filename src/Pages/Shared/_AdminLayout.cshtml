@@ -9,14 +9,14 @@
 	var shortName = site == AdminSite.Club ? AdminSite.ClubShortName : null;
 	var page = ViewContext.RouteData.Values[ "page" ] as string;
 	var ownerPage = page == Rtc.Web.Pages.Admin.History.HistoryOwners.HistoryPage ? Context.GetEndpoint()?.Metadata.GetMetadata<Rtc.Web.Pages.Admin.History.HistoryOwner>()?.Page : page;
-	var sections = isAdmin && site is not null
-		? SiteSections.ForArea( site ).Select( s => ( Section: s, Active: s.Holds( ownerPage ) ) ).ToList()
+	var sections = site is not null
+		? SiteSections.ForArea( site, User ).Select( s => ( Section: s, Active: s.Holds( ownerPage ) ) ).ToList()
 		: [];
 	var activeSection = sections.FirstOrDefault( s => s.Active ).Section;
 	var crumbs = new List<Crumb>();
 	if ( sections.Count > 0 )
 	{
-		crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
+		if ( isAdmin ) crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
 		crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site } ), shortName ) );
 		if ( activeSection is not null )
 		{
@@ -86,12 +86,20 @@
 				@if ( User.Identity?.IsAuthenticated == true )
 				{
 					<div class="d-none d-md-flex align-items-center gap-2 ms-auto">
-						<div class="dropdown">
-							<button type="button" class="btn btn-link navbar-text dropdown-toggle admin-user-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false">@User.Identity.Name</button>
-							<div class="dropdown-menu dropdown-menu-end admin-menu">
-								<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
+						@if ( isAdmin )
+						{
+							<div class="dropdown">
+								<button type="button" class="btn btn-link navbar-text dropdown-toggle admin-user-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false">@User.Identity.Name</button>
+								<div class="dropdown-menu dropdown-menu-end admin-menu">
+									<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
+									<partial name="_PresentationMenu" />
+								</div>
 							</div>
-						</div>
+						}
+						else
+						{
+							<span class="navbar-text">@User.Identity.Name</span>
+						}
 						<form method="post" asp-page="/Account/Logout">
 							<button type="submit" class="btn btn-sm btn-court">Sign out</button>
 						</form>
@@ -102,10 +110,14 @@
 						</button>
 						<div class="dropdown-menu dropdown-menu-end admin-menu">
 							<div class="dropdown-header">@User.Identity.Name</div>
-							<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
+							@if ( isAdmin )
+							{
+								<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
+							}
 							<form method="post" asp-page="/Account/Logout">
 								<button type="submit" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-signout" /></svg>Sign out</button>
 							</form>
+							<partial name="_PresentationMenu" />
 						</div>
 					</div>
 				}

@@ -78,10 +78,14 @@
 }
 else
 {
+	@if ( Model.ShowMemberCounts )
+	{
+		<p class="small text-body-secondary">Counts use current memberships. Household types count primaries only.</p>
+	}
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Membership</th><th scope="col">Price</th></tr>
+				<tr><th scope="col">Membership</th><th scope="col">Price</th>@if ( Model.ShowMemberCounts ) {<th scope="col" class="text-md-end">Members</th>}</tr>
 			</thead>
 			<tbody data-sort-url="@Url.Page( "/Admin/Membership/Index", "Sort", new { site = Model.SiteCode } )">
 				@foreach ( var due in Model.Dues )
@@ -96,6 +100,18 @@ else
 							</div>
 						</td>
 						<td data-label="Price">@due.Price</td>
+						@if ( Model.ShowMemberCounts )
+						{
+							<td data-label="Members" class="text-md-end">
+								<span>@due.MemberCount</span>
+								@if ( due.NeedsPrimaryCount > 0 )
+								{
+									<div class="mt-1">
+										<span class="badge rounded-pill admin-chip admin-chip-warning" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Not counted: neither marked as primary nor assigned to one.">@due.NeedsPrimaryCount @( due.NeedsPrimaryCount == 1 ? "needs" : "need" ) primary</span>
+									</div>
+								}
+							</td>
+						}
 					</tr>
 				}
 			</tbody>

@@ -108,6 +108,9 @@ public static class RtcServiceCollectionExtensions
 			} );
 
 		services.AddAuthorizationBuilder()
+			.AddPolicy( StaffPolicies.AdminPages, policy => policy.RequireAuthenticatedUser().RequireAssertion(
+				context => context.Resource is HttpContext http && StaffPolicies.CanOpenAdmin( context.User, http.Request.Path )
+			) )
 			.AddPolicy( nameof( StaffRole.Admin ), policy => policy.RequireRole( nameof( StaffRole.Admin ) ) )
 			.AddPolicy( StaffPolicies.Content, policy => policy.RequireRole( StaffPolicies.ContentRoles ) )
 			.AddPolicy( StaffPolicies.Bookings, policy => policy.RequireRole( StaffPolicies.BookingsRoles ) );

@@ -1,0 +1,24 @@
+@model Rtc.Web.Pages.Admin.ListFilter
+<form method="get" class="row g-3 align-items-end mb-4" role="search" data-list-filter>
+	@foreach ( var field in Model.Fields ?? [] )
+	{
+		<input type="hidden" name="@field.Name" value="@field.Value" />
+	}
+	<div class="col-sm-5 col-lg-3">
+		<label for="list-view" class="form-label">@Model.Label</label>
+		<select id="list-view" name="view" class="form-select" data-picker data-autosubmit>
+			@foreach ( var choice in Model.Choices )
+			{
+				<option value="@choice.Value" selected="@( choice.Value == Model.Value )">@choice.Label</option>
+			}
+		</select>
+	</div>
+	<div class="col-sm-7 col-lg-5">
+		<label for="list-query" class="form-label">Filter</label>
+		<div class="input-group admin-grid-search mw-100">
+			<input id="list-query" class="form-control" name="q" value="@Model.Query" placeholder="Name, Email or Phone" data-list-query />
+			<a href="@Model.ClearUrl" class="btn admin-grid-clear" title="Clear Filter" aria-label="Clear Filter" hidden="@( string.IsNullOrEmpty( Model.Query ) )" data-list-clear><svg aria-hidden="true"><use href="#admin-i-clear" /></svg></a>
+			<button type="submit" class="btn admin-grid-go" title="Search" aria-label="Search"><svg aria-hidden="true"><use href="#admin-i-search" /></svg></button>
+		</div>
+	</div>
+</form>

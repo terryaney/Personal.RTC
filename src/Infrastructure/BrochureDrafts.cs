@@ -203,6 +203,13 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 			var siteId = await SiteIdAsync( connection, siteCode );
 			await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
 
+			var households = await ScalarAsync( connection, """
+				SELECT count(*) FROM main.Membership m
+				LEFT JOIN draft.MembershipDue d ON d.Id = m.MembershipDueId AND d.SiteId = m.SiteId
+				WHERE m.SiteId = $site AND (m.IsPrimary = 1 OR m.PrimaryMemberId IS NOT NULL) AND (d.Id IS NULL OR d.CoversHousehold = 0)
+				""", ( "$site", siteId ) );
+			if ( households > 0 ) throw new InvalidOperationException( "A membership in this draft no longer covers a household that still has members. Keep Covers a Household on, or move those members before applying." );
+
 			foreach ( var table in Tables.Skip( 1 ) )
 			{
 				var clashes = await ScalarAsync( connection,

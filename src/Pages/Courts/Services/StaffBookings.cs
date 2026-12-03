@@ -27,7 +27,7 @@ public static class StaffBookings
 				s.Booking.SeriesId != null,
 				s.Booking.Players
 					.OrderBy( p => p.Sort )
-					.Select( p => p.Member.FirstName + " " + p.Member.LastName + ( p.Member.IsGuest ? " (G)" : "" ) )
+					.Select( p => p.Member.FirstName + " " + p.Member.LastName + ( !p.IsMember ? " (G)" : "" ) )
 					.ToList()
 			) )
 			.ToListAsync();

@@ -1,11 +1,12 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Rtc.Import.Report;
 
 namespace Rtc.Import.Tables;
 
 /// <summary>A seeded member and how many bookings the prototype gave them, which weights how often they play in the sample bookings.</summary>
-public sealed record SeededMember( Member Member, int Bookings );
+public sealed record SeededMember( Member Member, int Bookings, bool Guest, bool NoCharge );
 
 /// <summary>The made-up members in the approved prototype's <c>memberData</c> JSON (RTC-07, 2026-11-25).</summary>
 public static partial class MemberSeed
@@ -30,18 +31,79 @@ public static partial class MemberSeed
 				FirstName = row.Name[ ..space ],
 				LastName = row.Name[ ( space + 1 ).. ],
 				Email = row.Email,
-				NoCharge = row.NoCharge,
 				DisplayMyName = row.DisplayMyName,
-				IsGuest = row.Guest,
-				Active = true
 			};
 
 			db.Members.Add( member );
-			seeded.Add( new SeededMember( member, row.Bookings ) );
-			table.Row( member.FirstName, member.LastName, member.Email, member.NoCharge, member.DisplayMyName, member.IsGuest );
+			seeded.Add( new SeededMember( member, row.Bookings, row.Guest, row.NoCharge ) );
+			table.Row( member.FirstName, member.LastName, member.Email, row.NoCharge, member.DisplayMyName, row.Guest );
 		}
 
 		return seeded;
+	}
+
+	public static void SeedMemberships( IReadOnlyList<SeededMember> members, IReadOnlyList<MembershipDue> dues, RtcDbContext db )
+	{
+		var index = 0;
+		foreach ( var seeded in members.Where( m => !m.Guest ) )
+		{
+			foreach ( var siteDues in dues.GroupBy( d => d.SiteId ) )
+			{
+				var choices = siteDues.Where( d => !d.CoversHousehold ).ToList();
+				if ( choices.Count == 0 ) choices = siteDues.ToList();
+				var due = choices[ index % choices.Count ];
+				db.Memberships.Add( new Membership { Member = seeded.Member, SiteId = siteDues.Key, MembershipDueId = due.Id, IsPrimary = due.CoversHousehold, NoCharge = seeded.NoCharge } );
+			}
+			index++;
+		}
+	}
+
+	public static async Task<int> SeedHouseholdsAsync( RtcDbContext db, CancellationToken cancellationToken )
+	{
+		var households = new (string LastName, string IndoorDue, string Phone, string[] FirstNames)[]
+		{
+			( "Reed", "Family", "507-555-0101", [ "Morgan", "Jordan", "Avery", "Quinn" ] ),
+			( "Bennett", "Couple", "507-555-0102", [ "Casey", "Taylor" ] ),
+			( "Ellis", "Senior Couple", "507-555-0103", [ "Robin", "Jamie" ] )
+		};
+		await using var transaction = await db.Database.BeginTransactionAsync( cancellationToken );
+		var dues = await db.MembershipDues.Include( d => d.Site ).Where( d => !d.IsDeleted && d.CoversHousehold ).ToListAsync( cancellationToken );
+		var added = 0;
+		foreach ( var household in households )
+		{
+			var people = household.FirstNames.Select( first => new Member
+			{
+				FirstName = first, LastName = household.LastName,
+				Email = $"{first}.{household.LastName}.household@example.test".ToLowerInvariant(),
+				Phone = household.Phone, DisplayMyName = true
+			} ).ToList();
+			var emails = people.Select( m => m.Email ).ToList();
+			var existing = await db.Members.Where( m => emails.Contains( m.Email ) ).Select( m => m.Email ).ToListAsync( cancellationToken );
+			if ( existing.Count == people.Count && existing.Distinct().Count() == people.Count ) continue;
+			if ( existing.Count > 0 ) throw new InvalidOperationException( $"The mock {household.LastName} household already partially exists. Review it before seeding again; no household changes were saved." );
+
+			var indoor = dues.SingleOrDefault( d => d.Site.Code == "indoor" && d.Label == household.IndoorDue )
+				?? throw new InvalidOperationException( $"The Indoor {household.IndoorDue} due must cover a household before adding mock members." );
+			var outdoor = dues.SingleOrDefault( d => d.Site.Code == "outdoor" && d.Label == "Family" )
+				?? throw new InvalidOperationException( "The Outdoor Family due must cover a household before adding mock members." );
+			db.Members.AddRange( people );
+			foreach ( var person in people )
+			{
+				foreach ( var due in new[] { indoor, outdoor } )
+				{
+					db.Memberships.Add( new Membership
+					{
+						Member = person, SiteId = due.SiteId, MembershipDueId = due.Id,
+						IsPrimary = person == people[ 0 ],
+						PrimaryMember = person == people[ 0 ] ? null : people[ 0 ]
+					} );
+				}
+			}
+			added += people.Count;
+		}
+		await db.SaveChangesAsync( cancellationToken );
+		await transaction.CommitAsync( cancellationToken );
+		return added;
 	}
 
 	[GeneratedRegex( """<script type="application/json" id="memberData">(?<json>.*?)</script>""", RegexOptions.Singleline )]

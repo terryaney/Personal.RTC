@@ -1,0 +1,21 @@
+@page "/admin/{site:adminclub}/members/member/{id:int}/history"
+@model Rtc.Web.Pages.Admin.Members.HistoryModel
+@{
+	ViewData[ "Title" ] = "Edit History";
+	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( Model.Name, Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = Model.Id } ) ) };
+}
+<p class="small text-body-secondary">Read-only history. Make corrections on the member's page so household links and booking records remain consistent.</p>
+@if ( Model.Edits.Count == 0 ) { <p class="text-body-secondary">No changes since import.</p> }
+@foreach ( var edit in Model.Edits )
+{
+	<details class="border rounded mb-3">
+		<summary class="p-3">@edit.Action on @edit.When.ToString( "MMM d, yyyy h:mmtt" ) by @edit.Who</summary>
+		<div class="admin-table-card border-0">
+			<table class="admin-table">
+				<thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+				<tbody>@foreach ( var change in edit.Changes ) { <tr><td>@change.Label</td><td data-label="Before">@( change.Before ?? "-" )</td><td data-label="After">@( change.After ?? "-" )</td></tr> }</tbody>
+			</table>
+		</div>
+	</details>
+}
+<partial name="_ListPaging" model="Model.Paging" />

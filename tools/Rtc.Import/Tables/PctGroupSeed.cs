@@ -22,7 +22,7 @@ public static class PctGroupSeed
 	public static IReadOnlyDictionary<string, PctGroup> Seed( IReadOnlyList<SeededMember> members, IReadOnlyList<Site> sites, RtcDbContext db, ImportReport report )
 	{
 		var table = report.Table( "PctGroup (sample)", sourceRows: null, "Site", "Name", "DisplayName", "Members" );
-		var pool = members.Select( m => m.Member ).Where( m => !m.IsGuest ).ToList();
+		var pool = members.Where( m => !m.Guest ).Select( m => m.Member ).ToList();
 		var groups = new Dictionary<string, PctGroup>();
 
 		for ( var i = 0; i < Samples.Length; i++ )

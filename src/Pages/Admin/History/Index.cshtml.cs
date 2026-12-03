@@ -208,7 +208,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 		var siteId = await LoadAreaAsync();
 		var snapshot = await db.ContentHistory.AsNoTracking().SingleOrDefaultAsync( h => h.Id == historyId && h.SiteId == siteId );
 
-		if ( snapshot is null || snapshot.Action == HistoryAction.Added || await FindEntryAsync( snapshot ) is not { } entry ) return NotFound();
+		if ( snapshot is null || snapshot.Action == HistoryAction.Added || snapshot.TableName == nameof( Member ) || await FindEntryAsync( snapshot ) is not { } entry ) return NotFound();
 
 		// The restore's history row takes its site from a parent row when the row has no SiteId (a PriceItem's group).
 		foreach ( var reference in entry.References )
@@ -236,6 +236,16 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 		foreach ( var ( column, value ) in before )
 		{
 			entry.Property( column ).CurrentValue = value;
+		}
+
+		if ( entry.Entity is MembershipDue { CoversHousehold: false } due )
+		{
+			await using var live = db.OpenLive();
+			if ( await live.Memberships.AnyAsync( m => m.MembershipDueId == due.Id && ( m.IsPrimary || m.PrimaryMemberId != null ) ) )
+			{
+				TempData[ "Error" ] = "Move the household members to another membership before restoring a change that turns off Covers a Household.";
+				return RedirectToHistory();
+			}
 		}
 
 		if ( entry.Entity is Update { IsDeleted: false, EventOccurrenceId: { } occurrenceId }

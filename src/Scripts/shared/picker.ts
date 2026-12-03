@@ -214,13 +214,14 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 				? `<div class="dropdown-header ${ look.head }" role="presentation"><span>${ esc( group.label ) }</span><span data-picker-control>${ control }</span></div>`
 				: header( group );
 
-			return `<div class="${ look.cols }" style="--cols:${ groups.length }">${ groups.map( ( g, i ) => `<div>${ head( g, i ) }${ [ ...g.children ].map( o => item( o as HTMLOptionElement ) ).join( "" ) }</div>` ).join( "" ) }</div>`;
+			return `<div class="${ look.cols }" style="--cols:${ groups.length }">${ groups.map( ( g, i ) => `<div>${ head( g, i ) }${ [ ...g.children ].filter( o => !( o as HTMLOptionElement ).hidden ).map( o => item( o as HTMLOptionElement ) ).join( "" ) }</div>` ).join( "" ) }</div>`;
 		}
 
-		const picked = pickedFirst ? [ ...select.options ].find( o => o.selected && o.value !== "" ) : undefined;
-		const top = [ ...select.options ].filter( o => ( o.value === "" && optional ) || o === picked );
-		const rest = ( node: Element ): node is HTMLOptionElement => node instanceof HTMLOptionElement && node.value !== "" && node !== picked;
-		let html = top.map( item ).join( "" ) + ( top.length > 0 && select.options.length > top.length ? divider : "" );
+		const shown = [ ...select.options ].filter( o => !o.hidden );
+		const picked = pickedFirst ? shown.find( o => o.selected && o.value !== "" ) : undefined;
+		const top = shown.filter( o => ( o.value === "" && optional ) || o === picked );
+		const rest = ( node: Element ): node is HTMLOptionElement => node instanceof HTMLOptionElement && node.value !== "" && node !== picked && !node.hidden;
+		let html = top.map( item ).join( "" ) + ( top.length > 0 && shown.length > top.length ? divider : "" );
 
 		for ( const child of select.children ) {
 			if ( child instanceof HTMLOptGroupElement ) {
@@ -316,7 +317,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		if ( chosen?.dataset.chip ) {
 			text.insertAdjacentHTML( "beforeend", ` ${ chipHtml( look, chosen.dataset.chip, chosen.dataset.chipTone ) }` );
 		}
-		toggle.classList.toggle( look.empty, !chosen || chosen.value === "" );
+		toggle.classList.toggle( look.empty, !chosen || ( chosen.value === "" && chosen.dataset.pickerChoice === undefined ) );
 		toggle.disabled = select.disabled;
 		menu.querySelectorAll<HTMLElement>( "[role=option]" ).forEach( option => option.setAttribute( "aria-selected", String( option.dataset.value === select.value ) ) );
 	};

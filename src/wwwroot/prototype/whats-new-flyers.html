@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's New Flyers · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="../css/rtc.css">
+<link rel="stylesheet" href="../css/whats-new.css">
+
+<style>
+.rtc-whats-new .rtc-update-shot--flyer {
+	max-width: 450px;
+}
+
+.pf-original .rtc-whats-new .rtc-update-shot--flyer {
+	max-width: none;
+}
+
+/* Show More: the flyer's top down to a height the script sets (Same Height or Per Flyer %), its bottom fading; Expanded shows it whole */
+.pf-more .rtc-whats-new .rtc-update-shot--flyer {
+	max-width: none;
+}
+
+.pf-more .rtc-whats-new .rtc-update-shot--flyer.pf-capped {
+	overflow: hidden;
+}
+
+.pf-more .rtc-whats-new .rtc-update-shot--flyer.pf-capped img {
+	object-fit: cover;
+	object-position: top;
+	height: 100%;
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+}
+
+/* Phone: the section at 375px, one column */
+.pf-phone .pf-frame {
+	max-width: 375px;
+	margin-inline: auto;
+	padding-inline: 16px;
+	outline: 1px dashed #b8c0cf;
+}
+
+.pf-phone .rtc-whats-new .rtc-news {
+	grid-template-columns: 1fr;
+}
+
+.pf-phone .rtc-whats-new .rtc-news > * + * {
+	padding-left: 0;
+	border-left: 0;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.pf-pct {
+	display: flex;
+	align-items: center;
+	gap: .4rem;
+	margin-bottom: .4rem;
+	padding: .2rem .5rem;
+	border: 1.5px dashed #8a6d00;
+	background: #fffbea;
+	color: #5c4700;
+	font: 600 12px/1.2 system-ui, sans-serif;
+}
+
+.pf-pct input {
+	width: 4.5rem;
+	font: inherit;
+}
+
+.pf-toast {
+	position: fixed;
+	left: 50%;
+	bottom: 4rem;
+	z-index: 1400;
+	transform: translateX(-50%);
+	padding: .5rem .9rem;
+	color: #fff;
+	background: #0b1a3a;
+	border-radius: .25rem;
+	font: 600 14px/1.3 system-ui, sans-serif;
+}
+
+/* Prototype chrome */
+.proto-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-bar .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-note { border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .6rem .8rem; margin: 1rem 0; }
+.proto-note b { font-weight: 700; }
+.no-notes .proto-note { display: none; }
+body { padding-bottom: 3rem; }
+</style>
+</head>
+<body>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a>&nbsp;&middot;&nbsp;Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am-10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="#">
+      <img src="../img/logo.png" alt="" width="46" height="46">
+      <span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span>
+    </a>
+    <ul class="navbar-nav ms-auto d-none d-xl-flex rtc-nav-list">
+      <li class="nav-item"><a class="nav-link active" href="#">Home</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Facilities</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Programs</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Our Pros</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Events</a></li>
+      <li class="nav-item"><a class="nav-link rtc-nav-cta" href="#"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1">
+  <section class="rtc-section">
+    <div class="container">
+      <div id="notes"></div>
+      <div class="pf-frame"><div class="rtc-whats-new" id="news"></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal fade rtc-lightbox" id="viewer" tabindex="-1" aria-labelledby="viewer-title" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="viewer-title"></h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div id="viewer-carousel" class="carousel slide rtc-photos" data-bs-interval="false">
+          <div class="carousel-inner" id="viewer-items"></div>
+          <button class="rtc-photo-ctrl rtc-photo-ctrl--prev" type="button" data-bs-target="#viewer-carousel" data-bs-slide="prev" aria-label="Previous Photo">&lsaquo;</button>
+          <button class="rtc-photo-ctrl rtc-photo-ctrl--next" type="button" data-bs-target="#viewer-carousel" data-bs-slide="next" aria-label="Next Photo">&rsaquo;</button>
+        </div>
+        <div class="rtc-photo-bar"><strong></strong><span class="rtc-count" id="viewer-count"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="proto-bar">
+  <div class="bar">
+    <span class="lbl">Prototype &middot; What&rsquo;s New Flyers</span>
+    <span class="grp" id="protoLayout" role="group" aria-label="Layout"><span class="k">Layout:</span><button type="button" data-layout="current">450px Width Cap</button><button type="button" data-layout="original">Full Column Width</button><button type="button" data-layout="more">Show More (Current)</button></span>
+    <span class="grp" id="protoCap" role="group" aria-label="Show More cap"><span class="k">Cap:</span><button type="button" data-cap="same">Same Height</button><button type="button" data-cap="pct">Per Flyer %</button></span>
+    <span class="grp" id="protoClick" role="group" aria-label="Promotions"><span class="k">Promotions:</span><button type="button" data-click="viewer">Flyer</button><button type="button" data-click="navigate">Flyer (navigate on click)</button></span>
+    <span class="grp" id="protoFeatured" role="group" aria-label="Featured"><span class="k">Featured:</span><button type="button" data-featured="none">None</button><button type="button" data-featured="ladies">Ladies Night Out</button></span>
+    <span class="grp" id="protoCards" role="group" aria-label="Cards"><span class="k">Cards:</span><button type="button" data-cards="5">5</button><button type="button" data-cards="2">2</button><button type="button" data-cards="1">1</button></span>
+    <span class="grp" id="protoWidth" role="group" aria-label="Width"><span class="k">Width:</span><button type="button" data-width="desktop">Desktop</button><button type="button" data-width="phone">Phone</button></span>
+    <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
+  </div>
+</div>
+
+<script src="../lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* Terry's What's New items on Nov 27, 2026: Ladies Night Out's promotion and Fall Shout Out are in the database; the Ice Cream and July 4th flyers aren't yet */
+  const DIR = 'assets/updates/';
+  const FLYERS = 'assets/flyers/';
+  const CARDS = [
+    { key: 'ladies', title: 'Ladies Night Out', kind: 'flyer', show: 55, promotion: '/events/ladies-night-out', photos: [ FLYERS + 'LadiesNightOut-2026.jpg' ],
+      text: '<p>Register at the front desk.</p>' },
+    { key: 'shout', title: 'Fall Shout Out!', kind: 'thumbnail', focus: 0, photos: [ DIR + 'FallShoutOut-01.jpg', DIR + 'FallShoutOut-02.jpg' ],
+      text: '<div class="rtc-more"><div class="rtc-more-lead"><p><strong>Impressive two months of the competition for our players!</strong></p><p>Level 5 Open: Baseline Fall Cup (Boys 14s/18s); Minneapolis, MN; September 11-13, 2026.</p><ol><li>Daniel McKie - 1st place; Boys’ 18 &amp; under singles</li></ol><p>Level 3 Open: Rochester, MN; September 12-14, 2026.</p><ol><li>Mia Huang - runner up, south draw, Girls’ 12 &amp; under singles</li></ol></div>'
+        + '<details class="rtc-more-rest"><summary>Show More...</summary><p>Level 5 Open: Baseline Fall Cup (Boys 12s/16s); Minneapolis, MN; September 18-20, 2026.</p><ol><li>Otto Miller - 1st place; Boys’ 12 &amp; under singles</li><li>Otto Miller/Landon Crossley - 3rd place, Boys’ 12 &amp; under doubles</li></ol><p><strong>Congrats!</strong> 💪🏼 🎾</p><button type="button" class="rtc-more-less" data-show-less>Show Less</button></details></div>' },
+    { key: 'icecream', title: 'Junior Ice Cream Tournament', kind: 'flyer', show: null, promotion: '/events/junior-ice-cream-tournament', photos: [ FLYERS + 'IceCream-2026.jpg' ],
+      text: '' },
+    { key: 'july', title: 'July 4th Family Tennis Extravaganza', kind: 'flyer', show: null, photos: [ FLYERS + 'JulyFourth-2026.jpg' ],
+      text: '<p>Bring the whole family: games, food and fireworks after.</p>' },
+    { key: 'lessons', title: 'Free Adult Beginner/Advanced Beginner Lessons', label: 'Indoor Site · 1st Saturday', kind: 'thumbnail', photos: [ 'assets/events/adult-tourney-01.jpg' ],
+      text: '<p>Free lessons for adults (18+) who are new to tennis or building on the basics, on the first Saturday of each month, 3:30-4:30pm.</p>' }
+  ];
+
+  const notes = {
+    current: '<b>450px Width Cap.</b> The full flyer keeps its proportions, centered and no wider than 450px. This is the earlier fixed-width option, not the current site. It matches Full Column Width whenever the column is 450px or narrower, including phones and the five-card desktop example. Choose <b>Cards: 1</b> or <b>2</b>, or a <b>Featured</b> flyer, on a wide screen to see the difference.',
+    original: '<b>Full Column Width.</b> The full flyer fills its column with no width cap and keeps its proportions. It can become very tall with one or two cards or a featured flyer. It matches 450px Width Cap when the column is 450px or narrower. Neither option crops the flyer or offers Show More.',
+    more: '<b>Show More (Current).</b> The site uses this expandable-flyer approach. A Flyer shows its top down to a cap, its bottom fading when there&rsquo;s more. <b>Same Height:</b> every flyer is cut at 1.75&times; a Thumbnail&rsquo;s height (3:2 of the narrowest column), so they line up. <b>Per Flyer %:</b> a flyer with a % shows that much of itself; one left blank is cut at the shortest cut of the flyers with a % in its row, or at the Same Height cut when none in its row has one (on a phone every card is its own row). Type in each flyer&rsquo;s <b>Show %</b> box to try it: Ladies Night Out starts at 55%, Ice Cream and July 4th blank. Only the first row&rsquo;s cards start level; a lower row lines up only when the cards above it come out the same height. <b>Flyer:</b> a tap opens the photo viewer. <b>Flyer (navigate on click):</b> the first tap shows the whole flyer, the second opens the event&rsquo;s page. Only event promotions navigate (Ladies Night Out, Ice Cream); July 4th is an update, so it opens the viewer.'
+  };
+
+  const params = new URLSearchParams(location.hash.slice(1));
+  const state = {
+    layout: params.get('layout') || 'more', click: params.get('click') || 'viewer', width: params.get('width') || 'desktop',
+    cap: params.get('cap') || 'pct', cards: Number(params.get('cards')) || 5, featured: params.get('featured') || 'none', notes: true, expanded: new Set()
+  };
+
+  const navigates = card => !!card.promotion && state.click === 'navigate';
+
+  const pctBox = card => state.layout === 'more' && state.cap === 'pct' && card.kind === 'flyer'
+    ? `<label class="pf-pct">Show % <input type="number" min="10" max="100" step="5" value="${card.show ?? ''}" placeholder="blank" data-pct="${card.key}"></label>` : '';
+
+  const shot = card => {
+    const count = card.photos.length;
+    const flyer = card.kind === 'flyer';
+    const more = count > 1 && !(flyer && navigates(card)) ? `<span class="rtc-update-more" aria-hidden="true">+${count - 1}</span>` : '';
+    const style = !flyer && card.focus !== undefined ? ` style="object-position: 50% ${card.focus}%"` : '';
+    return `<button type="button" class="rtc-update-shot${flyer ? ' rtc-update-shot--flyer' : ''}" data-card="${card.key}" aria-label="${esc(card.title)}"><img src="${card.photos[0]}" alt=""${style}>${more}</button>`;
+  };
+
+  // A promotion with no notes gets the site's "View event details." line, unless its flyer opens the event itself.
+  const text = card => card.text || (card.promotion && !navigates(card) ? `<p>View <a href="#">event details</a>.</p>` : '');
+
+  const article = (card, lead) => {
+    const tag = lead ? '<span class="rtc-feature-tag">Featured</span>' : '';
+    const cls = `rtc-update${lead ? ' rtc-update--lead' : ''}`;
+    return card.kind === 'flyer'
+      ? `<article class="${cls}">${tag}<h3 class="visually-hidden">${esc(card.title)}</h3>${pctBox(card)}${shot(card)}<div class="rtc-text">${text(card)}</div></article>`
+      : `<article class="${cls}">${tag}${card.label ? `<div class="rtc-label">${esc(card.label)}</div>` : ''}<h3>${esc(card.title)}</h3>${shot(card)}<div class="rtc-text">${text(card)}</div></article>`;
+  };
+
+  // As WhatsNewBuilder and _WhatsNew: the featured card leads, the rest fill two stacks beside it, or three with none featured.
+  const section = () => {
+    const shown = CARDS.slice(0, state.cards);
+    const lead = shown.find(c => c.key === state.featured) ?? null;
+    const others = shown.filter(c => c !== lead);
+    const stackCount = lead ? 2 : 3;
+    const perStack = Math.ceil(others.length / stackCount);
+    const stacks = perStack === 0 ? [] : Array.from({ length: Math.ceil(others.length / perStack) }, (_, i) => others.slice(i * perStack, (i + 1) * perStack));
+    const columns = stacks.length + (lead ? 1 : 0);
+    const cls = `rtc-news${lead ? '' : ' rtc-news--even'}${columns < 3 ? ` rtc-news--cols-${columns}` : ''}`;
+    return `<div class="rtc-head"><h2>What’s New</h2></div><div class="${cls}">`
+      + (lead ? article(lead, true) : '')
+      + stacks.map(s => `<div class="rtc-news-stack">${s.map(c => article(c, false)).join('')}</div>`).join('') + '</div>';
+  };
+
+  // Show More caps each flyer. Same Height: 1.75 times a Thumbnail's height (3:2 of the narrowest flyer). Per Flyer %: its own % of its full height;
+  // a blank one takes the shortest cut among its row's flyers with a %, else the Same Height cut. A row is the cards at one place in side-by-side stacks.
+  const cap = () => {
+    const shots = $$('.rtc-update-shot--flyer');
+    shots.forEach(b => { b.classList.remove('pf-capped'); b.style.height = ''; });
+    if (state.layout !== 'more' || shots.length === 0) return;
+
+    Promise.all(shots.map(b => { const img = $('img', b); return img.complete ? null : new Promise(r => img.addEventListener('load', r, { once: true })); })).then(() => {
+      const narrowest = Math.min(...shots.map(b => b.getBoundingClientRect().width));
+      const standard = narrowest * 2 / 3 * 1.75;
+      const columns = $$('#news .rtc-news > *');
+      const sideBySide = new Set(columns.map(c => Math.round(c.getBoundingClientRect().left))).size > 1;
+      const rowOf = b => {
+        const art = b.closest('article');
+        return !sideBySide ? `card-${b.dataset.card}` : art.parentElement.classList.contains('rtc-news-stack') ? `row-${[...art.parentElement.children].indexOf(art)}` : 'row-0';
+      };
+      const measure = b => {
+        const img = $('img', b);
+        const width = b.getBoundingClientRect().width;
+        return { b, card: CARDS.find(c => c.key === b.dataset.card), full: width * img.naturalHeight / img.naturalWidth, row: rowOf(b) };
+      };
+      const all = shots.map(measure);
+      all.forEach(m => { m.own = state.cap === 'pct' && m.card.show ? m.full * m.card.show / 100 : null; });
+
+      all.forEach(m => {
+        if (state.expanded.has(m.card.key)) return;
+        let height = standard;
+        if (state.cap === 'pct') {
+          const set = all.filter(o => o.row === m.row && o.own !== null).map(o => Math.min(o.own, o.full));
+          height = m.own ?? (set.length ? Math.min(...set) : standard);
+        }
+        if (m.full > height + 1) {
+          m.b.classList.add('pf-capped');
+          m.b.style.height = `${Math.round(height)}px`;
+        }
+      });
+    });
+  };
+  const render = () => {
+    document.body.classList.toggle('pf-original', state.layout === 'original');
+    document.body.classList.toggle('pf-more', state.layout === 'more');
+    document.body.classList.toggle('pf-phone', state.width === 'phone');
+    document.body.classList.toggle('no-notes', !state.notes);
+    $('#notes').innerHTML = `<div class="proto-note">${notes[state.layout]}</div>`;
+    $('#news').innerHTML = section();
+    cap();
+    const on = (group, attr, value) => $$(`#${group} [data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(value)));
+    on('protoLayout', 'layout', state.layout);
+    on('protoCap', 'cap', state.cap);
+    on('protoClick', 'click', state.click);
+    on('protoFeatured', 'featured', state.featured);
+    on('protoCards', 'cards', state.cards);
+    on('protoWidth', 'width', state.width);
+    history.replaceState(null, '', `#layout=${state.layout}&cap=${state.cap}&click=${state.click}&featured=${state.featured}&cards=${state.cards}&width=${state.width}`);
+  };
+
+  const toast = message => {
+    const t = Object.assign(document.createElement('div'), { className: 'pf-toast', textContent: message });
+    document.body.append(t);
+    setTimeout(() => t.remove(), 2200);
+  };
+
+  const view = card => {
+    $('#viewer-title').textContent = card.title;
+    $('#viewer-items').innerHTML = card.photos.map((p, i) => `<div class="carousel-item${i === 0 ? ' active' : ''}"><img src="${p}" class="d-block mx-auto" alt=""></div>`).join('');
+    $$('#viewer .rtc-photo-ctrl').forEach(b => b.hidden = card.photos.length < 2);
+    $('#viewer-count').textContent = `1 of ${card.photos.length}`;
+    bootstrap.Modal.getOrCreateInstance('#viewer').show();
+  };
+  $('#viewer-carousel').addEventListener('slid.bs.carousel', e => { $('#viewer-count').textContent = `${e.to + 1} of ${$$('#viewer-items .carousel-item').length}`; });
+
+  document.addEventListener('click', e => {
+    const less = e.target.closest('[data-show-less]');
+    if (less) {
+      const details = less.closest('details');
+      details.open = false;
+      details.closest('article').scrollIntoView({ block: 'start', behavior: 'instant' });
+      $('summary', details).focus({ preventScroll: true });
+      return;
+    }
+
+    const b = e.target.closest('[data-card]');
+    if (b) {
+      const card = CARDS.find(c => c.key === b.dataset.card);
+      if (card.kind === 'flyer' && navigates(card)) {
+        if (b.classList.contains('pf-capped')) {
+          state.expanded.add(card.key);
+          b.classList.remove('pf-capped');
+          b.style.height = '';
+        }
+        else {
+          toast(`Opens ${card.promotion}`);
+        }
+      }
+      else {
+        view(card);
+      }
+      return;
+    }
+
+    const bar = e.target.closest('[data-layout], [data-click], [data-width], [data-cap], [data-cards], [data-featured]');
+    if (!bar) return;
+    if (bar.dataset.layout) state.layout = bar.dataset.layout;
+    if (bar.dataset.click) state.click = bar.dataset.click;
+    if (bar.dataset.width) state.width = bar.dataset.width;
+    if (bar.dataset.cap) state.cap = bar.dataset.cap;
+    if (bar.dataset.cards) state.cards = Number(bar.dataset.cards);
+    if (bar.dataset.featured) state.featured = bar.dataset.featured;
+    state.expanded.clear();
+    render();
+  });
+
+  $('#toggleNotes').addEventListener('click', e => {
+    state.notes = !state.notes;
+    e.currentTarget.classList.toggle('on', state.notes);
+    e.currentTarget.setAttribute('aria-pressed', String(state.notes));
+    render();
+  });
+
+  document.addEventListener('input', e => {
+    const box = e.target.closest('[data-pct]');
+    if (!box) return;
+    const value = Number(box.value);
+    CARDS.find(c => c.key === box.dataset.pct).show = box.value === '' || !(value > 0) ? null : Math.min(100, value);
+    cap();
+  });
+
+  addEventListener('resize', cap);
+  render();
+})();
+</script>
+</body>
+</html>

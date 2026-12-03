@@ -86,7 +86,9 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 **Bring back when** unpaid players slip out unnoticed. It needs the browser's permission, given once. The page sets a timer for each reminder when it loads (and on each 2-minute refresh), so it works while Court Availability is open in any tab or window, in the background too. Leaving the page (closing the tab, or going to another page in it) stops the timers; coming back before a reminder's time sets them again, so it still fires. A reminder whose time passed while the page was closed is missed, unless the page shows those on return (a choice for then). Notifying with no page open would need a service worker and push messages, which is more than this needs (Terry asked, 2026-11-28).
 
 ## Instructor-led groups (Terry, 2026-11-28)
-**Not built; RTC-10 question 11.** Pros sometimes run a small drop-in group that isn't a set program, promoted with a flyer and joined by asking at the desk. Today it's booked as a Private Lesson with several players (any number allowed).
+**Not built; RTC-10 question 11.** Pros sometimes run a small drop-in group that isn't a set program, promoted with a flyer and joined by asking at the desk. Today it can be entered as a Private Lesson with an instructor and any number of players. Class/Program bookings can represent named scheduled classes; PCT groups already have their own membership list and linked bookings, but are for fixed court-time groups, not drop-in attendance. None of these supports taking roll after play starts or charging only the people who attended.
+
+**Discussion moved forward (Terry, 2026-12-01, reaffirmed 2026-12-02):** next, after Members and before the remaining small items and Presentation polish (RTC-08). Decide how this relates to classes/events versus a separate Group, how staff add member/guest names after the start once roll call is taken, and how to charge only attendees. This moves the discussion, not implementation; no attendance is inferred from group membership in Member Activity.
 
 **Bring back when** the club wants them named and promoted: an instructor-led program with only the program editor's first step (Details: name, description, instructor), not in Events or the program pages' schedules, that a Private Lesson booking can be tied to, so the desk adds players to it and reports count it.
 
@@ -99,3 +101,32 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 **Recorded, not shown.** Since RTC-15 step 8 every booking add, change, Paid and delete writes a `ContentHistory` row (`TableName` Booking, the booking's id and site, Before and After as the labels staff read: Time, Courts, Type, the type's field, Players with rate and Paid, Ball Machine, Desk Notes). Terry doesn't want history on the booking page or in its dialog.
 
 **Bring back when** the admin Reports section (RTC-04 "Reports") is built: a booking history report there, Admin only, reading those rows. No Restore: putting back old times or courts would need the conflict check, so staff edit instead.
+
+## Guest merge (Terry, 2026-12-02)
+**Built, off by default for presentation.** Admins can expose Merge on guest rows through Presentation > User Merge Support in either site's username menu. The cookie is a display preference, not authorization. The direct route `/admin/club/members/merge/{id}` remains protected for Admin/Bookings staff even when the action is hidden.
+
+**What it does:** combine a duplicate guest such as T Aney with the existing member Terry Aney. Both people must be unmerged; the source must have no memberships and the target at least one. All source booking-player links move to the target, preserving booked names, member/guest snapshots, rates, guest fees, waivers and payments. New merges permanently delete the source Member row (Terry, 2026-12-02), in the same transaction as the link changes and audit records. It refuses when both people appear on the same booking. Contact details are not combined, and there is no undo-merge workflow.
+
+**Deletion and references:** the source contact snapshot and merge destination stay in ContentHistory, and the survivor's history records the merged guest. The deleted person's editor/activity/history URLs no longer open. Earlier merge aliases and PCT member-ID lists are redirected to the survivor, with duplicate group IDs removed. A remaining household-primary reference blocks merging; an active PCT group requires the target to be a member at that site's location. Existing soft-merged records are not purged retroactively; `MergedIntoMemberId` stays for legacy records. Historical booking snapshots and audit records are not purged.
+
+**Enable normally when** duplicate guest entries cause enough staff work to justify it and the club accepts permanent source deletion and the same-booking conflict guard. Code remains in `src\Pages\Admin\Members\Merge.cshtml` and its PageModel. The presentation toggle demonstrates the implemented behavior without making it a normal staff menu item.
+
+## Audit delete functionality (Terry, 2026-12-02)
+**Future discussion, not a completed audit.** Review what Delete, Remove, Cancel and Merge actually do before deciding what should be retained, purged or rolled up.
+
+Verified starting examples, not a complete inventory:
+
+| Area | Current behavior |
+|---|---|
+| Membership dues and PCT groups | Soft delete through `IsDeleted`; existing references and history remain. |
+| Bookings | Cancellation records `CancelledAt`; the booking and recorded player charges remain. |
+| A person's site membership | Choosing Guest physically removes that Membership row, retaining the person and bookings. Removing a primary's membership requires confirmation when dependents must be detached. |
+| Merged guest | New merges physically delete the source Member after moving references; audit snapshots remain. Older soft-merged records are retained pending the broader audit. |
+| Brochure draft discard | Deletes the draft database file and associated draft metadata. |
+
+Questions for the later audit:
+- Inventory each delete path: soft or physical, restoration support, dependent records/files, and the staff-facing wording. Check foreign keys and references held in JSON, not only database constraints.
+- Decide retention periods and purge eligibility for bookings, payments/fee snapshots, old memberships, duplicate contacts and history. Separate operational needs from any club accounting or retention requirements.
+- Decide whether an annual or seasonal close needs exports, archives or summary rollups. Identify which detailed records must remain for reporting, corrections and disputes before replacing them with totals.
+- Include personal data in historical snapshots, draft copies, backups and exports; deleting a live contact does not erase those copies.
+- Define safe purge operation: impact preview, permissions, confirmation, backup/recovery and how reports remain consistent. No new automatic purge or rollup is approved by this note.

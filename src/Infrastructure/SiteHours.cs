@@ -35,7 +35,7 @@ public sealed class SiteHours
 	public static async Task<SiteHours> LoadAsync( RtcDbContext db, DateOnly first, DateOnly last ) => new(
 		await db.SiteSeasons.AsNoTracking().ToListAsync(),
 		await db.SeasonHours.AsNoTracking().ToListAsync(),
-		await db.SiteExceptions.AsNoTracking().Where( e => !e.IsDeleted && e.FirstDate <= last && e.LastDate >= first ).ToListAsync()
+		await db.SiteExceptions.AsNoTracking().Where( e => !e.IsDeleted && e.FirstDate <= last && e.LastDate >= first ).OrderBy( e => e.Id ).ToListAsync()
 	);
 
 	public Day For( int siteId, DateOnly date )

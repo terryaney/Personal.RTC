@@ -33,6 +33,8 @@ public static class SiteSections
 	/// <summary>The club-wide pages, under <c>/admin/club/</c>.</summary>
 	public static readonly IReadOnlyList<Section> Club =
 	[
+		new( "/Admin/Members/Index", Members.IndexModel.Title, [ nameof( Rtc.Web.Data.Member ) ], Icon: "admin-i-address-book" ),
+		new( "/Admin/Reports/Index", Reports.IndexModel.Title, [], Icon: "admin-i-list" ),
 		new( "/Admin/HomePage/Index", HomePage.IndexModel.Title, [ nameof( Rtc.Web.Data.Photo ) ], Icon: "admin-i-house" ),
 		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ], Icon: "admin-i-bullhorn" ),
 		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ], Icon: "admin-i-trophy" ),
@@ -46,6 +48,11 @@ public static class SiteSections
 
 	/// <summary>The sub-nav for a site or the club.</summary>
 	public static IEnumerable<Section> ForArea( string code ) => code == AdminSite.Club ? Club : ForSite( code );
+
+	public static IEnumerable<Section> ForArea( string code, System.Security.Claims.ClaimsPrincipal user ) =>
+		ForArea( code ).Where( s => s.Page.StartsWith( "/Admin/Members/", StringComparison.Ordinal ) ? user.MakesBookings()
+			: s.Page.StartsWith( "/Admin/Reports/", StringComparison.Ordinal ) ? user.IsInRole( nameof( StaffRole.Admin ) )
+			: user.EditsContent() );
 
 	public static Section? Find( string? page ) => All.Concat( Club ).FirstOrDefault( s => s.Page == page );
 

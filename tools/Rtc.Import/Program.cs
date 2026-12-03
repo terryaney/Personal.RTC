@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rtc.Import;
+using Rtc.Import.Tables;
 
+var householdsOnly = args.Contains( "--sample-households" );
 var builder = Host.CreateApplicationBuilder( new HostApplicationBuilderSettings
 {
-	Args = args,
+	Args = [ .. args.Where( a => a != "--sample-households" ) ],
 	ContentRootPath = AppContext.BaseDirectory
 } );
 
@@ -26,5 +28,13 @@ builder.Services.AddScoped<Importer>();
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 
-var reportPath = await scope.ServiceProvider.GetRequiredService<Importer>().RunAsync( CancellationToken.None );
-Console.WriteLine( $"Import finished. Report: {reportPath}" );
+if ( householdsOnly )
+{
+	var added = await MemberSeed.SeedHouseholdsAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
+	Console.WriteLine( $"Sample households: added {added} members without replacing existing data." );
+}
+else
+{
+	var reportPath = await scope.ServiceProvider.GetRequiredService<Importer>().RunAsync( CancellationToken.None );
+	Console.WriteLine( $"Import finished. Report: {reportPath}" );
+}

@@ -18,6 +18,7 @@ public static class StaffPolicies
 {
 	/// <summary>The admin pages: Admin or Content.</summary>
 	public const string Content = "Content";
+	public const string AdminPages = "AdminPages";
 
 	public static readonly string[] ContentRoles = [ nameof( StaffRole.Admin ), nameof( StaffRole.Content ) ];
 
@@ -27,7 +28,21 @@ public static class StaffPolicies
 	public static readonly string[] BookingsRoles = [ nameof( StaffRole.Admin ), nameof( StaffRole.Bookings ) ];
 
 	/// <summary>The role each staff area's policy needs, by path prefix, for the 403 page; matches the folder policies in Program.cs.</summary>
-	public static readonly (string PathPrefix, StaffRole Role)[] AreaRoles = [ ( "/admin", StaffRole.Content ) ];
+	public static readonly (string PathPrefix, StaffRole Role)[] AreaRoles =
+	[
+		( "/admin/club/members", StaffRole.Bookings ),
+		( "/admin/club/reports", StaffRole.Admin ),
+		( "/admin/presentation", StaffRole.Admin ),
+		( "/admin", StaffRole.Content )
+	];
+
+	public static bool CanOpenAdmin( System.Security.Claims.ClaimsPrincipal user, PathString path )
+	{
+		if ( string.Equals( path.Value?.TrimEnd( '/' ), "/admin/club", StringComparison.OrdinalIgnoreCase ) ) return user.EditsContent() || user.MakesBookings();
+
+		var role = AreaRoles.First( a => path.StartsWithSegments( a.PathPrefix ) ).Role;
+		return user.IsInRole( nameof( StaffRole.Admin ) ) || user.IsInRole( role.ToString() );
+	}
 
 	public static bool EditsContent( this StaffMember staff ) => staff.Roles.Any( r => r is StaffRole.Admin or StaffRole.Content );
 

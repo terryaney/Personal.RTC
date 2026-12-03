@@ -1,0 +1,23 @@
+@model Rtc.Web.Pages.Admin.ListPaging
+@if ( Model.Pages > 1 )
+{
+	<nav class="d-flex justify-content-between align-items-center gap-3 mt-3" aria-label="Pages">
+		@if ( Model.PreviousUrl is not null )
+		{
+			<a href="@Model.PreviousUrl" class="btn btn-outline-secondary" rel="prev">&lsaquo; Previous</a>
+		}
+		else
+		{
+			<span class="btn btn-outline-secondary disabled" aria-disabled="true">&lsaquo; Previous</span>
+		}
+		<span class="small text-body-secondary">Page @Model.Page of @Model.Pages</span>
+		@if ( Model.NextUrl is not null )
+		{
+			<a href="@Model.NextUrl" class="btn btn-outline-secondary" rel="next">Next &rsaquo;</a>
+		}
+		else
+		{
+			<span class="btn btn-outline-secondary disabled" aria-disabled="true">Next &rsaquo;</span>
+		}
+	</nav>
+}

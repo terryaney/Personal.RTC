@@ -170,6 +170,7 @@ erDiagram
     int MemberId FK "a typed guest is a Member row too"
     string Name
     bool IsMember
+    int GuestFeeCents "site fee when booked, before waiver"
     bool GuestFeeWaived "this booking only"
     string PaidBy "null, Cash, Credit"
     int CourtRateId FK
@@ -182,10 +183,21 @@ erDiagram
     string LastName
     string Email "null; booking emails"
     string Phone
-    bool NoCharge "defaults a player's rate to No Charge"
     bool DisplayMyName "name on the public schedule"
-    bool IsGuest "added from a typed name"
-    bool Active
+    int MergedIntoMemberId FK "legacy soft merges only; new merges delete source"
+  }
+  Member ||--o{ Membership : holds
+  Site ||--o{ Membership : accepts
+  MembershipDue ||--o{ Membership : classifies
+  Member |o--o{ Membership : "household primary"
+  Membership {
+    int Id PK
+    int MemberId FK "unique with SiteId"
+    int SiteId FK
+    int MembershipDueId FK "required; no Membership row means guest"
+    bool NoCharge "defaults the court rate at this site"
+    bool IsPrimary "explicit designation at this site"
+    int PrimaryMemberId FK "null when unassigned or primary; IsPrimary and a link cannot coexist"
   }
 ```
 
@@ -237,6 +249,7 @@ erDiagram
     string Key "token name, unique per site (not deleted)"
     int PriceCents
     string Period "Month or Season"
+    bool CoversHousehold
     bool IsDeleted
     int Sort
   }
@@ -666,3 +679,8 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-12-01 | Schedule exceptions (Terry): `SiteException.ShowBanner` and `BannerText` are dropped; every exception shows in the Home page's schedule alert from 7 days before its first day. No migration: re-imported 2026-12-01. Also (Terry, 2026-12-01): no en or em dashes in code, so seeded text uses hyphens ("Sept-May", "8am-4pm") |
 | 2026-12-01 | RTC-15 step 12 approved as built (Terry): `SiteException.IsCloseNow` and `IsDeleted` kept, `ShowBanner` and `BannerText` dropped. `SeasonHours` stays a table for now; storing weekly hours as JSON on `SiteSeason` (so History shows them) is listed before release (RTC-08) |
 | 2026-12-01 | Event times built (moved ahead of the rest of Phase 4, Terry): `EventOccurrence.StartTime` and `EndTime` (nullable `TimeOnly`, the same each day; an end needs a start and comes after it, so no event runs past midnight). The importer sets them for the Facebook dates (Halloween 2025 6:30-8:30pm and 2026 7:00-10:00pm, Turkey Tennis 4:00-6:00pm, both Ladies Night Outs 6:00-9:00pm) and takes the times out of their text; Holiday Cup has none (its four draws keep their times in the text). No migration: re-imported 2026-12-01. Approved as built (Terry, 2026-12-01) |
+| 2026-12-01 | Members and Guest Audit built for review (RTC-15 steps 15 and early 14): `Membership` per member/site with restrictive foreign keys, `MembershipDue.CoversHousehold`, `Member.MergedIntoMemberId`, and `BookingPlayer.GuestFeeCents` (before waiver, preserved on edits). Merge keeps historical booking values and hides the source guest. Member history uses readable before/after snapshots with no Restore. Draft apply and due history restore protect live households. Importer mock non-guests get both site memberships; sample bookings include 30 prior days for the visit-based audit. Real member CSV import is deferred (Terry). No migration: disposable database rebuilt. |
+| 2026-12-01 | Explicit household primaries (Terry): `Membership.IsPrimary` defaults false and is stored per site. This Person Is the Primary explicitly sets it; an empty link does not. Picker and save validation require a flagged, active, non-guest primary of the same site and household due, with no primary link of their own. `CK_Membership_Primary` prevents both a flag and a link. Importer households explicitly flag their primary; history and CSV show the designation. Existing local household primaries are converted once without resetting data; future imports create the new schema. |
+| 2026-12-02 | Site membership simplification (Terry): remove `Member.Active`, `IsGuest` and `NoCharge`; make `MembershipDueId` nullable and move `NoCharge` to Membership. Blank type or missing row means guest, never unsearchable. New people receive both site rows on save; existing missing rows are created when that site's booking saves. Members view means a type at either site; PCT requires a type at its own site. `CK_Membership_Guest` prevents guest primary links, primary flags and No Charge. Confirmed parent changes detach children transactionally with history, preserving their types and other-site settings. The local database was backed up and upgraded in place: all 61 people, 116 existing memberships and booking-player snapshots preserved; 6 missing guest rows added. Future imports create the new schema. |
+| 2026-12-02 | Guest-row removal (Terry): supersedes the nullable-dues and automatic guest-row rules above. No membership row at a site means Guest; `MembershipDueId` and its FK are required on actual memberships. Contact and display preference remain on Member; No Charge and household fields remain on Membership. Saving Guest removes that site's membership after any required household confirmation; bookings and mock guest imports never create memberships. The redundant `CK_Membership_Guest` is removed. No EF migration before schema freeze: the local database was backed up and upgraded in place, removing only its 6 null-dues guest memberships while preserving all 61 people, 116 actual memberships, 684 booking-player snapshots, other table data and identity sequences. |
+| 2026-12-02 | Presentation modes and hard-delete merge (Terry): no schema change. Simple membership preserves existing dues/household data while presenting Member and No Charge per site; newly created rows use Indoor Individual or Outdoor Adult. Full mode exposes the richer data. New merges move booking references, redirect earlier merge aliases and PCT member IDs, record source/survivor audit history and physically delete the guest in one transaction. Duplicate same-booking appearances and remaining household-primary references block the merge; active PCT groups require target membership at their sites. `MergedIntoMemberId` remains for existing soft-merged data, not for new merges. No retroactive purge or live database reset. |

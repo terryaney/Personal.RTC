@@ -12,6 +12,7 @@ public class MembershipDue
 	public string? Key { get; set; }
 	public int PriceCents { get; set; }
 	public MembershipPeriod Period { get; set; }
+	public bool CoversHousehold { get; set; }
 	/// <summary>Hidden from the admin list and public pages; History can restore it.</summary>
 	public bool IsDeleted { get; set; }
 	public int Sort { get; set; }

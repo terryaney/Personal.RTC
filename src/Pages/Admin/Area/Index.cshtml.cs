@@ -38,7 +38,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		AreaName = site?.Name ?? AdminSite.ClubName;
 
 		var rows = new List<SectionRow>();
-		foreach ( var section in SiteSections.ForArea( code ) )
+		foreach ( var section in SiteSections.ForArea( code, User ) )
 		{
 			var summary = site is null ? await ClubSummaryAsync( data, section.Page )
 				: section.Page == Seasons.IndexModel.PageName ? await SeasonsSummaryAsync( data, live ?? db, site.Id )
@@ -105,6 +105,13 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		var today = ClubTime.Today( time );
 		switch ( page )
 		{
+			case "/Admin/Members/Index":
+				return Join(
+					Count( await data.Members.CountAsync( m => m.MergedIntoMemberId == null && m.Memberships.Any() ), "member", "members" ),
+					Count( await data.Members.CountAsync( m => m.MergedIntoMemberId == null && !m.Memberships.Any() ), "guest", "guests" )
+				);
+			case "/Admin/Reports/Index":
+				return Reports.GuestAuditModel.Title;
 			case "/Admin/HomePage/Index":
 				return Count( await data.Photos.CountAsync( p => p.List == PhotoList.Home && p.Active ), "carousel photo", "carousel photos" );
 			case "/Admin/WhatsNew/Index":

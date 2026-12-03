@@ -662,5 +662,17 @@ The first club page and the second staff text editor. `/admin/club/whats-new` (`
 - **Strips:** the Home banner and the schedule alert show one line at a time with a Next chevron; motion adds a 30-second fade; no random line.
 - **A confirm's bold lead:** `data-confirm-strong` (`RowMenu.DeleteForm.Strong`); the body stays plain text.
 
+## 47. Member management, Guest Audit and presentation modes (approved 2026-12-02)
+**What:** the Club member directory with site-specific memberships and the Guest Audit report, including an Admin-only presentation preference for the simplified or full membership UI.
+
+**Example files:** `Pages/Admin/Members/` (`Index`, `Member`, `History`, `Merge`, `_Activity`), `Pages/Admin/Reports/GuestAudit.cshtml(.cs)`, `Pages/Admin/Presentation.cshtml(.cs)`, `Pages/Shared/_PresentationMenu.cshtml`, `Configuration/PresentationSettings.cs`, `Scripts/admin/member-forms.ts`, `Pages/Admin/Membership/Index.cshtml(.cs)`.
+
+**Decisions:**
+- Member is the contact identity; a Membership row represents membership at one site, and no row means Guest there. Guest Audit and booking snapshots use the booking-time membership flag rather than current membership.
+- Full Membership shows dues types, household primary selection, household listings, primary badges and dues counts. Simple mode is the default and shows Member/No Charge per site; it hides those details without altering stored membership types or household links. New rows use the required Individual or Adult default for the site. The submitted mode is posted with the form so changing the browser cookie in another tab cannot reinterpret unchecked fields.
+- Presentation choices are Admin-only, browser cookies, default off and not authorization. Both layouts render the same menu partial; it has its own strict Admin role check because the staff layout's broader content-edit flag is not an Admin check. POST validates its feature and local return URL.
+- Member Activity is a query-free read-only paged request, kept separate from the edit form. Guest Audit filters and pages in the database; its CSV exports every row matching the selected view and filter rather than just the current page.
+- Guest merge moves booking and group references and audit-logs the source before physically deleting the duplicate Member in the same transaction. Historical booking snapshots remain unchanged; conflicting same-booking appearances refuse the merge.
+
 ## Developer setup
 - F5 in VS Code: **User Site** (`/`) or **Admin Dashboard** (`/admin`), each with Chrome or Edge (builds through the hidden `debug Rtc.Web` task, starts on `http://localhost:5064`), and **Rtc.Import** (`debug Rtc.Import`). See `.vscode/dev-notes.md`.

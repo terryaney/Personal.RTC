@@ -28,6 +28,9 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		[Required, Rule( "Pick per month or per season." ), Display( Name = "Charged" )]
 		public MembershipPeriod? Period { get; set; }
+
+		[Display( Name = "Covers a Household" )]
+		public bool CoversHousehold { get; set; }
 	}
 
 	[BindProperty( SupportsGet = true )]
@@ -65,7 +68,8 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 			Label = due.Label,
 			Key = due.Key,
 			Price = Dollars( due.PriceCents ),
-			Period = due.Period
+			Period = due.Period,
+			CoversHousehold = due.CoversHousehold
 		};
 
 		return Page();
@@ -94,6 +98,16 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( !ModelState.IsValid ) return Page();
 
+		if ( due is not null && due.CoversHousehold && !Input.CoversHousehold )
+		{
+			await using var live = db.OpenLive();
+			if ( await live.Memberships.AnyAsync( m => m.MembershipDueId == due.Id && ( m.IsPrimary || m.PrimaryMemberId != null ) ) )
+			{
+				ModelState.AddModelError( "Input.CoversHousehold", "Move the household members to another membership before turning this off." );
+				return Page();
+			}
+		}
+
 		var adding = due is null;
 
 		if ( due is null )
@@ -107,6 +121,7 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 		due.Key = key;
 		due.PriceCents = Cents( Input.Price )!.Value;
 		due.Period = Input.Period!.Value;
+		due.CoversHousehold = Input.CoversHousehold;
 
 		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
 

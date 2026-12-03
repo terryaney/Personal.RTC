@@ -38,6 +38,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
 	public DbSet<MaintenanceCheck> MaintenanceChecks => Set<MaintenanceCheck>();
 	public DbSet<Member> Members => Set<Member>();
+	public DbSet<Membership> Memberships => Set<Membership>();
 	public DbSet<PctGroup> PctGroups => Set<PctGroup>();
 	public DbSet<BookingSeries> BookingSeries => Set<BookingSeries>();
 	public DbSet<Booking> Bookings => Set<Booking>();
@@ -137,6 +138,17 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		{
 			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
 			JsonColumn( b.Property( g => g.MemberIds ) );
+		} );
+
+		modelBuilder.Entity<Member>().HasOne( m => m.MergedIntoMember ).WithMany().HasForeignKey( m => m.MergedIntoMemberId ).OnDelete( DeleteBehavior.Restrict );
+		modelBuilder.Entity<Membership>( b =>
+		{
+			b.HasIndex( m => new { m.MemberId, m.SiteId } ).IsUnique();
+			b.Property( m => m.IsPrimary ).HasDefaultValue( false );
+			b.ToTable( t => t.HasCheckConstraint( "CK_Membership_Primary", "IsPrimary = 0 OR PrimaryMemberId IS NULL" ) );
+			b.HasOne( m => m.Member ).WithMany( m => m.Memberships ).HasForeignKey( m => m.MemberId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( m => m.PrimaryMember ).WithMany().HasForeignKey( m => m.PrimaryMemberId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( m => m.MembershipDue ).WithMany().HasForeignKey( m => m.MembershipDueId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
 		modelBuilder.Entity<Booking>( b =>

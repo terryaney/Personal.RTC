@@ -1,0 +1,126 @@
+@page "/admin/{site:adminclub}/members/member/{id:int?}/{handler?}/{activityPage:int?}"
+@model Rtc.Web.Pages.Admin.Members.MemberModel
+@{
+	ViewData[ "Title" ] = Model.Heading;
+	ViewData[ "CancelUrl" ] = Model.BackUrl;
+}
+@section SubNavHistory {
+	@if ( Model.Id is not null )
+	{
+		<partial name="_ActionButton" model='new ActionButton( "View History", Url.Page( "/Admin/Members/History", new { site = AdminSite.Club, id = Model.Id } ), "admin-i-history", false )' />
+	}
+}
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid && Model.HouseholdWarning is null ? "clean" : "dirty" )">
+	<input type="hidden" asp-for="ReturnUrl" />
+	<input type="hidden" asp-for="FullMembership" />
+	<div class="row g-3 mb-4">
+		<div class="col-md-6"><label asp-for="Input.FirstName" class="form-label"></label><input asp-for="Input.FirstName" class="form-control" autocomplete="given-name" /><span asp-validation-for="Input.FirstName"></span></div>
+		<div class="col-md-6"><label asp-for="Input.LastName" class="form-label"></label><input asp-for="Input.LastName" class="form-control" autocomplete="family-name" /><span asp-validation-for="Input.LastName"></span></div>
+		<div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" autocomplete="email" /><span asp-validation-for="Input.Email"></span></div>
+		<div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" autocomplete="tel" /><span asp-validation-for="Input.Phone"></span></div>
+	</div>
+	<div class="form-check form-switch admin-switch mb-4">
+		<input asp-for="Input.DisplayMyName" class="form-check-input" role="switch" /><label asp-for="Input.DisplayMyName" class="form-check-label"></label>
+	</div>
+	@for ( var i = 0; i < Model.Sites.Count; i++ )
+	{
+		var site = Model.Sites[ i ];
+		var line = Model.Input.Memberships[ i ];
+		var household = site.Dues.Any( d => d.Id == line.DueId && d.CoversHousehold );
+		var chosen = site.Primaries.FirstOrDefault( p => p.MemberId == line.PrimaryMemberId && p.DueId == line.DueId );
+		<section class="mb-4" aria-labelledby="membership-@site.SiteId" data-membership-line>
+			<h2 id="membership-@site.SiteId" class="h5 border-bottom pb-2 mb-3">@site.Name Membership</h2>
+			@if ( Model.FullMembership == true )
+			{
+				<div class="row g-3">
+					<div class="col-md-6">
+						<label asp-for="Input.Memberships[i].DueId" class="form-label"></label>
+						<select asp-for="Input.Memberships[i].DueId" class="form-select" data-picker="optional" data-membership-due>
+							<option value="" data-picker-choice>@Rtc.Web.Data.Membership.GuestLabel</option>
+							@foreach ( var due in site.Dues )
+							{
+								<option value="@due.Id" data-household="@( due.CoversHousehold ? "true" : "false" )">@due.Label@( due.IsDeleted ? " (Retired)" : "" )</option>
+							}
+						</select>
+						<span asp-validation-for="Input.Memberships[i].DueId"></span>
+					</div>
+					<div class="col-md-6">
+						<label asp-for="Input.Memberships[i].PrimaryMemberId" class="form-label">@site.Name Primary Member</label>
+						<a href="@( chosen is null ? null : Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = chosen.MemberId } ) )" class="small ms-2" hidden="@( chosen is null )" data-primary-view>View<span class="visually-hidden"> @site.Name primary member</span></a>
+						<select asp-for="Input.Memberships[i].PrimaryMemberId" class="form-select" data-picker data-picker-search="Search primary members" disabled="@(!household)" data-membership-primary>
+							<option value="" data-primary-text="Choose Primary Member" data-none-text="Household Memberships Only">@( household ? "Choose Primary Member" : "Household Memberships Only" )</option>
+							<option value="@Rtc.Web.Pages.Admin.Members.MemberModel.MembershipInput.ThisPerson">This Person Is the Primary</option>
+							@foreach ( var primary in site.Primaries )
+							{
+								<option value="@primary.MemberId" data-due="@primary.DueId" data-url="@Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = primary.MemberId } )">@primary.Name</option>
+							}
+						</select>
+						<span asp-validation-for="Input.Memberships[i].PrimaryMemberId"></span>
+					</div>
+				</div>
+			}
+			<div class="d-flex flex-wrap gap-4 mt-3">
+				@if ( Model.FullMembership != true )
+				{
+					<div>
+						<div class="form-check form-switch admin-switch">
+							<input asp-for="Input.Memberships[i].IsMember" class="form-check-input" role="switch" data-simple-member /><label asp-for="Input.Memberships[i].IsMember" class="form-check-label"></label>
+						</div>
+						<span asp-validation-for="Input.Memberships[i].IsMember"></span>
+					</div>
+				}
+				<div class="form-check form-switch admin-switch">
+					<input asp-for="Input.Memberships[i].NoCharge" class="form-check-input" role="switch" disabled="@( Model.FullMembership == true ? line.DueId is null : !line.IsMember )" data-member-no-charge /><label asp-for="Input.Memberships[i].NoCharge" class="form-check-label"></label>
+				</div>
+			</div>
+			@if ( Model.FullMembership == true && site.Household.Count > 0 )
+			{
+				<div class="mt-4" hidden="@( !household || line.PrimaryMemberId != Rtc.Web.Pages.Admin.Members.MemberModel.MembershipInput.ThisPerson )" data-household-table>
+					<h3 id="household-@site.SiteId" class="h6">Household</h3>
+					<div class="admin-table-card">
+						<table class="admin-table" aria-labelledby="household-@site.SiteId">
+							<thead><tr><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Last Visit</th></tr></thead>
+							<tbody>
+								@foreach ( var person in site.Household )
+								{
+									<tr>
+										<td class="text-break"><a href="@Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = person.MemberId } )">@person.Name</a></td>
+										<td class="text-break" data-label="Contact">@person.Email@if ( person.Phone is not null ) { <div class="small text-body-secondary">@person.Phone</div> }</td>
+										<td class="text-nowrap" data-label="Last Visit">@( person.LastVisit?.ToString( "MMM d, yyyy" ) ?? "No visits" )</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			}
+		</section>
+	}
+	@if ( Model.HouseholdWarning is not null )
+	{
+		<div class="alert alert-warning" role="alert">@Model.HouseholdWarning</div>
+		<div class="d-flex flex-wrap gap-2">
+			<button type="submit" class="btn btn-danger" name="ConfirmHouseholdChanges" value="@Model.ConfirmationToken">Save and Remove Primary Links</button>
+			<a href="@ViewData["CancelUrl"]" class="btn btn-secondary">Cancel</a>
+		</div>
+		<partial name="_FormErrors" />
+	}
+	else
+	{
+		<partial name="_FormButtons" />
+	}
+</form>
+@if ( Model.Id is not null )
+{
+	<section class="mt-5" aria-labelledby="member-activity-heading" data-member-activity="@Url.Page( "/Admin/Members/Member", "Activity", new { site = AdminSite.Club, id = Model.Id, activityPage = 1 } )">
+		<h2 id="member-activity-heading" class="h5 border-bottom pb-2 mb-3">Activity</h2>
+		<div data-activity-results aria-busy="true">
+			<p class="text-body-secondary" data-activity-loading>Loading activity...</p>
+		</div>
+		<div class="alert alert-danger" role="alert" data-activity-error hidden>
+			<p>Activity could not be loaded. Try again, or sign in again if your session has expired.</p>
+			<button type="button" class="btn btn-outline-danger" data-activity-retry>Try Again</button>
+		</div>
+		<noscript><p>Enable JavaScript to view activity without leaving this form.</p></noscript>
+	</section>
+}

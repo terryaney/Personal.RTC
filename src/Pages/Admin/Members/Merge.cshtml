@@ -1,0 +1,25 @@
+@page "/admin/{site:adminclub}/members/merge/{id:int}"
+@model Rtc.Web.Pages.Admin.Members.MergeModel
+@{
+	ViewData[ "Title" ] = $"Merge {Model.GuestName}";
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Members/Index", new { site = AdminSite.Club } );
+}
+<p>Move @Model.GuestName's booking records to an existing member, then permanently delete the duplicate guest record. Names as booked, guest fees, waivers and payments stay unchanged. Audit history is retained.</p>
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-confirm="Merge this guest into the selected member and permanently delete the duplicate guest record? This cannot be undone." data-confirm-title="Merge and Delete Guest?" data-confirm-button="Merge and Delete">
+	<div class="row mb-4"><div class="col-md-6">
+		<label asp-for="MemberId" class="form-label"></label>
+		<select asp-for="MemberId" class="form-select" data-picker data-picker-search="Search members">
+			<option value="">Choose a Member</option>
+			@foreach ( var member in Model.Choices )
+			{
+				<option value="@member.Id" data-note="@member.Email">@member.FirstName @member.LastName</option>
+			}
+		</select>
+		<span asp-validation-for="MemberId"></span>
+	</div></div>
+	<div class="d-flex gap-2">
+		<button type="submit" class="btn btn-primary">Merge</button>
+		<a href="@ViewData["CancelUrl"]" class="btn btn-secondary">Cancel</a>
+	</div>
+	<partial name="_FormErrors" />
+</form>

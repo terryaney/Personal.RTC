@@ -310,6 +310,32 @@ html {
 	border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
+.admin-sort-icon {
+	width: .875rem;
+	height: .875rem;
+	transform: rotate(90deg);
+}
+
+[aria-sort="descending"] .admin-sort-icon {
+	transform: rotate(-90deg);
+}
+
+@media (max-width: 767.98px) {
+	.admin-table.admin-table-sortable > thead {
+		position: static;
+		display: block;
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip: auto;
+	}
+
+	.admin-table-sortable > thead > tr {
+		display: flex;
+		flex-wrap: wrap;
+	}
+}
+
 /* Taller than a line of text; centred on the row's first line, which every cell starts on. */
 .admin-table > tbody > tr > td .btn-sm {
 	margin-block: -.21875rem;

@@ -16,6 +16,8 @@ public class BookingPlayer
 	public bool IsMember { get; set; }
 	/// <summary>A guest's guest fee waived on this booking only.</summary>
 	public bool GuestFeeWaived { get; set; }
+	/// <summary>The guest fee in cents when booked, before any waiver.</summary>
+	public int GuestFeeCents { get; set; }
 	/// <summary>Null until the player has paid.</summary>
 	public PaymentMethod? PaidBy { get; set; }
 	public int CourtRateId { get; set; }

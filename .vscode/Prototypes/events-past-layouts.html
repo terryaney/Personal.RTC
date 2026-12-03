@@ -11,7 +11,6 @@
 <link rel="stylesheet" href="../../src/wwwroot/css/rtc.css">
 
 <style>
-/* ==== Past events: Carousel and Side List, beside the Current albums (rtc.css). Moves into rtc.css once Terry picks one ==== */
 
 /* Carousel: one album at a time between dimmed glimpses of the events either side, arrows on the photos' sides, a strip under it */
 .pv-track {
@@ -344,7 +343,7 @@ body { padding-bottom: 3rem; }
 <div class="proto-bar">
   <div class="bar">
     <span class="lbl">Prototype &middot; Events, Earlier This Year and Last Year</span>
-    <span class="grp" id="protoLayout" role="group" aria-label="Layout"><span class="k">Layout:</span><button type="button" data-layout="current">Current</button><button type="button" data-layout="carousel">Carousel</button><button type="button" data-layout="side">Side List</button></span>
+    <span class="grp" id="protoLayout" role="group" aria-label="Layout"><span class="k">Layout:</span><button type="button" data-layout="current">Album Grid</button><button type="button" data-layout="carousel">Carousel</button><button type="button" data-layout="side">Side List (Current)</button></span>
     <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
   </div>
 </div>
@@ -387,7 +386,7 @@ body { padding-bottom: 3rem; }
       summary: '<ol><li>Champions of each draw: Mia Brue, Adrian Bancos, Ryder Niedfeldt</li><li>Runners-up of each draw: Mason Lodermeier, Otto Miller, Edward Felmlee</li></ol>' }
   ];
 
-  const state = { layout: 'current', notes: true, at: {} };
+  const state = { layout: 'side', notes: true, at: {} };
   const SHOWN = 5;
 
   const court = (indoor, past) => `<svg class="rtc-ev-court${indoor ? ' is-indoor' : ''}${past ? ' is-past' : ''}" viewBox="0 0 360 240" role="img" aria-label="No photo yet"><rect class="surround" width="360" height="240"/><rect class="court" x="38" y="46" width="284" height="148"/><g class="lines"><rect x="40" y="48" width="280" height="144"/><line x1="40" y1="66" x2="320" y2="66"/><line x1="40" y1="174" x2="320" y2="174"/><line x1="108" y1="66" x2="108" y2="174"/><line x1="252" y1="66" x2="252" y2="174"/><line x1="108" y1="120" x2="252" y2="120"/><line x1="40" y1="120" x2="46" y2="120"/><line x1="314" y1="120" x2="320" y2="120"/></g><line class="net" x1="180" y1="38" x2="180" y2="202"/><circle class="ball" cx="236" cy="94" r="9"/><path class="seam" d="M229 88 q7 6 0 13 M243 87 q-7 7 0 14"/></svg>`;
@@ -466,9 +465,9 @@ body { padding-bottom: 3rem; }
   };
 
   const notes = {
-    current: '<b>Current (on the site today):</b> every date as an album, two across from 1200px: the featured photo (or the drawn court), always four small cells, a gray camera where a photo is missing, "+N" on the fifth, then How It Turned Out. Every photo shows twice until the club presentation.',
+    current: '<b>Album Grid:</b> the earlier layout, not the current site. Every date is an album, two across from 1200px: the featured photo (or the drawn court), always four small cells, a gray camera where a photo is missing, "+N" on the fifth, then How It Turned Out. Every photo shows twice until the club presentation.',
     carousel: '<b>Carousel:</b> one event&rsquo;s album at a time, with a dimmed glimpse of the previous event&rsquo;s end on its left and the next event&rsquo;s start on its right (tapping one goes there), each with a navy arrow on its edge nearest the shown album, level with the photos; they step through the year, wrapping round, and the strip under it is a carousel too: the shown event (its first photo or the court, title and date) always in the middle, outlined in navy, the others dimmed, with two events each side (one on phones), wrapping round like the arrows; tapping one shows it. Nothing scrolls sideways.',
-    side: '<b>Side List:</b> the year&rsquo;s events by title and date on the left (two columns above the album on phones), the shown one marked only by a glowing navy dot, and just that event&rsquo;s album on the right, its height following its photos and summary. An event with no photos and no summary is dimmed and can&rsquo;t be picked; hovering says &ldquo;No photos or summary to display&rdquo;. The first event with something to show is picked on arrival.'
+    side: '<b>Side List (Current):</b> the layout used on the site. The year&rsquo;s events appear by title and date on the left (two columns above the album on phones), the shown one marked only by a glowing navy dot, and just that event&rsquo;s album on the right, its height following its photos and summary. An event with no photos and no summary is dimmed and can&rsquo;t be picked; hovering says &ldquo;No photos or summary to display&rdquo;. The first event with something to show is picked on arrival.'
   };
 
   const tile = t => `

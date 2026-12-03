@@ -1,0 +1,74 @@
+@using Rtc.Web.Pages.Courts
+@model Rtc.Web.Pages.Admin.Members.MemberModel.ActivityPage
+@if ( Model.Bookings.Count == 0 )
+{
+	<p class="text-body-secondary" tabindex="-1" data-activity-summary>No bookings for this person.</p>
+}
+else
+{
+	<p class="small text-body-secondary" tabindex="-1" data-activity-summary>
+		@Model.Total @( Model.Total == 1 ? "booking" : "bookings" ). Page @Model.Paging.Page of @Model.Paging.Pages.
+	</p>
+	<div class="admin-table-card overflow-visible">
+		<table class="admin-table">
+			<caption class="visually-hidden">Member activity</caption>
+			<thead>
+				<tr>
+					<th scope="col">Date</th>
+					<th scope="col">Time</th>
+					<th scope="col">Type</th>
+					<th scope="col">Court</th>
+					<th scope="col">Duration</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach ( var booking in Model.Bookings )
+				{
+					var courts = booking.Segments.Select( s => s.Court.Number ).Distinct().Order().ToList();
+					<tr data-booking-id="@booking.Id">
+						<td>
+							<time datetime="@booking.Date.ToString( "yyyy-MM-dd" )">@booking.Date.ToString( "MMM d, yyyy" )</time>
+							@if ( booking.CancelledAt is not null )
+							{
+								<div><span class="badge admin-chip">Cancelled</span></div>
+							}
+							else if ( booking.MovedInside )
+							{
+								<div><span class="badge admin-chip">Moved Inside</span></div>
+							}
+							else if ( booking.Date.ToDateTime( booking.Start ) > Model.Now )
+							{
+								<div><span class="badge admin-chip">Upcoming</span></div>
+							}
+						</td>
+						<td data-label="Time">@SiteHours.Clock( booking.Start )-@SiteHours.Clock( booking.End )</td>
+						<td data-label="Type">
+							<div>@BookingSave.TypeName( booking.Type )</div>
+							@if ( booking.Type is BookingType.Reservation or BookingType.PrivateLesson )
+							{
+								@if ( !string.IsNullOrWhiteSpace( booking.Instructor ) )
+								{
+									<div class="small text-body-secondary">Pro: @booking.Instructor</div>
+								}
+								@foreach ( var player in booking.Players.Where( p => p.MemberId != Model.MemberId ).OrderBy( p => p.Sort ).ThenBy( p => p.Id ) )
+								{
+									<div class="small text-body-secondary">With @player.Member.FirstName @player.Member.LastName</div>
+								}
+							}
+						</td>
+						<td data-label="Court">@( booking.Site.Code == AdminSite.Indoor ? "Indoor" : "Outdoor" ) @( courts.Count == 1 ? "Court" : "Courts" ) @string.Join( ", ", courts )</td>
+						<td data-label="Duration">@((int)( booking.End - booking.Start ).TotalMinutes) min</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+@if ( Model.Paging.Pages > 1 )
+{
+	<nav class="d-flex justify-content-between align-items-center gap-3 mt-3" aria-label="Activity pages">
+		<button type="button" class="btn btn-outline-secondary" disabled="@( Model.Paging.PreviousUrl is null )" data-activity-page="@Model.Paging.PreviousUrl">&lsaquo; Previous</button>
+		<span class="small text-body-secondary">Page @Model.Paging.Page of @Model.Paging.Pages</span>
+		<button type="button" class="btn btn-outline-secondary" disabled="@( Model.Paging.NextUrl is null )" data-activity-page="@Model.Paging.NextUrl">Next &rsaquo;</button>
+	</nav>
+}

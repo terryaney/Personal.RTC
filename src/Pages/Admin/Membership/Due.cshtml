@@ -58,5 +58,11 @@
 		</div>
 	</div>
 
+	<div class="form-check form-switch admin-switch mb-4">
+		<input asp-for="Input.CoversHousehold" class="form-check-input" role="switch" />
+		<label asp-for="Input.CoversHousehold" class="form-check-label"></label>
+		<span asp-validation-for="Input.CoversHousehold"></span>
+	</div>
+
 	<partial name="_FormButtons" />
 </form>

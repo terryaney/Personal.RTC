@@ -93,7 +93,7 @@
 									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs, Links: site.Code != AdminSite.Club ? null : displayUrl is null ? [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ) ] : [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ), new( "Court Display", displayUrl, "admin-i-court", NewTab: true ) ] ) )" />
 									<span>
 										<a href="@manageUrl" class="admin-row-link">@site.Name</a>
-										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code ).Select( s => s.Title ) )</span>
+										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code, User ).Select( s => s.Title ) )</span>
 										@if ( site.Code == AdminSite.Club )
 										{
 											<span class="admin-courts-links">

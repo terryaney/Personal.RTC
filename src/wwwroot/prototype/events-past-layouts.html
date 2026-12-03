@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Events · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="../css/rtc.css">
+
+<style>
+
+/* Carousel: one album at a time between dimmed glimpses of the events either side, arrows on the photos' sides, a strip under it */
+.pv-track {
+	display: grid;
+	grid-template-columns: 1.1rem minmax(0, 1fr) 1.1rem;
+	gap: .5rem;
+}
+
+@media (min-width: 576px) {
+	.pv-track {
+		grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+		gap: 1rem;
+	}
+}
+
+@media (min-width: 992px) {
+	.pv-track {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 52rem) minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+}
+
+.pv-stage {
+	position: relative;
+}
+
+/* A neighbor at the shown album's width, clipped: the previous shows its end, the next its start */
+.pv-peek {
+	position: relative;
+	display: block;
+	padding: 0;
+	text-align: left;
+	background: none;
+	border: 0;
+}
+
+.pv-clip {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+.pv-clip > .rtc-ev-album {
+	position: absolute;
+	top: 0;
+	width: var(--pv-w, 52rem);
+	opacity: .35;
+	pointer-events: none;
+	transition: opacity .15s;
+}
+
+.pv-peek.prev .pv-clip > .rtc-ev-album { right: 0; }
+.pv-peek.next .pv-clip > .rtc-ev-album { left: 0; }
+
+.pv-peek:hover .pv-clip > .rtc-ev-album {
+	opacity: .55;
+}
+
+.pv-peek .rtc-ev-album-head {
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
+
+.pv-peek.prev .rtc-ev-album-head {
+	justify-content: flex-end;
+}
+
+/* Level with the shown album's photos; not dimmed with the glimpse */
+.pv-arrow {
+	position: absolute;
+	top: var(--pv-arrow-top, 50%);
+	left: 50%;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	font-size: 1.6rem;
+	font-weight: 800;
+	line-height: 1;
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+	border: 2px solid var(--rtc-white);
+	border-radius: 50%;
+	box-shadow: 0 2px 8px rgba(11, 26, 58, .35);
+	transform: translate(-50%, -50%);
+}
+
+/* On the glimpse's edge nearest the shown album */
+.pv-peek.prev .pv-arrow { left: 100%; }
+.pv-peek.next .pv-arrow { left: 0; }
+
+.pv-peek:hover .pv-arrow {
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+}
+
+/* A window of the events round the shown one, always centered; it wraps like the arrows, so nothing scrolls */
+.pv-strip {
+	display: flex;
+	justify-content: center;
+	gap: .75rem;
+	margin: 1.5rem 0 0;
+	padding: .35rem .25rem .75rem;
+	overflow: hidden;
+	list-style: none;
+}
+
+.pv-strip li.is-far {
+	display: none;
+}
+
+@media (min-width: 576px) {
+	.pv-strip li.is-far {
+		display: block;
+	}
+}
+
+.pv-strip button {
+	display: block;
+	width: 6.5rem;
+	padding: 0;
+	text-align: left;
+	color: var(--rtc-navy);
+	background: none;
+	border: 0;
+}
+
+.pv-strip .pv-thumb {
+	display: block;
+	aspect-ratio: 3 / 2;
+	overflow: hidden;
+	background: var(--rtc-line);
+	outline: 3px solid transparent;
+	outline-offset: 2px;
+}
+
+.pv-strip .pv-thumb img,
+.pv-strip .pv-thumb svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.pv-strip b {
+	display: -webkit-box;
+	margin-top: .4rem;
+	overflow: hidden;
+	font-size: .85rem;
+	line-height: 1.2;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.pv-strip small {
+	display: block;
+	font-size: .78rem;
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.pv-strip button:hover .pv-thumb {
+	outline-color: var(--rtc-line);
+}
+
+/* Every event but the shown one dimmed, its title still readable */
+.pv-strip button:not(.is-on) .pv-thumb > * {
+	opacity: .45;
+}
+
+.pv-strip button:not(.is-on) b {
+	color: #5d6a85;
+}
+
+.pv-strip button:not(.is-on):hover .pv-thumb > * {
+	opacity: .8;
+}
+
+.pv-strip button.is-on .pv-thumb {
+	outline-color: var(--rtc-navy);
+}
+
+/* Side List: every event by title and date, the shown one marked by a glowing navy dot; just that album beside it */
+.pv-side {
+	display: grid;
+	gap: 1.25rem 2.5rem;
+}
+
+/* Two columns on phones, one beside the album from 992px; nothing scrolls */
+.pv-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: .15rem .5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pv-list button {
+	display: grid;
+	grid-template-columns: .65rem minmax(0, 1fr);
+	align-items: center;
+	column-gap: .7rem;
+	width: 100%;
+	padding: .5rem .5rem .5rem .25rem;
+	text-align: left;
+	color: var(--rtc-navy);
+	background: none;
+	border: 0;
+}
+
+.pv-list button b {
+	font-size: 1.02rem;
+	line-height: 1.2;
+}
+
+.pv-list button small {
+	grid-column: 2;
+	font-size: .82rem;
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.pv-dot {
+	grid-row: span 2;
+	width: .65rem;
+	height: .65rem;
+	border-radius: 50%;
+}
+
+.pv-list button:hover:not(.is-off) {
+	background: rgba(11, 26, 58, .05);
+}
+
+.pv-list button.is-on .pv-dot {
+	background: var(--rtc-navy);
+	box-shadow: 0 0 0 3px rgba(11, 26, 58, .15), 0 0 10px 2px rgba(44, 95, 174, .65);
+}
+
+.pv-list button.is-off {
+	cursor: default;
+	opacity: .45;
+}
+
+@media (min-width: 992px) {
+	.pv-side {
+		grid-template-columns: 19rem minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.pv-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Prototype chrome */
+.proto-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1300; background: #1b1f27; color: #e6e9ef; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-bar .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 14px; }
+.proto-bar .lbl { margin-right: auto; color: var(--rtc-optic); letter-spacing: .02em; }
+.proto-bar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: 6px; }
+.proto-bar .k { color: #aeb5c2; font-weight: 400; margin-right: 2px; }
+.proto-bar button { background: transparent; border: 1px solid #3a4150; color: #c4cad6; padding: 4px 10px; border-radius: 3px; font: inherit; }
+.proto-bar button.on { background: #e6e9ef; color: #1b1f27; border-color: #e6e9ef; }
+.proto-note { border: 1.5px dashed #8a6d00; background: #fffbea; color: #5c4700; font: 13px/1.5 system-ui, sans-serif; padding: .6rem .8rem; margin: 1rem 0; }
+.proto-note b { font-weight: 700; }
+.no-notes .proto-note { display: none; }
+body { padding-bottom: 3rem; }
+</style>
+</head>
+<body>
+<svg class="d-none" aria-hidden="true">
+	<!-- Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. -->
+	<symbol id="rtc-i-camera" viewBox="0 0 640 640" fill="currentColor"><path d="M213.1 128.8L202.7 160L128 160C92.7 160 64 188.7 64 224L64 480C64 515.3 92.7 544 128 544L512 544C547.3 544 576 515.3 576 480L576 224C576 188.7 547.3 160 512 160L437.3 160L426.9 128.8C420.4 109.2 402.1 96 381.4 96L258.6 96C237.9 96 219.6 109.2 213.1 128.8zM320 256C373 256 416 299 416 352C416 405 373 448 320 448C267 448 224 405 224 352C224 299 267 256 320 256z" /></symbol>
+</svg>
+
+<div class="rtc-util">
+  <div class="container d-flex flex-wrap justify-content-between gap-2 py-1">
+    <span>Indoor <a href="tel:+15072884851">(507) 288-4851</a>&nbsp;&middot;&nbsp;Outdoor <a href="tel:+15072816186">(507) 281-6186</a></span>
+    <span class="d-none d-sm-inline">Indoor open today 8:00am-10:00pm</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand rtc-nav" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand py-2" href="#">
+      <img src="../img/logo.png" alt="" width="46" height="46">
+      <span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span>
+    </a>
+    <ul class="navbar-nav ms-auto d-none d-xl-flex rtc-nav-list">
+      <li class="nav-item"><a class="nav-link" href="#">Home</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Facilities</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Programs</a></li>
+      <li class="nav-item"><a class="nav-link" href="#">Our Pros</a></li>
+      <li class="nav-item"><a class="nav-link active" href="#">Events</a></li>
+      <li class="nav-item"><a class="nav-link rtc-nav-cta" href="#"><span class="rtc-dot" aria-hidden="true"></span>Court Availability</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="rtc-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3">
+        <h2>Indoor Site</h2>
+        <address>2700 Country Club Road SW<br>Rochester, MN 55902<br><a href="tel:+15072884851">(507) 288-4851</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Outdoor Site</h2>
+        <address>Kutzky Park, 13th Ave. &amp; 2nd St. NW<br>Rochester MN, 55901<br><a href="tel:+15072816186">(507) 281-6186</a></address>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Questions</h2>
+        <p class="mb-0"><a href="mailto:manager@rochestertennis.com">manager@rochestertennis.com</a></p>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <h2>Brochures</h2>
+        <p class="mb-0">Indoor (PDF)<br>Outdoor (PDF)</p>
+      </div>
+    </div>
+    <div class="rtc-footer-bottom">
+      <span>&copy; 2026 Rochester Tennis Connection</span>
+    </div>
+  </div>
+</footer>
+
+<div class="proto-bar">
+  <div class="bar">
+    <span class="lbl">Prototype &middot; Events, Earlier This Year and Last Year</span>
+    <span class="grp" id="protoLayout" role="group" aria-label="Layout"><span class="k">Layout:</span><button type="button" data-layout="current">Album Grid</button><button type="button" data-layout="carousel">Carousel</button><button type="button" data-layout="side">Side List (Current)</button></span>
+    <button type="button" id="toggleNotes" class="on" aria-pressed="true">Notes</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* The database on Nov 27, 2026: every photo is in its gallery twice until the club presentation, as on the site */
+  const DIR = 'assets/events/';
+  const photos = (files, year) => files.flatMap(f => [f, f]).map(f => DIR + (year ? year + '/' : '') + f);
+  const series = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}.jpg`);
+
+  const COMING = [
+    { title: 'Holiday Cup Tennis', who: 'Juniors and Adults', indoor: true, mon: 'Dec', days: '26-27', soon: 'In 29 days', photo: DIR + 'holiday-cup-01.jpg',
+      text: '<p>Work off the cookies! Four draws over the weekend after Christmas:</p><ul><li>Tourney &amp; Excellence Group singles: Saturday at 9 AM</li><li>Adult doubles 6.0-7.0: Saturday at 6 PM</li><li>Tourney &amp; Excellence Group doubles: Sunday at 9 AM</li><li>Adult and Big Dog doubles 8.0-9.0: Sunday at 3 PM</li></ul><p>Spots fill fast, so sign up at the front desk.</p>' },
+    { title: 'Ladies Night Out', who: 'Women, 2.5 and up', indoor: true, mon: 'Mar', days: '20', soon: null, photo: DIR + 'ladies-night-01.jpg',
+      text: '<p>A night just for the ladies: games, scrimmages and more from 6 to 8 PM, then a social hour (BYOB). It’s the easiest way to meet your next doubles partner or teammates. Register at the front desk.</p>' }
+  ];
+
+  const THIS_YEAR = [
+    { title: 'Turkey Tennis', days: 'Nov 23', indoor: true, photos: [], summary: '' },
+    { title: 'Halloween Tennis Party', days: 'Oct 30', indoor: true, photos: photos(['halloween-01.jpg']),
+      summary: '<p>Lots of spooky games, great costumes, and plenty of fun on the tennis courts!&nbsp;👻</p><p>🏆 Costume Contest Winners:</p><ul><li>🥇 1st Place: Jessica Balcom</li><li>🥈 2nd Place: Shupei Liu</li><li>🥉 3rd Place: Ricky Rojas</li></ul>' },
+    { title: 'Annual HS Team Challenge Tournament', days: 'Aug 8', indoor: false, photos: photos(series('high-school', 5)), summary: '' },
+    { title: 'Junior Ice Cream Tournament', days: 'Jul 25-26', indoor: false, photos: photos(['ice-cream-01.jpg']), summary: '' },
+    { title: 'Adult Doubles Tournament', days: 'Jul 11', indoor: false, photos: photos(series('adult-tourney', 4)), summary: '' },
+    { title: 'July 4th Family Tennis Extravaganza', days: 'Jul 4', indoor: false, photos: photos(series('july-4th', 3)), summary: '' },
+    { title: 'Rochester City Championships', days: 'Jun 19-21', indoor: false, photos: [], summary: '' },
+    { title: 'Ladies Night Out', days: 'Mar 21', indoor: true, photos: photos(series('ladies-night', 2)), summary: '' }
+  ];
+
+  const LAST_YEAR = [
+    { title: 'Holiday Cup Tennis', days: 'Dec 26-27', indoor: true, photos: photos(series('holiday-cup', 3)), summary: '' },
+    { title: 'Halloween Tennis Party', days: 'Nov 1', indoor: true, photos: photos(series('halloween', 3), 2025),
+      summary: '<p>The Halloween party was a spooktacular success!&nbsp;👻</p><p>Congrats to Justine &amp; Justine for winning the costume contest, and to Norm &amp; Anita for taking second place!</p>' },
+    { title: 'Junior Ice Cream Tournament', days: 'Jul 26-27', indoor: false, photos: photos(series('ice-cream', 5), 2025),
+      summary: '<ol><li>Champions of each draw: Mia Brue, Adrian Bancos, Ryder Niedfeldt</li><li>Runners-up of each draw: Mason Lodermeier, Otto Miller, Edward Felmlee</li></ol>' }
+  ];
+
+  const state = { layout: 'side', notes: true, at: {} };
+  const SHOWN = 5;
+
+  const court = (indoor, past) => `<svg class="rtc-ev-court${indoor ? ' is-indoor' : ''}${past ? ' is-past' : ''}" viewBox="0 0 360 240" role="img" aria-label="No photo yet"><rect class="surround" width="360" height="240"/><rect class="court" x="38" y="46" width="284" height="148"/><g class="lines"><rect x="40" y="48" width="280" height="144"/><line x1="40" y1="66" x2="320" y2="66"/><line x1="40" y1="174" x2="320" y2="174"/><line x1="108" y1="66" x2="108" y2="174"/><line x1="252" y1="66" x2="252" y2="174"/><line x1="108" y1="120" x2="252" y2="120"/><line x1="40" y1="120" x2="46" y2="120"/><line x1="314" y1="120" x2="320" y2="120"/></g><line class="net" x1="180" y1="38" x2="180" y2="202"/><circle class="ball" cx="236" cy="94" r="9"/><path class="seam" d="M229 88 q7 6 0 13 M243 87 q-7 7 0 14"/></svg>`;
+  const camera = '<span class="rtc-ev-nocam" aria-hidden="true"><svg><use href="#rtc-i-camera"/></svg></span>';
+  const hasContent = ev => ev.photos.length > 0 || ev.summary !== '';
+
+  /* The album as the site draws it (_EventAlbum): featured photo or court, always four small cells, then How It Turned Out */
+  /* A glimpse sits inside a button, so its photos are spans rather than buttons of their own */
+  const mosaic = (ev, glimpse = false) => {
+    const shown = ev.photos.slice(0, SHOWN);
+    const more = ev.photos.length - SHOWN;
+    const tag = glimpse ? 'span' : 'button type="button"', end = glimpse ? 'span' : 'button';
+    const shots = shown.map((src, k) => `<${tag} class="rtc-shot" aria-label="Open photo ${k + 1} of ${ev.photos.length}"><img src="${src}" alt="" loading="lazy">${k === SHOWN - 1 && more > 0 ? `<span class="rtc-shot-more" aria-hidden="true">+${more}</span>` : ''}</${end}>`).join('');
+    const first = shown.length ? shots : `<div class="rtc-ev-mosaic-court${ev.indoor ? ' is-indoor' : ''}">${court(ev.indoor, true)}</div>`;
+    return `<div class="rtc-ev-mosaic">${first}${camera.repeat(SHOWN - Math.max(shown.length, 1))}</div>`;
+  };
+  const summary = ev => ev.summary ? `<div class="rtc-ev-album-sum"><span class="rtc-label">How It Turned Out&hellip;</span><div class="rtc-ev-summary rtc-text">${ev.summary}</div></div>` : '';
+  const head = (ev, extra = '') => `<div class="rtc-ev-album-head"><h3><a href="#">${esc(ev.title)}</a> </h3><span class="rtc-num">${esc(ev.days)}</span>${extra}</div>`;
+  const glimpseHead = ev => `<div class="rtc-ev-album-head"><h3>${esc(ev.title)}</h3><span class="rtc-num">${esc(ev.days)}</span></div>`;
+  const album = ev => `<article class="rtc-ev-album">${head(ev)}${mosaic(ev)}${summary(ev)}</article>`;
+
+  /* Offsets from the shown event: two each side (one on phones), fewer when the year has fewer events */
+  const strip = n => {
+    if (n === 2) return [0, 1];
+    const k = Math.min(2, Math.floor((n - 1) / 2));
+    return Array.from({ length: 2 * k + 1 }, (_, j) => j - k);
+  };
+
+  const layouts = {
+    current: (key, list) => `<div class="rtc-ev-albums">${list.map(album).join('')}</div>`,
+
+    carousel: (key, list) => {
+      const at = state.at[key] ?? 0;
+      const ev = list[at];
+      const n = list.length;
+      const peek = (d, cls) => {
+        if (n < 2) return '<span></span>';
+        const e = list[(at + d + n) % n];
+        return `<button type="button" class="pv-peek ${cls}" data-go="${d}" aria-label="${d < 0 ? 'Previous' : 'Next'} event: ${esc(e.title)}"><span class="pv-clip"><article class="rtc-ev-album" aria-hidden="true">${glimpseHead(e)}${mosaic(e, true)}</article></span><span class="pv-arrow" aria-hidden="true">${d < 0 ? '&lsaquo;' : '&rsaquo;'}</span></button>`;
+      };
+      return `
+<div class="pv-carousel" data-key="${key}">
+  <div class="pv-track">
+    ${peek(-1, 'prev')}
+    <article class="rtc-ev-album pv-stage">
+      ${head(ev)}
+      ${mosaic(ev)}
+      ${summary(ev)}
+    </article>
+    ${peek(1, 'next')}
+  </div>
+  <ul class="pv-strip" aria-label="Events">
+    ${strip(list.length).map(d => {
+      const i = (at + d + list.length) % list.length, e = list[i];
+      return `<li class="${Math.abs(d) > 1 ? 'is-far' : ''}"><button type="button" class="${d === 0 ? 'is-on' : ''}" data-at="${i}" aria-current="${d === 0}"><span class="pv-thumb">${e.photos.length ? `<img src="${e.photos[0]}" alt="">` : court(e.indoor, true)}</span><b>${esc(e.title)}</b><small>${esc(e.days)}</small></button></li>`;
+    }).join('')}
+  </ul>
+</div>`;
+    },
+
+    side: (key, list) => {
+      const first = list.findIndex(hasContent);
+      const at = state.at[key] ?? (first < 0 ? 0 : first);
+      const ev = list[at];
+      return `
+<div class="pv-side" data-key="${key}">
+  <ul class="pv-list" aria-label="Events">
+    ${list.map((e, i) => {
+      const off = !hasContent(e);
+      return `<li><button type="button" class="${i === at ? 'is-on' : ''}${off ? ' is-off' : ''}" data-at="${i}" aria-current="${i === at}"${off ? ' aria-disabled="true" title="No photos or summary to display"' : ''}><span class="pv-dot" aria-hidden="true"></span><b>${esc(e.title)}</b><small>${esc(e.days)}</small></button></li>`;
+    }).join('')}
+  </ul>
+  <div class="pv-pane">${album(ev)}</div>
+</div>`;
+    }
+  };
+
+  const notes = {
+    current: '<b>Album Grid:</b> the earlier layout, not the current site. Every date is an album, two across from 1200px: the featured photo (or the drawn court), always four small cells, a gray camera where a photo is missing, "+N" on the fifth, then How It Turned Out. Every photo shows twice until the club presentation.',
+    carousel: '<b>Carousel:</b> one event&rsquo;s album at a time, with a dimmed glimpse of the previous event&rsquo;s end on its left and the next event&rsquo;s start on its right (tapping one goes there), each with a navy arrow on its edge nearest the shown album, level with the photos; they step through the year, wrapping round, and the strip under it is a carousel too: the shown event (its first photo or the court, title and date) always in the middle, outlined in navy, the others dimmed, with two events each side (one on phones), wrapping round like the arrows; tapping one shows it. Nothing scrolls sideways.',
+    side: '<b>Side List (Current):</b> the layout used on the site. The year&rsquo;s events appear by title and date on the left (two columns above the album on phones), the shown one marked only by a glowing navy dot, and just that event&rsquo;s album on the right, its height following its photos and summary. An event with no photos and no summary is dimmed and can&rsquo;t be picked; hovering says &ldquo;No photos or summary to display&rdquo;. The first event with something to show is picked on arrival.'
+  };
+
+  const tile = t => `
+<li class="rtc-ev-tile">
+  <figure class="rtc-ev-photo">
+    <span class="rtc-ball${t.days.length > 5 ? ' is-long' : ''}" aria-hidden="true"><b>${t.mon}</b><span>${t.days}</span></span>
+    <span class="rtc-ev-site"><span class="rtc-site-tag${t.indoor ? '' : ' rtc-site-tag--outdoor'}">${t.indoor ? 'Indoor' : 'Outdoor'}</span></span>
+    <img src="${t.photo}" alt="" loading="lazy">
+  </figure>
+  <h3><a href="#">${esc(t.title)}</a></h3>
+  <div class="rtc-ev-tile-who"><p>For ${esc(t.who)}</p>${t.soon ? `<span class="rtc-ev-soon">${t.soon}</span>` : ''}</div>
+  <div class="rtc-ev-tile-text rtc-text">${t.text}</div>
+</li>`;
+
+  const render = () => {
+    const make = layouts[state.layout];
+    $('#main').innerHTML = `
+<header class="rtc-page-head rtc-page-head--facts">
+  <div class="container">
+    <nav class="rtc-crumbs" aria-label="Breadcrumb"><a href="#">Home</a> / Events</nav>
+    <h1 class="mt-2 mb-2">Events</h1>
+    <div class="rtc-lede rtc-text"><p>Tournaments, family days and club events at both sites. Players enter with the event&rsquo;s entry form; everyone is welcome to come and watch.</p></div>
+  </div>
+</header>
+<section class="rtc-section" aria-labelledby="up-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="up-title">Coming Up</h2></div>
+    <ul class="rtc-ev-tiles">${COMING.map(tile).join('')}</ul>
+  </div>
+</section>
+<section class="rtc-section rtc-section--mist" aria-labelledby="past-title">
+  <div class="container">
+    <div class="proto-note">${notes[state.layout]}</div>
+    <div class="rtc-head"><h2 id="past-title">Earlier This Year</h2></div>
+    ${make('this', THIS_YEAR)}
+  </div>
+</section>
+<section class="rtc-section" aria-labelledby="last-title">
+  <div class="container">
+    <div class="rtc-head"><h2 id="last-title">Last Year</h2></div>
+    ${make('last', LAST_YEAR)}
+  </div>
+</section>`;
+    $$('#protoLayout [data-layout]').forEach(b => b.classList.toggle('on', b.dataset.layout === state.layout));
+    sizePeeks();
+  };
+
+  const sizePeeks = () => $$('.pv-track').forEach(t => {
+    const stage = $('.pv-stage', t);
+    const photos = $('.rtc-ev-mosaic', stage).getBoundingClientRect();
+    t.style.setProperty('--pv-w', stage.getBoundingClientRect().width + 'px');
+    t.style.setProperty('--pv-arrow-top', (photos.top - t.getBoundingClientRect().top + photos.height / 2) + 'px');
+  });
+  window.addEventListener('resize', sizePeeks);
+
+  const lists = { this: THIS_YEAR, last: LAST_YEAR };
+
+  document.addEventListener('click', e => {
+    const box = e.target.closest('[data-key]');
+    if (!box) return;
+    const key = box.dataset.key;
+    const list = lists[key];
+    const go = e.target.closest('[data-go]');
+    const pick = e.target.closest('[data-at]');
+    if (go) {
+      state.at[key] = ((state.at[key] ?? 0) + Number(go.dataset.go) + list.length) % list.length;
+    } else if (pick && pick.getAttribute('aria-disabled') !== 'true') {
+      state.at[key] = Number(pick.dataset.at);
+    } else {
+      return;
+    }
+    const top = box.getBoundingClientRect().top;
+    render();
+    const again = $(`[data-key="${key}"]`);
+    window.scrollBy(0, again.getBoundingClientRect().top - top);
+  });
+
+  $('#protoLayout').addEventListener('click', e => {
+    const b = e.target.closest('[data-layout]');
+    if (!b) return;
+    state.layout = b.dataset.layout;
+    state.at = {};
+    history.replaceState(null, '', '#' + state.layout);
+    render();
+  });
+
+  $('#toggleNotes').addEventListener('click', e => {
+    state.notes = !state.notes;
+    document.body.classList.toggle('no-notes', !state.notes);
+    e.currentTarget.classList.toggle('on', state.notes);
+    e.currentTarget.setAttribute('aria-pressed', String(state.notes));
+  });
+
+  const hash = location.hash.slice(1);
+  if (layouts[hash]) state.layout = hash;
+  render();
+})();
+</script>
+</body>
+</html>
