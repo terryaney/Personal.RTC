@@ -1,5 +1,5 @@
-@page "/admin/{site:adminsite}/court-details"
-@model Rtc.Web.Pages.Admin.CourtDetails.IndexModel
+@page "/admin/{site:adminsite}/booking-details"
+@model Rtc.Web.Pages.Admin.BookingDetails.IndexModel
 @{
 	ViewData[ "Title" ] = IndexModel.Title;
 	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( AdminSite.FromRoute( HttpContext )! );
@@ -7,7 +7,7 @@
 }
 
 @section SubNavActions {
-	<partial name="_ActionButton" model='new ActionButton( "Add Rate", Url.Page( "/Admin/CourtDetails/Rate", new { site = Model.SiteCode } ), "admin-i-plus" )' />
+	<partial name="_ActionButton" model='new ActionButton( "Add Rate", Url.Page( "/Admin/BookingDetails/Rate", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
 @section SubNavHistory {
@@ -53,10 +53,10 @@
 		<thead>
 			<tr><th scope="col">Rate</th><th scope="col">Per Hour</th><th scope="col">Purchase</th><th scope="col">Availability</th></tr>
 		</thead>
-		<tbody data-sort-url="@Url.Page( "/Admin/CourtDetails/Index", "Sort", new { site = Model.SiteCode } )">
+		<tbody data-sort-url="@Url.Page( "/Admin/BookingDetails/Index", "Sort", new { site = Model.SiteCode } )">
 			@foreach ( var rate in Model.Rates )
 			{
-				var editUrl = Url.Page( "/Admin/CourtDetails/Rate", new { site = Model.SiteCode, id = rate.Id } )!;
+				var editUrl = Url.Page( "/Admin/BookingDetails/Rate", new { site = Model.SiteCode, id = rate.Id } )!;
 				<tr data-id="@rate.Id" data-name="@rate.Name">
 					<td>
 						<div class="admin-cell-sort">

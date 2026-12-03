@@ -7,7 +7,7 @@ using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
-namespace Rtc.Web.Pages.Admin.CourtDetails;
+namespace Rtc.Web.Pages.Admin.BookingDetails;
 
 public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
@@ -85,7 +85,7 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 	public StaffText.Result DescriptionPreview { get; private set; } = new( "", [] );
 
-	public string PreviewUrl => Url.Page( "/Admin/CourtDetails/Rate", "Preview", new { site = SiteCode } )!;
+	public string PreviewUrl => Url.Page( "/Admin/BookingDetails/Rate", "Preview", new { site = SiteCode } )!;
 
 	private IReadOnlyList<DataValues.Use> uses = [];
 	private string? valuePrefix;
@@ -238,14 +238,14 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		else if ( !ContentHistoryWriter.AddChanges( db, rate, IndexModel.Title, rate.Name, changedBy, ClubTime.Now( time ) ) )
 		{
 			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
-			return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
+			return RedirectToPage( "/Admin/BookingDetails/Index", new { site = SiteCode } );
 		}
 
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = adding ? $"Added {rate.Name}." : $"Saved {rate.Name}.";
 
-		return RedirectToPage( "/Admin/CourtDetails/Index", new { site = SiteCode } );
+		return RedirectToPage( "/Admin/BookingDetails/Index", new { site = SiteCode } );
 	}
 
 	public async Task<IActionResult> OnPostPreviewAsync( [FromBody] PreviewRequest request )

@@ -18,7 +18,7 @@ public static class PaymentNeeded
 				&& p.Booking.Date == date
 				&& p.Booking.CancelledAt == null
 				&& !p.Booking.MovedInside
-				&& ( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson ) )
+				&& ( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson || p.Booking.Type == BookingType.Program && p.RateCents > 0 ) )
 			.Select( p => new
 			{
 				p.Id,
@@ -52,7 +52,7 @@ public static class PaymentNeeded
 			.SingleOrDefaultAsync( b => b.Players.Any( p => p.Id == playerId )
 				&& b.Site.Code == siteCode
 				&& b.CancelledAt == null
-				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson ) );
+				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program ) );
 
 		if ( booking is null ) return false;
 

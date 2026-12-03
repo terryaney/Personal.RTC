@@ -81,7 +81,7 @@ public static class BrochurePrompt
 		text.Append( "Dues, each with `match`, `label`, `price` and `period` (\"Month\" or \"Season\"):\n" );
 		AppendList( text, dues.Select( d => $"{d.Label} (per {d.Period})" ) );
 
-		text.Append( "## Court Details\n" );
+		text.Append( "## Booking Details\n" );
 		text.Append( "`ballMachineFee`: the public's ball machine fee per court booking.\n\n" );
 		text.Append( "Rates, each with `match` and the fields listed for it. `hourly` is the price per court per hour; `times` is when the rate applies, as `[{ days, from, until }]`; `purchase` is a package's price and `priceNote` what it buys (\"per month\", \"for 10 visits\"); `availableFrom` and `availableUntil` are the dates it's offered (Permanent Court Time's season).\n" );
 		AppendList( text, rates.Select( r => $"{r.Name}: {string.Join( ", ", RateFields( r.Kind ) )}" ) );
@@ -144,7 +144,7 @@ public static class BrochurePrompt
 		    "processingFee": 35, "cancelFee": 100, "prepayDiscount": 5, "guestFee": 10,
 		    "dues": [ { "match": "Family", "label": null, "price": 58, "period": "Month" } ]
 		  },
-		  "courtDetails": {
+		  "bookingDetails": {
 		    "ballMachineFee": 5,
 		    "rates": [ {
 		      "match": "Prime-Time", "hourly": 30, "purchase": null, "priceNote": null,
@@ -181,7 +181,7 @@ public static class BrochurePrompt
 
 		- `brochure.site` is "Indoor", "Outdoor", "Both" or "Other". When it isn't {{name}} or Both, return only the `brochure` block.
 		- Dates are "YYYY-MM-DD". A skip of one day has the same `first` and `last`.
-		- `unmatched[].section` is one of Site Details, Membership, Court Details, Pro Shop, Programs or Other: the section above whose rows it's most like, or Other when none is; `details` is what the brochure says and `suggestion` what staff might add or change.
+		- `unmatched[].section` is one of Site Details, Membership, Booking Details, Pro Shop, Programs or Other: the section above whose rows it's most like, or Other when none is; `details` is what the brochure says and `suggestion` what staff might add or change.
 		- `review.unsure` lists each value you aren't sure of, a typo you fixed, or a row matched under another name; `review.notes` is anything else staff should know.
 		- Text staff read (`unmatched` details and suggestions, `review` reasons and notes) gives times as "6:00-7:00 PM" and dates as "September 7, 2026", never the 24-hour or YYYY-MM-DD forms used for values.
 		- Before answering, compare each weekly-hours day with the brochure time by time, and check that every typo you fixed is in `review.unsure`.

@@ -50,7 +50,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		var hours = await SiteHours.LoadAsync( db, ThisWeek.Monday( today ), today.AddDays( HomeHero.LookAheadDays ) );
 
 		var programs = await db.SitePrograms.AsNoTracking()
-			.Where( p => p.Active && !p.IsDeleted )
+			.Where( p => p.Active && !p.IsDeleted && !p.Hidden )
 			.OrderBy( p => p.Sort )
 			.ToListAsync();
 

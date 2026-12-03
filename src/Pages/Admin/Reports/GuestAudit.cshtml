@@ -21,8 +21,20 @@ else
 			<tbody>
 				@foreach ( var row in Model.Rows )
 				{
+					var name = $"{row.FirstName} {row.LastName}";
+					var manageUrl = Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = row.MemberId, returnUrl = Model.ReturnUrl } )!;
+					IReadOnlyList<RowMenu.Link>? links = Model.MergeableIds.Contains( row.MemberId ) ? [ new( "Merge with Existing", Url.Page( "/Admin/Members/Merge", new { site = AdminSite.Club, id = row.MemberId, returnUrl = Model.ReturnUrl } )!, "admin-i-users" ) ] : null;
 					<tr>
-						<td><a asp-page="/Admin/Members/Member" asp-route-site="club" asp-route-id="@row.MemberId">@row.FirstName @row.LastName</a><div class="small text-body-secondary">@row.Email</div><div class="small text-body-secondary">@row.Phone</div></td>
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="@( new RowMenu( name, manageUrl, EditLabel: "Manage", Links: links ) )" />
+								<span>
+									<a href="@manageUrl" class="admin-row-link">@name</a>
+									<span class="d-block small text-body-secondary fw-normal">@row.Email</span>
+									<span class="d-block small text-body-secondary fw-normal">@row.Phone</span>
+								</span>
+							</div>
+						</td>
 						<td class="text-nowrap" data-label="Last Visit">@row.LastVisit.ToString( "MMM d, yyyy" )</td>
 						<td class="text-end" data-label="Visits">@row.Visits</td><td class="text-end" data-label="Fees Waived">@row.Waived</td>
 						<td class="text-end" data-label="Guest Fees">@(( row.FeesCents / 100m ).ToString( "C" ))</td>

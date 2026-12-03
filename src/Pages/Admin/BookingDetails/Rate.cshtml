@@ -1,11 +1,11 @@
-@page "/admin/{site:adminsite}/court-details/rates/{id:int?}"
-@model Rtc.Web.Pages.Admin.CourtDetails.RateModel
+@page "/admin/{site:adminsite}/booking-details/rates/{id:int?}"
+@model Rtc.Web.Pages.Admin.BookingDetails.RateModel
 @{
 	ViewData[ "Title" ] = Model.Heading;
 	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( Model.SiteCode );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ PanelButton.UsageViewData ] = Model.PanelUsage;
-	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/CourtDetails/Index", new { site = Model.SiteCode } );
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/BookingDetails/Index", new { site = Model.SiteCode } );
 }
 
 @section SubNavHistory {
@@ -113,7 +113,7 @@
 				<partial name="_WindowRow" model="( i.ToString(), Model.Input.Windows[ i ] )" />
 			}
 			<template>
-				<partial name="_WindowRow" model='( "__i__", new Rtc.Web.Pages.Admin.CourtDetails.RateModel.WindowInput() )' />
+				<partial name="_WindowRow" model='( "__i__", new Rtc.Web.Pages.Admin.BookingDetails.RateModel.WindowInput() )' />
 			</template>
 		</div>
 	}

@@ -73,7 +73,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaUploads
 
 		if ( Table == nameof( Site ) && RowId is null && siteId is not null )
 		{
-			// The Site row is edited on several pages, so each page's history shows its own saves plus its child rows (e.g. Court Details' rates).
+			// The Site row is edited on several pages, so each page's history shows its own saves plus its child rows (e.g. Booking Details' rates).
 			var section = SiteSections.Find( Owner.Page );
 			var title = section?.Title;
 			var children = Seasons.IndexModel.HistoryTables( section?.ChildTables ?? [], Owner.Page, HistoryView );

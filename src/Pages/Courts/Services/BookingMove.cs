@@ -54,8 +54,8 @@ public static class BookingMove
 			[ .. booking.Players.OrderBy( p => p.Sort ).Select( p => new BookingSave.PlayerInput(
 				p.MemberId,
 				null,
-				p.CourtRateId,
-				p.CourtRate.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( System.Globalization.CultureInfo.InvariantCulture ) : null,
+				p.CourtRateId ?? 0,
+				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( System.Globalization.CultureInfo.InvariantCulture ) : null,
 				p.GuestFeeWaived,
 				p.PaidBy?.ToString()
 			) ) ],

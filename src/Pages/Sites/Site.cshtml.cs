@@ -63,7 +63,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 		var seasonHours = ( await db.SeasonHours.AsNoTracking().Where( h => seasonIds.Contains( h.SeasonId ) ).ToListAsync() ).ToLookup( h => h.SeasonId );
 		var rates = await db.CourtRates.AsNoTracking().Where( r => r.SiteId == row.Id && !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync();
 		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == row.Id && !d.IsDeleted ).OrderBy( d => d.Sort ).ToListAsync();
-		var programs = await db.SitePrograms.AsNoTracking().Where( p => p.SiteId == row.Id && p.Active && !p.IsDeleted ).OrderBy( p => p.Sort ).ToListAsync();
+		var programs = await db.SitePrograms.AsNoTracking().Where( p => p.SiteId == row.Id && p.Active && !p.IsDeleted && !p.Hidden ).OrderBy( p => p.Sort ).ToListAsync();
 		var values = valuesCache.Get( db ).Texts( row.Code );
 		string pathBase = Request.PathBase;
 

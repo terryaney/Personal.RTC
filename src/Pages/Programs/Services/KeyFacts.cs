@@ -33,7 +33,7 @@ public static class KeyFacts
 		var junior = program.Group == ProgramGroup.Junior;
 
 		var others = programs
-			.Where( p => ( p.Group == ProgramGroup.Junior ) == junior )
+			.Where( p => !p.Hidden && ( p.Group == ProgramGroup.Junior ) == junior )
 			.OrderBy( p => p.Group )
 			.ThenBy( p => p.Sort )
 			.Select( p => new PriceLine(

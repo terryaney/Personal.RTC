@@ -31,7 +31,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 				s.Booking.Instructor,
 				s.Booking.Reason,
 				Names = s.Booking.Players
-					.Where( p => p.Member.DisplayMyName && p.IsMember )
+					.Where( p => p.CourtRateId != null && p.Member.DisplayMyName && p.IsMember )
 					.OrderBy( p => p.Sort )
 					.Select( p => p.Member.FirstName + " " + p.Member.LastName )
 					.ToList()

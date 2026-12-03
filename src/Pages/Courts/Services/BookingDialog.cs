@@ -24,7 +24,7 @@ public static class BookingDialog
 	/// <param name="Machines">Ball machines booked per half hour from <paramref name="Opens"/>.</param>
 	/// <param name="Now">Minutes after midnight the grid centres on before a start is chosen: now today, opening on a later day.</param>
 	/// <param name="Earliest">The first start the Start picker offers, minutes after midnight: the half hour under way today, unless the sign-in may book earlier ones.</param>
-	/// <param name="Programs">The Class or Program picker's groups: Juniors, Adults &amp; Seniors, Club Events; a group with no names is left out.</param>
+	/// <param name="Programs">The Class or Program picker's groups: Juniors, Adults &amp; Seniors, Drop In Programs, Club Events; a group with no names is left out.</param>
 	/// <param name="Instructors">The active pros' names, for a Private Lesson's Instructor.</param>
 	/// <param name="Weekday">"Wednesday", for Repeat's "Every Week on Wednesday".</param>
 	/// <param name="RepeatUntil">Until's first value, "yyyy-MM-dd": the season's last date.</param>
@@ -33,12 +33,12 @@ public static class BookingDialog
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
 	/// <param name="Groups">The site's PCT groups by name, for Permanent Court Time's Group.</param>
 	/// <param name="Again">Book Again: the booking a new one replaces, whose values fill New Booking; null otherwise.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null );
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null, bool AppendOnly = false );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
 	/// <summary>A program alone, or one of its levels (by schedule when it has several), or a club event; the names are as they are now.</summary>
-	public sealed record ProgramChoice( string Name, string? Schedule = null, string? Level = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null );
+	public sealed record ProgramChoice( string Name, string? Schedule = null, string? Level = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, int? VisitPrice = null, int? PublicVisitPrice = null );
 
 	/// <param name="Shown">What the public schedule shows for it: its name, or "PCT".</param>
 	public sealed record GroupChoice( int Id, string Name, string Shown );
@@ -46,7 +46,7 @@ public static class BookingDialog
 	/// <param name="Id">The <see cref="Member"/>; typed guests are members too.</param>
 	/// <param name="Custom">A Custom rate's hourly price in dollars, e.g. "15.50"; empty otherwise.</param>
 	/// <param name="Paid">"Cash", "Credit" or null.</param>
-	public sealed record EditPlayer( int Id, string Name, string? Email, bool NoCharge, bool DisplayMyName, bool Guest, int RateId, string Custom, bool FeeWaived, string? Paid );
+	public sealed record EditPlayer( int Id, string Name, string? Email, bool NoCharge, bool DisplayMyName, bool Guest, int RateId, string Custom, bool FeeWaived, string? Paid, int? VisitCents );
 
 	/// <param name="Start">Minutes after midnight.</param>
 	public sealed record EditSegment( int Start, IReadOnlyList<int> Courts );
@@ -69,18 +69,19 @@ public static class BookingDialog
 	/// <returns>Null when the booking isn't at the site or was deleted.</returns>
 	public static async Task<View?> LoadBookingAsync( RtcDbContext db, Site site, int id, DateTime now, bool anyStart )
 	{
-		var booking = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id && b.CancelledAt == null );
+		var booking = await BookingHistory.WithParts( db ).Include( b => b.SiteProgram ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id && b.CancelledAt == null );
 		if ( booking is null ) return null;
 
-		if ( !CanChange( booking.Date, now, anyStart ) )
+		var past = !CanChange( booking.Date, now, anyStart );
+		if ( past && !( booking.Type == BookingType.Program && booking.SiteProgram?.RecordDropInNames == true && !booking.MovedInside ) )
 		{
 			return await LoadAsync( db, site, booking.Date, now, anyStart ) with { ReadOnly = BookingSave.Describe( booking ) };
 		}
 
 		var start = Minutes( booking.Start );
-		var view = await LoadAsync( db, site, booking.Date, now, anyStart, booking.Id, start, [ .. booking.Players.Select( p => p.CourtRateId ) ], booking.PctGroupId );
+		var view = await LoadAsync( db, site, booking.Date, now, anyStart, booking.Id, start, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
 
-		return view with { Booking = await EditingOfAsync( db, site, booking ) };
+		return view with { Booking = await EditingOfAsync( db, site, booking ), AppendOnly = past };
 	}
 
 	/// <summary>Book Again: New Booking on <paramref name="date"/>, filled from booking <paramref name="again"/>, which the save then cancels.</summary>
@@ -90,9 +91,10 @@ public static class BookingDialog
 		var booking = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == again && b.SiteId == site.Id && b.CancelledAt == null );
 		if ( booking is null ) return null;
 
-		var view = await LoadAsync( db, site, date, now, anyStart, null, null, [ .. booking.Players.Select( p => p.CourtRateId ) ], booking.PctGroupId );
+		var view = await LoadAsync( db, site, date, now, anyStart, null, null, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
 
-		return view with { Again = await EditingOfAsync( db, site, booking ) };
+		var againView = await EditingOfAsync( db, site, booking );
+		return view with { Again = booking.Type == BookingType.Program ? againView with { Players = [] } : againView };
 	}
 
 	private static async Task<Editing> EditingOfAsync( RtcDbContext db, Site site, Booking booking )
@@ -117,10 +119,11 @@ public static class BookingDialog
 				noCharge.Contains( p.MemberId ),
 				p.Member.DisplayMyName,
 				!p.IsMember,
-				p.CourtRateId,
-				p.CourtRate.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture ) : "",
+				p.CourtRateId ?? 0,
+				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture ) : "",
 				p.GuestFeeWaived,
-				p.PaidBy?.ToString()
+				p.PaidBy?.ToString(),
+				p.CourtRateId is null ? p.RateCents : null
 			) ) ],
 			booking.BallMachine,
 			booking.PctGroupId,
@@ -143,7 +146,7 @@ public static class BookingDialog
 		var names = ( await ProgramNames.LoadAsync( db, siteId ) ).For( ProgramNames.Of( booking ) );
 
 		return names.Name is null ? null
-			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId );
+			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.SiteProgram?.RecordDropInNames == true ? booking.SiteProgram.PriceCents : null, booking.SiteProgram?.PublicPriceCents );
 	}
 
 	/// <param name="anyStart">The sign-in may book a start already past today (Admin for now; RTC-04).</param>
@@ -194,7 +197,7 @@ public static class BookingDialog
 		);
 	}
 
-	/// <returns>The site's programs (Juniors; Adults &amp; Seniors) in admin order, each followed by its levels, then the site's and the club's events by title.</returns>
+	/// <returns>The site's programs (Juniors; Adults &amp; Seniors; Drop In Programs, the ones that record drop in names) in admin order, each followed by its levels, then the site's and the club's events by title.</returns>
 	private static async Task<IReadOnlyList<ProgramChoices>> ProgramsAsync( RtcDbContext db, int siteId )
 	{
 		var programs = await db.SitePrograms.AsNoTracking()
@@ -208,10 +211,14 @@ public static class BookingDialog
 			.Select( e => new ProgramChoice( e.Title, null, null, null, null, null, e.Id ) )
 			.ToListAsync();
 
+		var classes = programs.Where( p => !p.RecordDropInNames ).ToList();
+		var dropIns = programs.Where( p => p.RecordDropInNames ).OrderBy( p => p.Group ).ToList();
+
 		List<ProgramChoices> groups =
 		[
-			new( "Juniors", [ .. programs.Where( p => p.Group == ProgramGroup.Junior ).SelectMany( Choices ).Distinct() ] ),
-			new( "Adults & Seniors", [ .. programs.Where( p => p.Group != ProgramGroup.Junior ).OrderBy( p => p.Group ).SelectMany( Choices ).Distinct() ] ),
+			new( "Juniors", [ .. classes.Where( p => p.Group == ProgramGroup.Junior ).SelectMany( Choices ).Distinct() ] ),
+			new( "Adults & Seniors", [ .. classes.Where( p => p.Group != ProgramGroup.Junior ).OrderBy( p => p.Group ).SelectMany( Choices ).Distinct() ] ),
+			new( "Drop In Programs", [ .. dropIns.SelectMany( Choices ).Distinct() ] ),
 			new( "Club Events", events )
 		];
 
@@ -220,7 +227,8 @@ public static class BookingDialog
 		// Levels only when there are several, by schedule only when there are several; a schedule lists the levels it has times for.
 		static IEnumerable<ProgramChoice> Choices( SiteProgram program )
 		{
-			yield return new ProgramChoice( program.Name, ProgramId: program.Id );
+			var choice = new ProgramChoice( program.Name, ProgramId: program.Id, VisitPrice: program.RecordDropInNames ? program.PriceCents : null, PublicVisitPrice: program.PublicPriceCents );
+			yield return choice;
 			if ( program.Levels.Count < 2 && program.Schedules.Count < 2 ) yield break;
 
 			var schedules = program.Schedules.Count < 2 ? [ null ] : program.Schedules.Select( s => (ProgramSchedule?)s ).ToList();
@@ -230,7 +238,7 @@ public static class BookingDialog
 				var keys = schedule?.Hours.SelectMany( h => h.Cells ).Select( c => c.LevelKey ).ToHashSet() ?? [];
 				var levels = program.Levels.Count < 2 ? [ null ] : program.Levels.Where( l => keys.Count == 0 || keys.Contains( l.Key ) ).Select( l => (ProgramLevel?)l ).ToList();
 
-				foreach ( var level in levels ) yield return new ProgramChoice( program.Name, schedule?.Name, level?.Name, program.Id, schedule?.Key, level?.Key );
+				foreach ( var level in levels ) yield return choice with { Schedule = schedule?.Name, Level = level?.Name, ScheduleKey = schedule?.Key, LevelKey = level?.Key };
 			}
 		}
 	}

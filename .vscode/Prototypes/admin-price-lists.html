@@ -381,10 +381,10 @@ body.admin-dragging { user-select: none; -webkit-user-select: none; cursor: grab
 		title: "Edit History",
 		actions: `<a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary">Return to Edits</a>`,
 		body: `<h1 class="visually-hidden">Edit History</h1>
-		<div class="alert alert-secondary">History isn't part of this prototype. It works as on Court Details: a group's history shows its own saves plus every item added, changed or deleted, each with Restore. Reordering isn't recorded, as today.</div>`
+		<div class="alert alert-secondary">History isn't part of this prototype. It works as on Booking Details: a group's history shows its own saves plus every item added, changed or deleted, each with Restore. Reordering isn't recorded, as today.</div>`
 	} );
 
-	const SECTIONS = [ "Site Details", "Membership", "Court Details", "Pro Shop" ];
+	const SECTIONS = [ "Site Details", "Membership", "Booking Details", "Pro Shop" ];
 
 	const layout = ( page, message ) => `
 	<header class="sticky-top mb-4">
@@ -614,7 +614,7 @@ body.admin-dragging { user-select: none; -webkit-user-select: none; cursor: grab
 				<div class="me-auto" style="max-width: 48rem">
 					<p class="proto-eyebrow mb-1">RTC admin prototype · Indoor · Pro Shop</p>
 					<h1 class="h3 mb-1">Pro Shop Price Lists</h1>
-					<p class="text-body-secondary mb-0">Pro Shop lists its price groups like the dashboard lists sites. Manage opens a group: its fields first, then its items, the way Court Details works. Drag the grip to set any order. Everything works: add, edit, delete and reorder.</p>
+					<p class="text-body-secondary mb-0">Pro Shop lists its price groups like the dashboard lists sites. Manage opens a group: its fields first, then its items, the way Booking Details works. Drag the grip to set any order. Everything works: add, edit, delete and reorder.</p>
 				</div>
 				<div class="d-flex flex-wrap gap-2">
 					<div class="btn-group btn-group-sm" role="group" aria-label="Width">

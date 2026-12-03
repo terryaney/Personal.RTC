@@ -64,7 +64,7 @@ public sealed class PublicLayout
 		var other = sites.First( s => s.Code != currentCode );
 
 		var programs = await db.SitePrograms.AsNoTracking()
-			.Where( p => p.Active && !p.IsDeleted )
+			.Where( p => p.Active && !p.IsDeleted && !p.Hidden )
 			.OrderBy( p => p.Sort )
 			.Select( p => new { p.SiteId, p.Group, p.Name, p.Slug } )
 			.ToListAsync();

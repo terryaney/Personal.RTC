@@ -8,7 +8,7 @@ public sealed record BrochureFile(
 	BrochureFile.About? Brochure,
 	BrochureFile.SiteDetailsPart? SiteDetails,
 	BrochureFile.MembershipPart? Membership,
-	BrochureFile.CourtDetailsPart? CourtDetails,
+	BrochureFile.BookingDetailsPart? BookingDetails,
 	BrochureFile.ProShopPart? ProShop,
 	BrochureFile.ProgramsPart? Programs,
 	IReadOnlyList<BrochureFile.UnmatchedRow>? Unmatched,
@@ -23,7 +23,7 @@ public sealed record BrochureFile(
 
 	public sealed record Due( string? Match, string? Label, decimal? Price, string? Period );
 
-	public sealed record CourtDetailsPart( decimal? BallMachineFee, IReadOnlyList<Rate>? Rates );
+	public sealed record BookingDetailsPart( decimal? BallMachineFee, IReadOnlyList<Rate>? Rates );
 
 	public sealed record Rate( string? Match, decimal? Hourly, decimal? Purchase, string? PriceNote, IReadOnlyList<RateTime>? Times, string? AvailableFrom, string? AvailableUntil );
 

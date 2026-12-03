@@ -54,7 +54,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	{
 		"/Admin/SiteDetails/Index" => Join( site.Phone, site.Address?.Split( '\n' )[ 0 ] ),
 		"/Admin/Membership/Index" => Count( await data.MembershipDues.CountAsync( d => d.SiteId == site.Id && !d.IsDeleted ), "due", "dues" ),
-		"/Admin/CourtDetails/Index" => Join(
+		"/Admin/BookingDetails/Index" => Join(
 			Count( await data.CourtRates.CountAsync( r => r.SiteId == site.Id && !r.IsDeleted ), "rate", "rates" ),
 			$"{site.BookingWindowDays}-day booking window"
 		),

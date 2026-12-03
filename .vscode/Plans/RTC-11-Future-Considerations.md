@@ -2,6 +2,13 @@
 
 Started 2026-11-19. Features dropped, or built and hidden, that may be worth bringing back. Each entry says why it's out, what bringing it back takes, and anything kept for it. Nothing here is planned work until Terry moves it to a plan.
 
+## Auto-schedule a class from its schedule (Terry, 2026-12-02)
+**Not built; third on RTC-08's Next list.** A program already holds its schedule: weekly hours per level, and each session's date ranges and skipped days. Staff still book every class on the courts by hand. The importer's demo drop-in already does the core of it: it walks the season's dates, checks the site is open and the court is free, and creates the weekly series with its bookings (`DropInDemo`), though it skips a taken date without reporting it.
+
+**Bring back as:** an **Auto Schedule** action on a program that books its Class/Program time from that schedule, one weekly series per row of hours with skipped days left out. It schedules everything it can, then reports each conflict (the date, the court and what already holds it) for staff to resolve. Terry expects it to be light work, since much of the code is in the importer.
+
+**To decide:** whether a conflict blocks the rest (Terry isn't sure), and which courts a class takes, since a schedule says when a class runs but not where (the demo hard-codes Court 5).
+
 ## Brochure draft extras
 **Deferred 2026-11-19 (Terry).** Brochure drafts ([RTC-12](RTC-12-Brochure-Drafts.md)) publish only when staff click Publish, and only signed-in staff can preview.
 
@@ -86,11 +93,7 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 **Bring back when** unpaid players slip out unnoticed. It needs the browser's permission, given once. The page sets a timer for each reminder when it loads (and on each 2-minute refresh), so it works while Court Availability is open in any tab or window, in the background too. Leaving the page (closing the tab, or going to another page in it) stops the timers; coming back before a reminder's time sets them again, so it still fires. A reminder whose time passed while the page was closed is missed, unless the page shows those on return (a choice for then). Notifying with no page open would need a service worker and push messages, which is more than this needs (Terry asked, 2026-11-28).
 
 ## Instructor-led groups (Terry, 2026-11-28)
-**Not built; RTC-10 question 11.** Pros sometimes run a small drop-in group that isn't a set program, promoted with a flyer and joined by asking at the desk. Today it can be entered as a Private Lesson with an instructor and any number of players. Class/Program bookings can represent named scheduled classes; PCT groups already have their own membership list and linked bookings, but are for fixed court-time groups, not drop-in attendance. None of these supports taking roll after play starts or charging only the people who attended.
-
-**Discussion moved forward (Terry, 2026-12-01, reaffirmed 2026-12-02):** next, after Members and before the remaining small items and Presentation polish (RTC-08). Decide how this relates to classes/events versus a separate Group, how staff add member/guest names after the start once roll call is taken, and how to charge only attendees. This moves the discussion, not implementation; no attendance is inferred from group membership in Member Activity.
-
-**Bring back when** the club wants them named and promoted: an instructor-led program with only the program editor's first step (Details: name, description, instructor), not in Events or the program pages' schedules, that a Private Lesson booking can be tied to, so the desk adds players to it and reports count it.
+**Built in RTC-04 (2026-12-02) and approved 2026-12-03.** Normal programs can opt in to attendance on each Class/Program booking (Record Drop In Names, which also puts the program in the booking picker's Drop In Programs group). A separate Do Not List Class Publicly switch leaves a class out of the public menus and lists: the real per-visit classes record names but stay listed, and John's 4.5 Group (Demo) is hidden. The earlier ideas of a separate Group, Event or named Private Lesson are not needed. An attendee is someone staff actually recorded for that occurrence, not someone inferred from another list. RTC-10 question 11 asks about the guest fee, and question 15 asks whether the club ever wants to hide a class and whether **Instructor Led Drop Ins** should be their own kind of program.
 
 ## PCT groups and their members (Terry, 2026-11-29)
 **Not built.** A PCT booking keeps only its Group Name; it has no players (RTC-04), so closing a court over a PCT booking can only name the group, with no one to contact or email.

@@ -57,12 +57,12 @@ Grouped by the public page where the value will show. "Fix in" is the admin page
 ## Indoor and Outdoor pages, courts
 | What | Stored | Why it's unsure | Fix in |
 |---|---|---|---|
-| Prime-Time on weekends | Sat–Sun 8:00 AM – 10:00 PM | The old text said "All Day Saturday & Sunday"; taken as Court Time's start to Prime-Time's end | Court Details |
-| Court Time window | Mon–Fri 8:00 AM – 4:00 PM | From the old "$24/hour 8am-4pm" line | Court Details |
-| Weekday Play Package rate | $0/hr after $99 per month, available until 2026-11-16 (Expired) | Not offered now; kept for if it returns | Court Details |
-| Outdoor Court Time price | Not set | The old site has no outdoor court fee | Court Details |
-| Public Booking Window | 7 days at both sites | From the old reservation text; Outdoor assumed the same | Court Details |
-| Ball machine fee | Indoor $5 per booking for the public; Outdoor not set | Only typed on the old Indoor page; Outdoor's fee unknown | Court Details |
+| Prime-Time on weekends | Sat-Sun 8:00 AM - 10:00 PM | The old text said "All Day Saturday & Sunday"; taken as Court Time's start to Prime-Time's end | Booking Details |
+| Court Time window | Mon-Fri 8:00 AM - 4:00 PM | From the old "$24/hour 8am-4pm" line | Booking Details |
+| Weekday Play Package rate | $0/hr after $99 per month, available until 2026-11-16 (Expired) | Not offered now; kept for if it returns | Booking Details |
+| Outdoor Court Time price | Not set | The old site has no outdoor court fee | Booking Details |
+| Public Booking Window | 7 days at both sites | From the old reservation text; Outdoor assumed the same | Booking Details |
+| Ball machine fee | Indoor $5 per booking for the public; Outdoor not set | Only typed on the old Indoor page; Outdoor's fee unknown | Booking Details |
 | Indoor Court Time text | The old page's four lines as markdown, with the prices and times now filled from the rates, guest fee and ball machine fee | Wording as typed; the club hasn't seen it with the values filled in | Indoor page code (copy in RTC-11) |
 | Site summaries | From the old home page panels | Wording as typed; links to the site's own page removed | Site Details (with the markdown pattern) |
 

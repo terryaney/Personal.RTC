@@ -36,7 +36,7 @@ Dues, each with `match`, `label`, `price` and `period` ("Month" or "Season"):
 - Senior 65 and up (per Month)
 - Senior Couple (per Month)
 
-## Court Details
+## Booking Details
 `ballMachineFee`: the public's ball machine fee per court booking.
 
 Rates, each with `match` and the fields listed for it. `hourly` is the price per court per hour; `times` is when the rate applies, as `[{ days, from, until }]`; `purchase` is a package's price and `priceNote` what it buys ("per month", "for 10 visits"); `availableFrom` and `availableUntil` are the dates it's offered (Permanent Court Time's season).
@@ -78,7 +78,7 @@ Reply with the JSON as a file named `rtc-indoor-brochure.json` when you can crea
     "processingFee": 35, "cancelFee": 100, "prepayDiscount": 5, "guestFee": 10,
     "dues": [ { "match": "Family", "label": null, "price": 58, "period": "Month" } ]
   },
-  "courtDetails": {
+  "bookingDetails": {
     "ballMachineFee": 5,
     "rates": [ {
       "match": "Prime-Time", "hourly": 30, "purchase": null, "priceNote": null,
@@ -115,6 +115,6 @@ Reply with the JSON as a file named `rtc-indoor-brochure.json` when you can crea
 
 - `brochure.site` is "Indoor", "Outdoor", "Both" or "Other". When it isn't Indoor or Both, return only the `brochure` block.
 - Dates are "YYYY-MM-DD". A skip of one day has the same `first` and `last`.
-- `unmatched[].section` is one of Site Details, Membership, Court Details, Pro Shop, Programs or Other; `details` is what the brochure says and `suggestion` what staff might add or change.
+- `unmatched[].section` is one of Site Details, Membership, Booking Details, Pro Shop, Programs or Other; `details` is what the brochure says and `suggestion` what staff might add or change.
 - `review.unsure` lists each value you aren't sure of, a typo you fixed, or a row matched under another name; `review.notes` is anything else staff should know.
 - Return JSON only, with no comments.

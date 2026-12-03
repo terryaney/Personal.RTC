@@ -36,7 +36,7 @@ public static class BookingHistory
 		Put( values, "Court Display", booking.CourtDisplay );
 		Put( values, "Instructor", booking.Instructor );
 		Put( values, "Reason", booking.Reason );
-		Put( values, "Players", string.Join( "; ", booking.Players.OrderBy( p => p.Sort ).Select( Player ) ) );
+		Put( values, booking.Type == BookingType.Program ? "Who Showed Up" : "Players", string.Join( "; ", booking.Players.OrderBy( p => p.Sort ).Select( Player ) ) );
 		Put( values, "Ball Machine", booking.BallMachine ? "Yes" : null );
 		Put( values, "Desk Notes", booking.Notes );
 
@@ -89,8 +89,9 @@ public static class BookingHistory
 	}
 
 	/// <returns>"Pat Quinlan (guest): Custom $15.50/hr, Guest Fee waived, paid Cash".</returns>
-	private static string Player( BookingPlayer p )
+	internal static string Player( BookingPlayer p )
 	{
+		if ( p.CourtRate is null ) return $"{p.Name}{( p.IsMember ? "" : " (guest)" )}: {ProgramCost.Money( p.RateCents )} per visit{( p.PaidBy is { } by ? $", paid {by}" : p.RateCents == 0 ? "" : ", not paid" )}";
 		var custom = p.CourtRate.Kind == CourtRateKind.Custom ? $" {( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "$0" : "$0.00", CultureInfo.InvariantCulture )}/hr" : "";
 		var fee = p.IsMember ? "" : p.GuestFeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
 		var paid = p.PaidBy is { } method ? $", paid {method}" : ", not paid";

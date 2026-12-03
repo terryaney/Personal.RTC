@@ -9,11 +9,11 @@ interface RateWindow { days: number; from: number; until: number; }
 interface Rate { id: number; name: string; initials: string; kind: string; note: string; available: boolean; windows: RateWindow[]; }
 interface Member { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; }
 /** A program alone, one of its levels (by schedule when it has several), or a club event, with their current names; a typed name has no ids. */
-interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; }
+interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; visitPrice?: number | null; publicVisitPrice?: number | null; }
 interface ProgramChoices { label: string; items: ProgramChoice[]; }
 /** A PCT group; shown is what the public schedule shows for it, its name or "PCT". */
 interface GroupChoice { id: number; name: string; shown: string; }
-interface EditPlayer { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; rateId: number; custom: string; feeWaived: boolean; paid: string | null; }
+interface EditPlayer { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; rateId: number; custom: string; feeWaived: boolean; paid: string | null; visitCents: number | null; }
 interface EditSegment { start: number; courts: number[]; }
 /** A booking opened for Edit Booking; times are minutes after midnight. */
 interface Editing {
@@ -31,13 +31,14 @@ interface Day {
 	programs: ProgramChoices[]; instructors: string[]; groups: GroupChoice[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
 	/** Book Again: the booking a new one replaces; null otherwise. */
 	again: Editing | null;
+	appendOnly: boolean;
 }
 interface Deleted { problem: string | null; message: string | null; }
 /** BookingType names, as the Type picker's values. */
 type BookingType = "Reservation" | "Pct" | "Program" | "PrivateLesson" | "Closed";
 type Paid = "" | "Cash" | "Credit";
 /** A player on the booking; id is null for a guest typed in, added when the booking saves. */
-interface Picked { id: number | null; name: string; email: string | null; guest: boolean; noCharge: boolean; displayMyName: boolean; rate: number; custom: string; touched: boolean; paid: Paid; feeWaived: boolean; }
+interface Picked { id: number | null; name: string; email: string | null; guest: boolean; noCharge: boolean; displayMyName: boolean; rate: number; custom: string; touched: boolean; paid: Paid; feeWaived: boolean; visitCents?: number | null; }
 /** A row of the courts chain: from half hour a (counted from opening), courts c (indexes into Day.courts). */
 interface Row { a: number; c: number[]; }
 interface Segment { c: number; a: number; b: number; }
@@ -147,7 +148,11 @@ export function startBookingDialog(): void {
 	const courtsText = ( v: number[] ): string => !v.length ? "Choose Courts" : v.length === 1 ? `Court ${ d().courts[ v[ 0 ] ] }` : `Courts ${ v.map( j => d().courts[ j ] ).join( ", " ) }`;
 	const nowSlot = (): number => Math.floor( ( d().now - d().opens ) / Step );
 	const type = (): BookingType => typeSel.value as BookingType;
-	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson";
+	const dropIn = (): boolean => type() === "Program" && pickedProgram().visitPrice != null;
+	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson" || dropIn();
+	const visitAmount = ( p: Picked ): string => money( ( p.visitCents ?? ( p.guest ? pickedProgram().publicVisitPrice : null ) ?? pickedProgram().visitPrice! ) / 100 );
+	let recordedIds = new Set<number>();
+	const recorded = ( id: number | null ): boolean => id !== null && recordedIds.has( id );
 
 	/* ---------- courts ---------- */
 	const realFree = (): boolean[][] => d().free.map( s => [ ...s ].map( ch => ch === "1" ) );
@@ -468,6 +473,7 @@ export function startBookingDialog(): void {
 	const rateLine = ( p: Picked ): string => {
 		const fee = !p.guest ? "" : p.feeWaived ? ", Guest Fee waived" : ", with Guest Fee";
 		const paid = p.paid ? `, paid ${ PAY[ p.paid ] }` : ", not paid";
+		if ( dropIn() ) return `<b>${ esc( p.name ) }</b>: ${ visitAmount( p ) } per visit${ paid }`;
 		return `<b>${ esc( p.name ) }</b>${ p.guest ? " (guest)" : "" }: ${ esc( rateById( p.rate ).name ) }${ customText( p, ", " ) }${ customText( p, "" ) ? " per hour" : "" }${ fee }${ paid }`;
 	};
 
@@ -482,11 +488,12 @@ export function startBookingDialog(): void {
 
 	const renderPlayerText = (): void => {
 		const tag = ( p: Picked ): string => {
+			if ( dropIn() ) return `${ p.name } (${ p.guest ? "G, " : "" }${ visitAmount( p ) })`;
 			const parts = [ p.guest ? "G" : "", rateById( p.rate ).initials + customText( p, " " ) + ( p.guest && !p.feeWaived ? " w/GF" : "" ) ].filter( Boolean );
 			return `${ p.name } (${ parts.join( ", " ) })`;
 		};
 
-		pText.textContent = picked.map( tag ).join( ", " ) || "Choose Players";
+		pText.textContent = ( takesPlayers() ? picked.map( tag ).join( ", " ) : "" ) || "Choose Players";
 		pBtn.classList.toggle( "is-empty", !picked.length );
 	};
 
@@ -503,11 +510,12 @@ export function startBookingDialog(): void {
 	};
 
 	const newPlayer = ( m: Omit<Picked, "rate" | "custom" | "touched" | "paid" | "feeWaived"> ): Picked =>
-		( { ...m, rate: rateAt( m ), custom: "", touched: false, paid: "", feeWaived: false } );
+		( { ...m, rate: dropIn() ? 0 : rateAt( m ), custom: "", touched: false, paid: "", feeWaived: false } );
 
 	const memberOption = ( m: Member, on: boolean ): string => {
-		const note = m.guest ? "Guest" : [ m.email || "No email", m.displayMyName ? "Name shown publicly" : "" ].filter( Boolean ).join( " · " );
-		return `<button type="button" class="dropdown-item" role="option" aria-selected="${ on }" data-id="${ m.id }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( m.name ) }<small>${ esc( note ) }</small></span>${ m.guest ? G_CHIP : m.noCharge ? NC_CHIP : "" }</button>`;
+		const note = m.guest ? "Guest" : [ m.email || "No email", !dropIn() && m.displayMyName ? "Name shown publicly" : "" ].filter( Boolean ).join( " · " );
+		if ( d().appendOnly && on && recorded( m.id ) ) return `<button type="button" class="dropdown-item" role="option" aria-selected="true" disabled><span class="rtc-pick-dot"></span>${ esc( m.name ) }</button>`;
+		return `<button type="button" class="dropdown-item" role="option" aria-selected="${ on }" data-id="${ m.id }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( m.name ) }<small>${ esc( note ) }</small></span>${ m.guest ? G_CHIP : m.noCharge && !dropIn() ? NC_CHIP : "" }</button>`;
 	};
 
 	const rateOptions = ( selected: number ): string => {
@@ -530,6 +538,10 @@ export function startBookingDialog(): void {
 			? memberOption( { id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge, displayMyName: p.displayMyName }, true )
 			: `<button type="button" class="dropdown-item" role="option" aria-selected="true" data-gi="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( p.name ) }<small>New guest, added when the booking saves</small></span>${ G_CHIP }</button>`;
 		const fee = p.guest ? ` data-guest-fee="${ p.feeWaived ? "off" : "on" }"` : "";
+		if ( dropIn() ) {
+			const payment = d().appendOnly && recorded( p.id ) ? ( p.paid || "Not paid" ) : paidHtml( p, k );
+			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ visitAmount( p ) } per visit ${ payment }</div></div>`;
+		}
 
 		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-picker data-picker-columns${ fee }>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k ) }</div></div>`;
 	};
@@ -712,6 +724,7 @@ export function startBookingDialog(): void {
 
 	/** A player's rate follows the start until staff pick one. */
 	const updateRateDefaults = (): void => {
+		if ( !takesPlayers() || dropIn() ) return;
 		let changed = false;
 
 		picked.forEach( p => {
@@ -772,6 +785,10 @@ export function startBookingDialog(): void {
 
 		$( "[data-book-end-wrap]" ).hidden = !has || length !== "other";
 		form.querySelectorAll<HTMLElement>( "[data-book-for]" ).forEach( el => el.hidden = !el.dataset.bookFor!.split( " " ).includes( type() ) );
+		$( "[data-book-player-field]" ).hidden = !takesPlayers();
+		$( "#rtcBookPlayersLabel" ).textContent = dropIn() ? "Who Showed Up" : "Players";
+		renderPlayerText();
+		if ( d().appendOnly ) { hideMessages(); return; }
 		syncRepeat();
 
 		if ( has ) {
@@ -802,6 +819,9 @@ export function startBookingDialog(): void {
 	}
 
 	form.addEventListener( "change", e => {
+		if ( e.target === typeSel || e.target === programSel ) {
+			if ( picked.some( p => ( p.rate === 0 ) !== dropIn() ) ) picked = [];
+		}
 		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes], [data-book-display], [data-book-group], [data-book-reason], [data-book-check]" ) ) syncForm();
 	} );
 
@@ -1024,10 +1044,11 @@ export function startBookingDialog(): void {
 		e.preventDefault();
 		if ( saving ) return;
 
-		const w = windowOf();
+		const append = d().appendOnly;
+		const w = append ? [ 0, 0 ] : windowOf();
 		if ( !w ) return showProblem( "Choose a start time for the booking.", "start" );
 
-		const segs = segments();
+		const segs = append ? [] : segments();
 		const empty = segs.find( s => !s.c.length );
 		if ( empty ) return showProblem( `Choose a court for ${ label( empty.a ) }-${ label( empty.b ) }.`, "courts" );
 		if ( type() === "Reservation" && !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
@@ -1036,8 +1057,8 @@ export function startBookingDialog(): void {
 		if ( repeats() && weeks() < 2 ) return showProblem( "Choose an Until date at least a week after this one.", "until" );
 		if ( following() && ( !until.value || until.value < d().date ) ) return showProblem( "Choose an Until date on or after this one.", "until" );
 
-		const players = takesPlayers() ? picked : [];
-		const custom = players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
+		const players = append ? picked.filter( p => !recorded( p.id ) ) : takesPlayers() ? picked : [];
+		const custom = dropIn() ? -1 : players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
 		if ( custom >= 0 ) return showProblem( `Type an hourly price for ${ players[ custom ].name }'s Custom rate, e.g. 15 or $15.50.`, `custom:${ custom }` );
 
 		const body = {
@@ -1070,14 +1091,14 @@ export function startBookingDialog(): void {
 		confirmed = false;
 
 		try {
-			const response = await fetch( root.dataset.bookSave!, {
+			const response = await fetch( append ? root.dataset.bookAttendance! : root.dataset.bookSave!, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
 					Accept: "application/json",
 					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
-				body: JSON.stringify( body )
+				body: JSON.stringify( append ? { bookingId: body.bookingId, players: body.players, confirmed: body.confirmed } : body )
 			} );
 
 			if ( !response.ok ) return showProblem( response.status === 403 ? "Your sign-in no longer makes bookings. Sign in again to save." : "The booking couldn't be saved. Try again.", null );
@@ -1131,11 +1152,22 @@ export function startBookingDialog(): void {
 	/** New Booking, or Edit Booking with its trash can. */
 	const setMode = ( booking: Editing | null ): void => {
 		editing = booking;
+		recordedIds = new Set( booking?.players.map( p => p.id ) );
 		$( "[data-book-heading]" ).textContent = booking ? "Edit Booking" : "New Booking";
 		trash.hidden = !booking;
 		seriesBox.hidden = !booking?.series;
 		$( "[data-book-series-say]" ).textContent = booking?.series ?? "";
 		submitBtn.textContent = booking ? "Save Changes" : "Save Booking";
+		const append = d().appendOnly;
+		root.querySelectorAll<HTMLElement>( "[data-book-fields] > :not([data-book-player-field], [data-book-errors])" ).forEach( el => el.classList.toggle( "d-none", append ) );
+		const summary = $( "[data-book-attendance-summary]" );
+		summary.hidden = !append;
+		if ( append && booking ) {
+			$( "[data-book-heading]" ).textContent = "Add Attendance";
+			summary.textContent = `${ booking.program?.name }: ${ booking.say }. Only an Admin can remove names on past days.`;
+			submitBtn.textContent = "Save Attendance";
+			trash.hidden = seriesBox.hidden = true;
+		}
 	};
 
 	/** Clears the form for the day just loaded. */
@@ -1235,7 +1267,7 @@ export function startBookingDialog(): void {
 
 		picked = b.players.map( p => ( {
 			id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge, displayMyName: p.displayMyName,
-			rate: p.rateId, custom: p.custom, touched: true, paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived
+			rate: p.rateId, custom: p.custom, touched: true, paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived, visitCents: p.visitCents
 		} ) );
 	};
 

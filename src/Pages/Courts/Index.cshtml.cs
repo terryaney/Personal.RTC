@@ -148,6 +148,14 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		return new JsonResult( result );
 	}
 
+	public async Task<IActionResult> OnPostAttendanceAsync( string site, [FromBody] BookingSave.AttendanceInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input?.Players is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+		return new JsonResult( await BookingSave.AppendAttendanceAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) );
+	}
+
 	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
 	public async Task<IActionResult> OnPostMoveAsync( string site, [FromBody] BookingMove.Input? input )
 	{

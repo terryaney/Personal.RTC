@@ -4,9 +4,10 @@ using Rtc.Import;
 using Rtc.Import.Tables;
 
 var householdsOnly = args.Contains( "--sample-households" );
+var dropInOnly = args.Contains( "--sample-drop-in" );
 var builder = Host.CreateApplicationBuilder( new HostApplicationBuilderSettings
 {
-	Args = [ .. args.Where( a => a != "--sample-households" ) ],
+	Args = [ .. args.Where( a => a is not "--sample-households" and not "--sample-drop-in" ) ],
 	ContentRootPath = AppContext.BaseDirectory
 } );
 
@@ -28,7 +29,12 @@ builder.Services.AddScoped<Importer>();
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 
-if ( householdsOnly )
+if ( dropInOnly )
+{
+	var added = await DropInDemo.SeedAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
+	Console.WriteLine( $"Indoor drop-in demo: added {added} bookings without replacing existing data." );
+}
+else if ( householdsOnly )
 {
 	var added = await MemberSeed.SeedHouseholdsAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
 	Console.WriteLine( $"Sample households: added {added} members without replacing existing data." );

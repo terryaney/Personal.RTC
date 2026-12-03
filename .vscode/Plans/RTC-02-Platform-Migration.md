@@ -35,7 +35,7 @@ RTC/
     Pages/
       Home/  Programs/  Courts/  Pros/  Events/  Sites/     public features
       Account/                                              emailed-code login
-      Admin/SiteDetails/  Admin/CourtDetails/  ...          content admin, one folder per area
+      Admin/SiteDetails/  Admin/BookingDetails/  ...        content admin, one folder per area
       Staff/Bookings/  Staff/Rain/                          reservations
       Shared/                                               layouts and partials used by several features
     Configuration/    RtcOptions, rtc-schema.json (appsettings schema)

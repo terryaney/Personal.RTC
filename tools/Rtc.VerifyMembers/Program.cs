@@ -80,6 +80,8 @@ try
 		await SimpleMembershipChecksAsync( address, app.Services );
 		using var scope = app.Services.CreateScope();
 		await TypedGuestChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await DropInChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await DropInListingChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		Console.WriteLine( "PASS: member management, guest audit, authorization, paging, CSV, and household checks." );
 	}
 }
@@ -290,6 +292,132 @@ static async Task BookingChecksAsync( RtcDbContext db )
 	Console.WriteLine( "PASS: booking saves preserve site guest status and historical fees." );
 }
 
+static async Task DropInChecksAsync( RtcDbContext db )
+{
+	db.ChangeTracker.Clear();
+	var now = new DateTime( 2026, 12, 8, 18, 30, 0 );
+	var site = await db.Sites.SingleAsync( s => s.Id == 1 );
+	var program = new SiteProgram { SiteId = site.Id, Name = "Tuesday Drill", Slug = "tuesday-drill", RecordDropInNames = true, PriceCents = 1800, PublicPriceCents = 2800, PriceUnit = "Visit" };
+	var member = new Member { FirstName = "Tuesday", LastName = "Member", DisplayMyName = true };
+	var guest = new Member { FirstName = "Tuesday", LastName = "Visitor" };
+	db.Members.AddRange( member, guest );
+	db.Memberships.Add( new Membership { SiteId = site.Id, Member = member, MembershipDueId = 1 } );
+	db.SitePrograms.Add( program );
+	await db.SaveChangesAsync();
+	var input = new BookingSave.Input( "2026-12-08", 1050, 1140, "Program", [ new( 1050, [ 1 ] ) ], [], false, null, null, null, null, null, true, ProgramId: program.Id, RepeatUntil: "2026-12-22" );
+	var created = await BookingSave.SaveAsync( db, new NoEmail(), site, input, "admin", now, true );
+	Check( created.Saved != null, "Reserve a recurring drop-in without players: " + created.Problem?.Message );
+	var classes = await db.Bookings.Where( b => b.SiteProgramId == program.Id ).OrderBy( b => b.Date ).ToListAsync();
+	BookingSave.PlayerInput Person( int id ) => new( id, null, 0, null, false, null );
+	var edit = input with { BookingId = classes[0].Id, Scope = "following", Players = [ Person( member.Id ), Person( guest.Id ) ] };
+	var saved = await BookingSave.SaveAsync( db, new NoEmail(), site, edit, "desk", now, false );
+	Check( saved.Saved != null, "Take roll after start: " + saved.Problem?.Message );
+	db.ChangeTracker.Clear();
+	var actual = await db.BookingPlayers.Where( p => p.Booking.SiteProgramId == program.Id ).OrderByDescending( p => p.IsMember ).ToListAsync();
+	Check( actual.Count == 2 && actual.All( p => p.BookingId == classes[0].Id && p.GuestFeeCents == 0 && !p.GuestFeeWaived && p.CourtRateId == null ) && actual[0].RateCents == 1800 && actual[1].RateCents == 2800, "Only the attended occurrence gets flat member/public charges, without guest fees." );
+	Check( ( await PublicBookingView.ListAsync( db, site.Id, classes[0].Date ) ).Single( b => b.BookingId == classes[0].Id ).Names.Count == 0, "Class attendance is never public." );
+	Check( await BookingVisits.Query( db, now ).CountAsync( p => p.BookingId == classes[0].Id && !p.IsMember ) == 1, "The drop-in guest counts as a visit." );
+	var unpaid = await PaymentNeeded.ListAsync( db, site.Id, classes[0].Date );
+	Check( unpaid.Count( p => p.BookingId == classes[0].Id ) == 2 && await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Credit, "desk", now ), "Payment Needed takes drop-in payments." );
+	var later = now.AddDays( 1 );
+	var past = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, later, false );
+	Check( past?.AppendOnly == true && past.Booking?.Players.Count == 2, "Past day staff see attendance-only editing." );
+	var denied = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Players = [], Notes = "Denied" }, "desk", later, false );
+	Check( denied.Problem != null, "Past desk staff cannot remove attendance or change booking fields." );
+	await db.SitePrograms.Where( p => p.Id == program.Id ).ExecuteUpdateAsync( s => s.SetProperty( p => p.PublicPriceCents, (int?)null ) );
+	db.ChangeTracker.Clear();
+	var add = await BookingSave.AppendAttendanceAsync( db, site, new( classes[0].Id, [ Person( guest.Id ), new( null, "Dropin Visitor", 0, null, false, "Cash" ) ], true ), "desk", later );
+	Check( add.Saved != null && await db.BookingPlayers.CountAsync( p => p.BookingId == classes[0].Id ) == 3 && await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id && p.MemberId == guest.Id && p.RateCents == 2800 && p.PaidBy == PaymentMethod.Credit ) && await db.BookingPlayers.AnyAsync( p => p.Name == "Dropin Visitor" && p.RateCents == 1800 && p.PaidBy == PaymentMethod.Cash ), "Appending keeps existing payments/prices, and uses the common price when public price is blank." );
+	var removed = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Scope = "one", RepeatUntil = null, Players = [] }, "admin", later, true );
+	Check( removed.Saved != null && !await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id ), "Only Admin can remove past attendance." );
+	Console.WriteLine( "PASS: drop-in roll call, per-visit prices, payment, privacy, series isolation and past-day permissions." );
+}
+
+static async Task DropInListingChecksAsync( string address, RtcDbContext db )
+{
+	db.ChangeTracker.Clear();
+	var site = await db.Sites.SingleAsync( s => s.Id == 1 );
+	SiteProgram Fixture( string name, string slug, ProgramGroup group, bool recordNames, bool hidden ) => new()
+	{
+		SiteId = site.Id, Name = name, Slug = slug, Group = group, Active = true, RecordDropInNames = recordNames, Hidden = hidden,
+		PriceCents = recordNames ? 1500 : null, PriceUnit = recordNames ? "Visit" : null,
+		Levels = [ new() { Key = "L1", Name = "Open" } ], Schedules = [ new() { Key = "S2", Name = "Winter" } ], NextKey = 3
+	};
+	var listed = Fixture( "Listed Drop In", "listed-drop-in", ProgramGroup.Adult, true, false );
+	db.SitePrograms.AddRange(
+		Fixture( "Little Hitters", "little-hitters", ProgramGroup.Junior, false, false ),
+		Fixture( "Plain Clinic", "plain-clinic", ProgramGroup.Adult, false, false ),
+		Fixture( "Quiet Clinic", "quiet-clinic", ProgramGroup.Adult, false, true ),
+		listed,
+		Fixture( "Hidden Drop In", "hidden-drop-in", ProgramGroup.Adult, true, true ) );
+	db.Events.Add( new Event { Title = "Club Mixer", Slug = "club-mixer" } );
+	await db.SaveChangesAsync();
+
+	var groups = ( await BookingDialog.LoadAsync( db, site, new DateOnly( 2026, 12, 8 ), new DateTime( 2026, 12, 8, 12, 0, 0 ), true ) ).Programs;
+	List<string> Picked( string label ) => [ .. groups.Single( g => g.Label == label ).Items.Select( i => i.Name ) ];
+	var dropIns = Picked( "Drop In Programs" );
+	var adults = Picked( "Adults & Seniors" );
+	Check( groups.Select( g => g.Label ).SequenceEqual( [ "Juniors", "Adults & Seniors", "Drop In Programs", "Club Events" ] ), "The Class or Program picker lists Drop In Programs after Adults & Seniors and before Club Events." );
+	Check( dropIns.Contains( "Listed Drop In" ) && dropIns.Contains( "Hidden Drop In" ) && !dropIns.Contains( "Plain Clinic" ) && !dropIns.Contains( "Quiet Clinic" ), "Drop In Programs holds every program that records drop in names, listed or hidden, and no other." );
+	Check( adults.Contains( "Plain Clinic" ) && adults.Contains( "Quiet Clinic" ) && !adults.Contains( "Listed Drop In" ) && !adults.Contains( "Hidden Drop In" ), "A drop in program is offered only under Drop In Programs, and Hidden alone doesn't move a class out of its group." );
+
+	using var visitor = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false } ) { BaseAddress = new Uri( address ) };
+	visitor.DefaultRequestHeaders.Add( "X-Verify-Role", "Anonymous" );
+	using var admin = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+	var pages = new[] { "/indoor", "/courts/indoor", "/indoor/programs/plain-clinic" };
+
+	async Task<string> BodyAsync( HttpClient client, string path )
+	{
+		using var response = await client.GetAsync( path );
+		Check( response.IsSuccessStatusCode, $"GET {path}: {response.StatusCode}" );
+		return await response.Content.ReadAsStringAsync();
+	}
+
+	async Task ListingAsync( bool shown, string when )
+	{
+		foreach ( var path in pages )
+		{
+			var html = await BodyAsync( visitor, path );
+			Check( html.Contains( "/indoor/programs/listed-drop-in" ) == shown, $"{when}: {path} {( shown ? "lists" : "omits" )} Listed Drop In." );
+			Check( !html.Contains( "/indoor/programs/hidden-drop-in" ) && !html.Contains( "/indoor/programs/quiet-clinic" ), $"{path} omits the programs set to Do Not List Class Publicly." );
+		}
+	}
+
+	await ListingAsync( true, "Not hidden" );
+	foreach ( var slug in new[] { "hidden-drop-in", "quiet-clinic" } ) await BodyAsync( visitor, $"/indoor/programs/{slug}" );
+	foreach ( var (path, shown, omitted) in new[] { ( "/hidden-drop-in", "listed-drop-in", "hidden-drop-in" ), ( "/quiet-clinic", "plain-clinic", "quiet-clinic" ) } )
+	{
+		var lost = await Rtc.Web.Pages.Errors.PageNotFound.LoadAsync( db, new FixedTime(), path );
+		Check( lost.Guesses.Any( g => g.Path.EndsWith( "/programs/" + shown ) ) && !lost.Guesses.Any( g => g.Path.EndsWith( "/programs/" + omitted ) ), $"The 404 page for {path} guesses listed programs only." );
+	}
+
+	var editor = $"/admin/indoor/programs/program/{listed.Id}";
+	static bool Switched( string html ) => Regex.Matches( html, "<input[^>]*>" ).Select( m => m.Value ).Single( t => t.Contains( "name=\"Input.Hidden\"" ) && t.Contains( "type=\"checkbox\"" ) ).Contains( "checked" );
+	async Task<HttpResponseMessage> SaveAsync( bool hide )
+	{
+		var token = Regex.Match( await BodyAsync( admin, editor ), "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
+		Check( token.Success, "Antiforgery token present on the Program editor." );
+		return await admin.PostAsync( editor, new FormUrlEncodedContent( new Dictionary<string, string>
+		{
+			["__RequestVerificationToken"] = WebUtility.HtmlDecode( token.Groups[1].Value ),
+			["Input.Name"] = "Listed Drop In", ["Input.Price"] = "15.00", ["Input.PriceUnit"] = "Visit", ["Input.Membership"] = nameof( ProgramMembership.NotRequired ),
+			["Input.RecordDropInNames"] = "true", ["Input.Hidden"] = hide ? "true" : "false"
+		} ) );
+	}
+	async Task<bool> SavedHiddenAsync() => ( await db.SitePrograms.AsNoTracking().SingleAsync( p => p.Id == listed.Id ) ).Hidden;
+
+	var form = await BodyAsync( admin, editor );
+	Check( form.Contains( "Record Drop In Names" ) && form.Contains( "Do Not List Class Publicly" ) && !form.Contains( "Track attendance" ) && !Switched( form ), "The Program editor offers Record Drop In Names and Do Not List Class Publicly, off for a listed class." );
+	var hide = await SaveAsync( true );
+	Check( hide.StatusCode == HttpStatusCode.Redirect && await SavedHiddenAsync(), $"Saving the Program editor with Do Not List Class Publicly on: {hide.StatusCode}." );
+	await ListingAsync( false, "Hidden in the editor" );
+	Check( Switched( await BodyAsync( admin, editor ) ), "The Program editor shows Do Not List Class Publicly on after it is saved." );
+	var show = await SaveAsync( false );
+	Check( show.StatusCode == HttpStatusCode.Redirect && !await SavedHiddenAsync(), $"Saving the Program editor with Do Not List Class Publicly off: {show.StatusCode}." );
+	await ListingAsync( true, "Listed again in the editor" );
+	Console.WriteLine( "PASS: Drop In Programs picker group, and Do Not List Class Publicly in the editor, menu, site and program pages, 404 guesses, with direct URLs still open." );
+}
+
 static async Task TypedGuestChecksAsync( RtcDbContext db )
 {
 	var site = await db.Sites.SingleAsync( s => s.Id == 1 );
@@ -358,11 +486,15 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	using var client = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
 	var members = "/admin/club/members";
 	var audit = "/admin/club/reports/guest-audit";
+	var auditReturn = audit + "?view=30&q=Person&p=2";
+	static string? ReturnOf( string href ) => Regex.Match( WebUtility.HtmlDecode( href ), "[?&]returnUrl=([^&]*)" ) is { Success: true } found ? Uri.UnescapeDataString( found.Groups[1].Value ) : null;
+	static List<string?> ReturnsOf( string html, string page ) => [ .. Regex.Matches( html, $"href=\"([^\"]*/members/{page}/\\d+\\?[^\"]*)\"" ).Select( match => ReturnOf( match.Groups[1].Value ) ) ];
 	foreach ( var view in new[] { "all", "guests" } )
 	{
 		var list = await client.GetStringAsync( members + "?view=" + view );
 		Check( !list.Contains( "/members/merge/" ) && !list.Contains( ">Actions</span>" ),
-			"Members hides Merge and its unused Actions column." );
+			"Members hides Merge until the presentation toggle is on, with no Actions column." );
+		Check( Regex.Matches( list, "class=\"admin-row-link\"" ).Count == 25, "Each Members row has one link that opens the person on row click." );
 	}
 	var simpleEditor = await client.GetStringAsync( members + "/member/100" );
 	Check( Regex.Matches( simpleEditor, "data-simple-member" ).Count == 2 && !simpleEditor.Contains( "data-membership-primary" )
@@ -389,7 +521,26 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	Check( enabledMerge.StatusCode == HttpStatusCode.Redirect && enabledMerge.Headers.Location?.OriginalString == members + "?view=guests"
 		&& enabledMerge.Headers.GetValues( "Set-Cookie" ).Any( value => value.Contains( PresentationSettings.MergeCookie ) && value.Contains( "httponly", StringComparison.OrdinalIgnoreCase ) ),
 		"Presentation writes a cookie and returns to the current view." );
-	Check( ( await client.GetStringAsync( members + "?view=guests" ) ).Contains( "/members/merge/" ), "Merge presentation toggle restores the guest action." );
+	var guestsOn = await client.GetStringAsync( members + "?view=guests" );
+	Check( guestsOn.Contains( "/members/merge/" ), "Merge presentation toggle restores the guest action." );
+	Check( Regex.Matches( guestsOn, "/members/merge/\\d+(?:\\?[^\"]*)?\"" ).Count == 25 && !( await client.GetStringAsync( members + "?view=members" ) ).Contains( "/members/merge/" ),
+		"Merge with Existing shows once per guest row and never for a member." );
+	var guestMergeReturns = ReturnsOf( guestsOn, "merge" );
+	Check( guestMergeReturns.Count == 25 && guestMergeReturns.All( url => url == members + "?view=guests&sort=name&dir=asc" ),
+		"Members Merge links return to the list's view, filter, page and sort." );
+	var auditOn = await client.GetStringAsync( audit ) + await client.GetStringAsync( audit + "?p=2" );
+	var auditMergeIds = Regex.Matches( auditOn, "/admin/club/members/merge/(\\d+)(?:\\?[^\"]*)?\"" ).Select( match => int.Parse( match.Groups[1].Value, CultureInfo.InvariantCulture ) ).ToList();
+	Check( auditMergeIds.Count == 30 && !auditMergeIds.Contains( 102 ) && auditOn.Contains( "/admin/club/members/member/102?returnUrl=" ),
+		"Guest Audit offers Merge with Existing only to people who are still guests, and always offers Manage." );
+	foreach ( var auditPageUrl in new[] { audit + "?view=7&p=2", auditReturn } )
+	{
+		var auditPage = await client.GetStringAsync( auditPageUrl );
+		var auditRows = Regex.Matches( auditPage, "class=\"admin-row-link\"" ).Count;
+		var manageReturns = ReturnsOf( auditPage, "member" );
+		var mergeReturns = ReturnsOf( auditPage, "merge" );
+		Check( auditRows > 0 && manageReturns.Count == auditRows * 2 && mergeReturns.Count == auditRows && manageReturns.Concat( mergeReturns ).All( url => url == auditPageUrl ),
+			"Guest Audit Manage and Merge links return to the view, filter and page they came from: " + auditPageUrl );
+	}
 	await PostAsync( "/admin/presentation", new() { ["feature"] = "merge", ["enabled"] = "false", ["returnUrl"] = members } );
 	await PostAsync( "/admin/presentation", new() { ["feature"] = "membership", ["enabled"] = "true", ["returnUrl"] = members } );
 	Check( ( await PostAsync( "/admin/presentation", new() { ["feature"] = "unknown", ["enabled"] = "true", ["returnUrl"] = members } ) ).StatusCode == HttpStatusCode.BadRequest
@@ -415,12 +566,20 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	var page1 = await client.GetStringAsync( audit );
 	var page2 = await client.GetStringAsync( audit + "?p=2" );
 	Check( Regex.Matches( page1, "<tr>" ).Count == 26 && Regex.Matches( page2, "<tr>" ).Count == 7, "Rendered pages contain 25 then 6 people." );
+	Check( Regex.Matches( page1, "class=\"admin-row-link\"" ).Count == 25 && Regex.Matches( page2, "class=\"admin-row-link\"" ).Count == 6
+		&& !page1.Contains( "/members/merge/" ) && !page2.Contains( "/members/merge/" ),
+		"Guest Audit rows open their person on click and hide Merge until the presentation toggle is on." );
+	Check( ( await client.GetStringAsync( "/admin/club/reports" ) ).Contains( "class=\"admin-row-link\"" ), "Reports rows open their report on click." );
 	var csv = await client.GetStringAsync( audit + "?handler=Csv" );
 	Check( csv.Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Length == 32, "CSV includes every row, not just 25." );
 	Check( csv.Contains( "\"'=Formula,\"\"Name\"\"\"" ), "CSV quotes and neutralizes spreadsheet formulas." );
 	Check( ( await client.GetStringAsync( audit + "?handler=Csv&q=guest3@example.test" ) ).Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Length == 2, "CSV uses the same filter." );
 	Check( ( await client.GetAsync( audit + "?view=bad" ) ).StatusCode == HttpStatusCode.BadRequest, "Invalid view rejected." );
-	Check( ( await client.GetAsync( audit + "?p=999" ) ).StatusCode == HttpStatusCode.NotFound, "Out-of-range page rejected." );
+	var pastEnd = await client.GetAsync( audit + "?p=999" );
+	var pastEndFiltered = await client.GetAsync( audit + "?q=guest3@example.test&p=999" );
+	Check( pastEnd.StatusCode == HttpStatusCode.Redirect && pastEnd.Headers.Location?.OriginalString == audit + "?view=7&p=2"
+		&& pastEndFiltered.StatusCode == HttpStatusCode.Redirect && pastEndFiltered.Headers.Location?.OriginalString == audit + "?view=7&q=guest3@example.test",
+		"An out-of-range Guest Audit page falls back to the last valid page while preserving view and filter." );
 	Check( ( await client.GetAsync( audit + "?p=abc" ) ).StatusCode == HttpStatusCode.BadRequest, "Invalid page rejected." );
 	var activity = members + "/member/100/Activity";
 	var activityFirst = await client.GetStringAsync( activity + "/1" );
@@ -602,8 +761,21 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		db.PctGroups.Add( new PctGroup { SiteId = 1, Name = "Archived merge fixture", IsDeleted = true, MemberIds = [ 1, 100 ] } );
 		await db.SaveChangesAsync();
 	}
+	var mergeReturnPage = await client.GetStringAsync( members + "/merge/1?returnUrl=" + Uri.EscapeDataString( auditReturn ) );
+	var encodedAuditReturn = WebUtility.HtmlEncode( auditReturn );
+	Check( mergeReturnPage.Contains( $"href=\"{encodedAuditReturn}\" class=\"btn btn-secondary\"" )
+		&& Regex.IsMatch( mergeReturnPage, "name=\"ReturnUrl\"[^>]*value=\"" + Regex.Escape( encodedAuditReturn ) + "\"" ),
+		"Merge Cancel and the posted form preserve the Guest Audit URL." );
+	foreach ( var invalidUrl in new[] { "https://example.test/away", "//example.test/away", members + "/member/100", "/admin/club/reports", audit + "/other", audit + "-other?view=all" } )
+	{
+		var refusedPage = await client.GetStringAsync( members + "/merge/1?returnUrl=" + Uri.EscapeDataString( invalidUrl ) );
+		Check( refusedPage.Contains( $"href=\"{members}\" class=\"btn btn-secondary\"" ), "Merge Cancel refuses off-site, other-page and lookalike return URLs: " + invalidUrl );
+	}
 	var merged = await PostAsync( members + "/merge/1", new() { ["MemberId"] = "100" } );
-	Check( merged.StatusCode == HttpStatusCode.Redirect, "Guest merge succeeds." );
+	Check( merged.StatusCode == HttpStatusCode.Redirect && merged.Headers.Location?.OriginalString == members, "Guest merge succeeds and returns to the Members list by default." );
+	var mergedFromAudit = await PostAsync( members + "/merge/31", new() { ["MemberId"] = "100", ["ReturnUrl"] = auditReturn } );
+	Check( mergedFromAudit.StatusCode == HttpStatusCode.Redirect && mergedFromAudit.Headers.Location?.OriginalString == auditReturn,
+		"A merge started from Guest Audit returns to that page." );
 	using ( var scope = services.CreateScope() )
 	{
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
@@ -684,6 +856,10 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	Check( returnEditor.Contains( $"href=\"{encodedReturn}\" class=\"btn btn-secondary\"" )
 		&& Regex.IsMatch( returnEditor, "name=\"ReturnUrl\"[^>]*value=\"" + Regex.Escape( encodedReturn ) + "\"" ),
 		"Cancel and the posted form preserve the originating list URL." );
+	var auditEditor = await client.GetStringAsync( editLink.Split( '?' )[0] + "?returnUrl=" + Uri.EscapeDataString( auditReturn ) );
+	Check( auditEditor.Contains( $"href=\"{encodedAuditReturn}\" class=\"btn btn-secondary\"" )
+		&& Regex.IsMatch( auditEditor, "name=\"ReturnUrl\"[^>]*value=\"" + Regex.Escape( encodedAuditReturn ) + "\"" ),
+		"Cancel and the posted form preserve the Guest Audit URL." );
 	var invalidReturnFields = Fields( "", "Person", 1 );
 	invalidReturnFields["ReturnUrl"] = returnUrl;
 	var validation = await PostAsync( editLink, invalidReturnFields );
@@ -707,6 +883,15 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 			fields["ReturnUrl"] = invalidUrl;
 			var refused = await PostAsync( editLink.Split( '?' )[0], fields );
 			Check( refused.Headers.Location?.OriginalString == members, "A return URL cannot navigate externally or build a member-to-member return chain." );
+		}
+		foreach ( var (target, expected) in new[]
+		{
+			( auditReturn, auditReturn ), ( audit, audit ), ( "/admin/club/reports", members ), ( audit + "/other", members ), ( audit + "-other?view=all", members )
+		} )
+		{
+			fields["ReturnUrl"] = target;
+			var routed = await PostAsync( editLink.Split( '?' )[0], fields );
+			Check( routed.Headers.Location?.OriginalString == expected, "Save returns to a Guest Audit URL but refuses other report paths, sub-paths and lookalikes: " + target );
 		}
 	}
 	var missingPage = await client.GetAsync( members + "?view=guests&q=DoesNotExist&p=2&sort=outdoor&dir=desc" );
@@ -759,7 +944,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		if ( mode.Success && !fields.ContainsKey( "FullMembership" ) ) fields["FullMembership"] = mode.Groups[1].Value;
 		return await client.PostAsync( path, new FormUrlEncodedContent( fields ) );
 	}
-	static IEnumerable<int> MemberIds( string html ) => Regex.Matches( html, "href=\"/admin/club/members/member/(\\d+)(?:\\?[^\"]*)?\"" ).Select( match => int.Parse( match.Groups[ 1 ].Value, CultureInfo.InvariantCulture ) );
+	static IEnumerable<int> MemberIds( string html ) => Regex.Matches( html, "href=\"/admin/club/members/member/(\\d+)(?:\\?[^\"]*)?\" class=\"admin-row-link\"" ).Select( match => int.Parse( match.Groups[ 1 ].Value, CultureInfo.InvariantCulture ) );
 	static Dictionary<string, string> Fields( string first, string last, int due ) => new()
 	{
 		["Input.FirstName"] = first, ["Input.LastName"] = last,

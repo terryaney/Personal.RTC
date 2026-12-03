@@ -93,6 +93,26 @@
 			</select>
 			<span asp-validation-for="Input.Membership"></span>
 		</div>
+		@* The blank label keeps each switch level with the Membership input; it shows only where the column shares that row. *@
+		<div class="col-sm-6 col-lg-3">
+			<div class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</div>
+			<div class="form-control-plaintext">
+				<div class="form-check form-switch mb-0">
+					<input asp-for="Input.RecordDropInNames" class="form-check-input" role="switch" />
+					<label asp-for="Input.RecordDropInNames" class="form-check-label"></label>
+				</div>
+			</div>
+			<span asp-validation-for="Input.RecordDropInNames"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<div class="form-label d-none d-lg-block" aria-hidden="true">&nbsp;</div>
+			<div class="form-control-plaintext">
+				<div class="form-check form-switch mb-0">
+					<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
+					<label asp-for="Input.Hidden" class="form-check-label"></label>
+				</div>
+			</div>
+		</div>
 	</div>
 
 	<div class="mb-4"><partial name="_ProgramText" model="@( new ProgramModel.TextBox( "Input_Lede", "Description", "Input.Lede", Model.Input.Lede, Model.LedePreview, 4 ) )" /></div>

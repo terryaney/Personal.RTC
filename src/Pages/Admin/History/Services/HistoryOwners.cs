@@ -22,7 +22,7 @@ public static class HistoryOwners
 	public static readonly IReadOnlyList<HistoryOwner> All =
 	[
 		new( "/Admin/SiteDetails/Index", nameof( Site ) ),
-		new( "/Admin/CourtDetails/Index", nameof( Site ) ),
+		new( "/Admin/BookingDetails/Index", nameof( Site ) ),
 		new( "/Admin/PageText/Index", nameof( Site ) ),
 		new( "/Admin/Membership/Index", nameof( Site ) ),
 		new( "/Admin/ProShop/Index", nameof( Site ) ),
@@ -78,7 +78,7 @@ public static class HistoryOwners
 				new( title, ownerUrl )
 			];
 		} ),
-		new( "/Admin/CourtDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>
+		new( "/Admin/BookingDetails/Rate", nameof( CourtRate ), async ( db, url, values, ownerUrl ) =>
 		{
 			var id = Id( values, "id" );
 			var name = await db.CourtRates.Where( r => r.Id == id ).Select( r => r.Name ).SingleOrDefaultAsync();

@@ -51,7 +51,7 @@ public static partial class PageNotFound
 		var courtsPath = HomeHero.CourtsPath( currentCode );
 
 		var programs = await db.SitePrograms.AsNoTracking()
-			.Where( p => p.Active && !p.IsDeleted )
+			.Where( p => p.Active && !p.IsDeleted && !p.Hidden )
 			.OrderBy( p => p.Sort )
 			.Select( p => new { p.SiteId, p.Group, p.Name, p.ShortName, p.Slug } )
 			.ToListAsync();

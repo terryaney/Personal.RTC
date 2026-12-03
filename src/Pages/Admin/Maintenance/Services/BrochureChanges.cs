@@ -43,10 +43,10 @@ public sealed partial class BrochureChanges
 
 	private static readonly Part DetailsPart = new( "details", SiteDetails.IndexModel.Title, "Site Details", "/Admin/SiteDetails/Index" );
 	private static readonly Part MembershipPart = new( "membership", Membership.IndexModel.Title, "Membership", "/Admin/Membership/Index" );
-	private static readonly Part CourtPart = new( "court", CourtDetails.IndexModel.Title, "Court Details", "/Admin/CourtDetails/Index" );
+	private static readonly Part BookingPart = new( "booking", BookingDetails.IndexModel.Title, "Booking Details", "/Admin/BookingDetails/Index" );
 	private static readonly Part ProShopPart = new( "proshop", ProShop.IndexModel.Title, "Pro Shop", "/Admin/ProShop/Index" );
 	private static readonly Part ProgramsPart = new( "programs", Programs.IndexModel.Title, "Programs", "/Admin/Programs/Index" );
-	private static readonly IReadOnlyList<Part> Parts = [ DetailsPart, MembershipPart, CourtPart, ProShopPart, ProgramsPart ];
+	private static readonly IReadOnlyList<Part> Parts = [ DetailsPart, ProShopPart, MembershipPart, BookingPart, ProgramsPart ];
 
 	private const int MaxCents = 1_000_000;
 
@@ -76,7 +76,7 @@ public sealed partial class BrochureChanges
 	/// <summary>The AI's rows that matched nothing, then the rows and values it matched that the draft couldn't take.</summary>
 	public IReadOnlyList<NotImported> Unmatched => unmatched;
 
-	/// <summary>The draft's rows the brochure doesn't mention, e.g. "Court Details: Weekday Play Package"; they're left as they are.</summary>
+	/// <summary>The draft's rows the brochure doesn't mention, e.g. "Booking Details: Weekday Play Package"; they're left as they are.</summary>
 	public IReadOnlyList<string> NotMentioned => notMentioned;
 
 	/// <summary>The AI's notes, and its unsure reasons for rows with no change.</summary>
@@ -97,7 +97,7 @@ public sealed partial class BrochureChanges
 		result.CheckSite();
 		result.CompareDetails( site, file.SiteDetails );
 		await result.CompareMembershipAsync( draft, site, file.Membership );
-		await result.CompareCourtDetailsAsync( draft, site, file.CourtDetails );
+		await result.CompareBookingDetailsAsync( draft, site, file.BookingDetails );
 		await result.CompareProShopAsync( draft, site, file.ProShop );
 		await result.CompareProgramsAsync( draft, site, file.Programs );
 		result.AddAiUnmatched( file.Unmatched );
@@ -207,7 +207,7 @@ public sealed partial class BrochureChanges
 		notMentioned.AddRange( dues.Where( d => !mentioned.Contains( d ) ).Select( d => $"{MembershipPart.Title}: Dues › {d.Label}" ) );
 	}
 
-	private async Task CompareCourtDetailsAsync( RtcDbContext draft, Site site, BrochureFile.CourtDetailsPart? file )
+	private async Task CompareBookingDetailsAsync( RtcDbContext draft, Site site, BrochureFile.BookingDetailsPart? file )
 	{
 		var rates = await draft.CourtRates
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted && r.Kind != CourtRateKind.NoCharge && r.Kind != CourtRateKind.Custom )
@@ -217,7 +217,7 @@ public sealed partial class BrochureChanges
 
 		if ( file is not null )
 		{
-			Money( CourtPart, "", "ballMachineFee", "Ball Machine Fee", site, site.BallMachineFeeCents, file.BallMachineFee, v => site.BallMachineFeeCents = v );
+			Money( BookingPart, "", "ballMachineFee", "Ball Machine Fee", site, site.BallMachineFeeCents, file.BallMachineFee, v => site.BallMachineFeeCents = v );
 
 			foreach ( var row in file.Rates ?? [] )
 			{
@@ -225,18 +225,18 @@ public sealed partial class BrochureChanges
 
 				if ( rate is null )
 				{
-					NoRow( CourtPart, "a rate", row.Match, row.Hourly is null ? null : $"{Show( row.Hourly )} per hour" );
+					NoRow( BookingPart, "a rate", row.Match, row.Hourly is null ? null : $"{Show( row.Hourly )} per hour" );
 					continue;
 				}
 
 				mentioned.Add( rate );
-				rowEditor = new Editor( "/Admin/CourtDetails/Rate", $"{CourtPart.Title} › {rate.Name}", rate.Id );
+				rowEditor = new Editor( "/Admin/BookingDetails/Rate", $"{BookingPart.Title} › {rate.Name}", rate.Id );
 				CompareRate( rate, row );
 			}
 		}
 
 		rowEditor = null;
-		notMentioned.AddRange( rates.Where( r => !mentioned.Contains( r ) ).Select( r => $"{CourtPart.Title}: Rates › {r.Name}" ) );
+		notMentioned.AddRange( rates.Where( r => !mentioned.Contains( r ) ).Select( r => $"{BookingPart.Title}: Rates › {r.Name}" ) );
 	}
 
 	private void CompareRate( CourtRate rate, BrochureFile.Rate row )
@@ -246,12 +246,12 @@ public sealed partial class BrochureChanges
 		var available = rate.Kind is CourtRateKind.Pct or CourtRateKind.Promotion;
 		var purchase = rate.Kind is CourtRateKind.Promotion;
 
-		Money( CourtPart, rate.Name, "hourly", $"{label} · Per Hour", rate, rate.HourlyCents, row.Hourly, v => rate.HourlyCents = v );
+		Money( BookingPart, rate.Name, "hourly", $"{label} · Per Hour", rate, rate.HourlyCents, row.Hourly, v => rate.HourlyCents = v );
 
 		if ( purchase )
 		{
-			Money( CourtPart, rate.Name, "purchase", $"{label} · Purchase Price", rate, rate.PurchaseCents, row.Purchase, v => rate.PurchaseCents = v );
-			Text( CourtPart, rate.Name, "priceNote", $"{label} · Price Note", rate, rate.PriceNote, row.PriceNote, v => rate.PriceNote = v, Exact );
+			Money( BookingPart, rate.Name, "purchase", $"{label} · Purchase Price", rate, rate.PurchaseCents, row.Purchase, v => rate.PurchaseCents = v );
+			Text( BookingPart, rate.Name, "priceNote", $"{label} · Price Note", rate, rate.PriceNote, row.PriceNote, v => rate.PriceNote = v, Exact );
 		}
 
 		if ( windows && row.Times is { Count: > 0 } times )
@@ -260,18 +260,18 @@ public sealed partial class BrochureChanges
 
 			if ( parsed is null )
 			{
-				Bad( CourtPart, $"{label} · When", JsonSerializer.Serialize( times ), problem! );
+				Bad( BookingPart, $"{label} · When", JsonSerializer.Serialize( times ), problem! );
 			}
 			else
 			{
-				Offer( CourtPart, rate.Name, "times", $"{label} · When", rate, SameJson( rate.Windows, parsed ), Windows( rate.Windows ), Windows( parsed ), () => rate.Windows = parsed );
+				Offer( BookingPart, rate.Name, "times", $"{label} · When", rate, SameJson( rate.Windows, parsed ), Windows( rate.Windows ), Windows( parsed ), () => rate.Windows = parsed );
 			}
 		}
 
 		if ( available )
 		{
-			Date( CourtPart, rate.Name, "availableFrom", $"{label} · Available From", rate, rate.AvailableFrom, row.AvailableFrom, v => rate.AvailableFrom = v );
-			Date( CourtPart, rate.Name, "availableUntil", $"{label} · Available Until", rate, rate.AvailableUntil, row.AvailableUntil, v => rate.AvailableUntil = v );
+			Date( BookingPart, rate.Name, "availableFrom", $"{label} · Available From", rate, rate.AvailableFrom, row.AvailableFrom, v => rate.AvailableFrom = v );
+			Date( BookingPart, rate.Name, "availableUntil", $"{label} · Available Until", rate, rate.AvailableUntil, row.AvailableUntil, v => rate.AvailableUntil = v );
 		}
 	}
 

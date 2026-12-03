@@ -8,6 +8,7 @@ namespace Rtc.Import.Tables;
 /// With <c>Import:SampleData</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
 /// Indoor from Terry's sheets (RTC-04), Outdoor a summer guess, each date cut to its site's hours; players are the seeded made-up members only.
 /// Classes and PCT are weekly series, one per template and weekday, ending on the last sample date (Terry, 2026-11-30).
+/// A template court that another import step already holds (the drop-in demo) is left out.
 /// </summary>
 public static class SampleBookingImport
 {
@@ -92,6 +93,8 @@ public static class SampleBookingImport
 
 		var sites = await db.Sites.ToListAsync( cancellationToken );
 		var courts = await db.Courts.Where( c => c.Active ).ToListAsync( cancellationToken );
+		var held = ( await db.BookingSlots.Where( s => s.Date >= first && s.Date <= last ).Select( s => new { s.CourtId, s.Date, s.Slot } ).ToListAsync( cancellationToken ) )
+			.Select( s => ( s.CourtId, s.Date, s.Slot ) ).ToHashSet();
 		var rates = await db.CourtRates.Where( r => !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync( cancellationToken );
 		var instructors = await db.Pros.Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync( cancellationToken );
 		var programs = await db.SitePrograms.Where( p => !p.IsDeleted ).ToListAsync( cancellationToken );
@@ -99,6 +102,14 @@ public static class SampleBookingImport
 		var random = new Random( 2026 );
 		var weights = members.Sum( m => m.Bookings + 1 );
 		var series = new Dictionary<(int Site, DayOfWeek Day, Template Template), BookingSeries>();
+
+		bool Held( int courtId, DateOnly date, Template t )
+		{
+			var begin = ( t.Start.Hour * 60 + t.Start.Minute ) / BookingSegment.SlotMinutes;
+			var finish = ( t.End.Hour * 60 + t.End.Minute ) / BookingSegment.SlotMinutes;
+
+			return Enumerable.Range( begin, finish - begin ).Any( slot => held.Contains( ( courtId, date, slot ) ) );
+		}
 
 		foreach ( var site in sites.OrderBy( s => s.Id ) )
 		{
@@ -110,6 +121,10 @@ public static class SampleBookingImport
 				foreach ( var template in Templates( site.Code, date ) )
 				{
 					if ( Cut( template, day.Ranges ) is not { } cut ) continue;
+
+					var free = cut.Courts.Where( number => !Held( courts.Single( c => c.SiteId == site.Id && c.Number == number ).Id, date, cut ) ).ToArray();
+					if ( free.Length == 0 ) continue;
+					cut = cut with { Courts = free };
 
 					var program = cut.Type == BookingType.Program ? programs.FirstOrDefault( p => p.SiteId == site.Id && string.Equals( p.Name, cut.Name, StringComparison.OrdinalIgnoreCase ) ) : null;
 
@@ -196,7 +211,7 @@ public static class SampleBookingImport
 					table.Row(
 						site.Name, date.ToString( "ddd MMM d", CultureInfo.InvariantCulture ), SiteHours.Clock( cut.Start ), SiteHours.Clock( cut.End ), cut.Type,
 						cut.Type == BookingType.Pct ? PctGroup.PublicLabel( booking.PctGroup ) : booking.ProgramName ?? booking.Instructor, string.Join( ", ", cut.Courts ),
-						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate.Name}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
+						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate!.Name}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
 					);
 				}
 			}

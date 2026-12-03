@@ -11,18 +11,18 @@ public static class SiteSections
 		/// <returns>True when <paramref name="page"/> is in this section's folder: the section page or one of its child pages.</returns>
 		public bool Holds( string? page ) => page?.StartsWith( Page[ ..( Page.LastIndexOf( '/' ) + 1 ) ], StringComparison.Ordinal ) == true;
 
-		/// <summary>The section's folder under <c>/Admin</c> ("CourtDetails").</summary>
+		/// <summary>The section's folder under <c>/Admin</c> ("BookingDetails").</summary>
 		public string Folder => Page.Split( '/' )[ 2 ];
 	}
 
 	public static readonly IReadOnlyList<Section> All =
 	[
 		new( "/Admin/SiteDetails/Index", SiteDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.Photo ) ], "Name, contact details and brochure", "admin-i-list" ),
-		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee", "admin-i-address-book" ),
-		new( "/Admin/CourtDetails/Index", CourtDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates", "admin-i-court" ),
-		new( "/Admin/Seasons/Index", Seasons.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteSeason ), nameof( Rtc.Web.Data.SiteException ) ], "Season dates, weekly hours and ball machines", "admin-i-clock" ),
-		new( "/Admin/PctGroups/Index", PctGroups.IndexModel.Title, [ nameof( Rtc.Web.Data.PctGroup ) ], Icon: "admin-i-repeat" ),
 		new( "/Admin/ProShop/Index", ProShop.IndexModel.Title, [ nameof( Rtc.Web.Data.PriceGroup ), nameof( Rtc.Web.Data.PriceItem ), nameof( Rtc.Web.Data.Photo ) ], "Stringing, string and service prices", "admin-i-store" ),
+		new( "/Admin/Seasons/Index", Seasons.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteSeason ), nameof( Rtc.Web.Data.SiteException ) ], "Season dates, weekly hours and ball machines", "admin-i-clock" ),
+		new( "/Admin/Membership/Index", Membership.IndexModel.Title, [ nameof( Rtc.Web.Data.MembershipDue ) ], "Dues, fees and the guest fee", "admin-i-address-book" ),
+		new( "/Admin/BookingDetails/Index", BookingDetails.IndexModel.Title, [ nameof( Rtc.Web.Data.CourtRate ) ], "Booking window, ball machine fee and rates", "admin-i-court" ),
+		new( "/Admin/PctGroups/Index", PctGroups.IndexModel.Title, [ nameof( Rtc.Web.Data.PctGroup ) ], Icon: "admin-i-repeat" ),
 		new( "/Admin/Programs/Index", Programs.IndexModel.Title, [ nameof( Rtc.Web.Data.SiteProgram ) ], "Programs start, registration dates, prices, levels, schedules and sessions", "admin-i-users" ),
 		new( "/Admin/PageText/Index", PageText.IndexModel.Title, [ nameof( Rtc.Web.Data.PageText ) ] )
 	];
@@ -33,13 +33,13 @@ public static class SiteSections
 	/// <summary>The club-wide pages, under <c>/admin/club/</c>.</summary>
 	public static readonly IReadOnlyList<Section> Club =
 	[
-		new( "/Admin/Members/Index", Members.IndexModel.Title, [ nameof( Rtc.Web.Data.Member ) ], Icon: "admin-i-address-book" ),
-		new( "/Admin/Reports/Index", Reports.IndexModel.Title, [], Icon: "admin-i-list" ),
-		new( "/Admin/HomePage/Index", HomePage.IndexModel.Title, [ nameof( Rtc.Web.Data.Photo ) ], Icon: "admin-i-house" ),
 		new( "/Admin/WhatsNew/Index", WhatsNew.IndexModel.Title, [ nameof( Rtc.Web.Data.Update ) ], Icon: "admin-i-bullhorn" ),
 		new( "/Admin/Events/Index", Events.IndexModel.Title, [ nameof( Rtc.Web.Data.Event ), nameof( Rtc.Web.Data.EventOccurrence ) ], Icon: "admin-i-trophy" ),
+		new( "/Admin/Media/Index", Media.IndexModel.Title, [ nameof( Rtc.Web.Data.MediaFile ), nameof( Rtc.Web.Data.Document ) ], Icon: "admin-i-image" ),
+		new( "/Admin/HomePage/Index", HomePage.IndexModel.Title, [ nameof( Rtc.Web.Data.Photo ) ], Icon: "admin-i-house" ),
 		new( "/Admin/Pros/Index", Pros.IndexModel.Title, [ nameof( Rtc.Web.Data.Pro ) ], Icon: "admin-i-circle-user" ),
-		new( "/Admin/Media/Index", Media.IndexModel.Title, [ nameof( Rtc.Web.Data.MediaFile ), nameof( Rtc.Web.Data.Document ) ], Icon: "admin-i-image" )
+		new( "/Admin/Members/Index", Members.IndexModel.Title, [ nameof( Rtc.Web.Data.Member ) ], Icon: "admin-i-address-book" ),
+		new( "/Admin/Reports/Index", Reports.IndexModel.Title, [], Icon: "admin-i-list" )
 	];
 
 	/// <summary>The sub-nav for a site: Page Text only when <see cref="PageBlocks"/> has blocks for it.</summary>

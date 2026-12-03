@@ -62,7 +62,7 @@ For 2 and 3, also ask for whatever the section lists as needed that he hasn't gi
 **Needs:** the JSON's path, the brochure it read, the AI tool and model (and plan, such as "ChatGPT free"), and whether it was given the current `{site}-rules.md`.
 
 1. **Shape.** Check that it parses the way `BrochureFile.Parse` would (a ``` fence is fine). Check that every `match` is copied exactly from the rules file: program and level `match` values are keys such as `junior-development` and `big-dog`; the other rows use names. Check that dates are `YYYY-MM-DD`, times are 24-hour `HH:mm`, and `null` is used for a value the brochure doesn't state.
-2. **Values.** Go section by section against the PDF: Membership, Court Details, Pro Shop, Programs (price, public price, unit, sessions with ranges and skips, weekly hours by day and level). Mark each value right, wrong, missed or invented.
+2. **Values.** Go section by section against the PDF: Membership, Booking Details, Pro Shop, Programs (price, public price, unit, sessions with ranges and skips, weekly hours by day and level). Mark each value right, wrong, missed or invented.
 3. **Judgement.** Check that `review.unsure` covers the real doubts (conflicting prices, typos it corrected, a row matched under another name) and only those. Check that `unmatched` holds the priced things that have no row, with useful suggestions, and that `review.notes` says something staff can use.
 4. **What Confirm Changes would show.** Optionally compare it with the draft (`sqlite3 -readonly`) by the rules in RTC-12, "Comparing", to predict the changes and the "already right" count without running Process.
 5. **Report.**

@@ -2,7 +2,6 @@ namespace Rtc.Web.Data;
 
 public enum PaymentMethod { Cash, Credit }
 
-/// <summary>A player on a Reservation or Private Lesson, with the rate they pay.</summary>
 public class BookingPlayer
 {
 	public int Id { get; set; }
@@ -20,9 +19,10 @@ public class BookingPlayer
 	public int GuestFeeCents { get; set; }
 	/// <summary>Null until the player has paid.</summary>
 	public PaymentMethod? PaidBy { get; set; }
-	public int CourtRateId { get; set; }
-	public CourtRate CourtRate { get; set; } = null!;
-	/// <summary>The rate's hourly price per court when booked, or the price typed for a Custom rate.</summary>
+	/// <summary>Null for a program visit, which is not priced by court time.</summary>
+	public int? CourtRateId { get; set; }
+	public CourtRate? CourtRate { get; set; }
+	/// <summary>The hourly court rate or, without a court rate, the attendee's flat per-visit charge.</summary>
 	public int RateCents { get; set; }
 	public int Sort { get; set; }
 }

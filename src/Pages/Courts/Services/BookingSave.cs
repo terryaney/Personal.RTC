@@ -37,6 +37,8 @@ public static class BookingSave
 	/// <param name="Scope">A series date: "one" or "following".</param>
 	public sealed record DeleteInput( int BookingId, string? Scope = null );
 
+	public sealed record AttendanceInput( int BookingId, IReadOnlyList<PlayerInput> Players, bool Confirmed );
+
 	/// <param name="Problem">Why it wasn't deleted; null once it is.</param>
 	/// <param name="Message">"Deleted: Reservation, Court 4, 4pm-5pm, Sunday, November 29."</param>
 	public sealed record Deleted( string? Problem, string? Message );
@@ -218,6 +220,14 @@ public static class BookingSave
 			? await BookingHistory.WithParts( db ).Where( b => b.SeriesId == rule.Id && b.Date > end && b.CancelledAt == null ).OrderBy( b => b.Date ).ToListAsync()
 			: [];
 		follow = [ .. follow.Where( b => !cut.Contains( b ) ) ];
+		if ( follow.Append( existing ).Any( b => b is { Type: BookingType.Program, Players.Count: > 0 } && ( type != BookingType.Program || b.SiteProgramId != details.ProgramId ) ) )
+		{
+			return Fail( "Remove the recorded attendance on each affected date before changing its program or booking type.", "program" );
+		}
+		if ( type == BookingType.Program && input.Players.Count > 0 && details.DropIn is null )
+		{
+			return Fail( "This program does not record drop-in names. Reopen the booking before saving.", "program" );
+		}
 
 		// A new series' dates, or the weeks a longer Until adds after the series' last date.
 		List<DateOnly> later = until is not { } through ? []
@@ -286,6 +296,16 @@ public static class BookingSave
 		var added = new List<string>();
 		var guestRows = new Dictionary<string, Member>( StringComparer.OrdinalIgnoreCase );
 
+		if ( details.DropIn is { } dropIn )
+		{
+			if ( booking.Type != BookingType.Program )
+			{
+				db.BookingPlayers.RemoveRange( booking.Players );
+				booking.Players.Clear();
+			}
+			if ( await ApplyAttendanceAsync( db, booking, dropIn, input.Players, added, input.Confirmed, appendOnly: false ) is { } issue ) return issue;
+		}
+
 		try
 		{
 			if ( effects.Count > 0 ) await BookingClose.ApplyAsync( db, effects, staff, now );
@@ -328,7 +348,8 @@ public static class BookingSave
 
 			if ( effects.Count > 0 ) await BookingClose.EmailAsync( email, site, date, input.Start, input.End, closedCourts, details.Reason!, effects );
 
-			return new Result( null, null, Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null, RepeatFacts( series ) ) with { Following = follow.Count } );
+			var done = Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null, RepeatFacts( series ) );
+			return new Result( null, null, WithAttendance( done, booking ) with { Following = follow.Count } );
 		}
 		catch ( DbUpdateException )
 		{
@@ -338,6 +359,7 @@ public static class BookingSave
 		// Only the date open in the dialog takes its Paid; other dates keep their own, so a later lesson isn't marked paid.
 		async Task FillAsync( Booking row, bool edited )
 		{
+			var keepAttendance = type == BookingType.Program && ( row.Type == BookingType.Program || edited && details.DropIn is not null );
 			row.Start = Time( input.Start );
 			row.End = Time( input.End );
 			row.Type = type;
@@ -366,6 +388,7 @@ public static class BookingSave
 				}
 			}
 
+			if ( keepAttendance ) return;
 			var players = row.Players.GroupBy( p => p.MemberId ).ToDictionary( g => g.Key, g => g.First() );
 			var kept = new HashSet<BookingPlayer>();
 			var sort = 0;
@@ -559,22 +582,86 @@ public static class BookingSave
 			.Select( g => new Stretch( Minutes( g.Key.Start ), Minutes( g.Key.End ), [ .. g.Select( s => s.Court.Number ).Distinct().Order() ] ) )
 			.ToList();
 
-		var lines = booking.Players
+		var lines = booking.Players.Where( p => p.CourtRate is not null )
 			.OrderBy( p => p.Sort )
-			.Select( p => new Line( p.Member, p.Name, p.CourtRate, p.RateCents, !p.IsMember, p.GuestFeeWaived, p.PaidBy ) )
+			.Select( p => new Line( p.Member, p.Name, p.CourtRate!, p.RateCents, !p.IsMember, p.GuestFeeWaived, p.PaidBy ) )
 			.ToList();
 
 		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
 		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason, booking.ProgramSchedule, booking.ProgramLevel, booking.CourtDisplay );
 		List<Fact> repeat = booking.Series is { } series ? [ new( "Repeats", [ BookingRepeat.Say( series ) ] ) ] : [];
 
-		return Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [], null, repeat );
+		return WithAttendance( Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [], null, repeat ), booking );
+	}
+
+	private static Saved WithAttendance( Saved saved, Booking booking ) => booking.Type == BookingType.Program && booking.Players.Count > 0
+		? saved with { Facts = [ .. saved.Facts, new Fact( "Who Showed Up", [ .. booking.Players.OrderBy( p => p.Sort ).Select( BookingHistory.Player ) ] ) ] }
+		: saved;
+
+	public static async Task<Result> AppendAttendanceAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, DateTime now )
+	{
+		await using var transaction = await db.Database.BeginTransactionAsync();
+		var booking = await BookingHistory.WithParts( db ).Include( b => b.SiteProgram ).SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id && b.CancelledAt == null && !b.MovedInside );
+		if ( booking is not { Type: BookingType.Program, SiteProgram: { RecordDropInNames: true } program } || booking.Date >= DateOnly.FromDateTime( now ) )
+			return Fail( "Reopen a past drop-in class to add attendance.", "players" );
+
+		var before = BookingHistory.Snapshot( booking );
+		if ( await ApplyAttendanceAsync( db, booking, program, input.Players, [], input.Confirmed, appendOnly: true ) is { } issue ) return issue;
+		booking.UpdatedAt = now;
+		booking.UpdatedBy = staff;
+		BookingHistory.Add( db, booking, HistoryAction.Modified, before, BookingHistory.Snapshot( booking ), staff, now );
+		await db.SaveChangesAsync();
+		await transaction.CommitAsync();
+		return new Result( null, null, Describe( booking ) );
+	}
+
+	private static async Task<Result?> ApplyAttendanceAsync( RtcDbContext db, Booking booking, SiteProgram program, IReadOnlyList<PlayerInput> inputs, List<string> added, bool confirmed, bool appendOnly )
+	{
+		if ( program.PriceCents is not { } price || !string.Equals( program.PriceUnit, "Visit", StringComparison.OrdinalIgnoreCase ) )
+			return Fail( "Set the program's Price per Visit before recording attendance.", "program" );
+		if ( inputs.Any( p => p.PaidBy is not ( null or nameof( PaymentMethod.Cash ) or nameof( PaymentMethod.Credit ) ) ) )
+			return Fail( "Choose Cash or Credit, or leave the attendee unpaid.", "players" );
+		var ids = inputs.Select( p => p.MemberId ).OfType<int>().Distinct().ToList();
+		var members = await db.Members.Include( m => m.Memberships ).Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null ).ToDictionaryAsync( m => m.Id );
+		if ( ids.Count != members.Count ) return Fail( "An attendee is no longer on the member list. Pick them again.", "players" );
+		var names = inputs.Where( p => p.MemberId is null ).Select( p => TitleCase( p.Name ) ).Distinct().ToList();
+		if ( names.Any( name => !name.Contains( ' ' ) ) ) return Fail( "Type a first and last name for each new guest.", "players" );
+		if ( !confirmed && names.Count > 0 ) return new Result( null, new Check( [], [ .. names.Select( name => new CheckGuest( LastFirst( name ), true, false ) ) ] ), null );
+		var guests = new Dictionary<string, Member>();
+		foreach ( var name in names ) guests.Add( name, await GuestAsync( db, name, added ) );
+
+		var original = booking.Players.ToList();
+		var byMember = original.ToDictionary( p => p.Member );
+		var kept = new HashSet<Member>();
+		var sort = original.Count == 0 ? 0 : original.Max( p => p.Sort );
+		foreach ( var input in inputs )
+		{
+			var member = input.MemberId is { } id ? members[ id ] : guests[ TitleCase( input.Name ) ];
+			if ( !kept.Add( member ) ) continue;
+			if ( !byMember.TryGetValue( member, out var attendee ) )
+			{
+				var isMember = member.Memberships.Any( m => m.SiteId == program.SiteId );
+				attendee = new BookingPlayer { Member = member, Name = $"{member.FirstName} {member.LastName}", IsMember = isMember, RateCents = isMember ? price : program.PublicPriceCents ?? price, Sort = ++sort };
+				booking.Players.Add( attendee );
+			}
+			else if ( appendOnly ) continue;
+			attendee.PaidBy = input.PaidBy switch { nameof( PaymentMethod.Cash ) => PaymentMethod.Cash, nameof( PaymentMethod.Credit ) => PaymentMethod.Credit, _ => null };
+		}
+		if ( !appendOnly )
+		{
+			foreach ( var gone in original.Where( p => !kept.Contains( p.Member ) ) )
+			{
+				booking.Players.Remove( gone );
+				db.BookingPlayers.Remove( gone );
+			}
+		}
+		return null;
 	}
 
 	/// <summary>A type's own fields, trimmed, with blanks as null; a PCT booking's group is null for No Group.</summary>
 	/// <param name="ProgramName">The program's or event's current name, or a typed name; <paramref name="ProgramSchedule"/> and <paramref name="ProgramLevel"/> likewise.</param>
 	private sealed record Detail( Problem? Problem, PctGroup? Group = null, string? ProgramName = null, string? Instructor = null, string? Reason = null, string? ProgramSchedule = null, string? ProgramLevel = null, string? CourtDisplay = null,
-		int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null );
+		int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, SiteProgram? DropIn = null );
 
 	/// <returns><paramref name="details"/> with the picked program's or event's current names, or the problem when it was deleted meanwhile; a typed name as it is.</returns>
 	/// <param name="existing">The booking being edited: a program, level, schedule or event it already has stays allowed after a delete.</param>
@@ -594,7 +681,7 @@ public static class BookingSave
 				: program.Levels.FirstOrDefault( l => l.Key == levelKey )?.Name ?? ( kept && existing!.ProgramLevelKey == levelKey ? existing.ProgramLevel : null );
 			if ( ( details.ScheduleKey is not null && schedule is null ) || ( details.LevelKey is not null && level is null ) ) return details with { Problem = new Problem( again, "program" ) };
 
-			return details with { ProgramName = program.Name, ProgramSchedule = schedule, ProgramLevel = level, EventId = null };
+			return details with { ProgramName = program.Name, ProgramSchedule = schedule, ProgramLevel = level, EventId = null, DropIn = program.RecordDropInNames ? program : null };
 		}
 
 		if ( details.EventId is { } eventId )

@@ -28,18 +28,20 @@ else
 							</a>
 						</th>
 					}
-					@if ( Model.ShowMerge )
-					{
-						<th scope="col" class="d-none d-md-table-cell"><span class="visually-hidden">Actions</span></th>
-					}
 				</tr>
 			</thead>
 			<tbody>
 				@foreach ( var member in Model.Members )
 				{
+					var name = $"{member.FirstName} {member.LastName}";
+					var manageUrl = Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = member.Id, returnUrl = Model.ReturnUrl } )!;
+					IReadOnlyList<RowMenu.Link>? links = Model.MergeSupport && !member.Memberships.Any() ? [ new( "Merge with Existing", Url.Page( "/Admin/Members/Merge", new { site = AdminSite.Club, id = member.Id, returnUrl = Model.ReturnUrl } )!, "admin-i-users" ) ] : null;
 					<tr>
 						<td>
-							<a asp-page="/Admin/Members/Member" asp-route-site="club" asp-route-id="@member.Id" asp-route-returnUrl="@Model.ReturnUrl">@member.FirstName @member.LastName</a>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="@( new RowMenu( name, manageUrl, EditLabel: "Manage", Links: links ) )" />
+								<span><a href="@manageUrl" class="admin-row-link">@name</a></span>
+							</div>
 						</td>
 						<td data-label="Contact" class="text-break">
 							@if ( !string.IsNullOrEmpty( member.Email ) ) { <div>@member.Email</div> }
@@ -56,15 +58,6 @@ else
 										<span class="badge rounded-pill admin-chip" role="img" aria-label="Primary member" title="Primary member">P</span>
 									}
 								</div>
-							</td>
-						}
-						@if ( Model.ShowMerge )
-						{
-							<td class="text-end">
-								@if ( !member.Memberships.Any() )
-								{
-									<a asp-page="/Admin/Members/Merge" asp-route-site="club" asp-route-id="@member.Id" class="btn btn-sm btn-outline-secondary">Merge</a>
-								}
 							</td>
 						}
 					</tr>

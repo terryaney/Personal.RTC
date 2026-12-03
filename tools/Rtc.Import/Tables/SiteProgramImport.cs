@@ -8,7 +8,7 @@ namespace Rtc.Import.Tables;
 public static partial class SiteProgramImport
 {
 	/// <param name="Variant">A schedule of the program with the same slug (JD Evening, JD Saturday), folded into it.</param>
-	private sealed record Approved( string Slug, ProgramGroup Group, string? Variant = null );
+	private sealed record Approved( string Slug, ProgramGroup Group, string? Variant = null, bool RecordDropInNames = false );
 
 	private static readonly Dictionary<string, Approved> programs = new()
 	{
@@ -17,14 +17,14 @@ public static partial class SiteProgramImport
 		[ "Junior.JD" ] = new( "junior-development", ProgramGroup.Junior ),
 		[ "Junior.JD.Saturday" ] = new( "junior-development", ProgramGroup.Junior, "Saturday" ),
 		[ "Junior.APD" ] = new( "advanced-player-development", ProgramGroup.Junior ),
-		[ "Adult.InstructionalLeague" ] = new( "instructional-leagues", ProgramGroup.Adult ),
+		[ "Adult.InstructionalLeague" ] = new( "instructional-leagues", ProgramGroup.Adult, RecordDropInNames: true ),
 		[ "Adult.GroupLessons" ] = new( "group-lessons", ProgramGroup.Adult ),
 		[ "Adult.DrillPlay" ] = new( "drill-and-play", ProgramGroup.Adult ),
-		[ "Adult.LiveBall" ] = new( "live-ball-games", ProgramGroup.Adult ),
-		[ "Adult.Cardio" ] = new( "cardio-tennis", ProgramGroup.Adult ),
-		[ "Adult.BootCamp" ] = new( "boot-camp", ProgramGroup.Adult ),
-		[ "Adult.TGIThursday" ] = new( "tgi-thursday", ProgramGroup.Adult ),
-		[ "Senior.Doubles" ] = new( "senior-doubles", ProgramGroup.Senior )
+		[ "Adult.LiveBall" ] = new( "live-ball-games", ProgramGroup.Adult, RecordDropInNames: true ),
+		[ "Adult.Cardio" ] = new( "cardio-tennis", ProgramGroup.Adult, RecordDropInNames: true ),
+		[ "Adult.BootCamp" ] = new( "boot-camp", ProgramGroup.Adult, RecordDropInNames: true ),
+		[ "Adult.TGIThursday" ] = new( "tgi-thursday", ProgramGroup.Adult, RecordDropInNames: true ),
+		[ "Senior.Doubles" ] = new( "senior-doubles", ProgramGroup.Senior, RecordDropInNames: true )
 	};
 
 	/// <summary>Timetable column header → the level name it stands for.</summary>
@@ -171,6 +171,7 @@ public static partial class SiteProgramImport
 				};
 
 				SetCost( row, program.ID, site.Code, block, where, notes, context );
+				SetDropInNames( row, approved, where, context );
 				SetMembershipAndNotes( row, program.ID, site.Code, block, where, notes, context );
 				SetRegistration( row, block, where, notes, context );
 				row.Notes = notes.Count == 0 ? null : string.Join( "\n", notes );
@@ -391,6 +392,25 @@ public static partial class SiteProgramImport
 		row.PublicPriceCents = match.Groups[ "public" ].Success ? Parse.Cents( match.Groups[ "public" ].Value ) : null;
 		var unit = match.Groups[ "unit" ].Value.Trim();
 		row.PriceUnit = string.Equals( unit, "time", StringComparison.OrdinalIgnoreCase ) ? "Visit" : unit;
+	}
+
+	private static void SetDropInNames( SiteProgram row, Approved approved, string where, Context context )
+	{
+		if ( !approved.RecordDropInNames )
+		{
+			return;
+		}
+
+		where = $"{where} Cost";
+		var price = $"{Money( row.PriceCents )}{( row.PriceUnit is null ? "" : $" per {row.PriceUnit}" )}";
+		if ( row.PriceUnit != "Visit" || row.PriceCents is null )
+		{
+			context.Table.NotParsed( where, price, "Approved to record drop in names but has no per-visit price; left off" );
+			return;
+		}
+
+		row.RecordDropInNames = true;
+		context.Table.Moved( where, price, "RecordDropInNames = true, Hidden = false (Terry, 2026-12-02 and 2026-12-03)" );
 	}
 
 	/// <summary>A program has no registration fields (Terry, 2026-11-22): a date must match the site's Registration Opens, and a note becomes a Take Note line.</summary>

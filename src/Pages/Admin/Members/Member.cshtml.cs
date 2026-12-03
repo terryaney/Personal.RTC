@@ -64,14 +64,14 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 	public string? ConfirmationToken { get; private set; }
 	public IReadOnlyList<SiteLine> Sites { get; private set; } = [];
 	public string Heading => Id is null ? "Add Member" : $"{Input.FirstName} {Input.LastName}".Trim();
-	public string BackUrl
+	public string BackUrl => BackUrlFor( Url, ReturnUrl );
+
+	public static string BackUrlFor( IUrlHelper url, string? returnUrl )
 	{
-		get
-		{
-			var list = Url.Page( "/Admin/Members/Index", new { site = AdminSite.Club } )!;
-			return ReturnUrl is { } requested && Url.IsLocalUrl( requested )
-				&& ( requested == list || requested.StartsWith( list + "?", StringComparison.Ordinal ) ) ? requested : list;
-		}
+		var list = url.Page( "/Admin/Members/Index", new { site = AdminSite.Club } )!;
+		var audit = url.Page( "/Admin/Reports/GuestAudit", new { site = AdminSite.Club } )!;
+		return returnUrl is not null && url.IsLocalUrl( returnUrl )
+			&& new[] { list, audit }.Any( page => returnUrl == page || returnUrl.StartsWith( page + "?", StringComparison.Ordinal ) ) ? returnUrl : list;
 	}
 
 	public async Task<IActionResult> OnGetAsync()

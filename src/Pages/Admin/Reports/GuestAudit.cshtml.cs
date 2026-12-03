@@ -19,11 +19,13 @@ public sealed class GuestAuditModel( RtcDbContext db, TimeProvider time ) : Page
 	[BindProperty( SupportsGet = true, Name = "p" )]
 	public int PageNumber { get; set; } = 1;
 	public IReadOnlyList<GuestAudit.Row> Rows { get; private set; } = [];
+	public IReadOnlyList<int> MergeableIds { get; private set; } = [];
 	public int Total { get; private set; }
 	public int Pages => Math.Max( 1, (int)Math.Ceiling( Total / (double)PageSize ) );
 	public ListFilter Filter => new( "Guests to View", SelectedView, [ ( "7", "Last 7 Days" ), ( "30", "Last 30 Days" ), ( "all", "All Guests" ) ], Query, PageUrl( 1, false ) );
 	public ListPaging Paging => new( PageNumber, Pages, PageNumber > 1 ? PageUrl( PageNumber - 1 ) : null, PageNumber < Pages ? PageUrl( PageNumber + 1 ) : null );
 	public string DownloadUrl => Url.Page( "/Admin/Reports/GuestAudit", "Csv", new { site = AdminSite.Club, view = SelectedView, q = Query } )!;
+	public string ReturnUrl => PageUrl( PageNumber );
 
 	public async Task<IActionResult> OnGetAsync()
 	{
@@ -31,8 +33,13 @@ public sealed class GuestAuditModel( RtcDbContext db, TimeProvider time ) : Page
 		Query = FormValues.Text( Query );
 		var rows = GuestAudit.Query( db, ClubTime.Now( time ), SelectedView, Query );
 		Total = await rows.CountAsync();
-		if ( PageNumber > Pages ) return NotFound();
+		if ( PageNumber > Pages ) return LocalRedirect( PageUrl( Pages ) );
 		Rows = await rows.Skip( ( PageNumber - 1 ) * PageSize ).Take( PageSize ).ToListAsync();
+		if ( PresentationSettings.MergeSupport( HttpContext ) )
+		{
+			var ids = Rows.Select( r => r.MemberId ).ToList();
+			MergeableIds = await Members.MergeModel.Guests( db.Members ).Where( m => ids.Contains( m.Id ) ).Select( m => m.Id ).ToListAsync();
+		}
 		return Page();
 	}
 

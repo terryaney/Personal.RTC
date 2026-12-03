@@ -142,7 +142,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 			[ "Data Value", "&#91;indoor.site.guest-fee](value)", "$10, filled in from the admin pages; Data Values inserts one" ],
 		];
 
-		/* Mock uses of Court Details' values */
+		/* Mock uses of Booking Details' values */
 		const USES = [
 			{ title: "Page Text · Indoor › Court Time", uses: [ "indoor.rates.court-time.hourly", "indoor.rates.prime-time.hourly", "indoor.site.ball-machine-fee" ],
 			  body: "<p>Court time is <strong>$24</strong> an hour, or <strong>$30</strong> during prime time. The ball machine is <strong>$5</strong> a booking.</p>" },
@@ -155,7 +155,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		const CHECKS = [
 			{ title: "Site Details", note: "Programs start, registration dates, brochure PDF", done: true },
 			{ title: "Membership", note: "Dues and fees", done: true },
-			{ title: "Court Details", note: "Booking window, ball machine fee, court rates", here: pageKey === "court" },
+			{ title: "Booking Details", note: "Booking window, ball machine fee, court rates", here: pageKey === "court" },
 			{ title: "Pro Shop", note: "Stringing and string prices" },
 			{ title: "Programs", note: "0 of 12 programs updated" },
 			{ title: "Page Text", note: "Court Time and other site copy", here: pageKey === "editor" },
@@ -169,8 +169,8 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		};
 
 		const page = pageKey === "editor"
-			? { site: "Indoor", section: "Page Text", sections: [ "Site Details", "Membership", "Court Details", "Pro Shop", "Page Text" ], heading: "Court Time", path: "/rtc/admin/indoor/page-text/1" }
-			: { site: "Indoor", section: "Court Details", sections: [ "Site Details", "Membership", "Court Details", "Pro Shop", "Page Text" ], heading: "Court Details", path: "/rtc/admin/indoor/court-details" };
+			? { site: "Indoor", section: "Page Text", sections: [ "Site Details", "Membership", "Booking Details", "Pro Shop", "Page Text" ], heading: "Court Time", path: "/rtc/admin/indoor/page-text/1" }
+			: { site: "Indoor", section: "Booking Details", sections: [ "Site Details", "Membership", "Booking Details", "Pro Shop", "Page Text" ], heading: "Booking Details", path: "/rtc/admin/indoor/booking-details" };
 
 		const subnavPanes = [ ...( pageKey === "court" ? [ "usage" ] : [] ), ...( maintenance ? [ "checklist" ] : [] ) ];
 		const openButton = ( id, cls ) => {
@@ -181,7 +181,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 		const crumbs = `<li class="breadcrumb-item"><a href="#">${icon( "dash", "admin-crumb-ico" )}Dashboard</a></li><li class="breadcrumb-item"><a href="#">Indoor</a></li>`
 			+ ( pageKey === "editor"
 				? `<li class="breadcrumb-item"><a href="#">Page Text</a></li><li class="breadcrumb-item active" aria-current="page">Court Time</li>`
-				: `<li class="breadcrumb-item active" aria-current="page">Court Details</li>` );
+				: `<li class="breadcrumb-item active" aria-current="page">Booking Details</li>` );
 
 		app.innerHTML = `
 			<header class="sticky-top mb-4" data-head>
@@ -243,7 +243,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 
 		function courtHtml() {
 			return `
-				<h1 class="visually-hidden">Court Details</h1>
+				<h1 class="visually-hidden">Booking Details</h1>
 				<h2 class="h5 border-bottom pb-2">Reservations</h2>
 				<div class="row g-3 mb-3">
 					<div class="col-sm-6 col-lg-3"><div class="admin-label-row"><label class="form-label" for="f-window">Booking Window</label>${chip( "site.booking-window" )}</div><div class="input-group"><input id="f-window" class="form-control text-end" value="7"><span class="input-group-text">days</span></div></div>
@@ -449,7 +449,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 				<h1 class="h3 mb-1">Side Panels for Help, Usage and the Checklist</h1>
 				<p class="text-body-secondary mb-3" style="max-width: 60rem">Data Values, Formatting Examples, Usage and the maintenance Checklist each open in a panel that slides in from the right, one at a time. The page stays usable while it's open, so Insert drops a value at the cursor.</p>
 				<div class="d-flex flex-wrap gap-2 proto-controls">
-					<div class="btn-group btn-group-sm" role="group" aria-label="Page">${radio( "page", "editor", "Page Text Editor", view.page === "editor" )}${radio( "page", "court", "Court Details", view.page === "court" )}</div>
+					<div class="btn-group btn-group-sm" role="group" aria-label="Page">${radio( "page", "editor", "Page Text Editor", view.page === "editor" )}${radio( "page", "court", "Booking Details", view.page === "court" )}</div>
 					<div class="btn-group btn-group-sm" role="group" aria-label="Width">${radio( "width", "desktop", "Full Width", !view.phone )}${radio( "width", "phone", "Phone", view.phone )}</div>
 					<input type="checkbox" class="btn-check" id="maintenance" ${view.maintenance ? "checked" : ""}><label class="btn btn-sm btn-outline-success" for="maintenance">Indoor in Seasonal Maintenance Mode</label>
 				</div>
@@ -466,7 +466,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 					<li><strong>Opening:</strong> Data Values and Formatting Examples sit in the Text heading's row; Usage and Checklist are sub-nav buttons beside View History. Below 576px the buttons show icons only.</li>
 					<li><strong>The panel:</strong> a Bootstrap offcanvas with no backdrop and page scroll left on, so staff can type, scroll and Insert while it's open. It sits under the sticky header, 26rem wide, covering the right side; on phones it's a bottom sheet over the lower 72% of the screen. One pane at a time: another button swaps the content, the same button closes it. Escape closes it and focus returns to the button.</li>
 					<li><strong>Insert on a phone:</strong> the panel closes, the value lands at the cursor and the textarea flashes green. On wider screens the panel stays open.</li>
-					<li><strong>Usage:</strong> replaces both the Data Key Usage section at the bottom of Site Details, Membership, Court Details and Pro Shop, and the chip's "Where This Value Is Used" modal. A chip opens Usage filtered to its value; the grey X removes the filter.</li>
+					<li><strong>Usage:</strong> replaces both the Data Key Usage section at the bottom of Site Details, Membership, Booking Details and Pro Shop, and the chip's "Where This Value Is Used" modal. A chip opens Usage filtered to its value; the grey X removes the filter.</li>
 					<li><strong>Checklist:</strong> on every admin page of a site in Seasonal Maintenance Mode, with the current page marked. Staff tick items; Publish (leaving the mode) waits for all of them.</li>
 					<li>Values, usage cards and checklist items are mock data.</li>
 				</ul>

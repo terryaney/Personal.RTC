@@ -11,10 +11,13 @@ public sealed class MergeModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	[BindProperty( SupportsGet = true )]
 	public int Id { get; set; }
+	[BindProperty( SupportsGet = true )]
+	public string? ReturnUrl { get; set; }
 	[BindProperty, Required, Display( Name = "Merge Into" ), Rule( "Choose a member." )]
 	public int? MemberId { get; set; }
 	public string GuestName { get; private set; } = "";
 	public IReadOnlyList<Member> Choices { get; private set; } = [];
+	public string BackUrl => MemberModel.BackUrlFor( Url, ReturnUrl );
 
 	public async Task<IActionResult> OnGetAsync()
 	{
@@ -65,15 +68,17 @@ public sealed class MergeModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
 		TempData[ "Message" ] = $"Merged {GuestName} into {target.FirstName} {target.LastName} and permanently deleted the duplicate guest. Booking names, fees and payments were kept.";
-		return RedirectToPage( "/Admin/Members/Index", new { site = AdminSite.Club } );
+		return LocalRedirect( BackUrl );
 	}
 
 	private async Task<Member?> LoadAsync()
 	{
-		var guest = await db.Members.SingleOrDefaultAsync( m => m.Id == Id && !m.Memberships.Any() && m.MergedIntoMemberId == null );
+		var guest = await Guests( db.Members ).SingleOrDefaultAsync( m => m.Id == Id );
 		if ( guest is null ) return null;
 		GuestName = $"{guest.FirstName} {guest.LastName}";
 		Choices = await db.Members.Where( m => m.Id != Id && m.Memberships.Any() && m.MergedIntoMemberId == null ).OrderBy( m => m.LastName ).ThenBy( m => m.FirstName ).ToListAsync();
 		return guest;
 	}
+
+	public static IQueryable<Member> Guests( IQueryable<Member> members ) => members.Where( m => !m.Memberships.Any() && m.MergedIntoMemberId == null );
 }

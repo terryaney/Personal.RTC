@@ -7,11 +7,11 @@ using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.History;
 
-namespace Rtc.Web.Pages.Admin.CourtDetails;
+namespace Rtc.Web.Pages.Admin.BookingDetails;
 
 public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	public const string Title = "Court Details";
+	public const string Title = "Booking Details";
 
 	/// <param name="UsedIn">The page texts and code that use the rate's values.</param>
 	public sealed record RateRow( int Id, string Name, bool BuiltIn, string PerHour, string? Purchase, string Availability, IReadOnlyList<DataValues.UseLocation> UsedIn );
@@ -63,7 +63,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Saved the {site.Name} court details.";
+		TempData[ "Message" ] = $"Saved the {site.Name} booking details.";
 
 		return RedirectToPage();
 	}

@@ -15,7 +15,7 @@
 	ViewData[ "Title" ] = $"{site.ShortName} Court Availability";
 	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the next {Model.BookingWindowDays} days.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Courts;
-	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Court Details", Url.Page( "/Admin/CourtDetails/Index", new { site = site.Code } )! );
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Booking Details", Url.Page( "/Admin/BookingDetails/Index", new { site = site.Code } )! );
 }
 
 <section class="rtc-courts @( Model.Staff ? "is-staff" : null )" aria-label="Court availability">

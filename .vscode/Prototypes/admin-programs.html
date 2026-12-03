@@ -281,7 +281,7 @@ html[data-mode="outer"] body { background-color: var(--bs-tertiary-bg); }
 	// ---- chrome
 	function chrome( site, crumbs, body, actions = "" ) {
 		const s = siteOf( site );
-		const sections = [ "Site Details", "Membership", "Court Details", "Pro Shop", "Programs" ];
+		const sections = [ "Site Details", "Membership", "Booking Details", "Pro Shop", "Programs" ];
 		const sectionHref = t => t === "Programs" ? `#${site}` : "#";
 		return `
 <header class="sticky-top mb-4">

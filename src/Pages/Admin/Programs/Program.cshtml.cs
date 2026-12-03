@@ -41,6 +41,12 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		[Required, Rule( "Pick Required or Not Required." )]
 		public ProgramMembership? Membership { get; set; } = ProgramMembership.NotRequired;
 
+		[Display( Name = "Record Drop In Names" )]
+		public bool RecordDropInNames { get; set; }
+
+		[Display( Name = "Do Not List Class Publicly" )]
+		public bool Hidden { get; set; }
+
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Description" ), EditsColumn( nameof( SiteProgram.Lede ) ), Markdown]
 		public string? Lede { get; set; }
 
@@ -87,6 +93,8 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 			PublicPrice = Dollars( program.PublicPriceCents ),
 			PriceUnit = program.PriceUnit,
 			Membership = program.Membership,
+			RecordDropInNames = program.RecordDropInNames,
+			Hidden = program.Hidden,
 			Lede = program.Lede,
 			Notes = program.Notes
 		};
@@ -121,6 +129,10 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		}
 
 		var notes = Text( Input.Notes );
+		if ( Input.RecordDropInNames && ( Input.Price is null || !string.Equals( Input.PriceUnit?.Trim(), "Visit", StringComparison.OrdinalIgnoreCase ) ) )
+		{
+			AddError( nameof( Input.RecordDropInNames ), "Enter a Price per Visit to record drop-in attendance." );
+		}
 		if ( !ProgramText.IsList( notes ) || Render( notes ).Blocks )
 		{
 			AddError( nameof( Input.Notes ), ProgramText.ListRule );
@@ -149,6 +161,8 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		program.PublicPriceCents = Cents( Input.PublicPrice );
 		program.PriceUnit = Text( Input.PriceUnit );
 		program.Membership = Input.Membership!.Value;
+		program.RecordDropInNames = Input.RecordDropInNames;
+		program.Hidden = Input.Hidden;
 		program.Lede = Text( Input.Lede );
 		program.Notes = notes;
 

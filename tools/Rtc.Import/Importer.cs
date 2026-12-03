@@ -63,6 +63,10 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 			var householdMembers = await MemberSeed.SeedHouseholdsAsync( db, cancellationToken );
 			report.Table( "Sample households", householdMembers, "Members added" ).Row( householdMembers );
 			var groups = PctGroupSeed.Seed( members, await db.Sites.ToListAsync( cancellationToken ), db, report );
+			// Must run before the sample bookings, which leave out court times the demo already holds.
+			var dropIns = await DropInDemo.SeedAsync( db, cancellationToken );
+			report.Table( "Indoor drop-in demo", null, "Program", "Source", "Schedule", "Bookings added" )
+				.Row( "John's 4.5 Group (Demo)", "Indoor Live Ball Games", "Tuesday 5:30pm, Indoor Court 5, from today through the Indoor season", dropIns );
 			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
 		}
