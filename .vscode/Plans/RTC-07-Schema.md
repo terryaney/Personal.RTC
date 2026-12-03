@@ -4,6 +4,8 @@ Phase 1, step 2b. Drafted 2026-11-05 and revised 2026-11-16 from `RTCData.xlsx`,
 
 This document is the source of truth for tables. Where RTC-02, RTC-04 or RTC-06 list columns, this wins.
 
+**Reading it:** everything above "## Decision log" is the schema. The log below it is history, about three quarters of this file: search it for a table or column name when you need the reason for a change, and don't read it through.
+
 ## Conventions
 - **Names:** PascalCase, singular (`Site`, `SiteSeason`, `PriceItem`). No underscores.
 - **Keys:** `int` identity `Id` on every table. Codes and slugs are unique where a URL or the importer uses them.
