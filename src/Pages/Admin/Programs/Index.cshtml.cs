@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
 	/// <param name="Sessions">"7 · Aug 31, 2026 - May 22, 2027", or "3 schedules · …".</param>
 	/// <param name="Warnings">The callout under the row: what keeps it incomplete, and schedules with no class times.</param>
-	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, DateTime? LastChangedAt, string? LastChangedBy );
+	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, DateTime? LastChangedAt,
+		string? LastChangedBy, IReadOnlyList<ScheduleOption> Schedules );
+	public sealed record ScheduleOption( string Key, string Name, bool HasSessions, bool HasHours, bool CanRetry );
+	public sealed record AutoScheduleInput( int ProgramId, string ScheduleKey, int[]? Courts, DateOnly? First, DateOnly? Last, bool Retry, bool Confirmed );
+	public const string AutoScheduleModalId = "program-auto-schedule";
 
 	[BindProperty]
 	public ProgramDetailsInput Input { get; set; } = new();
@@ -42,6 +47,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public IReadOnlyList<(ProgramGroup Group, IReadOnlyList<ProgramRow> Rows)> Groups { get; private set; } = [];
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
+	public IReadOnlyList<int> AutoScheduleCourts { get; private set; } = [];
+	public DateOnly AutoScheduleToday { get; private set; }
+	public DateOnly AutoScheduleFirst { get; private set; }
+	public DateOnly AutoScheduleLast { get; private set; }
 
 	private IReadOnlyList<DataValues.Use> uses = [];
 
@@ -100,6 +109,25 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		await db.SaveChangesAsync();
 		return new NoContentResult();
 	}
+
+	public async Task<IActionResult> OnPostAutoScheduleAsync( [FromBody] AutoScheduleInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null || !ModelState.IsValid ) return BadRequest();
+		var siteCode = AdminSite.FromRoute( HttpContext )!;
+		if ( await Listed( siteCode ).Include( p => p.Site ).SingleOrDefaultAsync( p => p.Id == input.ProgramId ) is not { } program
+			|| program.Schedules.FirstOrDefault( s => s.Key == input.ScheduleKey ) is not { } schedule ) return NotFound();
+		var now = ClubTime.Now( time );
+		var result = await AutoSchedule.RunAsync( db, program, schedule, input.Courts, input.First, input.Last, input.Retry, input.Confirmed, User.FindFirstValue( ClaimTypes.Email )!, now );
+		var retryKeys = await AutoSchedule.RetryKeysAsync( db, program.SiteId, now, program.Id );
+		return new JsonResult( new { result.Booked, result.Conflicts, result.Error, result.RequiresConfirmation, canRetry = retryKeys.Contains( ( program.Id, schedule.Key ) ) } );
+	}
+
+	public static RowMenu.Submenu ScheduleMenu( ProgramRow program, bool retry ) => new( retry ? "Retry..." : "Schedule...", retry ? "admin-i-clock" : "admin-i-calendar",
+		[ .. program.Schedules.Select( schedule => new RowMenu.SubmenuItem( schedule.Name, Dialog: new RowMenu.SubmenuDialog( AutoScheduleModalId,
+			JsonSerializer.Serialize( new { programId = program.Id, scheduleKey = schedule.Key, programName = program.Name, scheduleName = schedule.Name, hasSessions = schedule.HasSessions, retry } ),
+			Hidden: retry && !schedule.CanRetry, DisabledTip: !retry && !schedule.HasHours ? "Add weekly hours first." : null ) ) ) ],
+		Hidden: retry && !program.Schedules.Any( s => s.CanRetry ) );
 
 	/// <param name="ids">The target group's order with the program in it, from a drag; empty from the row menu, which puts it last.</param>
 	public async Task<IActionResult> OnPostMoveAsync( int id, ProgramGroup group, int[] ids )
@@ -192,12 +220,26 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 					.FirstOrDefault()
 			} )
 			.ToListAsync();
+		var retryKeys = new HashSet<(int ProgramId, string ScheduleKey)>();
+		var canBook = User.MakesBookings();
+		if ( canBook )
+		{
+			var now = ClubTime.Now( time );
+			AutoScheduleToday = DateOnly.FromDateTime( now );
+			AutoScheduleCourts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).OrderBy( c => c.Number ).Select( c => c.Number ).ToListAsync();
+			var season = await db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site.Id && s.LastDate >= AutoScheduleToday )
+				.OrderBy( s => s.FirstDate ).FirstOrDefaultAsync();
+			AutoScheduleFirst = season is not null && season.FirstDate > AutoScheduleToday ? season.FirstDate : AutoScheduleToday;
+			AutoScheduleLast = season?.LastDate ?? AutoScheduleFirst;
+			retryKeys = await AutoSchedule.RetryKeysAsync( db, site.Id, now );
+		}
 
 		Groups =
 		[
 			.. Enum.GetValues<ProgramGroup>()
 				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Program.Group == g ).Select( p => new ProgramRow(
-					p.Program.Id, p.Program.Name, p.Program.Active, ProgramChecks.IsComplete( p.Program ), ProgramCost.Line( p.Program ), SessionsText( p.Program ), ProgramChecks.Warnings( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy
+					p.Program.Id, p.Program.Name, p.Program.Active, ProgramChecks.IsComplete( p.Program ), ProgramCost.Line( p.Program ), SessionsText( p.Program ), ProgramChecks.Warnings( p.Program ), p.Last?.ChangedAt, p.Last?.ChangedBy,
+					ScheduleOptions( p.Program )
 				) ) ] ) )
 				.Where( g => g.Item2.Count > 0 )
 		];
@@ -209,6 +251,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		);
 
 		return site;
+
+		IReadOnlyList<ScheduleOption> ScheduleOptions( SiteProgram program ) => !canBook ? [] : program.Schedules.Count == 0 ? [ new( "", "Default", false, false, false ) ]
+			: [ .. program.Schedules.Select( s => new ScheduleOption( s.Key, s.Name == "Default Schedule" ? "Default" : s.Name, s.Sessions.Count > 0,
+				ProgramChecks.HasClassTimes( s ), retryKeys.Contains( ( program.Id, s.Key ) ) ) ) ];
 	}
 
 	private IQueryable<SiteProgram> Listed( string siteCode ) =>

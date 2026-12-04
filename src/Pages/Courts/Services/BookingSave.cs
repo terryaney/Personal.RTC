@@ -467,6 +467,8 @@ public static class BookingSave
 			{
 				var next = new BookingSeries { SiteId = site.Id, Weekdays = changed.Weekdays, FirstDate = date, LastDate = changed.LastDate, CreatedBy = staff, CreatedAt = now };
 				db.BookingSeries.Add( next );
+				next.SkippedDates = [ .. changed.SkippedDates.Where( d => d >= date ) ];
+				changed.SkippedDates.RemoveAll( d => d >= date );
 				changed.LastDate = date.AddDays( -1 );
 
 				var moving = await db.Bookings.Where( b => b.SeriesId == seriesId && b.Date >= date && b.CancelledAt == null ).ToListAsync();
@@ -478,6 +480,8 @@ public static class BookingSave
 			if ( until is { } last ) changed.LastDate = last;
 			foreach ( var row in created ) row.Series = changed;
 			Rule( changed );
+			changed.SkippedDates.RemoveAll( d => d > changed.LastDate || changed.SiteProgramId is null );
+			if ( changed.SkippedDates.Count > 0 ) changed.PlannedCourts = [ .. stretches.SelectMany( s => s.Courts.Select( c => new SeriesCourt( c, Time( s.Start ), Time( s.End ) ) ) ) ];
 
 			return changed;
 		}
@@ -561,6 +565,7 @@ public static class BookingSave
 			var rule = await db.BookingSeries.SingleAsync( s => s.Id == seriesId );
 			var last = booking.Date.AddDays( -1 );
 			if ( last >= rule.FirstDate && last < rule.LastDate ) rule.LastDate = last;
+			rule.SkippedDates.RemoveAll( d => d >= booking.Date );
 		}
 
 		foreach ( var row in rows ) CancelRow( db, row, staff, now );

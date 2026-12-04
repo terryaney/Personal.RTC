@@ -162,6 +162,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 
 		modelBuilder.Entity<BookingSeries>( b =>
 		{
+			JsonColumn( b.Property( s => s.PlannedCourts ).HasDefaultValueSql( "'[]'" ) );
+			JsonColumn( b.Property( s => s.SkippedDates ).HasDefaultValueSql( "'[]'" ) );
 			b.HasOne( s => s.PctGroup ).WithMany().HasForeignKey( s => s.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( s => s.SiteProgram ).WithMany().HasForeignKey( s => s.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( s => s.Event ).WithMany().HasForeignKey( s => s.EventId ).OnDelete( DeleteBehavior.Restrict );

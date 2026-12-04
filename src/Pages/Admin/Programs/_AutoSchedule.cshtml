@@ -1,0 +1,47 @@
+@model Rtc.Web.Pages.Admin.Programs.IndexModel
+<div class="modal fade" id="@IndexModel.AutoScheduleModalId" tabindex="-1" aria-labelledby="program-auto-schedule-title" data-bs-backdrop="static"
+	data-auto-schedule-modal data-url="@Url.Page( "/Admin/Programs/Index", "AutoSchedule", new { site = Model.SiteCode } )">
+	<div class="modal-dialog modal-dialog-scrollable">
+		<form class="modal-content">
+			@Html.AntiForgeryToken()
+			<div class="modal-header">
+				<h2 id="program-auto-schedule-title" class="modal-title fs-5" data-auto-title>Auto Schedule</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<p class="fw-semibold" data-auto-name></p>
+				<div data-auto-setup>
+					<p class="text-body-secondary">Uses the saved weekly hours and sessions. Review any conflicts before booking the available dates.</p>
+					<div class="mb-3">
+						<label class="form-label" for="program-auto-courts">Courts</label>
+						<div class="dropdown admin-picker">
+							<button type="button" id="program-auto-courts" class="form-select admin-picker-toggle admin-picker-empty" data-auto-courts
+								data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-controls="program-auto-court-list" aria-haspopup="listbox" aria-expanded="false">Choose Courts</button>
+							<div id="program-auto-court-list" class="dropdown-menu admin-menu admin-picker-menu" role="listbox" aria-label="Courts" aria-multiselectable="true" data-auto-court-list>
+								@foreach ( var court in Model.AutoScheduleCourts )
+								{
+									<button type="button" class="dropdown-item" role="option" aria-selected="false" data-auto-court="@court"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">Court @court</span></button>
+								}
+							</div>
+						</div>
+					</div>
+					<div class="row g-3 mb-2" data-auto-range>
+						<div class="col-6"><label class="form-label" for="program-auto-first">From</label><input class="form-control" type="date" id="program-auto-first" data-auto-first min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleFirst.ToString( "yyyy-MM-dd" )" /></div>
+						<div class="col-6"><label class="form-label" for="program-auto-last">Through</label><input class="form-control" type="date" id="program-auto-last" data-auto-last min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleLast.ToString( "yyyy-MM-dd" )" /></div>
+					</div>
+				</div>
+				<p data-auto-retry-note hidden>Check skipped dates again using their original series. Dates that are free will be added to that series.</p>
+				<p class="alert alert-danger" role="alert" data-auto-error hidden></p>
+				<p role="status" data-auto-summary tabindex="-1" hidden></p>
+				<div data-auto-conflicts hidden>
+					<h3 class="h6" data-auto-conflict-title>Conflicts</h3>
+					<ul class="mb-0" data-auto-list></ul>
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-auto-close>Cancel</button>
+				<button type="submit" class="btn btn-primary" data-auto-submit>Schedule</button>
+			</div>
+		</form>
+	</div>
+</div>

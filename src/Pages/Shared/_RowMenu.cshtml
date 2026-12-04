@@ -36,20 +36,31 @@
 				<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@dialog.ModalId" data-import-review="@( dialog.Review ? "" : null )"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@dialog.Icon" /></svg>@dialog.Label</button>
 			}
 		}
-		@if ( Model.Flyout is { } flyout )
+		@if ( Model.Flyouts is { Count: > 0 } flyouts )
 		{
 			<div class="dropdown-divider"></div>
-			<div class="admin-submenu" data-submenu>
-				<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg>@flyout.Label<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
-				<div class="dropdown-menu admin-menu admin-submenu-panel" data-submenu-panel>
-					@foreach ( var item in flyout.Items )
-					{
-						<form method="post" action="@item.Url" asp-antiforgery="true">
-							<button type="submit" class="dropdown-item">@item.Label</button>
-						</form>
-					}
+			@foreach ( var flyout in flyouts )
+			{
+				<div class="admin-submenu" data-submenu hidden="@flyout.Hidden">
+					<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg>@flyout.Label<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
+					<div class="dropdown-menu admin-menu admin-submenu-panel" data-submenu-panel>
+						@foreach ( var item in flyout.Items )
+						{
+							if ( item.Dialog is { } submenuDialog )
+							{
+								<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@submenuDialog.Id" data-dialog-data="@submenuDialog.Data"
+									hidden="@submenuDialog.Hidden" disabled="@( submenuDialog.DisabledTip is not null )" title="@submenuDialog.DisabledTip">@item.Label</button>
+							}
+							else
+							{
+								<form method="post" action="@item.Url" asp-antiforgery="true">
+									<button type="submit" class="dropdown-item">@item.Label</button>
+								</form>
+							}
+						}
+					</div>
 				</div>
-			</div>
+			}
 		}
 		@if ( Model.Delete is { DisabledTip: { } tip } disabledDelete )
 		{

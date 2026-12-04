@@ -77,11 +77,12 @@ else
 						var editUrl = Url.Page( "/Admin/Programs/Program", new { site = Model.SiteCode, id = row.Id } )!;
 						var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Programs/Index", "Enabled", new { site = Model.SiteCode, id = row.Id } )!, row.Enabled, row.Complete || row.Enabled ? null : "Finish its levels and weekly hours first." ) };
 						var moveTo = new RowMenu.Submenu( "Move To", "admin-i-move", [ .. groups.Where( g => g != group ).Select( g => new RowMenu.SubmenuItem( $"{g} Programs", Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode, id = row.Id, group = g } )! ) ) ] );
+						RowMenu.Submenu[] flyouts = row.Schedules.Count > 0 ? [ moveTo, IndexModel.ScheduleMenu( row, retry: false ), IndexModel.ScheduleMenu( row, retry: true ) ] : [ moveTo ];
 						<tr data-id="@row.Id" data-name="@row.Name">
 							<td>
 								<div class="admin-cell-sort">
 									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @row.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed. View History can restore it.", "Delete This Program?" ), Toggles: toggles, Flyout: moveTo ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed. View History can restore it.", "Delete This Program?" ), Toggles: toggles, Flyouts: flyouts ) )" />
 									<span>
 										<a href="@editUrl" class="admin-row-link">@row.Name</a>
 										@if ( !row.Enabled )
@@ -116,4 +117,9 @@ else
 			}
 		</table>
 	</div>
+}
+
+@if ( User.MakesBookings() && Model.Groups.Count > 0 )
+{
+	<partial name="_AutoSchedule" />
 }

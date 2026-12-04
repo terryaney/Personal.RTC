@@ -120,6 +120,8 @@ erDiagram
     time End
     date FirstDate
     date LastDate "required"
+    json PlannedCourts
+    json SkippedDates
     string Type
     string GroupName
     string ProgramName
@@ -694,3 +696,4 @@ All answered by the club on 2026-11-16 (decision log). The Senior Doubles indoor
 | 2026-12-03 | Per-visit classes and the Booking Details rename (Terry): no schema change. The importer also turns on `RecordDropInNames`, leaving `Hidden` off, for TGI Thursday and Senior Doubles when their price is per visit; Outdoor Senior Doubles has no price, so it stays off and the import report says so. The local database was backed up and upgraded in place (two rows: Indoor Senior Doubles and Outdoor TGI Thursday). The Court Details admin page is now Booking Details (route `/booking-details`, folder `BookingDetails/`). `ContentHistory.PageTitle` rows saved as "Court Details" no longer list on the renamed page's History, and a `MaintenanceCheck.Page` tick saved as `/Admin/CourtDetails/Index` no longer matches its checklist item; the local database has neither. The brochure AI's JSON key is `bookingDetails` (it was `courtDetails`). |
 | 2026-12-03 | A reservation snapshots the site machine price in nullable `Booking.BallMachineFeeCents`. `Booking.BallMachinePaidBy` records Cash or Credit independently of player payments. An all-guest rental owes the fee once. A member at the booked site waives it, including No Charge (Terry). |
 | 2026-12-03 | A private lesson student has a null `CourtRateId`. `RateCents` records the member or public lesson price for the booked duration before dividing by student count. The guest fee is zero. The four Private Lessons price items have member/public and hour/half-hour keys. |
+| 2026-12-03 | Auto Schedule stores `BookingSeries.PlannedCourts` and `SkippedDates` as JSON, empty for existing series. A skipped date can be retried into its original series even when every date was blocked on the first run. The local database was backed up and upgraded in place, preserving existing bookings. |

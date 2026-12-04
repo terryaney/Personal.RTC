@@ -1,14 +1,13 @@
 namespace Rtc.Web.Pages.Admin;
 
-/// <summary>A list row's "…" menu, rendered by <c>_RowMenu</c>: Edit, any <paramref name="Links"/>, any <paramref name="Actions"/> and <paramref name="Dialogs"/> after a divider, any <paramref name="Flyout"/> after another, then Delete through the confirm dialog.</summary>
 /// <param name="Delete">Null for a row staff can't delete; the menu then holds no Delete.</param>
-public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? Delete = null, string EditLabel = "Edit", IReadOnlyList<RowMenu.Link>? Links = null, IReadOnlyList<RowMenu.PostAction>? Actions = null, IReadOnlyList<RowMenu.DialogAction>? Dialogs = null, IReadOnlyList<RowMenu.Toggle>? Toggles = null, RowMenu.Submenu? Flyout = null )
+public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? Delete = null, string EditLabel = "Edit", IReadOnlyList<RowMenu.Link>? Links = null, IReadOnlyList<RowMenu.PostAction>? Actions = null, IReadOnlyList<RowMenu.DialogAction>? Dialogs = null, IReadOnlyList<RowMenu.Toggle>? Toggles = null, IReadOnlyList<RowMenu.Submenu>? Flyouts = null )
 {
-	/// <summary>A menu item that opens a flyout of <paramref name="Items"/>, each posting at once with no confirm (a program's Move To).</summary>
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>
-	public sealed record Submenu( string Label, string Icon, IReadOnlyList<SubmenuItem> Items );
+	public sealed record Submenu( string Label, string Icon, IReadOnlyList<SubmenuItem> Items, bool Hidden = false );
 
-	public sealed record SubmenuItem( string Label, string Url );
+	public sealed record SubmenuItem( string Label, string? Url = null, SubmenuDialog? Dialog = null );
+	public sealed record SubmenuDialog( string Id, string Data, bool Hidden = false, string? DisabledTip = null );
 
 	/// <summary>A menu item ticked while <paramref name="On"/>; clicking it posts to <paramref name="Url"/> at once, with no confirm.</summary>
 	/// <param name="DisabledTip">Set when the item can't be used now, saying why; the item is then disabled.</param>

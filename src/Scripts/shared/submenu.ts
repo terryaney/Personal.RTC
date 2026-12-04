@@ -20,7 +20,7 @@ export function startSubmenus(): void {
 			e.preventDefault();
 			e.stopPropagation();
 			setOpen( submenu, true );
-			panel.querySelector<HTMLElement>( ".dropdown-item" )?.focus();
+			panel.querySelector<HTMLElement>( ".dropdown-item:not([hidden]):not(:disabled)" )?.focus();
 		}
 		else if ( e.key === "ArrowLeft" && e.target !== toggle ) {
 			e.preventDefault();
@@ -42,6 +42,9 @@ export function startSubmenus(): void {
 }
 
 function setOpen( submenu: HTMLElement, open: boolean ): void {
+	if ( open ) submenu.parentElement?.querySelectorAll<HTMLElement>( ":scope > [data-submenu].is-open" ).forEach( other => {
+		if ( other !== submenu ) setOpen( other, false );
+	} );
 	submenu.classList.toggle( "is-open", open );
 	submenu.querySelector( ":scope > [data-submenu-toggle]" )?.setAttribute( "aria-expanded", String( open ) );
 

@@ -3,11 +3,7 @@
 Started 2026-11-19. Features dropped, or built and hidden, that may be worth bringing back. Each entry says why it's out, what bringing it back takes, and anything kept for it. Nothing here is planned work until Terry moves it to a plan.
 
 ## Auto-schedule a class from its schedule (Terry, 2026-12-02)
-**Not built; third on RTC-08's Next list.** A program already holds its schedule: weekly hours per level, and each session's date ranges and skipped days. Staff still book every class on the courts by hand. The importer's demo drop-in already does the core of it: it walks the season's dates, checks the site is open and the court is free, and creates the weekly series with its bookings (`DropInDemo`), though it skips a taken date without reporting it.
-
-**Bring back as:** an **Auto Schedule** action on a program that books its Class/Program time from that schedule, one weekly series per row of hours with skipped days left out. It schedules everything it can, then reports each conflict (the date, the court and what already holds it) for staff to resolve. Terry expects it to be light work, since much of the code is in the importer.
-
-**To decide:** whether a conflict blocks the rest (Terry isn't sure), and which courts a class takes, since a schedule says when a class runs but not where (the demo hard-codes Court 5).
+**Built and approved 2026-12-03.** See RTC-04 "Auto Schedule from a program" and RTC-15 step 17.
 
 ## Brochure draft extras
 **Deferred 2026-11-19 (Terry).** Brochure drafts ([RTC-12](RTC-12-Brochure-Drafts.md)) publish only when staff click Publish, and only signed-in staff can preview.
