@@ -1,55 +1,65 @@
 const Shown = 2;
 const phone = window.matchMedia( "(max-width: 575.98px)" );
-const still = window.matchMedia( "(prefers-reduced-motion: reduce)" );
 
-const cut = ( block: HTMLElement, left: number, right: number ): void => {
-	block.classList.toggle( "is-cut-l", left > 0 );
-	block.classList.toggle( "is-cut-r", right > 0 );
-	block.style.setProperty( "--cut-l", String( left ) );
-	block.style.setProperty( "--cut-r", String( right ) );
-};
+export const courtStart = ( el: HTMLElement ): number => Number( el.style.getPropertyValue( "--court-start" ) ) - 2;
+export const courtEnd = ( el: HTMLElement ): number => Number( el.style.getPropertyValue( "--court-end" ) ) - 2;
+export const courtPage = ( grid: HTMLElement ) => ( {
+	first: Number( grid.style.getPropertyValue( "--court-first" ) ),
+	count: Number( grid.style.getPropertyValue( "--courts-shown" ) || grid.style.getPropertyValue( "--courts" ) )
+} );
 
 // The first court shown lives on the pager's parent, which the Refresh redraw keeps.
-const place = ( pager: HTMLElement, smooth: boolean ): void => {
+const place = ( pager: HTMLElement ): void => {
 	const holder = pager.parentElement!;
-	const wrap = holder.querySelector<HTMLElement>( ".rtc-courts-wrap" );
-	const heads = [ ...holder.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court]" ) ];
-	const blocks = holder.querySelectorAll<HTMLElement>( ".rtc-bk" );
-	if ( !wrap || heads.length === 0 ) return;
-
-	if ( !phone.matches ) {
-		blocks.forEach( b => cut( b, 0, 0 ) );
-		return;
-	}
-
-	const first = Math.min( Math.max( Number( holder.dataset.courtFirst ?? 0 ), 0 ), Math.max( heads.length - Shown, 0 ) );
-	const last = Math.min( first + Shown, heads.length );
+	const grid = holder.querySelector<HTMLElement>( ".rtc-court-grid" );
+	if ( !grid ) return;
+	const heads = [ ...grid.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court]" ) ];
+	if ( heads.length === 0 ) return;
+	const timeWidth = grid.firstElementChild!.getBoundingClientRect().width;
+	const rem = parseFloat( getComputedStyle( document.documentElement ).fontSize );
+	const min = Number( getComputedStyle( grid ).getPropertyValue( "--court-min" ) ) * rem;
+	const count = Math.min( heads.length, phone.matches ? Shown : Math.max( Shown, Math.floor( ( grid.clientWidth - timeWidth ) / min ) ) );
+	const first = Math.min( Math.max( Number( holder.dataset.courtFirst ?? 0 ), 0 ), heads.length - count );
+	const last = first + count;
 	holder.dataset.courtFirst = String( first );
-
-	wrap.scrollTo( { left: heads[ first ].offsetLeft - heads[ 0 ].offsetLeft, behavior: smooth && !still.matches ? "smooth" : "auto" } );
+	grid.style.setProperty( "--courts-shown", String( count ) );
+	grid.style.setProperty( "--court-first", String( first ) );
+	pager.hidden = count === heads.length;
+	grid.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell" ).forEach( el => {
+		const court = courtStart( el );
+		el.hidden = court < first || court >= last;
+	} );
+	grid.querySelectorAll<HTMLElement>( ".rtc-bk" ).forEach( block => {
+		const start = courtStart( block );
+		const end = courtEnd( block );
+		block.hidden = start >= last || end <= first;
+		block.classList.toggle( "is-cut-l", start < first );
+		block.classList.toggle( "is-cut-r", end > last );
+	} );
 
 	const shown = pager.querySelector<HTMLElement>( "[data-court-shown]" );
 	if ( shown ) shown.textContent = `Courts ${ heads[ first ].dataset.court }-${ heads[ last - 1 ].dataset.court }`;
 	pager.querySelector<HTMLButtonElement>( "[data-court-step='-1']" )!.disabled = first === 0;
 	pager.querySelector<HTMLButtonElement>( "[data-court-step='1']" )!.disabled = last === heads.length;
-
-	blocks.forEach( b => {
-		const start = Number( b.style.gridColumnStart ) - 2;
-		const end = Number( b.style.gridColumnEnd ) - 2;
-		const onScreen = start < last && end > first;
-
-		cut( b, onScreen ? Math.max( first - start, 0 ) : 0, onScreen ? Math.max( end - last, 0 ) : 0 );
-	} );
 };
 
 export function placeCourts( scope: ParentNode ): void {
-	scope.querySelectorAll<HTMLElement>( "[data-court-pager]" ).forEach( p => place( p, false ) );
+	scope.querySelectorAll<HTMLElement>( "[data-court-pager]" ).forEach( place );
+}
+
+export function shiftCourts( holder: HTMLElement, by: number ): boolean {
+	const pager = holder.querySelector<HTMLElement>( "[data-court-pager]:not([hidden])" );
+	if ( !pager ) return false;
+	const first = Number( holder.dataset.courtFirst );
+	holder.dataset.courtFirst = String( first + by );
+	place( pager );
+	return first !== Number( holder.dataset.courtFirst );
 }
 
 const step = ( pager: HTMLElement, by: number ): void => {
 	const holder = pager.parentElement!;
-	holder.dataset.courtFirst = String( Number( holder.dataset.courtFirst ?? 0 ) + Shown * by );
-	place( pager, true );
+	const grid = holder.querySelector<HTMLElement>( ".rtc-court-grid" );
+	if ( grid ) shiftCourts( holder, courtPage( grid ).count * by );
 };
 
 export function startCourtPager(): void {
@@ -66,7 +76,7 @@ export function startCourtPager(): void {
 		const pager = wrap?.parentElement?.querySelector<HTMLElement>( ":scope > [data-court-pager]" );
 		const touch = e.touches[ 0 ];
 
-		swipe = phone.matches && pager && e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, pager } : null;
+		swipe = pager && !pager.hidden && e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, pager } : null;
 	}, { passive: true } );
 
 	let weekSwipe: { x: number; y: number; nav: HTMLElement } | null = null;

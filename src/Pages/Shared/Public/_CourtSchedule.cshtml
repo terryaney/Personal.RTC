@@ -6,7 +6,7 @@
 }
 @if ( Model.Courts.Count > shown )
 {
-	<div class="rtc-cg-pager" data-court-pager>
+	<div class="rtc-cg-pager" data-court-pager hidden>
 		<button type="button" class="rtc-wk-step" data-court-step="-1" aria-label="Previous courts" disabled>&lsaquo;</button>
 		<span aria-live="polite"><b data-court-shown>Courts @Model.Courts[ 0 ]-@Model.Courts[ shown - 1 ]</b> <small>of @Model.Courts.Count</small></span>
 		<button type="button" class="rtc-wk-step" data-court-step="1" aria-label="Next courts">&rsaquo;</button>
@@ -17,7 +17,7 @@
 		<div class="rtc-cg-head" style="grid-column:1;grid-row:1"></div>
 		@for ( var c = 0; c < Model.Courts.Count; c++ )
 		{
-			<div class="rtc-cg-head" style="grid-column:@( c + 2 );grid-row:1" role="columnheader" data-court="@Model.Courts[ c ]">@if ( many ) {<small>Ct</small>@Model.Courts[ c ]} else {<text>Court @Model.Courts[ c ]</text>}</div>
+			<div class="rtc-cg-head" style="--court-start:@( c + 2 );grid-row:1" role="columnheader" data-court="@Model.Courts[ c ]">@if ( many ) {<small>Ct</small>@Model.Courts[ c ]} else {<text>Court @Model.Courts[ c ]</text>}</div>
 		}
 		@for ( var i = 0; i < Model.Rows.Count; i++ )
 		{
@@ -25,12 +25,12 @@
 			<div class="rtc-cg-time @( hour ? "is-hour" : null )" style="grid-column:1;grid-row:@( i + 2 )">@Model.Rows[ i ]</div>
 			for ( var c = 0; c < Model.Courts.Count; c++ )
 			{
-				<div class="rtc-cg-cell @( hour ? "is-hour" : null )" style="grid-column:@( c + 2 );grid-row:@( i + 2 )" data-court="@Model.Courts[ c ]" data-start="@( Model.Opens + i * Rtc.Web.Pages.Courts.CourtDay.SlotMinutes )"></div>
+				<div class="rtc-cg-cell @( hour ? "is-hour" : null )" style="--court-start:@( c + 2 );grid-row:@( i + 2 )" data-court="@Model.Courts[ c ]" data-start="@( Model.Opens + i * Rtc.Web.Pages.Courts.CourtDay.SlotMinutes )"></div>
 			}
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" style="grid-column:@block.Column / @block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Booking is { } booking )
 				{
 					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>

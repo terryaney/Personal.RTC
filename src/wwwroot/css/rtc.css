@@ -5053,46 +5053,49 @@ a.rtc-wk-step:hover {
 	}
 }
 
-/* Full Schedule: courts as columns, half hours as rows; the time column stays put while the grid scrolls sideways */
+/* Full Schedule */
 .rtc-courts-wrap {
 	position: relative;
-	overflow-x: auto;
 	border-top: 2px solid var(--rtc-navy);
 	border-bottom: 2px solid var(--rtc-navy);
+	touch-action: pan-y;
 }
 
 .rtc-court-grid {
 	--slot: 30px;
 	--head: 2.6rem;
-	--col: 6.5rem;
+	--court-min: 6.5;
+	--court-first: 0;
+	--courts-shown: var(--courts);
 	position: relative;
 	display: grid;
-	grid-template-columns: 4.5rem repeat(var(--courts), minmax(var(--col), 1fr));
+	grid-template-columns: 4.5rem repeat(var(--courts-shown), minmax(0, 1fr));
 	grid-template-rows: var(--head) repeat(var(--rows), var(--slot));
-	min-width: calc(4.5rem + var(--courts) * var(--col));
 }
 
 .rtc-court-grid.is-many {
-	--col: 4.6rem;
+	--court-min: 4.6;
+}
+
+.rtc-cg-head[data-court], .rtc-cg-cell, .rtc-bk, .rtc-bk-ghost {
+	grid-column-start: max(2, calc(var(--court-start) - var(--court-first)));
+}
+
+.rtc-bk, .rtc-bk-ghost {
+	grid-column-end: min(calc(var(--courts-shown) + 2), calc(var(--court-end) - var(--court-first)));
 }
 
 .rtc-cg-head {
-	position: sticky;
-	top: 0;
-	z-index: 2;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: .4rem;
+	min-width: 0;
+	overflow: hidden;
 	font-stretch: 110%;
 	font-weight: 800;
 	background: #fff;
 	border-bottom: 1px solid var(--rtc-navy);
-}
-
-.rtc-cg-head:first-child {
-	left: 0;
-	z-index: 3;
 }
 
 .rtc-cg-head small {
@@ -5102,9 +5105,6 @@ a.rtc-wk-step:hover {
 }
 
 .rtc-cg-time {
-	position: sticky;
-	left: 0;
-	z-index: 2;
 	padding: .15rem .5rem 0 0;
 	font-size: .78rem;
 	font-stretch: 87.5%;
@@ -5234,9 +5234,9 @@ a.rtc-wk-step:hover {
 	background: #fff;
 }
 
-/* Full Schedule on a phone: two courts at a time, paged by court-pager.ts */
+/* Court pages */
 .rtc-cg-pager {
-	display: none;
+	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: .5rem;
@@ -5269,12 +5269,11 @@ a.rtc-wk-step:hover {
 
 .rtc-bk.is-cut-l {
 	margin-left: 0;
-	padding-left: calc(var(--cut-l) * var(--col) + .6rem);
+	border-left-width: 0;
 }
 
 .rtc-bk.is-cut-r {
 	margin-right: 0;
-	padding-right: calc(var(--cut-r) * var(--col) + .5rem);
 }
 
 .rtc-bk.is-cut-l::before,
@@ -5288,28 +5287,11 @@ a.rtc-wk-step:hover {
 }
 
 .rtc-bk.is-cut-l::before {
-	left: calc(var(--cut-l) * var(--col));
+	left: 0;
 }
 
 .rtc-bk.is-cut-r::after {
-	right: calc(var(--cut-r) * var(--col));
-}
-
-@media (max-width: 575.98px) {
-	.rtc-courts-wrap {
-		container-type: inline-size;
-		overflow-x: hidden;
-		touch-action: pan-y;
-	}
-
-	.rtc-court-grid,
-	.rtc-court-grid.is-many {
-		--col: calc((100cqw - 4.5rem) / 2);
-	}
-
-	.rtc-cg-pager {
-		display: flex;
-	}
+	right: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

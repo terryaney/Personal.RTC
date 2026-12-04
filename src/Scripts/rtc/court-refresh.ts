@@ -59,7 +59,7 @@ const openHtml = ( view: OpenView ): string => {
 const scheduleHtml = ( view: ScheduleView ): string => {
 	const many = view.courts.length > 6;
 	const pager = view.courts.length > 2
-		? `<div class="rtc-cg-pager" data-court-pager>
+		? `<div class="rtc-cg-pager" data-court-pager hidden>
 			<button type="button" class="rtc-wk-step" data-court-step="-1" aria-label="Previous courts" disabled>&lsaquo;</button>
 			<span aria-live="polite"><b data-court-shown>Courts ${ view.courts[ 0 ] }-${ view.courts[ 1 ] }</b> <small>of ${ view.courts.length }</small></span>
 			<button type="button" class="rtc-wk-step" data-court-step="1" aria-label="Next courts">&rsaquo;</button>
@@ -68,13 +68,13 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 	let cells = "<div class=\"rtc-cg-head\" style=\"grid-column:1;grid-row:1\"></div>";
 
 	view.courts.forEach( ( court, c ) => {
-		cells += `<div class="rtc-cg-head" style="grid-column:${ c + 2 };grid-row:1" role="columnheader" data-court="${ court }">${ many ? `<small>Ct</small>${ court }` : `Court ${ court }` }</div>`;
+		cells += `<div class="rtc-cg-head" style="--court-start:${ c + 2 };grid-row:1" role="columnheader" data-court="${ court }">${ many ? `<small>Ct</small>${ court }` : `Court ${ court }` }</div>`;
 	} );
 
 	view.rows.forEach( ( label, i ) => {
 		const hour = label !== "" ? " is-hour" : "";
 		cells += `<div class="rtc-cg-time${ hour }" style="grid-column:1;grid-row:${ i + 2 }">${ text( label ) }</div>`;
-		view.courts.forEach( ( court, c ) => { cells += `<div class="rtc-cg-cell${ hour }" style="grid-column:${ c + 2 };grid-row:${ i + 2 }" data-court="${ court }" data-start="${ view.opens + i * 30 }"></div>`; } );
+		view.courts.forEach( ( court, c ) => { cells += `<div class="rtc-cg-cell${ hour }" style="--court-start:${ c + 2 };grid-row:${ i + 2 }" data-court="${ court }" data-start="${ view.opens + i * 30 }"></div>`; } );
 	} );
 
 	const blocks = view.blocks.map( b => {
@@ -89,7 +89,7 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 
 		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" }` : "\"";
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }${ drag } style="grid-column:${ b.column } / ${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` - ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.booking === null ? "" : " is-open" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ text( b.title ) }${ b.who ? ` - ${ text( b.who ) }` : "" }, ${ text( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
 			${ head }<span class="t">${ text( b.times ) }</span>${ b.who ? `<span class="who">${ text( b.who ) }</span>` : "" }
 		</div>`;
 	} ).join( "" );
@@ -177,11 +177,7 @@ export function startCourtRefresh(): void {
 
 			// A booking being dragged, or its drop waiting on the server, keeps the board as it is.
 			if ( schedule && !schedule.dataset.courtDrag ) {
-				const wrap = schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" );
-				const scroll = wrap ? wrap.scrollLeft : 0;
-
 				schedule.innerHTML = ( data.closed ? closed.replace( "class=\"", "class=\"rtc-open-list " ) : "" ) + ( data.schedule ? scheduleHtml( data.schedule ) : "" );
-				schedule.querySelector<HTMLElement>( ".rtc-courts-wrap" )?.scrollTo( { left: scroll } );
 				placeCourts( schedule );
 			}
 		}

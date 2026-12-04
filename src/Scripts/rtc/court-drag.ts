@@ -1,6 +1,7 @@
 import { esc } from "../shared/dom.js";
 import { publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
+import { courtEnd, courtPage, courtStart, placeCourts, shiftCourts } from "./court-pager.js";
 import { showBookToast } from "./book-toast.js";
 
 const Step = 30;
@@ -8,6 +9,7 @@ const Slop = 6;
 const Hold = 400;
 const Edge = 48;
 const Scroll = 12;
+const PageDelay = 400;
 
 interface Place { start: number; courts: number[]; }
 interface Check { booked: string[]; conflicts: string[] | null; }
@@ -80,6 +82,7 @@ export function startCourtDrag(): void {
 	let pending: Pending | null = null;
 	let suppressClick = false;
 	let sending = false;
+	let nextPageAt = 0;
 
 	const post = async ( body: object ): Promise<Result> => {
 		try {
@@ -115,7 +118,7 @@ export function startCourtDrag(): void {
 		grid.querySelectorAll<HTMLElement>( ".rtc-bk" ).forEach( b => {
 			if ( b === except ) return;
 
-			for ( let c = Number( b.style.gridColumnStart ) - 2; c < Number( b.style.gridColumnEnd ) - 2; c++ ) {
+			for ( let c = courtStart( b ); c < courtEnd( b ); c++ ) {
 				for ( let r = Number( b.style.gridRowStart ) - 2; r < Number( b.style.gridRowEnd ) - 2; r++ ) busy.add( `${ c },${ r }` );
 			}
 		} );
@@ -125,9 +128,9 @@ export function startCourtDrag(): void {
 
 	/** The half hour and court under the pointer, from the first cell's size; may be outside the grid. */
 	const cellAt = ( grid: HTMLElement, x: number, y: number ): { c: number; r: number } => {
-		const first = grid.querySelector<HTMLElement>( ".rtc-cg-cell" )!.getBoundingClientRect();
+		const first = grid.querySelector<HTMLElement>( ".rtc-cg-cell:not([hidden])" )!.getBoundingClientRect();
 
-		return { c: Math.floor( ( x - first.left ) / first.width ), r: Math.floor( ( y - first.top ) / first.height ) };
+		return { c: courtPage( grid ).first + Math.floor( ( x - first.left ) / first.width ), r: Math.floor( ( y - first.top ) / first.height ) };
 	};
 
 	const place = ( d: Drag, c: number, r: number ): Place => ( { start: d.opens + r * Step, courts: d.courts.slice( c, c + d.width ) } );
@@ -145,12 +148,16 @@ export function startCourtDrag(): void {
 
 	const update = ( d: Drag ): void => {
 		const at = cellAt( d.grid, d.x, d.y );
-		d.c = Math.min( Math.max( at.c - d.grabC, 0 ), d.courts.length - d.width );
+		const { first, count } = courtPage( d.grid );
+		const lower = Math.max( 0, first - d.width + 1 );
+		const upper = Math.min( d.courts.length - d.width, first + count - 1 );
+		d.c = Math.min( Math.max( at.c - d.grabC, lower ), upper );
 		d.r = Math.min( Math.max( at.r - d.grabR, 0 ), d.rows - d.len );
 		d.ok = fits( d, d.c, d.r );
 
 		const ghost = d.ghost!;
-		ghost.style.gridColumn = `${ d.c + 2 } / ${ d.c + 2 + d.width }`;
+		ghost.style.setProperty( "--court-start", String( d.c + 2 ) );
+		ghost.style.setProperty( "--court-end", String( d.c + 2 + d.width ) );
 		ghost.style.gridRow = `${ d.r + 2 } / ${ d.r + 2 + d.len }`;
 		ghost.classList.toggle( "is-bad", !d.ok );
 		ghost.textContent = where( place( d, d.c, d.r ), d.len );
@@ -160,17 +167,19 @@ export function startCourtDrag(): void {
 		if ( !drag ) return;
 
 		const d = drag;
-		const wrap = d.grid.closest<HTMLElement>( ".rtc-courts-wrap" );
 		let moved = false;
 
 		if ( d.y < Edge ) { window.scrollBy( 0, -Scroll ); moved = true; }
 		else if ( d.y > window.innerHeight - Edge ) { window.scrollBy( 0, Scroll ); moved = true; }
 
-		// A phone pages its courts with ‹ ›, so only the wider grid scrolls sideways under a drag.
-		if ( wrap && !phone.matches && wrap.scrollWidth > wrap.clientWidth ) {
-			const box = wrap.getBoundingClientRect();
-			if ( d.x < box.left + Edge * 2 && wrap.scrollLeft > 0 ) { wrap.scrollLeft -= Scroll; moved = true; }
-			else if ( d.x > box.right - Edge && wrap.scrollLeft < wrap.scrollWidth - wrap.clientWidth ) { wrap.scrollLeft += Scroll; moved = true; }
+		const now = performance.now();
+		if ( !phone.matches && now >= nextPageAt ) {
+			const box = d.grid.getBoundingClientRect();
+			const step = d.x < box.left + Edge ? -1 : d.x > box.right - Edge ? 1 : 0;
+			if ( step ) {
+				nextPageAt = now + PageDelay;
+				moved = shiftCourts( d.holder, step ) || moved;
+			}
 		}
 
 		if ( moved ) update( d );
@@ -184,7 +193,7 @@ export function startCourtDrag(): void {
 		if ( !grid || !holder ) return null;
 
 		const courts = [ ...grid.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court]" ) ].map( h => Number( h.dataset.court ) );
-		const c0 = Number( block.style.gridColumnStart ) - 2;
+		const c0 = courtStart( block );
 		const r0 = Number( block.style.gridRowStart ) - 2;
 		const at = cellAt( grid, x, y );
 
@@ -199,9 +208,9 @@ export function startCourtDrag(): void {
 			earliest: grid.dataset.earliest ? Number( grid.dataset.earliest ) : null,
 			busy: busyCells( grid, block ),
 			c0, r0,
-			width: Number( block.style.gridColumnEnd ) - 2 - c0,
+			width: courtEnd( block ) - c0,
 			len: Number( block.style.gridRowEnd ) - 2 - r0,
-			grabC: Math.min( Math.max( at.c - c0, 0 ), Number( block.style.gridColumnEnd ) - 3 - c0 ),
+			grabC: Math.min( Math.max( at.c - c0, 0 ), courtEnd( block ) - 1 - c0 ),
 			grabR: Math.min( Math.max( at.r - r0, 0 ), Number( block.style.gridRowEnd ) - 3 - r0 ),
 			c: c0, r: r0, ok: true, x, y
 		};
@@ -215,6 +224,7 @@ export function startCourtDrag(): void {
 		block.classList.add( "is-lifted" );
 		document.body.classList.add( "rtc-dragging" );
 		drag = d;
+		nextPageAt = performance.now() + PageDelay;
 		update( d );
 		requestAnimationFrame( autoScroll );
 
@@ -239,8 +249,10 @@ export function startCourtDrag(): void {
 			return;
 		}
 
-		d.block.style.gridColumn = `${ d.c + 2 } / ${ d.c + 2 + d.width }`;
+		d.block.style.setProperty( "--court-start", String( d.c + 2 ) );
+		d.block.style.setProperty( "--court-end", String( d.c + 2 + d.width ) );
 		d.block.style.gridRow = `${ d.r + 2 } / ${ d.r + 2 + d.len }`;
+		placeCourts( d.holder );
 
 		const to = place( d, d.c, d.r );
 		pending = { id: d.id, to, scope: null };
