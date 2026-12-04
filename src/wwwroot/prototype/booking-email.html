@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Booking Email | Rochester Tennis Connection</title>
+	<style>
+		* { box-sizing: border-box }
+		body { margin: 0; background: #eff2f5; color: #182635; font: 1rem/1.5 Arial, sans-serif }
+		header { padding: 1rem clamp(1rem, 4vw, 4rem); background: #fff; border-bottom: 1px solid #cbd1d8 }
+		main { max-width: 68rem; margin: 2rem auto; display: grid; grid-template-columns: minmax(12rem, 16rem) 1fr; background: white; border: 1px solid #cbd1d8 }
+		nav { padding: 1.5rem 0; border-right: 1px solid #cbd1d8 }
+		nav h2 { margin: 0 1.25rem 1rem; font-size: 1rem }
+		nav a { display: block; padding: .8rem 1.25rem; color: inherit; text-decoration: none; border-left: 4px solid transparent }
+		nav a:hover { background: #f4f6f9 }
+		nav a[aria-current] { border-color: #032d91; background: #eaf0fc; color: #032d91 }
+		article { padding: clamp(1rem, 4vw, 3rem); min-width: 0 }
+		h1 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; margin: 0 0 .8rem }
+		.sender { color: #536273; font-size: .9rem; margin-bottom: 1.5rem }
+		.letter { border: 1px solid #d2d8de }
+		.brand { background: #032d91; color: #fff; padding: 1rem 1.5rem; border-bottom: 4px solid #3bab23; font-weight: bold }
+		.body { padding: 0 1.5rem 1rem }
+		dl { border-block: 1px solid #d2d8de; padding: 1rem 0; display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem }
+		dt { color: #536273 } dd { margin: 0; font-weight: bold }
+		@media (max-width: 42rem) { main { grid-template-columns: 1fr; margin: 0; border: 0 } nav { border: 0; border-bottom: 1px solid #cbd1d8; padding: .8rem 0 } nav h2 { margin-bottom: .3rem } nav a { display: inline-block; padding: .4rem .6rem } }
+	</style>
+</head>
+<body>
+	<header>Booking email prototype</header>
+	<main>
+		<nav aria-label="Sample messages">
+			<h2>Inbox</h2>
+			<a href="#confirmed" aria-current="true">Confirmed</a>
+			<a href="#shortened">Shortened</a>
+			<a href="#cancelled">Cancelled</a>
+			<a href="#drop-in">Drop-in attendance</a>
+		</nav>
+		<article aria-live="polite">
+			<h1 id="subject">Court reservation confirmed</h1>
+			<div class="sender"><strong>Rochester Tennis Connection</strong> &lt;desk@example.test&gt;<br>To: Morgan Reed &lt;morgan@example.test&gt;</div>
+			<div class="letter">
+				<div class="brand">Rochester Tennis Connection</div>
+				<div class="body">
+					<p>Hi Morgan,</p>
+					<p id="message">We've reserved Indoor Court 4 for you on Saturday, December 5.</p>
+					<dl>
+						<dt>Date</dt><dd>Saturday, December 5, 2026</dd>
+						<dt id="time-label">Time</dt><dd id="time">4:00pm-5:30pm</dd>
+						<dt>Court</dt><dd>Indoor Court 4</dd>
+					</dl>
+					<p id="next">If you need to change your reservation, please call the Indoor desk.</p>
+					<p>See you on court,<br>The RTC desk</p>
+				</div>
+			</div>
+		</article>
+	</main>
+	<script>
+		const messages = {
+			confirmed: ["Court reservation confirmed", "We've reserved Indoor Court 4 for you on Saturday, December 5.", "Time", "4:00pm-5:30pm", "If you need to change your reservation, please call the Indoor desk."],
+			shortened: ["Your court time has been shortened", "Indoor Court 4 will close at 5:00pm for maintenance. Your reservation originally ended at 5:30pm.", "New time", "4:00pm-5:00pm", "You can still play during the time above. Please call the Indoor desk if you need another time."],
+			"drop-in": ["Thanks for joining Live Ball Games", "It was great having you at Live Ball Games on Saturday, December 5. We hope you got a good workout and played a few points worth remembering.", "Class time", "4:00pm-5:30pm", "We hope to see you at another drop-in soon!"],
+			cancelled: ["Your court reservation has been cancelled", "Indoor Court 4 will be closed for maintenance throughout your reserved time on Saturday, December 5.", "Cancelled time", "4:00pm-5:30pm", "Please call the Indoor desk to find another court time."]
+		};
+		function readMessage() {
+			const key = Object.hasOwn(messages, location.hash.slice(1)) ? location.hash.slice(1) : "confirmed";
+			["subject", "message", "time-label", "time", "next"].forEach((id, i) => document.getElementById(id).textContent = messages[key][i]);
+			for (const link of document.querySelectorAll("nav a")) {
+				if (link.hash === "#" + key) link.setAttribute("aria-current", "true");
+				else link.removeAttribute("aria-current");
+			}
+		}
+		window.addEventListener("hashchange", readMessage);
+		readMessage();
+	</script>
+</body>
+</html>
