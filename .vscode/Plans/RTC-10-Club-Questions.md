@@ -19,6 +19,8 @@ Started 2026-11-18. The only document the club staff see. It's given to them onc
 14. **Racket stringing tracker.** Would the club like the site to track racket stringing jobs? (RTC-03)
 15. **Hiding a class.** A program can be marked Do Not List Class Publicly: it stays out of the site's menus and program lists, but its page still opens from a link and the desk can still book it. John's 4.5 Group (Demo) is set this way, so a site update or flyer can promote it. The brochure isn't affected; it lists every program. Does the club ever want to hide a class, such as one shown on the site as usual but left out of the brochure? If so, is one switch enough, or do the site and the brochure each need their own? Should drop-ins always be listed on the site, or only promoted when staff choose? And should Instructor Led Drop Ins be their own kind of program, beside Junior, Adult and Senior? (→ RTC-04, RTC-11)
 
+16. **Private lesson pricing.** Should each student pay an equal share of their own member or public lesson price, with the guest fee included in the public price? For an hour with one member and one guest, the desk would collect $40 and $45 respectively. (RTC-04)
+
 ## Club presentation (Terry's notes, left out of the staff copy)
 
 ### Prep
@@ -32,7 +34,7 @@ Started 2026-11-18. The only document the club staff see. It's given to them onc
   - `/courts/indoor/display?at=22:05`: "Closed for the Day" with tomorrow's hours.
   - **Outdoor Scroll** needs a day the outdoor site is open with bookings: `/courts/outdoor/display?date={a summer weekday}&at=10:00`. In the off-season, ask Claude to set up an Outdoor sample day first.
 - **Leave `DoubleForPresentation` on** in `EventPhotoImport` (every event photo is in its gallery twice, so the albums look full). **After the presentation:** tell Claude to turn it off, then one clean re-import (RTC-07 log).
-- **Presentation menu (2026-12-02):** sign in with the Admin role. The username menu on both the public site and staff dashboard has a Presentation section. User Merge Support and Full Membership are off by default and remembered in this browser by cookies. Neither changes another browser's settings or grants permissions. The three approved prototype links open new tabs; no separate prototype server is needed.
+- **Presentation menu (2026-12-02):** sign in with the Admin role. The username menu on both the public site and staff dashboard has a Presentation section. User Merge Support and Full Membership are off by default and remembered in this browser by cookies. Neither changes another browser's settings or grants permissions. The presentation links, including the Booking Email sample inbox, open new tabs; no separate prototype server is needed.
 
 ### Membership demonstration
 - **Start with Full Membership off:** each site's member editor has Member and No Charge side by side. Member on means a site membership exists; off means Guest. No Charge is disabled for guests. Contact details, Display My Name, activity, reservation eligibility, notifications and reservation-charge reporting remain the purpose of this simpler directory.

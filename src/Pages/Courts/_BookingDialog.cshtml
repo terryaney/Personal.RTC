@@ -6,7 +6,7 @@
 	var date = Model.Date.ToString( "yyyy-MM-dd" );
 	const string close = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
 }
-<div class="modal fade rtc-book" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true"
+<div class="modal fade rtc-book" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true" data-bs-backdrop="static"
 	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.Site.Code, date } )"
 	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.Site.Code } )"
 	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.Site.Code } )"
@@ -97,7 +97,7 @@
 						</select>
 					</div>
 					<div class="col-sm-6 rtc-ball-col" data-book-for="Reservation">
-						<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><span class="rtc-ball-free" data-book-ball-note></span></div>
+						<span class="text-secondary" data-book-no-machines hidden>No Ball Machines Available</span><div class="form-check form-switch" data-book-machine-switch><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><div class="rtc-machine-payment" data-book-machine-payment hidden></div></div>
 					</div>
 					<div class="col-sm-6" data-book-for="Pct" hidden>
 						<label class="form-label" for="rtcBookGroup">Group</label>

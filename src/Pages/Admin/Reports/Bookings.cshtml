@@ -1,0 +1,33 @@
+@page "/admin/{site:adminclub}/reports/bookings"
+@model Rtc.Web.Pages.Admin.Reports.BookingsModel
+@{
+	ViewData[ "Title" ] = "Bookings";
+}
+<form method="get" class="row g-3 align-items-end">
+	<input type="hidden" name="handler" value="Csv" />
+	<div class="col-sm-auto">
+		<label class="form-label" for="location">Site</label>
+		<select class="form-select" id="location" name="location">
+			<option value="indoor">Indoor</option>
+			<option value="outdoor">Outdoor</option>
+		</select>
+	</div>
+	<div class="col-sm-auto">
+		<label class="form-label" for="period">Period</label>
+		<select class="form-select" id="period" name="period">
+			<option value="day">Day</option>
+			<option value="week">Current Week</option>
+			<option value="last-week">Last Week</option>
+			<option value="month">Current Month</option>
+			<option value="last-month">Last Month</option>
+		</select>
+	</div>
+	<div class="col-sm-auto">
+		<label class="form-label" for="date">Date (Day only)</label>
+		<input class="form-control" id="date" name="date" type="date" value="@Model.Today.ToString( "yyyy-MM-dd" )" />
+	</div>
+	<div class="col-sm-auto">
+		<button class="btn btn-primary" type="submit"><svg width="16" height="16" aria-hidden="true"><use href="#admin-i-download" /></svg> Download CSV</button>
+	</div>
+</form>
+<p class="small text-body-secondary mt-3">Weeks run Monday through Sunday. Each player has a row. Bookings without players have one row. For all-guest reservations, the first guest's row shows the separate ball machine payment.</p>

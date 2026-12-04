@@ -9,9 +9,9 @@ interface Tick { left: string; label: string; edge: string | null; minor: boolea
 interface Bar { left: string; width: string; times: string; start: string; size: string; }
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; }
 interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; earliest: number | null; }
-interface PayPlayer { id: number; bookingId: number; name: string; where: string; }
+interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; }
 interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; }
 
 const text = ( value: string ): string =>
@@ -79,7 +79,9 @@ const scheduleHtml = ( view: ScheduleView ): string => {
 
 	const blocks = view.blocks.map( b => {
 		const repeat = b.repeats ? "<span class=\"rpt\" aria-hidden=\"true\">↻</span>" : "";
-		const head = b.booking === null
+		const head = b.siteClosure
+			? `<b><button type="button" class="rtc-bk-open stretched-link" data-bs-toggle="modal" data-bs-target="#rtcSiteClosure" data-times="${ text( b.times ) }" data-reason="${ text( b.who ?? "" ) }" data-exception="${ b.exceptionId ?? "" }">Closed</button></b>`
+			: b.booking === null
 			? `<b>${ text( b.title ) }${ repeat }</b>`
 			: `<b><button type="button" class="rtc-bk-open" data-open-booking="${ b.booking }" aria-label="Open ${ text( b.say ?? "" ) }">${ text( b.title ) }</button>${ repeat }</b>${ view.deletes
 				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ text( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" } aria-label="Delete ${ text( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
@@ -102,7 +104,7 @@ const paymentHtml = ( players: PayPlayer[] ): string => {
 	if ( players.length === 0 ) return "";
 
 	const item = ( p: PayPlayer, paid: string ): string =>
-		`<button type="button" class="dropdown-item" role="menuitem" data-pay-player="${ p.id }" data-pay="${ paid }"><i class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"></i>${ paid }</button>`;
+		`<button type="button" class="dropdown-item" role="menuitem" ${ p.id === null ? `data-pay-machine="${ p.bookingId }"` : `data-pay-player="${ p.id }"` } data-pay="${ paid }"><i class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"></i>${ paid }</button>`;
 
 	const rows = players.map( p => `<li>
 		<div class="dropdown d-inline-block">
@@ -113,7 +115,7 @@ const paymentHtml = ( players: PayPlayer[] ): string => {
 	</li>` ).join( "" );
 
 	return `<div class="rtc-pay" role="region" aria-label="Payment Needed">
-		<strong>Payment Needed</strong> <span class="text-secondary">(${ players.length } ${ players.length === 1 ? "player" : "players" }; pick a name to set how they paid)</span>
+		<strong>Payment Needed</strong> <span class="text-secondary">(${ players.length } ${ players.length === 1 ? "payment" : "payments" }; select a payment to record Cash or Credit)</span>
 		<ul>${ rows }</ul>
 	</div>`;
 };
@@ -124,6 +126,15 @@ let refreshNow: () => Promise<void> = async () => { };
 export const refreshCourts = (): Promise<void> => refreshNow();
 
 export function startCourtRefresh(): void {
+	const closure = document.getElementById( "rtcSiteClosure" );
+	closure?.addEventListener( "show.bs.modal", event => {
+		const button = ( event as Event & { relatedTarget?: HTMLElement } ).relatedTarget;
+		if ( !button ) return;
+		closure.querySelector<HTMLElement>( "[data-closure-times]" )!.textContent = button.dataset.times ?? "";
+		closure.querySelector<HTMLElement>( "[data-closure-reason]" )!.textContent = button.dataset.reason || "No reason recorded.";
+		const edit = closure.querySelector<HTMLAnchorElement>( "[data-closure-edit]" );
+		if ( edit ) edit.href = button.dataset.exception ? edit.dataset.editor + "/" + button.dataset.exception : edit.dataset.list!;
+	} );
 	const board = document.querySelector<HTMLElement>( "[data-court-board]" );
 	const lines = document.querySelector<HTMLElement>( "[data-court-lines]" );
 	if ( !board || !lines ) return;

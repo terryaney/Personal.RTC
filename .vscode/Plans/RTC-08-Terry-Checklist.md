@@ -1,6 +1,6 @@
 # RTC: what Terry owes
 
-Refreshed 2026-12-03 (drop-ins and admin tidy-up approved and filed). This is the only list of what's waiting on Terry, and its "Start here" is how every session begins. Write answers after the arrows; at the start of the next session Claude moves each answer into the decision log named on the item, clears this file (all but "Start here", which it updates) and refills it (RTC-00, "Review cycle"). It says what was built and where, never whether it's committed.
+Refreshed 2026-12-03. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
@@ -8,21 +8,20 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
-- **Where it stands:** steps 1 to 12 and event times are approved. Members and Guest Audit, including Presentation controls, pro-led drop-ins and the admin tidy-up (Booking Details, section orders, row click and `…` menus, Guest Audit return links) are approved as built. The database is disposable for testing; mock members and past guest visits remain. The real member CSV import remains deferred.
-- **Next:** the Booking email HTML prototype, the CSV-only Bookings report, then auto-scheduling a class from its schedule (RTC-11); "Next from Claude" below has the detail. Presentation polish follows. Rain plan is deferred while outdoor courts are not in use.
+- **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16) and the booking dialog, closures and private lesson changes on 2026-12-03. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
+- **Next:** auto-schedule a class from its schedule. Read RTC-11 "Auto-schedule a class from its schedule", then `DropInDemo` in `tools/Rtc.Import/Tables`.
 
 ## Waiting on you
-Nothing. Pro-led drop-ins and the admin tidy-up are approved and filed (RTC-03, RTC-04, RTC-05, RTC-07). The club questions about guest fees and hiding a class (RTC-10 questions 11 and 15) wait for the presentation.
+
+No items awaiting review.
 
 ## Next from Claude (in this order)
-1. **Booking email prototype:** build an HTML email-reader prototype and add its link to the Admin Presentation menu. Sending through Zoho remains later work after an email provider is configured (RTC-04, RTC-15 step 16). **Read:** RTC-04 "Booking dialog (staff)" (its Booking email bullet) and "Booking types and what the public sees" (its Email bullet), RTC-15 step 16, RTC-05 pattern 47 (Presentation menu), RTC-10 "Club presentation" Prep (Presentation menu).
-2. **Bookings CSV:** implement the CSV-only report for Day, Current Week, Last Week, Current Month and Last Month, including ball-machine and fee information. Include bookings left in closed time as "Cancelled by closure" and add temporary importer-owned sample data to demonstrate it (RTC-04 Reports). **Read:** RTC-04 "Reports (Admins)" (the Bookings CSV and "Bookings in closed time" bullets; Guest Audit's CSV is the model), RTC-15 step 14, RTC-05 pattern 47.
-3. **Auto-schedule a class from its schedule (Terry, 2026-12-02):** an action on a program that books its Class/Program time on the courts from its weekly hours and session dates, schedules everything it can, then reports conflicts for staff to resolve. Open: whether a conflict blocks the rest, and which courts a class takes. Much of the code is already in the importer (RTC-11). **Read:** RTC-11 "Auto-schedule a class from its schedule" (self-contained), then `DropInDemo` in `tools/Rtc.Import/Tables`.
-4. **Weekly hours as JSON:** store a season's weekly hours on `SiteSeason` like a program's, so History shows and restores them; complete before release. **Read:** RTC-07 Tables "Sites and hours", RTC-04 "Site hours, seasons and closures", RTC-05 pattern 46.
-5. **Other small items:** address additional small items Terry identifies before Presentation polish.
-6. **Presentation polish:** revise the presentation script, show selected prototypes and build safeguards, then cover the public site and admin training. Do not request the final member file until after the presentation (RTC-10).
-7. **Phase 5, cutover:** email through the club's Zoho account (Azure email service as fallback; SPF, DKIM), Hosting Bundle, staging site, club content review, swap `/rtc`, keep `/rtc-old` 30 days, and set up the court display shortcut (RTC-02).
-8. **Rain plan:** Move Inside for outdoor classes and lessons, the Home banner and Move Back Outside. Deferred while outdoor courts are not in use (RTC-04).
+1. **Auto-schedule a class from its schedule (Terry, 2026-12-02):** an action on a program that books its Class/Program time on the courts from its weekly hours and session dates, schedules everything it can, then reports conflicts for staff to resolve. Open: whether a conflict blocks the rest, and which courts a class takes. Much of the code is already in the importer (RTC-11). **Read:** RTC-11 "Auto-schedule a class from its schedule" (self-contained), then `DropInDemo` in `tools/Rtc.Import/Tables`.
+2. **Weekly hours as JSON:** store a season's weekly hours on `SiteSeason` like a program's, so History shows and restores them; complete before release. **Read:** RTC-07 Tables "Sites and hours", RTC-04 "Site hours, seasons and closures", RTC-05 pattern 46.
+3. **Other small items:** address additional small items Terry identifies before Presentation polish.
+4. **Presentation polish:** revise the presentation script, show selected prototypes and build safeguards, then cover the public site and admin training. Do not request the final member file until after the presentation (RTC-10).
+5. **Phase 5, cutover:** email through the club's Zoho account (Azure email service as fallback; SPF, DKIM), Hosting Bundle, staging site, club content review, swap `/rtc`, keep `/rtc-old` 30 days, and set up the court display shortcut (RTC-02).
+6. **Rain plan:** Move Inside for outdoor classes and lessons, the Home banner and Move Back Outside. Deferred while outdoor courts are not in use (RTC-04).
 
 ## Later (not blocking)
 - **Final polish:**

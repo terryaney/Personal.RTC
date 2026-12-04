@@ -13,10 +13,10 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public const string ScheduleView = "schedule";
 
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
-	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Player> Payments );
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments );
 
 	/// <param name="PaidBy">"Cash" or "Credit".</param>
-	public sealed record PaidInput( int PlayerId, string? PaidBy );
+	public sealed record PaidInput( int? PlayerId, string? PaidBy, int? MachineBookingId = null );
 
 	/// <summary>Signed in with the Bookings policy: every name, the Full Schedule switch, quick-book and any date (RTC-04).</summary>
 	public bool Staff { get; private set; }
@@ -54,7 +54,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public CourtSchedule.View? Schedule { get; private set; }
 
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
-	public IReadOnlyList<PaymentNeeded.Player> Payments { get; private set; } = [];
+	public IReadOnlyList<PaymentNeeded.Item> Payments { get; private set; } = [];
 
 	/// <summary>Book Again (<c>?again=</c>, from a schedule exception's Reschedule): the booking a new one replaces; null otherwise.</summary>
 	public int? AgainId { get; private set; }
@@ -180,9 +180,13 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public async Task<IActionResult> OnPostPaidAsync( string site, [FromBody] PaidInput? input )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
-		if ( input is null || !Enum.TryParse<PaymentMethod>( input.PaidBy, out var paidBy ) || !Enum.IsDefined( paidBy ) ) return BadRequest();
+		if ( input is null || ( input.PlayerId is null ) == ( input.MachineBookingId is null ) || !Enum.TryParse<PaymentMethod>( input.PaidBy, out var paidBy ) || !Enum.IsDefined( paidBy ) ) return BadRequest();
 
-		var set = await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId, paidBy, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		var staff = User.FindFirstValue( ClaimTypes.Email )!;
+		var now = ClubTime.Now( time );
+		var set = input.MachineBookingId is { } bookingId
+			? await PaymentNeeded.SetMachineAsync( db, site.ToLowerInvariant(), bookingId, paidBy, staff, now )
+			: await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId!.Value, paidBy, staff, now );
 
 		return set ? new NoContentResult() : NotFound();
 	}

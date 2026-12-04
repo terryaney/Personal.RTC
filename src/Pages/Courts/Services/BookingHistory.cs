@@ -36,8 +36,9 @@ public static class BookingHistory
 		Put( values, "Court Display", booking.CourtDisplay );
 		Put( values, "Instructor", booking.Instructor );
 		Put( values, "Reason", booking.Reason );
-		Put( values, booking.Type == BookingType.Program ? "Who Showed Up" : "Players", string.Join( "; ", booking.Players.OrderBy( p => p.Sort ).Select( Player ) ) );
+		Put( values, booking.Type == BookingType.Program ? "Who Showed Up" : "Players", string.Join( "; ", booking.Players.OrderBy( p => p.Sort ).Select( p => Player( booking, p ) ) ) );
 		Put( values, "Ball Machine", booking.BallMachine ? "Yes" : null );
+		Put( values, "Ball Machine Payment", booking.BallMachinePaidBy?.ToString() );
 		Put( values, "Desk Notes", booking.Notes );
 
 		return values;
@@ -73,7 +74,7 @@ public static class BookingHistory
 	}
 
 	/// <returns>"Court 4", "Courts 5, 6", or "Court 4 4pm-4:30pm → Court 3 4:30pm-5pm" for a booking that moves.</returns>
-	private static string Courts( Booking booking )
+	internal static string Courts( Booking booking )
 	{
 		var stretches = booking.Segments
 			.GroupBy( s => ( s.Start, s.End ) )
@@ -89,8 +90,10 @@ public static class BookingHistory
 	}
 
 	/// <returns>"Pat Quinlan (guest): Custom $15.50/hr, Guest Fee waived, paid Cash".</returns>
-	internal static string Player( BookingPlayer p )
+	internal static string Player( Booking booking, BookingPlayer p )
 	{
+		if ( booking.Type == BookingType.PrivateLesson && p.CourtRateId is null )
+			return $"{p.Name}: Private Lesson, {ProgramCost.Money( (int)Math.Round( (decimal)p.RateCents / booking.Players.Count ) )}{( p.PaidBy is { } methodPaid ? $", paid {methodPaid}" : ", not paid" )}";
 		if ( p.CourtRate is null ) return $"{p.Name}{( p.IsMember ? "" : " (guest)" )}: {ProgramCost.Money( p.RateCents )} per visit{( p.PaidBy is { } by ? $", paid {by}" : p.RateCents == 0 ? "" : ", not paid" )}";
 		var custom = p.CourtRate.Kind == CourtRateKind.Custom ? $" {( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "$0" : "$0.00", CultureInfo.InvariantCulture )}/hr" : "";
 		var fee = p.IsMember ? "" : p.GuestFeeWaived ? ", Guest Fee waived" : ", with Guest Fee";

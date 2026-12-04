@@ -5620,11 +5620,13 @@ a.rtc-wk-step:hover {
 	margin-top: 0;
 }
 
-.rtc-ball-free {
-	font-size: .85rem;
-	font-weight: 650;
-	font-variant-numeric: tabular-nums;
-	color: var(--rtc-muted);
+.rtc-machine-payment:not([hidden]) {
+	display: inline-flex;
+	align-items: center;
+}
+
+.rtc-confirm-locked {
+	opacity: .4;
 }
 
 /* Court Availability in the dialog: courts as columns, half hours as rows, open and booked as Open Times */

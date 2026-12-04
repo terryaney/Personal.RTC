@@ -133,6 +133,19 @@
 		</div>
 	</div>
 </section>
+<div id="rtcSiteClosure" class="modal fade" tabindex="-1" aria-labelledby="rtcSiteClosureTitle">
+	<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+		<div class="modal-header"><h2 id="rtcSiteClosureTitle" class="modal-title fs-5">@site.Name Closed</h2></div>
+		<div class="modal-body"><p>@Model.Date.ToString( "dddd, MMMM d, yyyy" ) · <span data-closure-times></span></p><p class="mb-0" data-closure-reason></p></div>
+		<div class="modal-footer">
+			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@( User.EditsContent() ? "Cancel" : "Close" )</button>
+			@if ( User.EditsContent() )
+			{
+				<a class="btn btn-primary" data-closure-edit data-list="@Url.Page( "/Admin/Seasons/Index", new { site = site.Code } )#schedule-exceptions" data-editor="@Url.Page( "/Admin/Seasons/ScheduleException", new { site = site.Code } )">Edit</a>
+			}
+		</div>
+	</div></div>
+</div>
 @if ( Model.Staff )
 {
 	<partial name="_BookingDialog" model="Model" />

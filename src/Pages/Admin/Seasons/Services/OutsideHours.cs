@@ -109,7 +109,7 @@ public static class OutsideHours
 		SiteHours.Day Day( DateOnly date ) => days.TryGetValue( date, out var day ) ? day : days[ date ] = hours.For( siteId, date );
 
 		var ids = segments
-			.Where( s => !Day( s.Date ).Ranges.Any( r => r.Opens <= s.Start && s.End <= r.Closes ) )
+			.Where( s => !Day( s.Date ).Covers( s.Start, s.End ) )
 			.Select( s => s.BookingId )
 			.Distinct()
 			.ToList();

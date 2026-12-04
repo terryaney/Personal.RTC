@@ -39,7 +39,7 @@ public static partial class PriceItemImport
 		void Add( PriceGroup group, string label, string sourceValue, int? cents, string? note )
 		{
 			var sort = sorts[ group ] = sorts.GetValueOrDefault( group ) + 1;
-			db.PriceItems.Add( new PriceItem { PriceGroup = group, Label = label, PriceCents = cents, Note = note, Sort = sort } );
+			db.PriceItems.Add( new PriceItem { PriceGroup = group, Label = label, Key = group == groups.PrivateLessons ? LessonPrices.Key( label ) : null, PriceCents = cents, Note = note, Sort = sort } );
 			table.Row( "Indoor", group.Name, sort, label, sourceValue, cents, note );
 		}
 

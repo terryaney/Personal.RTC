@@ -24,7 +24,7 @@ export function startPaymentNeeded(): void {
 					"Content-Type": "application/json",
 					RequestVerificationToken: root.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
-				body: JSON.stringify( { playerId: Number( item.dataset.payPlayer ), paidBy: item.dataset.pay } )
+				body: JSON.stringify( { playerId: item.dataset.payPlayer ? Number( item.dataset.payPlayer ) : null, machineBookingId: item.dataset.payMachine ? Number( item.dataset.payMachine ) : null, paidBy: item.dataset.pay } )
 			} );
 
 			// 404: the booking was cancelled or changed meanwhile; the redraw shows where things stand.

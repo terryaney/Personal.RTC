@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Admin;
 
-public sealed class CsvFileResult<T>( IQueryable<T> rows, string fileName, IReadOnlyList<string> columns, Func<T, IEnumerable<string?>> cells ) : IActionResult
+public sealed class CsvFileResult<T>( IAsyncEnumerable<T> rows, string fileName, IReadOnlyList<string> columns, Func<T, IEnumerable<string?>> cells ) : IActionResult
 {
+	public CsvFileResult( IQueryable<T> rows, string fileName, IReadOnlyList<string> columns, Func<T, IEnumerable<string?>> cells )
+		: this( rows.AsAsyncEnumerable(), fileName, columns, cells ) { }
+
 	public async Task ExecuteResultAsync( ActionContext context )
 	{
 		var response = context.HttpContext.Response;
@@ -14,7 +17,7 @@ public sealed class CsvFileResult<T>( IQueryable<T> rows, string fileName, IRead
 		response.Headers.CacheControl = "no-store";
 		await using var writer = new StreamWriter( response.Body, new UTF8Encoding( true ), leaveOpen: true );
 		await writer.WriteLineAsync( string.Join( ",", columns.Select( Cell ) ) );
-		await foreach ( var row in rows.AsAsyncEnumerable().WithCancellation( context.HttpContext.RequestAborted ) )
+		await foreach ( var row in rows.WithCancellation( context.HttpContext.RequestAborted ) )
 		{
 			await writer.WriteLineAsync( string.Join( ",", cells( row ).Select( Cell ) ) );
 		}

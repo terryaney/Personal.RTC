@@ -39,7 +39,7 @@ public static class CourtFees
 
 		if ( site.BallMachineFeeCents is { } machine )
 		{
-			lines.Add( new PriceLine( "Ball Machine", null, "Free", $"/ {Money( machine )} public", Detail: "Members, with paid court time" ) );
+			lines.Add( new PriceLine( "Ball Machine", null, "Free", $"/ {Money( machine )} public", Detail: "With a member on the reservation" ) );
 		}
 
 		var pct = rates.FirstOrDefault( r => r.Kind == CourtRateKind.Pct && r.HourlyCents > 0 );

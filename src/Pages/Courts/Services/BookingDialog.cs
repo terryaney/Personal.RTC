@@ -33,7 +33,7 @@ public static class BookingDialog
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
 	/// <param name="Groups">The site's PCT groups by name, for Permanent Court Time's Group.</param>
 	/// <param name="Again">Book Again: the booking a new one replaces, whose values fill New Booking; null otherwise.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null, bool AppendOnly = false );
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null, bool AppendOnly = false, int MachineFeeCents = 0 );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
@@ -57,7 +57,7 @@ public static class BookingDialog
 	/// <param name="Series">"Every Wednesday, until May 12" for a series date; null otherwise.</param>
 	/// <param name="SeriesUntil">The series' last date, "yyyy-MM-dd", for Until on Change This and All That Follow; null when not a series.</param>
 	/// <param name="Program">A Class / Program's program, level, schedule or event, with their current names; null for other types.</param>
-	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string? Series, string? SeriesUntil, string? CourtDisplay );
+	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string? Series, string? SeriesUntil, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
@@ -123,7 +123,7 @@ public static class BookingDialog
 				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture ) : "",
 				p.GuestFeeWaived,
 				p.PaidBy?.ToString(),
-				p.CourtRateId is null ? p.RateCents : null
+				booking.Type == BookingType.Program && p.CourtRateId is null ? p.RateCents : null
 			) ) ],
 			booking.BallMachine,
 			booking.PctGroupId,
@@ -134,7 +134,7 @@ public static class BookingDialog
 			BookingSave.Say( booking ),
 			booking.Series is { } series ? BookingRepeat.Say( series ) : null,
 			booking.Series is { } rule ? BookingRepeat.LastRun( rule ).ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ) : null,
-			booking.CourtDisplay
+			booking.CourtDisplay, booking.BallMachinePaidBy?.ToString(), booking.BallMachineFeeCents
 		);
 	}
 
@@ -193,8 +193,7 @@ public static class BookingDialog
 			await GroupsAsync( db, site.Id, keepGroup ),
 			date.DayOfWeek.ToString(),
 			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ),
-			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture )
-		);
+			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ), MachineFeeCents: site.BallMachineFeeCents ?? 0 );
 	}
 
 	/// <returns>The site's programs (Juniors; Adults &amp; Seniors; Drop In Programs, the ones that record drop in names) in admin order, each followed by its levels, then the site's and the club's events by title.</returns>

@@ -5,9 +5,10 @@ using Rtc.Import.Tables;
 
 var householdsOnly = args.Contains( "--sample-households" );
 var dropInOnly = args.Contains( "--sample-drop-in" );
+var closureOnly = args.Contains( "--sample-booking-closure" );
 var builder = Host.CreateApplicationBuilder( new HostApplicationBuilderSettings
 {
-	Args = [ .. args.Where( a => a is not "--sample-households" and not "--sample-drop-in" ) ],
+	Args = [ .. args.Where( a => a is not "--sample-households" and not "--sample-drop-in" and not "--sample-booking-closure" ) ],
 	ContentRootPath = AppContext.BaseDirectory
 } );
 
@@ -29,7 +30,12 @@ builder.Services.AddScoped<Importer>();
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 
-if ( dropInOnly )
+if ( closureOnly )
+{
+	var date = await BookingClosureDemo.SeedAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
+	Console.WriteLine( $"Bookings CSV demo: Indoor, {date:yyyy-MM-dd}." );
+}
+else if ( dropInOnly )
 {
 	var added = await DropInDemo.SeedAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
 	Console.WriteLine( $"Indoor drop-in demo: added {added} bookings without replacing existing data." );

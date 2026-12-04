@@ -39,6 +39,10 @@
 						<button type="button" class="rtc-bk-del" data-book-delete="@booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" aria-label="Delete @block.Say" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>
 					}
 				}
+				else if ( block.SiteClosure )
+				{
+					<b><button type="button" class="rtc-bk-open stretched-link" data-bs-toggle="modal" data-bs-target="#rtcSiteClosure" data-times="@block.Times" data-reason="@block.Who" data-exception="@block.ExceptionId">Closed</button></b>
+				}
 				else
 				{
 					<b>@block.Title@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>

@@ -82,6 +82,7 @@ try
 		await TypedGuestChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await DropInChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await DropInListingChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await BookingCsvFeeChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		Console.WriteLine( "PASS: member management, guest audit, authorization, paging, CSV, and household checks." );
 	}
 }
@@ -98,17 +99,105 @@ static void Check( bool condition, string message )
 	if ( !condition ) throw new InvalidOperationException( message );
 }
 
+static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
+{
+	var booking = await db.Bookings.Include( b => b.Site ).Include( b => b.Players ).SingleAsync( b => b.Id == 1002 );
+	var member = booking.Players.Single();
+	member.IsMember = false;
+	member.Sort = 3;
+	booking.Site.BallMachineFeeCents = 500;
+	booking.BallMachine = true;
+	foreach ( var (id, sort) in new[] { (2, 2), (3, 1) } )
+	{
+		booking.Players.Add( new BookingPlayer { MemberId = id, Name = $"Guest {sort}", Sort = sort, CourtRateId = member.CourtRateId, RateCents = 2400, GuestFeeCents = 1000 } );
+	}
+	using var client = new HttpClient { BaseAddress = new Uri( address ) };
+	async Task<List<Dictionary<string, string>>> Export( Booking? selection = null )
+	{
+		var selected = selection ?? booking;
+		await db.SaveChangesAsync();
+		var csv = await client.GetStringAsync( $"/admin/club/reports/bookings?handler=Csv&location=indoor&period=day&date={selected.Date:yyyy-MM-dd}" );
+		using var reader = new Microsoft.VisualBasic.FileIO.TextFieldParser( new StringReader( csv.TrimStart( '\uFEFF' ) ) );
+		reader.SetDelimiters( "," );
+		var headers = reader.ReadFields()!;
+		Check( headers.SequenceEqual( [
+			"Booking ID", "Site", "Date", "Start", "End", "Courts", "Type", "Group / Program / Instructor", "Status", "Booking Count",
+			"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method",
+			"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Desk Notes"
+		] ), "The Bookings CSV uses the requested column order." );
+		var rows = new List<Dictionary<string, string>>();
+		var summed = new Dictionary<string, decimal> { ["Booking Count"] = 0, ["Ball Machine Rentals"] = 0, ["Ball Machine Fee"] = 0,
+			["Court Fee"] = 0, ["Visit Fee"] = 0, ["Guest Fee"] = 0 };
+		var foundFooter = false;
+		while ( !reader.EndOfData )
+		{
+			var row = headers.Zip( reader.ReadFields()! ).ToDictionary( pair => pair.First, pair => pair.Second );
+			if ( row["Status"] == "Totals" )
+			{
+				Check( reader.EndOfData && summed.All( pair => decimal.Parse( row[pair.Key], CultureInfo.InvariantCulture ) == pair.Value ), "The footer totals all six exported columns." );
+				foundFooter = true;
+				continue;
+			}
+			foreach ( var key in summed.Keys.ToArray() ) summed[key] += decimal.Parse( row[key], CultureInfo.InvariantCulture );
+			if ( row["Booking ID"] == selected.Id.ToString( CultureInfo.InvariantCulture ) ) rows.Add( row );
+		}
+		Check( foundFooter && csv.ReplaceLineEndings( "\n" ).Contains( "\n\n\"" ), "The Totals row follows a blank CSV line." );
+		return rows;
+	}
+	var charged = await Export();
+	Check( charged.Count == 3 && charged.Single( r => r["Ball Machine Fee"] == "5.00" )["Player"] == "Guest 1"
+		&& charged.Count( r => r["Ball Machine Rentals"] == "1" ) == 1 && charged.Count( r => r["Booking Count"] == "1" ) == 1,
+		"One rental per booking and one fee on the first guest in booking order." );
+	Check( charged.Single( r => r["Ball Machine Payment Method"] == "To Collect" )["Ball Machine Charged To"] == "Guest 1"
+		&& charged.Count( r => r["Ball Machine Payment Method"] == "" ) == 2,
+		"Only the guest assigned the outstanding machine fee shows To Collect." );
+	foreach ( var p in booking.Players ) p.PaidBy = PaymentMethod.Cash;
+	await db.SaveChangesAsync();
+	var unpaid = await PaymentNeeded.ListAsync( db, booking.SiteId, booking.Date );
+	Check( unpaid.Single( p => p.BookingId == booking.Id ).Id is null, "The machine remains outstanding after all guests have paid." );
+	Check( await PaymentNeeded.SetMachineAsync( db, booking.Site.Code, booking.Id, PaymentMethod.Credit, "desk", DateTime.Now ), "The desk can collect the machine payment separately." );
+	var collected = await Export();
+	Check( collected.Single( r => r["Player"] == "Guest 1" )["Ball Machine Payment Method"] == "Credit"
+		&& collected.All( r => r["Payment Method"] == "Cash" ) && !( await PaymentNeeded.ListAsync( db, booking.SiteId, booking.Date ) ).Any( p => p.BookingId == booking.Id ),
+		"The machine payment clears its alert and preserves every player's method." );
+	member.IsMember = true;
+	var waived = await Export();
+	Check( waived.All( r => r["Ball Machine Fee"] == "0.00" ) && waived.Where( r => r["Member / Guest"] == "Guest" ).All( r => r["Court Fee"] == "12.00" ),
+		"A No Charge member waives the machine fee for everyone while guests retain their court shares." );
+	db.SiteExceptions.Add( new SiteException { SiteId = booking.SiteId, FirstDate = booking.Date, LastDate = booking.Date, Kind = SiteExceptionKind.Closed } );
+	var closed = await Export();
+	Check( closed.All( r => r["Status"] == "Cancelled by closure" && r["Ball Machine Rentals"] == "0"
+		&& r["Court Fee"] == "0.00" && r["Guest Fee"] == "0.00" && r["Ball Machine Fee"] == "0.00" ), "A closure keeps the reservation details and removes all fees and rentals." );
+	Console.WriteLine( "PASS: booking CSV fee allocation, court shares, closure status and rental counts." );
+	var siteMember = await db.Members.Where( m => m.MergedIntoMemberId == null && m.Memberships.Any( s => s.SiteId == booking.SiteId ) ).FirstAsync();
+	var lessonInput = new BookingSave.Input( "2026-12-11", 720, 780, "PrivateLesson", [ new( 720, [ 1 ] ) ],
+		[ new( siteMember.Id, null, 0, null, false, null ), new( null, "Lesson Guest", 0, null, false, null ) ], false, null, null, "Tim", null, null, true );
+	var lessonResult = await BookingSave.SaveAsync( db, new NoEmail(), booking.Site, lessonInput, "desk", new DateTime( 2026, 12, 1 ), true );
+	Check( lessonResult.Saved is not null, "Save a mixed private lesson: " + lessonResult.Problem?.Message );
+	var lessonBooking = await db.Bookings.SingleAsync( b => b.Date == new DateOnly( 2026, 12, 11 ) && b.Instructor == "Tim" );
+	var students = await Export( lessonBooking );
+	Check( students.Single( r => r["Member / Guest"] == "Member" )["Payment Method"] == "Charge to Member"
+		&& students.Single( r => r["Member / Guest"] == "Guest" )["Payment Method"] == "To Collect", "Unpaid students use the member and guest collection labels." );
+	Check( students.Count == 2 && students.All( r => r["Rate Type"] == "Private Lesson" && r["Guest Fee"] == "0.00" && r["Court Fee Pct"] == "50%" )
+		&& students.Single( r => r["Member / Guest"] == "Member" )["Court Fee"] == "40.00" && students.Single( r => r["Member / Guest"] == "Guest" )["Court Fee"] == "45.00",
+		"Mixed private lesson shares use member and public lesson prices and include the guest fee." );
+	Console.WriteLine( "PASS: private lesson booking and CSV pricing." );
+}
+
 static async Task SeedAsync( RtcDbContext db )
 {
-	var indoor = new Site { Id = 1, Code = "indoor", Name = "Indoor Site", GuestFeeCents = 1000 };
+	var indoor = new Site { Id = 1, Code = "indoor", Name = "Indoor Site", GuestFeeCents = 1000, BallMachineFeeCents = 500 };
 	var outdoor = new Site { Id = 2, Code = "outdoor", Name = "Outdoor Site", GuestFeeCents = 800 };
 	db.Sites.AddRange( indoor, outdoor );
+	var lessonGroup = new PriceGroup { Site = indoor, Name = "Private Lessons", Code = PriceGroup.PrivatesCode };
+	foreach ( var (label, cents) in new[] { ("Members, 1 hour", 8000), ("Public, 1 hour", 9000), ("Members, 30 minutes", 4000), ("Public, 30 minutes", 4500) } )
+		db.PriceItems.Add( new PriceItem { PriceGroup = lessonGroup, Label = label, PriceCents = cents, Key = LessonPrices.Key( label ) } );
 	db.ClubSettings.Add( new ClubSettings() );
 	var court = new Court { Site = indoor, Number = 1, Name = "Court 1", Active = true };
 	db.Courts.Add( court );
 	var rate = new CourtRate { Site = indoor, Name = "Court Time", Kind = CourtRateKind.Standard, HourlyCents = 2400 };
 	db.CourtRates.Add( rate );
-	var season = new SiteSeason { Site = indoor, Name = "Test Season", FirstDate = new( 2026, 1, 1 ), LastDate = new( 2026, 12, 31 ) };
+	var season = new SiteSeason { Site = indoor, Name = "Test Season", FirstDate = new( 2026, 1, 1 ), LastDate = new( 2026, 12, 31 ), BallMachineCount = 1 };
 	db.SiteSeasons.Add( season );
 	foreach ( var day in Enum.GetValues<DayOfWeek>() ) db.SeasonHours.Add( new SeasonHours { Season = season, Weekday = day, Opens = new( 8, 0 ), Closes = new( 22, 0 ) } );
 	var single = new MembershipDue { Id = 1, Site = indoor, Label = "Individual", Period = MembershipPeriod.Month };
@@ -289,6 +378,20 @@ static async Task BookingChecksAsync( RtcDbContext db )
 	await db.SaveChangesAsync();
 	var edited = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { BookingId = player.BookingId, Notes = "Unrelated edit" }, "verify@example.test", now, true );
 	Check( edited.Saved is not null && player.GuestFeeCents == 1000, "Editing a guest booking preserves its fee snapshot after prices change." );
+	var machine = input with { BookingId = player.BookingId, BallMachine = true, MachinePayment = "Credit" };
+	var paid = await BookingSave.SaveAsync( db, new NoEmail(), site, machine, "desk", now, true );
+	Check( paid.Saved is not null && player.Booking.BallMachinePaidBy == PaymentMethod.Credit && player.PaidBy is null && player.Booking.BallMachineFeeCents == 500,
+		"The booking dialog records the machine payment separately at the reserved price." );
+	var mixed = machine with { Players = [ .. input.Players, new( 100, null, rate.Id, null, false, null ) ] };
+	var withMember = await BookingSave.SaveAsync( db, new NoEmail(), site, mixed, "desk", now, true );
+	Check( withMember.Saved is not null && player.Booking.BallMachinePaidBy is null && player.Booking.MachineCharge( 500 ) == 0, "Adding a member removes the machine fee and ignores a stale payment control." );
+	var alerts = ( await PaymentNeeded.ListAsync( db, site.Id, player.Booking.Date ) ).Where( p => p.BookingId == player.BookingId ).ToList();
+	Check( alerts.Count == 1 && alerts[0].Id == player.Id, $"A mixed reservation should list only its guest; Payment Needed listed: {string.Join( ", ", alerts.Select( p => p.Name ) )}." );
+	Check( await PaymentNeeded.SetAsync( db, site.Code, player.Id, PaymentMethod.Cash, "desk", now )
+		&& !( await PaymentNeeded.ListAsync( db, site.Id, player.Booking.Date ) ).Any( p => p.BookingId == player.BookingId ),
+		"Collecting the guest's payment clears the reservation alert without collecting from the member." );
+	var guestsAgain = await BookingSave.SaveAsync( db, new NoEmail(), site, machine with { MachinePayment = null }, "desk", now, true );
+	Check( guestsAgain.Saved is not null && player.Booking.BallMachinePaidBy is null && player.Booking.MachineCharge( 500 ) == 500, "Removing the member restores an unpaid guest rental." );
 	Console.WriteLine( "PASS: booking saves preserve site guest status and historical fees." );
 }
 
@@ -318,7 +421,7 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	Check( ( await PublicBookingView.ListAsync( db, site.Id, classes[0].Date ) ).Single( b => b.BookingId == classes[0].Id ).Names.Count == 0, "Class attendance is never public." );
 	Check( await BookingVisits.Query( db, now ).CountAsync( p => p.BookingId == classes[0].Id && !p.IsMember ) == 1, "The drop-in guest counts as a visit." );
 	var unpaid = await PaymentNeeded.ListAsync( db, site.Id, classes[0].Date );
-	Check( unpaid.Count( p => p.BookingId == classes[0].Id ) == 2 && await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Credit, "desk", now ), "Payment Needed takes drop-in payments." );
+	Check( unpaid.Single( p => p.BookingId == classes[0].Id ).Id == actual[1].Id && await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Credit, "desk", now ), "Payment Needed lists and collects only the drop-in guest's payment." );
 	var later = now.AddDays( 1 );
 	var past = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, later, false );
 	Check( past?.AppendOnly == true && past.Booking?.Players.Count == 2, "Past day staff see attendance-only editing." );
@@ -511,7 +614,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	Check( prefixedPage.Contains( "action=\"/rtc/admin/presentation\"" )
 		&& prefixedPage.Contains( "href=\"/rtc/prototype/court-display.html\"" ),
 		"Presentation forms and links respect the application's path base." );
-	foreach ( var prototype in new[] { "court-display.html", "events-past-layouts.html", "whats-new-flyers.html" } )
+	foreach ( var prototype in new[] { "court-display.html", "booking-email.html", "events-past-layouts.html", "whats-new-flyers.html" } )
 	{
 		Check( Regex.IsMatch( publicPage, $"href=\"/prototype/{Regex.Escape( prototype )}[^\"]*\" target=\"_blank\" rel=\"noopener\"" ),
 			"Presentation opens the approved prototype in a new tab: " + prototype );
@@ -570,6 +673,16 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		&& !page1.Contains( "/members/merge/" ) && !page2.Contains( "/members/merge/" ),
 		"Guest Audit rows open their person on click and hide Merge until the presentation toggle is on." );
 	Check( ( await client.GetStringAsync( "/admin/club/reports" ) ).Contains( "class=\"admin-row-link\"" ), "Reports rows open their report on click." );
+	var bookings = "/rtc/admin/club/reports/bookings";
+	Check( ( await client.GetStringAsync( bookings ) ).Contains( "Download CSV" ), "Bookings offers the CSV download." );
+	foreach ( var (period, dates) in new[] { ("day", "2026-11-27-2026-11-27"), ("week", "2026-11-30-2026-12-06"),
+		("last-week", "2026-11-23-2026-11-29"), ("month", "2026-12-01-2026-12-31"), ("last-month", "2026-11-01-2026-11-30") } )
+	{
+		using var file = await client.GetAsync( $"{bookings}?handler=Csv&location=indoor&period={period}&date=2026-11-27" );
+		Check( file.IsSuccessStatusCode && file.Content.Headers.ContentDisposition?.FileName?.Trim( '"' ) == $"bookings-indoor-{dates}.csv", $"Bookings exports the {period} period in club time." );
+		var bookingCsv = await file.Content.ReadAsStringAsync();
+		Check( !bookingCsv.Contains( "Outdoor Site" ) && ( period != "day" || bookingCsv.Contains( "Cancelled by closure" ) ), "Bookings filters by site and marks closed-time bookings." );
+	}
 	var csv = await client.GetStringAsync( audit + "?handler=Csv" );
 	Check( csv.Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Length == 32, "CSV includes every row, not just 25." );
 	Check( csv.Contains( "\"'=Formula,\"\"Name\"\"\"" ), "CSV quotes and neutralizes spreadsheet formulas." );
@@ -662,6 +775,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
 		client.DefaultRequestHeaders.Add( "X-Verify-Role", role );
 		Check( !( await client.GetAsync( audit ) ).IsSuccessStatusCode && !( await client.GetAsync( audit + "?handler=Csv" ) ).IsSuccessStatusCode, role + " cannot open reports or CSV." );
+		Check( !( await client.GetAsync( bookings + "?handler=Csv&location=indoor&period=week" ) ).IsSuccessStatusCode, role + " cannot download booking details." );
 		Check( ( await client.GetAsync( members ) ).IsSuccessStatusCode == ( role == "Bookings" ), role + " member policy." );
 		Check( ( await client.GetAsync( members + "?handler=Csv" ) ).IsSuccessStatusCode == ( role == "Bookings" ), role + " member CSV policy." );
 		Check( ( await client.GetAsync( activity + "/1" ) ).IsSuccessStatusCode == ( role == "Bookings" ), role + " member activity policy." );

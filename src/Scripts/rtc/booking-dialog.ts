@@ -17,7 +17,7 @@ interface EditPlayer { id: number; name: string; email: string | null; noCharge:
 interface EditSegment { start: number; courts: number[]; }
 /** A booking opened for Edit Booking; times are minutes after midnight. */
 interface Editing {
-	id: number; start: number; end: number; type: string; segments: EditSegment[]; players: EditPlayer[]; ballMachine: boolean;
+	id: number; start: number; end: number; type: string; segments: EditSegment[]; players: EditPlayer[]; ballMachine: boolean; machinePaidBy: Paid | null; machineFeeCents: number | null;
 	groupId: number | null; program: ProgramChoice | null; instructor: string | null; reason: string | null; notes: string | null; say: string;
 	/** "Every Wednesday, until May 12" for a series date. */
 	series: string | null;
@@ -27,7 +27,7 @@ interface Editing {
 }
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
-	courts: number[]; free: string[]; hours: string; ballMachines: number; machines: number[]; rates: Rate[]; players: Member[];
+	courts: number[]; free: string[]; hours: string; ballMachines: number; machineFeeCents: number; machines: number[]; rates: Rate[]; players: Member[];
 	programs: ProgramChoices[]; instructors: string[]; groups: GroupChoice[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
 	/** Book Again: the booking a new one replaces; null otherwise. */
 	again: Editing | null;
@@ -129,6 +129,9 @@ export function startBookingDialog(): void {
 	let chain: Row[] = [];
 	let chainWindow = "";
 	let picked: Picked[] = [];
+	let machinePaid: Paid = "";
+	let machinePaymentChanged = false;
+	const machinePayment = $( "[data-book-machine-payment]" );
 	let results: Member[] = [];
 	let resultsFor = "";
 	let confirmed = false;
@@ -453,7 +456,14 @@ export function startBookingDialog(): void {
 		ball.disabled = free === 0;
 		if ( free === 0 ) ball.checked = false;
 
-		$( "[data-book-ball-note]" ).textContent = `${ free } Free`;
+		const fee = d().booking?.machineFeeCents ?? d().machineFeeCents;
+		machinePayment.hidden = type() !== "Reservation" || !ball.checked || fee <= 0 || !picked.length || picked.some( p => !p.guest );
+		if ( !machinePayment.hidden ) {
+			machinePayment.innerHTML = paidHtml( { name: "ball machine", paid: machinePaid }, "machine" ) + '<small class="ms-1">' + money( fee / 100 ) + '</small>';
+			makePaid( machinePayment );
+		}
+		$( "[data-book-machine-switch]" ).hidden = free === 0;
+		$( "[data-book-no-machines]" ).hidden = free > 0;
 	};
 
 	/* ---------- players: one multi-select picker over the member list, guests typed in; a rate per player ---------- */
@@ -473,6 +483,7 @@ export function startBookingDialog(): void {
 	const rateLine = ( p: Picked ): string => {
 		const fee = !p.guest ? "" : p.feeWaived ? ", Guest Fee waived" : ", with Guest Fee";
 		const paid = p.paid ? `, paid ${ PAY[ p.paid ] }` : ", not paid";
+		if ( type() === "PrivateLesson" ) return `<b>${ esc( p.name ) }</b>: Private Lesson${ paid }`;
 		if ( dropIn() ) return `<b>${ esc( p.name ) }</b>: ${ visitAmount( p ) } per visit${ paid }`;
 		return `<b>${ esc( p.name ) }</b>${ p.guest ? " (guest)" : "" }: ${ esc( rateById( p.rate ).name ) }${ customText( p, ", " ) }${ customText( p, "" ) ? " per hour" : "" }${ fee }${ paid }`;
 	};
@@ -488,6 +499,7 @@ export function startBookingDialog(): void {
 
 	const renderPlayerText = (): void => {
 		const tag = ( p: Picked ): string => {
+			if ( type() === "PrivateLesson" ) return `${ p.name } (${ p.guest ? "G, " : "" }Private Lesson)`;
 			if ( dropIn() ) return `${ p.name } (${ p.guest ? "G, " : "" }${ visitAmount( p ) })`;
 			const parts = [ p.guest ? "G" : "", rateById( p.rate ).initials + customText( p, " " ) + ( p.guest && !p.feeWaived ? " w/GF" : "" ) ].filter( Boolean );
 			return `${ p.name } (${ parts.join( ", " ) })`;
@@ -527,7 +539,7 @@ export function startBookingDialog(): void {
 	};
 
 	/* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it. */
-	const paidHtml = ( p: Picked, k: number ): string => `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ p.paid ? PAY[ p.paid ] : "not paid" }" title="${ p.paid ? `Paid by ${ PAY[ p.paid ] }` : "Not paid" }">${ p.paid === "Credit" ? CARD : BILL }</button>
+	const paidHtml = ( p: Pick<Picked, "name" | "paid">, k: number | "machine" ): string => `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ p.paid ? PAY[ p.paid ] : "not paid" }" title="${ p.paid ? `Paid by ${ PAY[ p.paid ] }` : "Not paid" }">${ p.paid === "Credit" ? CARD : BILL }</button>
 		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ ( Object.keys( PAY ) as Exclude<Paid, "">[] ).map( v => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v }" data-paid="${ v }" data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ PAY[ v ] }</span></button>` ).join( "" ) }</div></div>`;
 	const makePaid = ( scope: ParentNode ): void => scope.querySelectorAll( "[data-paid-btn]" ).forEach( b => bootstrap.Dropdown.getOrCreateInstance( b, { popperConfig: pickerPopper( true ) } ) );
 	const customBox = ( p: Picked, k: number ): string => `<input class="form-control form-control-sm rtc-num rtc-custom" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="$ per hour" aria-label="Custom hourly price for ${ esc( p.name ) }" data-k="${ k }" value="${ esc( p.custom ) }"${ rateById( p.rate ).kind === "custom" ? "" : " hidden" }>`;
@@ -537,6 +549,9 @@ export function startBookingDialog(): void {
 		const option = p.id !== null
 			? memberOption( { id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge, displayMyName: p.displayMyName }, true )
 			: `<button type="button" class="dropdown-item" role="option" aria-selected="true" data-gi="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( p.name ) }<small>New guest, added when the booking saves</small></span>${ G_CHIP }</button>`;
+		if ( type() === "PrivateLesson" ) {
+			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate"><select class="form-select form-select-sm" disabled aria-label="Rate for ${ esc( p.name ) }"><option>Private Lesson</option></select>${ paidHtml( p, k ) }</div></div>`;
+		}
 		const fee = p.guest ? ` data-guest-fee="${ p.feeWaived ? "off" : "on" }"` : "";
 		if ( dropIn() ) {
 			const payment = d().appendOnly && recorded( p.id ) ? ( p.paid || "Not paid" ) : paidHtml( p, k );
@@ -612,6 +627,17 @@ export function startBookingDialog(): void {
 		}, 200 );
 	};
 
+	machinePayment.addEventListener( "click", e => {
+		const choice = ( e.target as Element ).closest<HTMLElement>( "[data-paid]" );
+		if ( !choice ) return;
+		const value = choice.dataset.paid as Exclude<Paid, "">;
+		machinePaid = machinePaid === value ? "" : value;
+		machinePaymentChanged = true;
+		bootstrap.Dropdown.getOrCreateInstance( machinePayment.querySelector( "[data-paid-btn]" )! ).hide();
+		renderBall();
+		machinePayment.querySelector<HTMLElement>( "[data-paid-btn]" )?.focus();
+	} );
+
 	const afterPick = (): void => {
 		pSearch.value = "";
 		search();
@@ -624,7 +650,15 @@ export function startBookingDialog(): void {
 	pBtn.addEventListener( "show.bs.dropdown", () => { pTip.hide(); pTip.disable(); pSearch.value = ""; search(); renderPlayerMenu(); } );
 	pBtn.addEventListener( "shown.bs.dropdown", () => pSearch.focus() );
 	pBtn.addEventListener( "hidden.bs.dropdown", () => pTip.enable() );
-	root.addEventListener( "hide.bs.modal", () => pTip.hide() );
+	root.addEventListener( "hide.bs.modal", e => {
+		if ( !checkBox.hidden ) e.preventDefault();
+		else pTip.hide();
+	} );
+	form.querySelector( ".modal-header [data-bs-dismiss]" )!.addEventListener( "click", () => {
+		if ( checkBox.hidden ) return;
+		setConfirm( false );
+		modal.hide();
+	} );
 	pSearch.addEventListener( "input", () => { search(); renderPlayerMenu(); } );
 	pSearch.addEventListener( "keydown", e => {
 		if ( e.key === "ArrowDown" ) {
@@ -747,9 +781,24 @@ export function startBookingDialog(): void {
 		return html;
 	};
 
+	const setConfirm = ( visible: boolean ): void => {
+		checkBox.hidden = !visible;
+		for ( const section of form.querySelectorAll<HTMLElement>( "[data-book-fields], [data-book-series], .modal-footer, [data-book-trash]" ) ) {
+			section.inert = visible;
+			section.classList.toggle( "rtc-confirm-locked", visible );
+		}
+	};
+	root.addEventListener( "keydown", event => {
+		if ( event.key === "Escape" && !checkBox.hidden ) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			$( "[data-book-check-no]" ).click();
+		}
+	}, true );
+
 	const hideMessages = (): void => {
 		problemBox.hidden = true;
-		checkBox.hidden = true;
+		setConfirm( false );
 		delBox.hidden = true;
 		confirmed = false;
 	};
@@ -890,7 +939,7 @@ export function startBookingDialog(): void {
 		if ( check.skipped?.length ) html += `<h4>Dates Skipped</h4><p class="mb-1">The series can't be booked on these dates, so they'll be left out:</p>${ list( check.skipped ) }`;
 		if ( check.cancelled ) html += `<h4>Dates Cancelled</h4><p class="mb-1">The new Until date cancels ${ esc( check.cancelled ) }.</p>`;
 		if ( check.booked.length ) html += `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>`;
-		if ( check.guests.length ) html += `<h4>Guests</h4><p class="mb-1">The following guests will be added to the database or have their guest fee waived for this booking. Please confirm the information is correct.</p><ul>${ check.guests.map( g =>
+		if ( check.guests.length ) html += `<h4>Guests</h4><p class="mb-1">The following guest actions will be taken. Please confirm the information is correct.</p><ul>${ check.guests.map( g =>
 			`<li><b>${ esc( g.name ) }</b>${ g.toAdd ? "<span class=\"badge rounded-pill admin-chip\">To Add</span>" : "" }${ g.feeWaived ? "<span class=\"badge rounded-pill admin-chip admin-chip-warning\">Fee Waived</span>" : "" }</li>` ).join( "" ) }</ul>`;
 
 		$( "[data-book-check-body]" ).innerHTML = html;
@@ -901,7 +950,7 @@ export function startBookingDialog(): void {
 		syncPickers();
 		$( "[data-book-check-yes]" ).textContent = cl ? "Close and Notify" : editing ? "Save Changes" : "Save Booking";
 		$( "[data-book-check-yes]" ).className = `btn btn-sm ${ cl ? "btn-danger" : "btn-primary" }`;
-		checkBox.hidden = false;
+		setConfirm( true );
 		checkBox.scrollIntoView( { block: "nearest" } );
 		$<HTMLButtonElement>( "[data-book-check-yes]" ).focus();
 	};
@@ -1031,18 +1080,18 @@ export function startBookingDialog(): void {
 		}
 
 		confirmed = true;
-		checkBox.hidden = true;
+		setConfirm( false );
 		form.requestSubmit();
 	} );
 
 	$( "[data-book-check-no]" ).addEventListener( "click", () => {
-		checkBox.hidden = true;
+		setConfirm( false );
 		$<HTMLButtonElement>( "[data-book-submit]" ).focus();
 	} );
 
 	form.addEventListener( "submit", async e => {
 		e.preventDefault();
-		if ( saving ) return;
+		if ( saving || !checkBox.hidden ) return;
 
 		const append = d().appendOnly;
 		const w = append ? [ 0, 0 ] : windowOf();
@@ -1058,7 +1107,7 @@ export function startBookingDialog(): void {
 		if ( following() && ( !until.value || until.value < d().date ) ) return showProblem( "Choose an Until date on or after this one.", "until" );
 
 		const players = append ? picked.filter( p => !recorded( p.id ) ) : takesPlayers() ? picked : [];
-		const custom = dropIn() ? -1 : players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
+		const custom = dropIn() || type() === "PrivateLesson" ? -1 : players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
 		if ( custom >= 0 ) return showProblem( `Type an hourly price for ${ players[ custom ].name }'s Custom rate, e.g. 15 or $15.50.`, `custom:${ custom }` );
 
 		const body = {
@@ -1069,6 +1118,7 @@ export function startBookingDialog(): void {
 			segments: segs.map( s => ( { start: toMinute( s.a ), courts: s.c.map( j => d().courts[ j ] ) } ) ),
 			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
 			ballMachine: type() === "Reservation" && ball.checked,
+			machinePayment: !machinePayment.hidden && machinePaymentChanged ? machinePaid || "Unpaid" : null,
 			groupId: type() === "Pct" && groupSel.value ? Number( groupSel.value ) : null,
 			programName: type() === "Program" ? pickedProgram().name : null,
 			programId: type() === "Program" ? pickedProgram().programId : null,
@@ -1174,6 +1224,8 @@ export function startBookingDialog(): void {
 	const prepare = (): void => {
 		rows = ( d().closes - d().opens ) / Step;
 		form.reset();
+		machinePaid = d().booking?.machinePaidBy ?? d().again?.machinePaidBy ?? "";
+		machinePaymentChanged = !!d().again?.machinePaidBy;
 		fillChoices();
 		hideMessages();
 		const [ y, m, day ] = d().date.split( "-" ).map( Number );
@@ -1267,7 +1319,7 @@ export function startBookingDialog(): void {
 
 		picked = b.players.map( p => ( {
 			id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge, displayMyName: p.displayMyName,
-			rate: p.rateId, custom: p.custom, touched: true, paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived, visitCents: p.visitCents
+			rate: b.type === "PrivateLesson" ? rateAt( p ) : p.rateId, custom: p.custom, touched: true, paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived, visitCents: p.visitCents
 		} ) );
 	};
 

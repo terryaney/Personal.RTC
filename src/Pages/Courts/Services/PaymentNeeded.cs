@@ -2,47 +2,56 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>Payment Needed: every player not yet paid on a Reservation or Private Lesson that day, for the staff callout (RTC-04). Staff screens only.</summary>
 public static class PaymentNeeded
 {
-	/// <param name="Id">The <see cref="BookingPlayer"/> row.</param>
-	/// <param name="Where">"Court 4, 4pm-5pm": the courts the booking starts on and its whole time.</param>
-	public sealed record Player( int Id, int BookingId, string Name, string Where );
+	public sealed record Item( int? Id, int BookingId, string Name, string Where );
 
-	/// <returns>Ordered by the booking's start, then its players' order.</returns>
-	public static async Task<IReadOnlyList<Player>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
+	public static async Task<IReadOnlyList<Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
 	{
-		var rows = await db.BookingPlayers.AsNoTracking()
-			.Where( p => p.PaidBy == null
-				&& p.Booking.SiteId == siteId
-				&& p.Booking.Date == date
-				&& p.Booking.CancelledAt == null
-				&& !p.Booking.MovedInside
-				&& ( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson || p.Booking.Type == BookingType.Program && p.RateCents > 0 ) )
-			.Select( p => new
-			{
-				p.Id,
-				Name = p.Member.FirstName + " " + p.Member.LastName,
-				p.BookingId,
-				p.Booking.Start,
-				p.Booking.End,
-				p.Sort,
-				Courts = p.Booking.Segments.Where( s => s.Start == p.Booking.Start ).Select( s => s.Court.Number ).ToList()
-			} )
-			.ToListAsync();
-
-		return [ .. rows
-			.OrderBy( r => r.Start ).ThenBy( r => r.BookingId ).ThenBy( r => r.Sort )
-			.Select( r => new Player( r.Id, r.BookingId, r.Name, $"{Courts( r.Courts )}, {OpenTimes.Range( Minutes( r.Start ), Minutes( r.End ) )}" ) ) ];
-
-		static string Courts( List<int> numbers )
+		var bookings = await db.Bookings.AsNoTracking()
+			.Where( b => b.SiteId == siteId && b.Date == date && b.CancelledAt == null && !b.MovedInside
+				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program )
+				&& ( b.BallMachine && b.BallMachinePaidBy == null || b.Players.Any( p => !p.IsMember && p.PaidBy == null ) ) )
+			.Include( b => b.Site ).Include( b => b.Players ).ThenInclude( p => p.Member )
+			.Include( b => b.Segments ).ThenInclude( s => s.Court ).AsSplitQuery()
+			.OrderBy( b => b.Start ).ThenBy( b => b.Id ).ToListAsync();
+		if ( bookings.Count == 0 ) return [];
+		var hours = ( await SiteHours.LoadAsync( db, date, date ) ).For( siteId, date );
+		var items = new List<Item>();
+		foreach ( var booking in bookings.Where( b => b.Segments.All( s => hours.Covers( s.Start, s.End ) ) ) )
 		{
-			numbers.Sort();
-
-			return numbers.Count == 1 ? $"Court {numbers[ 0 ]}" : $"Courts {string.Join( ", ", numbers )}";
+			var courts = booking.Segments.Where( s => s.Start == booking.Start ).Select( s => s.Court.Number ).Order().ToList();
+			var court = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {string.Join( ", ", courts )}";
+			var where = $"{court}, {OpenTimes.Range( booking.Start.Hour * 60 + booking.Start.Minute, booking.End.Hour * 60 + booking.End.Minute )}";
+			var players = booking.Players.OrderBy( p => p.Sort ).ThenBy( p => p.Id );
+			foreach ( var player in players.Where( p => !p.IsMember && p.PaidBy is null && ( booking.Type != BookingType.Program || p.RateCents > 0 ) ) )
+				items.Add( new Item( player.Id, booking.Id, $"{player.Member.FirstName} {player.Member.LastName}", where ) );
+			var fee = booking.MachineCharge( booking.Site.BallMachineFeeCents );
+			if ( fee > 0 && booking.BallMachinePaidBy is null )
+				items.Add( new Item( null, booking.Id, $"Ball Machine {ProgramCost.Money( fee )} ({players.First().Name})", where ) );
 		}
+		return items;
+	}
 
-		static int Minutes( TimeOnly time ) => time.Hour * 60 + time.Minute;
+	public static async Task<bool> SetMachineAsync( RtcDbContext db, string siteCode, int bookingId, PaymentMethod paidBy, string by, DateTime now )
+	{
+		await using var transaction = await db.Database.BeginTransactionAsync();
+		var booking = await BookingHistory.WithParts( db ).Include( b => b.Site )
+			.SingleOrDefaultAsync( b => b.Id == bookingId && b.Site.Code == siteCode && b.CancelledAt == null && !b.MovedInside );
+		if ( booking is null || booking.MachineCharge( booking.Site.BallMachineFeeCents ) <= 0 ) return false;
+		var hours = ( await SiteHours.LoadAsync( db, booking.Date, booking.Date ) ).For( booking.SiteId, booking.Date );
+		if ( booking.Segments.Any( s => !hours.Covers( s.Start, s.End ) ) ) return false;
+		if ( booking.BallMachinePaidBy is { } previous ) return previous == paidBy;
+
+		var before = BookingHistory.Snapshot( booking );
+		booking.BallMachineFeeCents ??= booking.Site.BallMachineFeeCents;
+		booking.BallMachinePaidBy = paidBy;
+		booking.UpdatedBy = by;
+		booking.UpdatedAt = now;
+		BookingHistory.Add( db, booking, HistoryAction.Modified, before, BookingHistory.Snapshot( booking ), by, now );
+		await db.SaveChangesAsync();
+		await transaction.CommitAsync();
+		return true;
 	}
 
 	/// <returns>False when the player isn't on a live Reservation or Private Lesson at the site (cancelled meanwhile, say).</returns>

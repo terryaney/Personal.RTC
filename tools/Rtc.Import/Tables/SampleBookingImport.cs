@@ -100,6 +100,7 @@ public static class SampleBookingImport
 		var programs = await db.SitePrograms.Where( p => !p.IsDeleted ).ToListAsync( cancellationToken );
 
 		var random = new Random( 2026 );
+		var lessons = await LessonPrices.LoadAsync( db );
 		var weights = members.Sum( m => m.Bookings + 1 );
 		var series = new Dictionary<(int Site, DayOfWeek Day, Template Template), BookingSeries>();
 
@@ -192,15 +193,16 @@ public static class SampleBookingImport
 					{
 						var rate = DefaultRate( rates.Where( r => r.SiteId == site.Id ), member, date, cut.Start );
 						var isMember = member.Memberships.Any( m => m.SiteId == site.Id );
+						var lesson = cut.Type == BookingType.PrivateLesson;
 						booking.Players.Add( new BookingPlayer
 						{
 							Member = member,
 							Name = $"{member.FirstName} {member.LastName}",
 							IsMember = isMember,
-							GuestFeeCents = isMember ? 0 : site.GuestFeeCents ?? 0,
-							GuestFeeWaived = !isMember && random.NextDouble() < 0.2,
-							CourtRate = rate,
-							RateCents = rate.HourlyCents ?? 0,
+							GuestFeeCents = isMember || lesson ? 0 : site.GuestFeeCents ?? 0,
+							GuestFeeWaived = !isMember && !lesson && random.NextDouble() < 0.2,
+							CourtRate = lesson ? null : rate,
+							RateCents = lesson ? lessons.Amount( isMember, (int)( cut.End - cut.Start ).TotalMinutes ) ?? throw new InvalidOperationException( "Missing private lesson price." ) : rate.HourlyCents ?? 0,
 							PaidBy = started && random.NextDouble() < 0.8 ? ( random.NextDouble() < 0.5 ? PaymentMethod.Cash : PaymentMethod.Credit ) : null,
 							Sort = booking.Players.Count + 1
 						} );
@@ -211,7 +213,7 @@ public static class SampleBookingImport
 					table.Row(
 						site.Name, date.ToString( "ddd MMM d", CultureInfo.InvariantCulture ), SiteHours.Clock( cut.Start ), SiteHours.Clock( cut.End ), cut.Type,
 						cut.Type == BookingType.Pct ? PctGroup.PublicLabel( booking.PctGroup ) : booking.ProgramName ?? booking.Instructor, string.Join( ", ", cut.Courts ),
-						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate!.Name}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
+						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate?.Name ?? "Private Lesson"}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
 					);
 				}
 			}

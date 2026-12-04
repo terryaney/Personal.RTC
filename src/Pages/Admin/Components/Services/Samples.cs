@@ -126,7 +126,7 @@ public static class Samples
 		new( "Court Time", null, "$24/hr", null, Detail: "Mon-Fri 8am-4pm" ),
 		new( "Prime-Time", null, "$30/hr", null, Detail: "Mon-Fri 4pm-10pm, Sat, Sun 8am-10pm" ),
 		new( "Visit Fee", null, "$10", null, Detail: "Non-members, per person" ),
-		new( "Ball Machine", null, "Free", "/ $5 public", Detail: "Members, with paid court time" )
+		new( "Ball Machine", null, "Free", "/ $5 public", Detail: "With a member on the reservation" )
 	];
 
 	/// <summary>A site page's status line: open, closed today, and closed for the season pointing to the other site.</summary>

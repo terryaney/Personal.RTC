@@ -21,7 +21,7 @@ public static class CourtSchedule
 	/// <param name="Booking">Staff only: the booking a click opens; null for the public.</param>
 	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm-5pm".</param>
 	/// <param name="Drags">Staff who may change it, and it's one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
-	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags );
+	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
@@ -138,10 +138,14 @@ public static class CourtSchedule
 
 			if ( from is not { } start ) continue;
 
+			var causes = day.Hours.Exceptions.Where( e => e.Kind == SiteExceptionKind.Closed
+				&& ( e.Opens is null || e.Closes is null || Minutes( e.Opens.Value ) < slot && Minutes( e.Closes.Value ) > start ) ).ToList();
+			if ( causes.Count == 0 && day.Hours.Exceptions.LastOrDefault( e => e.Kind == SiteExceptionKind.Special ) is { } special ) causes.Add( special );
 			yield return new Block(
 				2, day.Courts.Count + 2,
 				( start - opens ) / CourtDay.SlotMinutes + 2, ( slot - opens ) / CourtDay.SlotMinutes + 2,
-				"closed", "Closed", day.Hours.Reason, OpenTimes.Range( start, slot ), false, null, null, false
+				"closed", "Closed", string.Join( "; ", causes.Select( e => e.Reason ).Where( r => !string.IsNullOrWhiteSpace( r ) ).Distinct() ),
+				OpenTimes.Range( start, slot ), false, null, null, false, true, causes.Count == 1 ? causes[ 0 ].Id : null
 			);
 			from = null;
 		}

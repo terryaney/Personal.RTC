@@ -111,7 +111,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 					Count( await data.Members.CountAsync( m => m.MergedIntoMemberId == null && !m.Memberships.Any() ), "guest", "guests" )
 				);
 			case "/Admin/Reports/Index":
-				return Reports.GuestAuditModel.Title;
+				return "Bookings and Guest Audit";
 			case "/Admin/HomePage/Index":
 				return Count( await data.Photos.CountAsync( p => p.List == PhotoList.Home && p.Active ), "carousel photo", "carousel photos" );
 			case "/Admin/WhatsNew/Index":

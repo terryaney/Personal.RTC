@@ -31,9 +31,9 @@ public static class GuestAudit
 			.Select( g => new Row
 			{
 				MemberId = g.Key.MemberId, FirstName = g.Key.FirstName, LastName = g.Key.LastName, Email = g.Key.Email, Phone = g.Key.Phone,
-				LastVisit = g.Max( p => p.Booking.Date ), Visits = g.Count(), Waived = g.Count( p => p.GuestFeeWaived ),
-				FeesCents = g.Sum( p => p.GuestFeeWaived ? 0L : p.GuestFeeCents ),
-				PaidCents = g.Sum( p => p.GuestFeeWaived || p.PaidBy == null ? 0L : p.GuestFeeCents )
+				LastVisit = g.Max( p => p.Booking.Date ), Visits = g.Count(), Waived = g.Count( p => p.Booking.Type == BookingType.Reservation && p.GuestFeeWaived ),
+				FeesCents = g.Sum( p => p.Booking.Type != BookingType.Reservation || p.GuestFeeWaived ? 0L : p.GuestFeeCents ),
+				PaidCents = g.Sum( p => p.Booking.Type != BookingType.Reservation || p.GuestFeeWaived || p.PaidBy == null ? 0L : p.GuestFeeCents )
 			} )
 			.OrderBy( r => r.LastName ).ThenBy( r => r.FirstName ).ThenBy( r => r.MemberId );
 	}

@@ -39,6 +39,11 @@ public class Booking
 	public string? Reason { get; set; }
 	/// <summary>A Reservation uses a ball machine (billing and the season's machine count).</summary>
 	public bool BallMachine { get; set; }
+	public int? BallMachineFeeCents { get; set; }
+	public PaymentMethod? BallMachinePaidBy { get; set; }
+	public int MachineCharge( int? siteFeeCents ) =>
+		Type == BookingType.Reservation && BallMachine && Players.Count > 0 && Players.All( p => !p.IsMember )
+			? BallMachineFeeCents ?? siteFeeCents ?? 0 : 0;
 	/// <summary>An outdoor class or lesson moved inside for rain on this date; its courts count as free.</summary>
 	public bool MovedInside { get; set; }
 	public string? MovedInsideBy { get; set; }

@@ -14,7 +14,9 @@ public sealed class SiteHours
 	/// <param name="Reason">The reasons of the day's Closed and Special Hours exceptions, joined; null with none.</param>
 	public sealed record Day( DateOnly Date, IReadOnlyList<Range> Ranges, bool InSeason, IReadOnlyList<Range>? Usual = null, string? Reason = null )
 	{
+		internal IReadOnlyList<SiteException> Exceptions { get; init; } = [];
 		public bool IsOpen => Ranges.Count > 0;
+		public bool Covers( TimeOnly start, TimeOnly end ) => Ranges.Any( r => r.Opens <= start && end <= r.Closes );
 
 		/// <summary>The times a court grid covers: the open hours and the usual hours an exception closed.</summary>
 		public IReadOnlyList<Range> Span => [ .. Ranges.Concat( Usual ?? [] ) ];
@@ -63,7 +65,7 @@ public sealed class SiteHours
 			.Distinct()
 			.ToList();
 
-		return new Day( date, [ .. ranges.OrderBy( r => r.Opens ) ], season is not null, usual, reasons.Count == 0 ? null : string.Join( "; ", reasons ) );
+		return new Day( date, [ .. ranges.OrderBy( r => r.Opens ) ], season is not null, usual, reasons.Count == 0 ? null : string.Join( "; ", reasons ) ) { Exceptions = today };
 	}
 
 	/// <returns>"8:00am-10:00pm", several ranges joined with ", ".</returns>

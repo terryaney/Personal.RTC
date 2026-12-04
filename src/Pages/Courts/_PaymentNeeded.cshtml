@@ -1,9 +1,9 @@
-@model IReadOnlyList<Rtc.Web.Pages.Courts.PaymentNeeded.Player>
+@model IReadOnlyList<Rtc.Web.Pages.Courts.PaymentNeeded.Item>
 @* Scripts/rtc/court-refresh.ts mirrors this markup (paymentHtml). *@
 @if ( Model.Count > 0 )
 {
 	<div class="rtc-pay" role="region" aria-label="Payment Needed">
-		<strong>Payment Needed</strong> <span class="text-secondary">(@Model.Count @( Model.Count == 1 ? "player" : "players" ); pick a name to set how they paid)</span>
+		<strong>Payment Needed</strong> <span class="text-secondary">(@Model.Count @( Model.Count == 1 ? "payment" : "payments" ); select a payment to record Cash or Credit)</span>
 		<ul>
 			@foreach ( var player in Model )
 			{
@@ -11,8 +11,8 @@
 					<div class="dropdown d-inline-block">
 						<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@player.Name</button>
 						<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
-							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay="Cash"><i class="rtc-pay-cash" aria-hidden="true"></i>Cash</button>
-							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay="Credit"><i class="rtc-pay-credit" aria-hidden="true"></i>Credit</button>
+							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Cash"><i class="rtc-pay-cash" aria-hidden="true"></i>Cash</button>
+							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Credit"><i class="rtc-pay-credit" aria-hidden="true"></i>Credit</button>
 							<hr class="dropdown-divider">
 							<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@player.BookingId">Open Booking</button>
 						</div>

@@ -19,10 +19,10 @@ public class BookingPlayer
 	public int GuestFeeCents { get; set; }
 	/// <summary>Null until the player has paid.</summary>
 	public PaymentMethod? PaidBy { get; set; }
-	/// <summary>Null for a program visit, which is not priced by court time.</summary>
+	/// <summary>Null for a private lesson or a program visit.</summary>
 	public int? CourtRateId { get; set; }
 	public CourtRate? CourtRate { get; set; }
-	/// <summary>The hourly court rate or, without a court rate, the attendee's flat per-visit charge.</summary>
+	/// <summary>Cents per court hour, per program visit, or for the full private lesson before splitting by student count.</summary>
 	public int RateCents { get; set; }
 	public int Sort { get; set; }
 }
