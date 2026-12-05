@@ -1,4 +1,5 @@
 import { closest } from "./dom.js";
+import { adminDateLook, makeDateBox } from "../shared/date-picker.js";
 import { addStaffTextEditor } from "./staff-text.js";
 import { markSaved } from "./unsaved-guard.js";
 import { changed, esc, icon, plain, startChipPanel, startMenus, startRowEditor, startSchedulePicker, stateChip } from "./program-rows.js";
@@ -244,6 +245,7 @@ export function startSchedules( form: HTMLFormElement ): void {
 		const first = panel.querySelector<HTMLInputElement>( "[data-dp='first']" )!;
 		const last = panel.querySelector<HTMLInputElement>( "[data-dp='last']" )!;
 		const error = panel.querySelector<HTMLElement>( "[data-dp-error]" )!;
+		const typed = [ first, last ].map( input => makeDateBox( input, adminDateLook ) );
 		const finish = ( focus: string ) => {
 			picker.close();
 			renderChips();
@@ -252,7 +254,9 @@ export function startSchedules( form: HTMLFormElement ): void {
 		const done = () => {
 			const value = { first: first.value, last: last.value || ( list === "skips" ? first.value : "" ) };
 			const others = draft[ list ].filter( ( _, j ) => j !== at );
-			const problem = !value.first ? "Enter the first day."
+			const unread = typed.find( box => box.value && !box.validity.valid );
+			const problem = unread ? unread.validationMessage
+				: !value.first ? "Enter the first day."
 				: !value.last ? "Enter the last day."
 				: list === "ranges" && value.last <= value.first ? "The last day must be after the first."
 				: value.last < value.first ? "The last day can't be before the first."
@@ -274,13 +278,7 @@ export function startSchedules( form: HTMLFormElement ): void {
 				finish( `[data-date-add="${list}"]` );
 			}
 		} );
-		panel.addEventListener( "keydown", e => {
-			if ( e.key === "Enter" && closest( e.target, "input" ) ) {
-				e.preventDefault();
-				done();
-			}
-		} );
-		first.focus();
+		typed[ 0 ].focus();
 	};
 
 	editor.addEventListener( "click", e => {

@@ -8,13 +8,17 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md), currently its follow-up [RTC-16](RTC-16-Date-Boxes-and-Special-Days.md). Terry reviews each step before the next.
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
-- **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16), the booking dialog, closures, private lesson changes, Auto Schedule (step 17), and Full Schedule paging on 2026-12-03. Terry accepted the program scheduling revisions on 2026-12-04, and approved the Full Schedule slices, the required series-scope choice, the Court Availability layout and the outside-hours demos on 2026-12-05 (filed in RTC-04 and RTC-05). The booking rules are in RTC-04, the implementation pattern is in RTC-05, and the naming and import decisions are in RTC-07. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
-- **Next:** build [RTC-16](RTC-16-Date-Boxes-and-Special-Days.md) **Part A, date boxes**, then stop for Terry's review; Part B (special days) starts only after he approves A. **Read:** RTC-16 whole (it names every file), and RTC-05 pattern 14's "Fields" and "Pickers" lines (search `Dates use the date picker` and `One shared picker`).
+- **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16), the booking dialog, closures, private lesson changes, Auto Schedule (step 17), and Full Schedule paging on 2026-12-03. Terry accepted the program scheduling revisions on 2026-12-04, and approved the Full Schedule slices, the required series-scope choice, the Court Availability layout and the outside-hours demos on 2026-12-05 (filed in RTC-04 and RTC-05), and the date boxes (RTC-16 Part A) the same day (RTC-05 pattern 14). The booking rules are in RTC-04, the implementation pattern is in RTC-05, and the naming and import decisions are in RTC-07. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
+- **Next:** build [RTC-16](RTC-16-Date-Boxes-and-Special-Days.md) Part B (special days). Part A is approved and filed. **Read:** RTC-16 Part B, and RTC-05 pattern 43.
 - **Never:** Delete anything from 'Next from Claude' section unless specifically approved.  I don't want my notes removed and then I have to remember what to go review.  Sometimes your 'waiting on you' summaries don't cover everything I mentioned.
 
 ## Waiting on you
 
-Nothing waiting. RTC-16 Part A (date boxes) comes here for review when built.
+### Date boxes on a real phone
+They're only checked at phone size on desktop. On a phone, try a date in a booking or an admin form: does picking a day pop up the keyboard, and can you type a date with it? If it behaves badly, touch devices can keep the phone's own date input. The answer is recorded in RTC-05 pattern 14.
+
+**Your notes:**
+-> 
 
 ## Next from Claude (in this order)
 
@@ -25,6 +29,7 @@ Nothing waiting. RTC-16 Part A (date boxes) comes here for review when built.
 - Advanced Saturday Match Play is a labeled Weekly Hours row. The sample importer already puts its label in Court Display. The booking picker currently identifies program, schedule and level. Auto Schedule uses the same choice for regular and special rows at a level, so one court selection applies to both. Plan a separate choice in each picker, its own court selection and series, and the special-day label in Court Display. Decide whether a special day inherits its schedule's session dates and breaks or needs its own dates.
 
 - **Plan:** [RTC-16](RTC-16-Date-Boxes-and-Special-Days.md): Part A, date boxes (review stop), then Part B, special days. Special days inherit their schedule's sessions and breaks; the date box takes typed m/d/yyyy; the booking dialog's Until and Booking Date are converted too (Terry, 2026-12-05).
+- **Built:** Part A, approved 2026-12-05 (RTC-05 pattern 14). Part B not started.
 
 2. Aren't these done?  These were listed in 'later' and I moved them here b/c I think they are done.
 	- **Event galleries on Home:** maybe a "recent activity" carousel (Terry, 2026-11-21).

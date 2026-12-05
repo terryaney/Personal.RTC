@@ -2,6 +2,8 @@
 
 Written 2026-12-05 from RTC-08 "Next from Claude" item 1. Two parts, built in order. **Part A stops for Terry's review before Part B starts.** RTC-00's rules apply: work on `main`, no commits until Terry asks, stop the preview server before ending a turn, no comments beyond Terry's code-comment rule, no en or em dashes.
 
+**Part A approved (Terry, 2026-12-05)**, with calendar keys and Enter no longer submitting added in review. Where RTC-05 pattern 14 differs from Part A below, pattern 14 is current.
+
 Terry's answers (2026-12-05):
 - A special day uses its schedule's session dates and breaks. It gets no dates of its own.
 - The date box takes typed `m/d/yyyy` and reformats it to `12/5/2026` on blur.

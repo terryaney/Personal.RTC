@@ -1,5 +1,7 @@
 import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit, startReveals } from "./admin/form-fields.js";
 import { makePicker, adminLook } from "./shared/picker.js";
+import { makeDateBox, adminDateLook } from "./shared/date-picker.js";
+import { blockEnterSubmit } from "./shared/enter-keys.js";
 import { startConfirm } from "./admin/confirm.js";
 import { startRowSort } from "./admin/row-sort.js";
 import { startCardSort } from "./admin/card-sort.js";
@@ -32,10 +34,12 @@ import { startSubmenus } from "./shared/submenu.js";
 import { startShowLess } from "./shared/show-more.js";
 import { startFlyers } from "./shared/flyers.js";
 
+blockEnterSubmit( document );
 scrollToFormErrors();
 startRowLists();
 startNumberBoxes();
 document.querySelectorAll<HTMLSelectElement>( "select[data-picker]:not([data-book-form] select)" ).forEach( select => makePicker( select, adminLook ) );
+document.querySelectorAll<HTMLInputElement>( "input[type=date]:not([data-book-form] input)" ).forEach( input => makeDateBox( input, adminDateLook ) );
 startConfirm();
 startRowSort();
 startCardSort();

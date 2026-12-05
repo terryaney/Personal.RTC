@@ -32,7 +32,7 @@
 		{
 			<div class="col-lg-6">
 				<label asp-for="Input.EventOccurrenceId" class="form-label"></label>
-				<select asp-for="Input.EventOccurrenceId" class="form-select" data-picker data-fills="@Html.IdFor( m => m.Input.ShowUntil )" data-crumb="{0}" data-crumb-empty="@EventModel.AddHeading">
+				<select asp-for="Input.EventOccurrenceId" class="form-select" data-picker data-fills="@Html.NameFor( m => m.Input.ShowUntil )" data-crumb="{0}" data-crumb-empty="@EventModel.AddHeading">
 					<option value="">Pick an event</option>
 					@foreach ( var option in Model.Events )
 					{

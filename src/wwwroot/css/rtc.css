@@ -1,6 +1,7 @@
 @import url("./open-times.css");
 @import url("./court-schedule.css");
 @import url("./booking-dialog.css");
+@import url("./date-picker.css");
 
 :root {
 	--rtc-navy: #0b1a3a;
@@ -4759,84 +4760,6 @@ a.rtc-wk-step:hover {
 
 .rtc-day-label .is-today {
 	color: var(--rtc-green-ink);
-}
-
-.rtc-calendar {
-	--bs-dropdown-color: var(--rtc-navy);
-	--bs-dropdown-border-color: var(--rtc-line);
-	width: min(18rem, calc(100vw - 1.5rem));
-	padding: .65rem;
-	box-shadow: 0 .5rem 1.5rem rgb(11 26 58 / 18%);
-}
-
-.rtc-calendar-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: .45rem;
-}
-
-.rtc-calendar-title {
-	font-weight: 700;
-}
-
-.rtc-calendar-nav,
-.rtc-calendar-drill,
-.rtc-calendar-cell {
-	padding: .25rem;
-	color: inherit;
-	background: none;
-	border: 1px solid transparent;
-	border-radius: var(--bs-border-radius);
-}
-
-.rtc-calendar-nav {
-	width: 2rem;
-	font-size: 1.25rem;
-	line-height: 1;
-}
-
-.rtc-calendar-days,
-.rtc-calendar-options {
-	display: grid;
-	gap: .2rem;
-	text-align: center;
-}
-
-.rtc-calendar-days {
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.rtc-calendar-options {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.rtc-calendar-days abbr {
-	color: var(--rtc-muted);
-	font-size: .75rem;
-	text-decoration: none;
-}
-
-.rtc-calendar .rtc-calendar-cell {
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-}
-
-.rtc-calendar :is(button, a):not(:disabled):hover {
-	background: var(--rtc-mist);
-}
-
-.rtc-calendar :is(button:disabled, [aria-disabled=true]) {
-	opacity: .45;
-}
-
-.rtc-calendar .is-today {
-	border-color: var(--rtc-blue);
-}
-
-.rtc-calendar .rtc-calendar-cell:is([aria-current=date], .is-selected) {
-	color: #fff;
-	background: var(--rtc-blue);
 }
 
 .rtc-legend {

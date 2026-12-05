@@ -12,6 +12,7 @@
 	{
 		( "kit-basics", "Basics" ),
 		( "kit-callouts", "Callouts" ),
+		( "kit-dates", "Dates" ),
 		( "kit-hero", "Hero Panels" ),
 		( "kit-courts", "Court Availability" ),
 		( "kit-banner", "Banner" ),
@@ -118,6 +119,17 @@
 				<p class="mb-0">Deleting this booking will release its court time.</p>
 			</div>
 		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-dates">
+		<h2 class="rtc-kit-name"><b>.rtc-date-box</b>, <b>.rtc-day-label</b>, <b>.rtc-calendar</b> &middot; <code>Scripts/shared/date-picker.ts</code>, <code>Public/_DatePicker</code> &middot; the booking dialog&rsquo;s date box (admin forms use the same one in admin colours): blank, limited to the next 60 days, disabled, rejected; the Courts page&rsquo;s date, which opens the same calendar</h2>
+		<div class="row g-3 rtc-kit-form mb-4">
+			<div class="col-sm-3"><label class="form-label" for="kit-date">Blank</label><input class="form-control" id="kit-date" type="date" /></div>
+			<div class="col-sm-3"><label class="form-label" for="kit-date-range">Next 60 Days</label><input class="form-control" id="kit-date-range" type="date" value="@Model.Today.ToString( "yyyy-MM-dd" )" min="@Model.Today.ToString( "yyyy-MM-dd" )" max="@Model.Today.AddDays( 60 ).ToString( "yyyy-MM-dd" )" /></div>
+			<div class="col-sm-3"><label class="form-label" for="kit-date-off">Disabled</label><input class="form-control" id="kit-date-off" type="date" value="@Model.Today.ToString( "yyyy-MM-dd" )" disabled /></div>
+			<div class="col-sm-3"><label class="form-label" for="kit-date-bad">Rejected</label><input class="form-control is-invalid" id="kit-date-bad" type="date" /></div>
+		</div>
+		<partial name="Public/_DatePicker" model="@( new DatePicker( "kit-date-picker", Model.Today, Model.Today, Model.Today.AddDays( -30 ), Model.Today.AddDays( 60 ), Url.Content( "~/admin/components" ) ) )" />
 	</section>
 
 	<section class="rtc-kit-item" id="kit-hero">

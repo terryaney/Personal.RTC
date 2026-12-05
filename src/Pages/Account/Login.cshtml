@@ -10,7 +10,7 @@
 
 		@if ( !Model.CodeSent )
 		{
-			<form method="post" asp-page-handler="Send" novalidate>
+			<form method="post" asp-page-handler="Send" novalidate data-enter-submits>
 				<input type="hidden" asp-for="ReturnUrl" />
 				<div class="mb-3">
 					<label asp-for="Email" class="form-label">Email</label>
@@ -26,7 +26,7 @@
 			<div class="alert alert-info" role="status">
 				If @Model.Email is registered, we sent it a 6-digit code. It works for 10 minutes.
 			</div>
-			<form method="post" asp-page-handler="Verify" novalidate>
+			<form method="post" asp-page-handler="Verify" novalidate data-enter-submits>
 				<input type="hidden" asp-for="ReturnUrl" />
 				<input type="hidden" asp-for="Email" />
 				<div class="mb-3">

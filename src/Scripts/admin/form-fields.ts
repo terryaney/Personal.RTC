@@ -67,14 +67,15 @@ export function startNumberBoxes(): void {
 	} );
 }
 
-// Picking an option with data-fill puts its value in the data-fills box when that box is blank.
+// Picking an option with data-fill puts its value in the field named by data-fills when that field is blank.
 export function startFills(): void {
 	document.addEventListener( "change", e => {
 		const select = closest<HTMLSelectElement>( e.target, "select[data-fills]" );
-		const box = select && document.getElementById( select.dataset.fills ?? "" );
+		const box = select?.form?.elements.namedItem( select.dataset.fills ?? "" );
 		const fill = select?.selectedOptions[ 0 ]?.dataset.fill;
 		if ( box instanceof HTMLInputElement && fill && !box.value ) {
 			box.value = fill;
+			box.dispatchEvent( new Event( "date:refresh" ) );
 			box.dispatchEvent( new Event( "input", { bubbles: true } ) );
 		}
 	} );

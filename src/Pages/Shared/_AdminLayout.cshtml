@@ -66,6 +66,7 @@
 	<title>@ViewData[ "Title" ]@( siteName is null ? "" : $" · {siteName}" ) · RTC Staff</title>
 	<link rel="icon" href="~/favicon.ico" asp-append-version="true" />
 	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/date-picker.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 	@if ( Context.Items.ContainsKey( Rtc.Web.Pages.Courts.BookingDialog.RescheduleAssetsKey ) )
 	{
@@ -78,6 +79,10 @@
 <body>
 	<header class="sticky-top mb-4">
 		<partial name="_AdminIcons" />
+		@if ( Context.Items.ContainsKey( Rtc.Web.Pages.Courts.BookingDialog.RescheduleAssetsKey ) )
+		{
+			<partial name="_RtcIcons" />
+		}
 		<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff">
 			<div class="container">
 				<div class="d-flex align-items-center gap-2 admin-brand">

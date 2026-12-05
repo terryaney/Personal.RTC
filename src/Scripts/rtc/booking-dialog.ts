@@ -1,4 +1,6 @@
+import { publicDateLook, startDateBoxes, syncDateBoxes } from "../shared/date-picker.js";
 import { esc } from "../shared/dom.js";
+import { blockEnterSubmit } from "../shared/enter-keys.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 import { placeCourts } from "./court-pager.js";
@@ -146,6 +148,8 @@ export function startBookingDialog(): void {
 	let rescheduleTrigger: HTMLButtonElement | null = null;
 
 	startPickers( publicLook, root );
+	startDateBoxes( publicDateLook, root );
+	blockEnterSubmit( root );
 
 	const d = (): Day => day!;
 	const rateById = ( id: number ): Rate => d().rates.find( r => r.id === id )!;
@@ -910,7 +914,7 @@ export function startBookingDialog(): void {
 		else if ( field === "group" ) document.getElementById( "rtcBookGroup" )?.focus();
 		else if ( field === "reason" ) reason.focus();
 		else if ( field === "display" ) courtDisplay.focus();
-		else if ( field === "until" ) until.focus();
+		else if ( field === "until" ) document.getElementById( "rtcBookUntil" )?.focus();
 		else if ( field === "repeat" ) document.getElementById( "rtcBookRepeat" )?.focus();
 		else if ( field === "scope" ) ( seriesScope() ?? seriesBox.querySelector<HTMLInputElement>( "input" ) )?.focus();
 		else if ( field === "program" || field === "instructor" ) document.getElementById( field === "program" ? "rtcBookProgram" : "rtcBookInstructor" )?.focus();
@@ -1288,6 +1292,7 @@ export function startBookingDialog(): void {
 
 		renderPlayerText();
 		syncForm();
+		syncDateBoxes( root );
 		modal.show();
 		return true;
 	};
@@ -1313,8 +1318,10 @@ export function startBookingDialog(): void {
 		const request = dateRequest = new AbortController();
 		submitBtn.disabled = rescheduleDate.disabled = true;
 		try {
-			if ( !await openBook( null, null, 60, rescheduleDate.value, request.signal ) && !request.signal.aborted )
+			if ( !await openBook( null, null, 60, rescheduleDate.value, request.signal ) && !request.signal.aborted ) {
 				rescheduleDate.value = day?.date ?? rescheduleDate.defaultValue;
+				rescheduleDate.dispatchEvent( new Event( "date:refresh" ) );
+			}
 		} finally {
 			dateRequest = null;
 			submitBtn.disabled = rescheduleDate.disabled = false;
@@ -1386,6 +1393,7 @@ export function startBookingDialog(): void {
 
 		renderPlayerText();
 		syncForm();
+		syncDateBoxes( root );
 		modal.show();
 	};
 
@@ -1402,6 +1410,7 @@ export function startBookingDialog(): void {
 			againId = Number( reschedule.dataset.rescheduleBooking );
 			rescheduleTrigger = reschedule;
 			rescheduleDate.value = rescheduleDate.defaultValue;
+			rescheduleDate.dispatchEvent( new Event( "date:refresh" ) );
 			void loadRescheduleDate();
 		}
 		else if ( del ) quickDelete( Number( del.dataset.bookDelete ), del.dataset.bookSay ?? "This booking", del.dataset.bookRepeats === "true" );

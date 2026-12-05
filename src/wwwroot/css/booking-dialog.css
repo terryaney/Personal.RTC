@@ -190,6 +190,58 @@
 	border-left: 1px solid var(--rtc-line, #d5dce8);
 }
 
+/* Date box (Scripts/shared/date-picker.ts, publicDateLook): one box, the calendar inside its right edge */
+.rtc-date-box > :is(.form-control, .rtc-date-go) {
+	border: 1.5px solid #9aa6bd;
+}
+
+.rtc-date-box > .form-control {
+	border-right: 0;
+}
+
+.rtc-date-box > .rtc-date-go {
+	--bs-btn-active-color: var(--rtc-navy, #0b1a3a);
+	--bs-btn-active-bg: var(--bs-body-bg);
+	--bs-btn-active-border-color: #9aa6bd;
+	display: grid;
+	place-items: center;
+	padding-inline: .65rem;
+	color: var(--rtc-navy, #0b1a3a);
+	background: var(--bs-body-bg);
+	border-left: 0;
+}
+
+.rtc-date-box > .rtc-date-go:disabled {
+	background: var(--bs-secondary-bg);
+	opacity: 1;
+}
+
+.rtc-date-box > .rtc-date-go svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.rtc-date-box > .rtc-date-go:focus-visible svg {
+	color: var(--rtc-blue, #032d91);
+}
+
+.rtc-date-box:has(> .form-control:focus, > .rtc-date-go:focus-visible) {
+	outline: 3px solid var(--rtc-green, #3bab23);
+}
+
+.rtc-date-box:has(> .form-control:focus, > .rtc-date-go:focus-visible) > :is(.form-control, .rtc-date-go) {
+	border-color: var(--rtc-navy, #0b1a3a);
+}
+
+.rtc-date-box.input-group > :is(.form-control:focus, .rtc-date-go:focus-visible) {
+	outline: 0;
+	box-shadow: none;
+}
+
+.rtc-date-box:has(> .is-invalid) > :is(.form-control, .rtc-date-go) {
+	border-color: var(--bs-form-invalid-border-color);
+}
+
 /* Booking dialog (staff, /courts/{site}): _BookingDialog.cshtml and Scripts/rtc/booking-dialog.ts */
 .rtc-book .form-switch {
 	padding-left: 3.1em;
@@ -262,7 +314,7 @@
 }
 
 .rtc-bk-when > .rtc-bk-date {
-	flex-basis: 9.25rem;
+	flex-basis: 10.5rem;
 }
 
 .rtc-bk-when > .rtc-bk-length {

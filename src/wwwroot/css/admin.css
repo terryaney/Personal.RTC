@@ -767,7 +767,20 @@ body.admin-dragging {
 .admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .75rem 0 0; font-size: .8125rem; }
 .admin-facts dt { font-weight: 600; color: var(--bs-secondary-color); }
 .admin-facts dd { margin: 0; overflow-wrap: anywhere; }
-.admin-date-input { max-width: 12rem; }
+/* Date box (Scripts/shared/date-picker.ts, adminDateLook): one box, the calendar inside its right edge */
+.admin-date-box { width: 12rem; max-width: 100%; border-radius: var(--bs-border-radius); }
+.admin-date-box.input-group-sm { border-radius: var(--bs-border-radius-sm); }
+.admin-date-box > .form-control { border-right: 0; }
+.admin-date-box > .admin-date-go { --bs-btn-active-color: var(--rtc-navy); --bs-btn-active-bg: var(--bs-body-bg); --bs-btn-active-border-color: var(--bs-border-color); display: grid; place-items: center; padding-inline: .625rem; color: var(--rtc-navy); background: var(--bs-body-bg); border: var(--bs-border-width) solid var(--bs-border-color); border-left: 0; }
+.admin-date-box > .admin-date-go:disabled { background: var(--bs-secondary-bg); opacity: 1; }
+.admin-date-box > .admin-date-go svg { width: 1rem; height: 1rem; }
+.admin-date-box > .admin-date-go:focus-visible svg { color: var(--bs-link-color); }
+.admin-date-box:has(> .form-control:focus, > .admin-date-go:focus-visible) { box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25); }
+.admin-date-box:has(> .form-control:focus, > .admin-date-go:focus-visible) > :is(.form-control, .admin-date-go) { border-color: #86b7fe; }
+.admin-date-box > .form-control:focus { box-shadow: none; }
+.admin-date-box:has(> :is(.is-invalid, .input-validation-error)) > :is(.form-control, .admin-date-go) { border-color: var(--bs-form-invalid-border-color); }
+.admin-date-box .dropdown-menu.rtc-calendar { --bs-dropdown-color: var(--bs-body-color); --bs-dropdown-border-color: var(--bs-border-color); --rtc-line: var(--bs-border-color); --rtc-mist: var(--bs-tertiary-bg); --rtc-muted: var(--bs-secondary-color); }
+[data-bs-theme="dark"] .admin-date-box > .admin-date-go { --bs-btn-active-color: var(--bs-body-color); color: var(--bs-body-color); }
 .admin-grid-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .admin-grid-head h2 { margin: 0; }
 .admin-grid-count { display: flex; align-items: baseline; gap: .5rem; }
