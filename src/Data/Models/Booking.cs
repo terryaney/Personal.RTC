@@ -23,6 +23,8 @@ public class Booking
 	public string? ProgramLevelKey { get; set; }
 	/// <summary>The picked program's schedule (<see cref="Data.ProgramSchedule.Key"/>) when it has several; null otherwise.</summary>
 	public string? ProgramScheduleKey { get; set; }
+	/// <summary>The picked special day (<see cref="HoursRow.Key"/>); null for a regular class.</summary>
+	public string? ProgramSpecialKey { get; set; }
 	/// <summary>A Class / Program booking for a club event; null otherwise.</summary>
 	public int? EventId { get; set; }
 	public Event? Event { get; set; }
@@ -32,6 +34,8 @@ public class Booking
 	public string? ProgramSchedule { get; set; }
 	/// <summary>The level's name as saved.</summary>
 	public string? ProgramLevel { get; set; }
+	/// <summary>The special day's label as saved.</summary>
+	public string? ProgramSpecial { get; set; }
 	/// <summary>A Class / Program booking's public line under its name, e.g. "QS1 4:00-4:45 · QS2 4:45-5:30"; null for none.</summary>
 	public string? CourtDisplay { get; set; }
 	public string? Instructor { get; set; }

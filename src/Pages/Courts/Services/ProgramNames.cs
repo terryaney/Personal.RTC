@@ -6,15 +6,15 @@ namespace Rtc.Web.Pages.Courts;
 public sealed class ProgramNames
 {
 	/// <summary>What a booking or series holds about its class: the links, and the names saved with them.</summary>
-	public sealed record Link( int? ProgramId, string? ScheduleKey, string? LevelKey, int? EventId, string? Name, string? Schedule, string? Level );
+	public sealed record Link( int? ProgramId, string? ScheduleKey, string? LevelKey, int? EventId, string? Name, string? Schedule, string? Level, string? SpecialKey = null, string? Special = null );
 
 	/// <param name="Name">Null when the booking has no program at all.</param>
-	public sealed record Names( string? Name, string? Schedule, string? Level, string? CompactName = null, string? CompactLevel = null )
+	public sealed record Names( string? Name, string? Schedule, string? Level, string? CompactName = null, string? CompactLevel = null, string? Special = null )
 	{
 		public string? BookingTitle => BookingSave.ProgramTitle( CompactName ?? Name, CompactLevel ?? Level );
 
-		/// <returns>"Instructional Leagues - Evening - USTA Level: 3.0+", as the picker lists it.</returns>
-		public string? Full => BookingSave.ProgramFull( Name, Schedule, Level );
+		/// <returns>"Instructional Leagues - Evening - USTA Level: 3.0+", with a special day's label last.</returns>
+		public string? Full => BookingSave.ProgramFull( Name, Schedule, Level, Special );
 	}
 
 	private readonly Dictionary<int, SiteProgram> programs;
@@ -42,17 +42,18 @@ public sealed class ProgramNames
 				link.ScheduleKey is null ? null : program.Schedules.FirstOrDefault( s => s.Key == link.ScheduleKey )?.Name ?? link.Schedule,
 				link.LevelKey is null ? null : level?.Name ?? link.Level,
 				Compact( program.Name, program.MediumName, program.ShortName ),
-				level is null ? null : Compact( level.Name, level.MediumName, level.ShortName )
+				level is null ? null : Compact( level.Name, level.MediumName, level.ShortName ),
+				link.SpecialKey is null ? null : program.Schedules.SelectMany( s => s.Hours ).FirstOrDefault( r => r.Key == link.SpecialKey )?.Label ?? link.Special
 			);
 		}
 
 		if ( link.EventId is { } eventId && events.TryGetValue( eventId, out var title ) ) return new Names( title, null, null );
 
-		return new Names( link.Name, link.Schedule, link.Level );
+		return new Names( link.Name, link.Schedule, link.Level, Special: link.Special );
 	}
 
 	internal static string Compact( string name, string? mediumName, string? shortName ) =>
 		!string.IsNullOrWhiteSpace( shortName ) ? shortName : !string.IsNullOrWhiteSpace( mediumName ) ? mediumName : name;
 
-	public static Link Of( Booking booking ) => new( booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel );
+	public static Link Of( Booking booking ) => new( booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel, booking.ProgramSpecialKey, booking.ProgramSpecial );
 }

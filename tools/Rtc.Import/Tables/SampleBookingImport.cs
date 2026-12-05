@@ -18,7 +18,7 @@ public static class SampleBookingImport
 
 	/// <param name="Name">The program's name for a Class / Program booking, the group's for a PCT booking (null is No Group); ignored otherwise.</param>
 	private sealed record Template( TimeOnly Start, TimeOnly End, BookingType Type, string? Name, int[] Courts, ClassLink? Class = null, string? CourtDisplay = null );
-	private sealed record ClassLink( SiteProgram Program, ProgramSchedule Schedule, ProgramLevel Level );
+	private sealed record ClassLink( SiteProgram Program, ProgramSchedule Schedule, ProgramLevel Level, HoursRow? Special );
 
 	private static readonly Template[] IndoorWeekday =
 	[
@@ -94,7 +94,7 @@ public static class SampleBookingImport
 		var random = new Random( 2026 );
 		var lessons = await LessonPrices.LoadAsync( db );
 		var weights = members.Sum( m => m.Bookings + 1 );
-		var series = new Dictionary<(int Site, DayOfWeek Day, BookingType Type, string? Name, TimeOnly Start, TimeOnly End, string? Schedule, string? Level), BookingSeries>();
+		var series = new Dictionary<(int Site, DayOfWeek Day, BookingType Type, string? Name, TimeOnly Start, TimeOnly End, string? Schedule, string? Level, string? Special), BookingSeries>();
 
 		bool Held( int courtId, DateOnly date, Template t )
 		{
@@ -141,6 +141,8 @@ public static class SampleBookingImport
 						ProgramSchedule = link?.Schedule.Name,
 						ProgramLevelKey = link?.Level.Key,
 						ProgramLevel = link?.Level.Name,
+						ProgramSpecialKey = link?.Special?.Key,
+						ProgramSpecial = link?.Special?.Label,
 						Instructor = cut.Type == BookingType.PrivateLesson && instructors.Count > 0 ? instructors[ random.Next( instructors.Count ) ] : null,
 						CourtDisplay = cut.CourtDisplay,
 						CreatedBy = CreatedBy,
@@ -149,7 +151,7 @@ public static class SampleBookingImport
 
 					if ( cut.Type is BookingType.Pct or BookingType.Program )
 					{
-						var key = ( site.Id, date.DayOfWeek, template.Type, template.Name, template.Start, template.End, booking.ProgramScheduleKey, booking.ProgramLevelKey );
+						var key = ( site.Id, date.DayOfWeek, template.Type, template.Name, template.Start, template.End, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.ProgramSpecialKey );
 
 						if ( !series.TryGetValue( key, out var rule ) )
 						{
@@ -168,6 +170,8 @@ public static class SampleBookingImport
 								ProgramSchedule = booking.ProgramSchedule,
 								ProgramLevelKey = booking.ProgramLevelKey,
 								ProgramLevel = booking.ProgramLevel,
+								ProgramSpecialKey = booking.ProgramSpecialKey,
+								ProgramSpecial = booking.ProgramSpecial,
 								CourtDisplay = booking.CourtDisplay,
 								CreatedBy = CreatedBy,
 								CreatedAt = now
@@ -249,23 +253,23 @@ public static class SampleBookingImport
 					from cell in row.Cells
 					where cell.LevelKey == level.Key
 					from time in cell.Times
-					select ( Level: level, Time: time, row.Label ) ).GroupBy( t => ( t.Level, t.Time ) )
-					.Select( g => ( g.Key.Level, g.Key.Time, Label: g.Select( t => t.Label ).FirstOrDefault( l => l is not null ) ) ).ToList();
+					select ( Level: level, Time: time, Special: row.Label is null ? null : row ) ).Distinct().ToList();
 
 				if ( program.Slug == "quickstart" )
 				{
 					foreach ( var first in times.Where( t => t.Level.Name == "Quickstart I" ) )
 					{
-						var next = times.FirstOrDefault( t => t.Level.Name == "Quickstart II" && t.Time.Start == first.Time.End );
+						var next = times.FirstOrDefault( t => t.Level.Name == "Quickstart II" && t.Special == first.Special && t.Time.Start == first.Time.End );
 						if ( next.Time is not { } second || !FitsSlots( first.Time.Start, second.End ) ) continue;
 						var display = $"QS1 {Short( first.Time.Start )}-{Short( first.Time.End )}, QS2 {Short( second.Start )}-{Short( second.End )}";
-						yield return new( first.Time.Start, second.End, BookingType.Program, program.Name, courtOrder, new( program, schedule, first.Level ), display );
+						if ( first.Special is { } day ) display = $"{day.Label}, {display}";
+						yield return new( first.Time.Start, second.End, BookingType.Program, program.Name, courtOrder, new( program, schedule, first.Level, first.Special ), display );
 					}
 					continue;
 				}
 
-				foreach ( var (level, time, label) in times.OrderBy( t => t.Time.Start ).Where( t => FitsSlots( t.Time.Start, t.Time.End ) ) )
-					yield return new( time.Start, time.End, BookingType.Program, program.Name, courtOrder, new( program, schedule, level ), label );
+				foreach ( var (level, time, special) in times.OrderBy( t => t.Time.Start ).Where( t => FitsSlots( t.Time.Start, t.Time.End ) ) )
+					yield return new( time.Start, time.End, BookingType.Program, program.Name, courtOrder, new( program, schedule, level, special ), special?.Label );
 			}
 		}
 

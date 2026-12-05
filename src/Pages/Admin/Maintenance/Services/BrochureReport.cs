@@ -23,6 +23,16 @@ public static class BrochureReport
 			if ( !string.IsNullOrEmpty( row.Suggestion ) ) text.Append( CultureInfo.InvariantCulture, $"  - {row.Suggestion}\n" );
 		}
 
+		if ( review.SpecialDays.Count > 0 )
+		{
+			text.Append( "\n## Special Days to Review\n\nAn import never changes or removes them. Check each against the brochure and edit Weekly Hours.\n\n" );
+
+			foreach ( var row in review.SpecialDays )
+			{
+				text.Append( CultureInfo.InvariantCulture, $"- [ ] {row}\n" );
+			}
+		}
+
 		text.Append( "\n## In the Draft, Not in the Brochure\n\n" );
 		text.Append( review.NotMentioned.Count == 0 ? "None.\n" : "Left as they are. Check whether each still belongs.\n\n" );
 

@@ -18,11 +18,13 @@ public class BookingSeries
 	public SiteProgram? SiteProgram { get; set; }
 	public string? ProgramLevelKey { get; set; }
 	public string? ProgramScheduleKey { get; set; }
+	public string? ProgramSpecialKey { get; set; }
 	public int? EventId { get; set; }
 	public Event? Event { get; set; }
 	public string? ProgramName { get; set; }
 	public string? ProgramSchedule { get; set; }
 	public string? ProgramLevel { get; set; }
+	public string? ProgramSpecial { get; set; }
 	public string? CourtDisplay { get; set; }
 	public string? Instructor { get; set; }
 	public string? Notes { get; set; }

@@ -6,7 +6,7 @@ import { changed, esc, holdPanel, icon, startSchedulePicker } from "./program-ro
 interface TimeRange { start: string; end: string; }
 interface HoursCell { levelKey: string; times: TimeRange[]; }
 // label is null on a weekly row and a string ("" until typed) on a special day, which has one day and sits after the weekly rows.
-interface HoursRow { label: string | null; days: number[]; cells: HoursCell[]; }
+interface HoursRow { key: string | null; label: string | null; days: number[]; cells: HoursCell[]; }
 interface Level { key: string; name: string; label: string; }
 interface HoursData { levels: Level[]; schedules: { rows: HoursRow[] }[]; }
 
@@ -52,6 +52,7 @@ export function startHours( form: HTMLFormElement ): void {
 	const data = JSON.parse( dataElement.textContent ?? "{}" ) as HoursData;
 	const levels = data.levels;
 	const hours: HoursRow[][] = data.schedules.map( s => s.rows.map( row => ( {
+		key: row.key ?? null,
 		label: row.label ?? null,
 		days: [ ...row.days ],
 		cells: row.cells.map( cell => ( { levelKey: cell.levelKey, times: cell.times.map( t => ( { start: ( t.start ?? "" ).slice( 0, 5 ), end: ( t.end ?? "" ).slice( 0, 5 ) } ) ) } ) )
@@ -72,6 +73,7 @@ export function startHours( form: HTMLFormElement ): void {
 			const prefix = `Input.Schedules[${p}].Rows[${i}]`;
 			if ( row.label !== null ) {
 				add( `${prefix}.Special`, "true" );
+				if ( row.key ) add( `${prefix}.Key`, row.key );
 				add( `${prefix}.Label`, row.label );
 			}
 			row.days.forEach( ( day, j ) => add( `${prefix}.Days[${j}]`, day ) );
@@ -156,13 +158,13 @@ export function startHours( form: HTMLFormElement ): void {
 		if ( closest( e.target, "[data-row-add]" ) ) {
 			const weekly = rows.filter( row => row.label === null );
 			const last = weekly.at( -1 )?.days.map( d => WEEK.indexOf( d ) ).sort().at( -1 );
-			rows.splice( weekly.length, 0, { label: null, days: [ last === undefined ? 1 : WEEK[ ( last + 1 ) % 7 ] ], cells: [] } );
+			rows.splice( weekly.length, 0, { key: null, label: null, days: [ last === undefined ? 1 : WEEK[ ( last + 1 ) % 7 ] ], cells: [] } );
 			render( p );
 			return;
 		}
 
 		if ( closest( e.target, "[data-special-add]" ) ) {
-			rows.push( { label: "", days: [ 6 ], cells: [] } );
+			rows.push( { key: null, label: "", days: [ 6 ], cells: [] } );
 			render( p );
 			pane.querySelector<HTMLInputElement>( `[data-row-label="${rows.length - 1}"]` )?.focus();
 			return;

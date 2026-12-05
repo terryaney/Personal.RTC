@@ -31,7 +31,8 @@ public static class BookingSave
 	/// <param name="EventId">Class / Program's picked club event.</param>
 	/// <param name="CourtDisplay">Class / Program's public line under its name; blank for none.</param>
 	/// <param name="Replaces">Book Again: the booking to cancel once this new one saves; null otherwise.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, int? Replaces = null, string? MachinePayment = null );
+	/// <param name="SpecialKey">The picked program's special day; null for a regular class.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, string? Conflicts = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, int? Replaces = null, string? MachinePayment = null, string? SpecialKey = null );
 
 	/// <param name="BookingId">The booking to delete.</param>
 	/// <param name="Scope">A series date: "one" or "following".</param>
@@ -392,10 +393,12 @@ public static class BookingSave
 			row.SiteProgramId = details.ProgramId;
 			row.ProgramScheduleKey = details.ScheduleKey;
 			row.ProgramLevelKey = details.LevelKey;
+			row.ProgramSpecialKey = details.SpecialKey;
 			row.EventId = details.EventId;
 			row.ProgramName = details.ProgramName;
 			row.ProgramSchedule = details.ProgramSchedule;
 			row.ProgramLevel = details.ProgramLevel;
+			row.ProgramSpecial = details.ProgramSpecial;
 			row.CourtDisplay = details.CourtDisplay;
 			row.Instructor = details.Instructor;
 			row.Reason = details.Reason;
@@ -509,10 +512,12 @@ public static class BookingSave
 			series.SiteProgramId = details.ProgramId;
 			series.ProgramScheduleKey = details.ScheduleKey;
 			series.ProgramLevelKey = details.LevelKey;
+			series.ProgramSpecialKey = details.SpecialKey;
 			series.EventId = details.EventId;
 			series.ProgramName = details.ProgramName;
 			series.ProgramSchedule = details.ProgramSchedule;
 			series.ProgramLevel = details.ProgramLevel;
+			series.ProgramSpecial = details.ProgramSpecial;
 			series.CourtDisplay = details.CourtDisplay;
 			series.Instructor = details.Instructor;
 			series.Notes = booking.Notes;
@@ -621,7 +626,7 @@ public static class BookingSave
 			.ToList();
 
 		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
-		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason, booking.ProgramSchedule, booking.ProgramLevel, booking.CourtDisplay );
+		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason, booking.ProgramSchedule, booking.ProgramLevel, booking.CourtDisplay, ProgramSpecial: booking.ProgramSpecial );
 		List<Fact> repeat = booking.Series is { } series ? [ new( "Repeats", [ BookingRepeat.Say( series ) ] ) ] : [];
 
 		return WithPaymentDetails( Done( booking.Date, input, booking.Type, details, booking.BallMachine, stretches, lines, [], null, repeat ), booking );
@@ -700,7 +705,7 @@ public static class BookingSave
 	/// <summary>A type's own fields, trimmed, with blanks as null; a PCT booking's group is null for No Group.</summary>
 	/// <param name="ProgramName">The program's or event's current name, or a typed name; <paramref name="ProgramSchedule"/> and <paramref name="ProgramLevel"/> likewise.</param>
 	private sealed record Detail( Problem? Problem, PctGroup? Group = null, string? ProgramName = null, string? Instructor = null, string? Reason = null, string? ProgramSchedule = null, string? ProgramLevel = null, string? CourtDisplay = null,
-		int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, SiteProgram? DropIn = null );
+		int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, SiteProgram? DropIn = null, string? SpecialKey = null, string? ProgramSpecial = null );
 
 	/// <returns><paramref name="details"/> with the picked program's or event's current names, or the problem when it was deleted meanwhile; a typed name as it is.</returns>
 	/// <param name="existing">The booking being edited: a program, level, schedule or event it already has stays allowed after a delete.</param>
@@ -720,9 +725,14 @@ public static class BookingSave
 				: program.Schedules.FirstOrDefault( s => s.Key == scheduleKey )?.Name ?? ( kept && existing!.ProgramScheduleKey == scheduleKey ? existing.ProgramSchedule : null );
 			var level = details.LevelKey is not { } levelKey ? null
 				: program.Levels.FirstOrDefault( l => l.Key == levelKey )?.Name ?? ( kept && existing!.ProgramLevelKey == levelKey ? existing.ProgramLevel : null );
-			if ( ( details.ScheduleKey is not null && schedule is null ) || ( details.LevelKey is not null && level is null ) ) return details with { Problem = new Problem( again, "program" ) };
+			var special = details.SpecialKey is not { } specialKey ? null
+				: program.Schedules.FirstOrDefault( s => s.Key == details.ScheduleKey )?.Hours.FirstOrDefault( r => r.Key == specialKey
+					&& r.Cells.Any( c => c.Times.Count > 0 && ( details.LevelKey is null || c.LevelKey == details.LevelKey ) ) )?.Label
+					?? ( kept && existing!.ProgramSpecialKey == specialKey ? existing.ProgramSpecial : null );
+			if ( ( details.ScheduleKey is not null && schedule is null ) || ( details.LevelKey is not null && level is null ) || ( details.SpecialKey is not null && special is null ) )
+				return details with { Problem = new Problem( again, "program" ) };
 
-			return details with { ProgramName = program.Name, ProgramSchedule = schedule, ProgramLevel = level, EventId = null, DropIn = program.RecordDropInNames ? program : null };
+			return details with { ProgramName = program.Name, ProgramSchedule = schedule, ProgramLevel = level, ProgramSpecial = special, EventId = null, DropIn = program.RecordDropInNames ? program : null };
 		}
 
 		if ( details.EventId is { } eventId )
@@ -740,9 +750,9 @@ public static class BookingSave
 	/// <returns>"Junior Development - Red Ball", the program as the schedule shows it; null with no program.</returns>
 	public static string? ProgramTitle( string? name, string? level ) => name is null ? null : level is null ? name : $"{name} - {level}";
 
-	/// <returns>"Instructional Leagues - Evenings - 3.5", as the Class or Program picker lists it.</returns>
-	public static string? ProgramFull( string? name, string? schedule, string? level ) =>
-		name is null ? null : string.Join( " - ", new[] { name, schedule, level }.Where( p => p is not null ) );
+	/// <returns>"Instructional Leagues - Evenings - 3.5", with a special day's label last.</returns>
+	public static string? ProgramFull( string? name, string? schedule, string? level, string? special ) =>
+		name is null ? null : string.Join( " - ", new[] { name, schedule, level, special }.Where( p => p is not null ) );
 
 	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
 	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;
@@ -765,7 +775,7 @@ public static class BookingSave
 
 		return type switch
 		{
-			BookingType.Program when input.ProgramId is { } programId => new Detail( null, CourtDisplay: display, ProgramId: programId, ScheduleKey: Trimmed( input.ScheduleKey ), LevelKey: Trimmed( input.LevelKey ) ),
+			BookingType.Program when input.ProgramId is { } programId => new Detail( null, CourtDisplay: display, ProgramId: programId, ScheduleKey: Trimmed( input.ScheduleKey ), LevelKey: Trimmed( input.LevelKey ), SpecialKey: Trimmed( input.SpecialKey ) ),
 			BookingType.Program when input.EventId is { } eventId => new Detail( null, CourtDisplay: display, EventId: eventId ),
 			BookingType.Program when value is null => new Detail( new Problem( "Choose a class or program, or type its name.", "program" ) ),
 			BookingType.Program => new Detail( null, ProgramName: value, CourtDisplay: display ),
@@ -925,7 +935,7 @@ public static class BookingSave
 		{
 			case BookingType.Pct: facts.Add( new Fact( "Group", [ BookingHistory.GroupName( details.Group ) ] ) ); break;
 			case BookingType.Program:
-				facts.Add( new Fact( "Program", [ ProgramFull( details.ProgramName, details.ProgramSchedule, details.ProgramLevel )! ] ) );
+				facts.Add( new Fact( "Program", [ ProgramFull( details.ProgramName, details.ProgramSchedule, details.ProgramLevel, details.ProgramSpecial )! ] ) );
 				if ( details.CourtDisplay is not null ) facts.Add( new Fact( "Court Display", [ details.CourtDisplay ] ) );
 				break;
 			case BookingType.PrivateLesson: facts.Add( new Fact( "Instructor", [ details.Instructor ?? "None" ] ) ); break;

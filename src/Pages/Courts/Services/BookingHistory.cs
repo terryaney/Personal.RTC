@@ -32,7 +32,7 @@ public static class BookingHistory
 		};
 
 		Put( values, "Group", booking.Type == BookingType.Pct ? GroupName( booking.PctGroup ) : null );
-		Put( values, "Program", BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel ) );
+		Put( values, "Program", BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel, booking.ProgramSpecial ) );
 		Put( values, "Court Display", booking.CourtDisplay );
 		Put( values, "Instructor", booking.Instructor );
 		Put( values, "Reason", booking.Reason );

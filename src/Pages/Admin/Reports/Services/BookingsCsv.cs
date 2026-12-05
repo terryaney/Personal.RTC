@@ -79,7 +79,7 @@ internal static class BookingsCsv
 		var detail = booking.Type switch
 		{
 			BookingType.Pct => BookingHistory.GroupName( booking.PctGroup ),
-			BookingType.Program => BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel ),
+			BookingType.Program => BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel, booking.ProgramSpecial ),
 			BookingType.PrivateLesson => booking.Instructor,
 			_ => null
 		};

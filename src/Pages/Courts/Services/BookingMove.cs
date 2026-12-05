@@ -74,7 +74,8 @@ public static class BookingMove
 			booking.ProgramScheduleKey,
 			booking.ProgramLevelKey,
 			booking.EventId,
-			booking.CourtDisplay
+			booking.CourtDisplay,
+			SpecialKey: booking.ProgramSpecialKey
 		);
 
 		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, anyStart );

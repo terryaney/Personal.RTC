@@ -15,6 +15,7 @@ interface ScheduleAction {
 	programId: number;
 	scheduleKey: string;
 	levelKey: string;
+	specialKey: string | null;
 	programName: string;
 	scheduleName: string;
 	menuLabel?: string;
@@ -68,6 +69,7 @@ export function startAutoSchedule(): void {
 		url.searchParams.set( "programId", String( choice.programId ) );
 		url.searchParams.set( "scheduleKey", choice.scheduleKey );
 		url.searchParams.set( "levelKey", choice.levelKey );
+		if ( choice.specialKey ) url.searchParams.set( "specialKey", choice.specialKey );
 		if ( !choice.hasSessions ) {
 			url.searchParams.set( "first", first.value );
 			url.searchParams.set( "last", last.value );
@@ -151,7 +153,7 @@ export function startAutoSchedule(): void {
 		courtPicker.hide();
 		busy = close.disabled = titleClose.disabled = submit.disabled = courtsButton.disabled = true;
 		const dates = field( "range" ).hidden ? { first: null, last: null } : { first: first.value, last: last.value };
-		const response = await postJson( root.dataset.url!, { programId: choice.programId, scheduleKey: choice.scheduleKey, levelKey: choice.levelKey, courts, ...dates, confirmed }, form )
+		const response = await postJson( root.dataset.url!, { programId: choice.programId, scheduleKey: choice.scheduleKey, levelKey: choice.levelKey, specialKey: choice.specialKey, courts, ...dates, confirmed }, form )
 			.then( r => r.ok ? r.json() as Promise<ScheduleResult> : null ).catch( () => null );
 		busy = close.disabled = titleClose.disabled = submit.disabled = courtsButton.disabled = false;
 		if ( !response || response.error ) {

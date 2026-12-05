@@ -31,7 +31,7 @@ public class SiteProgram
 	public List<ProgramLevel> Levels { get; set; } = [];
 	/// <summary>At least one; the public page switches between them when there are several.</summary>
 	public List<ProgramSchedule> Schedules { get; set; } = [];
-	/// <summary>The number the next new level or schedule key takes ("L4", "S5"); it never goes down, so a deleted one's key is never handed out again.</summary>
+	/// <summary>The number the next new level, schedule or special day key takes ("L4", "S5", "D6"); it never goes down, so a deleted one's key is never handed out again.</summary>
 	public int NextKey { get; set; } = 1;
 	/// <summary>Order within the site's programs of the same group.</summary>
 	public int Sort { get; set; }
@@ -45,7 +45,10 @@ public class SiteProgram
 	/// <returns>A new schedule's key, "S5", taking the next number.</returns>
 	public string NewScheduleKey() => $"S{NextKey++}";
 
-	/// <summary>Keys every level "L1", "L2"… and then every schedule, in order, from 1, with the weekly hours following; for a program built from imported or sample data, before it's saved.</summary>
+	/// <returns>A new special day's key, "D6", taking the next number.</returns>
+	public string NewSpecialKey() => $"D{NextKey++}";
+
+	/// <summary>Keys every level "L1", "L2"…, then every schedule, then every special day, in order, from 1, with the weekly hours following; for a program built from imported or sample data, before it's saved.</summary>
 	public void Rekey()
 	{
 		NextKey = 1;
@@ -57,6 +60,7 @@ public class SiteProgram
 			Key = NewScheduleKey(),
 			Hours = [ .. s.Hours.Select( r => r with { Cells = [ .. r.Cells.Where( c => levels.ContainsKey( c.LevelKey ) ).Select( c => c with { LevelKey = levels[ c.LevelKey ] } ) ] } ) ]
 		} ) ];
+		Schedules = [ .. Schedules.Select( s => s with { Hours = [ .. s.Hours.Select( r => r with { Key = r.Label is null ? null : NewSpecialKey() } ) ] } ) ];
 	}
 }
 
@@ -98,6 +102,8 @@ public record DateRange
 /// <summary>One row of a schedule's weekly hours, named from its days, or a special day named by its label.</summary>
 public record HoursRow
 {
+	/// <summary>A special day's "D7", which bookings find it by; null on a weekly row.</summary>
+	public string? Key { get; init; }
 	/// <summary>Exactly one day on a special day.</summary>
 	public List<DayOfWeek> Days { get; init; } = [];
 	/// <summary>A special day's name ("Saturday Afternoon Live"), listed after the weekly rows; null on a weekly row.</summary>

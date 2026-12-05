@@ -28,6 +28,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 	{
 		/// <summary>Posted for a special day, whose blank label would otherwise bind as a weekly row's null.</summary>
 		public bool Special { get; set; }
+		public string? Key { get; set; }
 		public string? Label { get; set; }
 		public List<DayOfWeek> Days { get; set; } = [];
 		public List<HoursCellInput> Cells { get; set; } = [];
@@ -65,6 +66,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 			Rows = [ .. HoursRow.InOrder( s.Hours ).Select( r => new HoursRowInput
 			{
 				Special = r.Label is not null,
+				Key = r.Key,
 				Label = r.Label,
 				Days = r.Days,
 				Cells = [ .. r.Cells.Select( c => new HoursCellInput { LevelKey = c.LevelKey, Times = [ .. c.Times.Select( t => new TimeRangeInput { Start = t.Start, End = t.End } ) ] } ) ]
@@ -95,10 +97,12 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 
 		var levelKeys = program.Levels.Select( l => l.Key ).ToHashSet();
 		var wasComplete = ProgramChecks.IsComplete( program );
+		var specialKeys = program.Schedules.SelectMany( s => s.Hours ).Select( r => r.Key ).OfType<string>().ToHashSet();
 		program.Schedules = [ .. program.Schedules.Select( ( s, i ) => s with
 		{
 			Hours = [ .. HoursRow.InOrder( Input.Schedules[ i ].Rows.Select( r => new HoursRow
 			{
+				Key = !r.Special ? null : r.Key is not null && specialKeys.Remove( r.Key ) ? r.Key : program.NewSpecialKey(),
 				Label = r.Special ? r.Label!.Trim() : null,
 				Days = [ .. r.Days.Distinct().OrderBy( d => ( (int)d + 6 ) % 7 ) ],
 				Cells = [ .. r.Cells
@@ -129,6 +133,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 		{
 			rows = s.Rows.Select( r => new
 			{
+				key = r.Key,
 				label = r.Special ? r.Label ?? "" : null,
 				days = r.Days,
 				cells = r.Cells.Select( c => new { levelKey = c.LevelKey, times = c.Times.Select( t => new { start = t.Start, end = t.End } ) } )

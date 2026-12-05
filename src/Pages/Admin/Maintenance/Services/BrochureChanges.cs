@@ -53,6 +53,7 @@ public sealed partial class BrochureChanges
 	private readonly List<Change> changes = [];
 	private readonly List<NotImported> unmatched = [];
 	private readonly List<string> notMentioned = [];
+	private readonly List<string> specialDays = [];
 	private readonly List<string> notes = [];
 
 	/// <summary>The editor of the row being compared, for its changes' <see cref="Change.CorrectIn"/>; null for the site's own fields.</summary>
@@ -78,6 +79,9 @@ public sealed partial class BrochureChanges
 
 	/// <summary>The draft's rows the brochure doesn't mention, e.g. "Booking Details: Weekday Play Package"; they're left as they are.</summary>
 	public IReadOnlyList<string> NotMentioned => notMentioned;
+
+	/// <summary>The draft's special days, which an import never changes or removes, for staff to check against the brochure.</summary>
+	public IReadOnlyList<string> SpecialDays => specialDays;
 
 	/// <summary>The AI's notes, and its unsure reasons for rows with no change.</summary>
 	public IReadOnlyList<string> Notes => notes;
@@ -349,6 +353,15 @@ public sealed partial class BrochureChanges
 				rowEditor = new Editor( "/Admin/Programs/Program", $"{ProgramsPart.Title} › {program.Name}", program.Id );
 				CompareProgram( program, row );
 			}
+
+			specialDays.AddRange(
+				from program in programs
+				from schedule in program.Schedules
+				from row in schedule.Hours
+				where row.Label is not null
+				let times = row.Cells.SelectMany( c => c.Times ).Distinct().OrderBy( t => t.Start ).Select( ProgramText.Times )
+				select $"{ProgramsPart.Title}: {program.Name}{( program.Schedules.Count > 1 ? $" › {schedule.Name}" : "" )} › {row.Label}, {HoursRow.NameOf( row.Days )} {string.Join( ", ", times )}"
+			);
 		}
 
 		rowEditor = null;
@@ -404,18 +417,21 @@ public sealed partial class BrochureChanges
 
 			if ( scheduleRow.Hours is { Count: > 0 } hoursRows )
 			{
-				var hours = ParseHours( hoursRows, program.Levels, out var problem );
+				var parsed = ParseHours( hoursRows, program.Levels, out var problem );
+				var special = schedule.Hours.Where( r => r.Label is not null ).ToList();
+				var weekly = schedule.Hours.Where( r => r.Label is null ).ToList();
+				var hours = parsed is null ? null : WithoutSpecialDays( parsed, special, weekly );
 
 				if ( hours is null )
 				{
 					Bad( ProgramsPart, $"{label} · Weekly Hours", $"{hoursRows.Count} rows", problem! );
 				}
-				else
+				else if ( hours.Count > 0 )
 				{
-					var now = Canonical( schedule.Hours, program.Levels );
+					var now = Canonical( weekly, program.Levels );
 					Offer( ProgramsPart, slug, "hours", $"{label} · Weekly Hours", program, HoursMeaning( now ).SequenceEqual( HoursMeaning( hours ) ),
 						HoursSummary( now ), HoursSummary( hours ),
-						() => program.Schedules = [ .. program.Schedules.Select( s => s.Name == name ? s with { Hours = hours } : s ) ],
+						() => program.Schedules = [ .. program.Schedules.Select( s => s.Name == name ? s with { Hours = [ .. hours, .. special ] } : s ) ],
 						HoursPairs( HoursByDay( now, program.Levels ), HoursByDay( hours, program.Levels ) ),
 						name,
 						new Editor( "/Admin/Programs/Hours", $"{ProgramsPart.Title} › {program.Name} › Weekly Hours", program.Id )
@@ -714,12 +730,36 @@ public sealed partial class BrochureChanges
 	private static string SessionDates( IEnumerable<ProgramSession> sessions ) =>
 		JsonSerializer.Serialize( sessions.Select( s => new { Ranges = s.Ranges.OrderBy( r => r.First ), Skips = s.Skips.OrderBy( r => r.First ) } ) );
 
+	/// <returns>The brochure's rows without the times that only a special day has, which would otherwise be added again as weekly classes.</returns>
+	private static List<HoursRow> WithoutSpecialDays( IReadOnlyList<HoursRow> brochure, IReadOnlyList<HoursRow> special, IReadOnlyList<HoursRow> weekly )
+	{
+		var only = HoursMeaning( special ).Except( HoursMeaning( weekly ) ).ToHashSet();
+
+		return
+		[
+			.. brochure
+				.SelectMany( row => !HoursMeaning( [ row ] ).Any( only.Contains ) ? [ row ] : row.Days.Select( day => new HoursRow
+				{
+					Days = [ day ],
+					Cells =
+					[
+						.. row.Cells
+							.Select( c => c with { Times = [ .. c.Times.Where( t => !only.Contains( Meaning( day, c.LevelKey, t ) ) ) ] } )
+							.Where( c => c.Times.Count > 0 )
+					]
+				} ) )
+				.Where( row => row.Cells.Count > 0 )
+		];
+	}
+
 	/// <returns>Every day, level and time the rows give, so rows joining or splitting the same days compare equal.</returns>
 	private static IEnumerable<string> HoursMeaning( IEnumerable<HoursRow> rows ) => rows
-		.SelectMany( r => r.Days.SelectMany( d => r.Cells.SelectMany( c => c.Times.Select( t =>
-			$"{( (int)d + 6 ) % 7}|{c.LevelKey}|{t.Start.ToString( "HH:mm", CultureInfo.InvariantCulture )}|{t.End.ToString( "HH:mm", CultureInfo.InvariantCulture )}" ) ) ) )
+		.SelectMany( r => r.Days.SelectMany( d => r.Cells.SelectMany( c => c.Times.Select( t => Meaning( d, c.LevelKey, t ) ) ) ) )
 		.Distinct()
 		.Order( StringComparer.Ordinal );
+
+	private static string Meaning( DayOfWeek day, string levelKey, TimeRange time ) =>
+		$"{( (int)day + 6 ) % 7}|{levelKey}|{time.Start.ToString( "HH:mm", CultureInfo.InvariantCulture )}|{time.End.ToString( "HH:mm", CultureInfo.InvariantCulture )}";
 
 	private static string Cents( int? cents ) => cents is not { } c ? "Blank" : c % 100 == 0 ? $"${c / 100}" : $"${c / 100m:0.00}";
 

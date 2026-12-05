@@ -94,6 +94,11 @@
 				<section role="tabpanel" hidden data-import-panel="unmatched">
 					<p class="small text-body-secondary mb-2">Nothing in the @Model.SiteName draft matches these. Download the list, with the AI's suggestion for each: <a href="@Url.Page( "/Admin/Maintenance/Index", "NotImported", new { site = Model.SiteCode } )" download="@notImported" class="admin-action-link" data-import-file><code>@notImported</code><svg aria-hidden="true"><use href="#admin-i-download" /></svg></a>.</p>
 					<ul class="admin-not-imported" data-import-unmatched></ul>
+					<div hidden data-import-special-days-block>
+						<h3 class="h6 mt-4 mb-2">Special Days to Review</h3>
+						<p class="small text-body-secondary mb-2">An import never changes or removes them. Check each against the brochure and edit its program's Weekly Hours.</p>
+						<ul class="admin-not-imported" data-import-special-days></ul>
+					</div>
 					<div hidden data-import-not-mentioned-block>
 						<h3 class="h6 mt-4 mb-2">In the Draft, Not in the Brochure</h3>
 						<p class="small text-body-secondary mb-2">Left as they are. Check whether each still belongs.</p>

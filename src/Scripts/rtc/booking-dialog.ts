@@ -13,7 +13,7 @@ interface RateWindow { days: number; from: number; until: number; }
 interface Rate { id: number; name: string; initials: string; kind: string; note: string; available: boolean; windows: RateWindow[]; }
 interface Member { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; }
 /** A program alone, one of its levels (by schedule when it has several), or a club event, with their current names; a typed name has no ids. */
-interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; visitPrice?: number | null; publicVisitPrice?: number | null; }
+interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; visitPrice?: number | null; publicVisitPrice?: number | null; special: string | null; specialKey: string | null; }
 interface ProgramChoices { label: string; items: ProgramChoice[]; }
 /** A PCT group; shown is what the public schedule shows for it, its name or "PCT". */
 interface GroupChoice { id: number; name: string; shown: string; }
@@ -76,11 +76,11 @@ const price = ( v: string ): number | null => {
 const money = ( n: number ): string => `$${ Number.isInteger( n ) ? n : n.toFixed( 2 ) }`;
 /** 990 → "4:30pm". */
 /** "Instructional Leagues - Evening - 3.5", as BookingSave.ProgramFull. */
-const programText = ( p: ProgramChoice ): string => [ p.name, p.schedule, p.level ].filter( Boolean ).join( " - " );
+const programText = ( p: ProgramChoice ): string => [ p.name, p.schedule, p.special, p.level ].filter( Boolean ).join( " - " );
 
 /** The picker option's value: the links, so a renamed program or level still finds its option. */
 const programValue = ( p: ProgramChoice ): string =>
-	p.programId !== null ? `p:${ p.programId }:${ p.scheduleKey ?? "" }:${ p.levelKey ?? "" }` : p.eventId !== null ? `e:${ p.eventId }` : p.name;
+	p.programId !== null ? `p:${ p.programId }:${ p.scheduleKey ?? "" }:${ p.levelKey ?? "" }:${ p.specialKey ?? "" }` : p.eventId !== null ? `e:${ p.eventId }` : p.name;
 
 const clock = ( minutes: number ): string => {
 	const h = Math.floor( minutes / 60 ) % 24;
@@ -880,7 +880,15 @@ export function startBookingDialog(): void {
 	/** The picked option's program, schedule and level; a typed name is a program alone. */
 	const programParts = new Map<string, ProgramChoice>();
 	const pickedProgram = (): ProgramChoice =>
-		programParts.get( programSel.value ) ?? { name: programSel.value, schedule: null, level: null, programId: null, scheduleKey: null, levelKey: null, eventId: null };
+		programParts.get( programSel.value ) ?? { name: programSel.value, schedule: null, level: null, programId: null, scheduleKey: null, levelKey: null, eventId: null, special: null, specialKey: null };
+
+	/** The picked choice's special day label, which Court Display follows until staff type their own. */
+	let pickedSpecial = "";
+	programSel.addEventListener( "change", () => {
+		const special = pickedProgram().special ?? "";
+		if ( !courtDisplay.value.trim() || courtDisplay.value === pickedSpecial ) courtDisplay.value = special;
+		pickedSpecial = special;
+	} );
 
 	const syncGroupHelp = (): void => {
 		const shown = d().groups.find( g => String( g.id ) === groupSel.value )?.shown ?? "PCT";
@@ -899,6 +907,7 @@ export function startBookingDialog(): void {
 			`<optgroup label="${ esc( g.label ) }">${ g.items.map( p => `<option value="${ esc( programValue( p ) ) }">${ esc( programText( p ) ) }</option>` ).join( "" ) }</optgroup>` ).join( "" );
 		instructorSel.innerHTML = "<option value=\"\">None</option>" + d().instructors.map( n => `<option value="${ esc( n ) }">${ esc( n ) }</option>` ).join( "" );
 		programSel.value = "";
+		pickedSpecial = "";
 		instructorSel.value = "";
 	};
 
@@ -1132,6 +1141,7 @@ export function startBookingDialog(): void {
 			programId: type() === "Program" ? pickedProgram().programId : null,
 			scheduleKey: type() === "Program" ? pickedProgram().scheduleKey : null,
 			levelKey: type() === "Program" ? pickedProgram().levelKey : null,
+			specialKey: type() === "Program" ? pickedProgram().specialKey : null,
 			eventId: type() === "Program" ? pickedProgram().eventId : null,
 			courtDisplay: type() === "Program" ? courtDisplay.value : null,
 			instructor: type() === "PrivateLesson" ? instructorSel.value : null,
@@ -1349,6 +1359,7 @@ export function startBookingDialog(): void {
 			programSel.value = value;
 		}
 		else keepOption( programSel, null );
+		pickedSpecial = pickedProgram().special ?? "";
 		courtDisplay.value = b.courtDisplay ?? "";
 		keepOption( instructorSel, b.instructor );
 		reason.value = b.reason ?? "";

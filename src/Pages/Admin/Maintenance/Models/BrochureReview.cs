@@ -19,6 +19,7 @@ public sealed record BrochureReview(
 	IReadOnlyList<BrochureReview.Section> Sections,
 	IReadOnlyList<BrochureChanges.NotImported> Unmatched,
 	IReadOnlyList<string> NotMentioned,
+	IReadOnlyList<string> SpecialDays,
 	IReadOnlyList<string> Notes
 )
 {
@@ -38,7 +39,7 @@ public sealed record BrochureReview(
 					.Select( s => new Section( s, [ .. changes.Where( c => c.Section == s ).Select( c => new Item( c.Id, c.Label, c.Now, c.New, c.Unsure, c.Details, c.CorrectIn.Title, url( c.CorrectIn ) ) ) ] ) )
 					.Where( s => s.Changes.Count > 0 )
 			],
-			result.Unmatched, result.NotMentioned, result.Notes
+			result.Unmatched, result.NotMentioned, result.SpecialDays, result.Notes
 		);
 
 	public string ToJson() => JsonSerializer.Serialize( this, options );

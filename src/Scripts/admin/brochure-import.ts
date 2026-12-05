@@ -21,6 +21,7 @@ type Review = {
 	sections: { title: string; changes: Item[] }[];
 	unmatched: { section: string; label: string; details: string | null; suggestion: string | null }[];
 	notMentioned: string[];
+	specialDays: string[];
 	notes: string[];
 };
 
@@ -291,7 +292,7 @@ function renderReview( modal: HTMLElement, review: Review, missed?: number ): vo
 		}
 	};
 	tab( "changes", true );
-	tab( "unmatched", review.unmatched.length + review.notMentioned.length > 0, review.unmatched.length );
+	tab( "unmatched", review.unmatched.length + review.specialDays.length + review.notMentioned.length > 0, review.unmatched.length + review.specialDays.length );
 	tab( "notes", review.notes.length > 0, review.notes.length );
 	tab( "unsure", review.applied && unsure.length > 0, unsure.length );
 	const changesLabel = q( "[data-import-tab-label]" );
@@ -331,6 +332,8 @@ function renderReview( modal: HTMLElement, review: Review, missed?: number ): vo
 		row.details ? `: ${row.details}` : "",
 		...( row.suggestion ? [ " ", el( "span", "text-body-secondary", row.suggestion ) ] : [] )
 	] ) ) ) );
+	q( "[data-import-special-days-block]" )?.toggleAttribute( "hidden", review.specialDays.length === 0 );
+	q( "[data-import-special-days]" )?.replaceChildren( ...review.specialDays.map( row => el( "li", "", row ) ) );
 	q( "[data-import-not-mentioned-block]" )?.toggleAttribute( "hidden", review.notMentioned.length === 0 );
 	q( "[data-import-not-mentioned]" )?.replaceChildren( ...review.notMentioned.map( row => el( "li", "", row ) ) );
 

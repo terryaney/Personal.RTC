@@ -39,8 +39,9 @@ public static class BookingDialog
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
-	/// <summary>A program alone, or one of its levels (by schedule when it has several), or a club event; the names are as they are now.</summary>
-	public sealed record ProgramChoice( string Name, string? Schedule = null, string? Level = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, int? VisitPrice = null, int? PublicVisitPrice = null );
+	/// <summary>A program alone, one of its levels (by schedule when it has several), one of its special days, or a club event; the names are as they are now.</summary>
+	/// <param name="Level">The level's name as listed; null on a special day with one level, which still has <paramref name="LevelKey"/>.</param>
+	public sealed record ProgramChoice( string Name, string? Schedule = null, string? Level = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, int? VisitPrice = null, int? PublicVisitPrice = null, string? Special = null, string? SpecialKey = null );
 
 	/// <param name="Shown">What the public schedule shows for it: its name, or "PCT".</param>
 	public sealed record GroupChoice( int Id, string Name, string Shown );
@@ -148,7 +149,7 @@ public static class BookingDialog
 		var names = ( await ProgramNames.LoadAsync( db, siteId ) ).For( ProgramNames.Of( booking ) );
 
 		return names.Name is null ? null
-			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.SiteProgram?.RecordDropInNames == true ? booking.SiteProgram.PriceCents : null, booking.SiteProgram?.PublicPriceCents );
+			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.SiteProgram?.RecordDropInNames == true ? booking.SiteProgram.PriceCents : null, booking.SiteProgram?.PublicPriceCents, names.Special, booking.ProgramSpecialKey );
 	}
 
 	/// <param name="anyStart">The sign-in may book a start already past today (Admin for now; RTC-04).</param>
@@ -228,27 +229,38 @@ public static class BookingDialog
 		static IEnumerable<ProgramChoice> Choices( SiteProgram program )
 		{
 			var choice = new ProgramChoice( program.Name, ProgramId: program.Id, VisitPrice: program.RecordDropInNames ? program.PriceCents : null, PublicVisitPrice: program.PublicPriceCents );
-			if ( program.Levels.Count < 2 )
-			{
-				yield return choice;
-				if ( program.Schedules.Count < 2 ) yield break;
-			}
+			var severalLevels = program.Levels.Count > 1;
+			var severalSchedules = program.Schedules.Count > 1;
+			if ( !severalLevels ) yield return choice;
 
 			var schedules = program.Schedules.Count == 0 ? [ null ] : program.Schedules.Select( s => (ProgramSchedule?)s ).ToList();
-			var severalSchedules = program.Schedules.Count > 1;
 
 			foreach ( var schedule in schedules )
 			{
-				var keys = schedule?.Hours.SelectMany( h => h.Cells ).Where( c => c.Times.Count > 0 ).Select( c => c.LevelKey ).ToHashSet() ?? [];
-				var levels = program.Levels.Count < 2 ? [ null ] : program.Levels.Where( l => keys.Count == 0 || keys.Contains( l.Key ) ).Select( l => (ProgramLevel?)l ).ToList();
+				var named = choice with { Schedule = severalSchedules ? schedule?.Name : null, ScheduleKey = schedule?.Key };
+				var rows = schedule?.Hours ?? [];
 
-				foreach ( var level in levels ) yield return choice with
+				if ( severalLevels )
 				{
-					Schedule = severalSchedules ? schedule?.Name : null,
-					ScheduleKey = schedule?.Key,
-					Level = level?.Name,
-					LevelKey = level?.Key
-				};
+					var timed = rows.Any( r => r.Cells.Any( c => c.Times.Count > 0 ) );
+					var keys = rows.Where( r => r.Label is null ).SelectMany( r => r.Cells ).Where( c => c.Times.Count > 0 ).Select( c => c.LevelKey ).ToHashSet();
+
+					foreach ( var level in program.Levels.Where( l => !timed || keys.Contains( l.Key ) ) ) yield return named with { Level = level.Name, LevelKey = level.Key };
+				}
+				else if ( severalSchedules ) yield return named;
+
+				foreach ( var row in rows.Where( r => r is { Label: not null, Key: not null } ) )
+				{
+					var levels = program.Levels.Where( l => row.Cells.Any( c => c.LevelKey == l.Key && c.Times.Count > 0 ) ).ToList();
+
+					foreach ( var level in levels ) yield return named with
+					{
+						Special = row.Label,
+						SpecialKey = row.Key,
+						Level = levels.Count > 1 ? level.Name : null,
+						LevelKey = severalLevels ? level.Key : null
+					};
+				}
 			}
 		}
 	}
