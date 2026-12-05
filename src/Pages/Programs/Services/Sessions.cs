@@ -83,7 +83,7 @@ public static partial class Sessions
 				session.Name,
 				isNow,
 				dates,
-				session.Skips.Count == 0 ? null : $"Skips {string.Join( ", ", session.Skips.OrderBy( r => r.First ).Select( Range ) )}",
+				SkipLabel( session ),
 				string.IsNullOrWhiteSpace( session.Notes ) ? "" : StaffText.Render( session.Notes, values, false, pathBase ).Html
 			) );
 		}
@@ -119,10 +119,13 @@ public static partial class Sessions
 	}
 
 	/// <returns>"Sep 7", "Nov 23-28", "Dec 21 - Jan 2".</returns>
-	private static string Range( DateRange range ) =>
+	internal static string Range( DateRange range ) =>
 		range.First == range.Last ? Short( range.First )
 		: range.First.Year == range.Last.Year && range.First.Month == range.Last.Month ? $"{Short( range.First )}-{range.Last.Day}"
 		: $"{Short( range.First )} - {Short( range.Last )}";
+
+	internal static string? SkipLabel( ProgramSession session ) => session.Skips.Count == 0 ? null
+		: $"Skips {string.Join( ", ", session.Skips.OrderBy( r => r.First ).Select( Range ) )}";
 
 	private static string Short( DateOnly date ) => date.ToString( "MMM d", CultureInfo.InvariantCulture );
 

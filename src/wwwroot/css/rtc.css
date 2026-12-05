@@ -1,4 +1,6 @@
 @import url("./open-times.css");
+@import url("./court-schedule.css");
+@import url("./booking-dialog.css");
 
 :root {
 	--rtc-navy: #0b1a3a;
@@ -326,61 +328,6 @@ h3 {
 	--bs-backdrop-opacity: .6;
 }
 
-/* Icon button: no border until hover; always an aria-label and title */
-
-.rtc-icon-btn {
-	display: inline-grid;
-	flex: none;
-	place-items: center;
-	width: 2.4rem;
-	height: 2.4rem;
-	padding: 0;
-	color: var(--rtc-navy);
-	background: transparent;
-	border: 2px solid transparent;
-	cursor: pointer;
-}
-
-.rtc-icon-btn:hover {
-	border-color: currentColor;
-}
-
-.rtc-icon-btn:active {
-	background: var(--rtc-mist);
-}
-
-.rtc-icon-btn svg {
-	display: block;
-	width: 1.2rem;
-	height: 1.2rem;
-}
-
-.rtc-icon-btn--danger {
-	color: var(--rtc-danger);
-}
-
-.rtc-icon-btn--danger:active {
-	background: #fdecea;
-}
-
-/* Action link: link behaviour, no underline at rest or on hover */
-
-.rtc-action,
-.rtc-action:focus {
-	padding: 0;
-	font-weight: 700;
-	color: var(--rtc-blue);
-	text-decoration: none;
-	background: none;
-	border: 0;
-	cursor: pointer;
-}
-
-.rtc-action:hover {
-	color: var(--rtc-link-hover);
-	text-decoration: none;
-}
-
 /* Icon link: an icon-only link, no button background; always an aria-label and title */
 
 .rtc-icon-link {
@@ -402,6 +349,22 @@ h3 {
 }
 
 /* Utility strip: both sites' phones and today's hours */
+
+.rtc-header {
+	display: contents;
+}
+
+.rtc-header.is-staff {
+	position: sticky;
+	top: 0;
+	z-index: 1030;
+	display: block;
+}
+
+.rtc-header.is-staff .rtc-util {
+	position: relative;
+	z-index: 1001;
+}
 
 .rtc-util {
 	font-size: .8rem;
@@ -464,6 +427,15 @@ h3 {
 .rtc-util .rtc-staff-menu .dropdown-item:hover {
 	color: #fff;
 	background: var(--rtc-navy);
+}
+
+.rtc-staff-menu .rtc-staff-danger {
+	color: var(--rtc-danger);
+}
+
+.rtc-util .rtc-staff-menu .rtc-staff-danger:is(:hover, :focus, :active) {
+	color: #fff;
+	background: var(--rtc-danger);
 }
 
 .rtc-staff-who {
@@ -1921,12 +1893,21 @@ li:first-child > .rtc-menu-group {
 	}
 }
 
-/* Callout: Please Take Note */
-
 .rtc-callout {
 	padding: 1.25rem 1.5rem;
 	background: var(--rtc-green-tint);
 	border-left: 6px solid var(--rtc-green);
+}
+
+.rtc-callout--info {
+	background: var(--rtc-blue-tint);
+	border-left-color: var(--rtc-blue);
+}
+
+.rtc-callout--danger {
+	color: var(--bs-danger-text-emphasis);
+	background: var(--bs-danger-bg-subtle);
+	border-left-color: var(--rtc-danger);
 }
 
 .rtc-callout h3 {
@@ -4535,7 +4516,7 @@ a.rtc-ev-year:hover .rtc-ev-year-pic {
 .rtc-week-row {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-end;
+	align-items: start;
 	gap: 1rem 2.5rem;
 	margin-top: 1.1rem;
 }
@@ -4550,18 +4531,6 @@ a.rtc-ev-year:hover .rtc-ev-year-pic {
 	display: flex;
 	align-items: stretch;
 	gap: .4rem;
-}
-
-.rtc-wk-step {
-	display: grid;
-	flex: none;
-	place-items: center;
-	width: 2.6rem;
-	font-size: 1.3rem;
-	font-weight: 800;
-	color: var(--rtc-navy);
-	background: #fff;
-	border: 2px solid var(--rtc-navy);
 }
 
 a.rtc-wk-step:hover {
@@ -4639,7 +4608,6 @@ a.rtc-wk-step:hover {
 	color: #c8cfdb;
 }
 
-/* The 60-Min and 90-Min lines beside the week strip, their rule level with its bottom edge */
 .rtc-qb {
 	flex: 1 1 24rem;
 	min-width: 0;
@@ -4663,53 +4631,19 @@ a.rtc-wk-step:hover {
 	white-space: nowrap;
 }
 
-/* Staff: the Open Times / Full Schedule switch with its payment count, Close Now, and quick-book's lines as actions */
 .rtc-seg .rtc-pay-count {
 	margin-left: .4rem;
 	font-size: .72rem;
 	vertical-align: .1em;
 }
 
-/* Book Again: which booking a new one replaces, above the day picker */
-.rtc-again {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .25rem 1rem;
-	align-items: baseline;
-	justify-content: space-between;
-	margin-top: 1.1rem;
-	padding: .6rem .9rem;
-	font-size: .95rem;
-	background: var(--rtc-optic);
-	border-left: 4px solid var(--rtc-navy);
-}
-
-/* Close Now matches the switch's height */
-.rtc-week-top .rtc-close-now {
-	margin-left: auto;
-	--bs-btn-padding-x: 1rem;
-	--bs-btn-padding-y: .4rem;
-	--bs-btn-border-width: 2px;
-	--bs-btn-font-weight: 700;
-	--bs-btn-border-radius: 0;
-}
-
-/* The row's labels shorten when the row itself is narrow (a phone, or quick-book beside it), so nothing wraps */
 .rtc-week-main {
 	container-type: inline-size;
-}
-
-.rtc-week-top .rtc-narrow {
-	display: none;
 }
 
 @container (max-width: 29rem) {
 	.rtc-week-top .rtc-wide {
 		display: none;
-	}
-
-	.rtc-week-top .rtc-narrow {
-		display: inline;
 	}
 }
 
@@ -4719,7 +4653,6 @@ a.rtc-wk-step:hover {
 	--bs-btn-border-width: 2px;
 }
 
-/* The view switch on the left and the Today chip on the right, above the week strip */
 .rtc-week-top {
 	display: flex;
 	flex-wrap: wrap;
@@ -4730,8 +4663,11 @@ a.rtc-wk-step:hover {
 }
 
 .rtc-week-top .rtc-today-chip {
+	display: inline-flex;
+	align-items: center;
+	min-height: 1.5rem;
 	margin-left: auto;
-	padding: .3rem .95rem;
+	padding: 0 .95rem;
 	font-size: .9rem;
 	font-weight: 700;
 	line-height: 1.2;
@@ -4746,11 +4682,6 @@ a.rtc-wk-step:hover {
 .rtc-week-top a.rtc-today-chip:focus-visible {
 	color: #fff;
 	background: var(--rtc-navy);
-}
-
-/* Holds the row's height on today, so the week strip doesn't move between days */
-.rtc-today-chip.is-here {
-	visibility: hidden;
 }
 
 .rtc-qb .rtc-action {
@@ -4782,12 +4713,6 @@ a.rtc-wk-step:hover {
 	font-size: .92rem;
 }
 
-@media (min-width: 992px) {
-	.rtc-week-row:has(.rtc-seg) .rtc-qb {
-		align-self: start;
-	}
-}
-
 @media (max-width: 575.98px) {
 	.rtc-qb {
 		flex-basis: 100%;
@@ -4814,32 +4739,111 @@ a.rtc-wk-step:hover {
 	}
 }
 
-/* The date on the left, the Full Schedule's legend on the right, then the heavy rule */
-.rtc-day-bar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: .5rem 1.5rem;
-	min-height: 1.75rem;
-	margin: 1.1rem 0 .6rem;
+.rtc-court-board {
+	margin-top: 1.1rem;
 }
 
 .rtc-day-label {
+	display: flex;
+	align-items: center;
+	gap: .45rem;
 	font-stretch: 105%;
 	font-weight: 750;
 	font-variant-numeric: tabular-nums;
+}
+
+.rtc-day-label svg {
+	width: 1rem;
+	height: 1rem;
 }
 
 .rtc-day-label .is-today {
 	color: var(--rtc-green-ink);
 }
 
+.rtc-calendar {
+	--bs-dropdown-color: var(--rtc-navy);
+	--bs-dropdown-border-color: var(--rtc-line);
+	width: min(18rem, calc(100vw - 1.5rem));
+	padding: .65rem;
+	box-shadow: 0 .5rem 1.5rem rgb(11 26 58 / 18%);
+}
+
+.rtc-calendar-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: .45rem;
+}
+
+.rtc-calendar-title {
+	font-weight: 700;
+}
+
+.rtc-calendar-nav,
+.rtc-calendar-drill,
+.rtc-calendar-cell {
+	padding: .25rem;
+	color: inherit;
+	background: none;
+	border: 1px solid transparent;
+	border-radius: var(--bs-border-radius);
+}
+
+.rtc-calendar-nav {
+	width: 2rem;
+	font-size: 1.25rem;
+	line-height: 1;
+}
+
+.rtc-calendar-days,
+.rtc-calendar-options {
+	display: grid;
+	gap: .2rem;
+	text-align: center;
+}
+
+.rtc-calendar-days {
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.rtc-calendar-options {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rtc-calendar-days abbr {
+	color: var(--rtc-muted);
+	font-size: .75rem;
+	text-decoration: none;
+}
+
+.rtc-calendar .rtc-calendar-cell {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-calendar :is(button, a):not(:disabled):hover {
+	background: var(--rtc-mist);
+}
+
+.rtc-calendar :is(button:disabled, [aria-disabled=true]) {
+	opacity: .45;
+}
+
+.rtc-calendar .is-today {
+	border-color: var(--rtc-blue);
+}
+
+.rtc-calendar .rtc-calendar-cell:is([aria-current=date], .is-selected) {
+	color: #fff;
+	background: var(--rtc-blue);
+}
+
 .rtc-legend {
 	display: flex;
 	flex-wrap: wrap;
 	gap: .4rem 1.1rem;
-	margin: 0;
+	margin: .6rem 0 0;
 	padding: 0;
 	font-size: .85rem;
 	list-style: none;
@@ -4862,396 +4866,12 @@ a.rtc-wk-step:hover {
 	border-top: 2px solid var(--rtc-navy);
 }
 
-.rtc-courts-closed {
-	margin: 0;
-	padding-top: 1rem;
-	font-weight: 650;
-}
-
-/* Full Schedule */
-.rtc-courts-wrap {
-	position: relative;
-	border-top: 2px solid var(--rtc-navy);
-	border-bottom: 2px solid var(--rtc-navy);
-	touch-action: pan-y;
-}
-
-.rtc-court-grid {
-	--slot: 30px;
-	--head: 2.6rem;
-	--court-min: 6.5;
-	--court-first: 0;
-	--courts-shown: var(--courts);
-	position: relative;
-	display: grid;
-	grid-template-columns: 4.5rem repeat(var(--courts-shown), minmax(0, 1fr));
-	grid-template-rows: var(--head) repeat(var(--rows), var(--slot));
-}
-
-.rtc-court-grid.is-many {
-	--court-min: 4.6;
-}
-
-.rtc-cg-head[data-court], .rtc-cg-cell, .rtc-bk, .rtc-bk-ghost {
-	grid-column-start: max(2, calc(var(--court-start) - var(--court-first)));
-}
-
-.rtc-bk, .rtc-bk-ghost {
-	grid-column-end: min(calc(var(--courts-shown) + 2), calc(var(--court-end) - var(--court-first)));
-}
-
-.rtc-cg-head {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: .4rem;
-	min-width: 0;
-	overflow: hidden;
-	font-stretch: 110%;
-	font-weight: 800;
-	background: #fff;
-	border-bottom: 1px solid var(--rtc-navy);
-}
-
-.rtc-cg-head small {
-	font-stretch: 87.5%;
-	font-weight: 600;
-	color: var(--rtc-muted);
-}
-
-.rtc-cg-time {
-	padding: .15rem .5rem 0 0;
-	font-size: .78rem;
-	font-stretch: 87.5%;
-	font-variant-numeric: tabular-nums;
-	text-align: right;
-	color: var(--rtc-muted);
-	background: #fff;
-	border-right: 1px solid var(--rtc-navy);
-}
-
-.rtc-cg-time.is-hour {
-	font-weight: 700;
-	color: var(--rtc-navy);
-	border-top: 1px solid var(--rtc-line);
-}
-
-.rtc-cg-cell {
-	border-top: 1px dotted #e3e8f0;
-	border-left: 1px solid var(--rtc-line);
-}
-
-.rtc-cg-cell.is-hour {
-	border-top: 1px solid var(--rtc-line);
-}
-
-.rtc-bk {
-	position: relative;
-	z-index: 1;
-	margin: 2px 3px;
-	padding: .3rem .5rem;
-	overflow: hidden;
-	font-size: .8rem;
-	line-height: 1.25;
-	border-left: 5px solid;
-}
-
-.rtc-bk b {
-	display: block;
-	font-stretch: 95%;
-	font-weight: 700;
-	overflow-wrap: anywhere;
-}
-
-.rtc-bk .t {
-	font-stretch: 87.5%;
-	font-variant-numeric: tabular-nums;
-	color: var(--rtc-muted);
-}
-
-.rtc-bk .who {
-	display: block;
-	font-weight: 500;
-	color: var(--rtc-navy);
-}
-
-.rtc-bk .rpt {
-	margin-left: .2rem;
-	font-size: .7rem;
-	color: var(--rtc-muted);
-}
-
-.rtc-bk--member,
-.rtc-lg-member {
-	background: var(--rtc-blue-tint);
-	border-color: var(--rtc-blue) !important;
-}
-
-.rtc-bk--pct {
-	background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 6px, #d3ddf3 6px 12px);
-	border-color: var(--rtc-navy);
-}
-
-.rtc-lg-pct {
-	background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 3px, #c5d2ef 3px 6px);
-	border-color: var(--rtc-navy) !important;
-}
-
-.rtc-bk--class,
-.rtc-lg-class {
-	background: var(--rtc-green-tint);
-	border-color: var(--rtc-green-ink) !important;
-}
-
-.rtc-bk--private,
-.rtc-lg-private {
-	background: var(--rtc-sand);
-	border-color: var(--rtc-ochre) !important;
-}
-
-.rtc-lg-closed {
-	background: var(--rtc-booked-sm);
-	border-color: var(--rtc-navy) !important;
-}
-
-.rtc-bk--closed {
-	background: var(--rtc-booked-sm);
-	border-color: var(--rtc-navy);
-	color: #fff;
-}
-
-.rtc-bk--closed .t,
-.rtc-bk--closed .who {
-	color: #e3e8f0;
-}
-
-.rtc-cg-now {
-	position: absolute;
-	top: calc(var(--head) + var(--now) * var(--slot));
-	right: 0;
-	left: 4.5rem;
-	z-index: 3;
-	border-top: 2px solid var(--rtc-green);
-	pointer-events: none;
-}
-
-.rtc-cg-now span {
-	position: absolute;
-	top: -.6rem;
-	left: -4.5rem;
-	width: 4.3rem;
-	padding-right: .5rem;
-	font-size: .7rem;
-	font-stretch: 87.5%;
-	font-weight: 800;
-	text-align: right;
-	color: var(--rtc-green-ink);
-	background: #fff;
-}
-
-/* Court pages */
-.rtc-cg-pager {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: .5rem;
-	margin-bottom: .5rem;
-}
-
-.rtc-cg-pager .rtc-wk-step {
-	height: 2.4rem;
-}
-
-.rtc-cg-pager .rtc-wk-step:hover:not(:disabled) {
-	color: #fff;
-	background: var(--rtc-navy);
-}
-
-.rtc-cg-pager .rtc-wk-step:disabled {
-	color: #b3bccd;
-	border-color: var(--rtc-line);
-}
-
-.rtc-cg-pager b {
-	font-stretch: 110%;
-	font-weight: 800;
-	font-variant-numeric: tabular-nums;
-}
-
-.rtc-cg-pager small {
-	color: var(--rtc-muted);
-}
-
-.rtc-bk.is-cut-l {
-	margin-left: 0;
-	border-left-width: 0;
-}
-
-.rtc-bk.is-cut-r {
-	margin-right: 0;
-}
-
-.rtc-bk.is-cut-l::before,
-.rtc-bk.is-cut-r::after {
-	content: "";
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	border-left: 3px dashed;
-	border-left-color: inherit;
-}
-
-.rtc-bk.is-cut-l::before {
-	left: 0;
-}
-
-.rtc-bk.is-cut-r::after {
-	right: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after {
 		transition: none !important;
 		animation: none !important;
 		scroll-behavior: auto !important;
 	}
-}
-
-/* Picker (Scripts/shared/picker.ts, publicLook): pattern 14's behaviour on the plain 1px dropdown, a green glowing dot for the chosen rows */
-.rtc-pick {
-	min-width: 0;
-}
-
-.rtc-pick-toggle {
-	display: block;
-	width: 100%;
-	overflow: hidden;
-	text-align: start;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.rtc-pick-toggle:focus:not(:focus-visible) {
-	outline: none;
-}
-
-.rtc-pick-toggle.is-empty {
-	color: color-mix(in srgb, var(--bs-secondary-color) 55%, transparent);
-}
-
-.rtc-pick-menu {
-	--bs-dropdown-min-width: 100%;
-	--bs-dropdown-zindex: 1025;
-	--bs-dropdown-padding-x: .3rem;
-	--bs-dropdown-padding-y: .3rem;
-	--bs-dropdown-item-padding-x: .55rem;
-	--bs-dropdown-item-padding-y: .4rem;
-	--bs-dropdown-link-active-bg: var(--rtc-blue-tint);
-	--bs-dropdown-link-active-color: var(--rtc-navy);
-	max-height: 20rem;
-	overflow-y: auto;
-}
-
-.rtc-pick-menu .dropdown-item {
-	display: flex;
-	align-items: center;
-	gap: .55rem;
-	padding-left: var(--bs-dropdown-item-padding-x);
-	font-weight: 550;
-	font-variant-numeric: tabular-nums;
-}
-
-.rtc-pick-menu .dropdown-item:hover,
-.rtc-pick-menu .dropdown-item:focus {
-	color: var(--rtc-navy);
-	background: var(--rtc-mist);
-}
-
-.rtc-pick-menu .dropdown-item[aria-selected=true] {
-	font-weight: 750;
-}
-
-.rtc-pick-menu .dropdown-item:disabled {
-	color: #9aa3b5;
-}
-
-.rtc-pick-menu .dropdown-header {
-	padding: .5rem .55rem .2rem;
-}
-
-.rtc-pick-dot {
-	flex: none;
-	width: .45rem;
-	height: .45rem;
-	margin-inline: .25rem;
-	border-radius: 50%;
-}
-
-.rtc-pick-menu [aria-selected=true] .rtc-pick-dot {
-	background: var(--rtc-green);
-	box-shadow: 0 0 6px 1px rgba(59, 171, 35, .75);
-}
-
-.rtc-pick-label {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-.rtc-pick-label small {
-	font-size: .78rem;
-	font-weight: 500;
-	color: var(--rtc-muted);
-	white-space: normal;
-	overflow-wrap: anywhere;
-}
-
-.rtc-pick-label.is-inline {
-	flex-direction: row;
-	align-items: baseline;
-	gap: .3rem;
-}
-
-.rtc-pick-search {
-	position: sticky;
-	top: calc(var(--bs-dropdown-padding-y) * -1);
-	z-index: 1;
-	margin: calc(var(--bs-dropdown-padding-y) * -1) calc(var(--bs-dropdown-padding-x) * -1) .3rem;
-	padding: .45rem;
-	background: var(--rtc-white);
-	border-bottom: 1px solid var(--rtc-line);
-}
-
-.rtc-pick-none {
-	padding: .4rem .55rem;
-	font-weight: 700;
-	color: #8a1c12;
-}
-
-.rtc-pick-foot {
-	margin-top: .3rem;
-	padding: .45rem .55rem .15rem;
-	font-size: .78rem;
-	color: var(--rtc-muted);
-	white-space: normal;
-	border-top: 1px solid var(--rtc-line);
-}
-
-/* Option groups side by side (a player's rates), the menu's right edge on the button's */
-.rtc-pick-menu:has(> .rtc-pick-cols) {
-	width: max-content;
-	max-width: calc(100vw - 1.5rem);
-}
-
-.rtc-pick-cols {
-	display: grid;
-	grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-}
-
-.rtc-pick-cols > div + div {
-	margin-left: .3rem;
-	padding-left: .3rem;
-	border-left: 1px solid var(--rtc-line);
 }
 
 /* The admin chip (admin.css), as `badge rounded-pill admin-chip admin-chip-{tone}` */
@@ -5279,496 +4899,6 @@ a.rtc-wk-step:hover {
 
 .rtc-pick-menu .admin-chip {
 	margin-left: auto;
-}
-
-/* Booking dialog (staff, /courts/{site}): _BookingDialog.cshtml and Scripts/rtc/booking-dialog.ts */
-.rtc-book .form-switch {
-	padding-left: 3.1em;
-}
-
-.rtc-book .form-switch .form-check-input {
-	width: 2.4em;
-	height: 1.3em;
-	margin-top: .12em;
-	margin-left: -3.1em;
-}
-
-.rtc-conflict {
-	padding: .6rem .8rem;
-	font-size: .9rem;
-	background: #fdecea;
-	border-left: 4px solid #b42318;
-}
-
-.rtc-bk-when {
-	display: grid;
-	grid-template-columns: 9rem minmax(14rem, 22rem);
-	gap: 1rem;
-	align-items: start;
-}
-
-.rtc-len .btn {
-	--bs-btn-padding-x: .55rem;
-	--bs-btn-padding-y: .55rem;
-	--bs-btn-font-size: .9rem;
-	flex: 1;
-}
-
-.rtc-suggest {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .5rem 1rem;
-	align-items: center;
-	margin: .6rem 0;
-	padding: .6rem .75rem;
-	font-size: .92rem;
-	background: var(--rtc-green-tint);
-	border-left: 4px solid var(--rtc-green-ink);
-}
-
-.rtc-suggest .btn {
-	--bs-btn-padding-y: .25rem;
-	--bs-btn-font-size: .85rem;
-	margin-left: auto;
-}
-
-.rtc-suggest.is-none {
-	background: #fdecea;
-	border-left-color: #b42318;
-}
-
-.rtc-suggest.is-blank {
-	color: var(--rtc-muted);
-	background: var(--rtc-mist);
-	border-left-color: var(--rtc-line);
-}
-
-/* The courts as a chain of rows: the first on a green edge, each move on an ochre one */
-.rtc-chain {
-	display: grid;
-	gap: .5rem;
-	margin-top: .5rem;
-}
-
-.rtc-chain:empty {
-	display: none;
-}
-
-.rtc-chain-then {
-	margin-top: .2rem;
-	font-size: .92rem;
-	font-weight: 650;
-}
-
-.rtc-chain-row {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .5rem .65rem;
-	align-items: center;
-	padding: .6rem .75rem;
-	background: var(--rtc-mist);
-	border-left: 4px solid var(--rtc-green-ink);
-}
-
-.rtc-chain-row.is-then {
-	border-left-color: var(--rtc-ochre);
-}
-
-.rtc-chain-row > b {
-	font-size: .92rem;
-	font-weight: 750;
-	font-variant-numeric: tabular-nums;
-}
-
-.rtc-chain-row > span {
-	font-size: .92rem;
-	font-weight: 650;
-}
-
-.rtc-chain-row .rtc-pick {
-	min-width: 13rem;
-}
-
-.rtc-chain-row .rtc-chain-at {
-	min-width: 7.5rem;
-}
-
-.rtc-chain-acts {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .25rem 1rem;
-	margin-left: auto;
-}
-
-.rtc-ball-col {
-	display: flex;
-	align-items: flex-end;
-}
-
-.rtc-ball-col .form-check {
-	display: flex;
-	gap: .5rem;
-	align-items: center;
-	min-height: calc(1.5em + 1.1rem + 3px);
-	margin: 0;
-}
-
-.rtc-ball-col .form-check-input {
-	margin-top: 0;
-}
-
-.rtc-machine-payment:not([hidden]) {
-	display: inline-flex;
-	align-items: center;
-}
-
-.rtc-confirm-locked {
-	opacity: .4;
-}
-
-/* Court Availability in the dialog: courts as columns, half hours as rows, open and booked as Open Times */
-.rtc-avgrid-wrap {
-	margin-top: 1rem;
-}
-
-.rtc-avgrid-head {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .3rem 1rem;
-	align-items: baseline;
-	justify-content: space-between;
-	margin-bottom: .35rem;
-}
-
-.rtc-avgrid {
-	display: grid;
-	grid-template-columns: 4.2rem repeat(var(--n), minmax(0, 1fr));
-	column-gap: 3px;
-	font-variant-numeric: tabular-nums;
-}
-
-.rtc-avgrid > b {
-	padding-bottom: .2rem;
-	font-size: .78rem;
-	font-weight: 800;
-	text-align: center;
-	border-bottom: 2px solid var(--rtc-navy);
-}
-
-.rtc-avgrid > .t {
-	padding-right: .4rem;
-	font-size: .72rem;
-	font-stretch: 87.5%;
-	line-height: 1;
-	color: var(--rtc-muted);
-	text-align: right;
-	transform: translateY(-.35rem);
-}
-
-.rtc-avgrid > .t.is-hour {
-	font-weight: 700;
-	color: var(--rtc-navy);
-}
-
-.rtc-avgrid > i {
-	height: .9rem;
-	background: var(--rtc-booked-sm);
-}
-
-.rtc-avgrid > i.is-open {
-	background: var(--rtc-open-bg);
-}
-
-.rtc-avgrid > i.is-hour {
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
-}
-
-/* Players: picked rows anchored at the top, each with its rate picker and Paid beside it (under it on a phone) */
-.rtc-players-txt {
-	display: block;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.rtc-players > .rtc-pick-menu {
-	width: 100%;
-}
-
-.rtc-players > .rtc-pick-menu .dropdown-item {
-	white-space: normal;
-}
-
-.rtc-pick-row {
-	display: flex;
-	gap: .4rem;
-	align-items: center;
-}
-
-.rtc-pick-row > .dropdown-item {
-	flex: 1 1 auto;
-	min-width: 0;
-}
-
-.rtc-players .rtc-pick-row:hover,
-.rtc-players .rtc-pick-row:has(> .dropdown-item:focus) {
-	background: var(--rtc-mist);
-}
-
-.rtc-players .rtc-pick-row > .dropdown-item:hover,
-.rtc-players .rtc-pick-row > .dropdown-item:focus {
-	background: transparent;
-}
-
-.rtc-pick-rate {
-	display: flex;
-	flex: none;
-	gap: .3rem;
-	align-items: center;
-	padding: .2rem .25rem .2rem 0;
-}
-
-.rtc-pick-rate > .rtc-pick {
-	width: 11rem;
-}
-
-.rtc-pick-rate .form-select {
-	padding-block: .3rem;
-	padding-left: .55rem;
-	font-size: .85rem;
-}
-
-.rtc-custom {
-	width: 6.5rem;
-}
-
-/* The players popover, as admin's list popovers */
-.rtc-pop {
-	--bs-popover-max-width: 26rem;
-	--bs-popover-font-size: 1rem;
-	--bs-popover-body-padding-y: .6rem;
-	--bs-popover-body-padding-x: .85rem;
-}
-
-.rtc-pop .popover-body ul {
-	margin: 0;
-	padding-left: 1.1rem;
-}
-
-.rtc-pop .popover-body li + li {
-	margin-top: .375rem;
-}
-
-/* Paid: an icon button after the player's rate, with a Cash / Credit menu */
-.rtc-paid-btn.rtc-icon-btn {
-	width: 2.1rem;
-	height: 2.1rem;
-	background: var(--rtc-white);
-	border: 1.5px solid #9aa6bd;
-}
-
-.rtc-paid-btn.rtc-icon-btn svg {
-	width: 1.25rem;
-	height: 1.25rem;
-	fill: currentColor;
-}
-
-.rtc-paid-btn.is-unpaid {
-	color: #9aa3b5;
-	border-style: dashed;
-}
-
-.rtc-paid-btn.is-unpaid svg {
-	opacity: .55;
-}
-
-.rtc-paid-btn.is-paid {
-	color: var(--rtc-green-ink);
-	border-color: var(--rtc-green-ink);
-}
-
-.rtc-paid-menu {
-	--bs-dropdown-min-width: 8.5rem;
-}
-
-/* The Guest Fee switch, right-aligned in the rate menu's Rates header */
-.rtc-pick-head {
-	display: flex;
-	gap: .75rem;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.rtc-book .rtc-pick-head .form-check {
-	display: flex;
-	gap: .35rem;
-	align-items: center;
-	min-height: 0;
-	margin: 0;
-	padding-left: 0;
-	font-size: .78rem;
-	font-weight: 650;
-	color: var(--rtc-navy);
-	letter-spacing: 0;
-	text-transform: none;
-}
-
-.rtc-book .rtc-pick-head .form-check-input {
-	float: none;
-	width: 2em;
-	height: 1.1em;
-	margin: 0;
-}
-
-.rtc-pick-head .form-check-label {
-	cursor: pointer;
-}
-
-/* Save's confirm: players already booked, and guests to add or with the fee waived */
-.rtc-check {
-	margin-bottom: 1rem;
-	padding: .9rem 1rem;
-	background: #fbf6ec;
-	border: 2px solid var(--rtc-ochre);
-	border-left-width: 6px;
-}
-
-.rtc-series-note {
-	margin-bottom: 1rem;
-	padding: .6rem .8rem;
-	background: var(--rtc-mist);
-	border-left: 4px solid var(--rtc-navy);
-	font-size: .92rem;
-}
-
-.rtc-conflicts-pick {
-	max-width: 20rem;
-}
-
-/* A Class / Program's Court Display shares Desk Notes' row, first */
-@media (min-width: 576px) {
-	.rtc-display-col:not([hidden]) + .rtc-notes-col {
-		width: 50%;
-	}
-}
-
-.rtc-check h4 {
-	margin: .75rem 0 .35rem;
-	font-size: .95rem;
-	font-weight: 750;
-}
-
-.rtc-check h4:first-of-type {
-	margin-top: 0;
-}
-
-.rtc-check ul {
-	margin: 0 0 .5rem;
-	padding: 0;
-	list-style: none;
-}
-
-.rtc-check li {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .4rem;
-	align-items: center;
-	padding: .2rem 0;
-}
-
-.rtc-check li b {
-	font-weight: 700;
-}
-
-/* Booking Saved: a green top edge, and "Tell the Caller" over a speech bubble pointing up at it */
-.rtc-done-modal {
-	border-top-color: var(--rtc-green-ink);
-}
-
-.rtc-done-say {
-	position: relative;
-	margin: .6rem 0 1rem;
-	padding: .7rem .85rem;
-	background: var(--rtc-white);
-	border: 1px solid var(--rtc-navy);
-}
-
-.rtc-done-say::before,
-.rtc-done-say::after {
-	content: "";
-	position: absolute;
-	left: 1rem;
-	border-style: solid;
-	border-color: transparent;
-}
-
-.rtc-done-say::before {
-	top: -9px;
-	border-width: 0 9px 9px;
-	border-bottom-color: var(--rtc-navy);
-}
-
-.rtc-done-say::after {
-	top: -8px;
-	left: calc(1rem + 1px);
-	border-width: 0 8px 8px;
-	border-bottom-color: var(--rtc-white);
-}
-
-.rtc-done-lead {
-	margin: 0;
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-}
-
-.rtc-done-moves {
-	margin: .5rem 0 0;
-	padding: 0;
-	font-weight: 650;
-	font-variant-numeric: tabular-nums;
-	list-style: none;
-}
-
-.rtc-done-moves li {
-	padding: .3rem .6rem;
-	background: var(--rtc-mist);
-	border-left: 4px solid var(--rtc-ochre);
-}
-
-.rtc-done-moves li:first-child {
-	border-left-color: var(--rtc-green-ink);
-}
-
-.rtc-done-moves li + li {
-	margin-top: .3rem;
-}
-
-.rtc-done-facts {
-	display: grid;
-	grid-template-columns: 7.5rem minmax(0, 1fr);
-	margin: 0;
-	border-top: 1px solid var(--rtc-line);
-}
-
-.rtc-done-facts dt,
-.rtc-done-facts dd {
-	margin: 0;
-	padding: .45rem 0;
-	border-bottom: 1px solid var(--rtc-line);
-}
-
-.rtc-done-facts dt:last-of-type,
-.rtc-done-facts dd:last-of-type {
-	border-bottom: 0;
-}
-
-.rtc-done-facts dt {
-	padding-top: .55rem;
-	font-size: .78rem;
-	font-stretch: 87.5%;
-	font-weight: 650;
-	letter-spacing: .07em;
-	color: var(--rtc-muted);
-	text-transform: uppercase;
 }
 
 /* An open slot on the staff Full Schedule opens the dialog on that court and time */
@@ -5980,10 +5110,6 @@ a.rtc-wk-step:hover {
 }
 
 @media (max-width: 575.98px) {
-	.rtc-bk-when {
-		grid-template-columns: 1fr;
-	}
-
 	.rtc-chain-row .rtc-pick {
 		flex: 1 1 100%;
 	}

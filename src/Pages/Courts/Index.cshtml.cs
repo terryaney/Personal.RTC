@@ -11,6 +11,7 @@ namespace Rtc.Web.Pages.Courts;
 public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSender email ) : PageModel
 {
 	public const string ScheduleView = "schedule";
+	public const string OpenView = "open";
 
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
 	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments );
@@ -37,8 +38,11 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>Staff on today or a later day: quick-book, Book Other Time and the Full Schedule's open slots open the booking dialog.</summary>
 	public bool CanBook { get; private set; }
 
-	/// <summary>"schedule" while the Full Schedule shows; null for Open Times.</summary>
 	public string? View { get; private set; }
+	public bool ShowsSchedule => View != OpenView;
+	public DateOnly Today { get; private set; }
+	public DateOnly FirstDate => Staff ? WeekStrip.FirstDate : Today;
+	public DateOnly LastDate => Staff ? WeekStrip.LastDate : Today.AddDays( BookingWindowDays );
 
 	public WeekStrip.View Week { get; private set; } = null!;
 
@@ -50,20 +54,10 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>"Closed for the rest of the day", "Closed for the season · reopens May 16"; null while open.</summary>
 	public string? Closed { get; private set; }
 
-	/// <summary>The Full Schedule, at <c>/courts/{site}/schedule</c>: every name for staff; the public's render is reachable only by that address until Terry decides (RTC-04).</summary>
 	public CourtSchedule.View? Schedule { get; private set; }
 
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
 	public IReadOnlyList<PaymentNeeded.Item> Payments { get; private set; } = [];
-
-	/// <summary>Book Again (<c>?again=</c>, from a schedule exception's Reschedule): the booking a new one replaces; null otherwise.</summary>
-	public int? AgainId { get; private set; }
-
-	/// <summary>"Reservation, Court 6, 9:30am-11am, Thursday, December 3": the booking being booked again.</summary>
-	public string? AgainSay { get; private set; }
-
-	/// <summary>Book Again's way back (<c>?back=</c>): the admin page Reschedule came from, returned to after the save; null otherwise.</summary>
-	public string? BackUrl { get; private set; }
 
 	/// <summary>Staff on today, with open time left: the staff bar offers Close Now.</summary>
 	public bool CanCloseNow { get; private set; }
@@ -72,7 +66,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public bool CanReopen { get; private set; }
 
 	/// <returns>This page for the same site and day, with <paramref name="view"/>; app-relative.</returns>
-	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, ClubTime.Today( time ), view );
+	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, Today, view );
 
 	/// <returns>The Full Schedule button's tooltip while players are unpaid.</returns>
 	public static string PaymentsTip( int unpaid ) => unpaid == 1
@@ -80,7 +74,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		: $"There are {unpaid} payments to collect. Open the Full Schedule for the Payment Needed list.";
 
 	/// <returns>This page for today, in the same site and view; app-relative.</returns>
-	public string TodayPath( string siteCode ) => WeekStrip.Path( siteCode, ClubTime.Today( time ), ClubTime.Today( time ), View );
+	public string TodayPath( string siteCode ) => WeekStrip.Path( siteCode, Today, Today, View );
 
 	public async Task<IActionResult> OnGetAsync( string site, string? date, string? view )
 	{
@@ -114,6 +108,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 		if ( again is { } original )
 		{
+			if ( chosen < DateOnly.FromDateTime( now ) || chosen > WeekStrip.LastDate ) return BadRequest();
 			return await BookingDialog.LoadAgainAsync( db, row, chosen, original, now, BooksAnyStart ) is { } view ? new JsonResult( view ) : NotFound();
 		}
 
@@ -136,16 +131,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		var staff = User.FindFirstValue( ClaimTypes.Email )!;
-		var result = await BookingSave.SaveAsync( db, email, row, input, staff, ClubTime.Now( time ), BooksAnyStart );
-
-		if ( result.Saved is { } saved && input.BookingId is null && input.Replaces is { } original )
-		{
-			var cancelled = await BookingSave.DeleteAsync( db, row, original, BookingRepeat.Scope.One, staff, ClubTime.Now( time ), BooksAnyStart );
-			var line = cancelled.Problem ?? cancelled.Message ?? "";
-			result = result with { Saved = saved with { Facts = [ .. saved.Facts, new BookingSave.Fact( "Original", [ line ] ) ] } };
-		}
-
-		return new JsonResult( result );
+		return new JsonResult( await BookingSave.SaveAsync( db, email, row, input, staff, ClubTime.Now( time ), BooksAnyStart ) );
 	}
 
 	public async Task<IActionResult> OnPostAttendanceAsync( string site, [FromBody] BookingSave.AttendanceInput? input )
@@ -236,10 +222,12 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( row is null ) return false;
 
 		Staff = User.MakesBookings();
+		Today = today;
+		BookingWindowDays = row.BookingWindowDays;
 
 		var counts = await db.Courts.AsNoTracking().Where( c => c.Active ).GroupBy( c => c.SiteId ).Select( g => new { g.Key, Count = g.Count() } ).ToDictionaryAsync( g => g.Key, g => g.Count );
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : today;
-		if ( !Staff && ( chosen < today || chosen > today.AddDays( row.BookingWindowDays ) ) ) chosen = today;
+		if ( chosen < FirstDate || chosen > LastDate ) chosen = today;
 
 		var day = await CourtDay.LoadAsync( db, row, chosen );
 		var timeOfDay = TimeOnly.FromDateTime( now );
@@ -248,54 +236,49 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		Tabs = [ .. sites.Select( s => ( PublicLayout.Info( s ), counts.GetValueOrDefault( s.Id ) ) ) ];
 		Site = PublicLayout.Info( row );
 		Courts = counts.GetValueOrDefault( row.Id );
-		BookingWindowDays = row.BookingWindowDays;
 		Date = chosen;
 		IsToday = chosen == today;
 		CanBook = Staff && chosen >= today;
-		View = view == ScheduleView ? ScheduleView : null;
-		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
+		View = view?.ToLowerInvariant() switch { OpenView => OpenView, ScheduleView => ScheduleView, _ => null };
 		Lines = chosen < today ? new Availability.Lines( [], Staff, false ) : new Availability.Lines( Availability.Columns( day, from ), Staff, Staff && Availability.AnyOpen( day, from ) );
-		Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 
 		if ( !day.Hours.Ranges.Any( r => r.Closes > from ) ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
 
-		if ( View is not null )
+		if ( ShowsSchedule )
 		{
 			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen ) : CourtSchedule.Public( day );
 			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && BookingDialog.CanChange( chosen, now, BooksAnyStart ), IsToday && !BooksAnyStart ? BookingDialog.CurrentSlot( now ) : null );
 		}
+		else Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 
 		if ( Staff ) Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );
-
-		if ( Staff && int.TryParse( Request.Query[ "again" ], out var again ) )
-		{
-			var original = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == again && b.SiteId == row.Id && b.CancelledAt == null );
-
-			if ( original is not null )
-			{
-				AgainId = original.Id;
-				AgainSay = $"{BookingSave.Say( original )}, {original.Date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture )}";
-
-				// Only a page inside this site's admin, so the link can't send staff elsewhere.
-				var back = Request.Query[ "back" ].ToString();
-				if ( Url.IsLocalUrl( back ) && back.StartsWith( $"{Request.PathBase}/admin/", StringComparison.OrdinalIgnoreCase ) ) BackUrl = back;
-			}
-		}
 
 		if ( Staff && IsToday )
 		{
 			CanReopen = await CloseNow.IsClosedAsync( db, row.Id, today );
 			CanCloseNow = !CanReopen && day.Hours.Ranges.Any( r => r.Closes > TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( BookingDialog.CurrentSlot( now ) ) ) );
 		}
+		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
 
 		return true;
 	}
 
 	private async Task<string> ClosedTextAsync( Site row, SiteHours.Day day, DateOnly date )
 	{
-		var why = day.Reason is null ? "" : $": {day.Reason}";
+		if ( day.IsOpen )
+		{
+			var closes = day.Ranges.Max( r => r.Closes );
+			var cut = day.BeforeClosures.Where( r => r.Closes > closes ).ToList();
+			if ( cut.Count == 0 ) return $"Closed for today. Hours ended at {SiteHours.Clock( closes )}.";
 
-		if ( day.IsOpen ) return $"Closed for the rest of the day{why}";
+			var reasons = day.Exceptions.Where( e => e.Kind == SiteExceptionKind.Closed && e.Closes > closes
+				&& cut.Any( r => e.Opens < r.Closes && e.Closes > r.Opens ) && !string.IsNullOrWhiteSpace( e.Reason ) )
+				.Select( e => e.Reason!.Trim() ).Distinct();
+			var reason = string.Join( "; ", reasons );
+			return reason.Length == 0 ? "Closed for the rest of the day" : $"Closed for the rest of the day: {reason}";
+		}
+
+		var why = day.Reason is null ? "" : $": {day.Reason}";
 
 		var hours = await SiteHours.LoadAsync( db, date, date.AddDays( HomeHero.LookAheadDays ) );
 		var reopens = HomeHero.NextOpen( hours, row.Id, date );

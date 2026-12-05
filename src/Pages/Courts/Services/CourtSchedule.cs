@@ -5,6 +5,9 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>The Full Schedule: courts as columns, half hours as rows, each booking a block over its courts (RTC-04). Staff see every name; the public's render is built but not linked (Terry, 2026-11-28).</summary>
 public static class CourtSchedule
 {
+	internal static async Task<View?> PreviewAsync( RtcDbContext db, Site site, CourtDay day, int? except = null ) =>
+		For( day, await StaffBookings.ListAsync( db, site.Id, day.Date, except ), null );
+
 	/// <summary>Courts on screen at once on a phone, paged with ‹ › (RTC-04); Scripts/rtc/court-pager.ts has the same number.</summary>
 	public const int PhoneCourts = 2;
 

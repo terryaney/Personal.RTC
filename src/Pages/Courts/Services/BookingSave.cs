@@ -89,6 +89,8 @@ public static class BookingSave
 
 			date = existing.Date;
 			if ( !BookingDialog.CanChange( date, now, anyStart ) ) return Fail( "Only an Admin can change a booking on a day that's already past.", null );
+			if ( existing.SeriesId is not null && input.Scope?.ToLowerInvariant() is not ( "one" or "following" ) )
+				return Fail( "Choose which bookings in the series to change.", "scope" );
 		}
 		else
 		{
@@ -120,6 +122,8 @@ public static class BookingSave
 		}
 
 		var scope = existing?.SeriesId is null ? BookingRepeat.Scope.One : BookingRepeat.ParseScope( input.Scope );
+		var replacedId = existing is null ? input.Replaces : null;
+		var except = existing?.Id ?? replacedId;
 		var following = scope == BookingRepeat.Scope.Following;
 		if ( following && !BookingRepeat.Repeats( type ) ) return Fail( $"A {TypeName( type )} doesn't repeat. Choose Change Just This One to make this date a {TypeName( type )}.", "scope" );
 
@@ -252,12 +256,12 @@ public static class BookingSave
 
 		if ( !input.Confirmed || ( conflicts.Count > 0 && conflictChoice is null ) )
 		{
-			var closing = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, existing?.Id ) : [];
+			var closing = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, except ) : [];
 			var skipped = await BookingRepeat.SkipsAsync( db, site, later, input.Start, input.End, stretches, [] );
 
 			List<(DateOnly Date, int? Id)> dates =
 			[
-				( date, existing?.Id ),
+				( date, except ),
 				.. later.Where( d => skipped.All( s => s.Date != d ) ).Select( d => ( d, (int?)null ) ),
 				.. follow.Where( b => conflicts.All( c => c.Date != b.Date ) ).Select( b => ( b.Date, (int?)b.Id ) )
 			];
@@ -285,11 +289,18 @@ public static class BookingSave
 		}
 
 		await using var transaction = await db.Database.BeginTransactionAsync();
+		Booking? original = null;
+		if ( replacedId is { } originalId )
+		{
+			original = await BookingHistory.WithParts( db ).SingleOrDefaultAsync( b => b.Id == originalId && b.SiteId == site.Id && b.CancelledAt == null );
+			if ( original is null || !BookingDialog.CanChange( original.Date, now, anyStart ) )
+				return Fail( "The original booking can no longer be rescheduled.", null );
+		}
 
-		var effects = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, existing?.Id ) : [];
+		var effects = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, except ) : [];
 
-		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, existing?.Id ) is { } clash ) return Fail( clash, "courts" );
-		if ( ballMachine && await MachineProblemAsync( db, site, date, input, existing?.Id ) is { } machines ) return Fail( machines, null );
+		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, except ) is { } clash ) return Fail( clash, "courts" );
+		if ( ballMachine && await MachineProblemAsync( db, site, date, input, except ) is { } machines ) return Fail( machines, null );
 
 		conflicts = await BookingRepeat.SkipsAsync( db, site, [ .. follow.Select( b => b.Date ) ], input.Start, input.End, stretches, rewritten );
 		if ( conflicts.Count > 0 && conflictChoice is null ) return Fail( "Some later dates can't take this change now. Save again to choose what happens to them.", "courts" );
@@ -301,6 +312,7 @@ public static class BookingSave
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToDictionaryAsync( c => c.Number );
 		List<Booking> rows = existing is null ? [] : [ existing, .. follow ];
 		List<Booking> cancelled = [ .. cut, .. conflictChoice == BookingRepeat.Conflicts.Cancel ? clashing : [] ];
+		if ( original is not null ) cancelled.Add( original );
 		var befores = rows.ToDictionary( b => b, BookingHistory.Snapshot );
 		var booking = existing ?? new Booking { SiteId = site.Id, Date = date, CreatedBy = staff, CreatedAt = now };
 		var created = later.Where( d => skips.All( s => s.Date != d ) ).Select( d => new Booking { SiteId = site.Id, Date = d, CreatedBy = staff, CreatedAt = now } ).ToList();
@@ -360,6 +372,7 @@ public static class BookingSave
 			if ( effects.Count > 0 ) await BookingClose.EmailAsync( email, site, date, input.Start, input.End, closedCourts, details.Reason!, effects );
 
 			var done = Done( date, input, type, details, ballMachine, stretches, lines, added, effects.Count > 0 ? BookingClose.Describe( effects ) : null, RepeatFacts( series ) );
+			if ( original is not null ) done = done with { Facts = [ .. done.Facts, new Fact( "Original", [ $"Cancelled: {Say( original )}, {Long( original.Date )}." ] ) ] };
 			return new Result( null, null, WithPaymentDetails( done, booking ) with { Following = follow.Count } );
 		}
 		catch ( DbUpdateException )

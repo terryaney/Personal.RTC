@@ -1,14 +1,47 @@
 @model Rtc.Web.Pages.Admin.Programs.IndexModel.ScheduleAvailability
 <div data-suggested-courts="@string.Join( ",", Model.Courts )" data-first-class="@Model.Date?.ToString( "yyyy-MM-dd" )">
+	@if ( Model.Summary is { } summary )
+	{
+		<div class="admin-table-card mb-3" data-auto-session-table>
+			<table class="admin-table">
+				<thead><tr><th scope="col">Session</th><th scope="col">Dates</th><th scope="col">Times</th></tr></thead>
+				<tbody>
+					@foreach ( var session in summary.Sessions )
+					{
+						<tr>
+							<td class="fw-semibold">@session.Name</td>
+							<td data-label="Dates">
+								@foreach ( var dateRange in session.Dates )
+								{
+									<div>@dateRange</div>
+								}
+								@if ( session.Skips is not null )
+								{
+									<small class="text-body-secondary">@session.Skips</small>
+								}
+							</td>
+							<td data-label="Times">
+								@foreach ( var time in summary.Times )
+								{
+									<div>@time</div>
+								}
+							</td>
+						</tr>
+					}
+					<tr><td colspan="3" class="fw-bold">@summary.Count @( summary.Count == 1 ? "class" : "classes" ) to be scheduled.</td></tr>
+				</tbody>
+			</table>
+		</div>
+	}
 	@if ( Model.Date is { } date )
 	{
-		<h3 id="program-auto-open-times-title" class="h6 mb-1">Open Times for @date.ToString( "dddd, MMMM d, yyyy" )</h3>
+		<h3 id="program-auto-schedule-preview-title" class="h6 mb-1">Full Schedule for @date.ToString( "dddd, MMMM d, yyyy" ) (First Day Needing Schedule)</h3>
 		<p class="small text-body-secondary mb-0">Class times: @Model.ClassTimes</p>
-		@if ( Model.Open is { } open )
+		@if ( Model.Schedule is { } schedule )
 		{
-			<div class="admin-auto-open-times overflow-auto" role="region" aria-labelledby="program-auto-open-times-title" tabindex="0">
-				<partial name="Public/_OpenTimes" model="open" />
-			</div>
+			<div class="rtc-schedule-preview" role="region" aria-labelledby="program-auto-schedule-preview-title"
+				 data-auto-grid="@System.Text.Json.JsonSerializer.Serialize( schedule, System.Text.Json.JsonSerializerOptions.Web )"
+				 data-from="@Model.From" data-until="@Model.Until"></div>
 		}
 		else
 		{

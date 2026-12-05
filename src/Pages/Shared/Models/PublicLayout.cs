@@ -15,6 +15,7 @@ public sealed class PublicLayout
 
 	/// <summary>ViewData key a page sets to an <see cref="EditLink"/> for the admin page that edits what it shows; the footer offers it to staff who edit content.</summary>
 	public const string EditViewData = "EditLink";
+	public const string CourtClosureViewData = "CourtClosureAction";
 
 	/// <param name="Name">"Junior Development", shown as "Edit Junior Development".</param>
 	/// <param name="Url">The admin page, already resolved.</param>

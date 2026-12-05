@@ -69,8 +69,9 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 				.Row( "John's 4.5 Group (Demo)", "Indoor Live Ball Games", "Tuesday 5:30pm, Indoor Court 5, from today through the Indoor season", dropIns );
 			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
-			var closureDate = await BookingClosureDemo.SeedAsync( db, cancellationToken );
-			report.Table( "Bookings CSV demo", 1, "Site", "Date", "Status" ).Row( "Indoor", closureDate, "Cancelled by closure" );
+			var closureDates = await BookingClosureDemo.SeedAsync( db, cancellationToken );
+			var closureReport = report.Table( "Bookings CSV demo", closureDates.Count, "Site", "Date", "Status" );
+			foreach ( var date in closureDates ) closureReport.Row( "Indoor", date, "Cancelled by closure" );
 		}
 
 		var reportPath = Path.Combine( dataPath, "import-report.md" );

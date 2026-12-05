@@ -1,0 +1,19 @@
+@model Rtc.Web.Pages.Shared.DatePicker
+<div class="dropdown rtc-date-picker" data-date-picker
+	 data-selected="@Model.Selected.ToString( "yyyy-MM-dd" )" data-today="@Model.Today.ToString( "yyyy-MM-dd" )"
+	 data-first="@Model.FirstDate.ToString( "yyyy-MM-dd" )" data-last="@Model.LastDate.ToString( "yyyy-MM-dd" )"
+	 data-date-url="@Model.DateUrl" data-omit-today="@( Model.OmitToday ? "true" : null )">
+	<button type="button" class="rtc-action rtc-day-label" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+			aria-expanded="false" aria-controls="@Model.Id" aria-label="Choose a date. @Model.Selected.ToString( "dddd, MMMM d, yyyy" )">
+		<svg aria-hidden="true"><use href="#rtc-i-calendar" /></svg>
+		<span>@Model.Selected.ToString( "ddd, MMMM d" )@if ( Model.Selected == Model.Today ) {<span class="is-today"> &middot; Today</span>}</span>
+	</button>
+	<div id="@Model.Id" class="dropdown-menu rtc-calendar" role="group" aria-label="Choose a date">
+		<div class="rtc-calendar-head">
+			<button type="button" class="rtc-calendar-nav" data-calendar-step="-1">&lsaquo;</button>
+			<div class="rtc-calendar-title" data-calendar-title></div>
+			<button type="button" class="rtc-calendar-nav" data-calendar-step="1">&rsaquo;</button>
+		</div>
+		<div data-calendar-body></div>
+	</div>
+</div>

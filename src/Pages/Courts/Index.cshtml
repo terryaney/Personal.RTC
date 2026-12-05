@@ -16,6 +16,7 @@
 	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the next {Model.BookingWindowDays} days.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Courts;
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Booking Details", Url.Page( "/Admin/BookingDetails/Index", new { site = site.Code } )! );
+	ViewData[ PublicLayout.CourtClosureViewData ] = Model.CanCloseNow ? "Close Now" : Model.CanReopen ? "Reopen" : null;
 }
 
 <section class="rtc-courts @( Model.Staff ? "is-staff" : null )" aria-label="Court availability">
@@ -33,45 +34,22 @@
 			}
 		</ul>
 
-		@if ( Model.AgainSay is not null )
-		{
-			<div class="rtc-again" role="status" data-book-again-banner>
-				<span><strong>Booking again:</strong> @Model.AgainSay. Pick a day and a time; saving the new booking cancels this one.</span>
-				@if ( Model.BackUrl is not null )
-				{
-					<a class="rtc-action" href="@Model.BackUrl">Back</a>
-				}
-				else
-				{
-					<a class="rtc-action" href="@Url.Content( Model.PathFor( site.Code, Model.View ) )">Stop</a>
-				}
-			</div>
-		}
 		<div class="rtc-week-row">
 			<div class="rtc-week-main">
 				<div class="rtc-week-top">
 					@if ( Model.Staff )
 					{
 						var unpaid = Model.Payments.Count;
-						<div class="btn-group rtc-seg" role="group" aria-label="View">
-							<a class="btn btn-outline-primary @( Model.View is null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, null ) )" aria-current="@( Model.View is null ? "page" : null )"><span class="rtc-wide">Open </span>Times</a>
-							<a class="btn btn-outline-primary @( Model.View is not null ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, CourtsModel.ScheduleView ) )" aria-current="@( Model.View is not null ? "page" : null )" data-court-pay-link
-							   title="@( unpaid == 0 ? null : CourtsModel.PaymentsTip( unpaid ) )"><span class="rtc-wide">Full </span>Schedule<span class="badge rounded-pill text-bg-danger rtc-pay-count" data-court-pay-count hidden="@( unpaid == 0 )">@unpaid</span></a>
+						<div hidden>
+							<div class="btn-group rtc-seg" role="group" aria-label="View">
+								<a class="btn btn-outline-primary @( Model.ShowsSchedule ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, CourtsModel.ScheduleView ) )" aria-current="@( Model.ShowsSchedule ? "page" : null )" data-court-pay-link
+								   title="@( unpaid == 0 ? null : CourtsModel.PaymentsTip( unpaid ) )"><span class="rtc-wide">Full </span>Schedule<span class="badge rounded-pill text-bg-danger rtc-pay-count" data-court-pay-count hidden="@( unpaid == 0 )">@unpaid</span></a>
+								<a class="btn btn-outline-primary @( !Model.ShowsSchedule ? "active" : null )" href="@Url.Content( Model.PathFor( site.Code, CourtsModel.OpenView ) )" aria-current="@( !Model.ShowsSchedule ? "page" : null )"><span class="rtc-wide">Open </span>Times</a>
+							</div>
 						</div>
 					}
-					@if ( Model.CanCloseNow )
-					{
-						<button type="button" class="btn btn-danger rtc-close-now" data-close-now><span class="rtc-wide">Close Now</span><span class="rtc-narrow">Close</span></button>
-					}
-					else if ( Model.CanReopen )
-					{
-						<button type="button" class="btn btn-outline-danger rtc-close-now" data-reopen>Reopen</button>
-					}
-					else if ( Model.IsToday )
-					{
-						<span class="rtc-today-chip is-here" aria-hidden="true">Today</span>
-					}
-					else
+					<partial name="Public/_DatePicker" model="@( new DatePicker( "court-date-picker", Model.Date, Model.Today, Model.FirstDate, Model.LastDate, Url.Content( Model.TodayPath( site.Code ) ), OmitToday: true ) )" />
+					@if ( !Model.IsToday )
 					{
 						<a class="rtc-today-chip" href="@Url.Content( Model.TodayPath( site.Code ) )">Today</a>
 					}
@@ -83,47 +61,34 @@
 			</div>
 		</div>
 
-		<div data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : null )">
-			<div class="rtc-day-bar">
-				<div class="rtc-day-label">@Model.Date.ToString( "ddd, MMM d" )@if ( Model.IsToday ) {<span class="is-today"> &middot; Today</span>}</div>
-				@if ( Model.View is not null )
-				{
-					<ul class="rtc-legend" aria-label="Legend">
-						<li><i class="rtc-lg-member"></i>Reservation</li>
-						<li><i class="rtc-lg-pct"></i>Permanent Court Time</li>
-						<li><i class="rtc-lg-class"></i>Class / Program</li>
-						<li><i class="rtc-lg-private"></i>Private Lesson</li>
-						<li><i class="rtc-lg-closed"></i>Closed</li>
-					</ul>
-				}
-			</div>
-			@if ( Model.Staff && Model.View is not null )
+		<div class="rtc-court-board" data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : null )">
+			<p class="rtc-callout rtc-callout--info fw-semibold" role="status" data-court-closed hidden="@( Model.Closed is null )">@Model.Closed</p>
+			@if ( Model.Staff && Model.ShowsSchedule )
 			{
 				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )">
 					@Html.AntiForgeryToken()
 					<div data-court-pay-list><partial name="_PaymentNeeded" model="Model.Payments" /></div>
 				</div>
 			}
-			@if ( Model.View is not null )
+			@if ( Model.ShowsSchedule )
 			{
 				<div data-court-schedule>
-					@if ( Model.Closed is not null )
-					{
-						<p class="rtc-open-list rtc-courts-closed">@Model.Closed</p>
-					}
 					@if ( Model.Schedule is not null )
 					{
 						<partial name="Public/_CourtSchedule" model="Model.Schedule" />
 					}
 				</div>
+				<ul class="rtc-legend" aria-label="Legend" data-court-legend hidden="@( Model.Schedule is null )">
+					<li><i class="rtc-lg-member"></i>Reservation</li>
+					<li><i class="rtc-lg-pct"></i>Permanent Court Time</li>
+					<li><i class="rtc-lg-class"></i>Class / Program</li>
+					<li><i class="rtc-lg-private"></i>Private Lesson</li>
+					<li><i class="rtc-lg-closed"></i>Closed</li>
+				</ul>
 			}
 			else
 			{
-				<div class="rtc-open-list" data-court-open>
-					@if ( Model.Closed is not null )
-					{
-						<p class="rtc-courts-closed">@Model.Closed</p>
-					}
+				<div class="rtc-open-list" data-court-open hidden="@( Model.Open is null )">
 					@if ( Model.Open is not null )
 					{
 						<partial name="Public/_OpenTimes" model="Model.Open" />
@@ -148,7 +113,7 @@
 </div>
 @if ( Model.Staff )
 {
-	<partial name="_BookingDialog" model="Model" />
+	<partial name="_BookingDialog" model="@( new BookingDialog.Host( site.Code, Model.Date ) )" />
 }
 @if ( Model.CanCloseNow || Model.CanReopen )
 {

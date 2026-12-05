@@ -1,5 +1,6 @@
 import { closest, postJson } from "./dom.js";
-import { pickerPopper } from "../shared/picker.js";
+import { placeCourts, startCourtPager } from "../rtc/court-pager.js";
+import { renderSchedulePreview, type ScheduleView } from "../rtc/court-schedule.js";
 
 interface ScheduleResult {
 	booked: number;
@@ -18,13 +19,13 @@ interface ScheduleAction {
 	scheduleName: string;
 	menuLabel?: string;
 	hasSessions: boolean;
-	dates: string[];
-	hours: string[];
 }
 
 export function startAutoSchedule(): void {
 	const root = document.querySelector<HTMLElement>( "[data-auto-schedule-modal]" );
 	if ( !root ) return;
+	startCourtPager();
+	root.addEventListener( "shown.bs.modal", () => placeCourts( root ) );
 	const field = <T extends HTMLElement = HTMLElement>( name: string ) => root.querySelector<T>( `[data-auto-${name}]` )!;
 	const form = root.querySelector<HTMLFormElement>( "form" )!;
 	const submit = field<HTMLButtonElement>( "submit" );
@@ -35,10 +36,11 @@ export function startAutoSchedule(): void {
 	const first = field<HTMLInputElement>( "first" );
 	const last = field<HTMLInputElement>( "last" );
 	const availability = field( "availability" );
+	const sessions = field( "sessions" );
 	const courtsButton = field<HTMLButtonElement>( "courts" );
 	const courtList = field( "court-list" );
 	const courtOptions = [ ...courtList.querySelectorAll<HTMLButtonElement>( "[data-auto-court]" ) ];
-	const courtPicker = bootstrap.Dropdown.getOrCreateInstance( courtsButton, { popperConfig: pickerPopper( true ) } );
+	const courtPicker = bootstrap.Dropdown.getOrCreateInstance( courtsButton );
 	const pickedCourts = () => courtOptions.filter( option => option.ariaSelected === "true" ).map( option => Number( option.dataset.autoCourt ) );
 	const showCourts = () => {
 		const courts = pickedCourts();
@@ -71,14 +73,21 @@ export function startAutoSchedule(): void {
 			url.searchParams.set( "last", last.value );
 		}
 		submit.disabled = courtsButton.disabled = true;
+		sessions.replaceChildren();
 		availability.textContent = "Checking court availability...";
 		try {
 			const response = await fetch( url, { signal: request.signal, cache: "no-store" } );
 			if ( !response.ok ) throw new Error();
 			const html = await response.text();
 			if ( request.signal.aborted ) return;
-			availability.innerHTML = html;
-			const preview = availability.querySelector<HTMLElement>( "[data-suggested-courts]" )!;
+			const responseBody = document.createElement( "template" );
+			responseBody.innerHTML = html;
+			const preview = responseBody.content.querySelector<HTMLElement>( "[data-suggested-courts]" )!;
+			const table = preview.querySelector( "[data-auto-session-table]" );
+			if ( table ) sessions.replaceChildren( table );
+			availability.replaceChildren( preview );
+			const grid = preview.querySelector<HTMLElement>( "[data-auto-grid]" );
+			if ( grid ) renderSchedulePreview( grid, JSON.parse( grid.dataset.autoGrid! ) as ScheduleView, Number( grid.dataset.from ), Number( grid.dataset.until ) );
 			if ( !changedCourts ) selectCourts( ( preview.dataset.suggestedCourts || "" ).split( "," ).filter( Boolean ).map( Number ) );
 			submit.disabled = courtsButton.disabled = !preview.dataset.firstClass;
 		} catch {
@@ -87,17 +96,6 @@ export function startAutoSchedule(): void {
 			submit.disabled = courtsButton.disabled = false;
 		}
 	};
-
-	const matchCourtPickerWidth = () => {
-		const width = `${ courtsButton.getBoundingClientRect().width }px`;
-		if ( courtList.style.width === width ) return;
-		courtList.style.width = courtList.style.minWidth = width;
-		courtPicker.update();
-	};
-	courtsButton.addEventListener( "show.bs.dropdown", matchCourtPickerWidth );
-	new ResizeObserver( () => {
-		if ( courtList.classList.contains( "show" ) ) matchCourtPickerWidth();
-	} ).observe( courtsButton );
 
 	courtList.addEventListener( "click", event => {
 		const option = closest<HTMLButtonElement>( event.target, "[data-auto-court]" );
@@ -121,9 +119,6 @@ export function startAutoSchedule(): void {
 		selectCourts( [] );
 		field( "name" ).textContent = `${choice.programName} (${choice.scheduleName})`;
 		field( "setup" ).hidden = false;
-		field( "dates" ).textContent = choice.dates.join( " · " );
-		field( "dates" ).hidden = !choice.hasSessions;
-		field( "hours" ).textContent = choice.hours.join( " · " );
 		field( "range" ).hidden = choice.hasSessions;
 		first.required = last.required = !field( "range" ).hidden;
 		field( "conflicts" ).hidden = error.hidden = summary.hidden = true;

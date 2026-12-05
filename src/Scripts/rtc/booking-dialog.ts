@@ -1,6 +1,8 @@
 import { esc } from "../shared/dom.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
+import { placeCourts } from "./court-pager.js";
+import { renderSchedulePreview, type ScheduleView } from "./court-schedule.js";
 import { showBookToast } from "./book-toast.js";
 
 /* The staff booking dialog, every booking type (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
@@ -27,7 +29,7 @@ interface Editing {
 }
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
-	courts: number[]; free: string[]; hours: string; ballMachines: number; machineFeeCents: number; machines: number[]; rates: Rate[]; players: Member[];
+	courts: number[]; free: string[]; hours: string; schedule: ScheduleView | null; ballMachines: number; machineFeeCents: number; machines: number[]; rates: Rate[]; players: Member[];
 	programs: ProgramChoices[]; instructors: string[]; groups: GroupChoice[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
 	/** Book Again: the booking a new one replaces; null otherwise. */
 	again: Editing | null;
@@ -90,8 +92,11 @@ export function startBookingDialog(): void {
 
 	const $ = <T extends HTMLElement = HTMLElement>( selector: string ): T => root.querySelector<T>( selector )!;
 	const form = $<HTMLFormElement>( "[data-book-form]" );
-	const startSel = $<HTMLSelectElement>( "#rtcBookStart" );
-	const endSel = $<HTMLSelectElement>( "#rtcBookEnd" );
+	const rescheduleDate = root.querySelector<HTMLInputElement>( "[data-book-reschedule-date]" );
+	const startSel = $<HTMLSelectElement>( "[data-book-start-field]" );
+	const endSel = $<HTMLSelectElement>( "[data-book-end-field]" );
+	const lengths = [ ...form.querySelectorAll<HTMLInputElement>( "input[name=rtcBookLen]" ) ];
+	const selectedLength = () => lengths.find( option => option.checked );
 	const ball = $<HTMLInputElement>( "[data-book-ball]" );
 	const notes = $<HTMLInputElement>( "[data-book-notes]" );
 	const typeSel = $<HTMLSelectElement>( "[data-book-type]" );
@@ -136,11 +141,9 @@ export function startBookingDialog(): void {
 	let resultsFor = "";
 	let confirmed = false;
 	let saving = false;
-	/** Book Again (?again=): the booking New Booking is filled from, cancelled once the new one saves. */
-	let againId: number | null = Number( root.dataset.bookAgain ) || null;
-	/** The admin page Reschedule came from; Booking Saved's close returns there once the new booking replaced the old. */
-	const backUrl = root.dataset.bookBack || null;
-	let returnTo: string | null = null;
+	let againId: number | null = null;
+	let dateRequest: AbortController | null = null;
+	let rescheduleTrigger: HTMLButtonElement | null = null;
 
 	startPickers( publicLook, root );
 
@@ -225,10 +228,10 @@ export function startBookingDialog(): void {
 
 	/** [start, end) in half hours from opening; null before a start is chosen. */
 	const windowOf = (): [ number, number ] | null => {
-		if ( startSel.value === "" ) return null;
+		const length = selectedLength()?.value;
+		if ( startSel.value === "" || !length ) return null;
 
 		const si = ( Number( startSel.value ) - d().opens ) / Step;
-		const length = form.querySelector<HTMLInputElement>( "input[name=rtcBookLen]:checked" )!.value;
 		const ei = length === "other" ? ( Number( endSel.value ) - d().opens ) / Step : si + Number( length );
 
 		return [ si, Math.min( Math.max( ei, si + 1 ), rows ) ];
@@ -392,20 +395,20 @@ export function startBookingDialog(): void {
 		}
 	} );
 
-	/* ---------- suggestion and the small availability grid ---------- */
+	root.addEventListener( "shown.bs.modal", () => placeCourts( root ) );
+
 	const renderAvail = (): void => {
 		const w = windowOf();
 		const f = realFree();
 		const closing = type() === "Closed";
 
 		closeWarn.hidden = !closing || !w || !chain[ 0 ]?.c.some( c => bookedIn( c, w[ 0 ], w[ 1 ] ) );
-		const n = d().courts.length;
-		let a: number, b: number;
+		let fromMinute: number, untilMinute: number;
 
 		if ( !w ) {
 			$( "[data-book-suggest]" ).innerHTML = "<div class=\"rtc-suggest is-blank\"><span>Choose a start time to see a suggestion and the courts.</span></div>";
-			a = Math.max( 0, nowSlot() - 2 );
-			b = Math.min( rows, a + 12 );
+			fromMinute = Math.max( d().schedule?.opens ?? 0, toMinute( nowSlot() - 2 ) );
+			untilMinute = fromMinute + 6 * 60;
 		}
 		else {
 			const [ si, ei ] = w;
@@ -422,20 +425,11 @@ export function startBookingDialog(): void {
 			$( "[data-book-suggest]" ).innerHTML = closing || ( open < 0 && chain.length > 0 ) ? "" : !rest
 				? `<div class="rtc-suggest is-none"><span><b>No reservation possible</b> ${ label( from ) }-${ label( ei ) }. Try another ${ open > 0 ? "move time, or Start Over" : "start time or length" }.</span></div>`
 				: `<div class="rtc-suggest"><span><b>Suggested:</b> ${ say }</span><button type="button" class="btn btn-outline-primary" data-apply="${ esc( JSON.stringify( segs ) ) }">Use This</button></div>`;
-			a = Math.max( 0, si - 2 );
-			b = Math.min( rows, ei + 2 );
+			fromMinute = toMinute( si ) - 60;
+			untilMinute = toMinute( ei ) + 60;
 		}
 
-		let html = `<span></span>${ d().courts.map( c => `<b>${ c }</b>` ).join( "" ) }`;
-
-		for ( let i = a; i < b; i++ ) {
-			const hour = toMinute( i ) % 60 === 0;
-			html += `<span class="t${ hour ? " is-hour" : "" }">${ hour ? label( i ) : "" }</span>${ Array.from( { length: n }, ( _, j ) => `<i class="${ f[ j ][ i ] ? "is-open" : "" }${ hour ? " is-hour" : "" }"></i>` ).join( "" ) }`;
-		}
-
-		$( "[data-book-grid]" ).innerHTML = b > a
-			? `<div class="rtc-avgrid" style="--n:${ n }" role="img" aria-label="Open courts ${ label( a ) } to ${ label( b ) }">${ html }</div>`
-			: "<p class=\"form-text\">The courts are closed this day.</p>";
+		renderSchedulePreview( $( "[data-book-grid]" ), d().schedule, fromMinute, untilMinute );
 	};
 
 	$( "[data-book-suggest]" ).addEventListener( "click", e => {
@@ -812,7 +806,8 @@ export function startBookingDialog(): void {
 	};
 
 	/** Change This and All That Follow is picked on a series date, so Until can move the series' end. */
-	const following = (): boolean => !!editing?.series && seriesBox.querySelector<HTMLInputElement>( "input[name=rtcBookScope]:checked" )?.value === "following";
+	const seriesScope = () => seriesBox.querySelector<HTMLInputElement>( "input[name=rtcBookScope]:checked" );
+	const following = (): boolean => !!editing?.series && seriesScope()?.value === "following";
 
 	const syncRepeat = (): void => {
 		if ( editing ) $( "[data-book-repeat-wrap]" ).hidden = true;
@@ -830,9 +825,10 @@ export function startBookingDialog(): void {
 
 	function syncForm(): void {
 		const has = startSel.value !== "";
-		const length = form.querySelector<HTMLInputElement>( "input[name=rtcBookLen]:checked" )!.value;
+		const length = selectedLength()?.value;
 
-		$( "[data-book-end-wrap]" ).hidden = !has || length !== "other";
+		$( "[data-book-end-wrap]" ).hidden = length !== "other";
+		endSel.disabled = !has || length !== "other";
 		form.querySelectorAll<HTMLElement>( "[data-book-for]" ).forEach( el => el.hidden = !el.dataset.bookFor!.split( " " ).includes( type() ) );
 		$( "[data-book-player-field]" ).hidden = !takesPlayers();
 		$( "#rtcBookPlayersLabel" ).textContent = dropIn() ? "Who Showed Up" : "Players";
@@ -842,11 +838,14 @@ export function startBookingDialog(): void {
 
 		if ( has ) {
 			const si = ( Number( startSel.value ) - d().opens ) / Step;
-			const want = endSel.value === "" ? toMinute( si + 2 ) : Number( endSel.value );
+			const original = d().again;
+			const duration = original ? original.end - original.start : 2 * Step;
+			const want = endSel.value === "" ? toMinute( si ) + duration : Number( endSel.value );
 
 			endSel.innerHTML = options( si + 1, rows );
 			endSel.value = String( Math.min( Math.max( want, toMinute( si + 1 ) ), toMinute( rows ) ) );
 		}
+		else endSel.innerHTML = '<option value="">Choose End</option>';
 
 		const w = windowOf();
 
@@ -905,6 +904,7 @@ export function startBookingDialog(): void {
 		problemBox.hidden = false;
 
 		if ( field === "start" ) document.getElementById( "rtcBookStart" )?.focus();
+		else if ( field === "length" ) lengths[ 0 ].focus();
 		else if ( field === "courts" ) chainBox.querySelector<HTMLElement>( ".rtc-chain-pick > button" )?.focus();
 		else if ( field === "players" ) pBtn.focus();
 		else if ( field === "group" ) document.getElementById( "rtcBookGroup" )?.focus();
@@ -912,7 +912,7 @@ export function startBookingDialog(): void {
 		else if ( field === "display" ) courtDisplay.focus();
 		else if ( field === "until" ) until.focus();
 		else if ( field === "repeat" ) document.getElementById( "rtcBookRepeat" )?.focus();
-		else if ( field === "scope" ) seriesBox.querySelector<HTMLInputElement>( "input:checked" )?.focus();
+		else if ( field === "scope" ) ( seriesScope() ?? seriesBox.querySelector<HTMLInputElement>( "input" ) )?.focus();
 		else if ( field === "program" || field === "instructor" ) document.getElementById( field === "program" ? "rtcBookProgram" : "rtcBookInstructor" )?.focus();
 		else if ( field?.startsWith( "custom:" ) ) {
 			bootstrap.Dropdown.getOrCreateInstance( pBtn ).show();
@@ -1091,9 +1091,13 @@ export function startBookingDialog(): void {
 
 	form.addEventListener( "submit", async e => {
 		e.preventDefault();
-		if ( saving || !checkBox.hidden ) return;
+		if ( saving || dateRequest || !checkBox.hidden ) return;
+		if ( rescheduleDate && ( !rescheduleDate.reportValidity() || rescheduleDate.value !== d().date ) ) return;
 
 		const append = d().appendOnly;
+		const scope = editing?.series ? seriesScope()?.value ?? null : null;
+		if ( !append && editing?.series && !scope ) return showProblem( "Choose which bookings in the series to change.", "scope" );
+		if ( !append && startSel.value && !selectedLength() ) return showProblem( "Choose a length for the booking.", "length" );
 		const w = append ? [ 0, 0 ] : windowOf();
 		if ( !w ) return showProblem( "Choose a start time for the booking.", "start" );
 
@@ -1133,11 +1137,12 @@ export function startBookingDialog(): void {
 			bookingId: editing?.id ?? null,
 			replaces: editing ? null : againId,
 			repeatUntil: repeats() || following() ? until.value : null,
-			scope: editing?.series ? seriesBox.querySelector<HTMLInputElement>( "input[name=rtcBookScope]:checked" )!.value : null,
+			scope,
 			conflicts: conflictsPick.value || null
 		};
 
 		saving = true;
+		if ( rescheduleDate ) rescheduleDate.disabled = true;
 		confirmed = false;
 
 		try {
@@ -1159,8 +1164,8 @@ export function startBookingDialog(): void {
 			else if ( result.check ) showCheck( result.check );
 			else if ( result.saved ) {
 				showDone( result.saved, editing ? "Booking Updated" : "Booking Saved" );
-				if ( !editing && againId !== null ) endAgain();
-				void refreshCourts();
+				if ( body.replaces !== null ) void refreshOutsideHours( body.replaces );
+				else void refreshCourts();
 			}
 		}
 		catch {
@@ -1168,19 +1173,23 @@ export function startBookingDialog(): void {
 		}
 		finally {
 			saving = false;
+			if ( rescheduleDate ) rescheduleDate.disabled = false;
 		}
 	} );
 
 	doneRoot.addEventListener( "shown.bs.modal", () => doneRoot.querySelector<HTMLElement>( "[data-done-ok]" )!.focus() );
-	doneRoot.addEventListener( "hidden.bs.modal", () => {
-		if ( returnTo ) location.href = returnTo;
+	root.addEventListener( "hidden.bs.modal", () => {
+		dateRequest?.abort();
+		againId = null;
+		rescheduleTrigger?.focus();
+		rescheduleTrigger = null;
 	} );
 
 	/* ---------- opening it ---------- */
 	/** @returns False when it couldn't load; a booking deleted meanwhile says so and redraws the page. */
-	const load = async ( url: string ): Promise<boolean> => {
+	const load = async ( url: string, signal?: AbortSignal ): Promise<boolean> => {
 		try {
-			const response = await fetch( url, { headers: { Accept: "application/json" } } );
+			const response = await fetch( url, { headers: { Accept: "application/json" }, signal } );
 
 			if ( response.status === 404 ) {
 				toast( "That booking was deleted meanwhile." );
@@ -1190,10 +1199,13 @@ export function startBookingDialog(): void {
 
 			if ( !response.ok ) throw new Error( String( response.status ) );
 
-			day = await response.json() as Day;
+			const loaded = await response.json() as Day;
+			if ( signal?.aborted ) return false;
+			day = loaded;
 			return true;
 		}
 		catch {
+			if ( signal?.aborted ) return false;
 			window.alert( "The booking dialog couldn't load. Refresh the page and try again." );
 			return false;
 		}
@@ -1233,7 +1245,7 @@ export function startBookingDialog(): void {
 		$( "[data-book-date]" ).innerHTML = `<span class="d-none d-sm-inline">${ esc( d().dateLabel ) }</span><span class="d-sm-none">${ short }</span>`;
 
 		const first = ( d().earliest - d().opens ) / Step;
-		startSel.innerHTML = `<option value="">Choose a Start</option>${ rows > first ? options( first, rows - 1 ) : "" }`;
+		startSel.innerHTML = `<option value="">Choose Start</option>${ rows > first ? options( first, rows - 1 ) : "" }`;
 		endSel.innerHTML = "";
 		repeatSel.options[ 1 ].textContent = `Every Week on ${ d().weekday }`;
 		until.value = d().repeatUntil;
@@ -1248,25 +1260,28 @@ export function startBookingDialog(): void {
 	};
 
 	/** @param court a court to start on (an open slot on the Full Schedule); @param start minutes after midnight, none for Book Other Time; @param minutes 60 or 90. */
-	const openBook = async ( court: number | null, start: number | null, minutes: number ): Promise<void> => {
+	const openBook = async ( court: number | null, start: number | null, minutes: number, selectedDate?: string, signal?: AbortSignal ): Promise<boolean> => {
 		const url = new URL( root.dataset.bookDialog!, location.href );
 		if ( againId !== null ) url.searchParams.set( "again", String( againId ) );
+		if ( selectedDate ) url.searchParams.set( "date", selectedDate );
 
-		if ( !await load( url.toString() ) ) return;
+		if ( !await load( url.toString(), signal ) ) return false;
 
+		const keepLength = selectedDate && root.classList.contains( "show" ) ? selectedLength()?.value : undefined;
 		setMode( null );
 		prepare();
 
 		const again = d().again;
 		if ( again ) {
 			$( "[data-book-heading]" ).textContent = "Book Again";
+			if ( rescheduleDate ) rescheduleDate.value = d().date;
 			fillFrom( again );
 			if ( start === null ) minutes = again.end - again.start;
 		}
 		startSel.value = start !== null && start >= d().earliest && start < d().closes ? String( Math.min( start, toMinute( rows - 1 ) ) ) : "";
 
-		const length = form.querySelector<HTMLInputElement>( `#rtcBookLen${ minutes / Step }` );
-		if ( length ) length.checked = true;
+		const length = keepLength ?? String( minutes / Step );
+		lengths.forEach( option => option.checked = option.value === length );
 
 		const column = court === null ? -1 : d().courts.indexOf( court );
 		chain = column >= 0 ? [ { a: 0, c: [ column ] } ] : [];
@@ -1274,22 +1289,38 @@ export function startBookingDialog(): void {
 		renderPlayerText();
 		syncForm();
 		modal.show();
+		return true;
 	};
 
-	/** Book Again is done: the page goes back to plain booking. */
-	const endAgain = (): void => {
-		againId = null;
-		returnTo = backUrl;
-		document.querySelector( "[data-book-again-banner]" )?.remove();
-		for ( const a of document.querySelectorAll<HTMLAnchorElement>( ".rtc-week-main a[href]" ) ) {
-			const url = new URL( a.href );
-			url.searchParams.delete( "again" );
-			a.href = url.toString();
+	const refreshOutsideHours = async ( replaced: number ): Promise<void> => {
+		const current = document.querySelector( "[data-outside-hours-list]" );
+		if ( !current ) return;
+		try {
+			const response = await fetch( location.href, { cache: "no-store" } );
+			if ( !response.ok ) throw new Error();
+			const page = new DOMParser().parseFromString( await response.text(), "text/html" );
+			const list = page.querySelector( "[data-outside-hours-list]" );
+			if ( !list ) throw new Error();
+			current.replaceWith( list );
+		} catch {
+			current.querySelector( `[data-reschedule-booking="${ replaced }"]` )?.closest( "tr" )?.remove();
+			toast( "Booking rescheduled. Refresh this page to update the outside-hours totals." );
 		}
-		const here = new URL( location.href );
-		here.searchParams.delete( "again" );
-		history.replaceState( history.state, "", here );
 	};
+
+	const loadRescheduleDate = async (): Promise<void> => {
+		if ( !rescheduleDate || !rescheduleDate.reportValidity() || !rescheduleDate.value || againId === null || saving || dateRequest ) return;
+		const request = dateRequest = new AbortController();
+		submitBtn.disabled = rescheduleDate.disabled = true;
+		try {
+			if ( !await openBook( null, null, 60, rescheduleDate.value, request.signal ) && !request.signal.aborted )
+				rescheduleDate.value = day?.date ?? rescheduleDate.defaultValue;
+		} finally {
+			dateRequest = null;
+			submitBtn.disabled = rescheduleDate.disabled = false;
+		}
+	};
+	rescheduleDate?.addEventListener( "change", () => void loadRescheduleDate() );
 
 	/** A picked or typed name no longer in the list (a renamed program, a pro since disabled) stays choosable. */
 	const keepOption = ( select: HTMLSelectElement, value: string | null ): void => {
@@ -1360,26 +1391,23 @@ export function startBookingDialog(): void {
 
 	document.addEventListener( "click", e => {
 		const target = e.target as Element;
+		const reschedule = target.closest<HTMLButtonElement>( "[data-reschedule-booking]" );
 		const del = target.closest<HTMLElement>( "[data-book-delete]" );
 		const open = target.closest<HTMLElement>( "[data-open-booking]" );
 		const quick = target.closest<HTMLElement>( "[data-book-start]" );
 		const other = target.closest<HTMLElement>( "[data-book-other]" );
 		const cell = target.closest<HTMLElement>( "[data-bookable] .rtc-cg-cell[data-start]" );
 
-		if ( del ) quickDelete( Number( del.dataset.bookDelete ), del.dataset.bookSay ?? "This booking", del.dataset.bookRepeats === "true" );
+		if ( reschedule && rescheduleDate && !dateRequest && !saving ) {
+			againId = Number( reschedule.dataset.rescheduleBooking );
+			rescheduleTrigger = reschedule;
+			rescheduleDate.value = rescheduleDate.defaultValue;
+			void loadRescheduleDate();
+		}
+		else if ( del ) quickDelete( Number( del.dataset.bookDelete ), del.dataset.bookSay ?? "This booking", del.dataset.bookRepeats === "true" );
 		else if ( open ) void openEdit( Number( open.dataset.openBooking ) );
 		else if ( quick ) void openBook( null, Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );
 		else if ( other ) void openBook( null, null, 60 );
 		else if ( cell ) void openBook( Number( cell.dataset.court ), Number( cell.dataset.start ), 60 );
 	} );
-
-	if ( againId !== null ) {
-		for ( const a of document.querySelectorAll<HTMLAnchorElement>( ".rtc-week-main a[href]" ) ) {
-			const url = new URL( a.href );
-			url.searchParams.set( "again", String( againId ) );
-			if ( backUrl ) url.searchParams.set( "back", backUrl );
-			a.href = url.toString();
-		}
-		void openBook( null, null, 60 );
-	}
 }

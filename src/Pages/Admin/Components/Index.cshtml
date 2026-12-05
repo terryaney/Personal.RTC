@@ -11,6 +11,7 @@
 	var contents = new (string Id, string Name)[]
 	{
 		( "kit-basics", "Basics" ),
+		( "kit-callouts", "Callouts" ),
 		( "kit-hero", "Hero Panels" ),
 		( "kit-courts", "Court Availability" ),
 		( "kit-banner", "Banner" ),
@@ -101,6 +102,21 @@
 			<div class="col-sm-6"><label class="form-label" for="kit-email">Email</label><input class="form-control" id="kit-email" type="email" placeholder="you@example.com" /><div class="form-text">Help text under a field.</div></div>
 			<div class="col-sm-6"><label class="form-label" for="kit-select">Site</label><select class="form-select" id="kit-select"><option>Indoor Site</option><option>Outdoor Site</option></select></div>
 			<div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="kit-switch" checked /><label class="form-check-label" for="kit-switch">A switch, level with its label</label></div></div>
+		</div>
+	</section>
+
+	<section class="rtc-kit-item" id="kit-callouts">
+		<h2 class="rtc-kit-name"><b>Callouts</b> &middot; <code>.rtc-callout</code>, <code>.rtc-callout--info</code>, <code>.rtc-callout--danger</code></h2>
+		<div class="d-grid gap-3">
+			<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", "<p>Rackets are free to borrow during class.</p>" ) )" />
+			<div class="rtc-callout rtc-callout--info">
+				<h3>Info Callout</h3>
+				<p class="mb-0">Closed for today. Hours ended at 10:00pm.</p>
+			</div>
+			<div class="rtc-callout rtc-callout--danger">
+				<h3>Danger Callout</h3>
+				<p class="mb-0">Deleting this booking will release its court time.</p>
+			</div>
 		</div>
 	</section>
 

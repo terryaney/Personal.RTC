@@ -68,7 +68,7 @@ public static class BookingMove
 			input.Confirmed,
 			booking.Id,
 			null,
-			input.Scope,
+			BookingRepeat.ParseScope( input.Scope ) == BookingRepeat.Scope.Following ? "following" : "one",
 			input.Conflicts,
 			booking.SiteProgramId,
 			booking.ProgramScheduleKey,

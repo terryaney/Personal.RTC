@@ -1,5 +1,8 @@
 @model Rtc.Web.Pages.Admin.Seasons.OutsideTable
+@using Rtc.Web.Pages.Courts
+@inject TimeProvider Time
 @* Renders on a page with Cancel and CancelAll handlers (ScheduleException, Season). *@
+<div data-outside-hours-list>
 @if ( Model.Rows.Count > 0 )
 {
 	var canCancel = User.MakesBookings();
@@ -61,7 +64,7 @@
 								<td class="admin-cell-actions text-end text-nowrap">
 									@if ( members )
 									{
-										<a class="btn btn-sm btn-outline-primary" href="@Url.Content( $"~/courts/{Model.SiteCode}/schedule?again={row.BookingId}&back={Uri.EscapeDataString( $"{Context.Request.PathBase}{Context.Request.Path}#outside-hours" )}" )" title="Book it at another time; saving the new booking cancels this one">Reschedule</a>
+									<button type="button" class="btn btn-sm btn-outline-primary" data-reschedule-booking="@row.BookingId">Reschedule</button>
 									}
 									<form method="post" asp-page-handler="Cancel" asp-route-bookingId="@row.BookingId" class="d-inline" data-confirm="Cancel @row.Booking on @row.Date.ToString( "dddd, MMMM d" )? Only this date is cancelled." data-confirm-title="Cancel This Booking?" data-confirm-button="Cancel Booking" data-confirm-tone="danger">
 										<button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
@@ -74,4 +77,10 @@
 			}
 		</table>
 	</div>
+}
+</div>
+@if ( User.MakesBookings() && Model.Rows.Any( row => row.Group == Rtc.Web.Pages.Admin.Seasons.OutsideHours.Group.Members ) )
+{
+	Context.Items[ BookingDialog.RescheduleAssetsKey ] = true;
+	<partial name="/Pages/Courts/_BookingDialog.cshtml" model="@( new BookingDialog.Host( Model.SiteCode, ClubTime.Today( Time ), Reschedule: true ) )" />
 }

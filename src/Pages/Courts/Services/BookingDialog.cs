@@ -6,6 +6,8 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>What the staff booking dialog loads when it opens: the day's open and booked half hours, the player rates, the ball machines and the busiest members (RTC-04 "Booking dialog (staff)").</summary>
 public static class BookingDialog
 {
+	public const string RescheduleAssetsKey = "RtcBookingReschedule";
+	public sealed record Host( string SiteCode, DateOnly Date, bool Reschedule = false );
 	/// <param name="Days">The <see cref="RateDays"/> flags.</param>
 	/// <param name="From">Minutes after midnight.</param>
 	public sealed record Window( int Days, int From, int Until );
@@ -33,7 +35,7 @@ public static class BookingDialog
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
 	/// <param name="Groups">The site's PCT groups by name, for Permanent Court Time's Group.</param>
 	/// <param name="Again">Book Again: the booking a new one replaces, whose values fill New Booking; null otherwise.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null, bool AppendOnly = false, int MachineFeeCents = 0 );
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, CourtSchedule.View? Schedule, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null, bool AppendOnly = false, int MachineFeeCents = 0 );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
@@ -89,9 +91,9 @@ public static class BookingDialog
 	public static async Task<View?> LoadAgainAsync( RtcDbContext db, Site site, DateOnly date, int again, DateTime now, bool anyStart )
 	{
 		var booking = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == again && b.SiteId == site.Id && b.CancelledAt == null );
-		if ( booking is null ) return null;
+		if ( booking is null || !CanChange( booking.Date, now, anyStart ) ) return null;
 
-		var view = await LoadAsync( db, site, date, now, anyStart, null, null, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
+		var view = await LoadAsync( db, site, date, now, anyStart, booking.Id, null, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
 
 		var againView = await EditingOfAsync( db, site, booking );
 		return view with { Again = booking.Type == BookingType.Program ? againView with { Players = [] } : againView };
@@ -184,6 +186,7 @@ public static class BookingDialog
 			day.Courts,
 			free,
 			string.Concat( Enumerable.Range( 0, slots ).Select( i => day.Hours.Ranges.Any( r => Minutes( r.Opens ) <= opens + i * CourtDay.SlotMinutes && opens + ( i + 1 ) * CourtDay.SlotMinutes <= Minutes( r.Closes ) ) ? '1' : '0' ) ),
+			await CourtSchedule.PreviewAsync( db, site, day, except ),
 			await MachineCountAsync( db, site.Id, date ),
 			[ .. Enumerable.Range( 0, slots ).Select( i => machines.Count( m => m.Start <= opens + i * CourtDay.SlotMinutes && opens + i * CourtDay.SlotMinutes < m.End ) ) ],
 			await RatesAsync( db, site.Id, date, keepRates ),

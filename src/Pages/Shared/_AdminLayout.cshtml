@@ -67,6 +67,12 @@
 	<link rel="icon" href="~/favicon.ico" asp-append-version="true" />
 	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+	@if ( Context.Items.ContainsKey( Rtc.Web.Pages.Courts.BookingDialog.RescheduleAssetsKey ) )
+	{
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
+		<link rel="stylesheet" href="~/css/booking-dialog.css" asp-append-version="true" />
+		<link rel="stylesheet" href="~/css/court-schedule.css" asp-append-version="true" />
+	}
 	@await RenderSectionAsync( "Head", required: false )
 </head>
 <body>
@@ -300,6 +306,10 @@
 	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
 	<script type="module" src="~/js/admin.js" asp-append-version="true"></script>
+	@if ( Context.Items.ContainsKey( Rtc.Web.Pages.Courts.BookingDialog.RescheduleAssetsKey ) )
+	{
+		<script type="module" src="~/js/admin/reschedule.js" asp-append-version="true"></script>
+	}
 	@await RenderSectionAsync( "Scripts", required: false )
 </body>
 </html>

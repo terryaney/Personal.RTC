@@ -1,0 +1,701 @@
+/* Icon button: no border until hover; always an aria-label and title */
+
+.rtc-icon-btn {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 2.4rem;
+	height: 2.4rem;
+	padding: 0;
+	color: var(--rtc-navy);
+	background: transparent;
+	border: 2px solid transparent;
+	cursor: pointer;
+}
+
+.rtc-icon-btn:hover {
+	border-color: currentColor;
+}
+
+.rtc-icon-btn:active {
+	background: var(--rtc-mist, #f2f5fa);
+}
+
+.rtc-icon-btn svg {
+	display: block;
+	width: 1.2rem;
+	height: 1.2rem;
+}
+
+.rtc-icon-btn--danger {
+	color: var(--rtc-danger, #a3241a);
+}
+
+.rtc-icon-btn--danger:active {
+	background: #fdecea;
+}
+
+/* Action link: link behaviour, no underline at rest or on hover */
+
+.rtc-action,
+.rtc-action:focus {
+	padding: 0;
+	font-weight: 700;
+	color: var(--rtc-blue);
+	text-decoration: none;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.rtc-action:hover {
+	color: var(--rtc-link-hover, #1d3266);
+	text-decoration: none;
+}
+
+/* Picker (Scripts/shared/picker.ts, publicLook): pattern 14's behaviour on the plain 1px dropdown, a green glowing dot for the chosen rows */
+.rtc-pick {
+	min-width: 0;
+}
+
+.rtc-pick-toggle {
+	display: block;
+	width: 100%;
+	overflow: hidden;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rtc-pick-toggle:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.rtc-pick-toggle.is-empty {
+	color: color-mix(in srgb, var(--bs-secondary-color) 55%, transparent);
+}
+
+.dropdown-menu.rtc-pick-menu {
+	--bs-dropdown-min-width: 100%;
+	--bs-dropdown-zindex: 1025;
+	--bs-dropdown-padding-x: .3rem;
+	--bs-dropdown-padding-y: .3rem;
+	--bs-dropdown-item-padding-x: .55rem;
+	--bs-dropdown-item-padding-y: .4rem;
+	--bs-dropdown-link-active-bg: var(--rtc-blue-tint, #e3eaf8);
+	--bs-dropdown-link-active-color: var(--rtc-navy);
+	max-height: 20rem;
+	overflow-y: auto;
+}
+
+.rtc-pick-menu .dropdown-item {
+	display: flex;
+	align-items: center;
+	gap: .55rem;
+	padding-left: var(--bs-dropdown-item-padding-x);
+	font-weight: 550;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-pick-menu .dropdown-item:hover,
+.rtc-pick-menu .dropdown-item:focus {
+	color: var(--rtc-navy);
+	background: var(--rtc-mist, #f2f5fa);
+}
+
+.rtc-pick-menu .dropdown-item[aria-selected=true] {
+	font-weight: 750;
+}
+
+.rtc-pick-menu .dropdown-item:disabled {
+	color: #9aa3b5;
+}
+
+.rtc-pick-menu .dropdown-header {
+	padding: .5rem .55rem .2rem;
+}
+
+.rtc-pick-dot {
+	flex: none;
+	width: .45rem;
+	height: .45rem;
+	margin-inline: .25rem;
+	border-radius: 50%;
+}
+
+.rtc-pick-menu [aria-selected=true] .rtc-pick-dot {
+	background: var(--rtc-green);
+	box-shadow: 0 0 6px 1px rgba(59, 171, 35, .75);
+}
+
+.rtc-pick-label {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.rtc-pick-label small {
+	font-size: .78rem;
+	font-weight: 500;
+	color: var(--rtc-muted, #4a5670);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.rtc-pick-label.is-inline {
+	flex-direction: row;
+	align-items: baseline;
+	gap: .3rem;
+}
+
+.rtc-pick-search {
+	position: sticky;
+	top: calc(var(--bs-dropdown-padding-y) * -1);
+	z-index: 1;
+	margin: calc(var(--bs-dropdown-padding-y) * -1) calc(var(--bs-dropdown-padding-x) * -1) .3rem;
+	padding: .45rem;
+	background: var(--rtc-white);
+	border-bottom: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-pick-none {
+	padding: .4rem .55rem;
+	font-weight: 700;
+	color: #8a1c12;
+}
+
+.rtc-pick-foot {
+	margin-top: .3rem;
+	padding: .45rem .55rem .15rem;
+	font-size: .78rem;
+	color: var(--rtc-muted, #4a5670);
+	white-space: normal;
+	border-top: 1px solid var(--rtc-line, #d5dce8);
+}
+
+/* Option groups side by side (a player's rates), the menu's right edge on the button's */
+.rtc-pick-menu:has(> .rtc-pick-cols) {
+	width: max-content;
+	max-width: calc(100vw - 1.5rem);
+}
+
+.rtc-pick-cols {
+	display: grid;
+	grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+}
+
+.rtc-pick-cols > div + div {
+	margin-left: .3rem;
+	padding-left: .3rem;
+	border-left: 1px solid var(--rtc-line, #d5dce8);
+}
+
+/* Booking dialog (staff, /courts/{site}): _BookingDialog.cshtml and Scripts/rtc/booking-dialog.ts */
+.rtc-book .form-switch {
+	padding-left: 3.1em;
+}
+
+.rtc-book .form-switch .form-check-input {
+	width: 2.4em;
+	height: 1.3em;
+	margin-top: .12em;
+	margin-left: -3.1em;
+}
+
+.rtc-conflict {
+	padding: .6rem .8rem;
+	font-size: .9rem;
+	background: #fdecea;
+	border-left: 4px solid #b42318;
+}
+
+.rtc-bk-when {
+	--bs-border-radius: 3px;
+	--bs-body-color: var(--rtc-navy);
+	--bs-secondary-color: var(--rtc-muted, #4a5670);
+	display: flex;
+	flex-wrap: wrap;
+	gap: .75rem;
+	align-items: start;
+	color: var(--rtc-navy);
+	font-family: 'Archivo', system-ui, sans-serif;
+	-webkit-font-smoothing: antialiased;
+}
+
+.rtc-bk-when .form-label {
+	margin-bottom: .3rem;
+	font-size: .9rem;
+	font-weight: 650;
+}
+
+.rtc-bk-when :is(.form-control, .form-select) {
+	padding-block: .55rem;
+	padding-left: .75rem;
+	border: 1.5px solid #9aa6bd;
+}
+
+.rtc-bk-when .form-select {
+	padding-right: 2.25rem;
+}
+
+.rtc-bk-when :is(.form-control, .form-select):focus {
+	border-color: var(--rtc-navy);
+	outline: 3px solid var(--rtc-green);
+	outline-offset: 0;
+	box-shadow: none;
+}
+
+.rtc-bk-when .rtc-num {
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-bk-when .rtc-pick-menu {
+	--bs-dropdown-border-radius: 0;
+	--bs-dropdown-border-color: var(--rtc-navy);
+	--bs-dropdown-link-color: var(--rtc-navy);
+}
+
+.rtc-bk-when > div {
+	flex: 0 1 8.5rem;
+	min-width: 0;
+}
+
+.rtc-bk-when > .rtc-bk-date {
+	flex-basis: 9.25rem;
+}
+
+.rtc-bk-when > .rtc-bk-length {
+	flex: 1 0 14rem;
+	max-width: 22rem;
+}
+
+@media (min-width: 992px) {
+	.rtc-book--reschedule .modal-dialog {
+		--bs-modal-width: 54rem;
+	}
+}
+
+.rtc-book .rtc-len .btn {
+	--bs-btn-padding-x: .55rem;
+	--bs-btn-padding-y: .55rem;
+	--bs-btn-font-size: .9rem;
+	--bs-btn-font-weight: 700;
+	--bs-btn-border-width: 2px;
+	--bs-btn-active-bg: var(--rtc-blue-ink, #021f66);
+	--bs-btn-hover-border-color: var(--rtc-blue);
+	--bs-btn-active-border-color: var(--rtc-blue);
+	flex: 1;
+	font-stretch: 105%;
+}
+
+.rtc-book .rtc-len .btn-check:checked + .btn {
+	background: var(--rtc-blue);
+	color: var(--rtc-white);
+}
+
+.rtc-book .rtc-len .btn-check:focus-visible + .btn {
+	outline: 3px solid var(--rtc-green);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.rtc-suggest {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem 1rem;
+	align-items: center;
+	margin: .6rem 0;
+	padding: .6rem .75rem;
+	font-size: .92rem;
+	background: var(--rtc-green-tint, #e4f3df);
+	border-left: 4px solid var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-suggest .btn {
+	--bs-btn-padding-y: .25rem;
+	--bs-btn-font-size: .85rem;
+	margin-left: auto;
+}
+
+.rtc-suggest.is-none {
+	background: #fdecea;
+	border-left-color: #b42318;
+}
+
+.rtc-suggest.is-blank {
+	color: var(--rtc-muted, #4a5670);
+	background: var(--rtc-mist, #f2f5fa);
+	border-left-color: var(--rtc-line, #d5dce8);
+}
+
+/* The courts as a chain of rows: the first on a green edge, each move on an ochre one */
+.rtc-chain {
+	display: grid;
+	gap: .5rem;
+	margin-top: .5rem;
+}
+
+.rtc-chain:empty {
+	display: none;
+}
+
+.rtc-chain-then {
+	margin-top: .2rem;
+	font-size: .92rem;
+	font-weight: 650;
+}
+
+.rtc-chain-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem .65rem;
+	align-items: center;
+	padding: .6rem .75rem;
+	background: var(--rtc-mist, #f2f5fa);
+	border-left: 4px solid var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-chain-row.is-then {
+	border-left-color: var(--rtc-ochre, #9a6512);
+}
+
+.rtc-chain-row > b {
+	font-size: .92rem;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-chain-row > span {
+	font-size: .92rem;
+	font-weight: 650;
+}
+
+.rtc-chain-row .rtc-pick {
+	min-width: 13rem;
+}
+
+.rtc-chain-row .rtc-chain-at {
+	min-width: 7.5rem;
+}
+
+.rtc-chain-acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1rem;
+	margin-left: auto;
+}
+
+.rtc-ball-col {
+	display: flex;
+	align-items: flex-end;
+}
+
+.rtc-ball-col .form-check {
+	display: flex;
+	gap: .5rem;
+	align-items: center;
+	min-height: calc(1.5em + 1.1rem + 3px);
+	margin: 0;
+}
+
+.rtc-ball-col .form-check-input {
+	margin-top: 0;
+}
+
+.rtc-machine-payment:not([hidden]) {
+	display: inline-flex;
+	align-items: center;
+}
+
+.rtc-confirm-locked {
+	opacity: .4;
+}
+
+/* Players: picked rows anchored at the top, each with its rate picker and Paid beside it (under it on a phone) */
+.rtc-players-txt {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.rtc-players > .rtc-pick-menu {
+	width: 100%;
+}
+
+.rtc-players > .rtc-pick-menu .dropdown-item {
+	white-space: normal;
+}
+
+.rtc-pick-row {
+	display: flex;
+	gap: .4rem;
+	align-items: center;
+}
+
+.rtc-pick-row > .dropdown-item {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.rtc-players .rtc-pick-row:hover,
+.rtc-players .rtc-pick-row:has(> .dropdown-item:focus) {
+	background: var(--rtc-mist, #f2f5fa);
+}
+
+.rtc-players .rtc-pick-row > .dropdown-item:hover,
+.rtc-players .rtc-pick-row > .dropdown-item:focus {
+	background: transparent;
+}
+
+.rtc-pick-rate {
+	display: flex;
+	flex: none;
+	gap: .3rem;
+	align-items: center;
+	padding: .2rem .25rem .2rem 0;
+}
+
+.rtc-pick-rate > .rtc-pick {
+	width: 11rem;
+}
+
+.rtc-pick-rate .form-select {
+	padding-block: .3rem;
+	padding-left: .55rem;
+	font-size: .85rem;
+}
+
+.rtc-custom {
+	width: 6.5rem;
+}
+
+/* The players popover, as admin's list popovers */
+.rtc-pop {
+	--bs-popover-max-width: 26rem;
+	--bs-popover-font-size: 1rem;
+	--bs-popover-body-padding-y: .6rem;
+	--bs-popover-body-padding-x: .85rem;
+}
+
+.rtc-pop .popover-body ul {
+	margin: 0;
+	padding-left: 1.1rem;
+}
+
+.rtc-pop .popover-body li + li {
+	margin-top: .375rem;
+}
+
+/* Paid: an icon button after the player's rate, with a Cash / Credit menu */
+.rtc-paid-btn.rtc-icon-btn {
+	width: 2.1rem;
+	height: 2.1rem;
+	background: var(--rtc-white);
+	border: 1.5px solid #9aa6bd;
+}
+
+.rtc-paid-btn.rtc-icon-btn svg {
+	width: 1.25rem;
+	height: 1.25rem;
+	fill: currentColor;
+}
+
+.rtc-paid-btn.is-unpaid {
+	color: #9aa3b5;
+	border-style: dashed;
+}
+
+.rtc-paid-btn.is-unpaid svg {
+	opacity: .55;
+}
+
+.rtc-paid-btn.is-paid {
+	color: var(--rtc-green-ink, #2a7a18);
+	border-color: var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-paid-menu {
+	--bs-dropdown-min-width: 8.5rem;
+}
+
+/* The Guest Fee switch, right-aligned in the rate menu's Rates header */
+.rtc-pick-head {
+	display: flex;
+	gap: .75rem;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.rtc-book .rtc-pick-head .form-check {
+	display: flex;
+	gap: .35rem;
+	align-items: center;
+	min-height: 0;
+	margin: 0;
+	padding-left: 0;
+	font-size: .78rem;
+	font-weight: 650;
+	color: var(--rtc-navy);
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.rtc-book .rtc-pick-head .form-check-input {
+	float: none;
+	width: 2em;
+	height: 1.1em;
+	margin: 0;
+}
+
+.rtc-pick-head .form-check-label {
+	cursor: pointer;
+}
+
+/* Save's confirm: players already booked, and guests to add or with the fee waived */
+.rtc-check {
+	margin-bottom: 1rem;
+	padding: .9rem 1rem;
+	background: #fbf6ec;
+	border: 2px solid var(--rtc-ochre, #9a6512);
+	border-left-width: 6px;
+}
+
+.rtc-series-note {
+	margin-bottom: 1rem;
+	padding: .6rem .8rem;
+	background: var(--rtc-mist, #f2f5fa);
+	border-left: 4px solid var(--rtc-navy);
+	font-size: .92rem;
+}
+
+.rtc-conflicts-pick {
+	max-width: 20rem;
+}
+
+/* A Class / Program's Court Display shares Desk Notes' row, first */
+@media (min-width: 576px) {
+	.rtc-display-col:not([hidden]) + .rtc-notes-col {
+		width: 50%;
+	}
+}
+
+.rtc-check h4 {
+	margin: .75rem 0 .35rem;
+	font-size: .95rem;
+	font-weight: 750;
+}
+
+.rtc-check h4:first-of-type {
+	margin-top: 0;
+}
+
+.rtc-check ul {
+	margin: 0 0 .5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-check li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .4rem;
+	align-items: center;
+	padding: .2rem 0;
+}
+
+.rtc-check li b {
+	font-weight: 700;
+}
+
+/* Booking Saved: a green top edge, and "Tell the Caller" over a speech bubble pointing up at it */
+.modal-content.rtc-done-modal {
+	border-top: 6px solid var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-done-say {
+	position: relative;
+	margin: .6rem 0 1rem;
+	padding: .7rem .85rem;
+	background: var(--rtc-white);
+	border: 1px solid var(--rtc-navy);
+}
+
+.rtc-done-say::before,
+.rtc-done-say::after {
+	content: "";
+	position: absolute;
+	left: 1rem;
+	border-style: solid;
+	border-color: transparent;
+}
+
+.rtc-done-say::before {
+	top: -9px;
+	border-width: 0 9px 9px;
+	border-bottom-color: var(--rtc-navy);
+}
+
+.rtc-done-say::after {
+	top: -8px;
+	left: calc(1rem + 1px);
+	border-width: 0 8px 8px;
+	border-bottom-color: var(--rtc-white);
+}
+
+.rtc-done-lead {
+	margin: 0;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-done-moves {
+	margin: .5rem 0 0;
+	padding: 0;
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+	list-style: none;
+}
+
+.rtc-done-moves li {
+	padding: .3rem .6rem;
+	background: var(--rtc-mist, #f2f5fa);
+	border-left: 4px solid var(--rtc-ochre, #9a6512);
+}
+
+.rtc-done-moves li:first-child {
+	border-left-color: var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-done-moves li + li {
+	margin-top: .3rem;
+}
+
+.rtc-done-facts {
+	display: grid;
+	grid-template-columns: 7.5rem minmax(0, 1fr);
+	margin: 0;
+	border-top: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-done-facts dt,
+.rtc-done-facts dd {
+	margin: 0;
+	padding: .45rem 0;
+	border-bottom: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-done-facts dt:last-of-type,
+.rtc-done-facts dd:last-of-type {
+	border-bottom: 0;
+}
+
+.rtc-done-facts dt {
+	padding-top: .55rem;
+	font-size: .78rem;
+	font-stretch: 87.5%;
+	font-weight: 650;
+	letter-spacing: .07em;
+	color: var(--rtc-muted, #4a5670);
+	text-transform: uppercase;
+}

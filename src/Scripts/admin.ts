@@ -1,5 +1,5 @@
 import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit, startReveals } from "./admin/form-fields.js";
-import { startPickers, adminLook } from "./shared/picker.js";
+import { makePicker, adminLook } from "./shared/picker.js";
 import { startConfirm } from "./admin/confirm.js";
 import { startRowSort } from "./admin/row-sort.js";
 import { startCardSort } from "./admin/card-sort.js";
@@ -35,7 +35,7 @@ import { startFlyers } from "./shared/flyers.js";
 scrollToFormErrors();
 startRowLists();
 startNumberBoxes();
-startPickers( adminLook );
+document.querySelectorAll<HTMLSelectElement>( "select[data-picker]:not([data-book-form] select)" ).forEach( select => makePicker( select, adminLook ) );
 startConfirm();
 startRowSort();
 startCardSort();

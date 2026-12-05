@@ -1,4 +1,4 @@
-@model Rtc.Web.Pages.Courts.CourtsModel
+@model Rtc.Web.Pages.Courts.BookingDialog.Host
 @using Rtc.Web.Data
 @using Rtc.Web.Pages.Courts
 @* Scripts/rtc/booking-dialog.ts fills and drives this markup. *@
@@ -6,19 +6,17 @@
 	var date = Model.Date.ToString( "yyyy-MM-dd" );
 	const string close = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
 }
-<div class="modal fade rtc-book" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true" data-bs-backdrop="static"
-	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.Site.Code, date } )"
-	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.Site.Code } )"
-	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.Site.Code } )"
-	data-book-attendance="@Url.Page( "/Courts/Index", "Attendance", new { site = Model.Site.Code } )"
-	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.Site.Code } )"
-	data-book-again="@Model.AgainId"
-	data-book-back="@Model.BackUrl">
+<div class="modal fade rtc-book @( Model.Reschedule ? "rtc-book--reschedule" : null )" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true" data-bs-backdrop="static"
+	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.SiteCode, date } )"
+	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.SiteCode } )"
+	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.SiteCode } )"
+	data-book-attendance="@Url.Page( "/Courts/Index", "Attendance", new { site = Model.SiteCode } )"
+	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.SiteCode } )">
 	<div class="modal-dialog modal-lg">
 		<form class="modal-content" data-book-form novalidate>
 			@Html.AntiForgeryToken()
 			<div class="modal-header gap-2">
-				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle"><span data-book-heading>New Booking</span> <small class="text-secondary fw-normal fs-6" data-book-date></small></h2>
+				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle"><span data-book-heading>New Booking</span> <small class="text-secondary fw-normal fs-6" data-book-date hidden="@Model.Reschedule"></small></h2>
 				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" data-book-trash aria-label="Delete Booking" title="Delete Booking" hidden><i class="rtc-i-trash" aria-hidden="true"></i></button>
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
@@ -56,10 +54,10 @@
 						<button type="button" class="rtc-action" data-book-check-no>Go Back</button>
 					</div>
 				</div>
-				<div class="rtc-series-note" data-book-series hidden>
+				<div class="rtc-callout rtc-callout--info small px-3 py-2 mb-3" data-book-series hidden>
 					<span>Part of a weekly series: <b data-book-series-say></b>.</span>
 					<span class="d-flex flex-wrap gap-3 mt-1">
-						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcBookScope" id="rtcBookScopeOne" value="one" checked><label class="form-check-label" for="rtcBookScopeOne">Change Just This One</label></span>
+						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcBookScope" id="rtcBookScopeOne" value="one"><label class="form-check-label" for="rtcBookScopeOne">Change Just This One</label></span>
 						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcBookScope" id="rtcBookScopeFollowing" value="following"><label class="form-check-label" for="rtcBookScopeFollowing">Change This and All That Follow</label></span>
 					</span>
 				</div>
@@ -67,8 +65,15 @@
 				<div class="row g-3" data-book-fields>
 					<div class="col-12">
 						<div class="rtc-bk-when">
-							<div><label class="form-label" for="rtcBookStart">Start</label><select id="rtcBookStart" data-picker data-picker-button="rtc-num"></select></div>
-							<div>
+							@if ( Model.Reschedule )
+							{
+								<div class="rtc-bk-date">
+									<label class="form-label" for="rtcBookRescheduleDate">Date</label>
+									<input type="date" class="form-control" id="rtcBookRescheduleDate" value="@date" min="@date" max="@WeekStrip.LastDate.ToString( "yyyy-MM-dd" )" data-book-reschedule-date required />
+								</div>
+							}
+							<div><label class="form-label" for="rtcBookStart">Start</label><select id="rtcBookStart" data-book-start-field data-picker data-picker-button="rtc-num"></select></div>
+							<div class="rtc-bk-length">
 								<span class="form-label d-block" id="rtcBookLenLabel">Length</span>
 								<div class="btn-group rtc-seg rtc-len d-flex" role="group" aria-labelledby="rtcBookLenLabel">
 									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLen2" value="2" checked><label class="btn btn-outline-primary" for="rtcBookLen2">1 Hr</label>
@@ -76,13 +81,13 @@
 									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLen4" value="4"><label class="btn btn-outline-primary" for="rtcBookLen4">2 Hr</label>
 									<input type="radio" class="btn-check" name="rtcBookLen" id="rtcBookLenX" value="other"><label class="btn btn-outline-primary" for="rtcBookLenX">Other</label>
 								</div>
-								<div class="mt-2" data-book-end-wrap hidden><label class="form-label small mb-1" for="rtcBookEnd">End Time</label><select id="rtcBookEnd" data-picker data-picker-button="rtc-num"></select></div>
 							</div>
+							<div data-book-end-wrap hidden><label class="form-label" for="rtcBookEnd">End</label><select id="rtcBookEnd" data-book-end-field data-picker data-picker-button="rtc-num" disabled><option value="">Choose End</option></select></div>
 						</div>
 						<div class="rtc-chain" data-book-chain></div>
-						<div class="rtc-avgrid-wrap">
-							<div class="rtc-avgrid-head"><span class="form-label mb-0">Court Availability</span><span class="rtc-ctl-key mt-0"><span><i></i>Open</span><span><i class="off"></i>Not Open</span></span></div>
-							<div data-book-grid></div>
+						<div class="mt-3">
+							<div class="form-label mb-1">Full Schedule</div>
+							<div class="rtc-schedule-preview" data-book-grid></div>
 						</div>
 						<div data-book-suggest aria-live="polite"></div>
 						<div class="rtc-conflict mt-2" data-book-close-warn role="alert" hidden><b>Bookings on these courts in this time will be cancelled or shortened when you save.</b> If you can, reschedule any reservations before closing the court.</div>
@@ -201,7 +206,7 @@
 
 @* Scripts/rtc/court-drag.ts drives this: a drop on a series date, or a drop Save needs confirmed. *@
 <div class="modal fade" id="rtcBookMove" tabindex="-1" aria-labelledby="rtcBookMoveTitle" aria-hidden="true"
-	data-book-move="@Url.Page( "/Courts/Index", "Move", new { site = Model.Site.Code } )">
+	data-book-move="@Url.Page( "/Courts/Index", "Move", new { site = Model.SiteCode } )">
 	<div class="modal-dialog modal-dialog-centered">
 		<div class="modal-content rtc-move-modal">
 			<div class="modal-header gap-2">
