@@ -53,7 +53,7 @@ public static partial class PageNotFound
 		var programs = await db.SitePrograms.AsNoTracking()
 			.Where( p => p.Active && !p.IsDeleted && !p.Hidden )
 			.OrderBy( p => p.Sort )
-			.Select( p => new { p.SiteId, p.Group, p.Name, p.ShortName, p.Slug } )
+			.Select( p => new { p.SiteId, p.Group, p.Name, p.MediumName, p.Slug } )
 			.ToListAsync();
 
 		var words = Words( requestedPath );
@@ -69,7 +69,7 @@ public static partial class PageNotFound
 
 		var ordered = programs
 			.OrderBy( p => p.SiteId != current.Id )
-			.Select( p => new { p.Group, p.Name, Words = Words( $"{p.Name} {p.ShortName} {p.Slug}" ), Guess = new Guess( p.Name, $"~/{sites.Single( s => s.Id == p.SiteId ).Code}/programs/{p.Slug}" ) } )
+			.Select( p => new { p.Group, p.Name, Words = Words( $"{p.Name} {p.MediumName} {p.Slug}" ), Guess = new Guess( p.Name, $"~/{sites.Single( s => s.Id == p.SiteId ).Code}/programs/{p.Slug}" ) } )
 			.ToList();
 
 		foreach ( var program in ordered.Select( p => new { p.Guess, Hits = p.Words.Count( words.Contains ) } ).Where( p => p.Hits > 0 ).OrderByDescending( p => p.Hits ) )

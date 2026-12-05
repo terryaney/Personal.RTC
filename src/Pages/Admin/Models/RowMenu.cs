@@ -4,10 +4,10 @@ namespace Rtc.Web.Pages.Admin;
 public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? Delete = null, string EditLabel = "Edit", IReadOnlyList<RowMenu.Link>? Links = null, IReadOnlyList<RowMenu.PostAction>? Actions = null, IReadOnlyList<RowMenu.DialogAction>? Dialogs = null, IReadOnlyList<RowMenu.Toggle>? Toggles = null, IReadOnlyList<RowMenu.Submenu>? Flyouts = null )
 {
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>
-	public sealed record Submenu( string Label, string Icon, IReadOnlyList<SubmenuItem> Items, bool Hidden = false );
+	public sealed record Submenu( string Label, string Icon, IReadOnlyList<SubmenuItem> Items, bool Disabled = false, string? Note = null );
 
-	public sealed record SubmenuItem( string Label, string? Url = null, SubmenuDialog? Dialog = null );
-	public sealed record SubmenuDialog( string Id, string Data, bool Hidden = false, string? DisabledTip = null );
+	public sealed record SubmenuItem( string Label, string? Url = null, SubmenuDialog? Dialog = null, bool DividerBefore = false, string? Heading = null );
+	public sealed record SubmenuDialog( string Id, string Data, bool Disabled = false, string? DisabledReason = null );
 
 	/// <summary>A menu item ticked while <paramref name="On"/>; clicking it posts to <paramref name="Url"/> at once, with no confirm.</summary>
 	/// <param name="DisabledTip">Set when the item can't be used now, saying why; the item is then disabled.</param>

@@ -37,7 +37,7 @@ public static class KeyFacts
 			.OrderBy( p => p.Group )
 			.ThenBy( p => p.Sort )
 			.Select( p => new PriceLine(
-				p.ShortName ?? p.Name,
+				p.MediumName ?? p.Name,
 				$"~/{site.Code}/programs/{p.Slug}",
 				p.PriceCents is { } cents ? cents == 0 ? "Free" : ProgramCost.Money( cents ) : null,
 				p.PriceCents is not null && p.PublicPriceCents is { } pub ? $"/ {ProgramCost.Money( pub )} public" : null,

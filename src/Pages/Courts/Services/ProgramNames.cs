@@ -9,10 +9,9 @@ public sealed class ProgramNames
 	public sealed record Link( int? ProgramId, string? ScheduleKey, string? LevelKey, int? EventId, string? Name, string? Schedule, string? Level );
 
 	/// <param name="Name">Null when the booking has no program at all.</param>
-	public sealed record Names( string? Name, string? Schedule, string? Level )
+	public sealed record Names( string? Name, string? Schedule, string? Level, string? CompactName = null, string? CompactLevel = null )
 	{
-		/// <returns>"Junior Development - Red Ball", as the schedule shows it.</returns>
-		public string? Title => BookingSave.ProgramTitle( Name, Level );
+		public string? BookingTitle => BookingSave.ProgramTitle( CompactName ?? Name, CompactLevel ?? Level );
 
 		/// <returns>"Instructional Leagues - Evening - USTA Level: 3.0+", as the picker lists it.</returns>
 		public string? Full => BookingSave.ProgramFull( Name, Schedule, Level );
@@ -37,10 +36,13 @@ public sealed class ProgramNames
 	{
 		if ( link.ProgramId is { } id && programs.TryGetValue( id, out var program ) )
 		{
+			var level = link.LevelKey is null ? null : program.Levels.FirstOrDefault( l => l.Key == link.LevelKey );
 			return new Names(
 				program.Name,
 				link.ScheduleKey is null ? null : program.Schedules.FirstOrDefault( s => s.Key == link.ScheduleKey )?.Name ?? link.Schedule,
-				link.LevelKey is null ? null : program.Levels.FirstOrDefault( l => l.Key == link.LevelKey )?.Name ?? link.Level
+				link.LevelKey is null ? null : level?.Name ?? link.Level,
+				Compact( program.Name, program.MediumName, program.ShortName ),
+				level is null ? null : Compact( level.Name, level.MediumName, level.ShortName )
 			);
 		}
 
@@ -48,6 +50,9 @@ public sealed class ProgramNames
 
 		return new Names( link.Name, link.Schedule, link.Level );
 	}
+
+	internal static string Compact( string name, string? mediumName, string? shortName ) =>
+		!string.IsNullOrWhiteSpace( shortName ) ? shortName : !string.IsNullOrWhiteSpace( mediumName ) ? mediumName : name;
 
 	public static Link Of( Booking booking ) => new( booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel );
 }

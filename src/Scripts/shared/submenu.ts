@@ -20,7 +20,7 @@ export function startSubmenus(): void {
 			e.preventDefault();
 			e.stopPropagation();
 			setOpen( submenu, true );
-			panel.querySelector<HTMLElement>( ".dropdown-item:not([hidden]):not(:disabled)" )?.focus();
+			panel.querySelector<HTMLElement>( ".dropdown-item:not([hidden]):not(:disabled), [data-submenu-note]" )?.focus();
 		}
 		else if ( e.key === "ArrowLeft" && e.target !== toggle ) {
 			e.preventDefault();

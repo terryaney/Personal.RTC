@@ -1,0 +1,22 @@
+@model Rtc.Web.Pages.Admin.Programs.IndexModel.ScheduleAvailability
+<div data-suggested-courts="@string.Join( ",", Model.Courts )" data-first-class="@Model.Date?.ToString( "yyyy-MM-dd" )">
+	@if ( Model.Date is { } date )
+	{
+		<h3 id="program-auto-open-times-title" class="h6 mb-1">Open Times for @date.ToString( "dddd, MMMM d, yyyy" )</h3>
+		<p class="small text-body-secondary mb-0">Class times: @Model.ClassTimes</p>
+		@if ( Model.Open is { } open )
+		{
+			<div class="admin-auto-open-times overflow-auto" role="region" aria-labelledby="program-auto-open-times-title" tabindex="0">
+				<partial name="Public/_OpenTimes" model="open" />
+			</div>
+		}
+		else
+		{
+			<p class="small text-body-secondary mb-0">There are no open court hours on this date.</p>
+		}
+	}
+	else
+	{
+		<p class="small text-body-secondary mb-0" role="status">@Model.Message</p>
+	}
+</div>

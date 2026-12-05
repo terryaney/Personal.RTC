@@ -41,15 +41,27 @@
 			<div class="dropdown-divider"></div>
 			@foreach ( var flyout in flyouts )
 			{
-				<div class="admin-submenu" data-submenu hidden="@flyout.Hidden">
-					<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg>@flyout.Label<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
+				<div class="admin-submenu" data-submenu>
+					<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false" disabled="@flyout.Disabled"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg><span data-submenu-label>@flyout.Label</span><svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
 					<div class="dropdown-menu admin-menu admin-submenu-panel" data-submenu-panel>
 						@foreach ( var item in flyout.Items )
 						{
+							if ( item.DividerBefore )
+							{
+								<div class="dropdown-divider" role="separator"></div>
+							}
+							if ( item.Heading is { } heading )
+							{
+								<h6 class="dropdown-header">@heading</h6>
+							}
 							if ( item.Dialog is { } submenuDialog )
 							{
 								<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@submenuDialog.Id" data-dialog-data="@submenuDialog.Data"
-									hidden="@submenuDialog.Hidden" disabled="@( submenuDialog.DisabledTip is not null )" title="@submenuDialog.DisabledTip">@item.Label</button>
+									disabled="@submenuDialog.Disabled">@item.Label</button>
+								@if ( submenuDialog.DisabledReason is { } reason )
+								{
+									<span class="dropdown-item-text small text-body-secondary text-wrap">@reason</span>
+								}
 							}
 							else
 							{
@@ -57,6 +69,10 @@
 									<button type="submit" class="dropdown-item">@item.Label</button>
 								</form>
 							}
+						}
+						@if ( flyout.Note is { } note )
+						{
+							<span class="dropdown-item-text small text-body-secondary text-wrap" tabindex="-1" data-submenu-note>@note</span>
 						}
 					</div>
 				</div>

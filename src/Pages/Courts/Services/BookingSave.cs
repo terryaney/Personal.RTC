@@ -700,6 +700,8 @@ public static class BookingSave
 			var kept = existing?.SiteProgramId == programId;
 			var program = await db.SitePrograms.AsNoTracking().SingleOrDefaultAsync( p => p.Id == programId && p.SiteId == site.Id && ( !p.IsDeleted || kept ) );
 			if ( program is null ) return details with { Problem = new Problem( again, "program" ) };
+			if ( program.Levels.Count > 1 && details.LevelKey is null && !( kept && existing!.ProgramLevelKey is null ) )
+				return details with { Problem = new Problem( "Choose a level for this program.", "program" ) };
 
 			var schedule = details.ScheduleKey is not { } scheduleKey ? null
 				: program.Schedules.FirstOrDefault( s => s.Key == scheduleKey )?.Name ?? ( kept && existing!.ProgramScheduleKey == scheduleKey ? existing.ProgramSchedule : null );

@@ -14,7 +14,7 @@ public class SiteProgram
 	/// <summary>The public page's URL segment; unique within the site's programs that aren't deleted.</summary>
 	public required string Slug { get; set; }
 	public required string Name { get; set; }
-	/// <summary>Used where space is limited (Find a Program); null uses <see cref="Name"/>.</summary>
+	public string? MediumName { get; set; }
 	public string? ShortName { get; set; }
 	public string? Lede { get; set; }
 	/// <summary>The members' price, or everyone's when <see cref="PublicPriceCents"/> is null.</summary>
@@ -65,7 +65,7 @@ public record ProgramLevel
 	/// <summary>"L3": links weekly hours cells and bookings to the level; never changes once the level is saved.</summary>
 	public required string Key { get; init; }
 	public required string Name { get; init; }
-	/// <summary>Used where space is limited (weekly hours headings); null uses <see cref="Name"/>.</summary>
+	public string? MediumName { get; init; }
 	public string? ShortName { get; init; }
 	public string? Description { get; init; }
 }

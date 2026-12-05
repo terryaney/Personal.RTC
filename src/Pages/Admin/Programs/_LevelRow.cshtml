@@ -5,7 +5,10 @@
 	var name = string.IsNullOrWhiteSpace( level.Name ) ? "New Level" : level.Name;
 	var prefix = $"Input.Levels[{Model.Index}]";
 	var description = System.Text.RegularExpressions.Regex.Replace( level.Description ?? "", @"\*\*|__|^- |\[([^\]]+)\]\([^)]+\)", "$1", System.Text.RegularExpressions.RegexOptions.Multiline );
-	var original = Model.Saved is null ? null : System.Text.Json.JsonSerializer.Serialize( new { name = Model.Saved.Name, shortName = Model.Saved.ShortName ?? "", description = Model.Saved.Description ?? "" } );
+	var original = Model.Saved is null ? null : System.Text.Json.JsonSerializer.Serialize( new
+	{
+		name = Model.Saved.Name, mediumName = Model.Saved.MediumName ?? "", shortName = Model.Saved.ShortName ?? "", description = Model.Saved.Description ?? ""
+	} );
 }
 <tr data-id="@Model.Index" data-name="@name" data-level data-state="@state" data-times="@string.Join( ", ", Model.TimesIn )" data-original="@original" class="@( state == "deleted" ? "admin-row-deleted" : null )">
 	<td>
@@ -22,11 +25,13 @@
 			<a href="#" class="admin-row-link" data-row-edit data-level-name>@name</a>
 			<input type="hidden" name="@( prefix + ".Key" )" value="@level.Key" data-level-field="key" />
 			<input type="hidden" name="@( prefix + ".Name" )" value="@level.Name" data-level-field="name" />
+			<input type="hidden" name="@( prefix + ".MediumName" )" value="@level.MediumName" data-level-field="mediumName" />
 			<input type="hidden" name="@( prefix + ".ShortName" )" value="@level.ShortName" data-level-field="shortName" />
 			<input type="hidden" name="@( prefix + ".Description" )" value="@level.Description" data-level-field="description" />
 			<input type="hidden" name="@( prefix + ".State" )" value="@state" data-level-field="state" />
 		</div>
 	</td>
+	<td data-label="Medium Name" data-level-medium>@level.MediumName</td>
 	<td data-label="Short Name" data-level-short>@level.ShortName</td>
 	<td data-label="Description"><span class="admin-trunc" data-level-description title="@description">@description</span></td>
 	<td class="text-end" data-label="Changes">

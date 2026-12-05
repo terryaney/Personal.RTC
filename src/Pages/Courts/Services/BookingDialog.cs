@@ -196,7 +196,6 @@ public static class BookingDialog
 			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ), MachineFeeCents: site.BallMachineFeeCents ?? 0 );
 	}
 
-	/// <returns>The site's programs (Juniors; Adults &amp; Seniors; Drop In Programs, the ones that record drop in names) in admin order, each followed by its levels, then the site's and the club's events by title.</returns>
 	private static async Task<IReadOnlyList<ProgramChoices>> ProgramsAsync( RtcDbContext db, int siteId )
 	{
 		var programs = await db.SitePrograms.AsNoTracking()
@@ -223,21 +222,30 @@ public static class BookingDialog
 
 		return [ .. groups.Where( g => g.Items.Count > 0 ) ];
 
-		// Levels only when there are several, by schedule only when there are several; a schedule lists the levels it has times for.
 		static IEnumerable<ProgramChoice> Choices( SiteProgram program )
 		{
 			var choice = new ProgramChoice( program.Name, ProgramId: program.Id, VisitPrice: program.RecordDropInNames ? program.PriceCents : null, PublicVisitPrice: program.PublicPriceCents );
-			yield return choice;
-			if ( program.Levels.Count < 2 && program.Schedules.Count < 2 ) yield break;
+			if ( program.Levels.Count < 2 )
+			{
+				yield return choice;
+				if ( program.Schedules.Count < 2 ) yield break;
+			}
 
-			var schedules = program.Schedules.Count < 2 ? [ null ] : program.Schedules.Select( s => (ProgramSchedule?)s ).ToList();
+			var schedules = program.Schedules.Count == 0 ? [ null ] : program.Schedules.Select( s => (ProgramSchedule?)s ).ToList();
+			var severalSchedules = program.Schedules.Count > 1;
 
 			foreach ( var schedule in schedules )
 			{
-				var keys = schedule?.Hours.SelectMany( h => h.Cells ).Select( c => c.LevelKey ).ToHashSet() ?? [];
+				var keys = schedule?.Hours.SelectMany( h => h.Cells ).Where( c => c.Times.Count > 0 ).Select( c => c.LevelKey ).ToHashSet() ?? [];
 				var levels = program.Levels.Count < 2 ? [ null ] : program.Levels.Where( l => keys.Count == 0 || keys.Contains( l.Key ) ).Select( l => (ProgramLevel?)l ).ToList();
 
-				foreach ( var level in levels ) yield return choice with { Schedule = schedule?.Name, Level = level?.Name, ScheduleKey = schedule?.Key, LevelKey = level?.Key };
+				foreach ( var level in levels ) yield return choice with
+				{
+					Schedule = severalSchedules ? schedule?.Name : null,
+					ScheduleKey = schedule?.Key,
+					Level = level?.Name,
+					LevelKey = level?.Key
+				};
 			}
 		}
 	}

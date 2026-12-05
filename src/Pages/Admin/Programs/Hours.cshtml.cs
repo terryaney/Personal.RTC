@@ -124,7 +124,7 @@ public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramSt
 	/// <summary>The levels (the grid's columns) and every schedule's rows, as posted or as saved.</summary>
 	public string EditorJson() => JsonSerializer.Serialize( new
 	{
-		levels = Current!.Levels.Select( l => new { key = l.Key, name = l.Name, label = l.ShortName ?? l.Name } ),
+		levels = Current!.Levels.Select( l => new { key = l.Key, name = l.Name, label = l.MediumName ?? l.Name } ),
 		schedules = Input.Schedules.Select( s => new
 		{
 			rows = s.Rows.Select( r => new

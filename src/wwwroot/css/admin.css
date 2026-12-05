@@ -686,6 +686,8 @@ body.admin-dragging {
 .admin-modal-title-icon { display: flex; align-items: center; gap: .5rem; }
 .admin-modal-title-icon svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--rtc-blue); }
 
+.admin-auto-open-times { max-height: 17rem; }
+
 /* A list of steps, all shown at once, with the steps bar's dots (the AI Brochure Import dialog). */
 .admin-step-list { margin: 0; padding: 0; list-style: none; }
 .admin-step-item { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: 1rem; padding-bottom: 1.5rem; }
@@ -1134,6 +1136,8 @@ main h2.h5 {
 	margin: 0;
 	clip-path: inset(-2rem -2rem -2rem 0);
 }
+
+.admin-submenu-panel .dropdown-item-text { max-width: 17rem; }
 
 .admin-submenu.is-open > .admin-submenu-panel,
 .admin-submenu[data-submenu-hover]:hover > .admin-submenu-panel {
@@ -1916,6 +1920,7 @@ main h2.h5 {
 }
 .admin-row-edit-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
 .admin-row-edit-field { flex: 1 1 calc(40% - .75rem); min-width: 12rem; }
+[data-program-step="levels"] .admin-row-edit-field { flex-basis: calc(25% - .75rem); min-width: 10rem; }
 .admin-row-edit-field .form-label { margin-bottom: .25rem; font-size: .8125rem; font-weight: 600; }
 /* Every label box is one height, so the inputs, the first chip line and Cancel and Done share a line. */
 .admin-row-edit-field > .form-label, .admin-row-edit-field > .admin-label-row { display: flex; align-items: center; height: 1.5rem; margin-bottom: .25rem; }

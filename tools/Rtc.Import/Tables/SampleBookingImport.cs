@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Import.Report;
+using Rtc.Web.Pages.Courts;
 
 namespace Rtc.Import.Tables;
 
@@ -16,7 +17,8 @@ public static class SampleBookingImport
 	private const string CreatedBy = "import";
 
 	/// <param name="Name">The program's name for a Class / Program booking, the group's for a PCT booking (null is No Group); ignored otherwise.</param>
-	private sealed record Template( TimeOnly Start, TimeOnly End, BookingType Type, string? Name, int[] Courts );
+	private sealed record Template( TimeOnly Start, TimeOnly End, BookingType Type, string? Name, int[] Courts, ClassLink? Class = null, string? CourtDisplay = null );
+	private sealed record ClassLink( SiteProgram Program, ProgramSchedule Schedule, ProgramLevel Level );
 
 	private static readonly Template[] IndoorWeekday =
 	[
@@ -27,10 +29,6 @@ public static class SampleBookingImport
 		T( "12:00", "14:00", BookingType.PrivateLesson, null, 6 ),
 		T( "13:00", "14:00", BookingType.PrivateLesson, null, 1 ),
 		T( "15:00", "18:00", BookingType.PrivateLesson, null, 6 ),
-		T( "16:00", "17:30", BookingType.Program, "Junior Development", 1, 2, 3 ),
-		T( "16:00", "17:00", BookingType.Program, "Quickstart", 4 ),
-		T( "17:30", "19:30", BookingType.Program, "Advanced Player Development", 3, 4 ),
-		T( "17:30", "19:00", BookingType.Program, "Junior Development", 1, 2 ),
 		T( "18:00", "19:30", BookingType.Reservation, null, 5 ),
 		T( "18:00", "20:00", BookingType.PrivateLesson, null, 6 ),
 		T( "19:00", "20:30", BookingType.Pct, "Hanson Group", 1, 2 ),
@@ -40,15 +38,11 @@ public static class SampleBookingImport
 
 	private static readonly Template[] IndoorSaturday =
 	[
-		T( "8:00", "10:00", BookingType.Program, "Junior Development", 1, 2, 3, 4 ),
 		T( "8:00", "12:00", BookingType.PrivateLesson, null, 5 ),
 		T( "9:00", "13:00", BookingType.PrivateLesson, null, 6 ),
-		T( "10:00", "11:00", BookingType.Program, "Quickstart", 1, 2 ),
-		T( "10:00", "12:00", BookingType.Program, "Advanced Player Development", 3, 4 ),
 		T( "11:00", "12:30", BookingType.Reservation, null, 1 ),
 		T( "12:00", "13:30", BookingType.Reservation, null, 2 ),
 		T( "12:30", "14:00", BookingType.Reservation, null, 3 ),
-		T( "15:30", "17:00", BookingType.Program, "Saturday Afternoon Live", 1, 2, 3, 4 ),
 		T( "15:30", "17:00", BookingType.Reservation, null, 5 ),
 		T( "16:00", "18:00", BookingType.PrivateLesson, null, 6 ),
 		T( "17:00", "18:30", BookingType.Reservation, null, 1, 2 ),
@@ -72,8 +66,6 @@ public static class SampleBookingImport
 	private static readonly Template[] OutdoorDay =
 	[
 		T( "8:00", "9:30", BookingType.Reservation, null, 7 ),
-		T( "8:30", "12:00", BookingType.Program, "Junior Development", 1, 2, 3, 4 ),
-		T( "9:00", "10:00", BookingType.Program, "Quickstart", 5, 6 ),
 		T( "10:00", "11:30", BookingType.Reservation, null, 8, 9 ),
 		T( "13:00", "15:00", BookingType.PrivateLesson, null, 14 ),
 		T( "17:00", "18:30", BookingType.Reservation, null, 10 ),
@@ -102,7 +94,7 @@ public static class SampleBookingImport
 		var random = new Random( 2026 );
 		var lessons = await LessonPrices.LoadAsync( db );
 		var weights = members.Sum( m => m.Bookings + 1 );
-		var series = new Dictionary<(int Site, DayOfWeek Day, Template Template), BookingSeries>();
+		var series = new Dictionary<(int Site, DayOfWeek Day, BookingType Type, string? Name, TimeOnly Start, TimeOnly End, string? Schedule, string? Level), BookingSeries>();
 
 		bool Held( int courtId, DateOnly date, Template t )
 		{
@@ -114,20 +106,26 @@ public static class SampleBookingImport
 
 		foreach ( var site in sites.OrderBy( s => s.Id ) )
 		{
+			var siteCourts = courts.Where( c => c.SiteId == site.Id ).ToDictionary( c => c.Number );
+			var sitePrograms = programs.Where( p => p.SiteId == site.Id ).ToList();
+			var juniorClasses = sitePrograms.Where( p => p.Slug is "junior-development" or "advanced-player-development" or "quickstart" ).ToList();
 			for ( var date = first; date <= last; date = date.AddDays( 1 ) )
 			{
 				var day = hours.For( site.Id, date );
 				var playing = new List<(Member Member, TimeOnly Start, TimeOnly End)>();
 
-				foreach ( var template in Templates( site.Code, date ) )
+				foreach ( var template in ClassTemplates( site.Code, juniorClasses, date, siteCourts.Keys ).Concat( Templates( site.Code, date ) ) )
 				{
 					if ( Cut( template, day.Ranges ) is not { } cut ) continue;
+					if ( cut.Class is not null && ( cut.Start != template.Start || cut.End != template.End ) ) continue;
 
-					var free = cut.Courts.Where( number => !Held( courts.Single( c => c.SiteId == site.Id && c.Number == number ).Id, date, cut ) ).ToArray();
+					var available = cut.Courts.Where( number => siteCourts.TryGetValue( number, out var court ) && !Held( court.Id, date, cut ) );
+					var free = ( cut.Class is null ? available : available.Take( 1 ) ).ToArray();
 					if ( free.Length == 0 ) continue;
 					cut = cut with { Courts = free };
 
-					var program = cut.Type == BookingType.Program ? programs.FirstOrDefault( p => p.SiteId == site.Id && string.Equals( p.Name, cut.Name, StringComparison.OrdinalIgnoreCase ) ) : null;
+					var link = cut.Class;
+					var program = link?.Program ?? ( cut.Type == BookingType.Program ? sitePrograms.FirstOrDefault( p => string.Equals( p.Name, cut.Name, StringComparison.OrdinalIgnoreCase ) ) : null );
 
 					var booking = new Booking
 					{
@@ -139,22 +137,26 @@ public static class SampleBookingImport
 						Type = cut.Type,
 						PctGroup = cut.Type == BookingType.Pct && cut.Name is not null ? groups[ cut.Name ] : null,
 						ProgramName = cut.Type == BookingType.Program ? cut.Name : null,
+						ProgramScheduleKey = link?.Schedule.Key,
+						ProgramSchedule = link?.Schedule.Name,
+						ProgramLevelKey = link?.Level.Key,
+						ProgramLevel = link?.Level.Name,
 						Instructor = cut.Type == BookingType.PrivateLesson && instructors.Count > 0 ? instructors[ random.Next( instructors.Count ) ] : null,
-						CourtDisplay = cut.Name == "Quickstart" ? QuickstartLevels( cut.Start, cut.End ) : null,
+						CourtDisplay = cut.CourtDisplay,
 						CreatedBy = CreatedBy,
 						CreatedAt = now
 					};
 
 					if ( cut.Type is BookingType.Pct or BookingType.Program )
 					{
-						var key = ( site.Id, date.DayOfWeek, template );
+						var key = ( site.Id, date.DayOfWeek, template.Type, template.Name, template.Start, template.End, booking.ProgramScheduleKey, booking.ProgramLevelKey );
 
 						if ( !series.TryGetValue( key, out var rule ) )
 						{
 							series[ key ] = rule = new BookingSeries
 							{
 								Site = site,
-								Weekdays = date.DayOfWeek == DayOfWeek.Sunday ? RateDays.Sunday : (RateDays)( 1 << ( (int)date.DayOfWeek - 1 ) ),
+								Weekdays = BookingDialog.DayFlag( date ),
 								Start = cut.Start,
 								End = cut.End,
 								FirstDate = date,
@@ -162,6 +164,10 @@ public static class SampleBookingImport
 								PctGroup = booking.PctGroup,
 								SiteProgram = program,
 								ProgramName = booking.ProgramName,
+								ProgramScheduleKey = booking.ProgramScheduleKey,
+								ProgramSchedule = booking.ProgramSchedule,
+								ProgramLevelKey = booking.ProgramLevelKey,
+								ProgramLevel = booking.ProgramLevel,
 								CourtDisplay = booking.CourtDisplay,
 								CreatedBy = CreatedBy,
 								CreatedAt = now
@@ -175,9 +181,10 @@ public static class SampleBookingImport
 
 					foreach ( var number in cut.Courts )
 					{
-						var segment = new BookingSegment { Booking = booking, Court = courts.Single( c => c.SiteId == site.Id && c.Number == number ), Start = cut.Start, End = cut.End };
+						var segment = new BookingSegment { Booking = booking, Court = siteCourts[ number ], Start = cut.Start, End = cut.End };
 						segment.FillSlots( date );
 						booking.Segments.Add( segment );
+						foreach ( var slot in segment.Slots ) held.Add( ( segment.Court.Id, date, slot.Slot ) );
 					}
 
 					var count = cut.Type switch
@@ -212,7 +219,7 @@ public static class SampleBookingImport
 					db.Bookings.Add( booking );
 					table.Row(
 						site.Name, date.ToString( "ddd MMM d", CultureInfo.InvariantCulture ), SiteHours.Clock( cut.Start ), SiteHours.Clock( cut.End ), cut.Type,
-						cut.Type == BookingType.Pct ? PctGroup.PublicLabel( booking.PctGroup ) : booking.ProgramName ?? booking.Instructor, string.Join( ", ", cut.Courts ),
+						cut.Type == BookingType.Pct ? PctGroup.PublicLabel( booking.PctGroup ) : BookingSave.ProgramTitle( booking.ProgramName, booking.ProgramLevel ) ?? booking.Instructor, string.Join( ", ", cut.Courts ),
 						string.Join( ", ", booking.Players.Select( p => $"{p.Name} ({p.CourtRate?.Name ?? "Private Lesson"}{( p.PaidBy is { } paid ? $", {paid}" : "" )})" ) )
 					);
 				}
@@ -220,15 +227,53 @@ public static class SampleBookingImport
 		}
 	}
 
-	/// <returns>"QS1 4:00-4:30, QS2 4:30-5:00": Quickstart's two levels sharing its booking, a sample Court Display line.</returns>
-	private static string QuickstartLevels( TimeOnly start, TimeOnly end )
+	private static IEnumerable<Template> ClassTemplates( string site, IEnumerable<SiteProgram> programs, DateOnly date, IEnumerable<int> courts )
 	{
-		var middle = start.AddMinutes( ( end - start ).TotalMinutes / 2 );
+		foreach ( var program in programs.OrderBy( p => p.Slug == "quickstart" ? 0 : 1 ).ThenBy( p => p.Sort ) )
+		{
+			int[] preferred = ( program.Slug, site, date.DayOfWeek ) switch
+			{
+				( "quickstart", "outdoor", _ ) => [ 5, 6 ],
+				( "quickstart", _, DayOfWeek.Saturday ) => [ 1, 2 ],
+				( "quickstart", _, _ ) => [ 4 ],
+				( "advanced-player-development", _, _ ) => [ 3, 4 ],
+				_ => [ 1, 2, 3, 4 ]
+			};
+			var courtOrder = preferred.Concat( courts.Order() ).Distinct().ToArray();
+			foreach ( var schedule in program.Schedules.Where( s => s.Sessions.Count == 0 || s.Sessions.Any( x =>
+				x.Ranges.Any( r => r.First <= date && date <= r.Last ) && !x.Skips.Any( r => r.First <= date && date <= r.Last ) ) ) )
+			{
+				var times = ( from level in program.Levels
+					from row in schedule.Hours
+					where row.Days.Contains( date.DayOfWeek )
+					from cell in row.Cells
+					where cell.LevelKey == level.Key
+					from time in cell.Times
+					select ( Level: level, Time: time, row.Label ) ).GroupBy( t => ( t.Level, t.Time ) )
+					.Select( g => ( g.Key.Level, g.Key.Time, Label: g.Select( t => t.Label ).FirstOrDefault( l => l is not null ) ) ).ToList();
 
-		return $"QS1 {Short( start )}-{Short( middle )}, QS2 {Short( middle )}-{Short( end )}";
+				if ( program.Slug == "quickstart" )
+				{
+					foreach ( var first in times.Where( t => t.Level.Name == "Quickstart I" ) )
+					{
+						var next = times.FirstOrDefault( t => t.Level.Name == "Quickstart II" && t.Time.Start == first.Time.End );
+						if ( next.Time is not { } second || !FitsSlots( first.Time.Start, second.End ) ) continue;
+						var display = $"QS1 {Short( first.Time.Start )}-{Short( first.Time.End )}, QS2 {Short( second.Start )}-{Short( second.End )}";
+						yield return new( first.Time.Start, second.End, BookingType.Program, program.Name, courtOrder, new( program, schedule, first.Level ), display );
+					}
+					continue;
+				}
+
+				foreach ( var (level, time, label) in times.OrderBy( t => t.Time.Start ).Where( t => FitsSlots( t.Time.Start, t.Time.End ) ) )
+					yield return new( time.Start, time.End, BookingType.Program, program.Name, courtOrder, new( program, schedule, level ), label );
+			}
+		}
 
 		static string Short( TimeOnly time ) => $"{( time.Hour + 11 ) % 12 + 1}:{time.Minute:00}";
+		static bool FitsSlots( TimeOnly start, TimeOnly end ) => end > start && start.Ticks % SlotTicks == 0 && end.Ticks % SlotTicks == 0;
 	}
+
+	private const long SlotTicks = BookingSegment.SlotMinutes * TimeSpan.TicksPerMinute;
 
 	private static IEnumerable<Template> Templates( string siteCode, DateOnly date ) => siteCode == "outdoor"
 		? OutdoorDay

@@ -50,7 +50,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 			{
 				BookingType.Reservation => "Reservation",
 				BookingType.Pct => r.GroupName ?? PctGroup.DefaultLabel,
-				BookingType.Program => names!.For( r.Program ).Title ?? "Class",
+				BookingType.Program => names!.For( r.Program ).BookingTitle ?? "Class",
 				BookingType.PrivateLesson => "Private Lesson",
 				_ => "Closed"
 			},

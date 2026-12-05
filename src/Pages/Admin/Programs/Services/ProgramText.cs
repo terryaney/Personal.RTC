@@ -18,7 +18,7 @@ public static partial class ProgramText
 		string.Join( "\n", new[] { notes, takeNote }.Where( t => !string.IsNullOrWhiteSpace( t ) ) ) is { Length: > 0 } joined ? joined : null;
 
 	public static IReadOnlyList<string> Describe( IEnumerable<ProgramLevel> levels ) =>
-		[ .. levels.Select( l => $"{l.Name}{( l.ShortName is null ? "" : $" (short: {l.ShortName})" )}{( l.Description is null ? "" : $"\n{l.Description}" )}" ) ];
+		[ .. levels.Select( l => $"{l.Name}{( l.MediumName is null ? "" : $" (medium: {l.MediumName})" )}{( l.ShortName is null ? "" : $" (short: {l.ShortName})" )}{( l.Description is null ? "" : $"\n{l.Description}" )}" ) ];
 
 	/// <param name="levels">The program's levels, naming each weekly hours cell.</param>
 	public static string Describe( ProgramSchedule schedule, IReadOnlyList<ProgramLevel> levels )

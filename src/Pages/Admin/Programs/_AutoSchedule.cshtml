@@ -1,7 +1,8 @@
 @model Rtc.Web.Pages.Admin.Programs.IndexModel
 <div class="modal fade" id="@IndexModel.AutoScheduleModalId" tabindex="-1" aria-labelledby="program-auto-schedule-title" data-bs-backdrop="static"
-	data-auto-schedule-modal data-url="@Url.Page( "/Admin/Programs/Index", "AutoSchedule", new { site = Model.SiteCode } )">
-	<div class="modal-dialog modal-dialog-scrollable">
+	data-auto-schedule-modal data-url="@Url.Page( "/Admin/Programs/Index", "AutoSchedule", new { site = Model.SiteCode } )"
+	data-availability-url="@Url.Page( "/Admin/Programs/Index", "ScheduleAvailability", new { site = Model.SiteCode } )">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
 		<form class="modal-content">
 			@Html.AntiForgeryToken()
 			<div class="modal-header">
@@ -11,7 +12,13 @@
 			<div class="modal-body">
 				<p class="fw-semibold" data-auto-name></p>
 				<div data-auto-setup>
-					<p class="text-body-secondary">Uses the saved weekly hours and sessions. Review any conflicts before booking the available dates.</p>
+					<div class="small mb-3" data-auto-dates></div>
+					<p class="small text-body-secondary mb-3" data-auto-hours></p>
+					<div class="row g-3 mb-3" data-auto-range>
+						<div class="col-6"><label class="form-label" for="program-auto-first">From</label><input class="form-control" type="date" id="program-auto-first" data-auto-first min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleFirst.ToString( "yyyy-MM-dd" )" /></div>
+						<div class="col-6"><label class="form-label" for="program-auto-last">Through</label><input class="form-control" type="date" id="program-auto-last" data-auto-last min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleLast.ToString( "yyyy-MM-dd" )" /></div>
+					</div>
+					<div class="mb-3" data-auto-availability></div>
 					<div class="mb-3">
 						<label class="form-label" for="program-auto-courts">Courts</label>
 						<div class="dropdown admin-picker">
@@ -25,12 +32,7 @@
 							</div>
 						</div>
 					</div>
-					<div class="row g-3 mb-2" data-auto-range>
-						<div class="col-6"><label class="form-label" for="program-auto-first">From</label><input class="form-control" type="date" id="program-auto-first" data-auto-first min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleFirst.ToString( "yyyy-MM-dd" )" /></div>
-						<div class="col-6"><label class="form-label" for="program-auto-last">Through</label><input class="form-control" type="date" id="program-auto-last" data-auto-last min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleLast.ToString( "yyyy-MM-dd" )" /></div>
-					</div>
 				</div>
-				<p data-auto-retry-note hidden>Check skipped dates again using their original series. Dates that are free will be added to that series.</p>
 				<p class="alert alert-danger" role="alert" data-auto-error hidden></p>
 				<p role="status" data-auto-summary tabindex="-1" hidden></p>
 				<div data-auto-conflicts hidden>

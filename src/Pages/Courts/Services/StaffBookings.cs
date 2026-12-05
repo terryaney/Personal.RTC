@@ -55,7 +55,7 @@ public static class StaffBookings
 						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, ball, move ) ),
 						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
 						BookingType.Pct => ( s.GroupName ?? PctGroup.DefaultLabel, CourtSchedule.Join( move ) ),
-						BookingType.Program => ( names!.For( s.Program ).Title ?? "Class", CourtSchedule.Join( s.CourtDisplay, move ) ),
+						BookingType.Program => ( names!.For( s.Program ).BookingTitle ?? "Class", CourtSchedule.Join( s.CourtDisplay, move ) ),
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )
 					};
 

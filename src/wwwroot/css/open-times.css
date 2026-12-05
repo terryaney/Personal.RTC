@@ -1,0 +1,187 @@
+:root {
+	--rtc-open-bg: #e3e8f0;
+	--rtc-booked-bg: repeating-linear-gradient(-45deg, #556075 0 6px, #626d82 6px 12px);
+	--rtc-booked-sm: repeating-linear-gradient(-45deg, #556075 0 3px, #626d82 3px 6px);
+}
+
+/* Open Times: every court's open time on one ruler, from now (or opening) to close */
+.rtc-ctl {
+	--lab: 5.5rem;
+}
+
+.rtc-ctl-ruler {
+	position: relative;
+	height: 2rem;
+	margin-left: var(--lab);
+	border-bottom: 2px solid var(--rtc-navy, #0b1a3a);
+}
+
+.rtc-ctl-ruler.has-now {
+	height: 3.1rem;
+}
+
+.rtc-ctl-tick {
+	position: absolute;
+	bottom: -2px;
+	height: .45rem;
+	border-left: 1px solid var(--rtc-navy, #0b1a3a);
+}
+
+.rtc-ctl-tick span {
+	position: absolute;
+	bottom: .65rem;
+	left: 0;
+	font-size: .74rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted, #4a5670);
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+
+.rtc-ctl-tick.is-start span {
+	transform: none;
+}
+
+.rtc-ctl-tick.is-end span {
+	transform: translateX(-100%);
+}
+
+/* "Now" is raised above the ruler, so the first hour mark after it always has room. */
+.rtc-ctl-tick.is-now {
+	height: 1.9rem;
+	border-left: 2px solid var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-ctl-tick.is-now span {
+	bottom: 1.65rem;
+	left: -2px;
+	font-weight: 700;
+	color: var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-ctl-body {
+	position: relative;
+}
+
+.rtc-ctl-lines {
+	position: absolute;
+	inset: 0 0 0 var(--lab);
+	z-index: 1;
+	pointer-events: none;
+}
+
+.rtc-ctl-lines i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	border-left: 1px dashed rgba(11, 26, 58, .18);
+}
+
+.rtc-ctl-row {
+	display: grid;
+	grid-template-columns: var(--lab) minmax(0, 1fr);
+	align-items: center;
+	padding: .3rem 0;
+	border-bottom: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-ctl-row > b {
+	font-size: .95rem;
+	font-stretch: 110%;
+	font-weight: 800;
+}
+
+.rtc-ctl-row .is-short {
+	display: none;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-ctl-row .is-short {
+		display: inline;
+	}
+}
+
+.rtc-ctl-track {
+	position: relative;
+	height: 1.6rem;
+	background: var(--rtc-booked-bg);
+}
+
+.rtc-ctl-open {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	padding: 0 .35rem;
+	overflow: hidden;
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--rtc-navy, #0b1a3a);
+	background: var(--rtc-open-bg);
+}
+
+/* Each bar carries both labels; its width class picks which one fits, and phones need twice the room. */
+.rtc-ctl-open > span {
+	display: none;
+}
+
+.rtc-ctl-open:is(.is-xl, .is-l, .is-m) .is-times,
+.rtc-ctl-open.is-s .is-start {
+	display: inline;
+}
+
+.rtc-ctl-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .3rem 1.1rem;
+	margin-top: .6rem;
+	font-size: .8rem;
+	color: var(--rtc-muted, #4a5670);
+}
+
+.rtc-ctl-key i {
+	display: inline-block;
+	width: 1.4rem;
+	height: .75rem;
+	margin-right: .35rem;
+	vertical-align: -.05rem;
+	background: var(--rtc-open-bg);
+	box-shadow: inset 0 0 0 1px rgba(11, 26, 58, .12);
+}
+
+.rtc-ctl-key i.off {
+	background: var(--rtc-booked-sm);
+}
+
+@media (max-width: 575.98px) {
+	.rtc-ctl {
+		--lab: 2.6rem;
+	}
+
+	.rtc-ctl-row > b {
+		font-size: .85rem;
+	}
+
+	.rtc-ctl-row .is-long {
+		display: none;
+	}
+
+	.rtc-ctl-tick.is-minor {
+		display: none;
+	}
+
+	.rtc-ctl-open:is(.is-l, .is-m, .is-s) .is-times,
+	.rtc-ctl-open:is(.is-m, .is-s) .is-start {
+		display: none;
+	}
+
+	.rtc-ctl-open.is-l .is-start {
+		display: inline;
+	}
+}
+

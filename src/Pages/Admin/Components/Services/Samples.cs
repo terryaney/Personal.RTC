@@ -386,10 +386,10 @@ public static class Samples
 			Active = true,
 			Levels =
 			[
-				new() { Key = "red", Name = "Red Ball", ShortName = "Red", Description = "Ages 8-10. A short court and a slower ball." },
-				new() { Key = "orange", Name = "Orange Ball", ShortName = "Orange", Description = "Ages 9-11. Three-quarter court, rallies and serves." },
-				new() { Key = "green", Name = "Green Dot", ShortName = "Green", Description = "Full court with a softer ball, first match play." },
-				new() { Key = "yellow", Name = "Yellow Ball", ShortName = "Yellow", Description = "Full court and ball; drills, points and doubles." }
+				new() { Key = "red", Name = "Red Ball", MediumName = "Red", Description = "Ages 8-10. A short court and a slower ball." },
+				new() { Key = "orange", Name = "Orange Ball", MediumName = "Orange", Description = "Ages 9-11. Three-quarter court, rallies and serves." },
+				new() { Key = "green", Name = "Green Dot", MediumName = "Green", Description = "Full court with a softer ball, first match play." },
+				new() { Key = "yellow", Name = "Yellow Ball", MediumName = "Yellow", Description = "Full court and ball; drills, points and doubles." }
 			],
 			Schedules =
 			[
@@ -451,6 +451,6 @@ public static class Samples
 	[
 		new() { Id = 1, SiteId = 1, Group = ProgramGroup.Junior, Slug = "quickstart", Name = "Quickstart", PriceCents = 9000, PriceUnit = "8 Week Session", Sort = 1, Active = true },
 		current,
-		new() { Id = 3, SiteId = 1, Group = ProgramGroup.Junior, Slug = "high-school-prep", Name = "High School Prep", ShortName = "HS Prep", PriceCents = 18000, PriceUnit = "Session", Sort = 3, Active = true }
+		new() { Id = 3, SiteId = 1, Group = ProgramGroup.Junior, Slug = "high-school-prep", Name = "High School Prep", MediumName = "HS Prep", PriceCents = 18000, PriceUnit = "Session", Sort = 3, Active = true }
 	];
 }

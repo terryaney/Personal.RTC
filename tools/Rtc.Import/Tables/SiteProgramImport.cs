@@ -8,16 +8,16 @@ namespace Rtc.Import.Tables;
 public static partial class SiteProgramImport
 {
 	/// <param name="Variant">A schedule of the program with the same slug (JD Evening, JD Saturday), folded into it.</param>
-	private sealed record Approved( string Slug, ProgramGroup Group, string? Variant = null, bool RecordDropInNames = false );
+	private sealed record Approved( string Slug, ProgramGroup Group, string? Variant = null, bool RecordDropInNames = false, string? ShortName = null );
 
 	private static readonly Dictionary<string, Approved> programs = new()
 	{
-		[ "Junior.Quickstart" ] = new( "quickstart", ProgramGroup.Junior ),
+		[ "Junior.Quickstart" ] = new( "quickstart", ProgramGroup.Junior, ShortName: "QS" ),
 		[ "Junior.JD.Evening" ] = new( "junior-development", ProgramGroup.Junior, "Evening" ),
-		[ "Junior.JD" ] = new( "junior-development", ProgramGroup.Junior ),
+		[ "Junior.JD" ] = new( "junior-development", ProgramGroup.Junior, ShortName: "JD" ),
 		[ "Junior.JD.Saturday" ] = new( "junior-development", ProgramGroup.Junior, "Saturday" ),
-		[ "Junior.APD" ] = new( "advanced-player-development", ProgramGroup.Junior ),
-		[ "Adult.InstructionalLeague" ] = new( "instructional-leagues", ProgramGroup.Adult, RecordDropInNames: true ),
+		[ "Junior.APD" ] = new( "advanced-player-development", ProgramGroup.Junior, ShortName: "APD" ),
+		[ "Adult.InstructionalLeague" ] = new( "instructional-leagues", ProgramGroup.Adult, RecordDropInNames: true, ShortName: "Leagues" ),
 		[ "Adult.GroupLessons" ] = new( "group-lessons", ProgramGroup.Adult ),
 		[ "Adult.DrillPlay" ] = new( "drill-and-play", ProgramGroup.Adult ),
 		[ "Adult.LiveBall" ] = new( "live-ball-games", ProgramGroup.Adult, RecordDropInNames: true ),
@@ -122,7 +122,7 @@ public static partial class SiteProgramImport
 		var table = report.Table(
 			"SiteProgram",
 			sourceRows: source.Programs.Sum( p => ( p.Indoor is null ? 0 : 1 ) + ( p.Outdoor is null ? 0 : 1 ) ),
-			"Site", "Group", "Sort", "Slug", "Name", "Lede", "Price", "Membership", "Levels", "Schedules", "Notes" );
+			"Site", "Group", "Sort", "Slug", "Name", "Short Name", "Lede", "Price", "Membership", "Levels", "Schedules", "Notes" );
 
 		var context = new Context( source, table );
 
@@ -166,6 +166,7 @@ public static partial class SiteProgramImport
 					Group = approved.Group,
 					Slug = approved.Slug,
 					Name = program.Name,
+					ShortName = approved.ShortName,
 					Lede = lede,
 					Active = true
 				};
@@ -210,13 +211,15 @@ public static partial class SiteProgramImport
 				foreach ( var row in group )
 				{
 					row.Sort = ++sort;
+					if ( site.Code == "indoor" && row.Slug == "junior-development" )
+						row.Levels = [ .. row.Levels.Select( l => l.Key == "beginners" && l.MediumName == "Beginner" ? l with { MediumName = null } : l ) ];
 					row.Rekey();
 					db.SitePrograms.Add( row );
 					table.Row(
-						name, row.Group, row.Sort, row.Slug, row.Name, row.Lede,
+						name, row.Group, row.Sort, row.Slug, row.Name, row.ShortName, row.Lede,
 						$"{Money( row.PriceCents )}{( row.PublicPriceCents is { } pub ? $" / {Money( pub )} public" : "" )}{( row.PriceUnit is null ? "" : $" per {row.PriceUnit}" )}",
 						row.Membership.ToString(),
-						string.Join( ", ", row.Levels.Select( l => l.ShortName is null ? l.Name : $"{l.Name} ({l.ShortName})" ) ),
+						string.Join( ", ", row.Levels.Select( l => l.MediumName is null ? l.Name : $"{l.Name} ({l.MediumName})" ) ),
 						string.Join( "\n\n", row.Schedules.Select( Describe ) ),
 						row.Notes );
 				}
@@ -258,14 +261,13 @@ public static partial class SiteProgramImport
 		return ( levels, lede.Count == 0 ? null : string.Join( "\n\n", lede ) );
 	}
 
-	/// <summary>A program with levels gets each column's heading as the level's short name where it differs; one without gets a level per heading (Terry, 2026-11-22).</summary>
 	private static List<ProgramLevel> LevelsFor( string programName, List<ProgramLevel> levels, List<SourceTable> tables, string where, Context context )
 	{
 		var columns = tables.SelectMany( t => t.Columns ).ToList();
 
 		if ( levels.Count > 0 )
 		{
-			return [ .. levels.Select( l => columns.FirstOrDefault( c => c.LevelKey == l.Key ) is { } column && column.Label != l.Name ? l with { ShortName = column.Label } : l ) ];
+			return [ .. levels.Select( l => columns.FirstOrDefault( c => c.LevelKey == l.Key ) is { } column && column.Label != l.Name ? l with { MediumName = column.Label } : l ) ];
 		}
 
 		var made = new List<ProgramLevel>();

@@ -3,6 +3,7 @@ import { changed, plain, startMenus, startRowEditor, stateChip } from "./program
 
 interface LevelValues {
 	name: string;
+	mediumName: string;
 	shortName: string;
 	description: string;
 }
@@ -16,13 +17,19 @@ export function startLevels( form: HTMLFormElement ): void {
 	if ( !body || !template || !editor || !none ) return;
 
 	const nameInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='name']" )!;
+	const mediumInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='mediumName']" )!;
 	const shortInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='shortName']" )!;
 	const descriptionInput = editor.querySelector<HTMLTextAreaElement>( "#level-description" )!;
 	const nameError = editor.querySelector<HTMLElement>( "[data-edit-error='name']" )!;
 
 	const rows = () => [ ...body.querySelectorAll<HTMLTableRowElement>( "tr[data-level]" ) ];
 	const field = ( row: HTMLTableRowElement, name: string ) => row.querySelector<HTMLInputElement>( `[data-level-field='${name}']` )!;
-	const valuesOf = ( row: HTMLTableRowElement ): LevelValues => ( { name: field( row, "name" ).value, shortName: field( row, "shortName" ).value, description: field( row, "description" ).value } );
+	const valuesOf = ( row: HTMLTableRowElement ): LevelValues => ( {
+		name: field( row, "name" ).value,
+		mediumName: field( row, "mediumName" ).value,
+		shortName: field( row, "shortName" ).value,
+		description: field( row, "description" ).value
+	} );
 
 	const renumber = () => {
 		rows().forEach( ( row, index ) => {
@@ -36,10 +43,12 @@ export function startLevels( form: HTMLFormElement ): void {
 
 	const write = ( row: HTMLTableRowElement, values: LevelValues ) => {
 		field( row, "name" ).value = values.name;
+		field( row, "mediumName" ).value = values.mediumName;
 		field( row, "shortName" ).value = values.shortName;
 		field( row, "description" ).value = values.description;
 		row.dataset.name = values.name;
 		row.querySelector( "[data-level-name]" )!.textContent = values.name;
+		row.querySelector( "[data-level-medium]" )!.textContent = values.mediumName;
 		row.querySelector( "[data-level-short]" )!.textContent = values.shortName;
 		const description = row.querySelector<HTMLElement>( "[data-level-description]" )!;
 		description.textContent = plain( values.description );
@@ -58,16 +67,19 @@ export function startLevels( form: HTMLFormElement ): void {
 		row.querySelectorAll<HTMLElement>( "[data-row-delete-part]" ).forEach( part => { part.hidden = state === "deleted"; } );
 	};
 
-	const edit = startRowEditor( form, editor, 4, row => {
-		const values = row ? valuesOf( row ) : { name: "", shortName: "", description: "" };
+	const edit = startRowEditor( form, editor, 5, row => {
+		const values = row ? valuesOf( row ) : { name: "", mediumName: "", shortName: "", description: "" };
 		nameInput.value = values.name;
+		mediumInput.value = values.mediumName;
 		shortInput.value = values.shortName;
 		descriptionInput.value = values.description;
 		descriptionInput.dispatchEvent( new Event( "input" ) );
 		nameError.hidden = true;
 		nameInput.classList.remove( "is-invalid" );
 	}, row => {
-		const values = { name: nameInput.value.trim(), shortName: shortInput.value.trim(), description: descriptionInput.value.trim() };
+		const values: LevelValues = {
+			name: nameInput.value.trim(), mediumName: mediumInput.value.trim(), shortName: shortInput.value.trim(), description: descriptionInput.value.trim()
+		};
 		const taken = rows().some( other => other !== row && other.dataset.state !== "deleted" && field( other, "name" ).value.trim().toLowerCase() === values.name.toLowerCase() );
 		if ( values.name.length === 0 || taken ) {
 			nameError.hidden = false;
@@ -126,7 +138,7 @@ export function startLevels( form: HTMLFormElement ): void {
 			}
 			else {
 				const original = JSON.parse( row.dataset.original ?? "{}" ) as Partial<LevelValues>;
-				write( row, { name: original.name ?? "", shortName: original.shortName ?? "", description: original.description ?? "" } );
+				write( row, { name: original.name ?? "", mediumName: original.mediumName ?? "", shortName: original.shortName ?? "", description: original.description ?? "" } );
 				setState( row, "" );
 			}
 			updateConfirm( form );

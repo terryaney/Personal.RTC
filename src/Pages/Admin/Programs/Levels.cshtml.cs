@@ -13,7 +13,7 @@ public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramS
 	[EditsTable( nameof( SiteProgram ) )]
 	public sealed class LevelsInput
 	{
-		public const string LevelsRule = "Add at least one level; each needs a name of 100 characters or fewer that no other level has, and its description only the values and formatting shown.";
+		public const string LevelsRule = "Add at least one level. Each needs a unique name of 100 characters or fewer. Use 50 characters or fewer for Medium Name and Short Name, and only the values and formatting shown for the description.";
 
 		[Rule( LevelsRule ), Display( Name = "Levels" )]
 		public List<LevelInput> Levels { get; set; } = [];
@@ -24,6 +24,7 @@ public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramS
 	{
 		public string? Key { get; set; }
 		public string? Name { get; set; }
+		public string? MediumName { get; set; }
 		public string? ShortName { get; set; }
 		public string? Description { get; set; }
 		public string? State { get; set; }
@@ -43,7 +44,7 @@ public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramS
 	{
 		if ( await LoadAsync() is not { } program ) return NotFound();
 
-		Input.Levels = [ .. program.Levels.Select( l => new LevelInput { Key = l.Key, Name = l.Name, ShortName = l.ShortName, Description = l.Description, State = "" } ) ];
+		Input.Levels = [ .. program.Levels.Select( l => new LevelInput { Key = l.Key, Name = l.Name, MediumName = l.MediumName, ShortName = l.ShortName, Description = l.Description, State = "" } ) ];
 
 		return PageWithForm();
 	}
@@ -55,7 +56,8 @@ public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramS
 		var kept = Input.Levels.Where( l => l.State != "deleted" ).ToList();
 		var names = kept.Select( l => l.Name?.Trim().ToLowerInvariant() ).ToList();
 		if ( kept.Count == 0 || names.Distinct().Count() < names.Count
-			|| kept.Any( l => string.IsNullOrWhiteSpace( l.Name ) || l.Name.Trim().Length > 100 || l.ShortName?.Trim().Length > 50 || Render( Text( l.Description ) ).Blocks ) )
+			|| kept.Any( l => string.IsNullOrWhiteSpace( l.Name ) || l.Name.Trim().Length > 100 || l.MediumName?.Trim().Length > 50 || l.ShortName?.Trim().Length > 50
+				|| Render( Text( l.Description ) ).Blocks ) )
 		{
 			AddError( nameof( Input.Levels ), LevelsInput.LevelsRule );
 		}
@@ -66,7 +68,7 @@ public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramS
 		foreach ( var level in kept )
 		{
 			var key = program.Levels.Any( l => l.Key == level.Key ) ? level.Key! : program.NewLevelKey();
-			levels.Add( new ProgramLevel { Key = key, Name = level.Name!.Trim(), ShortName = Text( level.ShortName ), Description = Text( level.Description ) } );
+			levels.Add( new ProgramLevel { Key = key, Name = level.Name!.Trim(), MediumName = Text( level.MediumName ), ShortName = Text( level.ShortName ), Description = Text( level.Description ) } );
 		}
 
 		program.Levels = levels;

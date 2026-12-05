@@ -65,7 +65,7 @@ public static class ClassTimes
 		return new View(
 			levels,
 			!( levels.Count == 1 && levels[ 0 ].DescriptionHtml == "" ),
-			program.Levels.Count == 1 ? [ "Time" ] : [ .. shown.Select( l => l.Level.ShortName ?? l.Level.Name ) ],
+			program.Levels.Count == 1 ? [ "Time" ] : [ .. shown.Select( l => l.Level.MediumName ?? l.Level.Name ) ],
 			rows,
 			classes.Count == 0 ? "" : HoursRow.NameOf( classes.SelectMany( h => h.Days ).Distinct().OrderBy( Weekday ) ),
 			times.Count == 0 ? "" : Span( times.Min( t => t.Start ), times.Max( t => t.End ) )

@@ -25,7 +25,7 @@ public static class FindAProgram
 		var ofSite = programs.Where( p => p.SiteId == site.Id ).ToList();
 
 		PriceLine Program( SiteProgram p ) => new(
-			p.ShortName ?? p.Name,
+			p.MediumName ?? p.Name,
 			$"~/{site.Code}/programs/{p.Slug}",
 			p.PriceCents is { } cents ? Money( cents ) : null,
 			p.PriceCents is not null && !string.IsNullOrWhiteSpace( p.PriceUnit ) ? $"/{p.PriceUnit.Trim().ToLowerInvariant()}" : null

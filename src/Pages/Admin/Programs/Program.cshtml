@@ -33,12 +33,20 @@
 				<div class="form-text">URL: @Model.PublicPathPrefix@Model.Current.Slug</div>
 			}
 		</div>
-		<div class="col-md-6">
+		<div class="col-sm-6 col-md-3">
+			<div class="admin-label-row">
+				<label asp-for="Input.MediumName" class="form-label"></label>
+				<button type="button" class="btn admin-help-btn" aria-label="About Medium Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by Find a Program, the Also for Juniors and Also for Adults &amp; Seniors price lists, and Page Not Found suggestions. Blank uses Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
+			</div>
+			<input asp-for="Input.MediumName" class="form-control" placeholder="@Model.Input.Name" />
+			<span asp-validation-for="Input.MediumName"></span>
+		</div>
+		<div class="col-sm-6 col-md-3">
 			<div class="admin-label-row">
 				<label asp-for="Input.ShortName" class="form-label"></label>
-				<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used when space is limited, such as Find a Program. Blank uses the Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
+				<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by Bookings on Full Schedule and Court Display. Blank uses Medium Name, then Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
 			</div>
-			<input asp-for="Input.ShortName" class="form-control" placeholder="@Model.Input.Name" />
+			<input asp-for="Input.ShortName" class="form-control" placeholder="@( Model.Input.MediumName ?? Model.Input.Name )" />
 			<span asp-validation-for="Input.ShortName"></span>
 		</div>
 		@if ( Model.Current is null )

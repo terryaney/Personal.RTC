@@ -26,6 +26,9 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		[Rule( SlugRule ), Display( Name = "URL" )]
 		public string? Slug { get; set; }
 
+		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Medium Name" )]
+		public string? MediumName { get; set; }
+
 		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Short Name" )]
 		public string? ShortName { get; set; }
 
@@ -88,6 +91,7 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		{
 			Name = program.Name,
 			Slug = program.Slug,
+			MediumName = program.MediumName,
 			ShortName = program.ShortName,
 			Price = Dollars( program.PriceCents ),
 			PublicPrice = Dollars( program.PublicPriceCents ),
@@ -156,6 +160,7 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		}
 
 		program.Name = name;
+		program.MediumName = Text( Input.MediumName );
 		program.ShortName = Text( Input.ShortName );
 		program.PriceCents = Cents( Input.Price );
 		program.PublicPriceCents = Cents( Input.PublicPrice );

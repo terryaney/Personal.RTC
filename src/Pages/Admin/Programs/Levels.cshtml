@@ -24,7 +24,7 @@
 	<div class="admin-table-card mb-2">
 		<table class="admin-table admin-edit-grid">
 			<thead>
-				<tr><th scope="col">Level</th><th scope="col">Short Name</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr>
+				<tr><th scope="col">Level</th><th scope="col">Medium Name</th><th scope="col">Short Name</th><th scope="col">Description</th><th scope="col"><span class="visually-hidden">Changes</span></th></tr>
 			</thead>
 			<tbody data-sort-url="" data-rows>
 				@foreach ( var row in Model.LevelRows )
@@ -46,8 +46,15 @@
 			</div>
 			<div class="admin-row-edit-field">
 				<div class="admin-label-row">
+					<label for="level-medium" class="form-label">Medium Name</label>
+					<button type="button" class="btn admin-help-btn" aria-label="About Medium Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by the Weekly Hours headings on the public site and in the program editor. Blank uses Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
+				</div>
+				<input id="level-medium" class="form-control" maxlength="50" data-edit-input="mediumName" />
+			</div>
+			<div class="admin-row-edit-field">
+				<div class="admin-label-row">
 					<label for="level-short" class="form-label">Short Name</label>
-					<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used when space is limited, such as the Weekly Hours headings. Blank uses the Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
+					<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by Bookings on Full Schedule and Court Display. Blank uses Medium Name, then Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
 				</div>
 				<input id="level-short" class="form-control" maxlength="50" data-edit-input="shortName" />
 			</div>

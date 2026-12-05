@@ -1,6 +1,6 @@
 # RTC: what Terry owes
 
-Refreshed 2026-12-03. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
+Refreshed 2026-12-04. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
@@ -8,8 +8,8 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md). Terry reviews each step before the next.
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
-- **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16), the booking dialog, closures, private lesson changes, Auto Schedule (step 17), and Full Schedule paging on 2026-12-03. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
-- **Next:** weekly hours as JSON. Read RTC-07 Tables "Sites and hours", RTC-04 "Site hours, seasons and closures", and RTC-05 pattern 46.
+- **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16), the booking dialog, closures, private lesson changes, Auto Schedule (step 17), and Full Schedule paging on 2026-12-03. Terry accepted the program scheduling revisions on 2026-12-04. The booking rules are in RTC-04, the implementation pattern is in RTC-05, and the naming and import decisions are in RTC-07. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
+- **Next:** start item 1 under "Next from Claude," Follow up tweaks to scheduling. Read RTC-04 "Booking dialog (staff)", "Auto Schedule from a program" and "Screens", and RTC-05 patterns 41 to 43. Answer Terry's Open Times typography question before changing that view.
 
 ## Waiting on you
 
@@ -17,14 +17,32 @@ No items awaiting review.
 
 ## Next from Claude (in this order)
 
-1. Program Scheduling Changes
-	- Looking and indoor programs...maybe importer only does a week or 2, but I was surprised that all the programs still offered 'Schedule'...and if only did a week or two, why didn't it offer the 'Retry' instead?  I guess I need to know logic of retry and schedule...or maybe we just have one menu label is dynamic, 'Schedule>' then on each schedule name (All) if nothing scheded or (Missing) if partially scheduled?
-	- Think Our schedule menu needs to expand to show levels, i.e. looking at Indoor -> Junior Development, there are 4 levels, each have their own court/hours etc.  
-	- In Modal for scheduling...
-		- When dates are known and we don't offer to/from date, lets repeat the schedule's dates and weekly hours via a summary instead of just the 'Uses the saved weekly hours...' statement.
-		- Move the to/from above courts in this same location when we need to provide dates.
-		- Above courts, on the first datte of schedule (not TODAY'S date), I'd like to show the 'open times' grid so they can see the courts. (I may want 'full schedule', I'm not sure, worried about real estate)
-		- Given 'court availabitly' we are going to add, wondering 
+1. Follow up tweaks to scheduling...
+	- When staff is signed in, make the TOP blue banner with hours and name sticky, that scrolls away and then the 'next' header was sticky.  Need them both sticky when logged in.
+	- Remove the Close Now button and add a sep and danger menu to staff dropdown menu as the third section (currently before the presentation group/section)
+	- Trying to see where I like Open Times view...I'm more and more not liking it and immediately switch to 'Full Schedule'.  I'm thinking of removing it.  Maybe we just hide toggle option so code is there and offer it to club questions to see if they see any use in it.  So lets make that switch...
+		- Switch order of toggler...Full Schedule | Open Times
+		- Hide toggler (or don't render) and default to Full Schedule
+		- Only other place I think we show other than court availability is auto schedule and booking modal...booking modal seems to show only schedule of hours of reservation, so need a partial render of shceuldes reservations...maybe the 'top and bottom' render to show stuff above the rendered hours kind of like how mobile does on left and right when only showing two courts and reservation spans court out of view.
+		- Before you change this, can you tell my why the 'Open Times' in auto schedule looks 'bolder' in the text than the regular one in Crt Availability page?
+		- On Full Schedule - move the legend below the chart left aligned.  Move 'ddd, MMM d' ABOVE the 7 day selector and use 'ddd, MMMM d' format instead.
+	- Tally Spending in the Date Filter dropdown, that has a bunch of 'built in options' to create a date range, but I want to replicate the 'date picker' that the Start / End inputs show.  So we wouldn't have input, just change 'ddd, MMMM d' above to '{icon} ddd, MMMM d' and the whole thing is a link and it pops up the same functionality provided in tallyspending.  The picker is a custom Vue 3 component with day, month, and year views.
+		C:\BTR\OpenSource\tally\src\tally\spending_report.js: DrillCalendar, plus its date-parsing/formatting helpers and month-name constants.
+		C:\BTR\OpenSource\tally\src\tally\spending_report.css: .drill-calendar styles and the CSS variables they reference.
+		C:\BTR\OpenSource\tally\src\tally\spending_report.html: example Start/End input wiring.
+	- When did we add 'Enabled' to a program and what does it do?
+	- Edit Booking modal - when editing a series, the callout for 'this one' or 'this and following' needs to be a danger call out.
+
+	- Auto Schedule 
+		- the dates, instead of {dot} seperated, we need a kcc table (full width) that is almost like the 'sessions' table on program page (same values, I'm just combining 2 tables)...
+			- cols: Session, Dates, Times
+			- final row - bold 'N classes to be scheduled.'
+		- No overflow y on courts or anything inside modal.  The page just needs to scroll if modal falls off bottom.
+		- "Open Times for Friday, December 18, 2026" heading...add '(First Day Needing Schedule)'
+
+	- Curious how 'advanced' will display court for the 'special days' (i.e. Advanced Saturday Match Play) - would be nice if we put that in the Court Display - would be even nicer if auto scheduler could separate that into an own 'program/shcedule' to book - actually need to know how hard this is, b/c the booking is diff than regular classes.  Regular classes only take 2-3 courts, while 'special days' take 4-6...so I don't want to make it a sep program, but...
+		- I need to be able to pick it seperately on booking modal
+		- Need to be able to auto schedule separately
 
 2. Aren't these done?  These were listed in 'later' and I moved them here b/c I think they are done.
 	- **Event galleries on Home:** maybe a "recent activity" carousel (Terry, 2026-11-21).
@@ -44,8 +62,14 @@ No items awaiting review.
 
 5. **Presentation polish:** revise the presentation script, show selected prototypes and build safeguards, then cover the public site and admin training. Do not request the final member file until after the presentation (RTC-10).
 	- The 'proto type' links in admin menu, nest them under the presentation section, and move presentation section all the way to the bottom of menu as an 'addition' so all 'normal' site menus are first to be seen.
+	- Need to ask club...- Indoor JD - 2 or 3 1hr classes of same level in a row, 4-5, 5-6, 6-7 Should that be a single 'block' series for 3hr or 3 1hr series?  With 1hr series would be easier to drop one of the hours and make avail to public if no one signed up for that hour??
 	- Do we need to update importer to only import classes and reservations during testing, when we do our final 'db create' do we just leave everything out?
 	- **Pros' Role and start year:** empty until the club answers (RTC-10). -> Make sure this is in question doc, then don't need to mention it to me anymore, all answers I get from questions, I'll come make an updated step in this document about what to do
+	- Make sure questing logged about whether or not members can log in and reserve.  RAC offers it so we might want to.  
+		- How far of window? Suggest smaller when users can do it.  3 days?
+		- Only one reserveation by member at a time (so would need a flag if reservation was made by staff or member)?  A limit per three days?
+		- Keep track of cancellations, if you cancel, can schedule online for a week?  Something liek that to prevent hogging reservations just to get it done before you even know if you want to play?
+		- Offer only 'I'd like to reserve' option for members then that 'queue' shows up automatically on staff dashboard and they work through it and made 'decisions'?  Booking obviously notifies the member.
 
 6. **Phase 5, cutover:** email through the club's Zoho account (Azure email service as fallback; SPF, DKIM), Hosting Bundle, staging site, club content review, swap `/rtc`, keep `/rtc-old` 30 days, and set up the court display shortcut (RTC-02).
 
@@ -53,19 +77,8 @@ No items awaiting review.
 - **Final polish:**
 	- **Image picker review:** you check which folder each image picker opens on (RTC-03 Media plan).
 	- **Hero photos:** you pick each site's hero photos on Site Details; the importer's list then matches.
-
+	- **Decide on 15 Min Increments:** determine if booking and schedule times should be in 15-minute increments to support QuickStart 45min classes and finer grain of scheduliing and who gets to use '15 min' increments?  Everyone?  Only QS?  Ask club.
 - **After First Release**
 	- **Refresh flicker:** Home jumps on refresh; measure layout shifts, then likely self-host Archivo with fallback metrics (RTC-08 history, 2026-11-28).
 	- **Phone review:** you review all mobile rendering after the first release (the session editor stacks today).
 	- **Rain plan:** Move Inside for outdoor classes and lessons, the Home banner and Move Back Outside. Deferred while outdoor courts are not in use (RTC-04).
-
-
-RTC
-
-In Program editor pages, we have Levels step...if only one level is added, can you determine what the default render of the schedule would be on the site for that class?  (I'm looking at Adult - Group Lessons - Indoor, it just says Day and Time for cols)  Is there a concept of rendering differently if no level descriptions are provided and/or if only one level and we have 'Default Level' default or something?  Does it just show 'Day' and 'Times' in the grid?  Logic would be if only one level and no description provided would trigger this I think.
-
-Need concept of a 'TestPath' and if ?test=1 is set it uses that property so I can have a completely isolated environment.  So we'd want to anchor test=1 on all anchors that are generated.  Camelot Core repo had a CamelotAnchorTagHelper.cs file.  You can read implementation, I don't want ref just to get this feature...but decide if you want to just replicate it or if you have a better suggestion to support this.
-
-Email Functionality?
-- Request courts from time range via email that the admins see and can work through and auto emxilas back requester
-- On schedule page for public add a 'Want to see your name in reservations?  Let the club know you approve displaying your name' and it emails or something and we can process flag those as needed
