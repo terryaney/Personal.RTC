@@ -67,6 +67,14 @@ Claude reworks this section with Terry:
 - **What's New Flyer Layouts** (`/prototype/whats-new-flyers.html`): 450px Width Cap, Full Column Width and Show More (Current). It opens on Show More with Per Flyer %. The two full-flyer options both keep the image's proportions and look identical whenever the column is 450px or narrower, including phones and the five-card desktop example. To demonstrate their difference, use a wide screen and Cards: 1 or 2, or a Featured flyer. The 450px cap is frozen in the prototype rather than relying on today's site CSS. Show More crops/fades the initial view and can expand it; also compare Flyer and Flyer (navigate on click). The old hash values `current`, `original` and `more` remain valid.
 - **Published files:** only these three approved HTML prototypes and their 32 referenced sample images are copied into `src\wwwroot\prototype`. They reuse the site's existing CSS, Bootstrap and logo. Source prototypes remain in `.vscode\Prototypes`; copies have their asset paths rebased for the site, including its `/rtc` path base. The other experimental prototypes are not published.
 
+### Future Ideas (to confirm)
+Show these as ideas set aside, and ask which the club wants considered (Terry, 2026-12-05).
+- **Packages and punch cards:** tracking what each player bought and has left (question 10; RTC-11).
+- **Payment notifications** (RTC-11).
+- **Booking history page** (RTC-11).
+- **Racket stringing tracker** (question 14).
+- **More desk reports:** see "Reports the desk would use" below.
+
 ### Questions (to confirm before done)
 - **Reports the desk would use:** would a printable day sheet help at the counter? Would staff use a Fees breakdown to reconcile player charges, a Court Use report to spot busy and quiet hours, or a Ball Machine report to track rentals and fees? Ask which, if any, they want and whether print or CSV would suit the job. These are suggestions, separate from Guest Audit and the requested Bookings CSV.
 - **Membership scope and existing billing:** ask question 3 before proposing more membership management. Demonstrate the minimum reservation directory and guest-fee report, then find out how dues are billed today, which system should remain authoritative, and whether a billing-file export would save staff work. Membership-dues collection and financial integration are not built.

@@ -1,9 +1,11 @@
 @page "/"
 @model Rtc.Web.Pages.Home.IndexModel
+@using Rtc.Web.Pages.Admin
 @using Rtc.Web.Pages.Shared
 @inject SiteValues Values
 @{
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Home;
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( "Home Page", Url.Page( "/Admin/HomePage/Index", new { site = AdminSite.Club } )! );
 	ViewData[ "Description" ] = "Indoor and outdoor tennis in Rochester, Minnesota: court time, lessons, leagues and programs for every age, open to the public.";
 
 	static string Rates( params (string Name, string Hourly)[] rates ) =>

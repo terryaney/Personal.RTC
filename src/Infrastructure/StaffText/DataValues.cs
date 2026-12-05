@@ -17,8 +17,8 @@ public static class DataValues
 	/// <param name="Raw">For code: decimal dollars (Money), decimal (Percent), DateOnly, int (Number) or the text; null when blank.</param>
 	public sealed record Value( string Name, string Group, string Label, string? Text, ValueKind Kind, object? Raw );
 
-	/// <param name="Kind">"Page Text", "What's New", "Event", "Razor Page" or "Code".</param>
-	/// <param name="Name">The text's block ("Indoor › Court Time"), the update's title or the file's name.</param>
+	/// <param name="Kind">"Page Text", "What's New", "Event", "Razor Page", "Code" or a public page's title.</param>
+	/// <param name="Name">The text's block ("Indoor › Court Time"), the update's title, the file's name or the public page's URL.</param>
 	/// <param name="Detail">Where in it, e.g. "Line 4"; null for a page text.</param>
 	/// <param name="Markdown">The page text's saved body; null for code.</param>
 	public sealed record UseLocation( string Id, string Kind, string Name, string? Detail, string? Markdown, CodeBlock? Code )
@@ -33,6 +33,12 @@ public static class DataValues
 	public sealed record CodeBlock( string File, int FirstLine, IReadOnlyList<int> Lines, IReadOnlyList<string> Code );
 
 	public sealed record Use( string Name, UseLocation Location );
+
+	// Must stay above codeLocations, whose initializer reads it.
+	private static readonly Dictionary<string, (string Title, string Url)> publicPages = new( StringComparer.Ordinal )
+	{
+		[ "Pages/Home/Index.cshtml" ] = ( "Home", "/" )
+	};
 
 	private static readonly UseLocation[] codeLocations = [ .. CodeValueUses.Blocks.Select( CodeLocation ) ];
 
@@ -344,10 +350,18 @@ public static class DataValues
 
 	private static UseLocation CodeLocation( (string File, int FirstLine, int[] Lines, string Code) block, int index )
 	{
-		var kind = block.File.EndsWith( ".cshtml", StringComparison.Ordinal ) || block.File.EndsWith( ".cshtml.cs", StringComparison.Ordinal ) ? "Razor Page" : "Code";
 		var lines = block.Lines.Length == 1 ? $"Line {block.Lines[ 0 ]}" : $"Lines {block.Lines[ 0 ]}-{block.Lines[ ^1 ]}";
+		var code = new CodeBlock( block.File, block.FirstLine, block.Lines, block.Code.Split( '\n' ) );
 
-		return new( $"code:{index}", kind, Path.GetFileName( block.File ), lines, null, new( block.File, block.FirstLine, block.Lines, block.Code.Split( '\n' ) ) );
+		if ( publicPages.TryGetValue( block.File, out var page ) )
+		{
+			var detail = CodeValueUses.Blocks.Count( b => b.File == block.File ) > 1 ? lines : null;
+			return new( $"code:{index}", page.Title, page.Url, detail, null, code );
+		}
+
+		var kind = block.File.EndsWith( ".cshtml", StringComparison.Ordinal ) || block.File.EndsWith( ".cshtml.cs", StringComparison.Ordinal ) ? "Razor Page" : "Code";
+
+		return new( $"code:{index}", kind, Path.GetFileName( block.File ), lines, null, code );
 	}
 
 	private static string SiteLabel( string code ) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase( code );

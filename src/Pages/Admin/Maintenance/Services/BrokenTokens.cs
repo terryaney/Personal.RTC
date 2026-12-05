@@ -82,7 +82,7 @@ public static class BrokenTokens
 		return text.ToString();
 	}
 
-	/// <returns>"`[indoor.dues.family.price](value)`: renamed; use `[…](value)`", or "…: removed; replace it or take it out".</returns>
+	/// <returns>"`&#91;indoor.dues.family.price](value)`: renamed; use `[…](value)`", or "…: removed; replace it or take it out".</returns>
 	private static string Fix( Token token ) =>
 		token.NewName is { } renamed
 			? $"`[{token.Name}](value)`: renamed; use `[{renamed}](value)`"

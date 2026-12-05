@@ -32,35 +32,11 @@ Decisions I made (answers go to RTC-16 Part C):
 
 ## Next from Claude (in this order)
 
-2. Aren't these done?  These were listed in 'later' and I moved them here b/c I think they are done.
-	- **Event galleries on Home:** maybe a "recent activity" carousel (Terry, 2026-11-21).
-		-> Done right?
-
-		**Reply** Home's **At the Club** album is built. Staff curate the photos on the Home Page editor, and visitors open them in the gallery viewer. The album is the approved Home treatment for this item.
-
-	- **Preview of a draft** on the public site (RTC-12).
-		-> I actually don't rmember what this is.  Remind me and I'll decide where it goes.
-
-		**Reply** This would let signed-in staff browse the public site using one site's Seasonal Maintenance Mode draft before applying its new hours, prices and program details. The draft editor and Apply/Discard are built. Public-page preview is still pending. [RTC-12](RTC-12-Brochure-Drafts.md#how-it-works-for-staff)
-
-	- **Patterns:** public page usage cards titled "{Page Title} · {url}" (pattern 19); every public page keeps its Edit link, `_PageHead`, component sheet entry and View Site Page (patterns 32, 34, 39).
-		-> Done right?
-
-		**Reply** The shared usage-card, public Edit, component sheet and admin **View Site Page** patterns are built. I confirmed examples in the code. The page-by-page review is where to check coverage across individual routes. Home and the standalone Court Display have their own headers.
-
-	- **The club:** the presentation and questions (RTC-10) and the page-by-page review (RTC-09), once the public site is in beta and you've reviewed it.
-		-> This is (5) below right?
-
-		**Reply** Yes. Step 5 covers preparing the presentation and club questions. RTC-09 is the list for the club's page-by-page review after your beta pass.
-
-	- **Not planned yet:** RTC-11 lists ideas set aside (packages and punch cards, payment notifications, booking history page, and others). RTC-10 also asks whether the club wants a racket stringing tracker and which additional reports the desk would use.
-		-> This is (5) below right?  Lets make sure my presentation has the 'future ideas' section listed in there for confirmation.
-
-		**Reply** Yes. Step 5 should add a dedicated **Future Ideas** section to the presentation. It should cover packages and punch cards, payment notifications, booking history, racket stringing and additional desk reports, so the club can confirm which ideas it wants to consider. RTC-10 already has some of those questions.
-
 3. **Weekly hours as JSON:** store a season's weekly hours on `SiteSeason` like a program's, so History shows and restores them; complete before release. **Read:** RTC-07 Tables "Sites and hours", RTC-04 "Site hours, seasons and closures", RTC-05 pattern 46.
 
-4. **Test DB environment:** need concept of a test db environment where I can completely play around.  If ?test=1 and someone is loggged in we should just append `_Test` to the `DataPath` property.  So we'd want to anchor test=1 on all html anchors that are generated.  Camelot Core repo had a CamelotAnchorTagHelper.cs file.  You can read implementation, I don't want project ref just to get this feature...but decide if you want to just replicate it or if you have a better suggestion to support this.
+4. **Test DB environment:** need concept of a test db environment where I can completely play around.  If ?test=1 and someone is loggged in we should just append `_Test` to the `DataPath` property.  So we'd want to anchor test=1 on all html anchors that are generated.  Camelot Core repo had a CamelotAnchorTagHelper.cs file.  You can read implementation, I don't want project ref just to get this feature...but decide if you want to just replicate it or if you have a better suggestion to support this.  Or maybe...
+
+In Seasonal Maintenance Mode, your changes (next year's prices, hours, programs) go to a private draft, and the public pages keep showing live until Apply. Preview would be a switch for signed-in staff that shows the public site from the draft, with a banner and a link back to live, so you can proofread before publishing. It was planned for after the public pages exist and before cutover, and they exist now. [RTC-12](RTC-12-Brochure-Drafts.md#how-it-works-for-staff)
 
 5. **Presentation polish:** revise the presentation script, show selected prototypes and build safeguards, then cover the public site and admin training. Do not request the final member file until after the presentation (RTC-10).
 	- The 'proto type' links in admin menu, nest them under the presentation section, and move presentation section all the way to the bottom of menu as an 'addition' so all 'normal' site menus are first to be seen.
