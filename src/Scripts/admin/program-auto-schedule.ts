@@ -20,6 +20,7 @@ interface ScheduleAction {
 	scheduleName: string;
 	menuLabel?: string;
 	hasSessions: boolean;
+	startsOn: string | null;
 }
 
 export function startAutoSchedule(): void {
@@ -36,6 +37,7 @@ export function startAutoSchedule(): void {
 	const summary = field( "summary" );
 	const first = field<HTMLInputElement>( "first" );
 	const last = field<HTMLInputElement>( "last" );
+	const startsOn = field<HTMLInputElement>( "start" );
 	const availability = field( "availability" );
 	const sessions = field( "sessions" );
 	const courtsButton = field<HTMLButtonElement>( "courts" );
@@ -54,6 +56,7 @@ export function startAutoSchedule(): void {
 	let busy = false;
 	let confirmed = false;
 	let changedCourts = false;
+	let saveStartOnly = false;
 	let availabilityRequest: AbortController | null = null;
 
 	const selectCourts = ( courts: number[] ) => {
@@ -70,11 +73,14 @@ export function startAutoSchedule(): void {
 		url.searchParams.set( "scheduleKey", choice.scheduleKey );
 		url.searchParams.set( "levelKey", choice.levelKey );
 		if ( choice.specialKey ) url.searchParams.set( "specialKey", choice.specialKey );
+		if ( choice.specialKey && startsOn.value ) url.searchParams.set( "startsOn", startsOn.value );
 		if ( !choice.hasSessions ) {
 			url.searchParams.set( "first", first.value );
 			url.searchParams.set( "last", last.value );
 		}
 		submit.disabled = courtsButton.disabled = true;
+		saveStartOnly = false;
+		submit.textContent = "Schedule";
 		sessions.replaceChildren();
 		availability.textContent = "Checking court availability...";
 		try {
@@ -91,7 +97,10 @@ export function startAutoSchedule(): void {
 			const grid = preview.querySelector<HTMLElement>( "[data-auto-grid]" );
 			if ( grid ) renderSchedulePreview( grid, JSON.parse( grid.dataset.autoGrid! ) as ScheduleView, Number( grid.dataset.from ), Number( grid.dataset.until ) );
 			if ( !changedCourts ) selectCourts( ( preview.dataset.suggestedCourts || "" ).split( "," ).filter( Boolean ).map( Number ) );
-			submit.disabled = courtsButton.disabled = !preview.dataset.firstClass;
+			saveStartOnly = preview.dataset.saveStart === "true";
+			if ( saveStartOnly ) submit.textContent = "Save Start Date";
+			courtsButton.disabled = !preview.dataset.firstClass;
+			submit.disabled = !preview.dataset.firstClass && !saveStartOnly;
 		} catch {
 			if ( request.signal.aborted ) return;
 			availability.textContent = "Could not load court availability.";
@@ -122,6 +131,9 @@ export function startAutoSchedule(): void {
 		field( "name" ).textContent = `${choice.programName} (${choice.scheduleName})`;
 		field( "setup" ).hidden = false;
 		field( "range" ).hidden = choice.hasSessions;
+		field( "start-field" ).hidden = !choice.specialKey;
+		startsOn.value = choice.startsOn ?? "";
+		startsOn.dispatchEvent( new Event( "date:refresh" ) );
 		first.required = last.required = !field( "range" ).hidden;
 		field( "conflicts" ).hidden = error.hidden = summary.hidden = true;
 		close.textContent = "Cancel";
@@ -132,6 +144,7 @@ export function startAutoSchedule(): void {
 
 	first.addEventListener( "change", loadAvailability );
 	last.addEventListener( "change", loadAvailability );
+	startsOn.addEventListener( "change", loadAvailability );
 	root.addEventListener( "hide.bs.modal", event => { if ( busy ) event.preventDefault(); } );
 	root.addEventListener( "hidden.bs.modal", () => {
 		availabilityRequest?.abort();
@@ -144,7 +157,7 @@ export function startAutoSchedule(): void {
 		if ( !action || !choice || busy || submit.hidden || submit.disabled ) return;
 		error.hidden = true;
 		const courts = pickedCourts();
-		if ( courts.length === 0 ) {
+		if ( courts.length === 0 && !saveStartOnly ) {
 			error.textContent = "Choose at least one court.";
 			error.hidden = false;
 			courtsButton.focus();
@@ -153,7 +166,8 @@ export function startAutoSchedule(): void {
 		courtPicker.hide();
 		busy = close.disabled = titleClose.disabled = submit.disabled = courtsButton.disabled = true;
 		const dates = field( "range" ).hidden ? { first: null, last: null } : { first: first.value, last: last.value };
-		const response = await postJson( root.dataset.url!, { programId: choice.programId, scheduleKey: choice.scheduleKey, levelKey: choice.levelKey, specialKey: choice.specialKey, courts, ...dates, confirmed }, form )
+		const start = choice.specialKey && startsOn.value || null;
+		const response = await postJson( root.dataset.url!, { programId: choice.programId, scheduleKey: choice.scheduleKey, levelKey: choice.levelKey, specialKey: choice.specialKey, courts, ...dates, startsOn: start, confirmed }, form )
 			.then( r => r.ok ? r.json() as Promise<ScheduleResult> : null ).catch( () => null );
 		busy = close.disabled = titleClose.disabled = submit.disabled = courtsButton.disabled = false;
 		if ( !response || response.error ) {
@@ -162,6 +176,8 @@ export function startAutoSchedule(): void {
 			return;
 		}
 		if ( response.status ) {
+			choice.startsOn = start;
+			action.dataset.dialogData = JSON.stringify( choice );
 			const name = choice.menuLabel ?? choice.scheduleName;
 			action.textContent = response.statusLabel ? `${name} (${response.statusLabel})` : name;
 			if ( response.status === "Complete" ) {
@@ -182,7 +198,8 @@ export function startAutoSchedule(): void {
 		close.textContent = confirmed ? "Cancel" : "Done";
 		const booked = response.booked === 1 ? "1 class booked." : `${response.booked} classes booked.`;
 		const skipped = response.conflicts.length === 1 ? "1 date skipped." : `${response.conflicts.length} dates skipped.`;
-		summary.textContent = confirmed ? "0 classes booked. Review the conflicts below. Book Available Dates checks availability again before saving."
+		summary.textContent = saveStartOnly ? start ? "Start date saved." : "Start date cleared."
+			: confirmed ? "0 classes booked. Review the conflicts below. Book Available Dates checks availability again before saving."
 			: response.conflicts.length > 0 ? `${booked} ${skipped} Use Schedule in the program menu to try the missing dates again.` : booked;
 		summary.hidden = false;
 		field( "conflict-title" ).textContent = confirmed ? "Conflicts" : "Skipped Dates";

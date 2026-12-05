@@ -12,9 +12,11 @@ internal static class AutoSchedule
 	internal sealed record Conflict( DateOnly Date, string Time, string Reason );
 	internal sealed record WeeklyTime( DayOfWeek Day, TimeOnly Start, TimeOnly End );
 	/// <summary>What's scheduled on its own in a schedule: a level's weekly rows, or one special day's times for that level.</summary>
-	internal sealed record Choice( ProgramLevel Level, HoursRow? Special = null )
+	internal sealed record Choice( ProgramLevel Level, HoursRow? Special = null, DateOnly? StartsOn = null )
 	{
 		internal string? SpecialKey => Special?.Key;
+		internal Choice Starting( IEnumerable<SpecialDayStart> starts ) =>
+			this with { StartsOn = starts.SingleOrDefault( s => s.SpecialKey == SpecialKey && s.LevelKey == Level.Key )?.StartsOn };
 		internal bool Is( WeeklyClass c ) => c.Level.Key == Level.Key && c.Special?.Key == SpecialKey;
 		internal bool Is( WeeklyBlock b ) => Is( b.Classes[ 0 ] );
 	}
@@ -85,7 +87,8 @@ internal static class AutoSchedule
 		if ( times.Count == 0 ) return new( [], Status.Ready, "Add weekly hours for this level first." );
 
 		var dates = times.SelectMany( slot => Dates( week.Schedule, slot.Day, FirstDay( slot, now ), first, last )
-			.Select( date => new Occurrence( slot, date ) ) ).OrderBy( o => o.Date ).ThenBy( o => o.Time.Start ).ToList();
+			.Select( date => new Occurrence( slot, date ) ) ).Where( o => choice.StartsOn is not { } start || o.Date >= start )
+			.OrderBy( o => o.Date ).ThenBy( o => o.Time.Start ).ToList();
 		if ( dates.Count == 0 ) return new( [], Status.Ready, NoUpcomingClasses );
 
 		var upcoming = bookings.Where( b => b.Date >= DateOnly.FromDateTime( now ) ).ToList();
@@ -162,7 +165,6 @@ internal static class AutoSchedule
 		var courts = await db.Courts.Where( c => c.SiteId == program.SiteId && c.Active ).ToDictionaryAsync( c => c.Number );
 		try
 		{
-			if ( courtNumbers is not { Length: > 0 } || courtNumbers.Any( c => !courts.ContainsKey( c ) ) ) return Error( "Choose one or more active courts at this site." );
 			if ( await RangeErrorAsync( db, program, schedule, today, first, last ) is { } rangeError ) return Error( rangeError );
 			var scopeFirst = await SeriesScopeStartAsync( db, program.SiteId, schedule, first, today );
 			var series = ForChoice( program, schedule, choice, await UpcomingSeries( db, program.SiteId, scopeFirst < today ? scopeFirst : today )
@@ -173,12 +175,17 @@ internal static class AutoSchedule
 			var week = weeks.Single( w => w.Schedule.Key == schedule.Key );
 			var plan = BuildPlan( weeks, week, choice, first, last, now, bookings, series );
 			if ( plan.Error is { } planError ) return Error( planError );
+			var savedStart = await db.SpecialDayStarts.SingleOrDefaultAsync( s => s.SiteProgramId == program.Id && s.SpecialKey == choice.SpecialKey && s.LevelKey == level.Key );
+			var startChanged = savedStart?.StartsOn != choice.StartsOn;
+			// A new start date can leave nothing to book and still has to be saved, with no courts chosen.
+			if ( ( plan.Missing.Count > 0 || !startChanged ) && ( courtNumbers is not { Length: > 0 } || courtNumbers.Any( c => !courts.ContainsKey( c ) ) ) )
+				return Error( "Choose one or more active courts at this site." );
 			var seriesIds = series.Select( s => s.Id ).ToArray();
 			var bookedCourts = ( await ClassBookings( db, program.SiteId ).Where( b => b.SeriesId != null && seriesIds.Contains( b.SeriesId.Value )
 				&& !b.IsException && b.CancelledAt == null && !b.MovedInside )
 				.Select( b => new { Id = b.SeriesId!.Value, Courts = b.Segments.OrderBy( s => s.Court.Number )
 					.Select( s => new SeriesCourt( s.Court.Number, s.Start, s.End ) ).ToList() } ).ToListAsync() ).ToLookup( b => b.Id, b => b.Courts );
-			var numbers = courtNumbers.Distinct().Order().ToArray();
+			var numbers = ( courtNumbers ?? [] ).Distinct().Order().ToArray();
 			var holds = new Dictionary<(DateOnly Date, int Court, int Slot), BookingSeries>();
 			var plans = new List<(BookingSeries Series, DateOnly LastDate, List<SeriesCourt> Courts, List<DateOnly> Free, List<DateOnly> Skipped)>();
 			var conflicts = new List<Conflict>();
@@ -239,6 +246,12 @@ internal static class AutoSchedule
 				added.AddRange( free.Select( d => MakeBooking( run, d, courts, staff, now ) ) );
 			}
 			db.Bookings.AddRange( added );
+			if ( startChanged )
+			{
+				if ( choice.StartsOn is not { } startsOn ) db.SpecialDayStarts.Remove( savedStart! );
+				else if ( savedStart is not null ) savedStart.StartsOn = startsOn;
+				else db.SpecialDayStarts.Add( new SpecialDayStart { SiteProgramId = program.Id, SpecialKey = choice.SpecialKey!, LevelKey = level.Key, StartsOn = startsOn } );
+			}
 			await db.SaveChangesAsync();
 			foreach ( var booking in added ) BookingHistory.Add( db, booking, HistoryAction.Added, null, BookingHistory.Snapshot( booking ), staff, now );
 			await db.SaveChangesAsync();

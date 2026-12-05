@@ -45,6 +45,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<BookingSegment> BookingSegments => Set<BookingSegment>();
 	public DbSet<BookingSlot> BookingSlots => Set<BookingSlot>();
 	public DbSet<BookingPlayer> BookingPlayers => Set<BookingPlayer>();
+	public DbSet<SpecialDayStart> SpecialDayStarts => Set<SpecialDayStart>();
 
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
 	{
@@ -168,6 +169,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.HasOne( s => s.SiteProgram ).WithMany().HasForeignKey( s => s.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( s => s.Event ).WithMany().HasForeignKey( s => s.EventId ).OnDelete( DeleteBehavior.Restrict );
 		} );
+
+		modelBuilder.Entity<SpecialDayStart>().HasIndex( s => new { s.SiteProgramId, s.SpecialKey, s.LevelKey } ).IsUnique();
 
 		modelBuilder.Entity<BookingSlot>( b =>
 		{

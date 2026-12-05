@@ -16,6 +16,11 @@
 						<div class="col-6"><label class="form-label" for="program-auto-first">From</label><input class="form-control" type="date" id="program-auto-first" data-auto-first min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleFirst.ToString( "yyyy-MM-dd" )" /></div>
 						<div class="col-6"><label class="form-label" for="program-auto-last">Through</label><input class="form-control" type="date" id="program-auto-last" data-auto-last min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleLast.ToString( "yyyy-MM-dd" )" /></div>
 					</div>
+					<div class="mb-3" data-auto-start-field>
+						<label class="form-label" for="program-auto-start">Start Date</label>
+						<input class="form-control" type="date" id="program-auto-start" data-auto-start aria-describedby="program-auto-start-help" />
+						<div class="form-text" id="program-auto-start-help">Optional. Class dates before it aren't scheduled.</div>
+					</div>
 					<div data-auto-sessions></div>
 					<div class="mb-3">
 						<label class="form-label" for="program-auto-courts">Courts</label>

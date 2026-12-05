@@ -1,5 +1,5 @@
 @model Rtc.Web.Pages.Admin.Programs.IndexModel.ScheduleAvailability
-<div data-suggested-courts="@string.Join( ",", Model.Courts )" data-first-class="@Model.Date?.ToString( "yyyy-MM-dd" )">
+<div data-suggested-courts="@string.Join( ",", Model.Courts )" data-first-class="@Model.Date?.ToString( "yyyy-MM-dd" )" data-save-start="@( Model.SaveStartOnly ? "true" : "false" )">
 	@if ( Model.Summary is { } summary )
 	{
 		<div class="admin-table-card mb-3" data-auto-session-table>

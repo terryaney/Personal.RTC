@@ -38,12 +38,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		string? LastChangedBy, IReadOnlyList<ScheduleOption> Schedules );
 	/// <param name="ItemName">The menu item under its schedule's heading: the level, or a special day's label; null for the schedule's dates alone.</param>
 	public sealed record ScheduleOption( string Key, string LevelKey, string? SpecialKey, string Name, string ScheduleName, string? ItemName, string Status,
-		string? DisabledReason, bool HasSessions );
-	public sealed record AutoScheduleInput( int ProgramId, string ScheduleKey, string LevelKey, int[]? Courts, DateOnly? First, DateOnly? Last, bool Confirmed, string? SpecialKey = null );
+		string? DisabledReason, bool HasSessions, DateOnly? StartsOn );
+	public sealed record AutoScheduleInput( int ProgramId, string ScheduleKey, string LevelKey, int[]? Courts, DateOnly? First, DateOnly? Last, bool Confirmed, string? SpecialKey = null,
+		DateOnly? StartsOn = null );
 	public sealed record ScheduleSession( string Name, string[] Dates, string? Skips );
 	public sealed record ScheduleSummary( ScheduleSession[] Sessions, string[] Times, int Count );
 	public sealed record ScheduleAvailability( DateOnly? Date, string? ClassTimes, CourtSchedule.View? Schedule, int[] Courts, string? Message = null,
-		ScheduleSummary? Summary = null, int From = 0, int Until = 0 );
+		ScheduleSummary? Summary = null, int From = 0, int Until = 0, bool SaveStartOnly = false );
 	public const string AutoScheduleModalId = "program-auto-schedule";
 	private const string LeaveDraftToSchedule = "Leave Seasonal Maintenance Mode to schedule classes.";
 
@@ -126,7 +127,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( input is null || !ModelState.IsValid ) return BadRequest();
 		if ( InDraft ) return new JsonResult( new { Error = LeaveDraftToSchedule } );
-		if ( await ScheduleTargetAsync( input.ProgramId,input.ScheduleKey, input.LevelKey, input.SpecialKey ) is not { } target ) return NotFound();
+		if ( await ScheduleTargetAsync( input.ProgramId, input.ScheduleKey, input.LevelKey, input.SpecialKey, input.StartsOn ) is not { } target ) return NotFound();
 		var (program, schedule, choice) = target;
 		var result = await AutoSchedule.RunAsync( db, program, schedule, choice, input.Courts, input.First, input.Last, input.Confirmed,
 			User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
@@ -134,12 +135,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return new JsonResult( new { result.Booked, result.Conflicts, result.Error, result.RequiresConfirmation, status, statusLabel = ScheduleStatusLabel( status ) } );
 	}
 
-	public async Task<IActionResult> OnGetScheduleAvailabilityAsync( int programId, string scheduleKey, string levelKey, string? specialKey, DateOnly? first, DateOnly? last )
+	public async Task<IActionResult> OnGetScheduleAvailabilityAsync( int programId, string scheduleKey, string levelKey, string? specialKey, DateOnly? first, DateOnly? last,
+		DateOnly? startsOn )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( !ModelState.IsValid ) return BadRequest();
 		if ( InDraft ) return Partial( "_AutoScheduleAvailability", new ScheduleAvailability( null, null, null, [], LeaveDraftToSchedule ) );
-		if ( await ScheduleTargetAsync( programId, scheduleKey, levelKey, specialKey ) is not { } target ) return NotFound();
+		if ( await ScheduleTargetAsync( programId, scheduleKey, levelKey, specialKey, startsOn ) is not { } target ) return NotFound();
 		var (program, schedule, choice) = target;
 		var now = ClubTime.Now( time );
 		var today = DateOnly.FromDateTime( now );
@@ -154,7 +156,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var plan = AutoSchedule.BuildPlan( weeks, week, choice, first, last, now, bookings, series );
 		var summary = SummarizeSchedule( week, choice, first, last, plan.Missing.Count );
 		if ( plan.Missing.FirstOrDefault() is not { } next )
-			return Partial( "_AutoScheduleAvailability", new ScheduleAvailability( null, null, null, [], plan.Error ?? "All classes on these dates are scheduled.", summary ) );
+		{
+			var saved = choice.Starting( await db.SpecialDayStarts.AsNoTracking().Where( s => s.SiteProgramId == programId ).ToListAsync() );
+			return Partial( "_AutoScheduleAvailability", new ScheduleAvailability( null, null, null, [], plan.Error ?? "All classes on these dates are scheduled.", summary,
+				SaveStartOnly: plan.Error is null && saved.StartsOn != choice.StartsOn ) );
+		}
 
 		var day = await CourtDay.LoadAsync( db, program.Site, next.Date );
 		var courts = AutoSchedule.SuggestedCourts( weeks, week, choice, next, bookings, series ).Intersect( day.Courts ).ToArray();
@@ -200,7 +206,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				Dialog: new RowMenu.SubmenuDialog( AutoScheduleModalId, JsonSerializer.Serialize( new
 				{
 					programId = program.Id, scheduleKey = choice.Key, levelKey = choice.LevelKey, specialKey = choice.SpecialKey, programName = program.Name,
-					scheduleName = choice.Name, menuLabel, hasSessions = choice.HasSessions
+					scheduleName = choice.Name, menuLabel, hasSessions = choice.HasSessions, startsOn = choice.StartsOn
 				} ), Disabled: choice.DisabledReason is not null || choice.Status == nameof( AutoSchedule.Status.Complete ),
 					DisabledReason: choice.DisabledReason == note ? null : choice.DisabledReason ),
 				DividerBefore: divider, Heading: heading );
@@ -215,12 +221,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		_ => null
 	};
 
-	private async Task<(SiteProgram Program, ProgramSchedule Schedule, AutoSchedule.Choice Choice)?> ScheduleTargetAsync( int programId, string scheduleKey, string levelKey, string? specialKey )
+	/// <param name="startsOn">The dialog's Start Date; ignored for a regular class.</param>
+	private async Task<(SiteProgram Program, ProgramSchedule Schedule, AutoSchedule.Choice Choice)?> ScheduleTargetAsync( int programId, string scheduleKey, string levelKey, string? specialKey,
+		DateOnly? startsOn )
 	{
 		if ( await Listed( AdminSite.FromRoute( HttpContext )! ).AsNoTracking().Include( p => p.Site ).SingleOrDefaultAsync( p => p.Id == programId ) is not { } program
 			|| program.Schedules.FirstOrDefault( s => s.Key == scheduleKey ) is not { } schedule
 			|| AutoSchedule.Choices( program, schedule ).FirstOrDefault( c => c.Level.Key == levelKey && c.SpecialKey == specialKey ) is not { } choice ) return null;
-		return ( program, schedule, choice );
+		return ( program, schedule, choice with { StartsOn = choice.Special is null ? null : startsOn } );
 	}
 
 	/// <param name="ids">The target group's order with the program in it, from a drag; empty from the row menu, which puts it last.</param>
@@ -318,6 +326,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var now = ClubTime.Now( time );
 		ILookup<int, AutoSchedule.ClassBooking>? bookings = null;
 		ILookup<int, BookingSeries>? series = null;
+		ILookup<int, SpecialDayStart>? starts = null;
 		if ( canBook )
 		{
 			AutoScheduleToday = DateOnly.FromDateTime( now );
@@ -327,6 +336,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			AutoScheduleLast = range.Last;
 			bookings = ( await AutoSchedule.LoadBookingsAsync( AutoSchedule.ClassBookings( db, site.Id ).Where( b => b.Date >= AutoScheduleToday ) ) ).ToLookup( b => b.ProgramId );
 			series = ( await AutoSchedule.UpcomingSeries( db, site.Id, AutoScheduleToday ).AsNoTracking().ToListAsync() ).ToLookup( s => s.SiteProgramId!.Value );
+			starts = ( await db.SpecialDayStarts.AsNoTracking().Where( s => s.SiteProgram.SiteId == site.Id ).ToListAsync() ).ToLookup( s => s.SiteProgramId );
 		}
 
 		Groups =
@@ -364,7 +374,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			return ( [ .. from week in weeks
 				from choice in AutoSchedule.Choices( program, week.Schedule )
 				where week.Blocks.Any( choice.Is ) || week.Ungrouped.Any( choice.Is )
-				select ScheduleChoice( program, weeks, week, choice, now, existing, runs ) ],
+				select ScheduleChoice( program, weeks, week, choice.Starting( starts![ program.Id ] ), now, existing, runs ) ],
 				AutoSchedule.HasUnbookedUnalignedStart( weeks, program.Levels.Count == 1, AutoScheduleFirst, AutoScheduleLast, now, existing ) );
 		}
 	}
@@ -383,7 +393,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var plan = AutoSchedule.BuildPlan( weeks, week, choice, AutoScheduleFirst, AutoScheduleLast, now, bookings, AutoSchedule.ForChoice( program, schedule, choice, series ) );
 		var reason = schedule.Sessions.Count == 0 && plan.Error == AutoSchedule.NoUpcomingClasses ? null : plan.Error;
 		return new( schedule.Key, level.Key, choice.SpecialKey, name, scheduleName, itemName,
-			reason is null ? plan.Status.ToString() : "", reason, schedule.Sessions.Count > 0 );
+			reason is null ? plan.Status.ToString() : "", reason, schedule.Sessions.Count > 0, choice.StartsOn );
 	}
 
 	private IQueryable<SiteProgram> Listed( string siteCode ) =>

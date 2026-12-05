@@ -4,6 +4,8 @@ Written 2026-12-05 from RTC-08 "Next from Claude" item 1. Two parts, built in or
 
 **Part A approved (Terry, 2026-12-05)**, with calendar keys and Enter no longer submitting added in review. Where RTC-05 pattern 14 differs from Part A below, pattern 14 is current.
 
+**Part B approved (Terry, 2026-12-05)** and filed in RTC-04, 05, 07 and 12. Part C, the special day start date he asked for in that review, is below.
+
 Terry's answers (2026-12-05):
 - A special day uses its schedule's session dates and breaks. It gets no dates of its own.
 - The date box takes typed `m/d/yyyy` and reformats it to `12/5/2026` on blur.
@@ -217,3 +219,20 @@ Stop the preview server. Put the review entry in RTC-08 and update "Start here".
 
 ### Known limit
 Court Display is saved text. A label renamed later updates the picker, Booking Saved and history. The Court Display line on bookings already made keeps the old label.
+
+---
+
+## Part C: special day start date (built 2026-12-05, awaiting review)
+
+Terry (2026-12-05): "Special day in Auto Schedule dialog should get optional start date. I don't want it in weekly hours."
+
+- **Dialog:** a special day's Auto Schedule dialog has an optional **Start Date** date box above the Session table. Regular classes don't.
+- **Effect:** class dates before it are left out of the count, the first-day schedule, the run, skipped-date retries and the menu status (`AutoSchedule.BuildPlan`, `Choice.StartsOn`). Skips already recorded on a series are kept.
+- **Saved:** per menu choice (program, special day key, level key) in a new `SpecialDayStart` table (`src/Data/Models/SpecialDayStart.cs`, unique on the three). It is booking data: not in Weekly Hours, History or a maintenance draft. No migration: the importer recreates the database.
+- **When:** a run saves it in the same transaction as its bookings and skips; a blank box removes it. Cancel at the conflicts saves nothing.
+- **Nothing left to book:** when a changed date leaves nothing to schedule, the button reads **Save Start Date** and no courts are needed.
+- **Known limit:** a Complete choice stays disabled, so a start date set too late can't be moved earlier from the dialog.
+
+### Record when Terry approves
+- RTC-07: the `SpecialDayStart` table (Tables, Reservations; the diagram) and a Decision log row.
+- RTC-04: the start date under "Auto Schedule from a program".
