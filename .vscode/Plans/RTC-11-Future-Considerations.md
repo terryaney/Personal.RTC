@@ -129,3 +129,14 @@ Questions for the later audit:
 - Decide whether an annual or seasonal close needs exports, archives or summary rollups. Identify which detailed records must remain for reporting, corrections and disputes before replacing them with totals.
 - Include personal data in historical snapshots, draft copies, backups and exports; deleting a live contact does not erase those copies.
 - Define safe purge operation: impact preview, permissions, confirmation, backup/recovery and how reports remain consistent. No new automatic purge or rollup is approved by this note.
+
+## Series gaps: check and fill (Terry, 2026-12-05)
+**Terry's idea:** "to let an edit booking on series check dates of program and detect misses and offer a 'fill in gaps' type feature?  But not sure."
+
+**Claude's ideas:**
+- A cheap first step: a read-only list of a class's program dates with no booking; staff book them by hand.
+- The fuller step: from Edit Booking on a series date, pick which missing dates to book on the series' courts, with Auto Schedule's conflict list.
+- A missed date can't be told from a deliberate cancellation (a holiday) once deletes are hard, and a moved class looks like a gap, so staff would choose the dates; never fill automatically.
+- A "delete all upcoming classes" action for a class choice, followed by a fresh Auto Schedule run, may cover the same need.
+
+**Bring back when** the club asks (RTC-10 question 18) or staff find missed classes. Related decisions are under discussion in [RTC-17](RTC-17-Booking-Delete-Edit-and-Auto-Schedule.md).

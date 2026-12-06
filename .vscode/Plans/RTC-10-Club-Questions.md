@@ -23,6 +23,8 @@ Started 2026-11-18. The only document the club staff see. It's given to them onc
 
 17. **Junior levels sharing a court.** Do two Junior Development or Quickstart levels ever run at the same time on the same court? If, for example, Beginners and Advanced Beginner share a court from 3 to 4pm, would one booking for Beginners with a Court Display note such as "Together with Advanced Beginner" tell the desk and players what they need? Which levels share courts, and how often? (RTC-04)
 
+18. **Fixing scheduled classes.** Classes can be scheduled on the courts all at once at the start of a season. After that, if some are deleted, added or moved, is changing them by hand on the schedule enough, or should the site check a class's dates and offer to fill any gaps? And when a booking is deleted, does the desk or the office ever need to look it up afterward (who cancelled and when, a refund or a payment question)? (RTC-17, RTC-11)
+
 ## Club presentation (Terry's notes, left out of the staff copy)
 
 ### Prep

@@ -9,12 +9,14 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md), currently its follow-up [RTC-16](RTC-16-Date-Boxes-and-Special-Days.md). Terry reviews each step before the next.
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
 - **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16), the booking dialog, closures, private lesson changes, Auto Schedule (step 17), and Full Schedule paging on 2026-12-03. Terry accepted the program scheduling revisions on 2026-12-04, and approved the Full Schedule slices, the required series-scope choice, the Court Availability layout and the outside-hours demos on 2026-12-05 (filed in RTC-04 and RTC-05), and the date boxes (RTC-16 Part A) the same day (RTC-05 pattern 14). Also on 2026-12-05 Terry approved special days booked on their own (RTC-16 Part B) with its two maintenance mode safety changes (filed in RTC-04, 05, 07 and 12), and confirmed date boxes work on a real phone. The booking rules are in RTC-04, the implementation pattern is in RTC-05, and the naming and import decisions are in RTC-07. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
-- **Next:** the special day start date (RTC-16 Part C) is built and waiting on Terry's review under "Waiting on you". Once approved, file it as Part C "Record when Terry approves" says, then take the next item under "Next from Claude". **Read:** RTC-16 Part C.
+- **Next:** build [RTC-18](RTC-18-Simplify-History-Deletes-Series-and-Scheduling.md) (remove history site-wide, trim soft delete, hard delete bookings with an audit table, simpler series, Schedule Session) step by step from its step table. It supersedes RTC-17's proposals and RTC-16 Part C. Run it from one orchestrator session (Opus, medium effort) as RTC-18 "Orchestrator" describes. **Read:** RTC-18.
 - **Never:** Delete anything from 'Next from Claude' section unless specifically approved.  I don't want my notes removed and then I have to remember what to go review.  Sometimes your 'waiting on you' summaries don't cover everything I mentioned.
 
 ## Waiting on you
 
 ### Special day start date (RTC-16 Part C)
+Superseded by RTC-18 (Schedule Session removes the start date). Remove this section once RTC-18 step A1 is approved.
+
 Built 2026-12-05 and checked in the preview. The database has a new table and was re-imported with sample data.
 - **Where:** Indoor Programs, Junior Development's `...` menu, Schedule, **Advanced Saturday Match Play**. **Start Date** is above the Session table. Regular classes don't have it.
 - **Try:** type 2/1/2027. The count drops from 22 to 17 and the schedule below moves to Feb 6. After Schedule the choice reads Complete, also after a reload.
@@ -28,7 +30,7 @@ Decisions I made (answers go to RTC-16 Part C):
 3. **Saved apart from the program,** so Weekly Hours, History and maintenance drafts don't carry it, and changing it isn't recorded anywhere.
 
 **Your notes:**
-->
+-> THink all good.  WOrkign with opus and this may all change anyway.
 
 ## Next from Claude (in this order)
 
@@ -38,6 +40,8 @@ Decisions I made (answers go to RTC-16 Part C):
 
 In Seasonal Maintenance Mode, your changes (next year's prices, hours, programs) go to a private draft, and the public pages keep showing live until Apply. Preview would be a switch for signed-in staff that shows the public site from the draft, with a banner and a link back to live, so you can proofread before publishing. It was planned for after the public pages exist and before cutover, and they exist now. [RTC-12](RTC-12-Brochure-Drafts.md#how-it-works-for-staff)
 
+I want to also discuss a 'backup' plan for dbs in addition to our draft.  i.e. how often do we back up and what is cost and is it a scheduled windows job or what.
+
 5. **Presentation polish:** revise the presentation script, show selected prototypes and build safeguards, then cover the public site and admin training. Do not request the final member file until after the presentation (RTC-10).
 	- The 'proto type' links in admin menu, nest them under the presentation section, and move presentation section all the way to the bottom of menu as an 'addition' so all 'normal' site menus are first to be seen.
 	- Need to ask club...- Indoor JD - 2 or 3 1hr classes of same level in a row, 4-5, 5-6, 6-7 Should that be a single 'block' series for 3hr or 3 1hr series?  With 1hr series would be easier to drop one of the hours and make avail to public if no one signed up for that hour??
@@ -46,6 +50,8 @@ In Seasonal Maintenance Mode, your changes (next year's prices, hours, programs)
 	- **Enabled:** added to the Programs row menu on 2026-11-22 (`f4046d5`). It controls public visibility. Staff can still select disabled programs in bookings. Enabling requires complete levels and weekly hours. -> Make note of how John's class is not 'enabled' so it doesn't show anywhere on site 'publicly' except for bookings.  Do we need these types of classes hidden or just we don't put in brochure but they are avail on site if you look at programs.  I lean the latter.
 
 	  **Reply** John's demo is Enabled with Do Not List Class Publicly on, so it stays out of public listings and can still be opened by direct link or booked by staff. RTC-10 records your preference to list these classes on the site and leave them out of the brochure for the club to confirm.
+
+	- Need to learn about how 'good' our scheduling in in terms of series and modifying series...i.e. how does it compare to say apple/google calendar?
 
 	- Make sure questing logged about whether or not members can log in and reserve.  RAC offers it so we might want to.  
 		- How far of window? Suggest smaller when users can do it.  3 days?
