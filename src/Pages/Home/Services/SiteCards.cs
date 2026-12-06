@@ -31,14 +31,14 @@ public static class SiteCards
 				site.Name,
 				PublicLayout.ShortName( site ),
 				StaffText.Render( site.Summary, values, false, pathBase ).Html,
-				site.Photo is { IsDeleted: false } photo ? $"~/{photo.FilePath}" : null,
+				site.Photo is { } photo ? $"~/{photo.FilePath}" : null,
 				site.Address?.Replace( "\n", ", " ),
 				site.Phone,
 				PublicLayout.PhoneHref( site.Phone ),
 				site.MapUrl,
 				season is null ? null : Weekly( hours[ season.Id ] ),
 				season is null ? null : $"{season.FirstDate:MMM d} - {season.LastDate:MMM d}",
-				PhotoFocus: site.Photo is { IsDeleted: false } focused ? focused.Focus : null
+				PhotoFocus: site.Photo is { } focused ? focused.Focus : null
 			);
 		} ) ];
 	}

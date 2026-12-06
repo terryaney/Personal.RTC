@@ -3,18 +3,16 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
 /// <summary>Add Document: the PDF, its Title and its File Name, the <c>/documents/</c> URL that never changes; Save opens the document's page.</summary>
-public sealed class AddDocumentModel( DocumentUploads documents, TimeProvider time ) : PageModel
+public sealed class AddDocumentModel( DocumentUploads documents ) : PageModel
 {
 	public const string Heading = "Add Document";
 
 	public const string FileRule = "Add a PDF of up to 15 MB.";
 
-	[EditsTable( nameof( Document ) )]
 	public sealed class AddInput
 	{
 		[Display( Name = "PDF" )]
@@ -67,7 +65,7 @@ public sealed class AddDocumentModel( DocumentUploads documents, TimeProvider ti
 
 		if ( !ModelState.IsValid ) return Page();
 
-		var document = await documents.AddAsync( upload!.Bytes!, Input.Title.Trim(), fileName, IndexModel.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		var document = await documents.AddAsync( upload!.Bytes!, Input.Title.Trim(), fileName );
 
 		TempData[ "Message" ] = $"Added {document.Title} at {DocumentUploads.PublicPath( document.FileName )}.";
 

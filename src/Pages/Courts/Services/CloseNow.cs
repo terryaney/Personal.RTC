@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Admin.Seasons;
 
 namespace Rtc.Web.Pages.Courts;
@@ -59,9 +58,6 @@ public static class CloseNow
 		db.SiteExceptions.Add( exception );
 		await db.SaveChangesAsync();
 
-		ContentHistoryWriter.AddCreated( db, exception, Admin.Seasons.IndexModel.Title, ScheduleExceptionModel.CrumbFor( exception ), staff, now );
-		await db.SaveChangesAsync();
-
 		return null;
 	}
 
@@ -69,23 +65,18 @@ public static class CloseNow
 	public static async Task<bool> ReopenAsync( RtcDbContext db, Site site, string staff, DateTime now )
 	{
 		var today = DateOnly.FromDateTime( now );
-		var closed = await db.SiteExceptions.Where( e => e.SiteId == site.Id && e.IsCloseNow && !e.IsDeleted && e.FirstDate == today ).ToListAsync();
+		var closed = await db.SiteExceptions.Where( e => e.SiteId == site.Id && e.IsCloseNow && e.FirstDate == today ).ToListAsync();
 
 		if ( closed.Count == 0 ) return false;
 
-		foreach ( var exception in closed )
-		{
-			exception.IsDeleted = true;
-			ContentHistoryWriter.AddChanges( db, exception, Admin.Seasons.IndexModel.Title, ScheduleExceptionModel.CrumbFor( exception ), staff, now, HistoryAction.Deleted );
-		}
-
+		db.SiteExceptions.RemoveRange( closed );
 		await db.SaveChangesAsync();
 
 		return true;
 	}
 
 	public static Task<bool> IsClosedAsync( RtcDbContext db, int siteId, DateOnly today ) =>
-		db.SiteExceptions.AnyAsync( e => e.SiteId == siteId && e.IsCloseNow && !e.IsDeleted && e.FirstDate == today );
+		db.SiteExceptions.AnyAsync( e => e.SiteId == siteId && e.IsCloseNow && e.FirstDate == today );
 
 	/// <returns>From the current half hour to today's last closing, in minutes after midnight; null with no open time left.</returns>
 	private static async Task<(int From, int Until)?> WindowAsync( RtcDbContext db, Site site, DateTime now )

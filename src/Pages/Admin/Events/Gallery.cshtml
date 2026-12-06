@@ -11,10 +11,6 @@
 	var found = Model.Query is null ? "" : " Found";
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <p class="small text-body-secondary">This occurrence's own photos, shown on its event page in this order. They're also in the image picker under the event.</p>
 
 <div data-media-upload="@Url.Page( GalleryModel.PageName, "Upload", new { site = AdminSite.Club, eventId = Model.EventId, id = Model.Id } )" data-media-append data-media-noun="@GalleryModel.Noun"

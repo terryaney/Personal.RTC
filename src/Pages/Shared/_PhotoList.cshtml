@@ -37,7 +37,7 @@ else
 						</td>
 						<td class="text-end">
 							<form method="post" asp-page-handler="RemovePhoto" asp-all-route-data="Model.Route"
-								  data-confirm="@photo.FileName will no longer show @owner.Where. View History can restore it." data-confirm-title="Remove This Photo?" data-confirm-button="Remove" data-confirm-tone="danger">
+								  data-confirm="@photo.FileName will no longer show @owner.Where." data-confirm-title="Remove This Photo?" data-confirm-button="Remove" data-confirm-tone="danger">
 								<input type="hidden" name="photoId" value="@photo.Id" />
 								<button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
 							</form>

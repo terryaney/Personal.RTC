@@ -41,13 +41,13 @@ public static partial class EventList
 	{
 		var events = await db.Events.AsNoTracking()
 			.Include( e => e.Site )
-			.Include( e => e.Occurrences.Where( o => !o.IsDeleted && o.FirstDate != null ) ).ThenInclude( o => o.Image )
-			.Include( e => e.Occurrences.Where( o => !o.IsDeleted && o.FirstDate != null ) ).ThenInclude( o => o.EntryFormDocument )
+			.Include( e => e.Occurrences.Where( o => o.FirstDate != null ) ).ThenInclude( o => o.Image )
+			.Include( e => e.Occurrences.Where( o => o.FirstDate != null ) ).ThenInclude( o => o.EntryFormDocument )
 			.Where( e => !e.IsDeleted )
 			.ToListAsync();
 		var ids = events.SelectMany( e => e.Occurrences ).Select( o => o.Id ).ToList();
 		var galleries = ( await db.MediaFiles.AsNoTracking()
-			.Where( m => m.EventOccurrenceId != null && ids.Contains( m.EventOccurrenceId.Value ) && !m.IsDeleted )
+			.Where( m => m.EventOccurrenceId != null && ids.Contains( m.EventOccurrenceId.Value ) )
 			.OrderBy( m => m.Sort ).ThenBy( m => m.Id )
 			.ToListAsync() )
 			.ToLookup( m => m.EventOccurrenceId!.Value );
@@ -64,7 +64,7 @@ public static partial class EventList
 			{
 				var occurrence = ordered[ i ];
 				var gallery = galleries[ occurrence.Id ].ToList();
-				var thumbnail = occurrence.Image is { IsDeleted: false } image ? image : null;
+				var thumbnail = occurrence.Image is { } image ? image : null;
 				var photos = new List<Photo>( gallery.Select( ToPhoto ) );
 				if ( thumbnail is not null && gallery.All( m => m.Id != thumbnail.Id ) )
 				{

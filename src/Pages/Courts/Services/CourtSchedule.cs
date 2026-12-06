@@ -23,7 +23,7 @@ public static class CourtSchedule
 	/// <param name="Times">"4pm-5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
 	/// <param name="Booking">Staff only: the booking a click opens; null for the public.</param>
 	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm-5pm".</param>
-	/// <param name="Drags">Staff who may change it, and it's one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
+	/// <param name="Drags">Staff who may change it, and it's a single booking (not a series date) in one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
 	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
@@ -68,7 +68,7 @@ public static class CourtSchedule
 		var column = day.Courts.Select( ( court, i ) => ( court, i ) ).ToDictionary( x => x.court, x => x.i );
 		var says = staff ? items.GroupBy( i => i.BookingId ).ToDictionary( g => g.Key, g => Say( g.ToList() ) ) : new Dictionary<int, string>();
 		var drags = staff && deletes
-			? items.GroupBy( i => i.BookingId ).Where( g => Solid( g.ToList() ) ).Select( g => g.Key ).ToHashSet()
+			? items.GroupBy( i => i.BookingId ).Where( g => !g.First().Repeats && Solid( g.ToList() ) ).Select( g => g.Key ).ToHashSet()
 			: [];
 
 		bool Solid( List<Item> parts )

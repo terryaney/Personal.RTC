@@ -12,8 +12,8 @@ public class PctGroup
 	public required string Name { get; set; }
 	/// <summary>"Display Name in Bookings": the public schedule shows <see cref="Name"/> instead of "PCT".</summary>
 	public bool DisplayName { get; set; }
-	/// <summary>The <see cref="Member"/> ids, in the order staff added them; never guests.</summary>
-	public List<int> MemberIds { get; set; } = [];
+	/// <summary>Its members, in the order staff added them (by <see cref="PctGroupMember.Id"/>); never guests.</summary>
+	public List<PctGroupMember> Members { get; set; } = [];
 	public bool IsDeleted { get; set; }
 
 	/// <returns>The group's name when it's shown publicly, otherwise "PCT"; "PCT" for No Group.</returns>

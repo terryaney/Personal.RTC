@@ -38,13 +38,13 @@ public sealed class ProShopModel( RtcDbContext db, SiteValuesCache valuesCache )
 		Groups = await PriceGroups.LoadAsync( db, site, values, Request.PathBase );
 
 		var files = await db.MediaFiles.AsNoTracking()
-			.Where( m => ShopPhotoFiles.Contains( m.FilePath ) && !m.IsDeleted )
+			.Where( m => ShopPhotoFiles.Contains( m.FilePath ) )
 			.Select( m => new IndexModel.ClubPhoto( "~/" + m.FilePath, "~/" + ( m.ThumbPath ?? m.FilePath ), m.Caption, m.Focus ) )
 			.ToListAsync();
 		ShopPhotos = [ .. ShopPhotoFiles.Select( f => files.FirstOrDefault( p => p.Url == $"~/{f}" ) ) ];
 
 		Photos = await db.Photos.AsNoTracking()
-			.Where( p => p.List == PhotoList.Shop && p.SiteId == site.Id && p.Active && !p.MediaFile.IsDeleted )
+			.Where( p => p.List == PhotoList.Shop && p.SiteId == site.Id && p.Active )
 			.OrderBy( p => p.Sort )
 			.Select( p => new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();

@@ -142,7 +142,7 @@ export function startMediaBatches(): void {
 			ran = false;
 			modalElement.classList.remove( "is-busy" );
 			title.textContent = `Delete ${plural( n )}?`;
-			body.innerHTML = `<p></p><p class="mb-0 small text-body-secondary">View History can restore each one.</p>`;
+			body.innerHTML = `<p></p>`;
 			const question = body.querySelector( "p" )!;
 			question.append( `Are you sure you want to delete ${plural( n, noun.toLowerCase() )} from ` );
 			const place = document.createElement( "strong" );

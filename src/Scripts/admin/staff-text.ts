@@ -193,18 +193,3 @@ function startHeightSync( input: HTMLTextAreaElement, preview: HTMLElement ): ( 
 	return sync;
 }
 
-export function startHistoryPreview(): void {
-	document.addEventListener( "click", event => {
-		const button = closest( event.target, "[data-history-preview]" );
-		const card = button?.closest( ".card" );
-		const source = card?.querySelector<HTMLElement>( "[data-history-source]" );
-		const rendered = card?.querySelector<HTMLElement>( "[data-history-rendered]" );
-		if ( !button || !source || !rendered ) return;
-
-		const showPreview = button.getAttribute( "aria-pressed" ) !== "true";
-		button.setAttribute( "aria-pressed", String( showPreview ) );
-		button.classList.toggle( "active", showPreview );
-		source.hidden = showPreview;
-		rendered.hidden = !showPreview;
-	} );
-}

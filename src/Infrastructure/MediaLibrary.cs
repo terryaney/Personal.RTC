@@ -37,7 +37,7 @@ public sealed class MediaLibrary( RtcDbContext db )
 	{
 		var folders = await db.MediaFolders.AsNoTracking().OrderBy( f => f.Sort ).Select( f => new Filter( f.Code, f.Name ) ).ToListAsync();
 		var events = await db.EventOccurrences.AsNoTracking()
-			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && db.MediaFiles.Any( m => m.EventOccurrenceId == o.Id && !m.IsDeleted ) )
+			.Where( o => !o.Event.IsDeleted && db.MediaFiles.Any( m => m.EventOccurrenceId == o.Id ) )
 			.OrderByDescending( o => o.FirstDate ).ThenByDescending( o => o.Id )
 			.Select( o => new { o.Id, o.Event.Title, o.FirstDate } )
 			.ToListAsync();
@@ -91,7 +91,7 @@ public sealed class MediaLibrary( RtcDbContext db )
 
 	/// <returns>Every image not deleted, newest upload first.</returns>
 	private IQueryable<MediaFile> Library() =>
-		db.MediaFiles.AsNoTracking().Where( m => !m.IsDeleted ).OrderByDescending( m => m.UploadedAt ).ThenByDescending( m => m.Id );
+		db.MediaFiles.AsNoTracking().OrderByDescending( m => m.UploadedAt ).ThenByDescending( m => m.Id );
 
 	private static async Task<List<Image>> ToImages( IQueryable<MediaFile> files )
 	{

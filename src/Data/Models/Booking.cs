@@ -55,16 +55,12 @@ public class Booking
 	/// <summary>On the indoor booking made for a rained-out one: that outdoor booking.</summary>
 	public int? RainFromBookingId { get; set; }
 	public Booking? RainFromBooking { get; set; }
-	/// <summary>A series date changed on its own; regenerating the series leaves it.</summary>
-	public bool IsException { get; set; }
 	/// <summary>Desk Notes, staff only.</summary>
 	public string? Notes { get; set; }
 	public required string CreatedBy { get; set; }
 	public DateTime CreatedAt { get; set; }
 	public string? UpdatedBy { get; set; }
 	public DateTime? UpdatedAt { get; set; }
-	/// <summary>Club time of the soft delete; a cancelled booking frees its courts.</summary>
-	public DateTime? CancelledAt { get; set; }
 	public List<BookingSegment> Segments { get; set; } = [];
 	public List<BookingPlayer> Players { get; set; } = [];
 }

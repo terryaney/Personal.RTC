@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Admin.Programs;
 
 namespace Rtc.Web.Pages.Admin.Maintenance;
@@ -11,7 +10,7 @@ namespace Rtc.Web.Pages.Admin.Maintenance;
 public sealed partial class BrochureChanges
 {
 	/// <param name="Id">The same for the same file and draft, so Apply can name the changes Process listed.</param>
-	/// <param name="Section">The checklist section's title, which titles the change's History row.</param>
+	/// <param name="Section">The checklist section's title.</param>
 	/// <param name="Unsure">The AI's reasons for being unsure of this value; empty when it gave none.</param>
 	/// <param name="Details">The whole list before and after, one row per day or session, for a schedule's sessions or weekly hours, which replace the draft's as a whole.</param>
 	public sealed record Change( string Id, string Section, string Label, string Now, string New, IReadOnlyList<string> Unsure, IReadOnlyList<Pair>? Details )
@@ -110,9 +109,9 @@ public sealed partial class BrochureChanges
 		return result;
 	}
 
-	/// <summary>Saves the ticked changes to the draft, one History row per row and section, in one transaction.</summary>
+	/// <summary>Saves the ticked changes to the draft in one transaction.</summary>
 	/// <returns>The changes saved.</returns>
-	public async Task<IReadOnlyList<Change>> ApplyAsync( RtcDbContext draft, IReadOnlySet<string> ticked, string changedBy, DateTime changedAt )
+	public async Task<IReadOnlyList<Change>> ApplyAsync( RtcDbContext draft, IReadOnlySet<string> ticked )
 	{
 		var chosen = changes.Where( c => ticked.Contains( c.Id ) ).ToList();
 		await using var transaction = await draft.Database.BeginTransactionAsync();
@@ -125,7 +124,6 @@ public sealed partial class BrochureChanges
 				change.Apply();
 			}
 
-			ContentHistoryWriter.AddChanges( draft, group.Key.Row, group.Key.Section, ItemNameOf( group.Key.Row ), changedBy, changedAt );
 			await draft.SaveChangesAsync();
 		}
 
@@ -133,15 +131,6 @@ public sealed partial class BrochureChanges
 
 		return chosen;
 	}
-
-	private static string? ItemNameOf( object row ) => row switch
-	{
-		MembershipDue due => due.Label,
-		CourtRate rate => rate.Name,
-		PriceItem item => item.Label,
-		SiteProgram program => program.Name,
-		_ => null
-	};
 
 	private void CheckSite()
 	{
@@ -167,7 +156,7 @@ public sealed partial class BrochureChanges
 
 	private async Task CompareMembershipAsync( RtcDbContext draft, Site site, BrochureFile.MembershipPart? file )
 	{
-		var dues = await draft.MembershipDues.Where( d => d.SiteId == site.Id && !d.IsDeleted ).OrderBy( d => d.Sort ).ToListAsync();
+		var dues = await draft.MembershipDues.Where( d => d.SiteId == site.Id ).OrderBy( d => d.Sort ).ToListAsync();
 		var mentioned = new HashSet<MembershipDue>();
 
 		if ( file is not null )
@@ -281,9 +270,9 @@ public sealed partial class BrochureChanges
 
 	private async Task CompareProShopAsync( RtcDbContext draft, Site site, BrochureFile.ProShopPart? file )
 	{
-		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id && !g.IsDeleted ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
+		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
 		var groupIds = groups.Select( g => g.Id ).ToList();
-		var items = await draft.PriceItems.Where( i => groupIds.Contains( i.PriceGroupId ) && !i.IsDeleted ).OrderBy( i => i.Sort ).ToListAsync();
+		var items = await draft.PriceItems.Where( i => groupIds.Contains( i.PriceGroupId ) ).OrderBy( i => i.Sort ).ToListAsync();
 		var mentioned = new HashSet<object>();
 
 		foreach ( var row in file?.Groups ?? [] )

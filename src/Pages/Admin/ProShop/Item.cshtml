@@ -9,13 +9,6 @@
 	ViewData[ Crumb.ViewDataKey ] = new[] { new Crumb( GroupModel.HeadingFor( Model.GroupName ), (string?)ViewData[ "CancelUrl" ] ) };
 }
 
-@section SubNavHistory {
-	@if ( Model.Id is not null )
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">

@@ -4,14 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.ProShop;
 
-public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class ItemModel( RtcDbContext db ) : PageModel
 {
-	[EditsTable( nameof( PriceItem ) )]
 	public sealed class ItemInput
 	{
 		public const string LabelRule = "Enter 1 to 100 characters, not used by another item in this group.";
@@ -23,7 +21,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
-		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank for a line with no price." ), Display( Name = "Price" ), EditsColumn( nameof( PriceItem.PriceCents ) )]
+		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank for a line with no price." ), Display( Name = "Price" )]
 		public decimal? Price { get; set; }
 
 		[StringLength( 200 ), Rule( "Enter up to 200 characters, or leave it blank." ), Display( Name = "Note" )]
@@ -88,7 +86,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var label = Input.Label?.Trim() ?? "";
 		var key = Text( Input.Key );
-		var others = db.PriceItems.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted && i.Id != Id );
+		var others = db.PriceItems.Where( i => i.PriceGroupId == group.Id && i.Id != Id );
 
 		if ( label.Length > 0 && await others.AnyAsync( i => i.Label == label ) )
 		{
@@ -116,16 +114,13 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 		item.PriceCents = Cents( Input.Price );
 		item.Note = Text( Input.Note );
 
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, item, IndexModel.Title, item.Label, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, item, IndexModel.Title, item.Label, changedBy, ClubTime.Now( time ) ) )
+		else if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToGroup();
 		}
 
@@ -141,7 +136,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
 
-		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == GroupId && g.Site.Code == SiteCode && !g.IsDeleted );
+		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == GroupId && g.Site.Code == SiteCode );
 
 		if ( group is null ) return null;
 
@@ -150,7 +145,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( Id is null ) return ( group, null );
 
-		var item = await db.PriceItems.SingleOrDefaultAsync( i => i.Id == Id && i.PriceGroupId == group.Id && !i.IsDeleted );
+		var item = await db.PriceItems.SingleOrDefaultAsync( i => i.Id == Id && i.PriceGroupId == group.Id );
 
 		if ( item is null ) return null;
 

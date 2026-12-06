@@ -5,10 +5,6 @@
 	ViewData[ PublicPage.ViewDataKey ] = "~/";
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 @if ( Model.Photos is not null )
 {
 	<partial name="_PhotoList" model="Model.Photos" />

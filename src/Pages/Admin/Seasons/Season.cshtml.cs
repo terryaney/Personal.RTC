@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Seasons;
@@ -29,7 +28,6 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		public TimeOnly? Closes { get; set; }
 	}
 
-	[EditsTable( nameof( SiteSeason ) )]
 	public sealed class SeasonInput
 	{
 		public const string LastDateRule = "Enter a date on or after First Day, not inside another season here.";
@@ -43,7 +41,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		[Required, Rule( LastDateRule ), Display( Name = "Last Day" )]
 		public DateOnly? LastDate { get; set; }
 
-		[Range( 0, 20 ), Rule( "Enter a whole number from 0 to 20." ), Display( Name = "Ball Machines" ), EditsColumn( nameof( SiteSeason.BallMachineCount ) )]
+		[Range( 0, 20 ), Rule( "Enter a whole number from 0 to 20." ), Display( Name = "Ball Machines" )]
 		public int BallMachines { get; set; }
 
 		[StringLength( 300 ), Rule( "Use 300 characters or fewer." )]
@@ -132,19 +130,15 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		season.LastDate = Input.LastDate!.Value;
 		season.BallMachineCount = Input.BallMachines;
 		season.Note = Text( Input.Note );
-
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
 		var hoursChanged = await SetHoursAsync( season );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, season, IndexModel.Title, season.Name, changedBy, now );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, season, IndexModel.Title, season.Name, changedBy, now ) && !hoursChanged )
+		else if ( !SaveChanges.Any( db ) && !hoursChanged )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/Seasons/Index", new { site = SiteCode } );
 		}
 
@@ -224,7 +218,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( db.DraftSite is not null ) return BadRequest();
 
 		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
-		var ( message, problem ) = await OutsideHours.CancelAsync( db, site, pick( Outside ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), season.Name );
+		var ( message, problem ) = await OutsideHours.CancelAsync( db, site, pick( Outside ), User.FindFirstValue( ClaimTypes.Email )!, Courts.BookingAudits.Account( User ), ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), season.Name );
 		TempData[ "Message" ] = message;
 		if ( problem is not null ) TempData[ "Error" ] = problem;
 
@@ -239,7 +233,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( db.DraftSite is not null || season.Id == 0 ) return [];
 
 		var today = ClubTime.Today( time );
-		var exceptions = await db.SiteExceptions.AsNoTracking().Where( e => e.SiteId == season.SiteId && !e.IsDeleted && e.LastDate >= today ).ToListAsync();
+		var exceptions = await db.SiteExceptions.AsNoTracking().Where( e => e.SiteId == season.SiteId && e.LastDate >= today ).ToListAsync();
 
 		return await OutsideHours.ForSeasonAsync( db, season, exceptions, today );
 	}

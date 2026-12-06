@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.BookingDetails;
 
@@ -16,13 +15,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="UsedIn">The page texts and code that use the rate's values.</param>
 	public sealed record RateRow( int Id, string Name, bool BuiltIn, string PerHour, string? Purchase, string Availability, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
-	[EditsTable( nameof( Site ) )]
 	public sealed class SettingsInput
 	{
 		[Range( 1, 60 ), Rule( "Enter a whole number from 1 to 60." ), Display( Name = "Public Booking Window" )]
 		public int BookingWindowDays { get; set; }
 
-		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank." ), Display( Name = "Ball Machine Fee" ), EditsColumn( nameof( Site.BallMachineFeeCents ) )]
+		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank." ), Display( Name = "Ball Machine Fee" )]
 		public decimal? BallMachineFee { get; set; }
 	}
 
@@ -55,9 +53,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		site.BookingWindowDays = Input.BookingWindowDays;
 		site.BallMachineFeeCents = FormValues.Cents( Input.BallMachineFee );
 
-		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage();
 		}
 
@@ -92,10 +90,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( rate is null ) return NotFound();
 
 		rate.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, rate, Title, rate.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Deleted {rate.Name}. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted {rate.Name}.";
 
 		return RedirectToPage();
 	}

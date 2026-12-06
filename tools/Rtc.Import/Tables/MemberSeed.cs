@@ -67,7 +67,7 @@ public static partial class MemberSeed
 			( "Ellis", "Senior Couple", "507-555-0103", [ "Robin", "Jamie" ] )
 		};
 		await using var transaction = await db.Database.BeginTransactionAsync( cancellationToken );
-		var dues = await db.MembershipDues.Include( d => d.Site ).Where( d => !d.IsDeleted && d.CoversHousehold ).ToListAsync( cancellationToken );
+		var dues = await db.MembershipDues.Include( d => d.Site ).Where( d => d.CoversHousehold ).ToListAsync( cancellationToken );
 		var added = 0;
 		foreach ( var household in households )
 		{

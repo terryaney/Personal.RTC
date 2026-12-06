@@ -15,7 +15,7 @@ public static class UpdateOrder
 	public static Task<List<Update>> CurrentAsync( RtcDbContext db, DateOnly today ) =>
 		db.Updates
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event )
-			.Where( u => !u.IsDeleted && ( u.ShowUntil == null || u.ShowUntil >= today ) )
+			.Where( u => ( u.ShowUntil == null || u.ShowUntil >= today ) )
 			.OrderBy( u => u.Sort ).ThenBy( u => u.Id )
 			.ToListAsync();
 

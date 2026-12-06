@@ -9,9 +9,6 @@ public static class BookingRepeat
 	/// <summary>What a change or delete on a series date covers.</summary>
 	public enum Scope { One, Following }
 
-	/// <summary>What happens to later dates that can't take a change to all that follow.</summary>
-	public enum Conflicts { Leave, Cancel }
-
 	/// <param name="Why">"closed", "Court 5 is already booked 4pm-5pm: Reservation (Pat Quinlan)".</param>
 	public sealed record Skip( DateOnly Date, string Why );
 
@@ -31,7 +28,7 @@ public static class BookingRepeat
 	/// <returns>"Dec 22, Dec 29".</returns>
 	public static string Dates( IEnumerable<DateOnly> dates ) => string.Join( ", ", dates.Order().Select( d => d.ToString( "MMM d", CultureInfo.InvariantCulture ) ) );
 
-	/// <returns>The last date the series actually runs: a split or delete ends it the day before, not on its weekday.</returns>
+	/// <returns>The last date the series actually runs: a delete from a date ends it the day before, not on its weekday.</returns>
 	public static DateOnly LastRun( BookingSeries series )
 	{
 		var last = series.LastDate;
@@ -82,7 +79,7 @@ public static class BookingRepeat
 		var to = Time( end );
 
 		var taken = await db.BookingSegments.AsNoTracking()
-			.Where( s => s.Booking.SiteId == site.Id && dates.Contains( s.Booking.Date ) && s.Booking.CancelledAt == null && !s.Booking.MovedInside
+			.Where( s => s.Booking.SiteId == site.Id && dates.Contains( s.Booking.Date ) && !s.Booking.MovedInside
 				&& !except.Contains( s.BookingId ) && wanted.Contains( s.Court.Number ) && s.Start < to && s.End > from )
 			.Select( s => s.Booking.Date )
 			.Distinct()

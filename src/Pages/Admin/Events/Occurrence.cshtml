@@ -15,13 +15,6 @@
 	}
 }
 
-@section SubNavHistory {
-	@if ( Model.Current is not null )
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.HandlerUrl( Url, "Preview" )">
 	<partial name="_OccurrenceFields" for="Occurrence" />
 	<partial name="_FormButtons" />

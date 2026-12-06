@@ -18,6 +18,6 @@ public class Photo
 	public int? UpdateId { get; set; }
 	public Update? Update { get; set; }
 	public int Sort { get; set; }
-	/// <summary>False hides the photo from its list and keeps the row, so History can restore it and adding the image again brings it back.</summary>
+	/// <summary>False hides the photo from its list and keeps the row, and adding the image again brings it back.</summary>
 	public bool Active { get; set; }
 }

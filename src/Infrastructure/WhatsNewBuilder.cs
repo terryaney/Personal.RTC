@@ -46,7 +46,7 @@ public static class WhatsNewBuilder
 		var updates = await db.Updates.AsNoTracking()
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).ThenInclude( e => e.Site )
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.EntryFormDocument )
-			.Where( u => !u.IsDeleted && ( u.ShowFrom == null || u.ShowFrom <= today ) && ( u.ShowUntil == null || u.ShowUntil >= today ) )
+			.Where( u => ( u.ShowFrom == null || u.ShowFrom <= today ) && ( u.ShowUntil == null || u.ShowUntil >= today ) )
 			.ToListAsync();
 
 		if ( editing is not null )
@@ -68,7 +68,7 @@ public static class WhatsNewBuilder
 		}
 
 		var mediaIds = imageIdsOf.Values.SelectMany( ids => ids ).Distinct().ToList();
-		var media = await db.MediaFiles.AsNoTracking().Where( m => mediaIds.Contains( m.Id ) && !m.IsDeleted ).ToDictionaryAsync( m => m.Id );
+		var media = await db.MediaFiles.AsNoTracking().Where( m => mediaIds.Contains( m.Id ) ).ToDictionaryAsync( m => m.Id );
 
 		PhotoViewer.Gallery? Gallery( Update update, string title )
 		{
@@ -147,7 +147,7 @@ public static class WhatsNewBuilder
 			linked.Event.Site?.Name ?? linked.Event.LocationText,
 			linked.CostText,
 			linked.EntryDeadline,
-			linked.EntryFormDocument is { IsDeleted: false } form ? $"{pathBase}{DocumentUploads.PublicPath( form.FileName )}" : null,
+			linked.EntryFormDocument is { } form ? $"{pathBase}{DocumentUploads.PublicPath( form.FileName )}" : null,
 			StaffText.Render( linked.Body, values, preview, pathBase ).Html,
 			linked.Event.Theme
 		);

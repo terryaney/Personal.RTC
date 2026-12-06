@@ -302,7 +302,7 @@ function renderReview( modal: HTMLElement, review: Review, missed?: number ): vo
 	if ( note ) {
 		note.hidden = !review.applied;
 		note.textContent = !review.applied ? ""
-			: `${plural( items.length, "change" )} ${items.length === 1 ? "was" : "were"} applied to the ${site} draft on ${when( review.at )} by ${review.by}. Each is in its page's View History.`
+			: `${plural( items.length, "change" )} ${items.length === 1 ? "was" : "were"} applied to the ${site} draft on ${when( review.at )} by ${review.by}.`
 				+ ( missed ? ` ${plural( missed, "ticked change" )} no longer matched the draft and ${missed === 1 ? "wasn't" : "weren't"} saved.` : "" );
 	}
 

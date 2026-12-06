@@ -156,7 +156,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 
 		try
 		{
-			applied = await result.ApplyAsync( draft, ticked, User.FindFirstValue( ClaimTypes.Email )!, now );
+			applied = await result.ApplyAsync( draft, ticked );
 		}
 		catch ( DbUpdateException )
 		{

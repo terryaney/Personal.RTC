@@ -5,15 +5,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>An event: a one-time event edits its one occurrence on the same form; a recurring event lists its occurrences.</summary>
-public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
+public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts, MediaUploads uploads ) : PageModel
 {
-	[EditsTable( nameof( Event ) )]
 	public sealed class EventInput
 	{
 		public const string WhereRule = "Pick a site or type a location, not both; or leave both blank.";
@@ -29,10 +27,10 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		[StringLength( 100 ), Rule( "Use 100 characters or fewer, or leave it blank." ), Display( Name = "Who" )]
 		public string? Who { get; set; }
 
-		[Rule( WhereRule ), Display( Name = "Site" ), EditsColumn( nameof( Event.SiteId ) )]
+		[Rule( WhereRule ), Display( Name = "Site" )]
 		public int? SiteId { get; set; }
 
-		[StringLength( 150 ), Rule( WhereRule ), Display( Name = "Other Location" ), EditsColumn( nameof( Event.LocationText ) )]
+		[StringLength( 150 ), Rule( WhereRule ), Display( Name = "Other Location" )]
 		public string? LocationText { get; set; }
 
 		public EventTheme Theme { get; set; }
@@ -187,10 +185,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 				linked.Occurrences.Add( occurrence );
 			}
 		}
-
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
-		var cropped = occurrence is null ? null : await Media.MediaCrop.SetAsync( db, Occurrence.ImageId, Occurrence.Crop, changedBy, now );
+		var cropped = occurrence is null ? null : await Media.MediaCrop.SetAsync( db, Occurrence.ImageId, Occurrence.Crop );
 		var changed = cropped is not null;
 
 		if ( adding || addingOccurrence )
@@ -198,32 +193,11 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 			await db.SaveChangesAsync();
 		}
 
-		if ( adding )
-		{
-			ContentHistoryWriter.AddCreated( db, linked, IndexModel.Title, linked.Title, changedBy, now );
-		}
-		else
-		{
-			changed |= ContentHistoryWriter.AddChanges( db, linked, IndexModel.Title, linked.Title, changedBy, now );
-		}
-
-		if ( occurrence is not null )
-		{
-			var name = OccurrenceName( linked, occurrence );
-
-			if ( addingOccurrence )
-			{
-				ContentHistoryWriter.AddCreated( db, occurrence, IndexModel.Title, name, changedBy, now );
-			}
-			else
-			{
-				changed |= ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, now );
-			}
-		}
+		changed |= SaveChanges.Any( db );
 
 		if ( !adding && !addingOccurrence && !changed )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/Events/Index", new { site = AdminSite.Club } );
 		}
 
@@ -248,24 +222,33 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 	public async Task<IActionResult> OnPostDeleteOccurrenceAsync( int occurrenceId )
 	{
 		if ( await LoadAsync() is not { IsRecurring: true } linked || linked.Occurrences.SingleOrDefault( o => o.Id == occurrenceId ) is not { } occurrence ) return NotFound();
-
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
 		var name = OccurrenceName( linked, occurrence );
 
-		occurrence.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, now, HistoryAction.Deleted );
-		var removed = await EventPromotions.RemoveAsync( db, EventPromotions.Listed( db ).Where( u => u.EventOccurrenceId == occurrenceId ), changedBy, now );
+		var gallery = await db.MediaFiles.Where( m => m.EventOccurrenceId == occurrenceId ).ToListAsync();
+
+		if ( gallery.Count > 0 && drafts.AnyOpen() )
+		{
+			TempData[ "Error" ] = BrochureDrafts.DeleteOffMessage;
+			return RedirectToPage( new { site = AdminSite.Club, id = linked.Id } );
+		}
+
+		var removed = await EventPromotions.RemoveAsync( db, EventPromotions.Listed( db ).Where( u => u.EventOccurrenceId == occurrenceId ) );
+		db.EventOccurrences.Remove( occurrence );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Deleted {name}{EventPromotions.Removed( removed )}. View History can restore it.";
+		foreach ( var image in gallery )
+		{
+			uploads.DeleteFiles( image );
+		}
+
+		TempData[ "Message" ] = $"Deleted {name}{EventPromotions.Removed( removed )}.";
 
 		return RedirectToPage( new { site = AdminSite.Club, id = linked.Id } );
 	}
 
 	/// <returns>The confirm text for deleting the occurrence <paramref name="row"/> of <paramref name="title"/>.</returns>
 	public static string DeleteOccurrenceConfirm( string title, OccurrenceRow row ) =>
-		$"{( row.When == "" ? $"This {title} occurrence" : $"{title} · {row.When}" )} will no longer be listed. View History can restore it.{EventPromotions.Warning( row.Promotions )}";
+		$"{( row.When == "" ? $"This {title} occurrence" : $"{title} · {row.When}" )} will be deleted, with its gallery images.{EventPromotions.Warning( row.Promotions )}";
 
 	public async Task<IActionResult> OnPostPreviewAsync( [FromBody] PreviewRequest request )
 	{
@@ -275,7 +258,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
 
-	/// <returns>"Adult Doubles Tournament · Aug 7-9, 2026", History's name for an occurrence.</returns>
+	/// <returns>"Adult Doubles Tournament · Aug 7-9, 2026", an occurrence's name.</returns>
 	public static string OccurrenceName( Event linked, EventOccurrence occurrence ) =>
 		EventDates.Text( occurrence.FirstDate, occurrence.LastDate ) is { Length: > 0 } dates ? $"{linked.Title} · {dates}" : linked.Title;
 
@@ -300,7 +283,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 	{
 		Values = await DataValues.LoadAsync( db );
 		Sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).Select( s => new OccurrenceForm.Option( s.Id, s.Name ) ).ToListAsync();
-		Current = Id is null ? null : await db.Events.Include( e => e.Occurrences.Where( o => !o.IsDeleted ) ).SingleOrDefaultAsync( e => e.Id == Id && !e.IsDeleted );
+		Current = Id is null ? null : await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == Id && !e.IsDeleted );
 		GalleryOccurrence = Current is { IsRecurring: false } ? Current.Occurrences.FirstOrDefault() : null;
 
 		if ( GalleryOccurrence is not null )

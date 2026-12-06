@@ -39,7 +39,7 @@ export function startRowEditor( form: HTMLFormElement, editor: HTMLElement, colu
 		locked.push( element );
 	};
 
-	// The page bar's buttons (View History) stop too.
+	// The page bar's buttons stop too.
 	const lock = ( keep: Element ) => {
 		const main = keep.closest( "main" );
 		for ( let node: Element | null = keep; node && node !== main; node = node.parentElement ) {

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
@@ -14,7 +13,6 @@ namespace Rtc.Web.Pages.Admin.WhatsNew;
 /// <summary>An update that promotes an event: its title and dates come from the event.</summary>
 public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
-	// No [EditsTable]: History labels these columns from the normal update's form, and EventOccurrenceId from its shared label.
 	public sealed class EventInput
 	{
 		public const string EventRule = "Pick the event to promote.";
@@ -89,7 +87,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	public const string AddHeading = "Promote Event";
 	/// <returns>The occurrences the picker offers: those not deleted that haven't ended, or have no date.</returns>
 	public static IQueryable<EventOccurrence> Promotable( RtcDbContext db, DateOnly today ) =>
-		db.EventOccurrences.Where( o => !o.IsDeleted && !o.Event.IsDeleted && ( ( o.LastDate ?? o.FirstDate ) == null || ( o.LastDate ?? o.FirstDate ) >= today ) );
+		db.EventOccurrences.Where( o => !o.Event.IsDeleted && ( ( o.LastDate ?? o.FirstDate ) == null || ( o.LastDate ?? o.FirstDate ) >= today ) );
 
 	public static string EditHeadingFor( string eventTitle ) => $"Edit {eventTitle} Promotion";
 
@@ -203,24 +201,21 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		}
 
 		var name = UpdateLinks.EventName( linked );
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var changedAt = ClubTime.Now( time );
-		var cropped = await Media.MediaCrop.SetAsync( db, Input.ImageIds.Count > 0 ? Input.ImageIds[ 0 ] : (int?)null, Input.Crop, changedBy, changedAt );
+		var cropped = await Media.MediaCrop.SetAsync( db, Input.ImageIds.Count > 0 ? Input.ImageIds[ 0 ] : (int?)null, Input.Crop );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
-			await PhotoLists.SyncAsync( db, new( PhotoList.Update, UpdateId: update.Id ), Input.ImageIds, changedBy, changedAt );
+			await PhotoLists.SyncAsync( db, new( PhotoList.Update, UpdateId: update.Id ), Input.ImageIds );
 		}
 		else
 		{
-			var fieldsChanged = ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
-			var imagesChanged = await PhotoLists.SyncAsync( db, Owner, Input.ImageIds, changedBy, changedAt );
+			var fieldsChanged = SaveChanges.Any( db );
+			var imagesChanged = await PhotoLists.SyncAsync( db, Owner, Input.ImageIds );
 
 			if ( !fieldsChanged && !imagesChanged && cropped is null )
 			{
-				TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+				TempData[ "Message" ] = SaveChanges.NothingChanged;
 				return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 			}
 		}
@@ -306,7 +301,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 				.ToListAsync() )
 				.Select( o => new EventOption( o.Id, UpdateLinks.EventName( o ), o.Event.Title, o.LastDate ?? o.FirstDate ) )
 		];
-		Current = Id is null ? null : await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		Current = Id is null ? null : await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id );
 		current = await UpdateOrder.CurrentAsync( db, today );
 		Placing = Current is null || UpdateOrder.IsExpired( Current.ShowUntil, today );
 		ShowAfterChoices = UpdateOrder.Choices( current, Current?.Id );

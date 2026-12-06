@@ -1,5 +1,4 @@
 import { esc } from "../shared/dom.js";
-import { publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 import { courtEnd, courtPage, courtStart, placeCourts, shiftCourts } from "./court-pager.js";
 import { showBookToast } from "./book-toast.js";
@@ -12,7 +11,7 @@ const Scroll = 12;
 const PageDelay = 400;
 
 interface Place { start: number; courts: number[]; }
-interface Check { booked: string[]; conflicts: string[] | null; }
+interface Check { booked: string[]; }
 interface Moved { message: string; from: Place; }
 interface Result { problem: { message: string } | null; check: Check | null; moved: Moved | null; }
 
@@ -24,7 +23,6 @@ interface Drag {
 	ghost: HTMLElement | null;
 	id: number;
 	say: string;
-	repeats: boolean;
 	courts: number[];
 	opens: number;
 	rows: number;
@@ -44,7 +42,7 @@ interface Drag {
 }
 
 /** A drop waiting on the server, or on the Move dialog. */
-interface Pending { id: number; to: Place; scope: string | null; }
+interface Pending { id: number; to: Place; }
 
 const phone = window.matchMedia( "(max-width: 575.98px)" );
 
@@ -68,14 +66,9 @@ export function startCourtDrag(): void {
 
 	const $ = <T extends HTMLElement = HTMLElement>( selector: string ): T => moveRoot.querySelector<T>( selector )!;
 	const moveModal = bootstrap.Modal.getOrCreateInstance( moveRoot );
-	const seriesBox = $( "[data-move-series]" );
 	const checkBox = $( "[data-move-check]" );
-	const conflictsBox = $( "[data-move-conflicts]" );
-	const conflictsPick = $<HTMLSelectElement>( "[data-move-conflicts-pick]" );
 	const problemBox = $( "[data-move-problem]" );
 	const yes = $<HTMLButtonElement>( "[data-move-yes]" );
-
-	startPickers( publicLook, moveRoot );
 
 	let drag: Drag | null = null;
 	let press: { block: HTMLElement; x: number; y: number; touch: boolean; timer: number } | null = null;
@@ -201,7 +194,6 @@ export function startCourtDrag(): void {
 			block, grid, holder, ghost: null,
 			id: Number( block.dataset.drag ),
 			say: block.dataset.bookSay ?? "This booking",
-			repeats: block.dataset.bookRepeats === "true",
 			courts,
 			opens: Number( grid.dataset.opens ),
 			rows: Number( grid.style.getPropertyValue( "--rows" ) ),
@@ -255,17 +247,14 @@ export function startCourtDrag(): void {
 		placeCourts( d.holder );
 
 		const to = place( d, d.c, d.r );
-		pending = { id: d.id, to, scope: null };
+		pending = { id: d.id, to };
 		$( "[data-move-say]" ).textContent = d.say;
 		$( "[data-move-to]" ).textContent = where( to, d.len );
-		$<HTMLInputElement>( "#rtcMoveOne" ).checked = true;
-		seriesBox.hidden = !d.repeats;
 		checkBox.hidden = true;
 		problemBox.hidden = true;
 		yes.disabled = false;
 
-		if ( d.repeats ) moveModal.show();
-		else void send( false );
+		void send( false );
 	};
 
 	document.addEventListener( "pointerdown", e => {
@@ -345,11 +334,6 @@ export function startCourtDrag(): void {
 		$( "[data-move-check-body]" ).innerHTML = check.booked.length
 			? `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>`
 			: "";
-		conflictsBox.hidden = !check.conflicts?.length;
-		$( "[data-move-conflicts-list]" ).innerHTML = ( check.conflicts ?? [] ).map( t => `<li><span>${ esc( t ) }</span></li>` ).join( "" );
-		$( "[data-move-conflicts-need]" ).hidden = true;
-		conflictsPick.value = "";
-		syncPickers();
 		checkBox.hidden = false;
 		problemBox.hidden = true;
 
@@ -360,13 +344,10 @@ export function startCourtDrag(): void {
 	const send = async ( confirmed: boolean ): Promise<void> => {
 		if ( !pending || sending ) return;
 
-		const scope = seriesBox.hidden ? null : moveRoot.querySelector<HTMLInputElement>( "input[name=rtcMoveScope]:checked" )!.value;
-		const conflicts = conflictsBox.hidden || checkBox.hidden ? null : conflictsPick.value || null;
-		pending.scope = scope;
 		sending = true;
 		yes.disabled = true;
 
-		const result = await post( { bookingId: pending.id, start: pending.to.start, courts: pending.to.courts, scope, conflicts, confirmed } );
+		const result = await post( { bookingId: pending.id, start: pending.to.start, courts: pending.to.courts, confirmed } );
 
 		sending = false;
 		yes.disabled = false;
@@ -376,8 +357,7 @@ export function startCourtDrag(): void {
 			const from = result.moved.from;
 			pending = null;
 			moveModal.hide();
-			// Cancelled dates can't come back with a move, so that drop has no Undo.
-			showBookToast( result.moved.message, conflicts === "cancel" ? null : () => void undo( id, from, scope ) );
+			showBookToast( result.moved.message, () => void undo( id, from ) );
 			release();
 		}
 		else if ( result.check ) showCheck( result.check );
@@ -392,28 +372,14 @@ export function startCourtDrag(): void {
 		}
 	};
 
-	const undo = async ( id: number, from: Place, scope: string | null ): Promise<void> => {
-		const result = await post( { bookingId: id, start: from.start, courts: from.courts, scope, conflicts: "leave", confirmed: true } );
+	const undo = async ( id: number, from: Place ): Promise<void> => {
+		const result = await post( { bookingId: id, start: from.start, courts: from.courts, confirmed: true } );
 
 		showBookToast( result.moved ? result.moved.message.replace( /^Moved to/, "Moved back to" ) : result.problem?.message ?? "The move couldn't be undone. Open the booking to change it." );
 		void refreshCourts();
 	};
 
-	yes.addEventListener( "click", () => {
-		if ( !checkBox.hidden && !conflictsBox.hidden && !conflictsPick.value ) {
-			$( "[data-move-conflicts-need]" ).hidden = false;
-			document.getElementById( "rtcMoveConflicts" )?.focus();
-			return;
-		}
-
-		void send( !checkBox.hidden );
-	} );
-
-	// A new choice is asked about afresh.
-	seriesBox.addEventListener( "change", () => {
-		checkBox.hidden = true;
-		problemBox.hidden = true;
-	} );
+	yes.addEventListener( "click", () => void send( !checkBox.hidden ) );
 
 	moveRoot.addEventListener( "shown.bs.modal", () => yes.focus() );
 

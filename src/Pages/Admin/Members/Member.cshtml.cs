@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Courts;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
@@ -15,7 +14,6 @@ namespace Rtc.Web.Pages.Admin.Members;
 
 public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
-	[EditsTable( nameof( Data.Member ) )]
 	public sealed class MemberInput
 	{
 		[Required, StringLength( 100 ), Rule( "Enter a first name of 1 to 100 characters." ), Display( Name = "First Name" )]
@@ -135,7 +133,7 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 			.Include( m => m.Member ).ThenInclude( m => m.Memberships ).ThenInclude( m => m.PrimaryMember ).AsSplitQuery().ToListAsync();
 		var detached = new List<Data.Membership>();
 		var warnings = new List<string>();
-		var pctGroups = member is null ? [] : await db.PctGroups.Where( g => !g.IsDeleted ).ToListAsync();
+		var pctSites = member is null ? [] : await db.PctGroups.Where( g => !g.IsDeleted && g.Members.Any( m => m.MemberId == member.Id ) ).Select( g => g.SiteId ).ToListAsync();
 		for ( var i = 0; i < Sites.Count; i++ )
 		{
 			var line = Input.Memberships[ i ];
@@ -146,7 +144,7 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 				var existing = member?.Memberships.SingleOrDefault( m => m.SiteId == site.SiteId );
 				var defaultLabel = site.Name == "Indoor" ? "Individual" : "Adult";
 				line.DueId = !line.IsMember ? null : existing?.MembershipDueId
-					?? site.Dues.SingleOrDefault( d => !d.IsDeleted && !d.CoversHousehold && d.Label == defaultLabel )?.Id;
+					?? site.Dues.SingleOrDefault( d => !d.CoversHousehold && d.Label == defaultLabel )?.Id;
 				line.PrimaryMemberId = !line.IsMember ? null : existing?.IsPrimary == true ? MembershipInput.ThisPerson : existing?.PrimaryMemberId;
 				line.NoCharge = line.IsMember && line.NoCharge;
 				ModelState.Remove( $"{key}.DueId" );
@@ -175,7 +173,7 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 				detached.AddRange( household );
 				warnings.Add( $"{site.Name}: {string.Join( ", ", household.Select( m => $"{m.Member.FirstName} {m.Member.LastName}" ) )}." );
 			}
-			if ( member is not null && line.DueId is null && pctGroups.Any( g => g.SiteId == site.SiteId && g.MemberIds.Contains( member.Id ) ) )
+			if ( member is not null && line.DueId is null && pctSites.Contains( site.SiteId ) )
 			{
 				ModelState.AddModelError( $"{key}.{( FullMembership == true ? "DueId" : "IsMember" )}", $"Remove this person from their {site.Name} PCT groups before changing them to a guest at this site." );
 			}
@@ -194,20 +192,15 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 
 		var adding = member is null;
 		member ??= new Data.Member { FirstName = "", LastName = "" };
-		var before = MemberEdits.Snapshot( member, Sites );
 		if ( adding ) db.Members.Add( member );
-		var who = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
 		foreach ( var child in detached.GroupBy( m => m.Member ) )
 		{
-			var childBefore = MemberEdits.Snapshot( child.Key, Sites );
 			foreach ( var membership in child )
 			{
 				membership.PrimaryMemberId = null;
 				membership.PrimaryMember = null;
 				membership.IsPrimary = false;
 			}
-			MemberEdits.Record( db, child.Key, childBefore, MemberEdits.Snapshot( child.Key, Sites ), who, now );
 		}
 		member.FirstName = Input.FirstName.Trim();
 		member.LastName = Input.LastName.Trim();
@@ -241,8 +234,6 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 		}
 
 		await db.SaveChangesAsync();
-		MemberEdits.Record( db, member, adding ? [] : before, MemberEdits.Snapshot( member, Sites ), who, now, adding );
-		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
 		TempData[ "Message" ] = $"{( adding ? "Added" : "Saved" )} {member.FirstName} {member.LastName}.";
 		return LocalRedirect( BackUrl );
@@ -254,8 +245,7 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 	private async Task LoadChoicesAsync( Data.Member? member )
 	{
 		var sites = await db.Sites.AsNoTracking().Where( s => s.Code == AdminSite.Indoor || s.Code == AdminSite.Outdoor ).OrderBy( s => s.Code ).ToListAsync();
-		var kept = member?.Memberships.Select( m => m.MembershipDueId ).ToList() ?? [];
-		var dues = await db.MembershipDues.AsNoTracking().Where( d => !d.IsDeleted || kept.Contains( d.Id ) ).OrderBy( d => d.Sort ).ToListAsync();
+		var dues = await db.MembershipDues.AsNoTracking().OrderBy( d => d.Sort ).ToListAsync();
 		var primaries = await db.Memberships.AsNoTracking().Where( m => m.IsPrimary && m.PrimaryMemberId == null && m.MembershipDue.CoversHousehold && m.MemberId != Id && m.Member.MergedIntoMemberId == null )
 			.OrderBy( m => m.Member.LastName ).ThenBy( m => m.Member.FirstName )
 			.Select( m => new { m.SiteId, Choice = new Primary( m.MemberId, m.MembershipDueId, m.Member.FirstName + " " + m.Member.LastName ) } ).ToListAsync();

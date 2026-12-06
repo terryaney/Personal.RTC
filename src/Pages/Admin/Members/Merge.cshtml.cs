@@ -7,7 +7,7 @@ using Rtc.Web.Pages.Admin.Forms;
 
 namespace Rtc.Web.Pages.Admin.Members;
 
-public sealed class MergeModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class MergeModel( RtcDbContext db ) : PageModel
 {
 	[BindProperty( SupportsGet = true )]
 	public int Id { get; set; }
@@ -41,33 +41,29 @@ public sealed class MergeModel( RtcDbContext db, TimeProvider time ) : PageModel
 		{
 			ModelState.AddModelError( "", "This guest is still linked as a household primary. Correct those memberships before merging." );
 		}
-		var groups = ( await db.PctGroups.ToListAsync() ).Where( g => g.MemberIds.Contains( guest.Id ) ).ToList();
+		var groupRows = await db.PctGroupMembers.Include( m => m.PctGroup ).Where( m => m.MemberId == guest.Id ).ToListAsync();
 		if ( target is not null )
 		{
 			var sites = await db.Memberships.Where( m => m.MemberId == target.Id ).Select( m => m.SiteId ).ToListAsync();
-			if ( groups.Any( g => !g.IsDeleted && !sites.Contains( g.SiteId ) ) )
+			if ( groupRows.Any( m => !m.PctGroup.IsDeleted && !sites.Contains( m.PctGroup.SiteId ) ) )
 			{
 				ModelState.AddModelError( "", "The selected member needs membership at every site where this guest still belongs to a PCT group." );
 			}
 		}
 		if ( !ModelState.IsValid ) return Page();
 
-		var who = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
 		await db.BookingPlayers.Where( p => p.MemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( p => p.MemberId, target!.Id ) );
 		await db.Members.Where( m => m.MergedIntoMemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( m => m.MergedIntoMemberId, target!.Id ) );
-		foreach ( var group in groups )
+		var targetGroups = await db.PctGroupMembers.Where( m => m.MemberId == target!.Id ).Select( m => m.PctGroupId ).ToListAsync();
+		foreach ( var row in groupRows )
 		{
-			group.MemberIds = [ .. group.MemberIds.Select( id => id == guest.Id ? target!.Id : id ).Distinct() ];
-			History.ContentHistoryWriter.AddChanges( db, group, PctGroups.IndexModel.Title, group.Name, who, now );
+			if ( targetGroups.Contains( row.PctGroupId ) ) db.PctGroupMembers.Remove( row );
+			else row.MemberId = target!.Id;
 		}
-		MemberEdits.Record( db, guest, MemberEdits.Snapshot( guest, [] ),
-			new() { ["Merged Into"] = $"{target!.FirstName} {target.LastName} (#{target.Id})" }, who, now, deleting: true );
-		MemberEdits.Record( db, target, new() { ["Merged Guest"] = null }, new() { ["Merged Guest"] = $"{GuestName} (#{guest.Id})" }, who, now );
 		db.Members.Remove( guest );
 		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
-		TempData[ "Message" ] = $"Merged {GuestName} into {target.FirstName} {target.LastName} and permanently deleted the duplicate guest. Booking names, fees and payments were kept.";
+		TempData[ "Message" ] = $"Merged {GuestName} into {target!.FirstName} {target.LastName} and permanently deleted the duplicate guest. Booking names, fees and payments were kept.";
 		return LocalRedirect( BackUrl );
 	}
 

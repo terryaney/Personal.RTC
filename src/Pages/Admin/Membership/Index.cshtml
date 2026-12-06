@@ -10,10 +10,6 @@
 	<partial name="_ActionButton" model='new ActionButton( "Add Due", Url.Page( "/Admin/Membership/Due", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<h2 class="h5 border-bottom pb-2">Fees</h2>
 	<div class="row g-3 mb-4">
@@ -95,7 +91,7 @@ else
 						<td>
 							<div class="admin-cell-sort">
 								<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @due.Label" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-								<partial name="_RowMenu" model="@( new RowMenu( due.Label, editUrl, new( "Delete", "id", due.Id, $"{due.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( due.UsedIn )}", "Delete This Due?" ) ) )" />
+								<partial name="_RowMenu" model="@( new RowMenu( due.Label, editUrl, new( "Delete", "id", due.Id, $"{due.Label} will be deleted.{DataValues.DeleteWarning( due.UsedIn )}", "Delete This Due?" ) ) )" />
 								<a href="@editUrl" class="admin-row-link">@due.Label</a>
 							</div>
 						</td>

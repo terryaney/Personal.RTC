@@ -10,10 +10,6 @@
 	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddRecurringHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, recurring = true } ), "admin-i-repeat" )' />
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 @if ( Model.Events.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No events yet.</p>
@@ -23,7 +19,7 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Where</th><th scope="col">Last Updated</th></tr>
+				<tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Where</th></tr>
 			</thead>
 			<tbody>
 				@foreach ( var row in Model.Events )
@@ -54,7 +50,6 @@ else
 							}
 						</td>
 						<td data-label="Where">@row.Where</td>
-						<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>

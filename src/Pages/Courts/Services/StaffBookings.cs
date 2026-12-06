@@ -11,7 +11,7 @@ public static class StaffBookings
 	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date, int? except = null )
 	{
 		var segments = await db.BookingSegments.AsNoTracking()
-			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside && s.BookingId != except )
+			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && !s.Booking.MovedInside && s.BookingId != except )
 			.Select( s => new Segment(
 				s.BookingId,
 				s.Booking.Type,

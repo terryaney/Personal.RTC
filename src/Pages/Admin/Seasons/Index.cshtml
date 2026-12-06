@@ -6,19 +6,6 @@
 	var canCancel = User.MakesBookings();
 }
 
-@section SubNavHistory {
-	@if ( Model.IsDraft )
-	{
-		var history = Url.HistoryUrl();
-		<a href="@history?@IndexModel.ShowKey=@IndexModel.ShowSeasons" class="btn btn-sm btn-secondary admin-panel-btn" title="View Season History"><svg aria-hidden="true"><use href="#admin-i-history" /></svg><span class="admin-btn-label">View Season History</span></a>
-		<a href="@history?@IndexModel.ShowKey=@IndexModel.ShowExceptions" class="btn btn-sm btn-secondary admin-panel-btn" title="View Exception History"><svg aria-hidden="true"><use href="#admin-i-history" /></svg><span class="admin-btn-label">View Exception History</span></a>
-	}
-	else
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <p class="text-body-secondary mb-4">When the site is open: each season's weekly hours and schedule exceptions (closures, special hours and extra hours).</p>
 
 <div class="d-flex align-items-center gap-2 border-bottom pb-2 mb-3">

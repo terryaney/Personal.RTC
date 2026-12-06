@@ -5,19 +5,17 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.ProShop;
 
-public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class GroupModel( RtcDbContext db, MediaLibrary media ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
 	/// <param name="UsedIn">The page texts and code that use the item's values.</param>
 	public sealed record ItemRow( int Id, string Label, string? Price, string? Note, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
-	[EditsTable( nameof( PriceGroup ) )]
 	public sealed class GroupInput
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another group here.";
@@ -29,7 +27,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
-		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown, Display( Name = "Text" )]
+		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" )]
 		public string? Body { get; set; }
 	}
 
@@ -96,7 +94,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
 		var name = Input.Name?.Trim() ?? "";
 		var key = Text( Input.Key );
-		var others = db.PriceGroups.Where( g => g.SiteId == siteId && !g.IsDeleted && g.Id != Id );
+		var others = db.PriceGroups.Where( g => g.SiteId == siteId && g.Id != Id );
 
 		if ( name.Length > 0 && await others.AnyAsync( g => g.Name == name ) )
 		{
@@ -131,16 +129,13 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		group.Key = key;
 		group.Body = Text( Input.Body );
 
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, group, IndexModel.Title, group.Name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, group, IndexModel.Title, group.Name, changedBy, ClubTime.Now( time ) ) )
+		else if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( new { site = SiteCode, id = group.Id } );
 		}
 
@@ -163,7 +158,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group ) return NotFound();
 
-		var items = await db.PriceItems.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted ).ToListAsync();
+		var items = await db.PriceItems.Where( i => i.PriceGroupId == group.Id ).ToListAsync();
 
 		if ( !RowOrder.Apply( items, ids, i => i.Id, ( i, sort ) => i.Sort = sort ) )
 		{
@@ -180,15 +175,14 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group ) return NotFound();
 
-		var item = await db.PriceItems.SingleOrDefaultAsync( i => i.Id == itemId && i.PriceGroupId == group.Id && !i.IsDeleted );
+		var item = await db.PriceItems.SingleOrDefaultAsync( i => i.Id == itemId && i.PriceGroupId == group.Id );
 
 		if ( item is null ) return NotFound();
 
-		item.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, item, IndexModel.Title, item.Label, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+		db.PriceItems.Remove( item );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Deleted {item.Label}. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted {item.Label}.";
 
 		return RedirectToPage( new { site = SiteCode, id = group.Id } );
 	}
@@ -197,7 +191,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		await PhotoLists.AddAsync( db, media, new( PhotoList.Service, Group: group ), photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await PhotoLists.AddAsync( db, media, new( PhotoList.Service, Group: group ), photoInput.MediaFileId, TempData );
 
 		return RedirectToPage( new { site = SiteCode, id = group.Id } );
 	}
@@ -206,7 +200,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( await LoadAsync() is not { } group || !IsBuiltIn ) return NotFound();
 
-		if ( !await PhotoLists.RemoveAsync( db, new( PhotoList.Service, Group: group ), photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
+		if ( !await PhotoLists.RemoveAsync( db, new( PhotoList.Service, Group: group ), photoId, TempData ) ) return NotFound();
 
 		return RedirectToPage( new { site = SiteCode, id = group.Id } );
 	}
@@ -229,7 +223,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		if ( Id is null ) return null;
 
-		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == Id && g.Site.Code == SiteCode && !g.IsDeleted );
+		var group = await db.PriceGroups.SingleOrDefaultAsync( g => g.Id == Id && g.Site.Code == SiteCode );
 
 		if ( group is null ) return null;
 
@@ -238,7 +232,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		GroupCode = group.Code;
 
 		var items = await db.PriceItems.AsNoTracking()
-			.Where( i => i.PriceGroupId == group.Id && !i.IsDeleted )
+			.Where( i => i.PriceGroupId == group.Id )
 			.OrderBy( i => i.Sort ).ThenBy( i => i.Id )
 			.ToListAsync();
 		uses = await DataValues.LoadUsesAsync( db );

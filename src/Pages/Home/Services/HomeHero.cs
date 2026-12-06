@@ -33,7 +33,7 @@ public static class HomeHero
 		var current = sites[ 0 ];
 
 		var photos = await db.Photos.AsNoTracking()
-			.Where( p => p.List == PhotoList.Hero && p.SiteId == current.Id && p.Active && !p.MediaFile.IsDeleted )
+			.Where( p => p.List == PhotoList.Hero && p.SiteId == current.Id && p.Active )
 			.Select( p => new { p.MediaFile.FilePath, p.MediaFile.Focus } )
 			.ToListAsync();
 		var photo = photos.Count == 0 ? null : photos[ Random.Shared.Next( photos.Count ) ];

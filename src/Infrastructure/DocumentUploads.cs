@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Infrastructure;
 
@@ -69,22 +68,19 @@ public sealed partial class DocumentUploads( RtcDbContext db, IOptions<RtcOption
 			: new( bytes, null );
 	}
 
-	/// <summary>Writes the PDF into <c>media/documents/</c>, adds its row with its History card and copies the row into open drafts.</summary>
+	/// <summary>Writes the PDF into <c>media/documents/</c>, adds its row and copies the row into open drafts.</summary>
 	/// <param name="fileName">Normalized and checked with <see cref="FileNameFreeAsync"/>.</param>
-	public async Task<Document> AddAsync( byte[] bytes, string title, string fileName, string pageTitle, string changedBy, DateTime changedAt )
+	public async Task<Document> AddAsync( byte[] bytes, string title, string fileName )
 	{
 		var document = new Document { FileName = fileName, Title = title, FilePath = await WriteAsync( bytes, fileName, 1 ), Bytes = bytes.Length };
 		db.Documents.Add( document );
-		await db.SaveChangesAsync();
-
-		ContentHistoryWriter.AddCreated( db, document, pageTitle, title, changedBy, changedAt );
 		await db.SaveChangesAsync();
 		await drafts.SyncDocumentsAsync( [ document.Id ] );
 
 		return document;
 	}
 
-	/// <summary>Writes the new PDF beside the current one (<c>Indoor_Brochure-2.pdf</c>) and points the row at it, keeping the old file for History's Restore; the caller saves.</summary>
+	/// <summary>Writes the new PDF beside the current one (<c>Indoor_Brochure-2.pdf</c>) and points the row at it, keeping the old file; the caller saves.</summary>
 	public async Task ReplaceAsync( Document document, byte[] bytes )
 	{
 		document.FilePath = await WriteAsync( bytes, document.FileName, 2 );
@@ -108,6 +104,9 @@ public sealed partial class DocumentUploads( RtcDbContext db, IOptions<RtcOption
 			return path;
 		}
 	}
+
+	/// <summary>Deletes the document's current file; call after its row is deleted.</summary>
+	public void DeleteFile( Document document ) => File.Delete( Full( document.FilePath ) );
 
 	private string Full( string relative ) => Path.Combine( options.Value.DataPath, relative );
 

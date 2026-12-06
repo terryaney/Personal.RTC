@@ -28,11 +28,7 @@ else
 					<tr data-booking-id="@booking.Id">
 						<td>
 							<time datetime="@booking.Date.ToString( "yyyy-MM-dd" )">@booking.Date.ToString( "MMM d, yyyy" )</time>
-							@if ( booking.CancelledAt is not null )
-							{
-								<div><span class="badge admin-chip">Cancelled</span></div>
-							}
-							else if ( booking.MovedInside )
+							@if ( booking.MovedInside )
 							{
 								<div><span class="badge admin-chip">Moved Inside</span></div>
 							}

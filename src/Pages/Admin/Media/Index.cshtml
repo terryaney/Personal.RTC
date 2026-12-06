@@ -16,10 +16,6 @@
 	}
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <form method="get" class="admin-sched-pick mb-4">
 	<label for="media-show" class="admin-sched-pick-label">Show</label>
 	<select id="media-show" name="show" class="form-select" data-picker data-autosubmit>
@@ -43,7 +39,7 @@
 		<div class="admin-table-card mb-4">
 			<table class="admin-table">
 				<thead>
-					<tr><th scope="col">Document</th><th scope="col" style="width: 10%">Size</th><th scope="col" style="width: 22%">Last Updated</th></tr>
+					<tr><th scope="col">Document</th><th scope="col" style="width: 10%">Size</th></tr>
 				</thead>
 				<tbody>
 					@foreach ( var row in Model.Documents )
@@ -56,7 +52,7 @@
 							new RowMenu.Link( "Update File", $"{editUrl}#{DocumentModel.UpdateFileId}", "admin-i-repeat" ),
 							new RowMenu.Link( "Open PDF", publicUrl, "admin-i-file", NewTab: true )
 						};
-						var delete = new RowMenu.DeleteForm( "DeleteDocument", "id", document.Id, DocumentUses.DeleteConfirm( document ), "Delete This Document?", DisabledTip: row.DeleteRefusal );
+						var delete = new RowMenu.DeleteForm( "DeleteDocument", "id", document.Id, row.DeleteConfirm, "Delete This Document?", DisabledTip: row.DeleteRefusal );
 						<tr>
 							<td>
 								<div class="admin-cell-sort">
@@ -71,7 +67,6 @@
 								</div>
 							</td>
 							<td data-label="Size">@DocumentUploads.SizeText( document.Bytes )</td>
-							<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
 						</tr>
 					}
 				</tbody>

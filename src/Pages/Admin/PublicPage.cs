@@ -16,7 +16,7 @@ public static class PublicPage
 		program is { Active: true, IsDeleted: false } ? $"~/{site}/programs/{program.Slug}" : null;
 
 	/// <returns>The pro's page while they're enabled, not deleted and have a Bio.</returns>
-	public static string? Pro( Pro? pro ) => pro is { Active: true, IsDeleted: false } && !string.IsNullOrEmpty( pro.Bio ) ? $"~/pros/{pro.Slug}" : null;
+	public static string? Pro( Pro? pro ) => pro is { Active: true } && !string.IsNullOrEmpty( pro.Bio ) ? $"~/pros/{pro.Slug}" : null;
 
 	/// <summary>The public site's service pages read the Indoor Site's groups: built-in ones by code, the shop's from Pro Shop.</summary>
 	/// <param name="groupCode">The group's built-in code; null for a shop group or the Pro Shop list.</param>
@@ -38,7 +38,7 @@ public static class PublicPage
 		if ( linked is null ) return null;
 
 		var dates = await db.EventOccurrences.AsNoTracking()
-			.Where( o => o.EventId == eventId && !o.IsDeleted && o.FirstDate != null )
+			.Where( o => o.EventId == eventId && o.FirstDate != null )
 			.Select( o => new { o.Id, First = o.FirstDate!.Value } )
 			.ToListAsync();
 		var latest = dates.OrderByDescending( d => d.First ).ThenByDescending( d => d.Id ).FirstOrDefault();

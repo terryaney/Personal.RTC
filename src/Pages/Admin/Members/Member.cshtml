@@ -4,12 +4,6 @@
 	ViewData[ "Title" ] = Model.Heading;
 	ViewData[ "CancelUrl" ] = Model.BackUrl;
 }
-@section SubNavHistory {
-	@if ( Model.Id is not null )
-	{
-		<partial name="_ActionButton" model='new ActionButton( "View History", Url.Page( "/Admin/Members/History", new { site = AdminSite.Club, id = Model.Id } ), "admin-i-history", false )' />
-	}
-}
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid && Model.HouseholdWarning is null ? "clean" : "dirty" )">
 	<input type="hidden" asp-for="ReturnUrl" />
 	<input type="hidden" asp-for="FullMembership" />
@@ -39,7 +33,7 @@
 							<option value="" data-picker-choice>@Rtc.Web.Data.Membership.GuestLabel</option>
 							@foreach ( var due in site.Dues )
 							{
-								<option value="@due.Id" data-household="@( due.CoversHousehold ? "true" : "false" )">@due.Label@( due.IsDeleted ? " (Retired)" : "" )</option>
+								<option value="@due.Id" data-household="@( due.CoversHousehold ? "true" : "false" )">@due.Label</option>
 							}
 						</select>
 						<span asp-validation-for="Input.Memberships[i].DueId"></span>

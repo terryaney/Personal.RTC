@@ -18,14 +18,10 @@
 	else
 	{
 		<form method="post" asp-page-handler="Delete" asp-route-site="@AdminSite.Club" asp-route-id="@Model.Id" class="d-inline-flex"
-			  data-confirm="@DocumentUses.DeleteConfirm( document )" data-confirm-title="Delete This Document?" data-confirm-button="Delete" data-confirm-tone="danger">
+			  data-confirm="@DocumentUses.DeleteConfirm( document, Model.Uses )" data-confirm-title="Delete This Document?" data-confirm-button="Delete" data-confirm-tone="danger">
 			<button type="submit" class="btn btn-sm btn-outline-danger admin-panel-btn" title="Delete"><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
 		</form>
 	}
-}
-
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
 }
 
 <div class="admin-doc-page">
@@ -37,7 +33,7 @@
 
 	<form method="post" enctype="multipart/form-data" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-document-form>
 		<h2 class="h6" id="@DocumentModel.UpdateFileId">Update File</h2>
-		<p class="small text-body-secondary mb-2">The URL stays the same, so printed and shared links get the new file. View History can put back this one.</p>
+		<p class="small text-body-secondary mb-2">The URL stays the same, so printed and shared links get the new file.</p>
 		<div id="Input_File">
 			<partial name="_FileDrop" model="Model.Drop" />
 		</div>

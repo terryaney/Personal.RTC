@@ -104,7 +104,7 @@ public sealed class PublicLayout
 		site.Phone,
 		PhoneHref( site.Phone ),
 		site.Address?.Split( '\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ) ?? [],
-		site.BrochureDocument is { IsDeleted: false } brochure ? brochure.FileName : null
+		site.BrochureDocument is { } brochure ? brochure.FileName : null
 	);
 
 	/// <returns>"Indoor", "Outdoor".</returns>

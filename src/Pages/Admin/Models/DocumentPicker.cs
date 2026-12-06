@@ -31,7 +31,7 @@ public sealed record DocumentPicker( string Name, int? Picked, IReadOnlyList<Doc
 	public static async Task<DocumentPicker> LoadAsync( RtcDbContext db, IUrlHelper url, string name, int? picked, string updateLabel, string? self )
 	{
 		var uses = await DocumentUses.ForAsync( db, url );
-		var documents = await db.Documents.AsNoTracking().Where( d => !d.IsDeleted ).ToListAsync();
+		var documents = await db.Documents.AsNoTracking().ToListAsync();
 
 		return new(
 			name, picked,

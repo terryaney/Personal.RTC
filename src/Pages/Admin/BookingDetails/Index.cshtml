@@ -10,10 +10,6 @@
 	<partial name="_ActionButton" model='new ActionButton( "Add Rate", Url.Page( "/Admin/BookingDetails/Rate", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<h2 class="h5 border-bottom pb-2">Reservations</h2>
 	<div class="row g-3 mb-4">
@@ -61,7 +57,7 @@
 					<td>
 						<div class="admin-cell-sort">
 							<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @rate.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-							<partial name="_RowMenu" model="@( new RowMenu( rate.Name, editUrl, rate.BuiltIn ? null : new( "Delete", "id", rate.Id, $"{rate.Name} will no longer be listed or offered on bookings. Bookings that used it keep it, and View History can restore it.{DataValues.DeleteWarning( rate.UsedIn )}", "Delete This Rate?" ) ) )" />
+							<partial name="_RowMenu" model="@( new RowMenu( rate.Name, editUrl, rate.BuiltIn ? null : new( "Delete", "id", rate.Id, $"{rate.Name} will no longer be listed or offered on bookings. Bookings that used it keep it, and{DataValues.DeleteWarning( rate.UsedIn )}", "Delete This Rate?" ) ) )" />
 							<span><a href="@editUrl" class="admin-row-link">@rate.Name</a> @if ( rate.BuiltIn ) {<span class="badge text-bg-light border ms-1">Built in</span>}</span>
 						</div>
 					</td>

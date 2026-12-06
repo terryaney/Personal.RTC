@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Rtc.Web.Pages.Admin.HomePage;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class IndexModel( RtcDbContext db, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Home Page";
 
@@ -17,14 +17,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	public async Task<IActionResult> OnPostAddPhotoAsync( PhotoLists.PhotoInput photoInput )
 	{
-		await PhotoLists.AddAsync( db, media, Carousel, photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await PhotoLists.AddAsync( db, media, Carousel, photoInput.MediaFileId, TempData );
 
 		return RedirectToPage();
 	}
 
 	public async Task<IActionResult> OnPostRemovePhotoAsync( int photoId )
 	{
-		if ( !await PhotoLists.RemoveAsync( db, Carousel, photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
+		if ( !await PhotoLists.RemoveAsync( db, Carousel, photoId, TempData ) ) return NotFound();
 
 		return RedirectToPage();
 	}

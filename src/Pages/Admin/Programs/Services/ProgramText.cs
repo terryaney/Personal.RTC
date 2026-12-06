@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Rtc.Web.Pages.Admin.Programs;
 
-/// <summary>Program texts: the Take Note list rule, and the plain descriptions History shows for levels and schedules.</summary>
+/// <summary>Program texts: the Take Note list rule.</summary>
 public static partial class ProgramText
 {
 	public const string ListRule = "Enter a list, one item per line starting with \"- \", with only the values and formatting shown, or leave it blank.";
@@ -16,53 +16,6 @@ public static partial class ProgramText
 	/// <returns>The program's notes followed by a schedule's Take Note list, as the public page shows them.</returns>
 	public static string? Join( string? notes, string? takeNote ) =>
 		string.Join( "\n", new[] { notes, takeNote }.Where( t => !string.IsNullOrWhiteSpace( t ) ) ) is { Length: > 0 } joined ? joined : null;
-
-	public static IReadOnlyList<string> Describe( IEnumerable<ProgramLevel> levels ) =>
-		[ .. levels.Select( l => $"{l.Name}{( l.MediumName is null ? "" : $" (medium: {l.MediumName})" )}{( l.ShortName is null ? "" : $" (short: {l.ShortName})" )}{( l.Description is null ? "" : $"\n{l.Description}" )}" ) ];
-
-	/// <param name="levels">The program's levels, naming each weekly hours cell.</param>
-	public static string Describe( ProgramSchedule schedule, IReadOnlyList<ProgramLevel> levels )
-	{
-		var text = new StringBuilder( schedule.Name );
-
-		if ( schedule.TakeNote is { } takeNote )
-		{
-			text.Append( "\nTake Note:\n" ).Append( takeNote );
-		}
-
-		text.Append( "\nSessions:" );
-		if ( schedule.Sessions.Count == 0 )
-		{
-			text.Append( " none (drop-in)" );
-		}
-		foreach ( var session in schedule.Sessions )
-		{
-			text.Append( $"\n  {session.Name}: {string.Join( ", ", session.Ranges.Select( Dates ) )}" );
-			if ( session.Skips.Count > 0 )
-			{
-				text.Append( $"; skips {string.Join( ", ", session.Skips.Select( Dates ) )}" );
-			}
-			if ( session.Notes is { } notes )
-			{
-				text.Append( $"; notes: {notes.Replace( "\n", " " )}" );
-			}
-		}
-
-		text.Append( "\nWeekly Hours:" );
-		if ( schedule.Hours.Count == 0 )
-		{
-			text.Append( " none" );
-		}
-		foreach ( var row in schedule.Hours )
-		{
-			var cells = row.Cells.Where( c => c.Times.Count > 0 ).Select( c =>
-				$"{levels.FirstOrDefault( l => l.Key == c.LevelKey )?.Name ?? c.LevelKey} {string.Join( ", ", c.Times.Select( Times ) )}" );
-			var list = string.Join( "; ", cells );
-			text.Append( $"\n  {( row.Days.Count == 0 ? "No days" : HoursRow.NameOf( row.Days ) )}: {( list.Length > 0 ? list : "no times" )}" );
-		}
-
-		return text.ToString();
-	}
 
 	/// <returns>"Aug 31 - Oct 3, 2026", "Sep 7, 2026", or "Nov 30, 2026 - Jan 2, 2027".</returns>
 	public static string Dates( DateRange range ) =>

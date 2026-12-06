@@ -5,33 +5,31 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Membership;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db ) : PageModel
 {
 	public const string Title = "Membership";
 
 	/// <param name="UsedIn">The page texts and code that use the due's values.</param>
 	public sealed record DueRow( int Id, string Label, string Price, int MemberCount, int NeedsPrimaryCount, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
-	[EditsTable( nameof( Site ) )]
 	public sealed class MembershipInput
 	{
 		private const string Money = "Enter an amount from $0 to $10,000, or leave it blank.";
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Processing Fee" ), EditsColumn( nameof( Site.MembershipProcessingFeeCents ) )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Processing Fee" )]
 		public decimal? ProcessingFee { get; set; }
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Cancellation Fee" ), EditsColumn( nameof( Site.MembershipCancelFeeCents ) )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Cancellation Fee" )]
 		public decimal? CancelFee { get; set; }
 
 		[Range( 0, 100 ), Rule( "Enter a percent from 0 to 100, or leave it blank." ), Display( Name = "Prepay Discount" )]
 		public decimal? PrepayDiscountPercent { get; set; }
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Guest Fee" ), EditsColumn( nameof( Site.GuestFeeCents ) )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Guest Fee" )]
 		public decimal? GuestFee { get; set; }
 	}
 
@@ -88,9 +86,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		site.GuestFeeCents = Cents( Input.GuestFee );
 
-		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage();
 		}
 
@@ -104,7 +102,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )
 	{
 		var code = AdminSite.FromRoute( HttpContext );
-		var dues = await db.MembershipDues.Where( d => d.Site.Code == code && !d.IsDeleted ).ToListAsync();
+		var dues = await db.MembershipDues.Where( d => d.Site.Code == code ).ToListAsync();
 
 		if ( !RowOrder.Apply( dues, ids, d => d.Id, ( d, sort ) => d.Sort = sort ) )
 		{
@@ -120,15 +118,22 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public async Task<IActionResult> OnPostDeleteAsync( int id )
 	{
 		var code = AdminSite.FromRoute( HttpContext );
-		var due = await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == id && d.Site.Code == code && !d.IsDeleted );
+		var due = await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == id && d.Site.Code == code );
 
 		if ( due is null ) return NotFound();
 
-		due.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, due, Title, due.Label, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+		await using var opened = db.DraftSite is null ? null : db.OpenLive();
+
+		if ( await ( opened ?? db ).Memberships.AnyAsync( m => m.MembershipDueId == id ) )
+		{
+			TempData[ "Error" ] = $"{due.Label} is in use. Move its members to another membership first.";
+			return RedirectToPage();
+		}
+
+		db.MembershipDues.Remove( due );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Deleted {due.Label}. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted {due.Label}.";
 
 		return RedirectToPage();
 	}
@@ -140,7 +145,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		SiteCode = site.Code;
 
 		var dues = await db.MembershipDues.AsNoTracking()
-			.Where( d => d.SiteId == site.Id && !d.IsDeleted )
+			.Where( d => d.SiteId == site.Id )
 			.OrderBy( d => d.Sort ).ThenBy( d => d.Id )
 			.ToListAsync();
 		await using var live = db.DraftSite is null ? null : db.OpenLive();

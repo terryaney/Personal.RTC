@@ -9,6 +9,4 @@ public class Document
 	/// <summary>The current file, relative to <c>DataPath</c>, e.g. <c>media/documents/Indoor_Brochure.pdf</c>.</summary>
 	public required string FilePath { get; set; }
 	public long Bytes { get; set; }
-	/// <summary>Hidden from the admin list and pickers, its files kept on disk; History can restore it.</summary>
-	public bool IsDeleted { get; set; }
 }

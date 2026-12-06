@@ -37,7 +37,7 @@ public sealed record EventBand(
 				: new Fact( "Enter By", $"{deadline:dddd, MMM d}" ) );
 		}
 
-		if ( occurrence.EntryFormDocument is { IsDeleted: false } form )
+		if ( occurrence.EntryFormDocument is { } form )
 		{
 			facts.Add( new Fact( "Entry Form", "Entry Form (PDF)", $"~/documents/{form.FileName}", NewTab: true ) );
 		}

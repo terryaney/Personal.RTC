@@ -94,7 +94,7 @@ public static class BrokenTokens
 		var prefixes = new Dictionary<string, string>();
 		var site = await db.Sites.AsNoTracking().Where( s => s.Code == siteCode ).Select( s => s.Id ).SingleAsync();
 
-		foreach ( var due in await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == site && !d.IsDeleted && d.Key != null ).Select( d => new { d.Id, d.Key } ).ToListAsync() )
+		foreach ( var due in await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == site && d.Key != null ).Select( d => new { d.Id, d.Key } ).ToListAsync() )
 		{
 			prefixes[ $"due:{due.Id}" ] = $"{siteCode}.dues.{due.Key}.";
 		}
@@ -104,7 +104,7 @@ public static class BrokenTokens
 			prefixes[ $"rate:{rate.Id}" ] = $"{siteCode}.rates.{rate.Key}.";
 		}
 
-		var groups = await db.PriceGroups.AsNoTracking().Where( g => g.SiteId == site && !g.IsDeleted && g.Key != null ).Select( g => new { g.Id, g.Key } ).ToListAsync();
+		var groups = await db.PriceGroups.AsNoTracking().Where( g => g.SiteId == site && g.Key != null ).Select( g => new { g.Id, g.Key } ).ToListAsync();
 
 		foreach ( var group in groups )
 		{
@@ -114,7 +114,7 @@ public static class BrokenTokens
 		var groupKeys = groups.ToDictionary( g => g.Id, g => g.Key );
 		var groupIds = groupKeys.Keys.ToList();
 
-		foreach ( var item in await db.PriceItems.AsNoTracking().Where( i => groupIds.Contains( i.PriceGroupId ) && !i.IsDeleted && i.Key != null ).Select( i => new { i.Id, i.PriceGroupId, i.Key } ).ToListAsync() )
+		foreach ( var item in await db.PriceItems.AsNoTracking().Where( i => groupIds.Contains( i.PriceGroupId ) && i.Key != null ).Select( i => new { i.Id, i.PriceGroupId, i.Key } ).ToListAsync() )
 		{
 			prefixes[ $"item:{item.Id}" ] = $"{siteCode}.{groupKeys[ item.PriceGroupId ]}.{item.Key}.";
 		}

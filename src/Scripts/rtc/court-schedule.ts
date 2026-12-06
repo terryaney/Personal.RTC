@@ -54,11 +54,11 @@ export const scheduleHtml = ( view: ScheduleView, readOnly = false ): string => 
 			? `<b><button type="button" class="rtc-bk-open stretched-link" data-bs-toggle="modal" data-bs-target="#rtcSiteClosure" data-times="${ esc( b.times ) }" data-reason="${ esc( b.who ?? "" ) }" data-exception="${ b.exceptionId ?? "" }">Closed</button></b>`
 			: b.booking === null
 			? `<b>${ esc( b.title ) }${ repeat }</b>`
-			: `<b><button type="button" class="rtc-bk-open" data-open-booking="${ b.booking }" aria-label="Open ${ esc( b.say ?? "" ) }">${ esc( b.title ) }</button>${ repeat }</b>${ view.deletes
+			: `<b><button type="button" class="rtc-bk-open" data-open-booking="${ b.booking }" data-open-series="${ b.repeats }" aria-label="Open ${ esc( b.say ?? "" ) }">${ esc( b.title ) }</button>${ repeat }</b>${ view.deletes
 				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" } aria-label="Delete ${ esc( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
 				: "" }`;
 
-		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" }` : "\"";
+		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"` : "\"";
 
 		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.booking === null ? "" : " is-open" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
 			${ head }<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }

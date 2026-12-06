@@ -4,15 +4,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
-public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts, TimeProvider time ) : PageModel
+public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts ) : PageModel
 {
-	[EditsTable( nameof( MediaFile ) )]
 	public sealed class ImageInput
 	{
 		public const string FolderRule = "Pick a folder.";
@@ -62,7 +60,7 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 	public string ParentUrl => Parent( Url, Image ).Url!;
 
-	/// <summary>The image's folder in Media, or its occurrence's gallery; Media's Events view once the occurrence or its event is deleted.</summary>
+	/// <summary>The image's folder in Media, or its occurrence's gallery; Media's Events view once its event is deleted.</summary>
 	/// <param name="image">With its folder, or its occurrence and event, loaded.</param>
 	public static Crumb Parent( IUrlHelper url, MediaFile image )
 	{
@@ -70,7 +68,7 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		{
 			var name = $"{occurrence.Event.Title} · {occurrence.FirstDate?.Year}";
 
-			return occurrence.IsDeleted || occurrence.Event.IsDeleted
+			return occurrence.Event.IsDeleted
 				? new( name, url.Page( "/Admin/Media/Index", new { site = AdminSite.Club, show = IndexModel.EventsShow } ) )
 				: new( name, Events.GalleryModel.UrlFor( url, occurrence.EventId, occurrence.Id ) );
 		}
@@ -134,9 +132,9 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 		var undoMove = folder is not null && folder.Id != Image.FolderId ? await uploads.MoveAsync( Image, folder ) : null;
 
-		if ( !ContentHistoryWriter.AddChanges( db, Image, IndexModel.Title, Image.FileName, changedBy, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return Redirect( ParentUrl );
 		}
 
@@ -161,13 +159,13 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 	{
 		if ( !await LoadAsync() ) return NotFound();
 
-		if ( await MediaDelete.DeleteAsync( db, drafts, Image, Uses, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) is { } refusal )
+		if ( await MediaDelete.DeleteAsync( db, drafts, uploads, Image ) is { } refusal )
 		{
 			TempData[ "Error" ] = refusal;
 			return RedirectToPage( new { site = AdminSite.Club, id = Id } );
 		}
 
-		TempData[ "Message" ] = $"Deleted {Image.FileName}. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted {Image.FileName}.";
 
 		return Redirect( ParentUrl );
 	}
@@ -178,14 +176,14 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		var image = await db.MediaFiles
 			.Include( m => m.Folder )
 			.Include( m => m.EventOccurrence ).ThenInclude( o => o!.Event )
-			.SingleOrDefaultAsync( m => m.Id == Id && !m.IsDeleted );
+			.SingleOrDefaultAsync( m => m.Id == Id );
 
 		if ( image is null ) return false;
 
 		Image = image;
 		Folders = await db.MediaFolders.OrderBy( f => f.Sort ).ToListAsync();
 		Uses = [ .. ( await MediaUses.ForAsync( db, Url, [ image.Id ] ) )[ image.Id ] ];
-		( DeleteRefusal, DeleteConfirm ) = MediaUses.DeleteText( image.FileName, Uses );
+		( DeleteRefusal, DeleteConfirm ) = MediaUses.DeleteText( image.FileName, Uses, drafts.AnyOpen() );
 
 		return true;
 	}

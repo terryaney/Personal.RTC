@@ -9,7 +9,7 @@ public static class PaymentNeeded
 	public static async Task<IReadOnlyList<Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
 	{
 		var bookings = await db.Bookings.AsNoTracking()
-			.Where( b => b.SiteId == siteId && b.Date == date && b.CancelledAt == null && !b.MovedInside
+			.Where( b => b.SiteId == siteId && b.Date == date && !b.MovedInside
 				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program )
 				&& ( b.BallMachine && b.BallMachinePaidBy == null || b.Players.Any( p => !p.IsMember && p.PaidBy == null ) ) )
 			.Include( b => b.Site ).Include( b => b.Players ).ThenInclude( p => p.Member )
@@ -36,19 +36,17 @@ public static class PaymentNeeded
 	public static async Task<bool> SetMachineAsync( RtcDbContext db, string siteCode, int bookingId, PaymentMethod paidBy, string by, DateTime now )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync();
-		var booking = await BookingHistory.WithParts( db ).Include( b => b.Site )
-			.SingleOrDefaultAsync( b => b.Id == bookingId && b.Site.Code == siteCode && b.CancelledAt == null && !b.MovedInside );
+		var booking = await BookingParts.WithParts( db ).Include( b => b.Site )
+			.SingleOrDefaultAsync( b => b.Id == bookingId && b.Site.Code == siteCode && !b.MovedInside );
 		if ( booking is null || booking.MachineCharge( booking.Site.BallMachineFeeCents ) <= 0 ) return false;
 		var hours = ( await SiteHours.LoadAsync( db, booking.Date, booking.Date ) ).For( booking.SiteId, booking.Date );
 		if ( booking.Segments.Any( s => !hours.Covers( s.Start, s.End ) ) ) return false;
 		if ( booking.BallMachinePaidBy is { } previous ) return previous == paidBy;
 
-		var before = BookingHistory.Snapshot( booking );
 		booking.BallMachineFeeCents ??= booking.Site.BallMachineFeeCents;
 		booking.BallMachinePaidBy = paidBy;
 		booking.UpdatedBy = by;
 		booking.UpdatedAt = now;
-		BookingHistory.Add( db, booking, HistoryAction.Modified, before, BookingHistory.Snapshot( booking ), by, now );
 		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
 		return true;
@@ -57,20 +55,17 @@ public static class PaymentNeeded
 	/// <returns>False when the player isn't on a live Reservation or Private Lesson at the site (cancelled meanwhile, say).</returns>
 	public static async Task<bool> SetAsync( RtcDbContext db, string siteCode, int playerId, PaymentMethod paidBy, string by, DateTime now )
 	{
-		var booking = await BookingHistory.WithParts( db )
+		var booking = await BookingParts.WithParts( db )
 			.SingleOrDefaultAsync( b => b.Players.Any( p => p.Id == playerId )
 				&& b.Site.Code == siteCode
-				&& b.CancelledAt == null
 				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program ) );
 
 		if ( booking is null ) return false;
 
-		var before = BookingHistory.Snapshot( booking );
 
 		booking.Players.Single( p => p.Id == playerId ).PaidBy = paidBy;
 		booking.UpdatedBy = by;
 		booking.UpdatedAt = now;
-		BookingHistory.Add( db, booking, HistoryAction.Modified, before, BookingHistory.Snapshot( booking ), by, now );
 		await db.SaveChangesAsync();
 
 		return true;

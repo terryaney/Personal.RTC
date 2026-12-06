@@ -18,6 +18,4 @@ public class Pro
 	public int Sort { get; set; }
 	/// <summary>Shown on the public site; a new pro starts hidden until staff enable it.</summary>
 	public bool Active { get; set; }
-	/// <summary>Hidden from the admin list and public pages; History can restore it. Its slug stays taken.</summary>
-	public bool IsDeleted { get; set; }
 }

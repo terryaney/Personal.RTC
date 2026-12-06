@@ -4,18 +4,16 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 using TextBlock = Rtc.Web.Data.PageText;
 
 namespace Rtc.Web.Pages.Admin.PageText;
 
-public sealed class BlockModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class BlockModel( RtcDbContext db ) : PageModel
 {
-	[EditsTable( nameof( Data.PageText ) )]
 	public sealed class BlockInput
 	{
-		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), EditsColumn( nameof( TextBlock.Body ) ), Markdown]
+		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" )]
 		public string? Body { get; set; }
 	}
 
@@ -65,9 +63,9 @@ public sealed class BlockModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		text.Body = body;
 
-		if ( !ContentHistoryWriter.AddChanges( db, text, IndexModel.Title, Block.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/PageText/Index", new { site = SiteCode } );
 		}
 

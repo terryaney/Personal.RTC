@@ -16,5 +16,4 @@ public class SiteException
 	public string? Reason { get; set; }
 	/// <summary>Made by Close Now on the staff courts page; Reopen removes it.</summary>
 	public bool IsCloseNow { get; set; }
-	public bool IsDeleted { get; set; }
 }

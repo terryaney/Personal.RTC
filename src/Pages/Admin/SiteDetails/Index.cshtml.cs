@@ -4,16 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.SiteDetails;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class IndexModel( RtcDbContext db, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Details";
 
-	[EditsTable( nameof( Site ) )]
 	public sealed class SiteDetailsInput
 	{
 		public const string BrochureRule = "Pick a brochure from the list, or None.";
@@ -90,9 +88,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		site.Address = Text( Input.Address );
 		site.MapUrl = Text( Input.MapUrl );
 
-		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage();
 		}
 
@@ -107,14 +105,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		if ( !Lists.Contains( list ) ) return NotFound();
 
-		await PhotoLists.AddAsync( db, media, new( list, await SiteAsync() ), photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await PhotoLists.AddAsync( db, media, new( list, await SiteAsync() ), photoInput.MediaFileId, TempData );
 
 		return RedirectToPage();
 	}
 
 	public async Task<IActionResult> OnPostRemovePhotoAsync( PhotoList list, int photoId )
 	{
-		if ( !Lists.Contains( list ) || !await PhotoLists.RemoveAsync( db, new( list, await SiteAsync() ), photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
+		if ( !Lists.Contains( list ) || !await PhotoLists.RemoveAsync( db, new( list, await SiteAsync() ), photoId, TempData ) ) return NotFound();
 
 		return RedirectToPage();
 	}

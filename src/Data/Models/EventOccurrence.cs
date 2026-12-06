@@ -21,5 +21,4 @@ public class EventOccurrence
 	/// <summary>The optional thumbnail, any library image; the occurrence's gallery is the <see cref="MediaFile"/> rows it owns.</summary>
 	public int? ImageId { get; set; }
 	public MediaFile? Image { get; set; }
-	public bool IsDeleted { get; set; }
 }

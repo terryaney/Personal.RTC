@@ -2,13 +2,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>One occurrence of a recurring event; a new one starts with the previous occurrence's text and times.</summary>
-public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
+public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
@@ -85,17 +84,15 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 		}
 
 		var name = ItemModel.OccurrenceName( Event, occurrence );
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var cropped = await Media.MediaCrop.SetAsync( db, Occurrence.ImageId, Occurrence.Crop, changedBy, ClubTime.Now( time ) );
+		var cropped = await Media.MediaCrop.SetAsync( db, Occurrence.ImageId, Occurrence.Crop );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, occurrence, IndexModel.Title, name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, occurrence, IndexModel.Title, name, changedBy, ClubTime.Now( time ) ) && cropped is null )
+		else if ( !SaveChanges.Any( db ) && cropped is null )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return Redirect( EventUrl( Url ) );
 		}
 
@@ -133,7 +130,7 @@ public sealed class OccurrenceModel( RtcDbContext db, TimeProvider time, MediaLi
 	{
 		Values = await DataValues.LoadAsync( db );
 
-		if ( await db.Events.Include( e => e.Occurrences.Where( o => !o.IsDeleted ) ).SingleOrDefaultAsync( e => e.Id == EventId && e.IsRecurring && !e.IsDeleted ) is not { } linked ) return false;
+		if ( await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == EventId && e.IsRecurring && !e.IsDeleted ) is not { } linked ) return false;
 
 		Event = linked;
 		Current = Id is null ? null : linked.Occurrences.SingleOrDefault( o => o.Id == Id );

@@ -4,14 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Membership;
 
-public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class DueModel( RtcDbContext db ) : PageModel
 {
-	[EditsTable( nameof( MembershipDue ) )]
 	public sealed class DueInput
 	{
 		public const string LabelRule = "Enter 1 to 100 characters, not used by another due here.";
@@ -23,7 +21,7 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
-		[Required, Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000." ), Display( Name = "Price" ), EditsColumn( nameof( MembershipDue.PriceCents ) )]
+		[Required, Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000." ), Display( Name = "Price" )]
 		public decimal? Price { get; set; }
 
 		[Required, Rule( "Pick per month or per season." ), Display( Name = "Charged" )]
@@ -84,7 +82,7 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
 		var label = Input.Label?.Trim() ?? "";
 		var key = Text( Input.Key );
-		var others = db.MembershipDues.Where( d => d.SiteId == siteId && !d.IsDeleted && d.Id != Id );
+		var others = db.MembershipDues.Where( d => d.SiteId == siteId && d.Id != Id );
 
 		if ( label.Length > 0 && await others.AnyAsync( d => d.Label == label ) )
 		{
@@ -123,16 +121,13 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 		due.Period = Input.Period!.Value;
 		due.CoversHousehold = Input.CoversHousehold;
 
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, due, IndexModel.Title, due.Label, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, due, IndexModel.Title, due.Label, changedBy, ClubTime.Now( time ) ) )
+		else if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/Membership/Index", new { site = SiteCode } );
 		}
 
@@ -149,7 +144,7 @@ public sealed class DueModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( Id is null ) return null;
 
-		var due = await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == Id && d.Site.Code == SiteCode && !d.IsDeleted );
+		var due = await db.MembershipDues.SingleOrDefaultAsync( d => d.Id == Id && d.Site.Code == SiteCode );
 
 		if ( due is null ) return null;
 

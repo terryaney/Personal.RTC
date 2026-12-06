@@ -4,15 +4,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Programs;
 
 /// <summary>The program editor's first step: the program's own fields. Adding a program starts here.</summary>
-public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
+public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( db )
 {
-	[EditsTable( nameof( SiteProgram ) )]
 	public sealed class ProgramInput
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another program here.";
@@ -32,13 +30,13 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Short Name" )]
 		public string? ShortName { get; set; }
 
-		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank." ), EditsColumn( nameof( SiteProgram.PriceCents ) )]
+		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank." )]
 		public decimal? Price { get; set; }
 
-		[Range( 0, 10000 ), Rule( PublicPriceRule ), Display( Name = "Public Price" ), EditsColumn( nameof( SiteProgram.PublicPriceCents ) )]
+		[Range( 0, 10000 ), Rule( PublicPriceRule ), Display( Name = "Public Price" )]
 		public decimal? PublicPrice { get; set; }
 
-		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Per" ), EditsColumn( nameof( SiteProgram.PriceUnit ) )]
+		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Per" )]
 		public string? PriceUnit { get; set; }
 
 		[Required, Rule( "Pick Required or Not Required." )]
@@ -50,10 +48,10 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 		[Display( Name = "Do Not List Class Publicly" )]
 		public bool Hidden { get; set; }
 
-		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Description" ), EditsColumn( nameof( SiteProgram.Lede ) ), Markdown]
+		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Description" )]
 		public string? Lede { get; set; }
 
-		[StringLength( 10000 ), Rule( ProgramText.ListRule ), Display( Name = "Take Note List" ), Markdown]
+		[StringLength( 10000 ), Rule( ProgramText.ListRule ), Display( Name = "Take Note List" )]
 		public string? Notes { get; set; }
 	}
 
@@ -173,8 +171,6 @@ public sealed partial class ProgramModel( RtcDbContext db, TimeProvider time ) :
 
 		if ( adding )
 		{
-			await Db.SaveChangesAsync();
-			AddCreated( program );
 			await Db.SaveChangesAsync();
 			TempData[ "Message" ] = $"Added {program.Name}. It stays Disabled until it has levels and weekly hours.";
 		}

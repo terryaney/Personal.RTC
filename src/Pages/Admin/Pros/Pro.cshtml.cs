@@ -5,17 +5,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Pros;
 
-public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
+public sealed partial class ProModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
-	[EditsTable( nameof( Pro ) )]
 	public sealed class ProInput
 	{
 		public const string SlugRule = "Use 1 to 80 lowercase letters, numbers and dashes (like tim-butorac), not used by another pro, even a deleted one.";
@@ -49,7 +47,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		[Rule( CropField.Rule )]
 		public int? Crop { get; set; }
 
-		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown]
+		[StringLength( 10000 ), Rule( StaffText.Rule )]
 		public string? Bio { get; set; }
 	}
 
@@ -149,18 +147,15 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 		pro.StartYear = Input.StartYear;
 		pro.PhotoId = Input.PhotoId;
 		pro.Bio = Text( Input.Bio );
-
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var cropped = await Media.MediaCrop.SetAsync( db, Input.PhotoId, Input.Crop, changedBy, ClubTime.Now( time ) );
+		var cropped = await Media.MediaCrop.SetAsync( db, Input.PhotoId, Input.Crop );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, pro, IndexModel.Title, pro.Name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, pro, IndexModel.Title, pro.Name, changedBy, ClubTime.Now( time ) ) && cropped is null )
+		else if ( !SaveChanges.Any( db ) && cropped is null )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/Pros/Index", new { site = AdminSite.Club } );
 		}
 
@@ -203,7 +198,7 @@ public sealed partial class ProModel( RtcDbContext db, TimeProvider time, MediaL
 	{
 		Values = await DataValues.LoadAsync( db );
 
-		return Current = Id is null ? null : await db.Pros.SingleOrDefaultAsync( p => p.Id == Id && !p.IsDeleted );
+		return Current = Id is null ? null : await db.Pros.SingleOrDefaultAsync( p => p.Id == Id );
 	}
 
 	[GeneratedRegex( @"^[a-z0-9]+(-[a-z0-9]+)*$" )]

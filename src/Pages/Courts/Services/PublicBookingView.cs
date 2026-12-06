@@ -16,7 +16,7 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 	public static async Task<IReadOnlyList<PublicBookingView>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
 	{
 		var rows = await db.BookingSegments.AsNoTracking()
-			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside )
+			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && !s.Booking.MovedInside )
 			.OrderBy( s => s.Court.Number ).ThenBy( s => s.Start )
 			.Select( s => new
 			{

@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Admin.Forms;
 namespace Rtc.Web.Pages.Admin.Programs;
 
 /// <summary>The program editor's last step: every schedule's Weekly Hours, one tab each, saved together.</summary>
-public sealed class HoursModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
+public sealed class HoursModel( RtcDbContext db ) : ProgramStepModel( db )
 {
 	public sealed class HoursInput
 	{

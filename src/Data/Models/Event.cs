@@ -18,7 +18,7 @@ public class Event
 	public string? LocationText { get; set; }
 	/// <summary>Carries to every date of the event, earlier years included.</summary>
 	public EventTheme Theme { get; set; }
-	/// <summary>Deleting flags only the event: its occurrences keep their own flag and leave with it.</summary>
+	/// <summary>Deleting flags only the event: its occurrences stay and hide with it.</summary>
 	public bool IsDeleted { get; set; }
 	public List<EventOccurrence> Occurrences { get; set; } = [];
 }

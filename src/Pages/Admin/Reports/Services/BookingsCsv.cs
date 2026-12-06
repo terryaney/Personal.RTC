@@ -60,7 +60,6 @@ internal static class BookingsCsv
 	{
 		var status = booking switch
 		{
-			{ CancelledAt: not null } => "Cancelled",
 			{ MovedInside: true } => "Moved inside",
 			{ Type: BookingType.Closed } => "Closed",
 			_ when booking.Segments.Any( s => !day.Covers( s.Start, s.End ) ) => "Cancelled by closure",
@@ -75,14 +74,8 @@ internal static class BookingsCsv
 		if ( rental ) totals.Rentals++;
 		totals.MachineFees += machineFee;
 		var machinePayer = players.FirstOrDefault( p => !p.IsMember );
-		var courts = BookingHistory.Courts( booking );
-		var detail = booking.Type switch
-		{
-			BookingType.Pct => BookingHistory.GroupName( booking.PctGroup ),
-			BookingType.Program => BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel, booking.ProgramSpecial ),
-			BookingType.PrivateLesson => booking.Instructor,
-			_ => null
-		};
+		var courts = BookingParts.Courts( booking );
+		var detail = BookingParts.Detail( booking );
 		var first = true;
 		var lesson = booking.Type == BookingType.PrivateLesson;
 		var minutes = (int)( booking.End - booking.Start ).TotalMinutes;

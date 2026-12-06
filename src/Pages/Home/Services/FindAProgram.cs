@@ -13,12 +13,12 @@ public static class FindAProgram
 	public static async Task<View> LoadAsync( RtcDbContext db, Site site, IReadOnlyList<SiteProgram> programs )
 	{
 		var services = await db.PriceGroups.AsNoTracking()
-			.Where( g => g.SiteId == site.Id && !g.IsDeleted && ( g.Code == PriceGroup.PrivatesCode || g.Code == PriceGroup.BirthdaysCode ) )
+			.Where( g => g.SiteId == site.Id && ( g.Code == PriceGroup.PrivatesCode || g.Code == PriceGroup.BirthdaysCode ) )
 			.Select( g => new
 			{
 				g.Code,
 				g.Name,
-				From = db.PriceItems.Where( i => i.PriceGroupId == g.Id && !i.IsDeleted && i.PriceCents != null ).Min( i => i.PriceCents )
+				From = db.PriceItems.Where( i => i.PriceGroupId == g.Id && i.PriceCents != null ).Min( i => i.PriceCents )
 			} )
 			.ToListAsync();
 

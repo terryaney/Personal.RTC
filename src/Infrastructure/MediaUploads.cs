@@ -63,7 +63,7 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 		return new( image, null );
 	}
 
-	/// <summary>Writes a new picture for the image beside its old files, which stay for History's Restore, and points its row at it; the caller saves.</summary>
+	/// <summary>Writes a new picture for the image beside its old files, which stay, and points its row at it; the caller saves.</summary>
 	/// <returns>Why the file wasn't taken, and nothing changed; null once the row points at the new files.</returns>
 	public async Task<string?> ReplaceAsync( MediaFile image, IFormFile file, string uploadedBy )
 	{
@@ -130,10 +130,6 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 		return new( null, fileName, filePath, thumbPath, full.Width, full.Height, full.Bytes, ExifDate.Read( bytes ) );
 	}
 
-	/// <returns>True when the image's earlier file is still on disk and no other image has it, so Restore only points the row back (a replaced picture).</returns>
-	public async Task<bool> CanPointBackAsync( MediaFile image, string filePath ) =>
-		File.Exists( Full( filePath ) ) && !await db.MediaFiles.AnyAsync( m => m.Id != image.Id && m.FilePath == filePath );
-
 	/// <summary>Moves the image's files into <paramref name="folder"/> under a free name and updates its row; the caller saves.</summary>
 	/// <returns>An undo that puts the files back, for when the save fails.</returns>
 	public async Task<Action> MoveAsync( MediaFile image, MediaFolder folder )
@@ -161,24 +157,6 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 			File.Move( Full( filePath ), Full( oldPath ) );
 			if ( oldThumb is not null && File.Exists( Full( thumbPath ) ) ) File.Move( Full( thumbPath ), Full( oldThumb ) );
 		};
-	}
-
-	/// <summary>Moves an image's files back to the paths an earlier save gave it, for History's Restore; the caller updates the row.</summary>
-	/// <returns>False, and nothing moved, when another file already has one of those paths.</returns>
-	public bool MoveBack( MediaFile image, string filePath, string? thumbPath )
-	{
-		if ( File.Exists( Full( filePath ) ) || thumbPath is not null && image.ThumbPath is not null && File.Exists( Full( thumbPath ) ) ) return false;
-
-		Directory.CreateDirectory( Path.GetDirectoryName( Full( filePath ) )! );
-		File.Move( Full( image.FilePath ), Full( filePath ) );
-
-		if ( thumbPath is not null && image.ThumbPath is not null && File.Exists( Full( image.ThumbPath ) ) )
-		{
-			Directory.CreateDirectory( Path.GetDirectoryName( Full( thumbPath ) )! );
-			File.Move( Full( image.ThumbPath ), Full( thumbPath ) );
-		}
-
-		return true;
 	}
 
 	private const string Heic = "heic";
@@ -222,6 +200,17 @@ public sealed partial class MediaUploads( RtcDbContext db, IOptions<RtcOptions> 
 			{
 				return ( fileName, filePath, thumbPath );
 			}
+		}
+	}
+
+	/// <summary>Deletes the image's files, its thumb too; call after its row is deleted.</summary>
+	public void DeleteFiles( MediaFile image )
+	{
+		File.Delete( Full( image.FilePath ) );
+
+		if ( image.ThumbPath is not null )
+		{
+			File.Delete( Full( image.ThumbPath ) );
 		}
 	}
 

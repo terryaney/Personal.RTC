@@ -4,17 +4,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.PctGroups;
 
-public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class GroupModel( RtcDbContext db ) : PageModel
 {
 	public const string AddHeading = "Add PCT Group";
 	public const string EditHeading = "Edit PCT Group";
 	public const string MembersRule = "Add at least 2 members.";
 
-	[EditsTable( nameof( PctGroup ) )]
 	public sealed class GroupInput
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another PCT group here.";
@@ -56,7 +54,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		if ( group is not null )
 		{
-			Input = new GroupInput { Name = group.Name, DisplayName = group.DisplayName, MemberIds = [ .. group.MemberIds ] };
+			Input = new GroupInput { Name = group.Name, DisplayName = group.DisplayName, MemberIds = [ .. group.Members.OrderBy( m => m.Id ).Select( m => m.MemberId ) ] };
 		}
 
 		await LoadMembersAsync();
@@ -103,18 +101,23 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		group.Name = name;
 		group.DisplayName = Input.DisplayName;
-		group.MemberIds = Input.MemberIds;
+		foreach ( var removed in group.Members.Where( m => !Input.MemberIds.Contains( m.MemberId ) ).ToList() )
+		{
+			db.PctGroupMembers.Remove( removed );
+		}
 
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
+		foreach ( var added in Input.MemberIds.Where( id => group.Members.All( m => m.MemberId != id ) ) )
+		{
+			group.Members.Add( new PctGroupMember { MemberId = added } );
+		}
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, group, IndexModel.Title, group.Name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, group, IndexModel.Title, group.Name, changedBy, ClubTime.Now( time ) ) )
+		else if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/PctGroups/Index", new { site = SiteCode } );
 		}
 
@@ -129,7 +132,7 @@ public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 	{
 		SiteCode = AdminSite.FromRoute( HttpContext )!;
 
-		return Id is null ? null : await db.PctGroups.SingleOrDefaultAsync( g => g.Id == Id && g.Site.Code == SiteCode && !g.IsDeleted );
+		return Id is null ? null : await db.PctGroups.Include( g => g.Members ).SingleOrDefaultAsync( g => g.Id == Id && g.Site.Code == SiteCode && !g.IsDeleted );
 	}
 
 	private async Task LoadMembersAsync()

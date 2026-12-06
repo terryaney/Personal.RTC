@@ -4,10 +4,6 @@
 	ViewData[ "Title" ] = IndexModel.Title;
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 @if ( Model.Blocks.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">This site's pages have no text blocks yet.</p>
@@ -17,7 +13,7 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Block</th><th scope="col">Shown On</th><th scope="col">Last Updated</th></tr>
+				<tr><th scope="col">Block</th><th scope="col">Shown On</th></tr>
 			</thead>
 			<tbody>
 				@foreach ( var block in Model.Blocks )
@@ -37,7 +33,6 @@ else
 							</div>
 						</td>
 						<td data-label="Shown On">@block.ShownOn</td>
-						<td data-label="Last Updated"><partial name="_LastUpdated" model="( block.LastChangedAt, block.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>

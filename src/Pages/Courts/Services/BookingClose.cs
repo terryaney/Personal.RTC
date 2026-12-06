@@ -34,7 +34,7 @@ public static class BookingClose
 		var to = Time( end );
 
 		var ids = await db.BookingSegments
-			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && s.Booking.CancelledAt == null && !s.Booking.MovedInside && s.BookingId != except
+			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date == date && !s.Booking.MovedInside && s.BookingId != except
 				&& courts.Contains( s.Court.Number ) && s.Start < to && s.End > from )
 			.Select( s => s.BookingId )
 			.Distinct()
@@ -42,7 +42,7 @@ public static class BookingClose
 
 		if ( ids.Count == 0 ) return [];
 
-		var bookings = await BookingHistory.WithParts( db ).Where( b => ids.Contains( b.Id ) ).OrderBy( b => b.Start ).ToListAsync();
+		var bookings = await BookingParts.WithParts( db ).Where( b => ids.Contains( b.Id ) ).OrderBy( b => b.Start ).ToListAsync();
 
 		return [ .. bookings.Select( b => Plan( b, start, end, courts ) ).OfType<Effect>() ];
 	}
@@ -109,26 +109,21 @@ public static class BookingClose
 		);
 	}
 
-	/// <summary>Frees the closed half hours: cancels or trims each booking, with its history row. Saves once so the Closed booking's slots can be added next.</summary>
-	public static async Task ApplyAsync( RtcDbContext db, IReadOnlyList<Effect> effects, string staff, DateTime now )
+	/// <summary>Frees the closed half hours: deletes each booking wholly closed over, with its audit row, and trims the rest. Saves once so the Closed booking's slots can be added next.</summary>
+	/// <param name="reason">The Closed booking's reason, the closure's name on the audit rows.</param>
+	public static async Task ApplyAsync( RtcDbContext db, IReadOnlyList<Effect> effects, string staff, string account, string reason, DateTime now )
 	{
-		var befores = effects.ToDictionary( e => e.Booking, e => BookingHistory.Snapshot( e.Booking ) );
+		var deleted = effects.Where( e => e.Outcome == Outcome.Cancelled ).Select( e => e.Booking ).ToList();
+		foreach ( var booking in deleted ) db.BookingAudits.Add( BookingAudits.Deleted( booking, account, now, reason, byClosure: true ) );
+		await BookingAudits.RemoveAsync( db, deleted );
 
-		foreach ( var effect in effects )
+		foreach ( var effect in effects.Where( e => e.Outcome != Outcome.Cancelled ) )
 		{
 			var booking = effect.Booking;
 
 			db.BookingSlots.RemoveRange( booking.Segments.SelectMany( s => s.Slots ) );
 			booking.UpdatedBy = staff;
 			booking.UpdatedAt = now;
-			if ( booking.SeriesId is not null ) booking.IsException = true;
-
-			if ( effect.Outcome == Outcome.Cancelled )
-			{
-				booking.CancelledAt = now;
-				BookingHistory.Add( db, booking, HistoryAction.Deleted, befores[ booking ], null, staff, now );
-				continue;
-			}
 
 			foreach ( var gone in booking.Segments.Where( s => !effect.Keep.Any( k => k.Segment == s ) ).ToList() )
 			{
@@ -152,7 +147,6 @@ public static class BookingClose
 		{
 			foreach ( var segment in effect.Booking.Segments ) segment.FillSlots( effect.Booking.Date );
 
-			BookingHistory.Add( db, effect.Booking, HistoryAction.Modified, befores[ effect.Booking ], BookingHistory.Snapshot( effect.Booking ), staff, now );
 		}
 	}
 
@@ -171,11 +165,15 @@ public static class BookingClose
 		if ( closing.Classes.Count > 0 ) yield return new BookingSave.Fact( "Classes Cancelled", [ $"The following classes were cancelled: {string.Join( ", ", closing.Classes )}." ] );
 	}
 
-	/// <summary>Emails each cancelled or changed Reservation's players who have an email, in plain text.</summary>
+	/// <param name="To">The player's email.</param>
+	public sealed record Letter( string To, string Subject, string Body );
+
+	/// <returns>A plain-text email to each cancelled or changed Reservation's players who have an email. Built before <see cref="ApplyAsync"/>, which deletes the cancelled bookings' players.</returns>
 	/// <param name="courts">The courts closed.</param>
-	public static async Task EmailAsync( IEmailSender email, Site site, DateOnly date, int start, int end, IReadOnlyList<int> courts, string reason, IReadOnlyList<Effect> effects )
+	public static IReadOnlyList<Letter> Letters( Site site, DateOnly date, int start, int end, IReadOnlyList<int> courts, string reason, IReadOnlyList<Effect> effects )
 	{
 		var day = date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture );
+		var letters = new List<Letter>();
 
 		foreach ( var effect in effects.Where( e => e.Booking.Type == BookingType.Reservation ) )
 		{
@@ -201,12 +199,19 @@ public static class BookingClose
 
 				var subject = effect.Outcome == Outcome.Cancelled ? $"Court reservation cancelled: {day}" : $"Court reservation changed: {day}";
 
-				await email.SendAsync( player.Member.Email!.Trim(), subject, body.ToString(), CancellationToken.None );
+				letters.Add( new Letter( player.Member.Email!.Trim(), subject, body.ToString() ) );
 			}
 		}
+
+		return letters;
 	}
 
-	/// <returns>Who the desk tells about a booking it can't keep: each player with a phone or email ("Pat Quinlan 507-555-0100"), "PCT group Monday 3.5s", "Tell John Kauss"; empty when there's nobody. Needs <see cref="BookingHistory.WithParts"/>.</returns>
+	public static async Task SendAsync( IEmailSender email, IReadOnlyList<Letter> letters )
+	{
+		foreach ( var letter in letters ) await email.SendAsync( letter.To, letter.Subject, letter.Body, CancellationToken.None );
+	}
+
+	/// <returns>Who the desk tells about a booking it can't keep: each player with a phone or email ("Pat Quinlan 507-555-0100"), "PCT group Monday 3.5s", "Tell John Kauss"; empty when there's nobody. Needs <see cref="BookingParts.WithParts"/>.</returns>
 	public static IReadOnlyList<string> Tell( Booking booking ) => booking.Type switch
 	{
 		BookingType.Pct when booking.PctGroup is not null => [ $"PCT group {booking.PctGroup.Name}" ],

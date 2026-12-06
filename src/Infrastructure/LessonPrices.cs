@@ -19,7 +19,7 @@ public sealed class LessonPrices
 	{
 		var items = await db.PriceItems.AsNoTracking()
 			.Where( p => p.PriceGroup.Code == PriceGroup.PrivatesCode && p.PriceGroup.Site.Code == "indoor"
-				&& !p.PriceGroup.IsDeleted && !p.IsDeleted && p.PriceCents != null )
+				&& p.PriceCents != null )
 			.Select( p => new { p.Key, p.Label, p.PriceCents } ).ToListAsync();
 		var result = new LessonPrices();
 		foreach ( var item in items )

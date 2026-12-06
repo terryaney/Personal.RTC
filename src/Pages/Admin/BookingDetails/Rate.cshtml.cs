@@ -4,12 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.BookingDetails;
 
-public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class RateModel( RtcDbContext db ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
@@ -28,7 +27,6 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		public TimeOnly? Until { get; set; }
 	}
 
-	[EditsTable( nameof( CourtRate ) )]
 	public sealed class RateInput
 	{
 		private const string Money = "Enter an amount from $0 to $10,000, or leave it blank.";
@@ -43,13 +41,13 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
-		[StringLength( 10000 ), Rule( StaffText.Rule ), Markdown]
+		[StringLength( 10000 ), Rule( StaffText.Rule )]
 		public string? Description { get; set; }
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Per Hour" ), EditsColumn( nameof( CourtRate.HourlyCents ) )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Per Hour" )]
 		public decimal? Hourly { get; set; }
 
-		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Purchase Price" ), EditsColumn( nameof( CourtRate.PurchaseCents ) )]
+		[Range( 0, 10000 ), Rule( Money ), Display( Name = "Purchase Price" )]
 		public decimal? Purchase { get; set; }
 
 		[StringLength( 50 ), Rule( "Use 50 characters or fewer." ), Display( Name = "Price Note" )]
@@ -228,16 +226,13 @@ public sealed class RateModel( RtcDbContext db, TimeProvider time ) : PageModel
 			rate.AvailableUntil = Input.AvailableUntil;
 		}
 
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, rate, IndexModel.Title, rate.Name, changedBy, ClubTime.Now( time ) );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, rate, IndexModel.Title, rate.Name, changedBy, ClubTime.Now( time ) ) )
+		else if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/BookingDetails/Index", new { site = SiteCode } );
 		}
 

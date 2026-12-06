@@ -2,14 +2,12 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>One occurrence's fields, posted as <c>Occurrence.*</c> by a one-time event's form and by the occurrence editor; <c>_OccurrenceFields</c> renders them.</summary>
-[EditsTable( nameof( EventOccurrence ) )]
 public sealed class OccurrenceInput
 {
 	public const string LastDateRule = "Enter a date on or after First Day; the same day for a one-day event.";
@@ -17,10 +15,10 @@ public sealed class OccurrenceInput
 	public const string DocumentRule = "Pick a document, or None.";
 	public const string EndTimeRule = "Enter a time after Start Time, or leave it blank.";
 
-	[Required, Rule( "Enter the first day." ), Display( Name = "First Day" ), EditsColumn( nameof( EventOccurrence.FirstDate ) )]
+	[Required, Rule( "Enter the first day." ), Display( Name = "First Day" )]
 	public DateOnly? FirstDate { get; set; }
 
-	[Required, Rule( LastDateRule ), Display( Name = "Last Day" ), EditsColumn( nameof( EventOccurrence.LastDate ) )]
+	[Required, Rule( LastDateRule ), Display( Name = "Last Day" )]
 	public DateOnly? LastDate { get; set; }
 
 	[Rule( "Enter a time, or leave it blank." ), Display( Name = "Start Time" )]
@@ -29,13 +27,13 @@ public sealed class OccurrenceInput
 	[Rule( EndTimeRule ), Display( Name = "End Time" )]
 	public TimeOnly? EndTime { get; set; }
 
-	[Rule( DocumentRule ), Display( Name = "Entry Form" ), EditsColumn( nameof( EventOccurrence.EntryFormDocumentId ) )]
+	[Rule( DocumentRule ), Display( Name = "Entry Form" )]
 	public int? EntryFormDocumentId { get; set; }
 
 	[Rule( DeadlineRule ), Display( Name = "Entry Deadline" )]
 	public DateOnly? EntryDeadline { get; set; }
 
-	[StringLength( 150 ), Rule( "Use 150 characters or fewer, or leave it blank." ), Display( Name = "Cost" ), EditsColumn( nameof( EventOccurrence.CostText ) )]
+	[StringLength( 150 ), Rule( "Use 150 characters or fewer, or leave it blank." ), Display( Name = "Cost" )]
 	public string? CostText { get; set; }
 
 	[Rule( MediaLibrary.PickRule ), Display( Name = "Thumbnail" )]
@@ -45,10 +43,10 @@ public sealed class OccurrenceInput
 	[Rule( CropField.Rule )]
 	public int? Crop { get; set; }
 
-	[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), Markdown]
+	[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" )]
 	public string? Body { get; set; }
 
-	[StringLength( 4000 ), Rule( StaffText.Rule ), Display( Name = "Closing Summary" ), Markdown]
+	[StringLength( 4000 ), Rule( StaffText.Rule ), Display( Name = "Closing Summary" )]
 	public string? ClosingSummary { get; set; }
 
 	public static OccurrenceInput From( EventOccurrence occurrence ) => new()

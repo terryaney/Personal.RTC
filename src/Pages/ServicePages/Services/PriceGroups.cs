@@ -17,7 +17,7 @@ public static class PriceGroups
 	public static async Task<IReadOnlyList<Group>> LoadAsync( RtcDbContext db, Site site, IReadOnlyDictionary<string, string?> values, string pathBase, params string[] codes )
 	{
 		var groups = await db.PriceGroups.AsNoTracking()
-			.Where( g => g.SiteId == site.Id && !g.IsDeleted && ( codes.Length == 0 ? g.Code == null : codes.Contains( g.Code! ) ) )
+			.Where( g => g.SiteId == site.Id && ( codes.Length == 0 ? g.Code == null : codes.Contains( g.Code! ) ) )
 			.OrderBy( g => g.Sort )
 			.ToListAsync();
 
@@ -25,11 +25,11 @@ public static class PriceGroups
 
 		var ids = groups.Select( g => g.Id ).ToList();
 		var items = ( await db.PriceItems.AsNoTracking()
-			.Where( i => ids.Contains( i.PriceGroupId ) && !i.IsDeleted )
+			.Where( i => ids.Contains( i.PriceGroupId ) )
 			.OrderBy( i => i.Sort ).ThenBy( i => i.Id )
 			.ToListAsync() ).ToLookup( i => i.PriceGroupId );
 		var photos = ( await db.Photos.AsNoTracking()
-			.Where( p => p.List == PhotoList.Service && p.PriceGroupId != null && ids.Contains( p.PriceGroupId.Value ) && p.Active && !p.MediaFile.IsDeleted )
+			.Where( p => p.List == PhotoList.Service && p.PriceGroupId != null && ids.Contains( p.PriceGroupId.Value ) && p.Active )
 			.OrderBy( p => p.Sort )
 			.Select( p => new { GroupId = p.PriceGroupId!.Value, Photo = new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) } )
 			.ToListAsync() ).ToLookup( p => p.GroupId, p => p.Photo );

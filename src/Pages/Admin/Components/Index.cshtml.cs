@@ -46,7 +46,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		DropIn = [ ProgramModel.ScheduleFor( "kit-drop-in", site, dropIn, dropIn.Schedules[ 0 ], season, false, Samples.Values, "", Today ) ];
 
 		Photos = await db.Photos.AsNoTracking()
-			.Where( p => p.List == PhotoList.Home && p.Active && !p.MediaFile.IsDeleted )
+			.Where( p => p.List == PhotoList.Home && p.Active )
 			.OrderBy( p => p.Sort )
 			.Take( 5 )
 			.Select( p => new Home.IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )

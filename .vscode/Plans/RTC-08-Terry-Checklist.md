@@ -9,10 +9,26 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 - **Now:** Phase 4, court reservations, following [RTC-15](RTC-15-Bookings-Build.md), currently its follow-up [RTC-16](RTC-16-Date-Boxes-and-Special-Days.md). Terry reviews each step before the next.
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
 - **Where it stands:** steps 1 to 12, event times, Reports and Members (steps 14 and 15), pro-led drop-ins and the admin tidy-up are approved. Terry approved the Booking Email prototype (step 16), the booking dialog, closures, private lesson changes, Auto Schedule (step 17), and Full Schedule paging on 2026-12-03. Terry accepted the program scheduling revisions on 2026-12-04, and approved the Full Schedule slices, the required series-scope choice, the Court Availability layout and the outside-hours demos on 2026-12-05 (filed in RTC-04 and RTC-05), and the date boxes (RTC-16 Part A) the same day (RTC-05 pattern 14). Also on 2026-12-05 Terry approved special days booked on their own (RTC-16 Part B) with its two maintenance mode safety changes (filed in RTC-04, 05, 07 and 12), and confirmed date boxes work on a real phone. The booking rules are in RTC-04, the implementation pattern is in RTC-05, and the naming and import decisions are in RTC-07. Live email remains pending provider setup. The database is disposable for testing. Mock members and past guest visits remain, and the real member CSV import is deferred.
-- **Next:** build [RTC-18](RTC-18-Simplify-History-Deletes-Series-and-Scheduling.md) (remove history site-wide, trim soft delete, hard delete bookings with an audit table, simpler series, Schedule Session) step by step from its step table. It supersedes RTC-17's proposals and RTC-16 Part C. Run it from one orchestrator session (Opus, medium effort) as RTC-18 "Orchestrator" describes. **Read:** RTC-18.
+- **Next:** build [RTC-18](RTC-18-Simplify-History-Deletes-Series-and-Scheduling.md), steps S1 (remove history), S2 (soft delete trim and `PctGroupMember`), B1 (hard delete bookings, BookingAudit, Reschedule in place) and B2 (series simplification and the series menu) are done; **Review 1** (Terry checks S1 to B2) is next, then Schedule Session, step by step from its step table. It supersedes RTC-17's proposals and RTC-16 Part C. Run it from one orchestrator session (Opus, medium effort) as RTC-18 "Orchestrator" describes. **Read:** RTC-18.
 - **Never:** Delete anything from 'Next from Claude' section unless specifically approved.  I don't want my notes removed and then I have to remember what to go review.  Sometimes your 'waiting on you' summaries don't cover everything I mentioned.
 
 ## Waiting on you
+
+### RTC-18 Review 1 (S1 to B2)
+Built 2026-12-06, uncommitted on `main`; the database was re-imported. Build is clean. Details are in RTC-18 "Build notes".
+- **History gone (S1):** no Admin > History, Members History, View History or Restore anywhere. An unchanged save still says "Nothing changed." Also gone, because they were read from history: every admin list's **Last Updated** column and the Admin home Live/Draft "last changed" line.
+- **Hard deletes (S2):** delete a Pro Shop group (its items and photos go), a pro, a What's New item, a site exception.
+- **Images and documents (S2):** deleting one in use now clears it from the pro, site, event or brochure that used it (the confirm lists each use) instead of refusing. With a brochure draft open, image and document deletes are refused.
+- **Membership dues (S2):** deleting a due in use is refused ("Move its members to another membership first").
+- **PCT groups (S2):** members save and survive a Member Merge.
+- **Booking deletes (B1):** deleting a booking, a series from a date, or bookings under a Closed booking or Outside Hours Cancel All removes them for good and writes a `BookingAudit` row (no screen reads it yet). Bookings CSV and Members Activity have no Cancelled rows.
+- **Reschedule (B1):** Seasons' outside-hours Reschedule moves the original booking (same id, players, series). The dialog heading still reads **Book Again** there; B5 may fold Reschedule into Edit's Date box.
+- **Series menu (B2):** click a series chip: **Edit This One** (full form) or **Edit This and All That Follow** (Court Display and Desk Notes only). The scope radios are gone. Delete's confirm states the scope ("2 bookings from 12/6/2026"). The chip trash's own delete modal still has radios until B3 removes it.
+- **Drag (B2):** series bookings can't be dragged; single ones still can.
+- **Known:** two Auto Schedule checks in `tools/Rtc.VerifyMembers` fail (Open Times first missing class; a one-off changed to a private lesson). A1 replaces that logic.
+
+**Your notes:**
+-> 
 
 ### Special day start date (RTC-16 Part C)
 Superseded by RTC-18 (Schedule Session removes the start date). Remove this section once RTC-18 step A1 is approved.

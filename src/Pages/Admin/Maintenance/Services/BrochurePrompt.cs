@@ -58,14 +58,14 @@ public static class BrochurePrompt
 
 	private static async Task<string> SiteRowsAsync( RtcDbContext draft, Site site, string name )
 	{
-		var dues = await draft.MembershipDues.Where( d => d.SiteId == site.Id && !d.IsDeleted ).OrderBy( d => d.Sort ).ToListAsync();
+		var dues = await draft.MembershipDues.Where( d => d.SiteId == site.Id ).OrderBy( d => d.Sort ).ToListAsync();
 		var rates = await draft.CourtRates
 			.Where( r => r.SiteId == site.Id && !r.IsDeleted && r.Kind != CourtRateKind.NoCharge && r.Kind != CourtRateKind.Custom )
 			.OrderBy( r => r.Sort )
 			.ToListAsync();
-		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id && !g.IsDeleted ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
+		var groups = await draft.PriceGroups.Where( g => g.SiteId == site.Id ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
 		var groupIds = groups.Select( g => g.Id ).ToList();
-		var items = await draft.PriceItems.Where( i => groupIds.Contains( i.PriceGroupId ) && !i.IsDeleted ).OrderBy( i => i.Sort ).ToListAsync();
+		var items = await draft.PriceItems.Where( i => groupIds.Contains( i.PriceGroupId ) ).OrderBy( i => i.Sort ).ToListAsync();
 		var programs = ( await draft.SitePrograms.Where( p => p.SiteId == site.Id && !p.IsDeleted ).ToListAsync() )
 			.OrderBy( p => p.Group )
 			.ThenBy( p => p.Sort )

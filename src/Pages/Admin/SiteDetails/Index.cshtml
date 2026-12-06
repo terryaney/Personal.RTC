@@ -6,10 +6,6 @@
 	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<h2 class="h5 border-bottom pb-2">Information</h2>
 	<div class="row g-3 mb-4">

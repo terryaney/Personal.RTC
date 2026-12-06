@@ -4,12 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
 /// <summary>A document's page: its Title, Update File (a new PDF at the same URL) and where it's used.</summary>
-public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, BrochureDrafts drafts, TimeProvider time ) : PageModel
+public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, BrochureDrafts drafts ) : PageModel
 {
 	public const string UpdateFileId = "update-file";
 
@@ -17,7 +16,6 @@ public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, B
 
 	public const string FileAgain = "Add the PDF again: a file isn't kept when the form has other issues.";
 
-	[EditsTable( nameof( Document ) )]
 	public sealed class DocumentInput
 	{
 		[Display( Name = "Updated PDF" )]
@@ -80,9 +78,9 @@ public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, B
 			await documents.ReplaceAsync( Document, bytes );
 		}
 
-		if ( !ContentHistoryWriter.AddChanges( db, Document, IndexModel.Title, Document.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return Redirect( ListUrl );
 		}
 
@@ -106,12 +104,11 @@ public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, B
 			return RedirectToPage( new { site = AdminSite.Club, id = Id } );
 		}
 
-		Document.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, Document, IndexModel.Title, Document.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+		db.Documents.Remove( Document );
 		await db.SaveChangesAsync();
-		await drafts.SyncDocumentsAsync( [ Document.Id ] );
+		documents.DeleteFile( Document );
 
-		TempData[ "Message" ] = $"Deleted {Document.Title}. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted {Document.Title}.";
 
 		return Redirect( ListUrl );
 	}
@@ -119,11 +116,11 @@ public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, B
 	/// <returns>False when the document isn't found or is deleted.</returns>
 	private async Task<bool> LoadAsync()
 	{
-		if ( await db.Documents.SingleOrDefaultAsync( d => d.Id == Id && !d.IsDeleted ) is not { } document ) return false;
+		if ( await db.Documents.SingleOrDefaultAsync( d => d.Id == Id ) is not { } document ) return false;
 
 		Document = document;
 		Uses = [ .. ( await DocumentUses.ForAsync( db, Url, drafts ) )[ document.Id ] ];
-		DeleteRefusal = DocumentUses.DeleteRefusal( Uses );
+		DeleteRefusal = DocumentUses.DeleteRefusal( drafts );
 
 		return true;
 	}

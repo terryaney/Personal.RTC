@@ -15,13 +15,6 @@
 	}
 }
 
-@section SubNavHistory {
-	@if ( Model.Id is not null )
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl">
 	<h2 class="h5 border-bottom pb-2">@( Model.IsBuiltIn ? "Service" : "Group" )</h2>
 	<div class="row g-3 mb-4">
@@ -102,7 +95,7 @@ else
 							<td>
 								<div class="admin-cell-sort">
 									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @item.Label" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-									<partial name="_RowMenu" model="@( new RowMenu( item.Label, editUrl, new( "DeleteItem", "itemId", item.Id, $"{item.Label} will no longer be listed. View History can restore it.{DataValues.DeleteWarning( item.UsedIn )}", "Delete This Item?" ) ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( item.Label, editUrl, new( "DeleteItem", "itemId", item.Id, $"{item.Label} will be deleted.{DataValues.DeleteWarning( item.UsedIn )}", "Delete This Item?" ) ) )" />
 									<a href="@editUrl" class="admin-row-link">@item.Label</a>
 								</div>
 							</td>

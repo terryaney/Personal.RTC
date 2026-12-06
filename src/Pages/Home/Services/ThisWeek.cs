@@ -24,13 +24,13 @@ public static class ThisWeek
 		var sunday = monday.AddDays( 6 );
 
 		var exceptions = await db.SiteExceptions.AsNoTracking()
-			.Where( e => e.SiteId == site.Id && !e.IsDeleted && e.FirstDate <= sunday && e.LastDate >= monday )
+			.Where( e => e.SiteId == site.Id && e.FirstDate <= sunday && e.LastDate >= monday )
 			.OrderBy( e => e.FirstDate )
 			.ToListAsync();
 
 		var events = await db.EventOccurrences.AsNoTracking()
 			.Include( o => o.Event )
-			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.FirstDate != null && o.FirstDate <= sunday && ( o.LastDate ?? o.FirstDate ) >= monday )
+			.Where( o => !o.Event.IsDeleted && o.FirstDate != null && o.FirstDate <= sunday && ( o.LastDate ?? o.FirstDate ) >= monday )
 			.Where( o => o.Event.SiteId == null || o.Event.SiteId == site.Id )
 			.OrderBy( o => o.FirstDate )
 			.ToListAsync();

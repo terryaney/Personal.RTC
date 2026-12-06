@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin;
 
@@ -12,7 +11,6 @@ public static class PhotoLists
 {
 	public const string ImageRule = "Choose an image from the media library that this list doesn't show yet.";
 
-	[EditsTable( nameof( Photo ) )]
 	public sealed class PhotoInput
 	{
 		[Rule( ImageRule ), Display( Name = "Image" )]
@@ -85,25 +83,6 @@ public static class PhotoLists
 	/// <param name="Rows">Each row's <see cref="Row.Id"/> is its image's id.</param>
 	public sealed record Field( Owner Owner, string Name, IReadOnlyList<Row> Rows, ImagePicker Picker );
 
-	/// <returns>The admin page that edits a list, which its History cards name.</returns>
-	public static string PageTitle( PhotoList list ) => list switch
-	{
-		PhotoList.Home => HomePage.IndexModel.Title,
-		PhotoList.Hero or PhotoList.SitePage => SiteDetails.IndexModel.Title,
-		PhotoList.Update => WhatsNew.IndexModel.Title,
-		_ => ProShop.IndexModel.Title
-	};
-
-	/// <returns>A photo's History card title; it names the list where its page shows another list's cards too.</returns>
-	public static string ItemName( PhotoList list, string fileName ) => list switch
-	{
-		PhotoList.Hero => $"Hero Photo: {fileName}",
-		PhotoList.SitePage => $"Site Page Photo: {fileName}",
-		PhotoList.Shop => $"Shop Photo: {fileName}",
-		PhotoList.Update => $"Image: {fileName}",
-		_ => $"Photo: {fileName}"
-	};
-
 	/// <returns>The saved list's image ids, in order; none for an update being added.</returns>
 	public static async Task<List<int>> ImageIdsAsync( RtcDbContext db, Owner owner ) =>
 		await Entries( db, owner ).AsNoTracking().Where( p => p.Active ).OrderBy( p => p.Sort ).ThenBy( p => p.Id ).Select( p => p.MediaFileId ).ToListAsync();
@@ -140,10 +119,10 @@ public static class PhotoLists
 		return false;
 	}
 
-	/// <summary>Makes the saved list match a form's: images taken off are removed and ones put on are added (each with its History card, as on a list saved at once), then every row takes its form order.</summary>
+	/// <summary>Makes the saved list match a form's: images taken off are removed and ones put on are added, then every row takes its form order.</summary>
 	/// <param name="owner">Its owner row must be saved, so new rows can point at it.</param>
 	/// <returns>True when an image was added or removed, or the order changed.</returns>
-	public static async Task<bool> SyncAsync( RtcDbContext db, Owner owner, IReadOnlyList<int> ids, string changedBy, DateTime changedAt )
+	public static async Task<bool> SyncAsync( RtcDbContext db, Owner owner, IReadOnlyList<int> ids )
 	{
 		var photos = await Entries( db, owner ).Include( p => p.MediaFile ).ToListAsync();
 		var before = photos.Where( p => p.Active ).OrderBy( p => p.Sort ).ThenBy( p => p.Id ).Select( p => p.MediaFileId ).ToList();
@@ -152,10 +131,7 @@ public static class PhotoLists
 		foreach ( var photo in photos.Where( p => p.Active && !ids.Contains( p.MediaFileId ) ) )
 		{
 			photo.Active = false;
-			ContentHistoryWriter.AddChanges( db, photo, PageTitle( owner.List ), ItemName( owner.List, photo.MediaFile.FileName ), changedBy, changedAt, HistoryAction.Deleted );
 		}
-
-		var added = new List<Photo>();
 
 		for ( var i = 0; i < ids.Count; i++ )
 		{
@@ -165,30 +141,16 @@ public static class PhotoLists
 			{
 				photo = new Photo { MediaFileId = ids[ i ], List = owner.List, SiteId = owner.Site?.Id, PriceGroupId = owner.Group?.Id, UpdateId = owner.UpdateId, Active = true };
 				db.Photos.Add( photo );
-				added.Add( photo );
 			}
 			else if ( !photo.Active )
 			{
 				photo.Active = true;
-				ContentHistoryWriter.AddChanges( db, photo, PageTitle( owner.List ), ItemName( owner.List, photo.MediaFile.FileName ), changedBy, changedAt );
 			}
 
 			photo.Sort = i + 1;
 		}
 
 		await db.SaveChangesAsync();
-
-		if ( added.Count > 0 )
-		{
-			var names = await db.MediaFiles.Where( m => ids.Contains( m.Id ) ).ToDictionaryAsync( m => m.Id, m => m.FileName );
-
-			foreach ( var photo in added )
-			{
-				ContentHistoryWriter.AddCreated( db, photo, PageTitle( owner.List ), ItemName( owner.List, names[ photo.MediaFileId ] ), changedBy, changedAt );
-			}
-
-			await db.SaveChangesAsync();
-		}
 
 		return true;
 	}
@@ -209,7 +171,7 @@ public static class PhotoLists
 	}
 
 	/// <summary>Adds a library image last; one the list showed before and lost to Remove comes back. An image already shown is refused.</summary>
-	public static async Task AddAsync( RtcDbContext db, MediaLibrary media, Owner owner, int? mediaFileId, ITempDataDictionary tempData, string changedBy, DateTime changedAt )
+	public static async Task AddAsync( RtcDbContext db, MediaLibrary media, Owner owner, int? mediaFileId, ITempDataDictionary tempData )
 	{
 		var image = mediaFileId is { } id ? await media.FindAsync( id ) : null;
 		var photos = Entries( db, owner );
@@ -221,7 +183,6 @@ public static class PhotoLists
 		}
 
 		var lastSort = await photos.Where( p => p.Active ).MaxAsync( p => (int?)p.Sort ) ?? 0;
-		var itemName = ItemName( owner.List, image.FileName );
 		var photo = await photos.FirstOrDefaultAsync( p => p.MediaFileId == image.Id );
 
 		if ( photo is null )
@@ -237,13 +198,11 @@ public static class PhotoLists
 			};
 			db.Photos.Add( photo );
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, photo, PageTitle( owner.List ), itemName, changedBy, changedAt );
 		}
 		else
 		{
 			photo.Active = true;
 			photo.Sort = lastSort + 1;
-			ContentHistoryWriter.AddChanges( db, photo, PageTitle( owner.List ), itemName, changedBy, changedAt );
 		}
 
 		await db.SaveChangesAsync();
@@ -252,7 +211,7 @@ public static class PhotoLists
 	}
 
 	/// <returns>False when the photo isn't on the list.</returns>
-	public static async Task<bool> RemoveAsync( RtcDbContext db, Owner owner, int photoId, ITempDataDictionary tempData, string changedBy, DateTime changedAt )
+	public static async Task<bool> RemoveAsync( RtcDbContext db, Owner owner, int photoId, ITempDataDictionary tempData )
 	{
 		var photo = await Entries( db, owner ).Include( p => p.MediaFile ).SingleOrDefaultAsync( p => p.Id == photoId && p.Active );
 
@@ -260,10 +219,9 @@ public static class PhotoLists
 
 		var fileName = photo.MediaFile.FileName;
 		photo.Active = false;
-		ContentHistoryWriter.AddChanges( db, photo, PageTitle( owner.List ), ItemName( owner.List, fileName ), changedBy, changedAt, HistoryAction.Deleted );
 		await db.SaveChangesAsync();
 
-		tempData[ "Message" ] = $"Removed {fileName} from {owner.Name}. View History can restore it.";
+		tempData[ "Message" ] = $"Removed {fileName} from {owner.Name}.";
 
 		return true;
 	}

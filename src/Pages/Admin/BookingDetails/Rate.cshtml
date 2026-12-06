@@ -8,13 +8,6 @@
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/BookingDetails/Index", new { site = Model.SiteCode } );
 }
 
-@section SubNavHistory {
-	@if ( Model.Id is not null )
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl">
 	<div class="row g-3 mb-4">
 		<div class="col-md-6">

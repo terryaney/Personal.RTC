@@ -62,7 +62,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 		var seasonIds = seasons.Select( s => s.Id ).ToList();
 		var seasonHours = ( await db.SeasonHours.AsNoTracking().Where( h => seasonIds.Contains( h.SeasonId ) ).ToListAsync() ).ToLookup( h => h.SeasonId );
 		var rates = await db.CourtRates.AsNoTracking().Where( r => r.SiteId == row.Id && !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync();
-		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == row.Id && !d.IsDeleted ).OrderBy( d => d.Sort ).ToListAsync();
+		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == row.Id ).OrderBy( d => d.Sort ).ToListAsync();
 		var programs = await db.SitePrograms.AsNoTracking().Where( p => p.SiteId == row.Id && p.Active && !p.IsDeleted && !p.Hidden ).OrderBy( p => p.Sort ).ToListAsync();
 		var values = valuesCache.Get( db ).Texts( row.Code );
 		string pathBase = Request.PathBase;
@@ -90,7 +90,7 @@ public sealed class SiteModel( RtcDbContext db, TimeProvider time, SiteValuesCac
 		Adults = [ .. programs.Where( p => p.Group != ProgramGroup.Junior ).OrderBy( p => p.Group ).ThenBy( p => p.Sort ).Select( Link ) ];
 
 		Photos = await db.Photos.AsNoTracking()
-			.Where( p => p.List == PhotoList.SitePage && p.SiteId == row.Id && p.Active && !p.MediaFile.IsDeleted )
+			.Where( p => p.List == PhotoList.SitePage && p.SiteId == row.Id && p.Active )
 			.OrderBy( p => p.Sort )
 			.Select( p => new IndexModel.ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();

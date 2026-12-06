@@ -5,10 +5,6 @@
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/PageText/Index", new { site = Model.SiteCode } );
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <p class="text-body-secondary mb-3">Shown on: @Model.Block.ShownOn. Leave it empty to hide the block.</p>
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"

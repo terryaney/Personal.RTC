@@ -4,14 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.WhatsNew;
 
-public sealed class BannerModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class BannerModel( RtcDbContext db ) : PageModel
 {
-	[EditsTable( nameof( Update ) )]
 	public sealed class BannerInput
 	{
 		public const string LinkRule = "Start with https://, http://, tel:, mailto: or /, or leave it blank.";
@@ -23,10 +21,10 @@ public sealed class BannerModel( RtcDbContext db, TimeProvider time ) : PageMode
 		[StringLength( 200 ), Rule( "Use 200 characters or fewer, or leave it blank." ), Display( Name = "Banner Text" )]
 		public string? BannerText { get; set; }
 
-		[StringLength( 60 ), Rule( LinkTextRule ), Display( Name = "Link Text" ), SummaryLabel( "Banner Link Text" ), EditsColumn( nameof( Update.BannerLinkText ) )]
+		[StringLength( 60 ), Rule( LinkTextRule ), Display( Name = "Link Text" ), SummaryLabel( "Banner Link Text" )]
 		public string? LinkText { get; set; }
 
-		[StringLength( 500 ), Rule( LinkRule ), Display( Name = "Link Url" ), SummaryLabel( "Banner Link Url" ), EditsColumn( nameof( Update.BannerLinkUrl ) )]
+		[StringLength( 500 ), Rule( LinkRule ), Display( Name = "Link Url" ), SummaryLabel( "Banner Link Url" )]
 		public string? LinkUrl { get; set; }
 	}
 
@@ -100,9 +98,9 @@ public sealed class BannerModel( RtcDbContext db, TimeProvider time ) : PageMode
 
 		var name = UpdateLinks.Name( update );
 
-		if ( !ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 		}
 
@@ -119,7 +117,7 @@ public sealed class BannerModel( RtcDbContext db, TimeProvider time ) : PageMode
 	/// <returns>The tracked update in the route, with its event; null when not found.</returns>
 	private async Task<Update?> LoadAsync()
 	{
-		var update = await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		var update = await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id );
 		Current = update!;
 
 		return update;

@@ -23,10 +23,6 @@
 	}
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <div class="row g-4">
 	<div class="col-lg-6">
 		<img class="admin-media-preview" src="@Url.Content( $"~/{image.FilePath}" )" alt="" />
@@ -43,7 +39,7 @@
 		<form method="post" enctype="multipart/form-data" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-document-form>
 			<div class="mb-3">
 				<h2 class="h6">Replace Image</h2>
-				<p class="small text-body-secondary mb-2">Every page that uses this image shows the new picture. View History can put back this one.</p>
+				<p class="small text-body-secondary mb-2">Every page that uses this image shows the new picture.</p>
 				<div id="Input_File">
 					<partial name="_FileDrop" model="Model.Drop" />
 				</div>

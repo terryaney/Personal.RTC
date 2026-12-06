@@ -64,6 +64,7 @@ try
 		await QueryChecksAsync( db );
 		await ClosureChecksAsync( db );
 		await BookingChecksAsync( db );
+		await BookingAuditChecksAsync( db );
 	}
 	await DraftChecksAsync( app.Services );
 
@@ -198,7 +199,6 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 	var openSeed = SeedSeries( openSeason, tuesday, 17, 30, new( 19, 0 ) );
 	var exception = Hold( tuesday.AddDays( 7 ), court, new( 18, 0 ), new( 19, 30 ) );
 	exception.Series = openSeed.Series;
-	exception.IsException = true;
 	openSeed.Series!.LastDate = exception.Date;
 	var changedSeed = SeedSeries( changedCourts, tuesday, 19, 0, new( 20, 0 ) );
 	var firstAmbiguous = SeedSeries( ambiguous, tuesday, 20, 0, new( 21, 0 ) );
@@ -307,7 +307,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 	var rows = await db.Bookings.AsNoTracking().Include( b => b.Segments ).Where( b => b.SiteProgramId == program.Id ).OrderBy( b => b.Date ).ToListAsync();
 	Check( retry.GetProperty( "booked" ).GetInt32() == 1 && !retry.GetProperty( "requiresConfirmation" ).GetBoolean() && retry.GetProperty( "status" ).GetString() == "Complete"
 		&& rows.Count == 3 && rows.All( b => b.SeriesId == run.Id && b.Segments.Count == 2 && b.ProgramScheduleKey == schedule.Key )
-		&& rows.Any( b => b.Date == blocked && !b.IsException ), "Retry adds the recovered date to the original series on the same courts." );
+		&& rows.Any( b => b.Date == blocked ), "Retry adds the recovered date to the original series on the same courts." );
 	Check( ScheduleChoices( await client.GetStringAsync( path ) ).Any( c => c.Data.GetProperty( "programId" ).GetInt32() == program.Id
 		&& c.Data.GetProperty( "scheduleKey" ).GetString() == schedule.Key && c.Label == "Dates (Complete)" && c.Disabled ), "A fully booked choice is disabled." );
 	Check( ( await ScheduleAsync() ).GetProperty( "booked" ).GetInt32() == 0, "Running the original schedule again cannot duplicate its dates." );
@@ -383,7 +383,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		&& Regex.IsMatch( seasonRow, """data-submenu-toggle[^>]*disabled="disabled"[^>]*>.*?<span data-submenu-label>Schedule \(Complete\)</span>""", RegexOptions.Singleline )
 		&& ScheduleChoices( seasonRow ).Single().Disabled
 		&& await db.Bookings.CountAsync( b => b.SeriesId == openSeed.SeriesId ) == 5
-		&& await db.Bookings.AnyAsync( b => b.Id == exception.Id && b.IsException && b.Type == BookingType.PrivateLesson && b.Start == new TimeOnly( 18, 0 ) ),
+		&& await db.Bookings.AnyAsync( b => b.Id == exception.Id && b.Type == BookingType.PrivateLesson && b.Start == new TimeOnly( 18, 0 ) ),
 		"Completing the default date range extends the matching series and preserves a one-off changed to a private lesson." );
 	await ScheduleAsync( from: tuesday, through: seasonEnd, programId: changedCourts.Id, selectedCourts: [ otherCourt.Number ] );
 	Check( await db.BookingSeries.CountAsync( s => s.SiteProgramId == changedCourts.Id ) == 2
@@ -575,7 +575,6 @@ static async Task SeedAsync( RtcDbContext db )
 	AddVisit( primary, new( 2026, 11, 30 ), 9, 0, isMember: true );
 	AddVisit( dependent, new( 2026, 11, 26 ), 9, 0, isMember: true );
 	AddVisit( dependent, new( 2026, 11, 27 ), 9, 0, isMember: true );
-	AddVisit( dependent, new( 2026, 11, 28 ), 9, 0, isMember: true, cancelled: true );
 	AddVisit( dependent, new( 2026, 11, 29 ), 9, 0, isMember: true, moved: true );
 	AddVisit( outside, new( 2026, 11, 30 ), 9, 1000 );
 	var edge = db.Members.Local.Single( m => m.Id == 3 );
@@ -584,7 +583,6 @@ static async Task SeedAsync( RtcDbContext db )
 	AddVisit( edge, new( 2026, 12, 1 ), 9, 1000 );
 	AddVisit( edge, new( 2026, 12, 1 ), 20, 1000 );
 	AddVisit( edge, new( 2026, 12, 2 ), 9, 1000 );
-	AddVisit( edge, new( 2026, 11, 29 ), 9, 1000, cancelled: true );
 	AddVisit( edge, new( 2026, 11, 28 ), 9, 1000, moved: true );
 	AddVisit( edge, new( 2026, 11, 27 ), 9, 1000 );
 	db.SiteExceptions.Add( new SiteException { Site = indoor, FirstDate = new( 2026, 11, 27 ), LastDate = new( 2026, 11, 27 ), Kind = SiteExceptionKind.Closed, Reason = "Closed" } );
@@ -600,14 +598,14 @@ static async Task SeedAsync( RtcDbContext db )
 			Id = 1000 + i, Site = site, Date = new DateOnly( 2026, 12, 10 ).AddDays( -i / 2 ),
 			Start = new( i % 3 == 0 ? 16 : 15, 0 ), End = new( i % 3 == 0 ? 17 : 16, 30 ),
 			Type = i == 0 ? BookingType.PrivateLesson : BookingType.Reservation, Instructor = i == 0 ? "Coach Example" : null,
-			CreatedBy = "verify", CancelledAt = i == 3 ? new DateTime( 2026, 12, 1 ) : null, MovedInside = i == 4
+			CreatedBy = "verify", MovedInside = i == 4
 		};
 		var ownCourt = new Court { Site = site, Number = i + 2, Name = $"Court {i + 2}", Active = true };
 		booking.Segments.Add( new() { Court = ownCourt, Start = booking.Start, End = booking.End } );
 		if ( i == 0 ) booking.Segments.Add( new() { Court = court, Start = booking.Start, End = booking.End } );
 		foreach ( var segment in booking.Segments )
 		{
-			if ( booking.CancelledAt is null && !booking.MovedInside ) segment.FillSlots( booking.Date );
+			if ( !booking.MovedInside ) segment.FillSlots( booking.Date );
 		}
 		booking.Players.Add( new() { Member = primary, Name = "Primary Member", IsMember = true, CourtRate = i == 1 ? outdoorRate : rate } );
 		if ( i < 2 ) booking.Players.Add( new() { Member = dependent, Name = "Dependent Member", IsMember = true, CourtRate = i == 1 ? outdoorRate : rate, Sort = 1 } );
@@ -616,13 +614,13 @@ static async Task SeedAsync( RtcDbContext db )
 	db.Bookings.Add( new Booking
 	{
 		Site = indoor, Date = new( 2026, 12, 20 ), Start = new( 9, 0 ), End = new( 10, 0 ), Type = BookingType.Pct, CreatedBy = "verify",
-		PctGroup = new() { Site = indoor, Name = "Activity PCT", MemberIds = [100, 101] }
+		PctGroup = new() { Site = indoor, Name = "Activity PCT", Members = [ new() { MemberId = 100 }, new() { MemberId = 101 } ] }
 	} );
 	await db.SaveChangesAsync();
 
-	void AddVisit( Member member, DateOnly date, int hour, int fee, bool waived = false, PaymentMethod? paid = null, bool isMember = false, bool cancelled = false, bool moved = false )
+	void AddVisit( Member member, DateOnly date, int hour, int fee, bool waived = false, PaymentMethod? paid = null, bool isMember = false, bool moved = false )
 	{
-		var booking = new Booking { Site = indoor, Date = date, Start = new( hour, 0 ), End = new( hour + 1, 0 ), Type = BookingType.Reservation, CreatedBy = "verify", CancelledAt = cancelled ? new DateTime( 2026, 11, 29 ) : null, MovedInside = moved };
+		var booking = new Booking { Site = indoor, Date = date, Start = new( hour, 0 ), End = new( hour + 1, 0 ), Type = BookingType.Reservation, CreatedBy = "verify", MovedInside = moved };
 		var segment = new BookingSegment { Booking = booking, Court = court, Start = booking.Start, End = booking.End };
 		booking.Segments.Add( segment );
 		// Different test bookings share a time, but the schema requires unique court slots.
@@ -656,7 +654,7 @@ static async Task QueryChecksAsync( RtcDbContext db )
 	var seven = GuestAudit.Query( db, now, "7", null );
 	Check( await seven.CountAsync() == 31, "Seven-day guest count, including Outdoor-only member." );
 	var edge = await seven.SingleAsync( r => r.MemberId == 3 );
-	Check( edge.Visits == 3 && edge.FeesCents == 2700, "Boundaries, future visits, cancelled, moved and closed bookings." );
+	Check( edge.Visits == 3 && edge.FeesCents == 2700, "Boundaries, future visits, moved and closed bookings." );
 	Check( ( await seven.SingleAsync( r => r.MemberId == 1 ) ).FeesCents == 0, "Waived fee excluded from totals." );
 	Check( ( await seven.SingleAsync( r => r.MemberId == 2 ) ).PaidCents == 1000, "Paid guest fee recorded." );
 	Check( await GuestAudit.Query( db, now, "30", null ).CountAsync() == 32, "30-day guest count." );
@@ -737,6 +735,120 @@ static async Task BookingChecksAsync( RtcDbContext db )
 	Console.WriteLine( "PASS: booking saves preserve site guest status and historical fees." );
 }
 
+static async Task BookingAuditChecksAsync( RtcDbContext db )
+{
+	db.ChangeTracker.Clear();
+	var site = await db.Sites.SingleAsync( s => s.Id == 1 );
+	var rate = await db.CourtRates.SingleAsync( r => r.SiteId == 1 );
+	var start = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+	db.Courts.Add( new Court { SiteId = 1, Number = 950, Name = "Court 950", Active = true } );
+	await db.SaveChangesAsync();
+	var now = new DateTime( 2026, 12, 1, 12, 0, 0 );
+	const string account = "Desk Person (desk@example.test)";
+	var reservation = new BookingSave.Input( "2026-12-20", 600, 660, null, [ new( 600, [ 950 ] ) ], [ new( 102, null, rate.Id, null, false, "Cash" ) ], false, null, null, null, null, null, true );
+	async Task<Booking> Latest() => await db.Bookings.AsNoTracking().OrderByDescending( b => b.Id ).FirstAsync();
+	async Task<List<BookingAudit>> AuditsAfter( int mark ) => await db.BookingAudits.AsNoTracking().Where( a => a.Id > mark ).ToListAsync();
+	var mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+
+	Check( ( await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check reservation saves." );
+	var single = await Latest();
+	db.ChangeTracker.Clear();
+	var deleted = await BookingSave.DeleteAsync( db, site, single.Id, BookingRepeat.Scope.One, "desk@example.test", now, false, account, "  Rain  " );
+	var audits = await AuditsAfter( mark );
+	Check( deleted.Problem is null && !await db.Bookings.AnyAsync( b => b.Id == single.Id ) && !await db.BookingSegments.AnyAsync( s => s.BookingId == single.Id )
+		&& !await db.BookingPlayers.AnyAsync( p => p.BookingId == single.Id ) && !await db.BookingSlots.AnyAsync( s => s.Court.Number == 950 ),
+		"Deleting a booking removes it with its segments, slots and players." );
+	Check( audits.Count == 1 && audits[0] is { Action: BookingAuditAction.Deleted, ByClosure: false, Account: account, Reason: "Rain", Courts: "950", Type: "Reservation", ThroughDate: null }
+		&& audits[0].Date == new DateOnly( 2026, 12, 20 ) && audits[0].Details == "Players: Outdoor Only (Guest, Court Time, paid Cash); Ball machines: 0",
+		"A single delete writes one Deleted row: " + string.Join( " | ", audits.Select( a => a.Details ) ) );
+
+	db.ChangeTracker.Clear();
+	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+	await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account );
+	var waived = await Latest();
+	db.ChangeTracker.Clear();
+	var waive = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, null ) ] }, "desk@example.test", now, true, account );
+	audits = await AuditsAfter( mark );
+	Check( waive.Saved is not null && audits.Count == 1 && audits[0].Action == BookingAuditAction.ChargeReduced
+		&& audits[0].Details == "Outdoor Only: Guest Fee waived; Outdoor Only: Paid unchecked (was Cash)", "Waiving a guest fee writes ChargeReduced: " + string.Join( " | ", audits.Select( a => a.Details ) ) );
+	db.ChangeTracker.Clear();
+	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+	var raised = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, "Credit" ), new( 100, null, rate.Id, null, false, null ) ] }, "desk@example.test", now, true, account );
+	Check( raised.Saved is not null && ( await AuditsAfter( mark ) ).Count == 0, "Adding a player or a payment writes no audit row." );
+
+	db.ChangeTracker.Clear();
+	var rescheduled = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-21", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], Replaces = waived.Id }, "desk@example.test", now, true, account );
+	var moved = await db.Bookings.AsNoTracking().Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleOrDefaultAsync( b => b.Id == waived.Id );
+	Check( rescheduled.Saved is not null && moved is { Date.Day: 21, Start.Hour: 11 } && moved.Segments.SelectMany( s => s.Slots ).All( s => s.Date == moved.Date )
+		&& !await db.Bookings.AnyAsync( b => b.Date == new DateOnly( 2026, 12, 20 ) && b.Segments.Any( s => s.Court.Number == 950 ) ),
+		"Reschedule moves the booking in place, keeping its id: " + rescheduled.Problem?.Message );
+
+	db.ChangeTracker.Clear();
+	var rain = new Booking { SiteId = 1, Date = new( 2026, 12, 22 ), Start = new( 9, 0 ), End = new( 10, 0 ), Type = BookingType.Program, ProgramName = "Rain Class", CreatedBy = "verify", RainFromBookingId = waived.Id };
+	db.Bookings.Add( rain );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+	await BookingSave.DeleteAsync( db, site, waived.Id, BookingRepeat.Scope.One, "desk@example.test", now, false, account );
+	Check( ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == rain.Id ) ).RainFromBookingId is null, "Deleting a rained-out booking clears the rain link." );
+
+	db.ChangeTracker.Clear();
+	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+	var weekly = new BookingSave.Input( "2026-12-06", 600, 660, "Pct", [ new( 600, [ 950 ] ) ], [], false, null, null, null, null, null, true, RepeatUntil: "2026-12-27" );
+	Check( ( await BookingSave.SaveAsync( db, new NoEmail(), site, weekly, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check series saves." );
+	var series = await db.Bookings.AsNoTracking().Where( b => b.SeriesId != null && b.Segments.Any( s => s.Court.Number == 950 ) ).OrderBy( b => b.Date ).ToListAsync();
+
+	db.ChangeTracker.Clear();
+	var one = await BookingSave.SaveAsync( db, new NoEmail(), site, weekly with { Date = "2026-12-13", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], Notes = "This one", BookingId = series[1].Id, Scope = "one", RepeatUntil = null }, "desk@example.test", now, true, account );
+	var afterOne = await db.Bookings.AsNoTracking().Where( b => b.SeriesId == series[0].SeriesId ).OrderBy( b => b.Date ).ToListAsync();
+	Check( one.Saved is not null && afterOne.Count == 4 && afterOne[1] is { Start.Hour: 11, Notes: "This one" } && afterOne.Where( b => b.Id != series[1].Id ).All( b => b.Start.Hour == 10 && b.Notes is null ),
+		"Edit This One changes only that date, which stays in its series: " + one.Problem?.Message );
+	db.ChangeTracker.Clear();
+	var follow = await BookingSave.SaveAsync( db, new NoEmail(), site, weekly with { Date = "2026-12-20", Start = 780, End = 840, Segments = [ new( 780, [ 950 ] ) ], Notes = "From here", BookingId = series[2].Id, Scope = "following", RepeatUntil = null }, "desk@example.test", now, true, account );
+	var afterFollow = await db.Bookings.AsNoTracking().Where( b => b.SeriesId == series[0].SeriesId ).OrderBy( b => b.Date ).ToListAsync();
+	Check( follow.Saved is { Following: 1 } && afterFollow.Select( b => b.Notes ).SequenceEqual( [ null, "This one", "From here", "From here" ] ) && afterFollow[2].Start.Hour == 10 && afterFollow[3].Start.Hour == 10,
+		"Edit This and All That Follow changes only Desk Notes from that date on: " + follow.Problem?.Message );
+	db.ChangeTracker.Clear();
+	var dragged = await BookingMove.MoveAsync( db, new NoEmail(), site, new BookingMove.Input( series[0].Id, 720, [ 950 ], true ), "desk@example.test", now, true, account );
+	Check( dragged.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[0].Id ) ).Start.Hour == 10, "A series booking can't be dragged." );
+
+	db.ChangeTracker.Clear();
+	await BookingSave.DeleteAsync( db, site, series[1].Id, BookingRepeat.Scope.Following, "desk@example.test", now, false, account, "Season ends early" );
+	audits = await AuditsAfter( mark );
+	var rule = await db.BookingSeries.AsNoTracking().SingleOrDefaultAsync( s => s.Id == series[0].SeriesId );
+	Check( series.Count == 4 && audits.Count == 1 && audits[0] is { Reason: "Season ends early", Courts: "950", Type: "Permanent Court Time", GroupProgramInstructor: "No Group" }
+		&& audits[0].Date == new DateOnly( 2026, 12, 13 ) && audits[0].ThroughDate == new DateOnly( 2026, 12, 27 )
+		&& audits[0].Details == "3 bookings, Dec 13, 2026 to Dec 27, 2026; Courts 950; Players: none; Ball machines: 0"
+		&& await db.Bookings.CountAsync( b => b.SeriesId == series[0].SeriesId ) == 1 && rule?.LastDate == new DateOnly( 2026, 12, 12 ),
+		"Deleting a series from a date writes one row and ends the series: " + string.Join( " | ", audits.Select( a => a.Details ) ) );
+	db.ChangeTracker.Clear();
+	await BookingSave.DeleteAsync( db, site, series[0].Id, BookingRepeat.Scope.One, "desk@example.test", now, false, account );
+	Check( !await db.BookingSeries.AnyAsync( s => s.Id == series[0].SeriesId ), "A series goes with its last booking." );
+
+	db.ChangeTracker.Clear();
+	await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-23" }, "desk@example.test", now, true, account );
+	var loose = await Latest();
+	db.ChangeTracker.Clear();
+	var drop = await BookingMove.MoveAsync( db, new NoEmail(), site, new BookingMove.Input( loose.Id, 720, [ 950 ], true ), "desk@example.test", now, true, account );
+	Check( drop.Moved is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == loose.Id ) ).Start.Hour == 12, "A single booking still drags: " + drop.Problem?.Message );
+
+	db.ChangeTracker.Clear();
+	await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account );
+	var closedOver = await Latest();
+	db.ChangeTracker.Clear();
+	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+	var closing = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Type = "Closed", Players = [], Reason = "Net repair" }, "desk@example.test", now, true, account );
+	audits = await AuditsAfter( mark );
+	Check( closing.Saved is not null && !await db.Bookings.AnyAsync( b => b.Id == closedOver.Id ) && audits.Count == 1
+		&& audits[0] is { Action: BookingAuditAction.Deleted, ByClosure: true, Reason: "Net repair", Type: "Reservation" },
+		"A Closed booking deletes what it covers with one closure row: " + closing.Problem?.Message );
+
+	db.ChangeTracker.Clear();
+	await db.Bookings.Where( b => b.Id == rain.Id || b.Segments.Any( s => s.Court.Number == 950 ) ).ExecuteDeleteAsync();
+	await db.Courts.Where( c => c.Number == 950 ).ExecuteDeleteAsync();
+	await db.BookingAudits.Where( a => a.Id > start ).ExecuteDeleteAsync();
+	Console.WriteLine( "PASS: booking deletes, audit rows, Reschedule in place, series scopes and drag." );
+}
+
 static async Task DropInChecksAsync( RtcDbContext db )
 {
 	db.ChangeTracker.Clear();
@@ -754,7 +866,7 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	Check( created.Saved != null, "Reserve a recurring drop-in without players: " + created.Problem?.Message );
 	var classes = await db.Bookings.Where( b => b.SiteProgramId == program.Id ).OrderBy( b => b.Date ).ToListAsync();
 	BookingSave.PlayerInput Person( int id ) => new( id, null, 0, null, false, null );
-	var edit = input with { BookingId = classes[0].Id, Scope = "following", Players = [ Person( member.Id ), Person( guest.Id ) ] };
+	var edit = input with { BookingId = classes[0].Id, Scope = "one", Players = [ Person( member.Id ), Person( guest.Id ) ] };
 	var saved = await BookingSave.SaveAsync( db, new NoEmail(), site, edit, "desk", now, false );
 	Check( saved.Saved != null, "Take roll after start: " + saved.Problem?.Message );
 	db.ChangeTracker.Clear();
@@ -898,7 +1010,7 @@ static async Task DraftChecksAsync( IServiceProvider services )
 		await live.SaveChangesAsync();
 		try
 		{
-			var page = new Rtc.Web.Pages.Admin.Membership.IndexModel( draft, new FixedTime() )
+			var page = new Rtc.Web.Pages.Admin.Membership.IndexModel( draft )
 			{
 				PageContext = new() { HttpContext = new DefaultHttpContext() }
 			};
@@ -1043,7 +1155,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	Check( ActivityIds( activityFirst ).Length == 25 && ActivityIds( activitySecond ).Length == 3, "Activity pages contain 25 then 3 bookings, without inferred PCT attendance." );
 	Check( activityFirst.Contains( "Coach Example" ) && activityFirst.Contains( "With Dependent Member" ) && !activityFirst.Contains( "With Primary Member" ), "Activity shows the pro and other players, not the member themself." );
 	Check( activityFirst.Contains( "Indoor Courts 1, 2" ) && activityFirst.Contains( "Outdoor Court 3" ) && activityFirst.Contains( ">90 min</td>" ) && !activityFirst.Contains( ">180 min</td>" ), "Activity distinguishes sites and does not multiply duration by concurrent courts." );
-	Check( activityFirst.Contains( ">Upcoming</span>" ) && activityFirst.Contains( ">Cancelled</span>" ) && activityFirst.Contains( ">Moved Inside</span>" ), "Activity includes future, cancelled and moved bookings with status chips." );
+	Check( activityFirst.Contains( ">Upcoming</span>" ) && !activityFirst.Contains( ">Cancelled</span>" ) && activityFirst.Contains( ">Moved Inside</span>" ), "Activity includes future and moved bookings with status chips." );
 	Check( !activitySecond.Contains( ">Upcoming</span>" ) && !activityFirst.Contains( "<form" ) && !activityFirst.Contains( "?activityPage=" ), "Activity is a read-only fragment with query-free paging." );
 	foreach ( var (path, status) in new[]
 	{
@@ -1059,7 +1171,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	Check( editor.Contains( "data-member-activity=" ) && !Regex.IsMatch( editor, "<form\\b[\\s\\S]*?data-member-activity=[\\s\\S]*?</form>" ), "Activity sits outside the member form." );
 	var primaryTag = ( string html, int index ) => Regex.Match( html, $"<select[^>]*name=\"Input\\.Memberships\\[{index}\\]\\.PrimaryMemberId\"[^>]*>" ).Value;
 	Check( editor.Contains( ">Household</h3>" ) && Regex.IsMatch( editor, "<a href=\"/admin/club/members/member/101\">Dependent Member</a>" )
-		&& editor.Contains( "dependent@example.test" ) && editor.Contains( "555-0123" ) && editor.Contains( "Nov 26, 2026" ), "Household table shows contact and last valid visit, excluding future, cancelled, moved and closed bookings." );
+		&& editor.Contains( "dependent@example.test" ) && editor.Contains( "555-0123" ) && editor.Contains( "Nov 26, 2026" ), "Household table shows contact and last valid visit, excluding future, moved and closed bookings." );
 	Check( editor.Contains( ">Indoor Membership</h2>" ) && editor.Contains( ">Outdoor Membership</h2>" ) && editor.Contains( "Non-Member / Guest" )
 		&& !editor.Contains( "name=\"Input.Active\"" ) && !editor.Contains( "name=\"Input.IsGuest\"" ) && !editor.Contains( "name=\"Input.NoCharge\"" ), "Editor has site-specific sections instead of global membership flags." );
 	Check( !primaryTag( editor, 0 ).Contains( "disabled" ) && Regex.IsMatch( editor, "<option value=\"0\" selected=\"selected\">This Person Is the Primary</option>" ), "A flagged primary is an enabled explicit choice, not an empty placeholder." );
@@ -1153,7 +1265,6 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		var designated = await db.Memberships.SingleAsync( m => m.MemberId == 103 && m.SiteId == 1 );
 		Check( designated.IsPrimary && designated.PrimaryMemberId is null, "Self-primary persists a separate per-site flag, not a self-referencing foreign key." );
-		Check( await db.ContentHistory.AnyAsync( h => h.TableName == "Member" && h.RowId == 103 && h.AfterJson.Contains( "This Person Is the Primary" ) ), "History records the primary designation." );
 	}
 	Check( PrimaryOptions( await client.GetStringAsync( members + "/member/101" ), 0 ).Contains( "value=\"103\"" ), "A newly designated primary becomes selectable." );
 	var reparent = Fields( "Primary", "Member", 2 );
@@ -1204,7 +1315,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		var person = await db.Members.Include( m => m.Memberships ).SingleAsync( m => m.FirstName == "New" && m.LastName == "Person" );
 		Check( person.Memberships.Count == 2 && person.Memberships.Single( m => m.SiteId == 1 ).MembershipDueId == 1
-			&& person.Memberships.Single( m => m.SiteId == 2 ).MembershipDueId == 3 && await db.ContentHistory.AnyAsync( h => h.RowId == person.Id && h.TableName == "Member" ), "Selecting both site memberships creates both rows and history in the same save." );
+			&& person.Memberships.Single( m => m.SiteId == 2 ).MembershipDueId == 3, "Selecting both site memberships creates both rows in the same save." );
 		Check( person.Memberships.Single( m => m.SiteId == 1 ).NoCharge && !person.Memberships.Single( m => m.SiteId == 2 ).NoCharge, "No Charge can differ even when both sites have a membership type." );
 		var emptyActivity = await client.GetStringAsync( $"{members}/member/{person.Id}/Activity/1" );
 		Check( emptyActivity.Contains( "No bookings for this person." ) && !emptyActivity.Contains( "0 bookings" ) && !emptyActivity.Contains( "Page 1 of 1" ),
@@ -1214,7 +1325,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	{
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		db.Members.Add( new Member { FirstName = "Earlier", LastName = "Duplicate", MergedIntoMemberId = 1 } );
-		db.PctGroups.Add( new PctGroup { SiteId = 1, Name = "Archived merge fixture", IsDeleted = true, MemberIds = [ 1, 100 ] } );
+		db.PctGroups.Add( new PctGroup { SiteId = 1, Name = "Archived merge fixture", IsDeleted = true, Members = [ new() { MemberId = 1 }, new() { MemberId = 100 } ] } );
 		await db.SaveChangesAsync();
 	}
 	var mergeReturnPage = await client.GetStringAsync( members + "/merge/1?returnUrl=" + Uri.EscapeDataString( auditReturn ) );
@@ -1237,15 +1348,11 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		Check( !await db.Members.AnyAsync( m => m.Id == 1 ), "Merged guest is physically deleted." );
 		Check( ( await db.Members.SingleAsync( m => m.FirstName == "Earlier" && m.LastName == "Duplicate" ) ).MergedIntoMemberId == 100
-			&& ( await db.PctGroups.SingleAsync( g => g.Name == "Archived merge fixture" ) ).MemberIds.SequenceEqual( [ 100 ] ),
+			&& ( await db.PctGroups.Include( g => g.Members ).SingleAsync( g => g.Name == "Archived merge fixture" ) ).Members.Select( m => m.MemberId ).SequenceEqual( [ 100 ] ),
 			"Earlier merge references and historical group member IDs point to the survivor without duplicates." );
-		Check( await db.ContentHistory.AnyAsync( h => h.TableName == "Member" && h.RowId == 1 && h.Action == HistoryAction.Deleted
-			&& h.BeforeJson.Contains( "guest1@example.test" ) && h.AfterJson.Contains( "Merged Into" ) ),
-			"Hard deletion preserves a source audit snapshot and merge destination." );
 		var visit = await db.BookingPlayers.SingleAsync( p => p.Name.StartsWith( "=Formula" ) );
 		Check( visit.MemberId == 100 && !visit.IsMember && visit.GuestFeeWaived && visit.GuestFeeCents == 1000, "Merge retains guest fee and booking snapshots." );
 	}
-	Check( ( await client.GetStringAsync( members + "/member/100/history" ) ).Contains( "Merged Guest" ), "Target member history records the guest merge." );
 	Check( ( await client.GetAsync( members + "/member/1/Activity/1" ) ).StatusCode == HttpStatusCode.NotFound, "Merged source activity is no longer accessible." );
 	var indoorPct = await client.GetStringAsync( "/admin/indoor/pct-groups/group" );
 	var outdoorPct = await client.GetStringAsync( "/admin/outdoor/pct-groups/group" );
@@ -1291,12 +1398,6 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		Check( children.Count == 3 && children.All( m => m.MembershipDueId == 2 && !m.IsPrimary && m.PrimaryMemberId is null )
 			&& children.Single( m => m.MemberId == 101 ).NoCharge, "Detached children retain types and No Charge and are not silently promoted to primary." );
 		Check( ( await db.Memberships.SingleAsync( m => m.MemberId == 103 && m.SiteId == 2 ) ).IsPrimary, "Detachment does not affect the other site's household." );
-		foreach ( var id in new[] { 101, 102, 103 } )
-		{
-			var history = await db.ContentHistory.Where( h => h.TableName == "Member" && h.RowId == id ).OrderByDescending( h => h.Id ).FirstAsync();
-			using var after = JsonDocument.Parse( history.AfterJson );
-			Check( history.BeforeJson.Contains( "Primary Member" ) && after.RootElement.GetProperty( "Indoor Primary Member" ).ValueKind == JsonValueKind.Null, "Each detached child has readable primary-link history." );
-		}
 		Check( await db.BookingPlayers.AnyAsync( p => p.MemberId == 101 ), "Household detachment keeps existing bookings." );
 	}
 	Check( !( await client.GetStringAsync( members + "/member/100" ) ).Contains( "data-household-table" ), "A former primary no longer shows a household table." );
@@ -1381,14 +1482,11 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		Check( child.MembershipDueId == 2 && child.PrimaryMemberId is null && !child.IsPrimary, "Removing a primary's membership keeps the child's membership and clears its link." );
 		var current = await BookingMembers.SearchAsync( db, "Unassigned Household", new( 2026, 12, 1 ), 1 );
 		Check( current.Single().Guest && !current.Single().NoCharge, "A removed membership is immediately searchable as a guest without No Charge." );
-		var history = await db.ContentHistory.Where( h => h.TableName == "Member" && h.RowId == 103 ).OrderByDescending( h => h.Id ).FirstAsync();
-		using var after = JsonDocument.Parse( history.AfterJson );
-		Check( after.RootElement.GetProperty( "Indoor Membership" ).GetString() == Membership.GuestLabel, "Membership removal records Guest in history, not the deleted membership." );
 		var bookingsAfter = await db.BookingPlayers.AsNoTracking().OrderBy( p => p.Id )
 			.Select( p => new { p.Id, p.MemberId, p.Name, p.IsMember, p.CourtRateId, p.RateCents, p.GuestFeeCents, p.GuestFeeWaived, p.PaidBy } ).ToListAsync();
 		Check( bookingsBefore.SequenceEqual( bookingsAfter ), "Removing a membership never rewrites historical booking snapshots." );
 	}
-	Console.WriteLine( "PASS: rendered pages, CSV, role restrictions, member save, household guard, merge, and history." );
+	Console.WriteLine( "PASS: rendered pages, CSV, role restrictions, member save, household guard, and merge." );
 
 	async Task<HttpResponseMessage> PostAsync( string path, Dictionary<string, string> fields )
 	{
@@ -1449,12 +1547,13 @@ static async Task SimpleMembershipChecksAsync( string address, IServiceProvider 
 		&& created.Memberships.Single( m => m.SiteId == 1 ).NoCharge && !created.Memberships.Single( m => m.SiteId == 2 ).NoCharge,
 		"New simple memberships use Indoor Individual and Outdoor Adult with independent No Charge settings." );
 	var individual = await db.MembershipDues.SingleAsync( d => d.Id == 1 );
-	individual.IsDeleted = true;
+	var individualLabel = individual.Label;
+	individual.Label = "Individual (renamed)";
 	await db.SaveChangesAsync();
 	var missing = await PostAsync( "/admin/club/members/member", Fields( "Missing", "Default", true, false ) );
 	Check( missing.StatusCode == HttpStatusCode.OK && ( await missing.Content.ReadAsStringAsync() ).Contains( "active, non-household Individual" )
 		&& !await db.Members.AnyAsync( m => m.FirstName == "Missing" && m.LastName == "Default" ), "Missing default type causes a visible error, never a guest or arbitrary-type fallback." );
-	individual.IsDeleted = false;
+	individual.Label = individualLabel;
 	await db.SaveChangesAsync();
 
 	await PostAsync( "/admin/presentation", new() { ["feature"] = "membership", ["enabled"] = "true", ["returnUrl"] = path } );

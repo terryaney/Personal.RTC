@@ -1,8 +1,6 @@
-using Rtc.Web.Pages.Admin.History;
-
 namespace Rtc.Web.Pages.Admin.Maintenance;
 
-/// <summary>Which requests edit a brochure draft: a site's checklist sections, their child pages and their History, while that site has a draft.</summary>
+/// <summary>Which requests edit a brochure draft: a site's checklist sections, and their child pages, while that site has a draft.</summary>
 public static class DraftPages
 {
 	/// <returns>The site whose draft the request's <see cref="RtcDbContext"/> opens; null for live.</returns>
@@ -11,8 +9,8 @@ public static class DraftPages
 		var site = AdminSite.FromRoute( http );
 		if ( site is not ( AdminSite.Indoor or AdminSite.Outdoor ) ) return null;
 
-		var page = http.GetEndpoint()?.Metadata.GetMetadata<HistoryOwner>()?.Page ?? http.GetRouteValue( "page" ) as string;
-		if ( page is null || !IsDrafted( site, page ) || Seasons.IndexModel.IsExceptionHistory( http, page ) ) return null;
+		var page = http.GetRouteValue( "page" ) as string;
+		if ( page is null || !IsDrafted( site, page ) ) return null;
 
 		return drafts.Exists( site ) ? site : null;
 	}

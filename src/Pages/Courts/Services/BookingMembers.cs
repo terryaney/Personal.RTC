@@ -23,7 +23,7 @@ public static class BookingMembers
 				NoCharge = m.Memberships.Any( s => s.SiteId == siteId && s.NoCharge ),
 				m.DisplayMyName,
 				IsGuest = !m.Memberships.Any( s => s.SiteId == siteId ),
-				Count = db.BookingPlayers.Count( p => p.MemberId == m.Id && p.Booking.CancelledAt == null && p.Booking.Date >= since )
+				Count = db.BookingPlayers.Count( p => p.MemberId == m.Id && p.Booking.Date >= since )
 			} )
 			.OrderByDescending( m => m.Count )
 			.ThenBy( m => m.LastName )

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
@@ -13,7 +12,6 @@ namespace Rtc.Web.Pages.Admin.WhatsNew;
 
 public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
-	[EditsTable( nameof( Update ) )]
 	public sealed class UpdateInput
 	{
 		public const string ShowUntilRule = "Enter a date on or after Show From, or leave it blank to keep showing it.";
@@ -24,7 +22,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		[StringLength( 60 ), Rule( "Use 60 characters or fewer, or leave it blank." )]
 		public string? Label { get; set; }
 
-		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" ), Markdown]
+		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" )]
 		public string? Body { get; set; }
 
 		[Rule( "Enter a date, or leave it blank to show it now." ), Display( Name = "Show From" )]
@@ -190,25 +188,21 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 		{
 			UpdateOrder.Place( current, update, ShowAfter );
 		}
-
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var changedAt = ClubTime.Now( time );
-		var cropped = await Media.MediaCrop.SetAsync( db, Input.ImageIds.Count > 0 ? Input.ImageIds[ 0 ] : (int?)null, Input.Crop, changedBy, changedAt );
+		var cropped = await Media.MediaCrop.SetAsync( db, Input.ImageIds.Count > 0 ? Input.ImageIds[ 0 ] : (int?)null, Input.Crop );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
-			await PhotoLists.SyncAsync( db, new( PhotoList.Update, UpdateId: update.Id ), Input.ImageIds, changedBy, changedAt );
+			await PhotoLists.SyncAsync( db, new( PhotoList.Update, UpdateId: update.Id ), Input.ImageIds );
 		}
 		else
 		{
-			var fieldsChanged = ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, changedAt );
-			var imagesChanged = await PhotoLists.SyncAsync( db, Owner, Input.ImageIds, changedBy, changedAt );
+			var fieldsChanged = SaveChanges.Any( db );
+			var imagesChanged = await PhotoLists.SyncAsync( db, Owner, Input.ImageIds );
 
 			if ( !fieldsChanged && !imagesChanged && cropped is null )
 			{
-				TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+				TempData[ "Message" ] = SaveChanges.NothingChanged;
 				return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 			}
 		}
@@ -279,7 +273,7 @@ public sealed class ItemModel( RtcDbContext db, TimeProvider time, MediaLibrary 
 	{
 		var today = ClubTime.Today( time );
 		Values = await DataValues.LoadAsync( db );
-		Current = Id is null ? null : await db.Updates.SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		Current = Id is null ? null : await db.Updates.SingleOrDefaultAsync( u => u.Id == Id );
 		current = await UpdateOrder.CurrentAsync( db, today );
 		Placing = Current is null || UpdateOrder.IsExpired( Current.ShowUntil, today );
 		ShowAfterChoices = UpdateOrder.Choices( current, Current?.Id );

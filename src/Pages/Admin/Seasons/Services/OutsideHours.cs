@@ -51,15 +51,16 @@ public static class OutsideHours
 		return [ .. rows.Where( r => only is null || r.Group == only ) ];
 	}
 
-	/// <summary>Cancels each booking, one date each, as the Full Schedule's trash can would.</summary>
+	/// <summary>Deletes each booking, one date each, as the Full Schedule's trash can would, with an audit row naming the closure.</summary>
+	/// <param name="from">The season's or exception's name.</param>
 	/// <returns>A message for the page, and the problems when some couldn't be cancelled.</returns>
-	public static async Task<(string Message, string? Problem)> CancelAsync( RtcDbContext db, Site site, IReadOnlyList<Row> rows, string staff, DateTime now, bool anyStart, string from )
+	public static async Task<(string Message, string? Problem)> CancelAsync( RtcDbContext db, Site site, IReadOnlyList<Row> rows, string staff, string account, DateTime now, bool anyStart, string from )
 	{
 		var problems = 0;
 
 		foreach ( var row in rows )
 		{
-			if ( ( await BookingSave.DeleteAsync( db, site, row.BookingId, BookingRepeat.Scope.One, staff, now, anyStart ) ).Problem is not null ) problems++;
+			if ( ( await BookingSave.DeleteAsync( db, site, row.BookingId, BookingRepeat.Scope.One, staff, now, anyStart, account, from, byClosure: true ) ).Problem is not null ) problems++;
 		}
 
 		var cancelled = rows.Count - problems;
@@ -77,7 +78,7 @@ public static class OutsideHours
 		if ( season.LastDate < first ) return [];
 
 		var rows = await ListAsync( db, season.SiteId, first, season.LastDate );
-		var mine = exceptions.Where( e => e.SiteId == season.SiteId && !e.IsDeleted ).ToList();
+		var mine = exceptions.Where( e => e.SiteId == season.SiteId ).ToList();
 
 		return [ .. rows.Where( r => !mine.Any( e => e.FirstDate <= r.Date && r.Date <= e.LastDate ) ) ];
 	}
@@ -85,7 +86,7 @@ public static class OutsideHours
 	/// <returns>The bookings left outside open hours on any of <paramref name="exceptions"/>' days, from <paramref name="today"/> on.</returns>
 	public static async Task<IReadOnlyList<Row>> ForExceptionsAsync( RtcDbContext db, int siteId, IReadOnlyList<SiteException> exceptions, DateOnly today )
 	{
-		var mine = exceptions.Where( e => e.SiteId == siteId && !e.IsDeleted && e.LastDate >= today ).ToList();
+		var mine = exceptions.Where( e => e.SiteId == siteId && e.LastDate >= today ).ToList();
 		if ( mine.Count == 0 ) return [];
 
 		var rows = await ListAsync( db, siteId, today, mine.Max( e => e.LastDate ) );
@@ -98,7 +99,7 @@ public static class OutsideHours
 	{
 		var segments = await db.BookingSegments.AsNoTracking()
 			.Where( s => s.Booking.SiteId == siteId && s.Booking.Date >= first && s.Booking.Date <= last
-				&& s.Booking.CancelledAt == null && !s.Booking.MovedInside && s.Booking.Type != BookingType.Closed )
+				&& !s.Booking.MovedInside && s.Booking.Type != BookingType.Closed )
 			.Select( s => new { s.BookingId, s.Booking.Date, s.Start, s.End } )
 			.ToListAsync();
 
@@ -116,7 +117,7 @@ public static class OutsideHours
 
 		if ( ids.Count == 0 ) return [];
 
-		var bookings = await BookingHistory.WithParts( db ).AsNoTracking()
+		var bookings = await BookingParts.WithParts( db ).AsNoTracking()
 			.Where( b => ids.Contains( b.Id ) )
 			.OrderBy( b => b.Date ).ThenBy( b => b.Start )
 			.ToListAsync();

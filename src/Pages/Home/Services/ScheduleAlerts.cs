@@ -15,7 +15,7 @@ public static class ScheduleAlerts
 		var until = today.AddDays( LeadDays );
 
 		var exceptions = await db.SiteExceptions.AsNoTracking()
-			.Where( e => !e.IsDeleted && e.LastDate >= today && e.FirstDate <= until )
+			.Where( e => e.LastDate >= today && e.FirstDate <= until )
 			.OrderBy( e => e.FirstDate ).ThenBy( e => e.SiteId )
 			.ToListAsync();
 

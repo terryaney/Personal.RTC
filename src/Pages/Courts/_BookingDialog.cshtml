@@ -22,12 +22,8 @@
 			</div>
 			<div class="modal-body">
 				<div class="rtc-check rtc-del-check" data-book-del role="alertdialog" aria-labelledby="rtcBookDelTitle" hidden>
-					<h3 class="h5 mb-2" id="rtcBookDelTitle">Delete This Booking?</h3>
-					<p class="mb-0"><b data-book-del-say></b> will be cancelled and its courts will be free again.</p>
-					<div class="mt-2" data-book-del-series hidden>
-						<div class="form-check"><input class="form-check-input" type="radio" name="rtcBookDelScope" id="rtcBookDelOne" value="one" checked><label class="form-check-label" for="rtcBookDelOne">Just This One</label></div>
-						<div class="form-check"><input class="form-check-input" type="radio" name="rtcBookDelScope" id="rtcBookDelFollowing" value="following"><label class="form-check-label" for="rtcBookDelFollowing">This One and All That Follow</label></div>
-					</div>
+					<h3 class="h5 mb-2" id="rtcBookDelTitle" data-book-del-title>Delete This Booking?</h3>
+					<p class="mb-0" data-book-del-text></p>
 					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
 						<button type="button" class="btn btn-danger btn-sm" data-book-del-yes>Delete Booking</button>
 						<button type="button" class="rtc-action" data-book-del-no>Keep It</button>
@@ -36,30 +32,10 @@
 				<div class="rtc-check" data-book-check role="alertdialog" aria-labelledby="rtcBookCheckTitle" hidden>
 					<h3 class="h5 mb-2" id="rtcBookCheckTitle">Please Confirm</h3>
 					<div data-book-check-body></div>
-					<div data-book-conflicts hidden>
-						<h4>Conflicts</h4>
-						<p class="mb-1">These later dates can't take the change:</p>
-						<ul data-book-conflicts-list></ul>
-						<div class="rtc-conflicts-pick">
-							<select id="rtcBookConflicts" data-picker data-book-conflicts-pick aria-label="Conflicts" aria-describedby="rtcBookConflictsNeed">
-								<option value="" selected>Choose What Happens</option>
-								<option value="leave">Leave Original Bookings</option>
-								<option value="cancel">Cancel Original Bookings</option>
-							</select>
-							<div class="form-text text-danger" id="rtcBookConflictsNeed" data-book-conflicts-need hidden>Choose what happens to these dates.</div>
-						</div>
-					</div>
 					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
 						<button type="button" class="btn btn-primary btn-sm" data-book-check-yes>Save Booking</button>
 						<button type="button" class="rtc-action" data-book-check-no>Go Back</button>
 					</div>
-				</div>
-				<div class="rtc-callout rtc-callout--info small px-3 py-2 mb-3" data-book-series hidden>
-					<span>Part of a weekly series: <b data-book-series-say></b>.</span>
-					<span class="d-flex flex-wrap gap-3 mt-1">
-						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcBookScope" id="rtcBookScopeOne" value="one"><label class="form-check-label" for="rtcBookScopeOne">Change Just This One</label></span>
-						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcBookScope" id="rtcBookScopeFollowing" value="following"><label class="form-check-label" for="rtcBookScopeFollowing">Change This and All That Follow</label></span>
-					</span>
 				</div>
 				<p data-book-attendance-summary hidden></p>
 				<div class="row g-3" data-book-fields>
@@ -204,7 +180,7 @@
 	</div>
 </div>
 
-@* Scripts/rtc/court-drag.ts drives this: a drop on a series date, or a drop Save needs confirmed. *@
+@* Scripts/rtc/court-drag.ts drives this: a drop Save needs confirmed. *@
 <div class="modal fade" id="rtcBookMove" tabindex="-1" aria-labelledby="rtcBookMoveTitle" aria-hidden="true"
 	data-book-move="@Url.Page( "/Courts/Index", "Move", new { site = Model.SiteCode } )">
 	<div class="modal-dialog modal-dialog-centered">
@@ -215,28 +191,8 @@
 			</div>
 			<div class="modal-body">
 				<p class="mb-0"><b data-move-say></b> moves to <b data-move-to></b>.</p>
-				<div class="rtc-series-note mt-2 mb-0" data-move-series hidden>
-					<span>Part of a weekly series.</span>
-					<span class="d-flex flex-wrap gap-3 mt-1">
-						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcMoveScope" id="rtcMoveOne" value="one" checked><label class="form-check-label" for="rtcMoveOne">Change Just This One</label></span>
-						<span class="form-check mb-0"><input class="form-check-input" type="radio" name="rtcMoveScope" id="rtcMoveFollowing" value="following"><label class="form-check-label" for="rtcMoveFollowing">Change This and All That Follow</label></span>
-					</span>
-				</div>
 				<div class="rtc-check mt-3 mb-0" data-move-check role="alert" hidden>
 					<div data-move-check-body></div>
-					<div data-move-conflicts hidden>
-						<h4>Conflicts</h4>
-						<p class="mb-1">These later dates can't take the change:</p>
-						<ul data-move-conflicts-list></ul>
-						<div class="rtc-conflicts-pick">
-							<select id="rtcMoveConflicts" data-picker data-move-conflicts-pick aria-label="Conflicts" aria-describedby="rtcMoveConflictsNeed">
-								<option value="" selected>Choose What Happens</option>
-								<option value="leave">Leave Original Bookings</option>
-								<option value="cancel">Cancel Original Bookings</option>
-							</select>
-							<div class="form-text text-danger" id="rtcMoveConflictsNeed" data-move-conflicts-need hidden>Choose what happens to these dates.</div>
-						</div>
-					</div>
 				</div>
 				<div class="rtc-conflict mt-3" data-move-problem role="alert" hidden></div>
 			</div>
@@ -246,6 +202,12 @@
 			</div>
 		</div>
 	</div>
+</div>
+
+@* Scripts/rtc/booking-dialog.ts opens this under a series booking's open button. *@
+<div class="dropdown-menu rtc-pick-menu rtc-series-menu" role="menu" aria-label="Edit Series Booking" data-series-menu>
+	<button type="button" class="dropdown-item" role="menuitem" data-series-scope="one">Edit This One</button>
+	<button type="button" class="dropdown-item" role="menuitem" data-series-scope="following">Edit This and All That Follow</button>
 </div>
 
 <div class="toast-container position-fixed bottom-0 end-0 p-3">

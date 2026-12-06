@@ -2,15 +2,13 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Programs;
 
 /// <summary>The program editor's Levels step: the levels grid, each row edited in place and kept in hidden inputs until Save and Continue.</summary>
-public sealed class LevelsModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
+public sealed class LevelsModel( RtcDbContext db ) : ProgramStepModel( db )
 {
-	[EditsTable( nameof( SiteProgram ) )]
 	public sealed class LevelsInput
 	{
 		public const string LevelsRule = "Add at least one level. Each needs a unique name of 100 characters or fewer. Use 50 characters or fewer for Medium Name and Short Name, and only the values and formatting shown for the description.";

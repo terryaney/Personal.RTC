@@ -6,10 +6,8 @@ namespace Rtc.Web.Pages.Admin;
 
 public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProvider time ) : PageModel
 {
-	/// <summary>A site row, or the club's; <paramref name="LastChangedAt"/> is null when no one has saved it since the import.</summary>
 	/// <param name="Page">The area's dashboard, which Manage opens.</param>
-	/// <param name="HasDraft">The site is in Seasonal Maintenance Mode with a draft; <paramref name="DraftLast"/> is its latest save, null before the first.</param>
-	public sealed record SiteRow( string Code, string Name, string Page, DateTime? LastChangedAt, string? LastChangedBy, bool HasDraft = false, (DateTime At, string By)? DraftLast = null );
+	public sealed record SiteRow( string Code, string Name, string Page );
 
 	public DateOnly Today { get; private set; }
 
@@ -64,34 +62,10 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		var sitePage = Area.IndexModel.PageName;
 		var sites = await db.Sites.AsNoTracking()
 			.OrderBy( s => s.Id )
-			.Select( s => new
-			{
-				s.Code,
-				s.Name,
-				Last = db.ContentHistory
-					.Where( h => h.SiteId == s.Id )
-					.OrderByDescending( h => h.ChangedAt )
-					.Select( h => new { h.ChangedAt, h.ChangedBy } )
-					.FirstOrDefault()
-			} )
-			.Select( s => new SiteRow( s.Code, s.Name, sitePage, s.Last == null ? null : s.Last.ChangedAt, s.Last == null ? null : s.Last.ChangedBy, false, null ) )
+			.Select( s => new SiteRow( s.Code, s.Name, sitePage ) )
 			.ToListAsync();
 
-		var clubLast = await db.ContentHistory.AsNoTracking()
-			.Where( h => h.SiteId == null )
-			.OrderByDescending( h => h.ChangedAt )
-			.Select( h => new { h.ChangedAt, h.ChangedBy } )
-			.FirstOrDefaultAsync();
-
-		for ( var i = 0; i < sites.Count; i++ )
-		{
-			if ( drafts.Exists( sites[ i ].Code ) )
-			{
-				sites[ i ] = sites[ i ] with { HasDraft = true, DraftLast = await drafts.LastChangeAsync( sites[ i ].Code ) };
-			}
-		}
-
-		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, Area.IndexModel.PageName, clubLast?.ChangedAt, clubLast?.ChangedBy ), .. sites ];
+		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, Area.IndexModel.PageName ), .. sites ];
 
 		var checklists = new List<Maintenance.MaintenanceChecklist>();
 		foreach ( var site in sites )
@@ -106,12 +80,12 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 		if ( checklists.Count > 0 )
 		{
-			var documents = await db.Documents.AsNoTracking().Where( d => !d.IsDeleted ).ToListAsync();
+			var documents = await db.Documents.AsNoTracking().ToListAsync();
 			Imports = [ .. checklists.Select( c => new Maintenance.BrochureImport( c, documents, allSites.Single( s => s.Code == c.SiteCode ).BrochureDocumentId, System.IO.File.Exists( drafts.ProcessedPath( c.SiteCode ) ) || System.IO.File.Exists( drafts.AppliedPath( c.SiteCode ) ) ) ) ];
 		}
 
 		var updates = await db.Updates.AsNoTracking()
-			.Where( u => !u.IsDeleted && ( u.ShowUntil == null || u.ShowUntil >= Today ) )
+			.Where( u => ( u.ShowUntil == null || u.ShowUntil >= Today ) )
 			.OrderBy( u => u.Sort )
 			.ToListAsync();
 

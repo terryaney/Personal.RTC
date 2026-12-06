@@ -24,6 +24,4 @@ public class MediaFile
 	public int Sort { get; set; }
 	public required string UploadedBy { get; set; }
 	public DateTime UploadedAt { get; set; }
-	/// <summary>Hidden from the library and pickers, its files kept on disk; History can restore it.</summary>
-	public bool IsDeleted { get; set; }
 }

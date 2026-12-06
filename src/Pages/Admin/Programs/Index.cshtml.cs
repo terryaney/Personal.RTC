@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Courts;
 
 namespace Rtc.Web.Pages.Admin.Programs;
@@ -15,7 +14,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public const string Title = "Programs";
 
 	/// <summary>The site's Program Details: the dates every program's key facts use.</summary>
-	[EditsTable( nameof( Site ) )]
 	public sealed class ProgramDetailsInput
 	{
 		private const string Date = "Enter a date, or leave it blank.";
@@ -34,8 +32,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
 	/// <param name="Sessions">"7 · Aug 31, 2026 - May 22, 2027", or "3 schedules · …".</param>
 	/// <param name="Warnings">The callout under the row: what keeps it incomplete, and schedules with no class times.</param>
-	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, DateTime? LastChangedAt,
-		string? LastChangedBy, IReadOnlyList<ScheduleOption> Schedules );
+	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, IReadOnlyList<ScheduleOption> Schedules );
 	/// <param name="ItemName">The menu item under its schedule's heading: the level, or a special day's label; null for the schedule's dates alone.</param>
 	public sealed record ScheduleOption( string Key, string LevelKey, string? SpecialKey, string Name, string ScheduleName, string? ItemName, string Status,
 		string? DisabledReason, bool HasSessions, DateOnly? StartsOn );
@@ -95,9 +92,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		site.RegistrationOpens = Input.RegistrationOpens;
 		site.RegistrationCloses = Input.RegistrationCloses;
 
-		if ( !ContentHistoryWriter.AddChanges( db, site, Title, null, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage();
 		}
 
@@ -247,7 +244,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			program.Sort = ( target.Count == 0 ? 0 : target.Max( p => p.Sort ) ) + 1;
 		}
 
-		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = $"Moved {program.Name} from {from} Programs to {group} Programs.";
@@ -267,7 +263,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		}
 
 		program.Active = !program.Active;
-		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = program.Active
@@ -283,10 +278,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( await Listed( SiteCode ).SingleOrDefaultAsync( p => p.Id == id ) is not { } program ) return NotFound();
 
 		program.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, program, Title, program.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
 		await db.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Deleted {program.Name}. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted {program.Name}.";
 
 		return RedirectToPage( new { site = SiteCode } );
 	}
@@ -312,15 +306,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var programs = await Listed( SiteCode )
 			.AsNoTracking()
 			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
-			.Select( p => new
-			{
-				Program = p,
-				Last = db.ContentHistory
-					.Where( h => h.TableName == nameof( SiteProgram ) && h.RowId == p.Id )
-					.OrderByDescending( h => h.ChangedAt )
-					.Select( h => new { h.ChangedAt, h.ChangedBy } )
-					.FirstOrDefault()
-			} )
 			.ToListAsync();
 		var canBook = User.MakesBookings();
 		var now = ClubTime.Now( time );
@@ -342,9 +327,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		Groups =
 		[
 			.. Enum.GetValues<ProgramGroup>()
-				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Program.Group == g ).Select( p =>
+				.Select( g => ( g, (IReadOnlyList<ProgramRow>)[ .. programs.Where( p => p.Group == g ).Select( program =>
 				{
-					var program = p.Program;
 					var (options, warn) = Scheduling( program );
 					var warnings = ProgramChecks.Warnings( program );
 					if ( warn )
@@ -352,7 +336,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 						warnings = [ .. warnings, "Auto Scheduling is disabled for some classes because their levels don't form a continuous block starting and ending on the hour or half-hour. Contact support for more information." ];
 					}
 					return new ProgramRow( program.Id, program.Name, program.Active, ProgramChecks.IsComplete( program ), ProgramCost.Line( program ), SessionsText( program ),
-						warnings, p.Last?.ChangedAt, p.Last?.ChangedBy, options );
+						warnings, options );
 				} ) ] ) )
 				.Where( g => g.Item2.Count > 0 )
 		];

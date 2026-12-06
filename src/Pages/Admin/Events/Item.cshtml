@@ -14,13 +14,6 @@
 	}
 }
 
-@section SubNavHistory {
-	@if ( Model.Current is not null )
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
 	  data-staff-text="@( Model.IsRecurring ? null : Model.HandlerUrl( Url, "Preview" ) )"
 	  data-slug-prefix="@( Model.Current is null ? Model.PublicPathPrefix : null )" data-slug-noun="Event">

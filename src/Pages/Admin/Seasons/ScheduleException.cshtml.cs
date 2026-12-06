@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Seasons;
 
@@ -26,7 +25,6 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 		( SiteExceptionKind.Extra, "Extra Hours", "Open longer, or on a day that's closed" )
 	];
 
-	[EditsTable( nameof( SiteException ) )]
 	public sealed class ExceptionInput
 	{
 		public const string LastDateRule = "Enter a date on or after First Day, within a year of it, or leave it blank for one day.";
@@ -144,17 +142,14 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 		exception.Reason = Input.Reason.Trim();
 
 		var name = CrumbFor( exception );
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
 
 		if ( adding )
 		{
 			await db.SaveChangesAsync();
-			ContentHistoryWriter.AddCreated( db, exception, IndexModel.Title, name, changedBy, now );
 		}
-		else if ( !ContentHistoryWriter.AddChanges( db, exception, IndexModel.Title, name, changedBy, now ) )
+		else if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/Seasons/Index", new { site = SiteCode } );
 		}
 
@@ -178,9 +173,9 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 	public async Task<IActionResult> OnPostCancelAsync( int bookingId )
 	{
 		if ( !User.MakesBookings() ) return Forbid();
-		if ( await LoadAsync() is null ) return NotFound();
+		if ( await LoadAsync() is not { } exception ) return NotFound();
 
-		var deleted = await CancelAsync( bookingId );
+		var deleted = await CancelAsync( bookingId, CrumbFor( exception ) );
 		if ( deleted.Problem is not null ) TempData[ "Error" ] = deleted.Problem;
 		else TempData[ "Message" ] = deleted.Message;
 
@@ -196,7 +191,7 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 		if ( await LoadAsync() is not { } exception ) return NotFound();
 
 		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
-		var ( message, problem ) = await OutsideHours.CancelAsync( db, site, OutsideHours.InGroup( Outside, group ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), CrumbFor( exception ) );
+		var ( message, problem ) = await OutsideHours.CancelAsync( db, site, OutsideHours.InGroup( Outside, group ), User.FindFirstValue( ClaimTypes.Email )!, Courts.BookingAudits.Account( User ), ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), CrumbFor( exception ) );
 		TempData[ "Message" ] = message;
 		if ( problem is not null ) TempData[ "Error" ] = problem;
 
@@ -205,10 +200,10 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 			: Redirect( $"{Url.Page( PageName, new { site = SiteCode, id = Id } )}#outside-hours" );
 	}
 
-	private async Task<Courts.BookingSave.Deleted> CancelAsync( int bookingId )
+	private async Task<Courts.BookingSave.Deleted> CancelAsync( int bookingId, string from )
 	{
 		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
-		return await Courts.BookingSave.DeleteAsync( db, site, bookingId, Courts.BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ) );
+		return await Courts.BookingSave.DeleteAsync( db, site, bookingId, Courts.BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), Courts.BookingAudits.Account( User ), from, byClosure: true );
 	}
 
 	/// <returns>Bookings left outside open hours on the exception's days, from today on.</returns>
@@ -220,7 +215,7 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 		return exception.LastDate < first ? Task.FromResult<IReadOnlyList<OutsideHours.Row>>( [] ) : OutsideHours.ListAsync( db, exception.SiteId, first, exception.LastDate );
 	}
 
-	/// <returns>"Closed Dec 25, 2026", "Special Hours Dec 24, 2026", "Extra Hours May 8 - May 10, 2027": the row's name in History and the crumbs.</returns>
+	/// <returns>"Closed Dec 25, 2026", "Special Hours Dec 24, 2026", "Extra Hours May 8 - May 10, 2027": the row's name in the crumbs.</returns>
 	public static string CrumbFor( SiteException exception )
 	{
 		var kind = Kinds.Single( k => k.Kind == exception.Kind ).Label;
@@ -239,7 +234,7 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 
 		if ( Id is null ) return null;
 
-		var exception = await db.SiteExceptions.SingleOrDefaultAsync( e => e.Id == Id && e.Site.Code == SiteCode && !e.IsDeleted );
+		var exception = await db.SiteExceptions.SingleOrDefaultAsync( e => e.Id == Id && e.Site.Code == SiteCode );
 		if ( exception is null ) return null;
 
 		Input.Kind = exception.Kind;

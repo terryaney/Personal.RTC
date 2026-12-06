@@ -34,7 +34,7 @@ public static class PctGroupSeed
 				SiteId = sites.Single( s => s.Code == sample.SiteCode ).Id,
 				Name = sample.Name,
 				DisplayName = sample.DisplayName,
-				MemberIds = [ .. picked.Select( m => m.Id ) ]
+				Members = [ .. picked.Select( m => new PctGroupMember { MemberId = m.Id } ) ]
 			};
 
 			db.PctGroups.Add( group );

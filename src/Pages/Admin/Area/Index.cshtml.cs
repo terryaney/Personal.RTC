@@ -53,7 +53,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	private static async Task<string> SiteSummaryAsync( RtcDbContext data, Site site, string page ) => page switch
 	{
 		"/Admin/SiteDetails/Index" => Join( site.Phone, site.Address?.Split( '\n' )[ 0 ] ),
-		"/Admin/Membership/Index" => Count( await data.MembershipDues.CountAsync( d => d.SiteId == site.Id && !d.IsDeleted ), "due", "dues" ),
+		"/Admin/Membership/Index" => Count( await data.MembershipDues.CountAsync( d => d.SiteId == site.Id ), "due", "dues" ),
 		"/Admin/BookingDetails/Index" => Join(
 			Count( await data.CourtRates.CountAsync( r => r.SiteId == site.Id && !r.IsDeleted ), "rate", "rates" ),
 			$"{site.BookingWindowDays}-day booking window"
@@ -61,7 +61,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		"/Admin/ProShop/Index" => Join(
 			Count( await ProShopGroups( data, site.Id ).CountAsync( g => g.Code == null ), "group", "groups" ),
 			await ProShopGroups( data, site.Id ).CountAsync( g => g.Code != null ) is > 0 and var services ? Count( services, "service", "services" ) : null,
-			Count( await data.PriceItems.CountAsync( i => !i.IsDeleted && ProShopGroups( data, site.Id ).Any( g => g.Id == i.PriceGroupId ) ), "item", "items" )
+			Count( await data.PriceItems.CountAsync( i => ProShopGroups( data, site.Id ).Any( g => g.Id == i.PriceGroupId ) ), "item", "items" )
 		),
 		"/Admin/Programs/Index" => Join(
 			Count( await data.SitePrograms.CountAsync( p => p.SiteId == site.Id && !p.IsDeleted ), "program", "programs" ),
@@ -77,7 +77,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	private async Task<string> SeasonsSummaryAsync( RtcDbContext data, RtcDbContext live, int siteId )
 	{
 		var today = ClubTime.Today( time );
-		var upcoming = await live.SiteExceptions.CountAsync( e => e.SiteId == siteId && !e.IsDeleted && e.LastDate >= today );
+		var upcoming = await live.SiteExceptions.CountAsync( e => e.SiteId == siteId && e.LastDate >= today );
 
 		return Join(
 			Count( await data.SiteSeasons.CountAsync( s => s.SiteId == siteId ), "season", "seasons" ),
@@ -89,7 +89,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	private async Task<string?> OutsideWarningAsync( RtcDbContext live, int siteId )
 	{
 		var today = ClubTime.Today( time );
-		var exceptions = await live.SiteExceptions.AsNoTracking().Where( e => e.SiteId == siteId && !e.IsDeleted && e.LastDate >= today ).ToListAsync();
+		var exceptions = await live.SiteExceptions.AsNoTracking().Where( e => e.SiteId == siteId && e.LastDate >= today ).ToListAsync();
 		var ids = ( await Seasons.OutsideHours.ForExceptionsAsync( live, siteId, exceptions, today ) ).Select( r => r.BookingId ).ToHashSet();
 
 		foreach ( var season in await live.SiteSeasons.AsNoTracking().Where( s => s.SiteId == siteId && s.LastDate >= today ).ToListAsync() )
@@ -115,7 +115,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			case "/Admin/HomePage/Index":
 				return Count( await data.Photos.CountAsync( p => p.List == PhotoList.Home && p.Active ), "carousel photo", "carousel photos" );
 			case "/Admin/WhatsNew/Index":
-				var updates = data.Updates.Where( u => !u.IsDeleted );
+				var updates = data.Updates;
 				return Join(
 					$"{await updates.CountAsync( u => ( u.ShowFrom == null || u.ShowFrom <= today ) && ( u.ShowUntil == null || u.ShowUntil >= today ) )} live",
 					$"{await updates.CountAsync( u => u.ShowFrom > today )} scheduled"
@@ -124,19 +124,19 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 				var events = data.Events.Where( e => !e.IsDeleted );
 				return Join(
 					Count( await events.CountAsync(), "event", "events" ),
-					$"{await events.CountAsync( e => e.Occurrences.Any( o => !o.IsDeleted && o.LastDate >= today ) )} coming up"
+					$"{await events.CountAsync( e => e.Occurrences.Any( o => o.LastDate >= today ) )} coming up"
 				);
 			case "/Admin/Pros/Index":
-				var pros = data.Pros.Where( p => !p.IsDeleted );
+				var pros = data.Pros;
 				return Join(
 					Count( await pros.CountAsync(), "pro", "pros" ),
 					await pros.CountAsync( p => !p.Active ) is > 0 and var disabled ? $"{disabled} disabled" : null
 				);
 			case "/Admin/Media/Index":
 				return Join(
-					Count( await data.MediaFiles.CountAsync( m => !m.IsDeleted && m.FolderId != null ), "image", "images" ),
-					await data.MediaFiles.CountAsync( m => !m.IsDeleted && m.EventOccurrenceId != null ) is > 0 and var eventImages ? $"{eventImages} event images" : null,
-					Count( await data.Documents.CountAsync( d => !d.IsDeleted ), "document", "documents" )
+					Count( await data.MediaFiles.CountAsync( m => m.FolderId != null ), "image", "images" ),
+					await data.MediaFiles.CountAsync( m => m.EventOccurrenceId != null ) is > 0 and var eventImages ? $"{eventImages} event images" : null,
+					Count( await data.Documents.CountAsync(), "document", "documents" )
 				);
 			default:
 				return "";
@@ -144,7 +144,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	}
 
 	private static IQueryable<PriceGroup> ProShopGroups( RtcDbContext data, int siteId ) =>
-		data.PriceGroups.Where( g => g.SiteId == siteId && !g.IsDeleted );
+		data.PriceGroups.Where( g => g.SiteId == siteId );
 
 	private static string Count( int count, string one, string many ) => $"{count} {( count == 1 ? one : many )}";
 

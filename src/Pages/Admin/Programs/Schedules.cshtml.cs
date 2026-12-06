@@ -3,15 +3,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Programs;
 
 /// <summary>The program editor's Schedules step: every schedule's name, Take Note List and sessions, one picked at a time, saved together.</summary>
-public sealed class SchedulesModel( RtcDbContext db, TimeProvider time ) : ProgramStepModel( db, time )
+public sealed class SchedulesModel( RtcDbContext db ) : ProgramStepModel( db )
 {
-	[EditsTable( nameof( SiteProgram ) )]
 	public sealed class SchedulesInput
 	{
 		[Display( Name = "Schedules" )]

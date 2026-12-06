@@ -37,37 +37,33 @@ internal static class AutoSchedule
 	internal sealed record Occurrence( WeeklyTime Time, DateOnly Date );
 	internal enum Status { Ready, Remaining, PreviouslySkipped, Complete }
 	internal sealed record ClassBooking( int ProgramId, string? ScheduleKey, string? LevelKey, string? SpecialKey, DateOnly Date, TimeOnly Start, TimeOnly End,
-		bool Cancelled, int? SeriesId, bool IsException, int[] Courts, bool IsSeriesOnly = false );
+		int? SeriesId, int[] Courts, bool IsSeriesOnly = false );
 	internal sealed record Plan( IReadOnlyList<Occurrence> Missing, Status Status, string? Error );
 
 	internal static IQueryable<Booking> ClassBookings( RtcDbContext db, int siteId ) =>
-		db.Bookings.AsNoTracking().Where( b => b.SiteId == siteId && ( b.SiteProgramId != null && b.Type == BookingType.Program
-			|| b.IsException && b.Series != null && b.Series.SiteProgramId != null && b.Series.Type == BookingType.Program ) );
+		db.Bookings.AsNoTracking().Where( b => b.SiteId == siteId && b.SiteProgramId != null && b.Type == BookingType.Program );
 
 	internal static async Task<List<ClassBooking>> LoadBookingsAsync( IQueryable<Booking> bookings, int? programId = null )
 	{
-		if ( programId is { } id ) bookings = bookings.Where( b => b.SiteProgramId == id || b.IsException && b.Series != null && b.Series.SiteProgramId == id );
+		if ( programId is { } id ) bookings = bookings.Where( b => b.SiteProgramId == id );
 		var rows = await bookings.Select( b => new
 		{
 			ProgramId = b.Type == BookingType.Program ? b.SiteProgramId : null,
-			ExceptionProgramId = b.IsException && b.Series != null && b.Series.Type == BookingType.Program ? b.Series.SiteProgramId : null,
-			b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.CancelledAt, b.SeriesId,
+			b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.SeriesId,
 			Courts = b.Segments.OrderBy( s => s.Court.Number ).Select( s => s.Court.Number ).ToArray()
 		} ).ToListAsync();
 		var found = new List<ClassBooking>();
 		foreach ( var b in rows )
 		{
 			if ( b.ProgramId is { } actual && ( programId is null || programId == actual ) )
-				found.Add( new( actual, b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.CancelledAt != null, b.SeriesId, b.ExceptionProgramId == actual, b.Courts ) );
-			if ( b.ExceptionProgramId is { } original && original != b.ProgramId && ( programId is null || programId == original ) )
-				found.Add( new( original, null, null, null, b.Date, b.Start, b.End, b.CancelledAt != null, b.SeriesId, true, [], IsSeriesOnly: true ) );
+				found.Add( new( actual, b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.SeriesId, b.Courts ) );
 		}
 		return found;
 	}
 
 	internal static IQueryable<BookingSeries> UpcomingSeries( RtcDbContext db, int siteId, DateOnly today ) =>
 		db.BookingSeries.Where( s => s.SiteId == siteId && s.Type == BookingType.Program && s.SiteProgramId != null
-			&& ( s.LastDate >= today || db.Bookings.Any( b => b.SeriesId == s.Id && b.IsException && b.Date >= today ) ) );
+			&& s.LastDate >= today );
 
 	internal static async Task<DateRange> DefaultRangeAsync( RtcDbContext db, int siteId, DateOnly today )
 	{
@@ -93,15 +89,6 @@ internal static class AutoSchedule
 
 		var upcoming = bookings.Where( b => b.Date >= DateOnly.FromDateTime( now ) ).ToList();
 		var booked = MatchingBookings( weeks, week, choice, upcoming ).Select( b => ScheduledOccurrence( b.Date, b.Start, b.End ) ).ToHashSet();
-		var seriesById = series.ToDictionary( s => s.Id );
-		foreach ( var booking in upcoming.Where( b => b.IsException && b.SeriesId is not null ) )
-		{
-			if ( seriesById.TryGetValue( booking.SeriesId!.Value, out var rule ) && rule.FirstDate <= booking.Date
-				&& rule.Weekdays.HasFlag( BookingDialog.DayFlag( booking.Date ) ) )
-			{
-				booked.Add( ScheduledOccurrence( booking.Date, rule.Start, rule.End ) );
-			}
-		}
 		var missing = dates.Where( d => !booked.Contains( d ) ).ToList();
 		if ( missing.Count == 0 ) return new( missing, Status.Complete, null );
 		var missingSet = missing.ToHashSet();
@@ -123,7 +110,7 @@ internal static class AutoSchedule
 		if ( starts.Count == 0 ) return false;
 
 		var earliest = starts[ 0 ];
-		var onDate = bookings.Where( b => b.Date == earliest.Date && !b.Cancelled && !b.IsSeriesOnly ).ToList();
+		var onDate = bookings.Where( b => b.Date == earliest.Date && !b.IsSeriesOnly ).ToList();
 		return starts.TakeWhile( s => s.Date == earliest.Date && s.Lesson.Time.Start == earliest.Lesson.Time.Start ).Any( s =>
 			!onDate.Any( b => ( b.ScheduleKey == s.Schedule.Key || b.ScheduleKey is null && weeks.Count == 1 )
 				&& ( b.LevelKey == s.Lesson.Level.Key || b.LevelKey is null && singleLevel )
@@ -145,8 +132,7 @@ internal static class AutoSchedule
 		if ( pending is not null ) return [ .. pending.PlannedCourts.Select( c => c.Number ).Distinct().Order() ];
 
 		var booked = MatchingBookings( weeks, week, choice, bookings ).Where( b => b.Courts.Length > 0 )
-			.OrderBy( b => b.IsException )
-			.ThenByDescending( b => b.Date.DayOfWeek == first.Time.Day && b.Start == first.Time.Start && b.End == first.Time.End )
+			.OrderByDescending( b => b.Date.DayOfWeek == first.Time.Day && b.Start == first.Time.Start && b.End == first.Time.End )
 			.ThenBy( b => Math.Abs( b.Date.DayNumber - first.Date.DayNumber ) ).ThenByDescending( b => b.Date ).FirstOrDefault();
 		return booked?.Courts ?? [];
 	}
@@ -182,7 +168,7 @@ internal static class AutoSchedule
 				return Error( "Choose one or more active courts at this site." );
 			var seriesIds = series.Select( s => s.Id ).ToArray();
 			var bookedCourts = ( await ClassBookings( db, program.SiteId ).Where( b => b.SeriesId != null && seriesIds.Contains( b.SeriesId.Value )
-				&& !b.IsException && b.CancelledAt == null && !b.MovedInside )
+				&& !b.MovedInside )
 				.Select( b => new { Id = b.SeriesId!.Value, Courts = b.Segments.OrderBy( s => s.Court.Number )
 					.Select( s => new SeriesCourt( s.Court.Number, s.Start, s.End ) ).ToList() } ).ToListAsync() ).ToLookup( b => b.Id, b => b.Courts );
 			var numbers = ( courtNumbers ?? [] ).Distinct().Order().ToArray();
@@ -253,7 +239,6 @@ internal static class AutoSchedule
 				else db.SpecialDayStarts.Add( new SpecialDayStart { SiteProgramId = program.Id, SpecialKey = choice.SpecialKey!, LevelKey = level.Key, StartsOn = startsOn } );
 			}
 			await db.SaveChangesAsync();
-			foreach ( var booking in added ) BookingHistory.Add( db, booking, HistoryAction.Added, null, BookingHistory.Snapshot( booking ), staff, now );
 			await db.SaveChangesAsync();
 
 			var defaultRange = schedule.Sessions.Count == 0 ? await DefaultRangeAsync( db, program.SiteId, today ) : null;

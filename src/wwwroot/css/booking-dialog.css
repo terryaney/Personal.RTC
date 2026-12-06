@@ -613,16 +613,10 @@
 	border-left-width: 6px;
 }
 
-.rtc-series-note {
-	margin-bottom: 1rem;
-	padding: .6rem .8rem;
-	background: var(--rtc-mist, #f2f5fa);
-	border-left: 4px solid var(--rtc-navy);
-	font-size: .92rem;
-}
-
-.rtc-conflicts-pick {
-	max-width: 20rem;
+/* A series booking's Edit This One / Edit This and All That Follow, placed under its open button by the script */
+.dropdown-menu.rtc-series-menu {
+	--bs-dropdown-min-width: 10rem;
+	position: fixed;
 }
 
 /* A Class / Program's Court Display shares Desk Notes' row, first */

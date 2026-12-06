@@ -35,16 +35,17 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<EventOccurrence> EventOccurrences => Set<EventOccurrence>();
 	public DbSet<Pro> Pros => Set<Pro>();
 	public DbSet<PageText> PageTexts => Set<PageText>();
-	public DbSet<ContentHistory> ContentHistory => Set<ContentHistory>();
 	public DbSet<MaintenanceCheck> MaintenanceChecks => Set<MaintenanceCheck>();
 	public DbSet<Member> Members => Set<Member>();
 	public DbSet<Membership> Memberships => Set<Membership>();
 	public DbSet<PctGroup> PctGroups => Set<PctGroup>();
+	public DbSet<PctGroupMember> PctGroupMembers => Set<PctGroupMember>();
 	public DbSet<BookingSeries> BookingSeries => Set<BookingSeries>();
 	public DbSet<Booking> Bookings => Set<Booking>();
 	public DbSet<BookingSegment> BookingSegments => Set<BookingSegment>();
 	public DbSet<BookingSlot> BookingSlots => Set<BookingSlot>();
 	public DbSet<BookingPlayer> BookingPlayers => Set<BookingPlayer>();
+	public DbSet<BookingAudit> BookingAudits => Set<BookingAudit>();
 	public DbSet<SpecialDayStart> SpecialDayStarts => Set<SpecialDayStart>();
 
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
@@ -54,12 +55,12 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<ProgramMembership>().HaveConversion<string>();
 		configurationBuilder.Properties<MembershipPeriod>().HaveConversion<string>();
 		configurationBuilder.Properties<CourtRateKind>().HaveConversion<string>();
-		configurationBuilder.Properties<HistoryAction>().HaveConversion<string>();
 		configurationBuilder.Properties<PhotoList>().HaveConversion<string>();
 		configurationBuilder.Properties<UpdateImageStyle>().HaveConversion<string>();
 		configurationBuilder.Properties<EventTheme>().HaveConversion<string>();
 		configurationBuilder.Properties<BookingType>().HaveConversion<string>();
 		configurationBuilder.Properties<PaymentMethod>().HaveConversion<string>();
+		configurationBuilder.Properties<BookingAuditAction>().HaveConversion<string>();
 		configurationBuilder.Properties<RateDays>().HaveConversion<string>();
 	}
 
@@ -73,21 +74,21 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<MaintenanceCheck>().HasIndex( c => new { c.SiteId, c.Page } ).IsUnique();
 		modelBuilder.Entity<PriceGroup>( b =>
 		{
-			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
-			b.HasIndex( g => new { g.SiteId, g.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
-			b.HasIndex( g => new { g.SiteId, g.Code } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique();
+			b.HasIndex( g => new { g.SiteId, g.Key } ).IsUnique();
+			b.HasIndex( g => new { g.SiteId, g.Code } ).IsUnique();
 		} );
 
 		modelBuilder.Entity<PriceItem>( b =>
 		{
-			b.HasIndex( p => new { p.PriceGroupId, p.Label } ).IsUnique().HasFilter( "IsDeleted = 0" );
-			b.HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( p => new { p.PriceGroupId, p.Label } ).IsUnique();
+			b.HasIndex( p => new { p.PriceGroupId, p.Key } ).IsUnique();
 		} );
 
 		modelBuilder.Entity<MembershipDue>( b =>
 		{
-			b.HasIndex( d => new { d.SiteId, d.Label } ).IsUnique().HasFilter( "IsDeleted = 0" );
-			b.HasIndex( d => new { d.SiteId, d.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( d => new { d.SiteId, d.Label } ).IsUnique();
+			b.HasIndex( d => new { d.SiteId, d.Key } ).IsUnique();
 		} );
 
 		modelBuilder.Entity<CourtRate>( b =>
@@ -114,18 +115,29 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<MediaFile>( b =>
 		{
 			b.HasIndex( m => m.FilePath ).IsUnique();
-			b.HasOne( m => m.EventOccurrence ).WithMany().HasForeignKey( m => m.EventOccurrenceId );
+			b.HasOne( m => m.EventOccurrence ).WithMany().HasForeignKey( m => m.EventOccurrenceId ).OnDelete( DeleteBehavior.Cascade );
 			b.ToTable( t => t.HasCheckConstraint( "CK_MediaFile_FolderOrOccurrence", "( FolderId IS NULL ) <> ( EventOccurrenceId IS NULL )" ) );
 		} );
 
-		modelBuilder.Entity<EventOccurrence>().HasOne( o => o.Image ).WithMany().HasForeignKey( o => o.ImageId );
-		modelBuilder.Entity<Site>().HasOne( s => s.Photo ).WithMany().HasForeignKey( s => s.PhotoId );
-		modelBuilder.Entity<Pro>().HasOne( p => p.Photo ).WithMany().HasForeignKey( p => p.PhotoId );
+		modelBuilder.Entity<EventOccurrence>( b =>
+		{
+			b.HasOne( o => o.Image ).WithMany().HasForeignKey( o => o.ImageId ).OnDelete( DeleteBehavior.SetNull );
+			b.HasOne( o => o.EntryFormDocument ).WithMany().HasForeignKey( o => o.EntryFormDocumentId ).OnDelete( DeleteBehavior.SetNull );
+		} );
+
+		modelBuilder.Entity<Site>( b =>
+		{
+			b.HasOne( s => s.Photo ).WithMany().HasForeignKey( s => s.PhotoId ).OnDelete( DeleteBehavior.SetNull );
+			b.HasOne( s => s.BrochureDocument ).WithMany().HasForeignKey( s => s.BrochureDocumentId ).OnDelete( DeleteBehavior.SetNull );
+		} );
+
+		modelBuilder.Entity<Pro>().HasOne( p => p.Photo ).WithMany().HasForeignKey( p => p.PhotoId ).OnDelete( DeleteBehavior.SetNull );
 
 		modelBuilder.Entity<Photo>( b =>
 		{
 			b.HasOne( p => p.Site ).WithMany().HasForeignKey( p => p.SiteId );
-			b.HasOne( p => p.Update ).WithMany( u => u.Photos ).HasForeignKey( p => p.UpdateId );
+			b.HasOne( p => p.Update ).WithMany( u => u.Photos ).HasForeignKey( p => p.UpdateId ).OnDelete( DeleteBehavior.Cascade );
+			b.HasOne( p => p.PriceGroup ).WithMany().HasForeignKey( p => p.PriceGroupId ).OnDelete( DeleteBehavior.Cascade );
 			b.ToTable( t => t.HasCheckConstraint(
 				"CK_Photo_ListOwner",
 				"( List IN ( 'Hero', 'SitePage', 'Shop' ) AND SiteId IS NOT NULL AND PriceGroupId IS NULL AND UpdateId IS NULL )"
@@ -138,7 +150,13 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<PctGroup>( b =>
 		{
 			b.HasIndex( g => new { g.SiteId, g.Name } ).IsUnique().HasFilter( "IsDeleted = 0" );
-			JsonColumn( b.Property( g => g.MemberIds ) );
+		} );
+
+		modelBuilder.Entity<PctGroupMember>( b =>
+		{
+			b.HasIndex( m => new { m.PctGroupId, m.MemberId } ).IsUnique();
+			b.HasOne( m => m.PctGroup ).WithMany( g => g.Members ).HasForeignKey( m => m.PctGroupId ).OnDelete( DeleteBehavior.Cascade );
+			b.HasOne( m => m.Member ).WithMany().HasForeignKey( m => m.MemberId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
 		modelBuilder.Entity<Member>().HasOne( m => m.MergedIntoMember ).WithMany().HasForeignKey( m => m.MergedIntoMemberId ).OnDelete( DeleteBehavior.Restrict );
@@ -155,7 +173,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Booking>( b =>
 		{
 			b.HasIndex( k => new { k.SiteId, k.Date } );
-			b.HasOne( k => k.RainFromBooking ).WithMany().HasForeignKey( k => k.RainFromBookingId );
+			b.HasOne( k => k.RainFromBooking ).WithMany().HasForeignKey( k => k.RainFromBookingId ).OnDelete( DeleteBehavior.SetNull );
 			b.HasOne( k => k.PctGroup ).WithMany().HasForeignKey( k => k.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( k => k.SiteProgram ).WithMany().HasForeignKey( k => k.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( k => k.Event ).WithMany().HasForeignKey( k => k.EventId ).OnDelete( DeleteBehavior.Restrict );

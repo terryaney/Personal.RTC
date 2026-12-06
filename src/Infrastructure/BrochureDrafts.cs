@@ -28,10 +28,10 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		new( nameof( Site ), "Site settings", "{1}.Id", false ),
 		new( nameof( SiteSeason ), "Seasons", "{1}.SiteId", false ),
 		new( nameof( SeasonHours ), "Season hours", "(SELECT s.SiteId FROM {0}.SiteSeason s WHERE s.Id = {1}.SeasonId)", false ),
-		new( nameof( MembershipDue ), "Membership dues", "{1}.SiteId", true ),
+		new( nameof( MembershipDue ), "Membership dues", "{1}.SiteId", false ),
 		new( nameof( CourtRate ), "Court rates", "{1}.SiteId", true ),
-		new( nameof( PriceGroup ), "Price groups", "{1}.SiteId", true ),
-		new( nameof( PriceItem ), "Price items", "(SELECT g.SiteId FROM {0}.PriceGroup g WHERE g.Id = {1}.PriceGroupId)", true ),
+		new( nameof( PriceGroup ), "Price groups", "{1}.SiteId", false ),
+		new( nameof( PriceItem ), "Price items", "(SELECT g.SiteId FROM {0}.PriceGroup g WHERE g.Id = {1}.PriceGroupId)", false ),
 		// A Home list photo has neither owner, so it never matches a site and always edits live.
 		new( nameof( Photo ), "Photos", "coalesce( {1}.SiteId, (SELECT g.SiteId FROM {0}.PriceGroup g WHERE g.Id = {1}.PriceGroupId) )", false ),
 		new( nameof( SiteProgram ), "Programs", "{1}.SiteId", false )
@@ -111,7 +111,7 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		{
 			await using var connection = await OpenAsync( source );
 
-			foreach ( var table in Tables.Select( t => t.Name ).Append( nameof( ContentHistory ) ) )
+			foreach ( var table in Tables.Select( t => t.Name ) )
 			{
 				var used = await ScalarAsync( connection, $"SELECT max( coalesce( ( SELECT seq FROM sqlite_sequence WHERE name = $name ), 0 ), coalesce( ( SELECT max( Id ) FROM \"{table}\" ), 0 ) )", ( "$name", table ) );
 				sequences[ table ] = Math.Max( sequences.GetValueOrDefault( table ), used );
@@ -181,7 +181,7 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 	}
 
 	/// <summary>
-	/// Backs up live, then in one transaction replaces live's brochure rows for the site with the draft's, adds the draft's History,
+	/// Backs up live, then in one transaction replaces live's brochure rows for the site with the draft's,
 	/// and takes the site out of the mode; then deletes the draft.
 	/// </summary>
 	/// <returns>What changed, as <see cref="ChangesAsync"/> reported it just before.</returns>
@@ -209,6 +209,10 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 				WHERE m.SiteId = $site AND (m.IsPrimary = 1 OR m.PrimaryMemberId IS NOT NULL) AND (d.Id IS NULL OR d.CoversHousehold = 0)
 				""", ( "$site", siteId ) );
 			if ( households > 0 ) throw new InvalidOperationException( "A membership in this draft no longer covers a household that still has members. Keep Covers a Household on, or move those members before applying." );
+
+			var orphaned = await ScalarAsync( connection,
+				"SELECT count(*) FROM main.Membership m WHERE m.SiteId = $site AND m.MembershipDueId NOT IN ( SELECT Id FROM draft.MembershipDue )", ( "$site", siteId ) );
+			if ( orphaned > 0 ) throw new InvalidOperationException( "A membership type in this draft was deleted but members still use it. Move those members to another membership before applying." );
 
 			foreach ( var table in Tables.Skip( 1 ) )
 			{
@@ -243,11 +247,6 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 				);
 			}
 
-			var historyColumns = string.Join( ", ", ( await ColumnsAsync( connection, nameof( ContentHistory ) ) ).Where( c => c != "Id" ).Select( c => $"\"{c}\"" ) );
-			await ExecuteAsync( connection,
-				$"INSERT INTO main.ContentHistory ( {historyColumns} ) SELECT {historyColumns} FROM draft.ContentHistory WHERE SiteId = $site AND Id NOT IN ( SELECT Id FROM main.ContentHistory ) ORDER BY Id",
-				( "$site", siteId )
-			);
 			await ExecuteAsync( connection, $"DELETE FROM main.\"{nameof( MaintenanceCheck )}\" WHERE SiteId = $site", ( "$site", siteId ) );
 
 			await transaction.CommitAsync();
@@ -262,18 +261,19 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		return changes;
 	}
 
-	/// <summary>
-	/// Copies live's rows for these images into every open draft, same ids, so a draft's photo lists can use a new upload and see edits;
-	/// a deleted image's list entries in the draft go inactive, as on live.
-	/// </summary>
-	public Task SyncMediaFilesAsync( IReadOnlyCollection<int> ids ) =>
-		SyncRowsAsync( nameof( MediaFile ), ids, idList => $"UPDATE main.\"{nameof( Photo )}\" SET Active = 0 WHERE MediaFileId IN ( SELECT Id FROM live.\"{nameof( MediaFile )}\" WHERE IsDeleted = 1 AND Id IN ( {idList} ) )" );
+	/// <summary>Why deleting an image or document is refused while <see cref="AnyOpen"/>.</summary>
+	public const string DeleteOffMessage = "Deleting is off while a brochure draft is open.";
+
+	/// <summary>True while any site has a brochure draft open; deleting an image or document is off then.</summary>
+	public bool AnyOpen() => Directory.EnumerateFiles( DataPath, $"{DraftPrefix}*{DraftSuffix}" ).Any();
+
+	/// <summary>Copies live's rows for these images into every open draft, same ids, so a draft's photo lists can use a new upload and see edits.</summary>
+	public Task SyncMediaFilesAsync( IReadOnlyCollection<int> ids ) => SyncRowsAsync( nameof( MediaFile ), ids );
 
 	/// <summary>Copies live's rows for these documents into every open draft, same ids, so a draft's Brochure can use a new upload and sees edits.</summary>
-	public Task SyncDocumentsAsync( IReadOnlyCollection<int> ids ) => SyncRowsAsync( nameof( Document ), ids, null );
+	public Task SyncDocumentsAsync( IReadOnlyCollection<int> ids ) => SyncRowsAsync( nameof( Document ), ids );
 
-	/// <param name="after">SQL to run in each draft after the copy, given the id list; null for none.</param>
-	private async Task SyncRowsAsync( string table, IReadOnlyCollection<int> ids, Func<string, string>? after )
+	private async Task SyncRowsAsync( string table, IReadOnlyCollection<int> ids )
 	{
 		if ( ids.Count == 0 ) return;
 
@@ -291,28 +291,8 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 			// An upsert, not INSERT OR REPLACE: a replace deletes the row first, which would cascade to the draft rows that point at it.
 			await ExecuteAsync( draft, $"INSERT INTO main.\"{table}\" ( {list} ) SELECT {list} FROM live.\"{table}\" WHERE Id IN ( {idList} ) ON CONFLICT ( Id ) DO UPDATE SET {updates}" );
 
-			if ( after is not null )
-			{
-				await ExecuteAsync( draft, after( idList ) );
-			}
-
 			await ExecuteAsync( draft, "DETACH DATABASE live" );
 		}
-	}
-
-	/// <returns>The draft's latest save for the site, or null when it has none or there's no draft.</returns>
-	public async Task<(DateTime At, string By)?> LastChangeAsync( string siteCode )
-	{
-		if ( !Exists( siteCode ) ) return null;
-
-		await using var connection = await OpenWithDraftAsync( siteCode );
-		await using var command = Command( connection,
-			"SELECT ChangedAt, ChangedBy FROM draft.ContentHistory WHERE SiteId = ( SELECT Id FROM main.Site WHERE Code = $code ) AND Id NOT IN ( SELECT Id FROM main.ContentHistory ) ORDER BY ChangedAt DESC LIMIT 1",
-			[ ( "$code", siteCode ) ]
-		);
-		await using var reader = await command.ExecuteReaderAsync();
-
-		return await reader.ReadAsync() ? ( reader.GetDateTime( 0 ), reader.GetString( 1 ) ) : null;
 	}
 
 	private string LivePath => Path.Combine( DataPath, LiveFileName );

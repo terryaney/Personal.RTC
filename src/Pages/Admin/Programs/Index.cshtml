@@ -29,10 +29,6 @@
 	</div>
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" class="mb-4">
 	<div class="row g-3 mb-3">
 		<div class="col-sm-6 col-lg-4">
@@ -74,7 +70,7 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table" data-sort-move="@Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode } )">
 			<thead>
-				<tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th><th scope="col">Last Updated</th></tr>
+				<tr><th scope="col">Program</th><th scope="col">Cost</th><th scope="col">Sessions</th></tr>
 			</thead>
 			@foreach ( var ( group, rows ) in Model.Groups )
 			{
@@ -90,7 +86,7 @@ else
 							<td>
 								<div class="admin-cell-sort">
 									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @row.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed. View History can restore it.", "Delete This Program?" ), Toggles: toggles, Flyouts: flyouts ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed.", "Delete This Program?" ), Toggles: toggles, Flyouts: flyouts ) )" />
 									<span>
 										<a href="@editUrl" class="admin-row-link">@row.Name</a>
 										@if ( !row.Enabled )
@@ -102,7 +98,6 @@ else
 							</td>
 							<td data-label="Cost">@row.Cost</td>
 							<td data-label="Sessions">@row.Sessions</td>
-							<td data-label="Last Updated"><partial name="_LastUpdated" model="( row.LastChangedAt, row.LastChangedBy )" /></td>
 						</tr>
 						@if ( row.Warnings.Count > 0 )
 						{

@@ -8,7 +8,7 @@ using MediaIndex = Rtc.Web.Pages.Admin.Media.IndexModel;
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>An occurrence's gallery: the images it owns, in the order staff drag them into.</summary>
-public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts, TimeProvider time ) : PageModel
+public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, BrochureDrafts drafts ) : PageModel
 {
 	public const string PageName = "/Admin/Events/Gallery";
 
@@ -106,7 +106,7 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 
 	/// <returns>How many images the occurrence's gallery holds, for its Gallery (N) button.</returns>
 	public static Task<int> CountAsync( RtcDbContext db, int occurrenceId ) =>
-		db.MediaFiles.CountAsync( m => m.EventOccurrenceId == occurrenceId && !m.IsDeleted );
+		db.MediaFiles.CountAsync( m => m.EventOccurrenceId == occurrenceId );
 
 	public static ActionButton Button( IUrlHelper url, int eventId, int occurrenceId, int count ) =>
 		new( $"{Title} ({count})", UrlFor( url, eventId, occurrenceId ), "admin-i-image", Primary: false );
@@ -127,7 +127,7 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 			.Skip( ( PageNumber - 1 ) * MediaIndex.PageSize ).Take( MediaIndex.PageSize )
 			.ToListAsync();
 		var uses = await MediaUses.ForAsync( db, Url, [ .. page.Select( m => m.Id ) ] );
-		Cards = [ .. page.Select( m => MediaCard.From( m, [ .. uses[ m.Id ] ], Url, false, DeleteUrl( m.Id ), inGallery: true, Sortable ) ) ];
+		Cards = [ .. page.Select( m => MediaCard.From( m, [ .. uses[ m.Id ] ], Url, false, DeleteUrl( m.Id ), drafts.AnyOpen(), inGallery: true, Sortable ) ) ];
 
 		return Page();
 	}
@@ -143,7 +143,7 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 
 		if ( result.Image is not { } image ) return BadRequest( new { message = result.Problem } );
 
-		return Partial( "/Pages/Admin/Media/_MediaCard.cshtml", MediaCard.From( image, [], Url, true, DeleteUrl( image.Id ), inGallery: true, sortable: true ) );
+		return Partial( "/Pages/Admin/Media/_MediaCard.cshtml", MediaCard.From( image, [], Url, true, DeleteUrl( image.Id ), drafts.AnyOpen(), inGallery: true, sortable: true ) );
 	}
 
 	public async Task<IActionResult> OnPostDeleteAsync( int imageId )
@@ -154,15 +154,14 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 
 		if ( image is null ) return NotFound();
 
-		var uses = await MediaUses.ForAsync( db, Url, [ image.Id ] );
-		var refusal = await MediaDelete.DeleteAsync( db, drafts, image, uses[ image.Id ], User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		var refusal = await MediaDelete.DeleteAsync( db, drafts, uploads, image );
 
-		TempData[ refusal is null ? "Message" : "Error" ] = refusal ?? $"Deleted {image.FileName}. View History can restore it.";
+		TempData[ refusal is null ? "Message" : "Error" ] = refusal ?? $"Deleted {image.FileName}.";
 
 		return Redirect( PageUrl( PageNumber ) );
 	}
 
-	/// <summary>Deletes up to <see cref="MediaIndex.MaxBatch"/> of the gallery's images; images a field uses are refused and listed.</summary>
+	/// <summary>Deletes up to <see cref="MediaIndex.MaxBatch"/> of the gallery's images; images are refused and listed while a brochure draft is open.</summary>
 	public async Task<IActionResult> OnPostDeleteBatchAsync( [FromBody] int[] ids )
 	{
 		if ( !await LoadAsync() ) return NotFound();
@@ -170,7 +169,7 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 
 		var images = await Images().Where( m => ids.Contains( m.Id ) ).OrderBy( m => m.FileName ).ToListAsync();
 
-		return new JsonResult( await MediaDelete.BatchAsync( db, drafts, Url, images, ids.Length, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) );
+		return new JsonResult( await MediaDelete.BatchAsync( db, drafts, uploads, images, ids.Length ) );
 	}
 
 	/// <summary>Saves the gallery's order after a drag: <paramref name="ids"/> is page <see cref="PageNumber"/>'s images in their new order.</summary>
@@ -204,13 +203,13 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 		Url.Page( PageName, "Delete", new { site = AdminSite.Club, eventId = EventId, id = Id, imageId, q = Query, p = PageNumber > 1 ? PageNumber : (int?)null } )!;
 
 	/// <summary>The gallery's images that aren't deleted, tracked.</summary>
-	private IQueryable<MediaFile> Images() => db.MediaFiles.Where( m => m.EventOccurrenceId == Id && !m.IsDeleted );
+	private IQueryable<MediaFile> Images() => db.MediaFiles.Where( m => m.EventOccurrenceId == Id );
 
 	/// <returns>False when the occurrence isn't the route event's, or either is deleted.</returns>
 	private async Task<bool> LoadAsync()
 	{
 		if ( await db.EventOccurrences.AsNoTracking().Include( o => o.Event )
-			.SingleOrDefaultAsync( o => o.Id == Id && o.EventId == EventId && !o.IsDeleted && !o.Event.IsDeleted ) is not { } occurrence ) return false;
+			.SingleOrDefaultAsync( o => o.Id == Id && o.EventId == EventId && !o.Event.IsDeleted ) is not { } occurrence ) return false;
 
 		Occurrence = occurrence;
 		PublicPageUrl = await PublicPage.EventAsync( db, EventId, Id );

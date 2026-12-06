@@ -4,14 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
-using Rtc.Web.Pages.Admin.History;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.WhatsNew;
 
-public sealed class FeatureModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class FeatureModel( RtcDbContext db ) : PageModel
 {
-	[EditsTable( nameof( Update ) )]
 	public sealed class FeatureInput
 	{
 		[Display( Name = "Lead feature in What's New section" ), SummaryLabel( "Featured" )]
@@ -69,23 +67,18 @@ public sealed class FeatureModel( RtcDbContext db, TimeProvider time ) : PageMod
 			// The disabled fields post nothing; their stored values stay for when the switch is turned back on.
 			ModelState.Clear();
 		}
-
-		var changedBy = User.FindFirstValue( ClaimTypes.Email )!;
-		var now = ClubTime.Now( time );
 		var name = UpdateLinks.Name( update );
 
-		var changed = ContentHistoryWriter.AddChanges( db, update, IndexModel.Title, update.Title, changedBy, now );
 		var replaced = Input.IsFeatured ? Others : [];
 
 		foreach ( var other in replaced )
 		{
 			other.IsFeatured = false;
-			changed |= ContentHistoryWriter.AddChanges( db, other, IndexModel.Title, other.Title, changedBy, now );
 		}
 
-		if ( !changed )
+		if ( !SaveChanges.Any( db ) )
 		{
-			TempData[ "Message" ] = ContentHistoryWriter.NothingChanged;
+			TempData[ "Message" ] = SaveChanges.NothingChanged;
 			return RedirectToPage( "/Admin/WhatsNew/Index", new { site = AdminSite.Club } );
 		}
 
@@ -101,11 +94,11 @@ public sealed class FeatureModel( RtcDbContext db, TimeProvider time ) : PageMod
 	/// <returns>The tracked update in the route, with its event and the other featured updates loaded; null when not found.</returns>
 	private async Task<Update?> LoadAsync()
 	{
-		var update = await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id && !u.IsDeleted );
+		var update = await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id );
 		Current = update!;
 		Others = await db.Updates
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event )
-			.Where( u => u.Id != Id && !u.IsDeleted && u.IsFeatured )
+			.Where( u => u.Id != Id && u.IsFeatured )
 			.OrderBy( u => u.Sort )
 			.ToListAsync();
 

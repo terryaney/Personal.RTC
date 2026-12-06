@@ -9,10 +9,6 @@
 	<partial name="_ActionButton" model='new ActionButton( GroupModel.AddHeading, Url.Page( "/Admin/PctGroups/Group", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 <p class="text-body-secondary mb-4">Groups that buy Permanent Court Time for the season. A Permanent Court Time booking picks one; its members are who staff tell about a problem with the group's court time.</p>
 
 @if ( Model.Groups.Count == 0 )

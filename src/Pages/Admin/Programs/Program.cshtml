@@ -10,13 +10,6 @@
 	<partial name="_ProgramChips" />
 }
 
-@section SubNavHistory {
-	@if ( Model.Current is not null )
-	{
-		<partial name="_HistoryButton" />
-	}
-}
-
 <partial name="_ProgramSteps" />
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl" data-program-step="details"

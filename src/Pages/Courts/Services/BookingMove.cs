@@ -7,9 +7,7 @@ public static class BookingMove
 {
 	/// <param name="Start">The new start, minutes after midnight; the length stays the booking's.</param>
 	/// <param name="Courts">The new courts, side by side, as many as the booking has.</param>
-	/// <param name="Scope">A series date: "one" or "following".</param>
-	/// <param name="Conflicts">"leave" or "cancel", as Save's confirm.</param>
-	public sealed record Input( int BookingId, int Start, IReadOnlyList<int> Courts, string? Scope, string? Conflicts, bool Confirmed );
+	public sealed record Input( int BookingId, int Start, IReadOnlyList<int> Courts, bool Confirmed );
 
 	/// <param name="Message">"Moved to Courts 3-4, 5pm-6:30pm."</param>
 	/// <param name="From">Where it was, for Undo.</param>
@@ -21,10 +19,11 @@ public static class BookingMove
 	/// <summary>Exactly one is set, as <see cref="BookingSave.Result"/>.</summary>
 	public sealed record Result( BookingSave.Problem? Problem, BookingSave.Check? Check, Moved? Moved );
 
-	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool anyStart )
+	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool anyStart, string? account = null )
 	{
-		var booking = await BookingHistory.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id && b.CancelledAt == null );
+		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is null ) return Fail( "This booking was deleted meanwhile. The schedule shows what's booked now." );
+		if ( booking.SeriesId is not null ) return Fail( "A booking in a weekly series can't be dragged. Open it to change this date." );
 
 		var day = await CourtDay.LoadAsync( db, site, booking.Date );
 		var start = Minutes( booking.Start );
@@ -67,24 +66,20 @@ public static class BookingMove
 			booking.Notes,
 			input.Confirmed,
 			booking.Id,
-			null,
-			BookingRepeat.ParseScope( input.Scope ) == BookingRepeat.Scope.Following ? "following" : "one",
-			input.Conflicts,
-			booking.SiteProgramId,
-			booking.ProgramScheduleKey,
-			booking.ProgramLevelKey,
-			booking.EventId,
-			booking.CourtDisplay,
+			ProgramId: booking.SiteProgramId,
+			ScheduleKey: booking.ProgramScheduleKey,
+			LevelKey: booking.ProgramLevelKey,
+			EventId: booking.EventId,
+			CourtDisplay: booking.CourtDisplay,
 			SpecialKey: booking.ProgramSpecialKey
 		);
 
-		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, anyStart );
-		if ( result.Saved is not { } saved ) return new Result( result.Problem, result.Check, null );
+		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, anyStart, account );
+		if ( result.Saved is null ) return new Result( result.Problem, result.Check, null );
 
 		var where = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {courts[ 0 ]}-{courts[ ^1 ]}";
-		var more = saved.Following switch { 0 => "", 1 => ", and the later date in the series", _ => $", and the {saved.Following} later dates in the series" };
 
-		return new Result( null, null, new Moved( $"Moved to {where}, {OpenTimes.Range( input.Start, input.Start + length )}{more}.", new Place( start, from ) ) );
+		return new Result( null, null, new Moved( $"Moved to {where}, {OpenTimes.Range( input.Start, input.Start + length )}.", new Place( start, from ) ) );
 	}
 
 	/// <returns>True when <paramref name="numbers"/> sit next to each other in the site's court order.</returns>

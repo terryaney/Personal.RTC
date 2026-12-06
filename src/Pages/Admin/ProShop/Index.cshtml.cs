@@ -2,17 +2,16 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.ProShop;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class IndexModel( RtcDbContext db, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Pro Shop";
 
-	/// <summary>A price group; <paramref name="LastChangedAt"/> is the latest save on the group, its items or its photos, null when none since the import.</summary>
+	/// <summary>A price group.</summary>
 	/// <param name="UsedIn">The page texts and code that use the group's or its items' values.</param>
-	public sealed record GroupRow( int Id, string Name, int ItemCount, DateTime? LastChangedAt, string? LastChangedBy, IReadOnlyList<DataValues.UseLocation> UsedIn );
+	public sealed record GroupRow( int Id, string Name, int ItemCount, IReadOnlyList<DataValues.UseLocation> UsedIn );
 
 	public string SiteCode { get; private set; } = "";
 
@@ -40,20 +39,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 				g.Name,
 				g.Key,
 				g.Code,
-				ItemCount = db.PriceItems.Count( i => i.PriceGroupId == g.Id && !i.IsDeleted ),
-				Last = db.ContentHistory
-					.Where( h => ( h.TableName == nameof( PriceGroup ) && h.RowId == g.Id )
-						|| ( h.TableName == nameof( PriceItem ) && db.PriceItems.Any( i => i.Id == h.RowId && i.PriceGroupId == g.Id ) )
-						|| ( h.TableName == nameof( Photo ) && db.Photos.Any( p => p.Id == h.RowId && p.PriceGroupId == g.Id ) ) )
-					.OrderByDescending( h => h.ChangedAt )
-					.Select( h => new { h.ChangedAt, h.ChangedBy } )
-					.FirstOrDefault()
+				ItemCount = db.PriceItems.Count( i => i.PriceGroupId == g.Id )
 			} )
-			.Select( g => new { g.Id, g.Name, g.Key, g.Code, g.ItemCount, LastChangedAt = g.Last == null ? (DateTime?)null : g.Last.ChangedAt, LastChangedBy = g.Last == null ? null : g.Last.ChangedBy } )
-			.ToListAsync();
+						.ToListAsync();
 
 		var rows = groups.Select( g => ( g.Code, Row: new GroupRow(
-			g.Id, g.Name, g.ItemCount, g.LastChangedAt, g.LastChangedBy,
+			g.Id, g.Name, g.ItemCount,
 			DataValues.UsedUnder( uses, g.Key is null ? null : $"{SiteCode}.{g.Key}." )
 		) ) ).ToList();
 
@@ -66,14 +57,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	public async Task<IActionResult> OnPostAddPhotoAsync( PhotoLists.PhotoInput photoInput )
 	{
-		await PhotoLists.AddAsync( db, media, await ShopListAsync(), photoInput.MediaFileId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		await PhotoLists.AddAsync( db, media, await ShopListAsync(), photoInput.MediaFileId, TempData );
 
 		return RedirectToPage();
 	}
 
 	public async Task<IActionResult> OnPostRemovePhotoAsync( int photoId )
 	{
-		if ( !await PhotoLists.RemoveAsync( db, await ShopListAsync(), photoId, TempData, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ) return NotFound();
+		if ( !await PhotoLists.RemoveAsync( db, await ShopListAsync(), photoId, TempData ) ) return NotFound();
 
 		return RedirectToPage();
 	}
@@ -93,15 +84,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		if ( group is null ) return NotFound();
 
-		var itemCount = await db.PriceItems.CountAsync( i => i.PriceGroupId == id && !i.IsDeleted );
+		var itemCount = await db.PriceItems.CountAsync( i => i.PriceGroupId == id );
 
-		group.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( db, group, Title, group.Name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+		db.PriceGroups.Remove( group );
 		await db.SaveChangesAsync();
 
 		TempData[ "Message" ] = itemCount == 0
-			? $"Deleted the {group.Name} group. View History can restore it."
-			: $"Deleted the {group.Name} group and its {Items( itemCount )}. View History can restore them.";
+			? $"Deleted the {group.Name} group."
+			: $"Deleted the {group.Name} group and its {Items( itemCount )}.";
 
 		return RedirectToPage();
 	}
@@ -132,5 +122,5 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	/// <summary>The site's groups that aren't deleted: the shop's and the built-in services.</summary>
 	private IQueryable<PriceGroup> SiteGroups( string siteCode ) =>
-		db.PriceGroups.Where( g => g.Site.Code == siteCode && !g.IsDeleted );
+		db.PriceGroups.Where( g => g.Site.Code == siteCode );
 }

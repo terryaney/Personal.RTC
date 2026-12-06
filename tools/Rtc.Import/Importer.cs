@@ -58,7 +58,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		{
 			var members = MemberSeed.Seed( importOptions.Value.MembersPath, db, report );
 			await db.SaveChangesAsync( cancellationToken );
-			MemberSeed.SeedMemberships( members, await db.MembershipDues.Where( d => !d.IsDeleted ).ToListAsync( cancellationToken ), db );
+			MemberSeed.SeedMemberships( members, await db.MembershipDues.ToListAsync( cancellationToken ), db );
 			await db.SaveChangesAsync( cancellationToken );
 			var householdMembers = await MemberSeed.SeedHouseholdsAsync( db, cancellationToken );
 			report.Table( "Sample households", householdMembers, "Members added" ).Row( householdMembers );

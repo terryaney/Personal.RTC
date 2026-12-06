@@ -62,7 +62,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		Sites = await SiteCards.LoadAsync( db, sites, values, Request.PathBase, today );
 
 		Photos = await db.Photos.AsNoTracking()
-			.Where( p => p.List == PhotoList.Home && p.Active && !p.MediaFile.IsDeleted )
+			.Where( p => p.List == PhotoList.Home && p.Active )
 			.OrderBy( p => p.Sort )
 			.Select( p => new ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();

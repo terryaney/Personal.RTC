@@ -8,9 +8,8 @@
 	var siteName = site is null ? null : site == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == site ).Select( s => s.Name ).SingleAsync();
 	var shortName = site == AdminSite.Club ? AdminSite.ClubShortName : null;
 	var page = ViewContext.RouteData.Values[ "page" ] as string;
-	var ownerPage = page == Rtc.Web.Pages.Admin.History.HistoryOwners.HistoryPage ? Context.GetEndpoint()?.Metadata.GetMetadata<Rtc.Web.Pages.Admin.History.HistoryOwner>()?.Page : page;
 	var sections = site is not null
-		? SiteSections.ForArea( site, User ).Select( s => ( Section: s, Active: s.Holds( ownerPage ) ) ).ToList()
+		? SiteSections.ForArea( site, User ).Select( s => ( Section: s, Active: s.Holds( page ) ) ).ToList()
 		: [];
 	var activeSection = sections.FirstOrDefault( s => s.Active ).Section;
 	var crumbs = new List<Crumb>();
@@ -171,7 +170,7 @@
 						}
 						*@
 					</div>
-					@if ( usage is not null || showChecklist || IsSectionDefined( "SubNavActions" ) || IsSectionDefined( "SubNavHistory" ) )
+					@if ( usage is not null || showChecklist || IsSectionDefined( "SubNavActions" ) )
 					{
 						<div class="flex-shrink-0 py-1 d-flex gap-2 admin-subnav-actions">
 							@await RenderSectionAsync( "SubNavActions", required: false )
@@ -183,7 +182,6 @@
 							{
 								<partial name="_PanelButton" model='new PanelButton( checklist!.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 							}
-							@await RenderSectionAsync( "SubNavHistory", required: false )
 						</div>
 					}
 				</div>

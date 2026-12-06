@@ -15,17 +15,17 @@ public static partial class ProCards
 	public static async Task<IReadOnlyList<Pro>> ActiveAsync( RtcDbContext db ) =>
 		await db.Pros.AsNoTracking()
 			.Include( p => p.Photo )
-			.Where( p => p.Active && !p.IsDeleted && p.Bio != null && p.Bio != "" )
+			.Where( p => p.Active && p.Bio != null && p.Bio != "" )
 			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
 			.ToListAsync();
 
 	public static ProCard For( Pro pro, bool isCurrent = false ) => new(
 		DisplayName( pro.Name ),
 		"~/pros/" + pro.Slug,
-		pro.Photo is { IsDeleted: false } photo ? "~/" + photo.FilePath : null,
+		pro.Photo is { } photo ? "~/" + photo.FilePath : null,
 		!string.IsNullOrWhiteSpace( pro.Role ) ? pro.Role : pro.StartYear is { } year ? $"Since {year}" : null,
 		isCurrent,
-		pro.Photo is { IsDeleted: false } focused ? focused.Focus : null
+		pro.Photo is { } focused ? focused.Focus : null
 	);
 
 	/// <returns>The name with a nickname's straight quotes made curly: Kornelia “Korni” Staniszewska.</returns>

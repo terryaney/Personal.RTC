@@ -46,11 +46,11 @@ public static class DataValues
 	public static async Task<IReadOnlyList<Value>> LoadAsync( RtcDbContext db )
 	{
 		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
-		var dues = await db.MembershipDues.AsNoTracking().Where( d => !d.IsDeleted && d.Key != null ).OrderBy( d => d.Sort ).ToListAsync();
+		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.Key != null ).OrderBy( d => d.Sort ).ToListAsync();
 		var rates = await db.CourtRates.AsNoTracking().Where( r => !r.IsDeleted && r.Key != null ).OrderBy( r => r.Sort ).ToListAsync();
-		var groups = await db.PriceGroups.AsNoTracking().Where( g => !g.IsDeleted && g.Key != null ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
+		var groups = await db.PriceGroups.AsNoTracking().Where( g => g.Key != null ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
 		var groupIds = groups.Select( g => g.Id ).ToList();
-		var items = await db.PriceItems.AsNoTracking().Where( i => !i.IsDeleted && i.Key != null && groupIds.Contains( i.PriceGroupId ) ).OrderBy( i => i.Sort ).ToListAsync();
+		var items = await db.PriceItems.AsNoTracking().Where( i => i.Key != null && groupIds.Contains( i.PriceGroupId ) ).OrderBy( i => i.Sort ).ToListAsync();
 		var values = new List<Value>();
 
 		void AddText( string name, string group, string label, string? text ) => values.Add( new( name, group, label, text, ValueKind.Text, text ) );
@@ -156,15 +156,15 @@ public static class DataValues
 			.Select( t => new { t.Page, t.BlockKey, t.Body, SiteCode = t.Site == null ? null : t.Site.Code } )
 			.ToListAsync();
 		var updates = await db.Updates.AsNoTracking()
-			.Where( u => !u.IsDeleted && u.Body != null && u.Body != "" )
+			.Where( u => u.Body != null && u.Body != "" )
 			.Select( u => new { u.Id, Title = u.EventOccurrence != null ? u.EventOccurrence.Event.Title : u.Title, Body = u.Body! } )
 			.ToListAsync();
 		var events = await db.EventOccurrences.AsNoTracking()
-			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.Body != null && o.Body != "" )
+			.Where( o => !o.Event.IsDeleted && o.Body != null && o.Body != "" )
 			.Select( o => new { o.Id, o.Event.Title, o.FirstDate, o.LastDate, Body = o.Body! } )
 			.ToListAsync();
 		var pros = await db.Pros.AsNoTracking()
-			.Where( p => !p.IsDeleted && p.Bio != null && p.Bio != "" )
+			.Where( p => p.Bio != null && p.Bio != "" )
 			.Select( p => new { p.Id, p.Name, Bio = p.Bio! } )
 			.ToListAsync();
 		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();
@@ -218,7 +218,7 @@ public static class DataValues
 	private static async Task<IReadOnlyList<Use>> GroupUsesAsync( RtcDbContext db, string? siteCode = null )
 	{
 		var groups = await db.PriceGroups.AsNoTracking()
-			.Where( g => !g.IsDeleted && g.Body != null && g.Body != "" && ( siteCode == null || g.Site.Code == siteCode ) )
+			.Where( g => g.Body != null && g.Body != "" && ( siteCode == null || g.Site.Code == siteCode ) )
 			.Select( g => new { g.Id, g.Name, SiteCode = g.Site.Code, Body = g.Body! } )
 			.ToListAsync();
 
@@ -340,13 +340,8 @@ public static class DataValues
 	/// <returns>The sentence a delete confirm adds for a row that's in use, with a leading space; empty when unused.</returns>
 	public static string DeleteWarning( IReadOnlyList<UseLocation> where ) =>
 		where.Count == 0 ? ""
-		: where.Count == 1 ? $" It's used in 1 location: {where[ 0 ].Title}. It'll show nothing in its place until it's restored."
-		: $" It's used in {where.Count} locations: {string.Join( ", ", where.Select( w => w.Title ) )}. They'll show nothing in its place until it's restored.";
-
-	/// <returns>Why History can't restore a change to a Data Value Key that <paramref name="where"/> uses.</returns>
-	public static string KeyRestoreRefused( IReadOnlyList<UseLocation> where ) =>
-		$"Couldn't restore that change: its Data Value Key is used in {string.Join( ", ", where.Select( w => w.Title ) )}. "
-		+ ( where.Any( w => w.Code is not null ) ? "Ask Terry to change the code first." : "Remove it from that text first." );
+		: where.Count == 1 ? $" It's used in 1 location: {where[ 0 ].Title}. It'll show nothing in its place."
+		: $" It's used in {where.Count} locations: {string.Join( ", ", where.Select( w => w.Title ) )}. They'll show nothing in its place.";
 
 	private static UseLocation CodeLocation( (string File, int FirstLine, int[] Lines, string Code) block, int index )
 	{

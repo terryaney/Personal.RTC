@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 using Rtc.Web.Pages.Home;
 
 namespace Rtc.Web.Pages.Admin.Seasons;
@@ -19,24 +18,6 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public static readonly IReadOnlySet<string> LiveHandlers = new HashSet<string>( StringComparer.OrdinalIgnoreCase ) { "DeleteScheduleException" };
 
 	public const string PageName = "/Admin/Seasons/Index";
-
-	/// <summary>History's query key splitting this page's history during Seasonal Maintenance: seasons from the draft, exceptions from live.</summary>
-	public const string ShowKey = "show";
-	public const string ShowSeasons = "seasons";
-	public const string ShowExceptions = "schedule-exceptions";
-
-	/// <returns>The section's history tables, narrowed by <paramref name="show"/> on this page; unchanged on any other.</returns>
-	public static IReadOnlyList<string> HistoryTables( IReadOnlyList<string> tables, string page, string? show ) =>
-		page != PageName ? tables
-		: show == ShowExceptions ? [ nameof( SiteException ) ]
-		: show == ShowSeasons ? [ .. tables.Where( t => t != nameof( SiteException ) ) ]
-		: tables;
-
-	/// <returns>True for this page's exception history, which reads live while the page itself reads the draft.</returns>
-	public static bool IsExceptionHistory( HttpContext http, string page ) =>
-		page == PageName
-		&& http.GetEndpoint()?.Metadata.GetMetadata<HistoryOwner>() is not null
-		&& string.Equals( http.Request.Query[ ShowKey ], ShowExceptions, StringComparison.Ordinal );
 
 	/// <param name="Dates">"Sep 1, 2026 - May 31, 2027".</param>
 	/// <param name="Status">"Current", "Ended" or null for one still to come.</param>
@@ -89,7 +70,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var site = await live.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
 
 		var exceptions = await live.SiteExceptions.AsNoTracking()
-			.Where( e => e.SiteId == site.Id && !e.IsDeleted && e.LastDate >= today )
+			.Where( e => e.SiteId == site.Id && e.LastDate >= today )
 			.OrderBy( e => e.FirstDate ).ThenBy( e => e.Opens )
 			.ToListAsync();
 
@@ -129,16 +110,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var code = AdminSite.FromRoute( HttpContext );
 		await using var opened = db.DraftSite is null ? null : db.OpenLive();
 		var live = opened ?? db;
-		var exception = await live.SiteExceptions.SingleOrDefaultAsync( e => e.Id == id && e.Site.Code == code && !e.IsDeleted );
+		var exception = await live.SiteExceptions.SingleOrDefaultAsync( e => e.Id == id && e.Site.Code == code );
 
 		if ( exception is null ) return NotFound();
 
 		var name = ScheduleExceptionModel.CrumbFor( exception );
-		exception.IsDeleted = true;
-		ContentHistoryWriter.AddChanges( live, exception, Title, name, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+		live.SiteExceptions.Remove( exception );
 		await live.SaveChangesAsync();
 
-		TempData[ "Message" ] = $"Deleted the exception {name}. The site keeps its season's hours on those days. View History can restore it.";
+		TempData[ "Message" ] = $"Deleted the exception {name}. The site keeps its season's hours on those days.";
 
 		return Redirect( $"{Url.Page( "/Admin/Seasons/Index", new { site = code } )}#schedule-exceptions" );
 	}
@@ -169,8 +149,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	}
 
 	public static string DeleteWarning( ExceptionRow row ) => row.Outside == 0
-		? $"The exception {row.Name} will be removed, with its Home page alert, and the site keeps its season's hours on those days. View History can restore it."
-		: "Cancel them first (row menu, Cancel All Bookings) unless they really go ahead. View History can restore the exception.";
+		? $"The exception {row.Name} will be removed, with its Home page alert, and the site keeps its season's hours on those days."
+		: "Cancel them first (row menu, Cancel All Bookings) unless they really go ahead.";
 
 	/// <returns>The bold lead of the delete confirm while bookings in its closed time are uncancelled; null otherwise.</returns>
 	public static string? DeleteStrong( ExceptionRow row ) => row.Outside == 0

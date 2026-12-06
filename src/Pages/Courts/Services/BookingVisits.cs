@@ -15,10 +15,10 @@ public static class BookingVisits
 					CAST(strftime('%H', e.Opens) AS INTEGER) * 60 + CAST(strftime('%M', e.Opens) AS INTEGER) AS Opens,
 					CAST(strftime('%H', e.Closes) AS INTEGER) * 60 + CAST(strftime('%M', e.Closes) AS INTEGER) AS Closes
 				FROM BookingSlot slot JOIN Court court ON court.Id = slot.CourtId
-				JOIN SiteException e ON e.SiteId = court.SiteId AND e.IsDeleted = 0
+				JOIN SiteException e ON e.SiteId = court.SiteId
 					AND e.FirstDate <= slot.Date AND e.LastDate >= slot.Date AND e.Kind IN ('Extra', 'Special')
 				WHERE e.Opens IS NOT NULL AND e.Closes IS NOT NULL AND (e.Kind = 'Extra' OR NOT EXISTS (
-					SELECT 1 FROM SiteException newer WHERE newer.SiteId = e.SiteId AND newer.IsDeleted = 0 AND newer.Kind = 'Special'
+					SELECT 1 FROM SiteException newer WHERE newer.SiteId = e.SiteId AND newer.Kind = 'Special'
 					AND newer.FirstDate <= slot.Date AND newer.LastDate >= slot.Date AND newer.Opens IS NOT NULL AND newer.Closes IS NOT NULL AND newer.Id > e.Id
 				))
 				UNION ALL
@@ -29,13 +29,13 @@ public static class BookingVisits
 				JOIN SiteSeason season ON season.SiteId = court.SiteId AND season.FirstDate <= slot.Date AND season.LastDate >= slot.Date
 				JOIN SeasonHours h ON h.SeasonId = season.Id AND h.Weekday = CAST(strftime('%w', slot.Date) AS INTEGER)
 				WHERE NOT EXISTS (
-					SELECT 1 FROM SiteException e WHERE e.SiteId = court.SiteId AND e.IsDeleted = 0
+					SELECT 1 FROM SiteException e WHERE e.SiteId = court.SiteId
 					AND e.FirstDate <= slot.Date AND e.LastDate >= slot.Date AND e.Kind = 'Special' AND e.Opens IS NOT NULL AND e.Closes IS NOT NULL
 				)
 			)
 			SELECT slot.* FROM BookingSlot slot JOIN Court court ON court.Id = slot.CourtId
 			WHERE EXISTS (
-				SELECT 1 FROM SiteException e WHERE e.SiteId = court.SiteId AND e.IsDeleted = 0
+				SELECT 1 FROM SiteException e WHERE e.SiteId = court.SiteId
 				AND e.FirstDate <= slot.Date AND e.LastDate >= slot.Date AND e.Kind = 'Closed'
 				AND (e.Opens IS NULL OR e.Closes IS NULL OR
 					CAST(strftime('%H', e.Opens) AS INTEGER) * 60 + CAST(strftime('%M', e.Opens) AS INTEGER) < (slot.Slot + 1) * 30
@@ -52,7 +52,7 @@ public static class BookingVisits
 
 		return db.BookingPlayers.AsNoTracking().Where( p =>
 			( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson || p.Booking.Type == BookingType.Program )
-			&& p.Booking.CancelledAt == null && !p.Booking.MovedInside
+			&& !p.Booking.MovedInside
 			&& p.Booking.Date <= today && ( p.Booking.Date < today || p.Booking.Start <= clock )
 			&& p.Booking.Segments.Any( s => s.Slots.Any() )
 			&& !closedSlots.Any( slot => slot.BookingSegment.BookingId == p.BookingId )

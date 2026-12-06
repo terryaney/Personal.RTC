@@ -34,7 +34,7 @@ public sealed class AddModel( RtcDbContext db, MediaUploads uploads, TimeProvide
 		var today = ClubTime.Today( time );
 		var since = today.AddDays( -RecentDays );
 		var occurrences = await db.EventOccurrences.AsNoTracking().Include( o => o.Event )
-			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.FirstDate != null && o.FirstDate <= today && ( o.LastDate ?? o.FirstDate ) >= since )
+			.Where( o => !o.Event.IsDeleted && o.FirstDate != null && o.FirstDate <= today && ( o.LastDate ?? o.FirstDate ) >= since )
 			.ToListAsync();
 		var events = occurrences
 			.Select( o => ( Occurrence: o, Today: ( o.LastDate ?? o.FirstDate ) >= today ) )
@@ -68,7 +68,7 @@ public sealed class AddModel( RtcDbContext db, MediaUploads uploads, TimeProvide
 		if ( to?.StartsWith( OccurrencePrefix, StringComparison.Ordinal ) == true )
 		{
 			var id = int.TryParse( to[ OccurrencePrefix.Length.. ], out var n ) ? n : 0;
-			var occurrence = await db.EventOccurrences.SingleOrDefaultAsync( o => o.Id == id && !o.IsDeleted && !o.Event.IsDeleted );
+			var occurrence = await db.EventOccurrences.SingleOrDefaultAsync( o => o.Id == id && !o.Event.IsDeleted );
 
 			if ( occurrence is null ) return BadRequest( new { message = GoneMessage } );
 

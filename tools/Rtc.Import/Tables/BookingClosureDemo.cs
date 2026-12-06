@@ -13,7 +13,7 @@ internal static class BookingClosureDemo
 		var now = ClubTime.Now( TimeProvider.System );
 		var today = DateOnly.FromDateTime( now );
 		var tomorrow = today.AddDays( 1 );
-		var seeded = await db.SiteExceptions.Where( e => e.SiteId == site.Id && e.Reason == Reason && !e.IsDeleted
+		var seeded = await db.SiteExceptions.Where( e => e.SiteId == site.Id && e.Reason == Reason
 			&& ( e.FirstDate == today || e.FirstDate == tomorrow ) ).Select( e => e.FirstDate ).ToListAsync( token );
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToListAsync( token );
 		var hours = await SiteHours.LoadAsync( db, today, tomorrow );

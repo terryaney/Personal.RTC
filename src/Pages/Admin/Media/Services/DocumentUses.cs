@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
-/// <summary>Where documents are used: site brochures and occurrence entry forms. Each use keeps its document from being deleted.</summary>
+/// <summary>Where documents are used: site brochures and occurrence entry forms, which a deleted document is cleared from.</summary>
 public static class DocumentUses
 {
 	/// <param name="Key">The field using the document, from <see cref="SiteKey"/> or <see cref="OccurrenceKey"/>, so a picker can leave its own use out.</param>
@@ -14,7 +14,7 @@ public static class DocumentUses
 
 	public static string OccurrenceKey( int occurrenceId ) => $"occurrence:{occurrenceId}";
 
-	/// <summary>Every document's uses in <paramref name="db"/>, brochures first; deleted occurrences and events don't count.</summary>
+	/// <summary>Every document's uses in <paramref name="db"/>, brochures first; deleted events' occurrences don't count.</summary>
 	/// <param name="drafts">Also counts a brochure picked only in an open Seasonal Maintenance draft; null leaves drafts out.</param>
 	public static async Task<ILookup<int, Use>> ForAsync( RtcDbContext db, IUrlHelper url, BrochureDrafts? drafts = null )
 	{
@@ -42,7 +42,7 @@ public static class DocumentUses
 		}
 
 		foreach ( var o in await db.EventOccurrences.AsNoTracking().Include( o => o.Event )
-			.Where( o => !o.IsDeleted && !o.Event.IsDeleted && o.EntryFormDocumentId != null )
+			.Where( o => !o.Event.IsDeleted && o.EntryFormDocumentId != null )
 			.OrderByDescending( o => o.FirstDate ).ToListAsync() )
 		{
 			var link = o.Event.IsRecurring
@@ -55,9 +55,8 @@ public static class DocumentUses
 		return uses.ToLookup( u => u.Id, u => u.Use );
 	}
 
-	/// <returns>Why the document can't be deleted; null when nothing uses it.</returns>
-	public static string? DeleteRefusal( IEnumerable<Use> uses ) =>
-		uses.FirstOrDefault() is { } use ? $"Used as {use.Text}. Pick another document there first." : null;
+	/// <returns>Why a document can't be deleted, while a brochure draft is open; null otherwise.</returns>
+	public static string? DeleteRefusal( BrochureDrafts drafts ) => drafts.AnyOpen() ? BrochureDrafts.DeleteOffMessage : null;
 
 	/// <returns>"1 Use", "3 Uses" or "Not Used", the chip after a document's URL.</returns>
 	public static string ChipText( int count ) => count switch
@@ -67,6 +66,7 @@ public static class DocumentUses
 		_ => $"{count} Uses"
 	};
 
-	public static string DeleteConfirm( Document document ) =>
-		$"{document.Title} will be deleted, and {DocumentUploads.PublicPath( document.FileName )} will stop working. View History can restore it.";
+	public static string DeleteConfirm( Document document, IReadOnlyCollection<Use> uses ) =>
+		$"{document.Title} will be deleted, and {DocumentUploads.PublicPath( document.FileName )} will stop working."
+		+ ( uses.Count == 0 ? "" : $" It is cleared from {string.Join( "; ", uses.Select( u => u.Text ) )}." );
 }

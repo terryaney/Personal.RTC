@@ -18,7 +18,6 @@ builder.Services.Configure<RouteOptions>( options =>
 	options.SetParameterPolicy<AdminSite.ClubConstraint>( AdminSite.ClubConstraintName );
 	options.SetParameterPolicy<AdminSite.AreaConstraint>( AdminSite.AreaConstraintName );
 } );
-builder.Services.AddSingleton<IPageRouteModelProvider, Rtc.Web.Pages.Admin.History.HistoryOwners.RouteProvider>();
 builder.Services.AddRazorPages( options =>
 {
 	options.Conventions.AuthorizeFolder( "/Admin", StaffPolicies.AdminPages );

@@ -10,10 +10,6 @@
 	<partial name="_ActionButton" model='new ActionButton( "Add Group", Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode } ), "admin-i-plus" )' />
 }
 
-@section SubNavHistory {
-	<partial name="_HistoryButton" />
-}
-
 @if ( Model.Groups.Count == 0 )
 {
 	<p class="text-body-secondary mb-4">No price groups yet.</p>
@@ -23,13 +19,13 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Price Group</th><th scope="col" style="width: 7rem">Items</th><th scope="col" style="width: 30%">Last Updated</th></tr>
+				<tr><th scope="col">Price Group</th><th scope="col" style="width: 7rem">Items</th></tr>
 			</thead>
 			<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Index", "Sort", new { site = Model.SiteCode } )">
 				@foreach ( var group in Model.Groups )
 				{
 					var editUrl = Url.Page( "/Admin/ProShop/Group", new { site = Model.SiteCode, id = group.Id } )!;
-					var confirm = ( group.ItemCount == 0 ? $"The {group.Name} group will no longer be listed. View History can restore it." : $"The entire {group.Name} group and its {IndexModel.Items( group.ItemCount )} will no longer be listed. View History can restore them." ) + DataValues.DeleteWarning( group.UsedIn );
+					var confirm = ( group.ItemCount == 0 ? $"The {group.Name} group will be deleted." : $"The entire {group.Name} group and its {IndexModel.Items( group.ItemCount )} will be deleted." ) + DataValues.DeleteWarning( group.UsedIn );
 					<tr data-id="@group.Id" data-name="@group.Name">
 						<td>
 							<div class="admin-cell-sort">
@@ -39,7 +35,6 @@ else
 							</div>
 						</td>
 						<td data-label="Items">@group.ItemCount</td>
-						<td data-label="Last Updated"><partial name="_LastUpdated" model="( group.LastChangedAt, group.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>
@@ -55,7 +50,7 @@ else
 	<div class="admin-table-card mb-4">
 		<table class="admin-table">
 			<thead>
-				<tr><th scope="col">Service</th><th scope="col" style="width: 7rem">Items</th><th scope="col" style="width: 30%">Last Updated</th></tr>
+				<tr><th scope="col">Service</th><th scope="col" style="width: 7rem">Items</th></tr>
 			</thead>
 			<tbody data-sort-url="@Url.Page( "/Admin/ProShop/Index", "SortServices", new { site = Model.SiteCode } )">
 				@foreach ( var service in Model.Services )
@@ -70,7 +65,6 @@ else
 							</div>
 						</td>
 						<td data-label="Items">@service.ItemCount</td>
-						<td data-label="Last Updated"><partial name="_LastUpdated" model="( service.LastChangedAt, service.LastChangedBy )" /></td>
 					</tr>
 				}
 			</tbody>

@@ -2,12 +2,11 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Programs;
 
 /// <summary>A step of the program editor: each step is its own page and form, and its Save and Continue saves it before opening the next.</summary>
-public abstract class ProgramStepModel( RtcDbContext db, TimeProvider time ) : PageModel
+public abstract class ProgramStepModel( RtcDbContext db ) : PageModel
 {
 	public enum Step { Details, Levels, Schedules, WeeklyHours }
 
@@ -85,17 +84,14 @@ public abstract class ProgramStepModel( RtcDbContext db, TimeProvider time ) : P
 			: RedirectToPage( "/Admin/Programs/Index", new { site = SiteCode } );
 	}
 
-	/// <summary>Records the step's changes in History and saves them; a step with nothing changed moves on without a message.</summary>
+	/// <summary>Saves the step's changes; a step with nothing changed moves on without a message.</summary>
 	protected async Task SaveAsync( SiteProgram program, string message )
 	{
-		if ( !ContentHistoryWriter.AddChanges( db, program, IndexModel.Title, program.Name, ChangedBy, ClubTime.Now( time ) ) ) return;
+		if ( !SaveChanges.Any( db ) ) return;
 
 		await db.SaveChangesAsync();
 		TempData[ "Message" ] = message;
 	}
-
-	protected void AddCreated( SiteProgram program ) =>
-		ContentHistoryWriter.AddCreated( db, program, IndexModel.Title, program.Name, ChangedBy, ClubTime.Now( time ) );
 
 	protected StaffText.Result Render( string? text ) =>
 		StaffText.Render( text, DataValues.ByName( Values ), preview: true, Request.PathBase );

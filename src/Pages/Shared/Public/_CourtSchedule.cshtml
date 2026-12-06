@@ -30,10 +30,10 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Booking is { } booking )
 				{
-					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
+					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" data-open-series="@( block.Repeats ? "true" : "false" )" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
 					@if ( Model.Deletes )
 					{
 						<button type="button" class="rtc-bk-del" data-book-delete="@booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" aria-label="Delete @block.Say" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>

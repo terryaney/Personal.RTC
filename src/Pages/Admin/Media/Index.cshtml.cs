@@ -2,11 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Rtc.Web.Pages.Admin.History;
 
 namespace Rtc.Web.Pages.Admin.Media;
 
-public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentUploads documents, BrochureDrafts drafts, TimeProvider time, MediaLibrary media ) : PageModel
+public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentUploads documents, BrochureDrafts drafts, MediaLibrary media ) : PageModel
 {
 	public const string Title = "Media";
 
@@ -15,9 +14,8 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	public const string DocumentsShow = "documents";
 
 	/// <param name="Uses">How many brochures and entry forms use it.</param>
-	/// <param name="DeleteRefusal">Why Delete is refused while something uses it; null when it can be deleted.</param>
-	/// <param name="LastChangedAt">The latest save to the document; null when no one has saved it since the import.</param>
-	public sealed record DocumentRow( Document Document, int Uses, string? DeleteRefusal, DateTime? LastChangedAt, string? LastChangedBy );
+	/// <param name="DeleteRefusal">Why Delete is refused (a brochure draft is open); null when it can be deleted.</param>
+	public sealed record DocumentRow( Document Document, int Uses, string? DeleteRefusal, string DeleteConfirm );
 
 	public const int PageSize = 48;
 
@@ -96,7 +94,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 		Show = Folder.Code;
 		SelectedIds = Batch ? ParseIds( Selected ) : [];
-		var images = Shown( db.MediaFiles.AsNoTracking().Where( m => m.FolderId == Folder.Id && !m.IsDeleted ), Query, SelectedIds );
+		var images = Shown( db.MediaFiles.AsNoTracking().Where( m => m.FolderId == Folder.Id ), Query, SelectedIds );
 
 		Total = await images.CountAsync();
 
@@ -107,7 +105,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 			.Skip( ( PageNumber - 1 ) * PageSize ).Take( PageSize )
 			.ToListAsync();
 		var uses = await MediaUses.ForAsync( db, Url, [ .. page.Select( m => m.Id ) ] );
-		Cards = [ .. page.Select( m => MediaCard.From( m, [ .. uses[ m.Id ] ], Url, false, DeleteUrl( m.Id ) ) ) ];
+		Cards = [ .. page.Select( m => MediaCard.From( m, [ .. uses[ m.Id ] ], Url, false, DeleteUrl( m.Id ), drafts.AnyOpen() ) ) ];
 
 		return Page();
 	}
@@ -139,7 +137,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 		if ( result.Image is not { } image ) return BadRequest( new { message = result.Problem } );
 
-		return Partial( "_MediaCard", MediaCard.From( image, [], Url, true, DeleteUrl( image.Id ) ) );
+		return Partial( "_MediaCard", MediaCard.From( image, [], Url, true, DeleteUrl( image.Id ), drafts.AnyOpen() ) );
 	}
 
 	/// <summary>The image picker's list (<c>Shared/_ImagePicker</c>) under its filter and search, every image field's on the site.</summary>
@@ -170,14 +168,13 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 	public async Task<IActionResult> OnPostDeleteAsync( int id )
 	{
-		var image = await db.MediaFiles.SingleOrDefaultAsync( m => m.Id == id && !m.IsDeleted );
+		var image = await db.MediaFiles.SingleOrDefaultAsync( m => m.Id == id );
 
 		if ( image is null ) return NotFound();
 
-		var uses = await MediaUses.ForAsync( db, Url, [ image.Id ] );
-		var refusal = await MediaDelete.DeleteAsync( db, drafts, image, uses[ image.Id ], User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		var refusal = await MediaDelete.DeleteAsync( db, drafts, uploads, image );
 
-		TempData[ refusal is null ? "Message" : "Error" ] = refusal ?? $"Deleted {image.FileName}. View History can restore it.";
+		TempData[ refusal is null ? "Message" : "Error" ] = refusal ?? $"Deleted {image.FileName}.";
 
 		return RedirectToPage( new { site = AdminSite.Club, show = Show, q = Query, p = PageNumber > 1 ? PageNumber : (int?)null } );
 	}
@@ -187,29 +184,28 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	{
 		if ( ids.Length is 0 or > MaxBatch ) return BadRequest();
 
-		var images = await db.MediaFiles.Where( m => ids.Contains( m.Id ) && !m.IsDeleted ).OrderBy( m => m.FileName ).ToListAsync();
+		var images = await db.MediaFiles.Where( m => ids.Contains( m.Id ) ).OrderBy( m => m.FileName ).ToListAsync();
 
-		return new JsonResult( await MediaDelete.BatchAsync( db, drafts, Url, images, ids.Length, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) );
+		return new JsonResult( await MediaDelete.BatchAsync( db, drafts, uploads, images, ids.Length ) );
 	}
 
-	/// <summary>Soft-deletes a document nothing uses; its URL stops working until History restores it.</summary>
+	/// <summary>Deletes a document, and its file; its URL stops working.</summary>
 	public async Task<IActionResult> OnPostDeleteDocumentAsync( int id )
 	{
-		var document = await db.Documents.SingleOrDefaultAsync( d => d.Id == id && !d.IsDeleted );
+		var document = await db.Documents.SingleOrDefaultAsync( d => d.Id == id );
 
 		if ( document is null ) return NotFound();
 
-		if ( DocumentUses.DeleteRefusal( ( await DocumentUses.ForAsync( db, Url, drafts ) )[ id ] ) is { } refusal )
+		if ( DocumentUses.DeleteRefusal( drafts ) is { } refusal )
 		{
 			TempData[ "Error" ] = refusal;
 		}
 		else
 		{
-			document.IsDeleted = true;
-			ContentHistoryWriter.AddChanges( db, document, Title, document.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), HistoryAction.Deleted );
+			db.Documents.Remove( document );
 			await db.SaveChangesAsync();
-			await drafts.SyncDocumentsAsync( [ document.Id ] );
-			TempData[ "Message" ] = $"Deleted {document.Title}. View History can restore it.";
+			documents.DeleteFile( document );
+			TempData[ "Message" ] = $"Deleted {document.Title}.";
 		}
 
 		return Redirect( ShowUrl( DocumentsShow ) );
@@ -229,7 +225,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 		if ( upload.Bytes is null ) return BadRequest( new { message = upload.Problem } );
 
-		var document = await documents.AddAsync( upload.Bytes, title.Trim(), name, Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+		var document = await documents.AddAsync( upload.Bytes, title.Trim(), name );
 
 		return new JsonResult( DocumentJson( document ) );
 	}
@@ -238,7 +234,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	/// <returns>The document, or 400 with the reason the file was refused.</returns>
 	public async Task<IActionResult> OnPostDocumentReplaceAsync( int id, IFormFile? file )
 	{
-		var document = await db.Documents.SingleOrDefaultAsync( d => d.Id == id && !d.IsDeleted );
+		var document = await db.Documents.SingleOrDefaultAsync( d => d.Id == id );
 
 		if ( document is null ) return NotFound();
 		if ( file is null ) return BadRequest( new { message = "Choose a PDF to upload." } );
@@ -248,7 +244,6 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 		if ( upload.Bytes is null ) return BadRequest( new { message = upload.Problem } );
 
 		await documents.ReplaceAsync( document, upload.Bytes );
-		ContentHistoryWriter.AddChanges( db, document, Title, document.Title, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
 		await db.SaveChangesAsync();
 		await drafts.SyncDocumentsAsync( [ document.Id ] );
 
@@ -279,23 +274,14 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	{
 		var uses = await DocumentUses.ForAsync( db, Url, drafts );
 		var rows = await db.Documents.AsNoTracking()
-			.Where( d => !d.IsDeleted )
-			.Select( d => new
-			{
-				Document = d,
-				Last = db.ContentHistory
-					.Where( h => h.TableName == nameof( Document ) && h.RowId == d.Id )
-					.OrderByDescending( h => h.ChangedAt )
-					.Select( h => new { h.ChangedAt, h.ChangedBy } )
-					.FirstOrDefault()
-			} )
+			
 			.ToListAsync();
 
 		return
 		[
 			.. rows
-				.OrderBy( r => r.Document.Title, StringComparer.CurrentCultureIgnoreCase )
-				.Select( r => new DocumentRow( r.Document, uses[ r.Document.Id ].Count(), DocumentUses.DeleteRefusal( uses[ r.Document.Id ] ), r.Last?.ChangedAt, r.Last?.ChangedBy ) )
+				.OrderBy( d => d.Title, StringComparer.CurrentCultureIgnoreCase )
+				.Select( d => new DocumentRow( d, uses[ d.Id ].Count(), DocumentUses.DeleteRefusal( drafts ), DocumentUses.DeleteConfirm( d, [ .. uses[ d.Id ] ] ) ) )
 		];
 	}
 
@@ -303,13 +289,13 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 	private async Task<IReadOnlyList<EventRow>> EventRowsAsync()
 	{
 		var galleries = await db.MediaFiles.AsNoTracking()
-			.Where( m => m.EventOccurrenceId != null && !m.IsDeleted )
+			.Where( m => m.EventOccurrenceId != null )
 			.GroupBy( m => m.EventOccurrenceId!.Value )
 			.Select( g => new { Id = g.Key, Count = g.Count(), Last = g.Max( m => m.UploadedAt ) } )
 			.ToListAsync();
 		var ids = galleries.Select( g => g.Id ).ToList();
 		var occurrences = await db.EventOccurrences.AsNoTracking().Include( o => o.Event )
-			.Where( o => ids.Contains( o.Id ) && !o.IsDeleted && !o.Event.IsDeleted )
+			.Where( o => ids.Contains( o.Id ) && !o.Event.IsDeleted )
 			.ToListAsync();
 
 		return

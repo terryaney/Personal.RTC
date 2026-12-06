@@ -46,7 +46,7 @@ public static class RtcServiceCollectionExtensions
 		{
 			var lower = fileName.ToLowerInvariant();
 			var document = await db.Documents.AsNoTracking()
-				.Where( d => !d.IsDeleted && d.FileName.ToLower() == lower )
+				.Where( d => d.FileName.ToLower() == lower )
 				.OrderBy( d => d.FileName == fileName ? 0 : 1 )
 				.FirstOrDefaultAsync();
 			var file = document is null ? null : new FileInfo( Path.Combine( options.Value.DataPath, document.FilePath ) );
