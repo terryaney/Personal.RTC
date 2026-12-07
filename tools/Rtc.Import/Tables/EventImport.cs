@@ -7,6 +7,9 @@ namespace Rtc.Import.Tables;
 
 public static partial class EventImport
 {
+	internal const string ChristmasPartyTitle = "Christmas Ugly Sweater Tennis Party";
+	internal static readonly DateOnly ChristmasPartyDate = new( 2026, 12, 18 );
+
 	private sealed record Approved( string Title, string Body );
 
 	private static readonly Dictionary<string, Approved> approved = new()
@@ -38,16 +41,17 @@ public static partial class EventImport
 		[ "Junior Ice Cream Tournament" ] = EventTheme.IceCream,
 		[ "July 4th Family Tennis Extravaganza" ] = EventTheme.FourthOfJuly,
 		[ "Halloween Tennis Party" ] = EventTheme.Halloween,
-		[ "Ladies Night Out" ] = EventTheme.LadiesNightOut
+		[ "Ladies Night Out" ] = EventTheme.LadiesNightOut,
+		[ ChristmasPartyTitle ] = EventTheme.Christmas
 	};
 
 	private const string NoBreakSpace = "\u00A0";
 
-	private sealed record Added( string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates );
+	private sealed record Added( string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates, string Source = "Added from the club's Facebook (Terry, 2026-11-26)" );
 	private sealed record AddedDate(
 		DateOnly First, DateOnly Last, string Body, string? Cost = null, DateOnly? Deadline = null, string? ClosingSummary = null, TimeOnly? Starts = null, TimeOnly? Ends = null );
 
-	private static readonly Added[] fromFacebook =
+	private static readonly Added[] addedEvents =
 	[
 		new( "Halloween Tennis Party", "Adults", s => s.Indoor,
 		[
@@ -87,6 +91,17 @@ public static partial class EventImport
 				""",
 				Starts: new( 16, 0 ), Ends: new( 18, 0 ) )
 		] ),
+		new( ChristmasPartyTitle, "Drill & Play and up", s => s.Indoor,
+		[
+			new(
+				ChristmasPartyDate, ChristmasPartyDate,
+				"""
+				Play tennis games from 7-9 PM, then stay for social time from 9-10 PM. Wear your ugliest Christmas sweater for the contest and a chance to win prizes.
+
+				BYOB and bring a snack to share. Sign up at the front desk.
+				""",
+				Cost: "$20 members, $30 public", Starts: new( 19, 0 ), Ends: new( 22, 0 ) )
+		], Source: "Added from the club's Christmas party flyer" ),
 		new( "Holiday Cup Tennis", "Juniors and Adults", s => s.Indoor,
 		[
 			new(
@@ -218,7 +233,7 @@ public static partial class EventImport
 				occurrence.EntryFormDocument?.FileName, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );
 		}
 
-		foreach ( var added in fromFacebook )
+		foreach ( var added in addedEvents )
 		{
 			var row = new Event { Title = added.Title, Slug = Slug( added.Title ), IsRecurring = true, Who = added.Who, Site = added.Site( sites ), Theme = Themes.GetValueOrDefault( added.Title ) };
 			foreach ( var date in added.Dates )
@@ -230,7 +245,7 @@ public static partial class EventImport
 				};
 				row.Occurrences.Add( occurrence );
 
-				table.Moved( $"Event \"{row.Title}\"", Format( date.First ), "Added from the club's Facebook (Terry, 2026-11-26)" );
+				table.Moved( $"Event \"{row.Title}\"", Format( date.First ), added.Source );
 				table.Row(
 					row.Title, row.Slug, "Yes", row.Who, Format( occurrence.FirstDate ), Format( occurrence.LastDate ), Format( occurrence.StartTime ), Format( occurrence.EndTime ),
 					row.Site.Code, null, Format( occurrence.EntryDeadline ), occurrence.CostText, occurrence.Body );

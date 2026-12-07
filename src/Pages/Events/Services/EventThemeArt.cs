@@ -18,6 +18,7 @@ public static class EventThemeArt
 		EventTheme.FourthOfJuly => "fourth",
 		EventTheme.Halloween => "halloween",
 		EventTheme.LadiesNightOut => "ladies",
+		EventTheme.Christmas => "christmas",
 		_ => ""
 	};
 
@@ -26,6 +27,7 @@ public static class EventThemeArt
 	{
 		EventTheme.IceCream => Html( DripStrip( "th-drips", "#13a0ad", "#0e7d88" ) ),
 		EventTheme.LadiesNightOut => Garland,
+		EventTheme.Christmas => Html( ChristmasLights( "th-christmas-lights" ) ),
 		_ => Empty
 	};
 
@@ -39,6 +41,7 @@ public static class EventThemeArt
 		EventTheme.FourthOfJuly => Html( BandBurst( "th-burst--big" ) ),
 		EventTheme.Halloween => Web,
 		EventTheme.LadiesNightOut => Html( Balloons() ),
+		EventTheme.Christmas => ChristmasTrees,
 		_ => Empty
 	};
 
@@ -53,6 +56,7 @@ public static class EventThemeArt
 		EventTheme.IceCream => Html( $"""<svg viewBox="-6 -12 112 128" aria-hidden="true">{ScoopArt()}</svg>""" ),
 		EventTheme.FourthOfJuly => Html( $"""<svg viewBox="-60 -60 120 120" aria-hidden="true">{Burst( 20, 44, [ 52, 47 ], [ "#d42a2a", "#2453d6" ], 3, 5 )}<circle r="41" fill="#0b1a3a"/><circle r="37" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/></svg>""" ),
 		EventTheme.LadiesNightOut => Html( $"""<svg viewBox="0 0 100 134" aria-hidden="true">{BalloonArt( 50, 50, 44, 48, "#d1267a", "#ec4f97", "#a81a60", NextId( "bal" ), 7 )}<path d="M50 105C43 113 57 120 50 134" fill="none" stroke="#fff" stroke-width="1.6"/></svg>""" ),
+		EventTheme.Christmas => ChristmasOrnament,
 		_ => Empty
 	};
 
@@ -61,6 +65,7 @@ public static class EventThemeArt
 	{
 		EventTheme.IceCream => Html( $"""<span class="th-rule th-rule--icecream {extra}" aria-hidden="true">{DripStrip( "", "#13a0ad", "#0e7d88" )}</span>""" ),
 		EventTheme.LadiesNightOut => Html( $"""<span class="th-rule th-rule--ladies {extra}" aria-hidden="true">{MiniGarland}</span>""" ),
+		EventTheme.Christmas => Html( $"""<span class="th-rule th-rule--christmas {extra}" aria-hidden="true">{ChristmasLights( "" )}</span>""" ),
 		EventTheme.None => Empty,
 		_ => Html( $"""<span class="th-rule th-rule--{Slug( theme )} {extra}" aria-hidden="true"></span>""" )
 	};
@@ -75,6 +80,7 @@ public static class EventThemeArt
 		EventTheme.FourthOfJuly => FireworkIcon,
 		EventTheme.Halloween => PumpkinIcon,
 		EventTheme.LadiesNightOut => GlassesIcon,
+		EventTheme.Christmas => ChristmasTreeIcon,
 		_ => Empty
 	};
 
@@ -137,6 +143,60 @@ public static class EventThemeArt
 		<g transform="translate(16.6 11) rotate(20)">{IconGlass}</g><g transform="translate(31.4 11) rotate(-20)">{IconGlass}</g></g>
 		<path d="M24 1.5V5.5M18 3L20.5 6.5M30 3L27.5 6.5" stroke="#5fae1c" stroke-width="2.4" stroke-linecap="round"/></svg>
 		""" );
+
+	private const string ChristmasTree = """
+		<path d="M20 49h8v9h-8z" fill="#845539"/>
+		<path d="M24 9 35 27h-5l10 13h-6l10 12H4l10-12H8l10-13h-5z" fill="#1c573c" stroke="#153b2b" stroke-width="1.5" stroke-linejoin="round"/>
+		<path d="M15 29q8 1 14-5M13 43q10 0 21-9" fill="none" stroke="#f7dfac" stroke-width="2" stroke-linecap="round"/>
+		<path d="m24 1 2 4 5 .5-3.5 3 .8 4.5-4.3-2.4-4.3 2.4.8-4.5L17 5.5l5-.5z" fill="#eeb74f"/>
+		<circle cx="22" cy="22" r="2.3" fill="#ffc663"/><circle cx="20" cy="36" r="2.5" fill="#eb7068"/>
+		<circle cx="30" cy="45" r="2.7" fill="#eb7068"/><circle cx="13" cy="47" r="2" fill="#ffc663"/>
+		""";
+
+	private static readonly HtmlString ChristmasTreeIcon = Html( $"""
+		<svg class="th-icon" viewBox="0 0 48 60" aria-hidden="true" focusable="false">{ChristmasTree}</svg>
+		""" );
+
+	private static readonly HtmlString ChristmasTrees = Html( $"""
+		<svg class="th-christmas-trees" viewBox="0 0 110 94" aria-hidden="true" focusable="false">
+			<path d="M9 84q-5-6 11-9c17-4 32 1 48-2 19-3 37 1 36 8-1 8-27 11-52 11S14 91 9 84Z" fill="#fff6e6"/>
+			<g transform="translate(59 30) scale(.82)" opacity=".9">{ChristmasTree}</g>
+			<g transform="translate(15 3) scale(1.42)">{ChristmasTree}</g>
+		</svg>
+		""" );
+
+	private static readonly HtmlString ChristmasOrnament = Html( """
+		<svg viewBox="0 0 100 114" aria-hidden="true" focusable="false">
+			<circle cx="50" cy="7" r="4.5" fill="none" stroke="#c18b39" stroke-width="2.5"/>
+			<rect x="37" y="11" width="26" height="14" rx="3" fill="#eeb74f" stroke="#9c692c" stroke-width="1.5"/>
+			<path d="M43 13v8m7-8v8m7-8v8" stroke="#9c692c" stroke-width="1.5"/>
+			<circle cx="50" cy="63" r="45" fill="#8e2435" stroke="#6b1727" stroke-width="2"/>
+			<circle cx="50" cy="63" r="39" fill="none" stroke="#efb568" stroke-width="1.5"/>
+			<path d="M19 43q5-9 14-13" fill="none" stroke="#fff6e6" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/>
+			<path d="M50 90v6m-3-3h6" stroke="#efb568" stroke-width="1.6" stroke-linecap="round"/>
+		</svg>
+		""" );
+
+	private static string ChristmasLights( string cssClass )
+	{
+		var id = NextId( "lights" );
+
+		return $"""
+			<svg class="{cssClass}" viewBox="0 0 2400 26" preserveAspectRatio="xMinYMin slice" aria-hidden="true" focusable="false">
+				<defs>
+					<pattern id="{id}" width="120" height="26" patternUnits="userSpaceOnUse">
+						<path d="M0 4Q30 24 60 12T120 4" fill="none" stroke="#215941" stroke-width="2"/>
+						<path d="M18 11v4m28 1v4m31-13v4m27-10v4" stroke="#215941" stroke-width="2"/>
+						<ellipse cx="18" cy="18" rx="3" ry="4" fill="#ac3448"/>
+						<ellipse cx="46" cy="22" rx="3" ry="4" fill="#cf9029"/>
+						<ellipse cx="77" cy="14" rx="3" ry="4" fill="#2e7855"/>
+						<ellipse cx="104" cy="8" rx="3" ry="4" fill="#ac3448"/>
+					</pattern>
+				</defs>
+				<rect width="2400" height="26" fill="url(#{id})"/>
+			</svg>
+			""";
+	}
 
 	private static HtmlString Html( string markup ) => new( markup );
 

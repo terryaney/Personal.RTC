@@ -27,13 +27,13 @@ public static class WhatsNewImport
 	private static readonly Added[] fromTerry =
 	[
 		new(
-			"Ladies Night Out",
-			new DateOnly( 2026, 11, 27 ),
-			new DateOnly( 2027, 3, 20 ),
-			[ new( "LadiesNightOut-2026.jpg", MediaFolder.FlyersCode, "Ladies Night Out!!!", EventFlyer: true ) ],
+			EventImport.ChristmasPartyTitle,
+			new DateOnly( 2026, 12, 7 ),
+			EventImport.ChristmasPartyDate,
+			[ new( "Christmas-2026.jpg", MediaFolder.FlyersCode, EventImport.ChristmasPartyTitle, EventFlyer: true ) ],
 			UpdateImageStyle.FlyerLink,
-			FlyerShowPercent: 70,
-			Promotes: ( "Ladies Night Out", new DateOnly( 2027, 3, 20 ) ) ),
+			FlyerShowPercent: 100,
+			Promotes: ( EventImport.ChristmasPartyTitle, EventImport.ChristmasPartyDate ) ),
 		new(
 			"Fall Shout Out!",
 			new DateOnly( 2026, 11, 27 ),
@@ -144,7 +144,7 @@ public static class WhatsNewImport
 	[
 		"ADP Drop Ins",
 		"State Champs!!!!",
-		"Ladies Night Out",
+		EventImport.ChristmasPartyTitle,
 		"Fall Shout Out!",
 		"Court Reservations",
 		"Legend Alert!",
@@ -203,7 +203,14 @@ public static class WhatsNewImport
 			}
 
 			db.Updates.Add( row );
-			table.Moved( where, "(entered on the site)", "Kept from Terry's database so a re-import doesn't lose it (Terry, 2026-11-27)" );
+			if ( added.Promotes is { } promoted )
+			{
+				table.Moved( where, $"{promoted.Title} {promoted.FirstDate:yyyy-MM-dd}", "Seeded as an event promotion" );
+			}
+			else
+			{
+				table.Moved( where, "(entered on the site)", "Kept from Terry's database so a re-import doesn't lose it (Terry, 2026-11-27)" );
+			}
 			table.Row( row.Title, $"{row.ShowFrom:yyyy-MM-dd}", $"{row.ShowUntil:yyyy-MM-dd}", linked?.Event.Title, row.ImageShownAs );
 		}
 

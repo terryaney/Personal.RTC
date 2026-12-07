@@ -1,7 +1,7 @@
 namespace Rtc.Web.Data;
 
 /// <summary>A preset look for an event's page, its Coming Up tile and its What's New card; the art lives in code.</summary>
-public enum EventTheme { None, IceCream, FourthOfJuly, Halloween, LadiesNightOut }
+public enum EventTheme { None, IceCream, FourthOfJuly, Halloween, LadiesNightOut, Christmas }
 
 /// <summary>What stays the same each time an event happens; its dates and details are its <see cref="Occurrences"/>.</summary>
 public class Event

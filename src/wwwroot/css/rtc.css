@@ -3677,6 +3677,20 @@ li:first-child > .rtc-menu-group {
 	--th-mark-b: #1e4b2e;
 }
 
+.rtc-theme-christmas {
+	--th-ground: #faf4e8;
+	--th-ink: #163728;
+	--th-soft: #415d4d;
+	--th-title: #8e2435;
+	--th-hover: #8e2435;
+	--th-rule: #a4b6a5;
+	--th-flag: #8e2435;
+	--th-flag-ink: #fff;
+	--th-flag-edge: #d49a3f;
+	--th-mark-a: #8e2435;
+	--th-mark-b: #1c573c;
+}
+
 :root {
 	--th-swatch-orange: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath fill='%23ff7a1a' d='M7 11C42 7 88 12 130 8C170 5 206 10 231 6L237 13L229 19L239 26L231 33L240 41L230 47L236 56C200 59 160 54 120 58C80 61 40 55 8 59L12 51L2 45L10 38L1 31L9 24L0 17Z'/%3E%3Cpath fill='none' stroke='%23ff7a1a' stroke-width='2' stroke-linecap='round' d='M226 4L240 3M229 60L239 61M4 8L16 7M3 61L14 60'/%3E%3Cpath fill='none' stroke='%23ffa35e' stroke-width='1.6' stroke-linecap='round' d='M18 20C60 17 100 21 150 18M70 46C110 48 160 44 222 47'/%3E%3C/svg%3E");
 	--th-glasses: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cg fill='none' stroke='%23ffe4f1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(16 12) rotate(-18)'%3E%3Cpath fill='%23ff6fb0' stroke='none' d='M-6.6 5C-6 11 -3.5 14 0 14C3.5 14 6 11 6.6 5Z'/%3E%3Cpath d='M-7 0C-7 10 -4 14 0 14C4 14 7 10 7 0ZM0 14V25M-5 25H5'/%3E%3C/g%3E%3Cg transform='translate(32 12) rotate(18)'%3E%3Cpath fill='%23ff6fb0' stroke='none' d='M-6.6 5C-6 11 -3.5 14 0 14C3.5 14 6 11 6.6 5Z'/%3E%3Cpath d='M-7 0C-7 10 -4 14 0 14C4 14 7 10 7 0ZM0 14V25M-5 25H5'/%3E%3C/g%3E%3C/g%3E%3Cpath stroke='%239be34a' stroke-width='1.6' stroke-linecap='round' d='M24 1V5M18 3L20 6M30 3L28 6'/%3E%3C/svg%3E");
@@ -4036,6 +4050,27 @@ li:first-child > .rtc-menu-group {
 	}
 }
 
+.rtc-ev-band.rtc-theme-christmas {
+	padding-top: 2.85rem;
+}
+
+.rtc-theme-christmas .th-christmas-lights {
+	position: absolute;
+	inset: 0 0 auto;
+	display: block;
+	width: 100%;
+	height: 1.65rem;
+}
+
+.rtc-theme-christmas .rtc-ev-photo > .th-christmas-trees {
+	position: absolute;
+	right: .25rem;
+	bottom: -.75rem;
+	z-index: 2;
+	width: clamp(4.5rem, 14%, 7rem);
+	filter: drop-shadow(0 2px 3px rgba(22, 55, 40, .25));
+}
+
 .is-themed-text .rtc-ev-summary.is-marked::before {
 	background: linear-gradient(var(--th-mark-a) 0 .75rem, transparent .75rem .9rem, var(--th-mark-b) .9rem);
 }
@@ -4111,6 +4146,16 @@ li:first-child > .rtc-menu-group {
 	height: 148%;
 }
 
+.rtc-ball--christmas {
+	color: #fff;
+}
+
+.rtc-ball--christmas > svg {
+	inset: -13% 0 auto;
+	width: 100%;
+	height: 114%;
+}
+
 .rtc-whats-new .rtc-event-date.is-themed {
 	position: relative;
 	padding-top: .85rem;
@@ -4133,7 +4178,8 @@ li:first-child > .rtc-menu-group {
 }
 
 .th-rule--icecream,
-.th-rule--ladies {
+.th-rule--ladies,
+.th-rule--christmas {
 	height: 13px;
 }
 
