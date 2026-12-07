@@ -4,7 +4,7 @@ Written 2026-12-05 from RTC-08 "Next from Claude" item 1. Two parts, built in or
 
 **Part A approved (Terry, 2026-12-05)**, with calendar keys and Enter no longer submitting added in review. Where RTC-05 pattern 14 differs from Part A below, pattern 14 is current.
 
-**Part B approved (Terry, 2026-12-05)** and filed in RTC-04, 05, 07 and 12. Part C, the special day start date he asked for in that review, is below.
+**Part B approved (Terry, 2026-12-05)** and filed in RTC-04, 05, 07 and 12. Part C, the special day start date he asked for in that review, is below. **Part C is superseded by [RTC-18](RTC-18-Simplify-History-Deletes-Series-and-Scheduling.md) (2026-12-05): its `SpecialDayStart` table and start date were removed with Schedule Session.** Every part is finished; the rules live in RTC-04, 05, 07 and 12.
 
 Terry's answers (2026-12-05):
 - A special day uses its schedule's session dates and breaks. It gets no dates of its own.
@@ -222,7 +222,7 @@ Court Display is saved text. A label renamed later updates the picker, Booking S
 
 ---
 
-## Part C: special day start date (built 2026-12-05, awaiting review)
+## Part C: special day start date (built 2026-12-05; superseded by RTC-18 and removed)
 
 Terry (2026-12-05): "Special day in Auto Schedule dialog should get optional start date. I don't want it in weekly hours."
 

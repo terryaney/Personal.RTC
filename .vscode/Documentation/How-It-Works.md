@@ -1,0 +1,285 @@
+# How the RTC site works
+
+For club staff: what each public page shows and where it comes from, how the staff pages work, and how court bookings work. Nothing here needs any technical knowledge.
+
+## Contents
+- [The public site](#the-public-site): [things that update on their own](#things-that-update-on-their-own), [Home page](#home-page), [programs](#programs-on-the-site), [site pages and services](#site-pages-pro-shop-lessons-and-parties), [Our Pros](#our-pros), [events](#events-on-the-site), [photos and documents](#photos-and-documents), [error pages](#error-pages)
+- [The staff site and admin](#the-staff-site-and-admin): [signing in](#signing-in), [roles](#what-each-role-can-do), [finding your way](#finding-your-way-around), [editing a page](#editing-a-page), [lists and rows](#lists-and-rows), [prices and values in text](#prices-and-values-in-text), [Current Season](#current-season), [What's New](#whats-new), [events](#editing-events), [programs](#editing-programs), [site sections](#site-sections), [pros](#pros), [Home Page](#home-page-photos), [Media](#media), [Seasonal Maintenance Mode](#seasonal-maintenance-mode)
+- [Court bookings](#court-bookings): [where things are](#where-things-are), [finding a day](#finding-a-day), [booking a court](#booking-a-court), [guests, fees and payment](#guests-fees-and-payment), [changing or deleting](#changing-or-deleting-a-booking), [closures](#closures), [seasons and hours](#seasons-and-hours), [classes](#classes), [PCT groups](#pct-groups), [Members](#members), [Reports](#reports-admins), [court display](#court-display)
+
+# The public site
+
+Most of the public site builds itself from data staff already keep (hours, programs, prices, events, photos), so there is very little page text to edit by hand.
+
+## Things that update on their own
+- **Open hours and closures** come from each site's seasons, weekly hours and schedule exceptions. Change them on the site's hours pages, and the home page, site pages, This Week and court availability all follow.
+- **Which site shows first** (in the Programs menu, Find a Program and the home page) follows the season. On Auto, a site comes first 14 days before its Registration Opens date. You can force Indoor or Outdoor from the dashboard's Current Season setting.
+- **Prices** are typed once. Program cost lines, price lists and any staff text that names a price all read the same number, so changing a price changes it everywhere (see [prices and values in text](#prices-and-values-in-text)).
+- **Nothing is ever hand-edited on the home page hero.** Its status, availability lines and session line come from hours, bookings and program sessions.
+
+## Home page
+- **Hero photo:** picked at random on each visit from the current season site's **Hero Photos** (Site Details). One photo in the list always shows.
+- **Site panels:** today's status, the next open reservation times (60 and 90 minutes) and the current or next junior session. A site with no open hours in the next 14 days says when courts open again.
+- **Banner strip:** any What's New item marked **Show As Banner**.
+- **Schedule alert:** every closure, special or extra hours entry shows automatically from 7 days before its first day.
+- **This Week at RTC:** built from closures and special hours, events, session starts and class times for the current season site. Class times show only while a session is running and the site is open. A week with nothing in it hides the section.
+- **What's New:** the items on the What's New page, in the order you drag them, between their Show From and Show Until dates. One item can be **Featured**, with an optional big figure such as "$99 per month".
+- **Find a Program:** every enabled, listed program by group, with its Medium Name and members' price, plus Private Lessons and Birthday Parties from their price lists.
+- **At the Club:** the **Home Page** photo list; the first photo is the large one.
+- **Two Sites, One Club:** each site's photo, address, hours, court rate, guest fee and phone.
+- **Edit Home Page** in the footer (when signed in) opens the home page's admin.
+
+## Programs on the site
+- Each program has its own page per site; Indoor and Outdoor versions are separate programs you edit separately, even when their text is the same.
+- **Enabled** shows a program publicly. A program can't be enabled until it has a level and a class time.
+- **Do Not List Class Publicly** leaves a program out of menus and lists, but its page still opens from a direct link and it can still be booked.
+- **Names:** Name is the full name; Medium Name is used in Find a Program, the "Also for" lists and column headings; Short Name is for booking screens. Blank falls back to the longer name.
+- **Key facts:** Cost is built from the members' price, the public price and the unit ("Per Visit: $18/member, $28/public"). Registration, Membership and the phone come from the site and program settings; you don't type them on the program.
+- **Schedules:** a program with several schedules (Daytime, Evening, Saturday) shows a tile per schedule that visitors pick from. Each schedule has its own sessions, weekly hours and Take Note lines.
+- **Special days** (such as Saturday Afternoon Live) show after the weekly rows with a green label. Add a Take Note line explaining them.
+- **Please Take Note** shows the program's Take Note list, then the chosen schedule's.
+- A program's web address is set when it's added and never changes, so shared links keep working.
+- **Edit {program}** in the footer opens that program's editor.
+
+## Site pages, Pro Shop, Lessons and Parties
+- **Indoor and Outdoor pages** show today's status, key facts, the site Summary, hours (each season's Note under its hours), court time and fees, membership dues, the site's programs and the **Site Page Photos** list.
+- **Pro Shop** shows each shop price group as a section, with its note under the items, and the **Shop Photos** list as a carousel (hidden when empty).
+- **Private Lessons** and **Parties & Birthdays** use their built-in price groups: the group's text, its prices and its photos. These groups can't be deleted.
+- **Court Time & Fees** show each court rate's description, which you edit with the rate in Booking Details.
+
+## Our Pros
+- A pro shows publicly only when **Enabled** (a new pro starts disabled).
+- The Bio is one text; each section starts with `#` and becomes a heading and an "On This Page" link.
+- A pro's web address is set when they are added and never changes.
+
+## Events on the site
+- An event's dates are its occurrences. A recurring event gets a new date each year; past years keep their own pages, so old links keep working.
+- **Coming Up** lists upcoming dates with their photo (the Thumbnail, else the first gallery photo), countdown and text.
+- **Earlier This Year** and **Last Year** list past dates; a date with no photos and no Closing Summary is greyed out. Add photos to an occurrence's **Gallery** or write a **Closing Summary** to bring it to life.
+- **Closing Summary** is written after the event (winners, thanks). It shows only once the last day has passed, under "How It Turned Out…".
+- **Theme** (Ice Cream, Fourth of July, Halloween, Ladies Night Out) dresses the event's page, tile and What's New card for every year. Pick None for a plain look.
+- **Times** are optional and the same each day; a new date copies the previous date's times and text.
+- Deleting an event or a date also removes its What's New promotions.
+
+## Photos and documents
+- Every image lives in the **Media** library, in a fixed folder or in an event date's gallery. Pages show images only through their photo lists (Hero Photos, Site Page Photos, Shop Photos, service photos, What's New images, the Home Page list), never "every image in a folder".
+- **Caption** is the one caption every list shows. **Crop** sets which part of the photo shows wherever it's cropped.
+- Removing a photo from a list keeps it in the library. Deleting an image from the library removes it from every list and clears any field using it.
+- **Documents** are public PDFs at `/documents/{File Name}`. Updating the file keeps the same link, so printed and old links keep working.
+- **Add a Club Photo** (from Media) is the quick way to post photos from a phone, straight into today's event gallery or a folder.
+
+## Error pages
+- A missing page (404) suggests up to three pages that match words in the address, and explains that old links didn't all survive the rebuild.
+- A staff page you don't have the role for (403) says which role it needs.
+- During a site update visitors see "Rain delay.", which refreshes itself every 15 seconds.
+
+# The staff site and admin
+
+## Signing in
+- Only people on the club's staff list can sign in; there's no sign-up. To add or remove someone, or change what they can do, the list is edited in the site's settings. A person taken off the list is signed out on their next click.
+- Go to **Staff Sign In** in the footer of any public page (or open any staff page). Enter your email and press send. The page always says "If that address is registered, we sent a code", whether or not you're on the list.
+- Check your email for a 6-digit code and enter it. A code lasts 10 minutes and allows 5 tries; you can ask for a new one with **Send a new code** (up to 5 an hour).
+- You stay signed in for 30 days of use on that browser. **Sign out** (top right, or the profile icon on a phone) takes you to the public Home page.
+- If you open a page your role doesn't cover, a **No Access** page says which role you have and which the page needs.
+
+## What each role can do
+- **Admin:** everything, including Reports and the Presentation menu.
+- **Content:** every content page (sites, What's New, Events, Media, Home Page, Pros), photo and document uploads, and Seasonal Maintenance.
+- **Bookings:** making bookings, seeing every name on Court Availability, and Members.
+
+A person can hold more than one role.
+
+## Finding your way around
+- The **Dashboard** lists the site areas: **Rochester Tennis Connection** (club-wide content), **Indoor** and **Outdoor**. Each row shows its sections in grey; click a row to open that area. Under it: what's live in What's New, what ends this week, and what's scheduled.
+- Each area's dashboard lists its sections. Indoor and Outdoor have Details, Pro Shop, Seasons & Hours, Membership, Booking Details, PCT Groups and Programs. The club has What's New, Events, Media, Home Page, Pros, Members and Reports.
+- The top bar shows which area you're in ("RTC Staff: Indoor Site"). Under it, breadcrumbs lead back up, and the page bar holds the page's title and its buttons (Add…, Usage, Maintenance). On a phone the buttons shrink to icons.
+- The footer links to the public site, Court Availability, the Guest Court Display (Bookings), and **View Site Page**, which opens the public page for what you're editing in a new tab.
+- Each area page has its own address, so bookmarks always open the same page.
+
+## Editing a page
+- Each page is a plain form. Longer text boxes take simple formatting (markdown) and show a live preview beside or under them; sample text in each box shows how. The page also previews the public piece you're editing (an update card, an event row) as you type.
+- Nothing saves until **Save**; **Cancel** goes back up one level. Pressing Enter in a field doesn't save. Saving with nothing changed says "Nothing changed."
+- Leaving a page with unsaved changes (a link, Back or Sign out) asks first: **Stay on this page** or **Leave without saving**.
+- If something is wrong, the field turns red with a "!" and a message saying what it needs, and a red box under Save lists every problem with a link to each.
+- Numbers are typed in plain boxes; the box only accepts characters that fit (money, percent, whole numbers).
+- Drop-down lists look like the row menus; "Pick one" means nothing is chosen yet.
+- There's no undo or history: a save replaces what was there. If two people edit the same thing, the last save wins.
+
+## Lists and rows
+- Click a row to open it. The **…** menu on a row has Edit, Delete and any other actions.
+- Drag the grip at the left of a row to reorder it (or Alt+Up / Alt+Down on the keyboard). The new order saves at once.
+- Add buttons sit in the page bar above the list.
+- Deleting is permanent and always asks first, saying how many other things use what you're deleting. Deleting a group deletes its items too, and the confirm says how many. Some things can't be deleted while they're in use; the message says why and what to do first ("To delete it, first …, then try again.").
+- Updates and events have **Show From** and **Show Until** dates, so they appear and disappear on their own; lists mark them Scheduled, Live or Expired.
+
+## Prices and values in text
+- Staff text can show a live value such as a court rate or the guest fee with `[name](value)` (for example `[indoor.site.guest-fee](value)`). **Insert** in the **Data Values** pane writes it for you. The text always shows today's value, so changing a price updates every page that mentions it.
+- A **Used in N Locations** chip beside a field shows where its value appears, and the **Usage** button lists them all. A value that's in use can't have its key changed, and deleting its row warns that those places will show nothing.
+- Formatting: `#` starts a section heading; `[text](bold; italics; underline; color: red)` styles words. The **Formatting** pane lists the rest. Unknown names, styles or links block Save and are marked in the preview.
+
+## Current Season
+On the Dashboard's Rochester Tennis Connection row, **Current Season** decides which site's programs the public site shows first. **Auto** switches on its own a set number of days before each site's registration opens (the **?** shows the real dates); pick Indoor or Outdoor to override. It saves as soon as you pick.
+
+## What's New
+- The list shows current updates in the order they appear on Home (drag to reorder), then the expired ones, newest first. Chips show whether each is live, scheduled or expired, and whether it's on the banner or featured.
+- **Add Update** writes your own update: title, label, dates, images and text. **Promote Event** promotes one date of an event; its title comes from the event, and a blank Show Until ends it on the event's last day.
+- **Show After** chooses where a new update goes in the list.
+- From a row's menu: **Show On Banner** puts it in the strip across the top of Home (several banners take turns every 30 seconds), and **Feature On Home Page** makes it the large lead card. Only one update is featured at a time; featuring one replaces the other.
+- **Images:** add one or more; the first is the card's picture and clicking it opens all of them. **Image Shown As:** Thumbnail (a cropped picture above the text), Flyer (the whole picture, then the text), or for a promotion, Flyer that opens the event page. **Flyer Show %** sets how much of a tall flyer shows before it fades.
+- Put the line `[+ Show More](show-more)` in long text to cut the card there; visitors tap to read the rest. Text over about 400 characters without it gets a warning.
+- The **Home Page Preview** under each page shows the banner and What's New section with your unsaved changes.
+
+## Editing events
+- **Add One-Time Event** for something that happens once; **Add Recurring Event** for something that comes back (usually yearly). This can't be changed later.
+- An event holds what stays the same (title, who it's for, where). Each **occurrence** is one time it happens: dates, entry form, deadline, cost, text and thumbnail. For a recurring event, **Add Occurrence** starts from last time's text.
+- After an occurrence ends, its optional **Closing Summary** shows on the public page.
+- **Gallery (N)** on an occurrence opens its photos: drop photos in, drag to order, add captions.
+- Deleting an event deletes its occurrences and any What's New promotions of them.
+
+## Editing programs
+- Each site's programs are edited on that site's pages. The list groups Junior, Adult and Senior programs; drag to reorder, or use **Move To** to change group. **Enabled** in the row menu shows or hides a program on the public site. A yellow note under a program lists what's missing (levels, class times).
+- **Program Details** at the top of the list sets the site's Programs Start and registration dates.
+- A program is edited in four steps: **Details**, **Levels**, **Schedules**, **Weekly Hours**. **Save and Continue** saves that step only and opens the next; the last step offers **Save and Enable**. A new program stays Disabled until it has at least one level and a class time.
+- **Levels** and **sessions** edit in place in their grid; changes are marked New, Edited or Deleted with **Undo** until you save the step. While a row is open, the rest of the page waits.
+- **Schedules:** each schedule has its sessions (dates and skipped days as chips). **Weekly Hours:** a row per set of days, a column per level; **+** adds a class time (start and length).
+- **Schedule Session** in a program's row menu books a whole session on the courts (see [classes](#classes)).
+
+## Site sections
+- **Details:** the site's name, contact details, brochure, and its page photos.
+- **Membership:** fees, the guest fee, and the membership dues list.
+- **Booking Details:** how far ahead the public can book, the ball machine fee, and the court rates.
+- **Pro Shop:** price groups and their items (stringing, strings and so on). **Services** (Private Lessons, Parties, Birthday Parties) also have page text and photos and can't be deleted.
+- **Seasons & Hours** and **PCT Groups** are covered under [court bookings](#court-bookings).
+
+## Pros
+The list shows each pro with their photo; drag to order. **Enabled** in the row menu shows or hides them on the public site; a new pro starts hidden. The editor has their details, photo and **Bio**.
+
+## Home Page photos
+Choose and order the photos in the home page's **At the Club** carousel.
+
+## Media
+- **Media** holds every photo and document. **Show** picks a folder (Indoor, Outdoor, Pros, Pro Shop, Flyers, Shout-Outs, Miscellaneous), Events, or Documents.
+- Drop photos (JPEG, PNG or WebP, up to 15 MB, 30 at a time) on a folder. iPhone photos convert automatically; a HEIC file needs saving as a JPEG first. Photos are resized and their location data removed.
+- Click a photo to edit its caption, folder, date taken and **Crop** (which part stays in view when the photo is cut to fit: Top through Bottom), see where it's used, replace it with a new picture (which resets the Crop), or delete it.
+- Picking a photo for a page: the picker opens on the page's own folder, newest first, with a filter and search. **Upload New** adds a photo straight from the page.
+- **Delete Images…** selects up to 25 photos to delete at once. Deleting a photo removes it from every list and empties any field that used it (the confirm lists them). Removing a photo from a list only takes it off that list.
+- **Documents** (PDFs): **Add Document** gives it a title and web address. **Update File** swaps in a new PDF and keeps the address, so printed and shared links keep working. The brochure and entry-form pickers offer **Update Form** and **Upload New** too. A document in use can't be deleted.
+- **Add a Club Photo** (the camera button on a phone or tablet): take or choose several photos, caption each, and **Publish**. They go to today's event if one is running, or a folder you pick, else Miscellaneous.
+
+## Seasonal Maintenance Mode
+Used once a season to put the new brochure's prices, dues, programs and hours on the site all at once.
+1. **Start:** on the Dashboard, open the Indoor or Outdoor row's menu and choose **Seasonal Maintenance Mode**. The public site keeps showing the current values until you apply.
+2. **Edit:** that site's Details, Pro Shop, Seasons & Hours, Membership, Booking Details and Programs pages now edit a private draft; they show an amber **Maintenance** chip. Everything else, including the other site, special days and PCT Groups, still edits the live site. Photos and documents are never drafted: uploads and changes to them are live at once, and they can't be deleted while a draft is open.
+3. **Checklist:** the **Maintenance** button (it shows how many are done, like "2/6") lists each section to update. Everyone sees the same ticks. After saving a section, you're asked whether to mark it done.
+4. **Optional, AI Brochure Import:** the **AI** button walks through four steps: download the rules file, download the brochure PDF, give both to your own AI (ChatGPT, Claude, Copilot) with the short prompt shown, and upload the file it returns. **Process Results** lists every value that differs from the draft; untick any you don't want and press **Apply**. Values the AI wasn't sure of are flagged with what to check. **Not Imported** lists what didn't fit, and **AI Notes** the AI's remarks; both can be downloaded. Imported values still need each section opened, checked and ticked. Special days are never changed by an import.
+5. **Finish:** **Leave Maintenance Mode** (end of the checklist, or the row menu) shows what the draft changes. **Apply** (once every item is ticked) puts it all live at once; **Discard** throws the draft away. If the draft removes or renames a value that other text on the site uses, the dialog lists each place, and **Download Checklist** saves that list to work through.
+
+# Court bookings
+
+For front desk staff (the Bookings role) and Admins.
+
+## Where things are
+- **Court schedule:** the Courts link for each site (Indoor or Outdoor). Signed in, you always see the **Full Schedule**: courts across the top, half hours down the side, every booking with every name.
+- **The public** see only **Open Times**: a bar per court showing when it's free. They never see guests' names, and they see a member's name only if that member has **Display My Name on Reservations** turned on.
+- **Your name menu** (top right when signed in): Staff Dashboard, Edit for the page you're on, **Close Now** / **Reopen**, and Sign Out.
+- **Admin areas:** each site's **Seasons & Hours** (open hours and closures), **Booking Details** (rates), **PCT Groups**; and under Club: **Members** and **Reports**.
+
+## Finding a day
+- Tap the date to open a calendar, or use the week strip: ‹ and › move a week (or swipe sideways). **Today** brings you back.
+- The schedule refreshes itself every 2 minutes, so you don't need to reload.
+- On a phone you see two courts at a time; use ‹ › above the grid or swipe to see the others.
+
+## Booking a court
+There are three ways to start:
+- **Tap an open half hour** on the Full Schedule: that court and start time are filled in.
+- **60-Min / 90-Min Reservations:** the next three start times that still have room, with how many groups can play ("2 available 4pm-5pm"). Tap one to book it.
+- **Book Other Time:** a blank booking where you choose the start.
+
+The dialog always loads the latest bookings when it opens. Then:
+1. **Start and Length.** Length is 1, 1½ or 2 hours, or Other for an end time.
+2. **Courts.** The **Suggested** line proposes courts; **Use This** fills them in. Or pick from the court list, which shows how long each court is free. If no single court is free the whole time, the booking can move courts part way through ("At 5:30pm, use Court 3"). **Start Over** clears your court choices. The small schedule in the dialog shows what's around your booking.
+3. **Type:**
+   - **Reservation:** pick the players. Anyone can reserve.
+   - **Permanent Court Time (PCT):** pick the group, or No Group.
+   - **Class / Program:** pick the class (you can type a name that isn't listed).
+   - **Private Lesson:** pick the instructor if known; students are optional.
+   - **Closed:** closes one or more courts for a reason, such as a repair (see below).
+4. **Players** (Reservations and Private Lessons). Search by name. If the person isn't found, choose **Use '{name}' as a guest** and type their first and last name; they're added to the member list when you save, so next time you can just pick them.
+5. **Rate** for each player is chosen for you (No Charge members get No Charge; otherwise Court Time or Prime-Time by the start time). Change it if needed. **Custom** lets you type an hourly price.
+6. **Ball Machine** (Reservations): shows how many are free at that time.
+7. **Repeat** (PCT, classes, lessons): every week on that day, until a date within the season.
+8. **Desk Notes** are for staff only. **Court Display** (classes) is a short public line shown under the class name.
+9. **Save.** You may be asked to confirm:
+   - a player is already booked at that time (it's allowed: say yes if that's right);
+   - a new guest will be added, or a guest fee is waived.
+
+If someone else booked the same court a moment before you, the save says so and nothing is double booked. **Booking Saved** then shows a sentence to read to the caller ("Court 4 is booked Wednesday, November 4, from 4:00pm to 5:00pm.") and the details.
+
+## Guests, fees and payment
+- A player is a **member** for a booking only if they have a membership at that site. Everyone else is a **guest** and owes the guest fee.
+- To waive the guest fee for one booking (for example, a new member not yet in the list), turn off **Guest Fee** in that player's rate menu.
+- Mark how someone paid with the **Paid** button beside their rate: **Cash** or **Credit**. Members who don't pay at the desk are charged to their account.
+- **Payment Needed**, above the schedule, lists every guest still to pay that day (and guest ball machine fees, and drop-in visitors who owe). Tap a name and choose Cash or Credit; the name drops off the list. It works on any day, so you can catch up later.
+- The court fee is shared equally among the players; the ball machine is free when any player is a member at that site.
+
+## Changing or deleting a booking
+- Tap the **pencil** on a booking to edit it. Tapping the booking itself does nothing.
+- **Drag and drop:** hold a booking and drag it to another time or court on the same day. Green means it fits, red means it doesn't. Bookings that move courts part way, and repeating bookings, can't be dragged; edit them instead.
+- **Repeating bookings:** the pencil asks **Edit This One** (change just that date) or **Edit This and All That Follow** (only Court Display and Desk Notes for the rest). To change times or courts for the rest of a session, delete from that date forward and book again.
+- **Delete** is the trash can inside the edit dialog. You can add a reason. Deleting can't be undone; the club keeps a private record of what was deleted, with the reason.
+- **Changing the date:** a booking's date can't be edited. The only date change is **Reschedule**, from the list of bookings caught by a closure (see below).
+
+### Past days
+- You can book, edit, delete and record attendance from today back 4 days. Older days are read-only unless you're an Admin.
+- Once a booking is over, its type, class, PCT group and instructor can't change. Players, rates and payment still can.
+
+## Closures
+
+### One court (repairs)
+Book it as **Closed** with a reason. The dialog warns when the court already has bookings: those are cancelled, or shortened if they overlap the edge. If you can, reschedule reservations first. When you save (**Close and Notify**), it lists:
+- the bookings cancelled or shortened;
+- the players to contact: those with an email are emailed, the rest you call;
+- the PCT groups to tell (by name: look up who to call);
+- the pros to tell about their lessons, and the classes cancelled.
+
+### A whole site for the rest of today: Close Now
+From your name menu, **Close Now** closes the site from the current half hour to closing. Give a reason (it shows on the Home page). It lists the bookings in that time and who to tell, but **does not cancel them**. **Reopen** undoes it.
+
+### Planned closures and special hours (Seasons & Hours)
+On a site's **Seasons & Hours** page, **Schedule Exceptions** + Add offers:
+- **Closed:** a holiday, tournament, maintenance or weather, all day or for some hours.
+- **Special Hours:** different hours for those days.
+- **Extra Hours:** extra opening times.
+
+Each needs a reason. The Home page shows an alert from 7 days before until the last day. Exceptions take effect right away, even during Seasonal Maintenance.
+
+### Bookings caught by a closure
+Closing time never cancels bookings by itself. When a closure or a change to weekly hours leaves bookings outside open hours:
+- the exception (or season) shows a red count, and the dashboard shows the total;
+- its page lists them under **Member Bookings**, **PCT Groups** and **Programs / Events**, with who to tell;
+- for each, you can **Reschedule** (member bookings: pick a new date and courts), **Cancel** it, or **Cancel All**.
+
+A booking left in closed time and never cancelled isn't counted as played in reports. Deleting the closure puts those bookings back on the schedule as normal.
+
+## Seasons and hours
+Each site has seasons (for example Fall-Spring and Summer) with weekly open hours, a ball machine count and an optional note shown on the site page. These are part of Seasonal Maintenance: changes wait in the draft until it's applied. A day outside every season shows "Closed for the season".
+
+## Classes
+- **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
+- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Payment Needed.
+
+## PCT groups
+Each site's **PCT Groups** page lists groups with their members and upcoming bookings. A group needs a name and at least 2 members, each with a membership at that site; the group won't save otherwise, and that membership can't be removed while the person is in the group. Turn on **Display Name in Bookings** to show the group's name to the public; otherwise the public sees "PCT". PCT is paid for the season, so PCT bookings have no players or charges.
+
+## Members
+- **Club > Members** holds everyone: members and guests. Search by name, email or phone; filter to Members or Guests; download the list as a spreadsheet. Their **Activity** shows every booking they're on.
+- Each person has an Indoor and an Outdoor membership (or Guest), and No Charge per site, so someone can be a member at one site and a guest at the other. Reports use whether they were a member when the booking was made.
+- **Merge with Existing** (on a guest's row menu, when User Merge Support is on) merges a guest with no membership into an existing member: their bookings and payments move over and the duplicate is removed. Adding a person whose name already exists asks you to confirm.
+- The **Presentation** menu (Admins) switches between the simple and full membership screens for that browser. It changes only what's shown, not the data.
+
+## Reports (Admins)
+- **Guest Audit:** who visited as a guest in the last 7 days, 30 days or ever, with visits and guest fees paid, unpaid and waived.
+- **Bookings CSV:** every booking for a day, week or month as a spreadsheet, one row per player, with fees, payment and totals.
+
+## Court display
+A full-screen board for a desk monitor showing what's on each court now and later. Open it from **Court Display** on the dashboard or the Home page, drag it to the monitor and choose Full Screen. It updates itself, needs no sign-in, and shows only what the public may see.

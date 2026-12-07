@@ -3,7 +3,7 @@
 Started 2026-11-19. Features dropped, or built and hidden, that may be worth bringing back. Each entry says why it's out, what bringing it back takes, and anything kept for it. Nothing here is planned work until Terry moves it to a plan.
 
 ## Auto-schedule a class from its schedule (Terry, 2026-12-02)
-**Built and approved 2026-12-03.** See RTC-04 "Auto Schedule from a program" and RTC-15 step 17.
+**Built and approved 2026-12-03, reworked as Schedule Session by RTC-18.** See RTC-04 "Schedule Session from a program".
 
 ## Brochure draft extras
 **Deferred 2026-11-19 (Terry).** Brochure drafts ([RTC-12](RTC-12-Brochure-Drafts.md)) publish only when staff click Publish, and only signed-in staff can preview.
@@ -91,52 +91,43 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 ## Instructor-led groups (Terry, 2026-11-28)
 **Built in RTC-04 (2026-12-02) and approved 2026-12-03.** Normal programs can opt in to attendance on each Class/Program booking (Record Drop In Names, which also puts the program in the booking picker's Drop In Programs group). A separate Do Not List Class Publicly switch leaves a class out of the public menus and lists: the real per-visit classes record names but stay listed, and John's 4.5 Group (Demo) is hidden. The earlier ideas of a separate Group, Event or named Private Lesson are not needed. An attendee is someone staff actually recorded for that occurrence, not someone inferred from another list. RTC-10 question 11 asks about the guest fee, and question 15 asks whether the club ever wants to hide a class and whether **Instructor Led Drop Ins** should be their own kind of program.
 
-## PCT groups and their members (Terry, 2026-11-29)
-**Not built.** A PCT booking keeps only its Group Name; it has no players (RTC-04), so closing a court over a PCT booking can only name the group, with no one to contact or email.
+## Reaching PCT group members (Terry, 2026-11-29)
+**Not built.** PCT groups and their members exist (`PctGroup`, `PctGroupMember`, edited in each site's Admin > PCT Groups; RTC-04 "PCT groups"), and PCT bookings point at a group. But nothing uses the members yet: closing a court over a PCT booking (Closed's confirm and Booking Saved), Close Now and the Bookings Outside Open Hours table name only the group (`BookingClose.Tell`), and no email goes to its members. A No Group booking has no one to tell at all.
 
-**Bring back when** PCT is managed as a group: a PCT table (the group's name, its contact, linked members) that PCT bookings and their weekly series point at, so a series is managed per group and a cancellation can reach its members.
+**Bring back when** the desk wants to reach a group without looking it up: list each affected group's members with phone or email under "PCT Groups to Tell" and in the outside-hours table, and email those with an address once live booking email exists.
 
-## Booking history page (Terry, 2026-11-29)
-**Recorded, not shown.** Since RTC-15 step 8 every booking add, change, Paid and delete writes a `ContentHistory` row (`TableName` Booking, the booking's id and site, Before and After as the labels staff read: Time, Courts, Type, the type's field, Players with rate and Paid, Ball Machine, Desk Notes). Terry doesn't want history on the booking page or in its dialog.
+## Rain plan: moving outdoor classes and lessons inside
+**Deferred while the outdoor courts are out of use** (RTC-15 step 13, never built). Outdoor Class / Program and Private Lesson bookings sometimes move to the Indoor Site because of rain; staff need to flag that in seconds and the public need to see it at once. Kept for it: `Booking.MovedInside` with `MovedInsideBy` and `MovedInsideAt`, and `Booking.RainFromBookingId` (set to null when its booking is deleted). Nothing sets them, but every booking query already leaves `MovedInside` bookings out (schedule, Open Times, Payment Needed, ball machines, conflicts, Guest Audit), and the Bookings CSV marks them "Moved inside".
 
-**Bring back when** the admin Reports section (RTC-04 "Reports") is built: a booking history report there, Admin only, reading those rows. No Restore: putting back old times or courts would need the conflict check, so staff edit instead.
+**Bring back when** outdoor classes are running again. The plan:
+- **Which bookings:** only Class / Program and Private Lesson. Reservations and PCT are cancelled and rebooked by hand.
+- **Rain Plan** on the Outdoor Full Schedule (staff) lists that day's outdoor Class / Program and Private Lesson bookings, all ticked, with an optional "from" time for afternoon storms. **Move Inside** flags the ticked ones (that date only, never the series), then books indoor courts for each. The edit dialog of one such booking has **Move Inside (Rain)** for just that booking.
+- **Booking the indoor courts:** the booking dialog opens once per booking, earliest first, titled "Move Inside 1 of 3", prefilled with the type, date, start and length, and the program and instructor (Class / Program) or the instructor and players (Private Lesson). It tries a 1:1 match, the same number of indoor courts each free the whole time, picked by the Suggested logic, with courts taken earlier in the run counted as busy. If that doesn't fit, it ticks as many as it can up to the class's count and warns ("Junior Development uses 4 courts outdoors; only 3 are open indoors 9:00-10:30"); with none free all the time, nothing is ticked. **Save** books and moves on; **Skip** leaves the booking flagged with no indoor booking, for the desk. Each indoor booking stores `RainFromBookingId`; the staff schedule shows "Rain: from Outdoor courts 1-4" on it, and the public sees the class name as usual.
+- **Outdoor schedule:** a flagged block is hatched, labelled "Moved inside" with a cloud-rain icon (Terry's `Downloads\cloud-rain-solid-full.svg`), and its courts count as open in Open Times and the hero.
+- **Billing:** fee and ball machine figures skip a flagged booking (its indoor booking is billed); use counts its outdoor courts as open; the Bookings CSV lists it as "Moved inside".
+- **Home banner:** on automatically while any Class / Program that day is flagged, in the alert style above the hero: "Rain: today's outdoor classes are at the Indoor Site, 2700 Country Club Rd: Junior Development 9:00am, Tiny Tots 10:30am", with the Indoor desk phone; staff can edit the wording; it turns off at the end of the day. Private lessons aren't listed (the pro tells the student).
+- **Undo:** **Move Back Outside** on the same screen clears the flags and the banner, and lists the linked indoor bookings, ticked, deleting them on confirm.
+- **Checks:** a 3-court class with 3 indoor courts free gets them; a 4-court class with 3 free gets 3 and the warning; two overlapping classes never share an indoor court; a Reservation or PCT has no Move Inside; a moved lesson is billed once, as its indoor booking; the banner is gone the next day untouched.
+
+## BookingAudit report, if needed (Terry, 2026-11-29; reworked by RTC-18)
+**Recorded, not shown.** Since RTC-18 there is no booking history: a delete (with its scope, players, payments and the Reason typed) and a save that lowers a charge each write one `BookingAudit` row (RTC-07), which nothing reads yet. Terry doesn't want history on the booking page or in its dialog.
+
+**Bring back when** the club needs to look deleted bookings up (RTC-10 question 18): an Admin report in Reports reading `BookingAudit`, with `Details` read through `json_extract`. No restore.
 
 ## Guest merge (Terry, 2026-12-02)
 **Built, off by default for presentation.** Admins can expose Merge on guest rows through Presentation > User Merge Support in either site's username menu. The cookie is a display preference, not authorization. The direct route `/admin/club/members/merge/{id}` remains protected for Admin/Bookings staff even when the action is hidden.
 
 **What it does:** combine a duplicate guest such as T Aney with the existing member Terry Aney. Both people must be unmerged; the source must have no memberships and the target at least one. All source booking-player links move to the target, preserving booked names, member/guest snapshots, rates, guest fees, waivers and payments. New merges permanently delete the source Member row (Terry, 2026-12-02), in the same transaction as the link changes and audit records. It refuses when both people appear on the same booking. Contact details are not combined, and there is no undo-merge workflow.
 
-**Deletion and references:** the source contact snapshot and merge destination stay in ContentHistory, and the survivor's history records the merged guest. The deleted person's editor/activity/history URLs no longer open. Earlier merge aliases and PCT member-ID lists are redirected to the survivor, with duplicate group IDs removed. A remaining household-primary reference blocks merging; an active PCT group requires the target to be a member at that site's location. Existing soft-merged records are not purged retroactively; `MergedIntoMemberId` stays for legacy records. Historical booking snapshots and audit records are not purged.
+**Deletion and references (RTC-18):** there is no history, so nothing of the source remains but its moved references; the survivor keeps the earlier `CreatedAt` of the two. The deleted person's editor and activity URLs no longer open. Earlier merge aliases and `PctGroupMember` rows move to the survivor, dropping a group it is already in. A remaining household-primary reference blocks merging; an active PCT group requires the target to be a member at that site's location. Existing soft-merged records are not purged retroactively; `MergedIntoMemberId` stays for legacy records. Historical booking snapshots and audit records are not purged.
 
 **Enable normally when** duplicate guest entries cause enough staff work to justify it and the club accepts permanent source deletion and the same-booking conflict guard. Code remains in `src\Pages\Admin\Members\Merge.cshtml` and its PageModel. The presentation toggle demonstrates the implemented behavior without making it a normal staff menu item.
 
-## Audit delete functionality (Terry, 2026-12-02)
-**Future discussion, not a completed audit.** Review what Delete, Remove, Cancel and Merge actually do before deciding what should be retained, purged or rolled up.
+## Membership due Move To (RTC-18 decision 29, Terry 2026-12-06)
+**Not built.** Deleting a membership due that any membership uses is refused ("...To delete it, first move its members to another membership due, then try again.").
 
-Verified starting examples, not a complete inventory:
+**Bring back when** staff retire a due often enough that moving its members one at a time is real work: a **Move To** action on the due's row menu that moves every membership on it to another due of the same site, then allows the delete.
 
-| Area | Current behavior |
-|---|---|
-| Membership dues and PCT groups | Soft delete through `IsDeleted`; existing references and history remain. |
-| Bookings | Cancellation records `CancelledAt`; the booking and recorded player charges remain. |
-| A person's site membership | Choosing Guest physically removes that Membership row, retaining the person and bookings. Removing a primary's membership requires confirmation when dependents must be detached. |
-| Merged guest | New merges physically delete the source Member after moving references; audit snapshots remain. Older soft-merged records are retained pending the broader audit. |
-| Brochure draft discard | Deletes the draft database file and associated draft metadata. |
-
-Questions for the later audit:
-- Inventory each delete path: soft or physical, restoration support, dependent records/files, and the staff-facing wording. Check foreign keys and references held in JSON, not only database constraints.
-- Decide retention periods and purge eligibility for bookings, payments/fee snapshots, old memberships, duplicate contacts and history. Separate operational needs from any club accounting or retention requirements.
-- Decide whether an annual or seasonal close needs exports, archives or summary rollups. Identify which detailed records must remain for reporting, corrections and disputes before replacing them with totals.
-- Include personal data in historical snapshots, draft copies, backups and exports; deleting a live contact does not erase those copies.
-- Define safe purge operation: impact preview, permissions, confirmation, backup/recovery and how reports remain consistent. No new automatic purge or rollup is approved by this note.
-
-## Series gaps: check and fill (Terry, 2026-12-05)
-**Terry's idea:** "to let an edit booking on series check dates of program and detect misses and offer a 'fill in gaps' type feature?  But not sure."
-
-**Claude's ideas:**
-- A cheap first step: a read-only list of a class's program dates with no booking; staff book them by hand.
-- The fuller step: from Edit Booking on a series date, pick which missing dates to book on the series' courts, with Auto Schedule's conflict list.
-- A missed date can't be told from a deliberate cancellation (a holiday) once deletes are hard, and a moved class looks like a gap, so staff would choose the dates; never fill automatically.
-- A "delete all upcoming classes" action for a class choice, followed by a fresh Auto Schedule run, may cover the same need.
-
-**Bring back when** the club asks (RTC-10 question 18) or staff find missed classes. Related decisions are under discussion in [RTC-17](RTC-17-Booking-Delete-Edit-and-Auto-Schedule.md).
+## Superseded by RTC-18 (2026-12-05)
+- **Audit delete functionality** (Terry, 2026-12-02): RTC-18 decided every delete path. Bookings, most content rows, images and documents hard delete; only `SiteProgram`, `PctGroup`, `Event` and `CourtRate` keep a hidden `IsDeleted`; a booking delete leaves only a `BookingAudit` row. Retention, purges and seasonal rollups remain open if the club ever needs them.
+- **Series gaps: check and fill** (Terry, 2026-12-05): dropped. A series has no gap logic; to redo the rest of a session, staff delete from a date forward and run Schedule Session again, or book by hand.

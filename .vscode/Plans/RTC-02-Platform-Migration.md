@@ -58,7 +58,7 @@ RTC/
 Every table, column and decision is in [RTC-07](RTC-07-Schema.md). Reservation behaviour is in [RTC-04](RTC-04-Court-Reservations.md).
 
 ## Import (one time)
-The source-to-table mapping and the review report are in [RTC-06](RTC-06-Data-Migration.md). In short:
+The source-to-table mapping and the review report are in [RTC-06](Implemented/RTC-06-Data-Migration.md). In short:
 - `tools/Rtc.Import` reads `rtcsettings.json` with the existing model shape and writes the RTC-07 tables.
   - HTML in content (`p`, `li`, `img` blocks, `<b>`, `<a>`, `<br/>`) becomes markdown.
   - Sessions and schedules are parsed into the `SiteProgram` JSON columns, with real dates and times.
@@ -87,7 +87,7 @@ Every phase follows the pattern-first rule in [RTC-00](RTC-00-Goals-and-Decision
 
 The data comes first, then the screens staff use to edit it, then the public pages that show it. That way the schema is proven against real content before any page depends on it, and Terry sees the admin screens with real data before the public side is finished.
 
-1. **Data:** create the repo with the solution skeleton and `RtcDbContext`. Settle the schema against today's content, then build the importer and review its report ([RTC-06](RTC-06-Data-Migration.md)). No pages yet.
+1. **Data:** create the repo with the solution skeleton and `RtcDbContext`. Settle the schema against today's content, then build the importer and review its report ([RTC-06](Implemented/RTC-06-Data-Migration.md)). No pages yet.
 2. **Staff sign-in and admin:** emailed-code login, the admin forms for every content table, uploads and edit history ([RTC-03](RTC-03-Staff-Login-and-Content-Admin.md)), all working on the imported data. Admin uses its own plain layout on stock Bootstrap. The email provider is deferred to Phase 5: a stub email service is registered in DI, and with a debugger attached sign-in codes go to the Debug Console.
 3. **Public pages:** the layout and `rtc.css` lifted from the prototype, and every public page reading from the database to match today's content.
 4. **Reservations:** courts, bookings, series, site hours, the rain plan, and the public and staff grids ([RTC-04](RTC-04-Court-Reservations.md)).
