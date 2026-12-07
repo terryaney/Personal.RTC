@@ -126,7 +126,7 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 
 		if ( await ( opened ?? db ).Memberships.AnyAsync( m => m.MembershipDueId == id ) )
 		{
-			TempData[ "Error" ] = $"{due.Label} is in use. Move its members to another membership first.";
+			TempData[ "Error" ] = $"You cannot delete '{due.Label}' membership due because it is in use. To delete it, first move its members to another membership due, then try again.";
 			return RedirectToPage();
 		}
 

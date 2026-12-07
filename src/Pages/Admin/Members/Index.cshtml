@@ -19,7 +19,7 @@ else
 		<table class="admin-table admin-table-sortable">
 			<thead>
 				<tr>
-					@foreach ( var column in new[] { ( Key: "name", Label: "Name" ), ( Key: "contact", Label: "Contact" ), ( Key: "indoor", Label: "Indoor" ), ( Key: "outdoor", Label: "Outdoor" ) } )
+					@foreach ( var column in new[] { ( Key: "name", Label: "Name" ), ( Key: "contact", Label: "Contact" ), ( Key: "indoor", Label: "Indoor" ), ( Key: "outdoor", Label: "Outdoor" ), ( Key: "created", Label: "Created" ) } )
 					{
 						<th scope="col" aria-sort="@Model.SortOrder( column.Key )">
 							<a href="@Model.SortUrl( column.Key )" class="d-inline-flex align-items-center gap-1 text-decoration-none" aria-label="Sort by @column.Label @( Model.SortOrder( column.Key ) == "ascending" ? "descending" : "ascending" )">
@@ -60,6 +60,7 @@ else
 								</div>
 							</td>
 						}
+						<td data-label="Created">@IndexModel.CreatedLabel( member.CreatedAt )</td>
 					</tr>
 				}
 			</tbody>

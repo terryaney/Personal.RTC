@@ -4,6 +4,7 @@
 	ViewData[ "Title" ] = $"Merge {Model.GuestName}";
 	ViewData[ "CancelUrl" ] = Model.BackUrl;
 }
+<p class="small text-body-secondary">@Model.GuestName was created @( Model.GuestCreatedAt == default ? "on an unknown date" : $"on {IndexModel.CreatedLabel( Model.GuestCreatedAt )}" ).</p>
 <p>Move @Model.GuestName's booking records to an existing member, then permanently delete the duplicate guest record. Names as booked, guest fees, waivers and payments stay unchanged. Audit history is retained.</p>
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-confirm="Merge this guest into the selected member and permanently delete the duplicate guest record? This cannot be undone." data-confirm-title="Merge and Delete Guest?" data-confirm-button="Merge and Delete">
 	<input type="hidden" asp-for="ReturnUrl" />
@@ -13,7 +14,9 @@
 			<option value="">Choose a Member</option>
 			@foreach ( var member in Model.Choices )
 			{
-				<option value="@member.Id" data-note="@member.Email">@member.FirstName @member.LastName</option>
+				var created = IndexModel.CreatedLabel( member.CreatedAt );
+				var note = string.Join( " · ", new[] { member.Email, created.Length > 0 ? $"Created {created}" : null }.Where( n => !string.IsNullOrEmpty( n ) ) );
+				<option value="@member.Id" data-note="@note">@member.FirstName @member.LastName</option>
 			}
 		</select>
 		<span asp-validation-for="MemberId"></span>

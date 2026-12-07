@@ -8,15 +8,13 @@ internal static class AutoSchedule
 	internal const string NoUpcomingClasses = "There are no upcoming classes on those dates.";
 	internal const string UnalignedClasses = "The class times don't form a continuous block that starts and ends on the hour or half-hour.";
 
-	internal sealed record Result( int Booked, IReadOnlyList<Conflict> Conflicts, string? Error = null, bool RequiresConfirmation = false, Status? State = null );
+	internal sealed record Result( int Booked, IReadOnlyList<Conflict> Conflicts, string? Error = null, bool RequiresConfirmation = false );
 	internal sealed record Conflict( DateOnly Date, string Time, string Reason );
 	internal sealed record WeeklyTime( DayOfWeek Day, TimeOnly Start, TimeOnly End );
 	/// <summary>What's scheduled on its own in a schedule: a level's weekly rows, or one special day's times for that level.</summary>
-	internal sealed record Choice( ProgramLevel Level, HoursRow? Special = null, DateOnly? StartsOn = null )
+	internal sealed record Choice( ProgramLevel Level, HoursRow? Special = null )
 	{
 		internal string? SpecialKey => Special?.Key;
-		internal Choice Starting( IEnumerable<SpecialDayStart> starts ) =>
-			this with { StartsOn = starts.SingleOrDefault( s => s.SpecialKey == SpecialKey && s.LevelKey == Level.Key )?.StartsOn };
 		internal bool Is( WeeklyClass c ) => c.Level.Key == Level.Key && c.Special?.Key == SpecialKey;
 		internal bool Is( WeeklyBlock b ) => Is( b.Classes[ 0 ] );
 	}
@@ -35,10 +33,9 @@ internal static class AutoSchedule
 	}
 	internal sealed record ScheduleWeek( ProgramSchedule Schedule, IReadOnlyList<WeeklyBlock> Blocks, IReadOnlyList<WeeklyClass> Ungrouped );
 	internal sealed record Occurrence( WeeklyTime Time, DateOnly Date );
-	internal enum Status { Ready, Remaining, PreviouslySkipped, Complete }
 	internal sealed record ClassBooking( int ProgramId, string? ScheduleKey, string? LevelKey, string? SpecialKey, DateOnly Date, TimeOnly Start, TimeOnly End,
-		int? SeriesId, int[] Courts, bool IsSeriesOnly = false );
-	internal sealed record Plan( IReadOnlyList<Occurrence> Missing, Status Status, string? Error );
+		int? SeriesId, int[] Courts );
+	internal sealed record Plan( IReadOnlyList<Occurrence> Dates, string? Error );
 
 	internal static IQueryable<Booking> ClassBookings( RtcDbContext db, int siteId ) =>
 		db.Bookings.AsNoTracking().Where( b => b.SiteId == siteId && b.SiteProgramId != null && b.Type == BookingType.Program );
@@ -48,22 +45,11 @@ internal static class AutoSchedule
 		if ( programId is { } id ) bookings = bookings.Where( b => b.SiteProgramId == id );
 		var rows = await bookings.Select( b => new
 		{
-			ProgramId = b.Type == BookingType.Program ? b.SiteProgramId : null,
-			b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.SeriesId,
+			ProgramId = b.SiteProgramId!.Value, b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.SeriesId,
 			Courts = b.Segments.OrderBy( s => s.Court.Number ).Select( s => s.Court.Number ).ToArray()
 		} ).ToListAsync();
-		var found = new List<ClassBooking>();
-		foreach ( var b in rows )
-		{
-			if ( b.ProgramId is { } actual && ( programId is null || programId == actual ) )
-				found.Add( new( actual, b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.SeriesId, b.Courts ) );
-		}
-		return found;
+		return [ .. rows.Select( b => new ClassBooking( b.ProgramId, b.ProgramScheduleKey, b.ProgramLevelKey, b.ProgramSpecialKey, b.Date, b.Start, b.End, b.SeriesId, b.Courts ) ) ];
 	}
-
-	internal static IQueryable<BookingSeries> UpcomingSeries( RtcDbContext db, int siteId, DateOnly today ) =>
-		db.BookingSeries.Where( s => s.SiteId == siteId && s.Type == BookingType.Program && s.SiteProgramId != null
-			&& s.LastDate >= today );
 
 	internal static async Task<DateRange> DefaultRangeAsync( RtcDbContext db, int siteId, DateOnly today )
 	{
@@ -73,28 +59,51 @@ internal static class AutoSchedule
 		return new DateRange { First = first, Last = season?.LastDate ?? first };
 	}
 
-	internal static Plan BuildPlan( IReadOnlyList<ScheduleWeek> weeks, ScheduleWeek week, Choice choice, DateOnly? first, DateOnly? last, DateTime now,
-		IEnumerable<ClassBooking> bookings, IEnumerable<BookingSeries> series )
+	/// <returns>The schedule's sessions, or one session from <paramref name="first"/> through <paramref name="last"/> when it has none.</returns>
+	internal static IReadOnlyList<ProgramSession> Sessions( ProgramSchedule schedule, DateOnly first, DateOnly last ) =>
+		schedule.Sessions.Count > 0 ? schedule.Sessions : [ new ProgramSession { Name = schedule.Name, Ranges = [ new DateRange { First = first, Last = last } ] } ];
+
+	/// <returns>The first date in <paramref name="range"/> the choice still has a class, or the range's first date when it has none.</returns>
+	internal static DateOnly FirstClassDate( ScheduleWeek week, Choice choice, DateRange range, DateTime now ) =>
+		BuildPlan( week, choice, Sessions( week.Schedule, range.First, range.Last ), now ).Dates is [ var first, .. ] ? first.Date : range.First;
+
+	/// <returns>The sessions staff can pick, by their index in the schedule: those with a date today or later.</returns>
+	internal static IEnumerable<(int Index, ProgramSession Session)> UpcomingSessions( ProgramSchedule schedule, DateOnly today ) =>
+		schedule.Sessions.Select( ( session, index ) => ( index, session ) ).Where( s => s.session.Ranges.Any( r => r.Last >= today ) );
+
+	internal static Plan BuildPlan( ScheduleWeek week, Choice choice, IEnumerable<ProgramSession> sessions, DateTime now )
 	{
 		var ungrouped = week.Ungrouped.Where( choice.Is ).ToList();
-		if ( ungrouped.Any( c => c.Time.End <= c.Time.Start ) ) return new( [], Status.Ready, "A class ends at or before it starts." );
-		if ( ungrouped.Count > 0 ) return new( [], Status.Ready, UnalignedClasses );
+		if ( ungrouped.Any( c => c.Time.End <= c.Time.Start ) ) return new( [], "A class ends at or before it starts." );
+		if ( ungrouped.Count > 0 ) return new( [], UnalignedClasses );
 		var times = week.Blocks.Where( choice.Is ).Select( b => b.Time ).ToList();
-		if ( times.Count == 0 ) return new( [], Status.Ready, "Add weekly hours for this level first." );
+		if ( times.Count == 0 ) return new( [], "Add weekly hours for this level first." );
 
-		var dates = times.SelectMany( slot => Dates( week.Schedule, slot.Day, FirstDay( slot, now ), first, last )
-			.Select( date => new Occurrence( slot, date ) ) ).Where( o => choice.StartsOn is not { } start || o.Date >= start )
+		var dates = times.SelectMany( slot => Dates( sessions, slot.Day, FirstDay( slot, now ) ).Select( date => new Occurrence( slot, date ) ) )
 			.OrderBy( o => o.Date ).ThenBy( o => o.Time.Start ).ToList();
-		if ( dates.Count == 0 ) return new( [], Status.Ready, NoUpcomingClasses );
-
-		var upcoming = bookings.Where( b => b.Date >= DateOnly.FromDateTime( now ) ).ToList();
-		var booked = MatchingBookings( weeks, week, choice, upcoming ).Select( b => ScheduledOccurrence( b.Date, b.Start, b.End ) ).ToHashSet();
-		var missing = dates.Where( d => !booked.Contains( d ) ).ToList();
-		if ( missing.Count == 0 ) return new( missing, Status.Complete, null );
-		var missingSet = missing.ToHashSet();
-		var skipped = series.Any( s => s.SkippedDates.Any( d => missingSet.Contains( ScheduledOccurrence( d, s.Start, s.End ) ) ) );
-		return new( missing, skipped ? Status.PreviouslySkipped : missing.Count < dates.Count ? Status.Remaining : Status.Ready, null );
+		return dates.Count == 0 ? new( [], NoUpcomingClasses ) : new( dates, null );
 	}
+
+	/// <returns>This choice's bookings from today or the session's first date, whichever is later, with no end date; Schedule Session refuses to run while there are any.</returns>
+	internal static List<ClassBooking> Booked( SiteProgram program, ProgramSchedule schedule, Choice choice, ProgramSession session, DateOnly today,
+		IEnumerable<ClassBooking> bookings )
+	{
+		var from = session.Ranges.Count == 0 ? today : new[] { today, session.Ranges.Min( r => r.First ) }.Max();
+		return [ .. bookings.Where( b => b.Date >= from
+			&& ( b.ScheduleKey == schedule.Key || b.ScheduleKey is null && program.Schedules.Count == 1 )
+			&& ( b.LevelKey == choice.Level.Key || b.LevelKey is null && program.Levels.Count == 1 )
+			&& b.SpecialKey == choice.SpecialKey ).OrderBy( b => b.Date ).ThenBy( b => b.Start ) ];
+	}
+
+	internal const string FutureBookingsRule = "Schedule Session can only schedule from today forward when this class has no future bookings.";
+	internal const string FutureBookingsWaysOn = "Book the class by hand on the Courts page, managing its dates and skips yourself, or delete the future bookings and use Schedule Session again.";
+
+	internal static string AlreadyBooked( IReadOnlyList<ClassBooking> booked ) =>
+		$"{FutureBookingsRule} It has {( booked.Count == 1 ? "1 future booking" : $"{booked.Count} future bookings" )}, starting {booked[ 0 ].Date:ddd, MMM d, yyyy}. {FutureBookingsWaysOn}";
+
+	internal static string Describe( ClassBooking booking ) =>
+		$"{booking.Date:ddd, MMM d, yyyy}, {OpenTimes.Range( Minutes( booking.Start ), Minutes( booking.End ) )}"
+		+ ( booking.Courts.Length switch { 0 => "", 1 => $", Court {booking.Courts[ 0 ]}", _ => $", Courts {string.Join( ", ", booking.Courts.Order() )}" } );
 
 	internal static bool HasUnbookedUnalignedStart( IReadOnlyList<ScheduleWeek> weeks, bool singleLevel, DateOnly first, DateOnly last, DateTime now,
 		IEnumerable<ClassBooking> bookings )
@@ -103,14 +112,14 @@ internal static class AutoSchedule
 			from lesson in week.Ungrouped
 			let time = lesson.Time
 			where time.End > time.Start && QuarterHour( time.Start ) && QuarterHour( time.End )
-			let dates = Dates( week.Schedule, time.Day, FirstDay( time, now ), first, last )
+			let dates = Dates( Sessions( week.Schedule, first, last ), time.Day, FirstDay( time, now ) )
 			where dates.Count > 0
 			orderby dates[ 0 ], time.Start
 			select ( week.Schedule, Lesson: lesson, Date: dates[ 0 ] ) ).ToList();
 		if ( starts.Count == 0 ) return false;
 
 		var earliest = starts[ 0 ];
-		var onDate = bookings.Where( b => b.Date == earliest.Date && !b.IsSeriesOnly ).ToList();
+		var onDate = bookings.Where( b => b.Date == earliest.Date ).ToList();
 		return starts.TakeWhile( s => s.Date == earliest.Date && s.Lesson.Time.Start == earliest.Lesson.Time.Start ).Any( s =>
 			!onDate.Any( b => ( b.ScheduleKey == s.Schedule.Key || b.ScheduleKey is null && weeks.Count == 1 )
 				&& ( b.LevelKey == s.Lesson.Level.Key || b.LevelKey is null && singleLevel )
@@ -125,25 +134,46 @@ internal static class AutoSchedule
 		return last > await BookingRepeat.MaxUntilAsync( db, program.SiteId, first.Value ) ? "End the date range within the site's season." : null;
 	}
 
-	internal static int[] SuggestedCourts( IReadOnlyList<ScheduleWeek> weeks, ScheduleWeek week, Choice choice, Occurrence first,
-		IEnumerable<ClassBooking> bookings, IEnumerable<BookingSeries> series )
-	{
-		var pending = series.FirstOrDefault( s => s.Start == first.Time.Start && s.End == first.Time.End && s.SkippedDates.Contains( first.Date ) );
-		if ( pending is not null ) return [ .. pending.PlannedCourts.Select( c => c.Number ).Distinct().Order() ];
+	/// <returns>The session staff picked, or From and Through as one session for a schedule without sessions; null when the pick is gone or past.</returns>
+	internal static ProgramSession? Session( ProgramSchedule schedule, int? index, DateOnly? first, DateOnly? last, DateOnly today ) =>
+		schedule.Sessions.Count == 0 ? Sessions( schedule, first!.Value, last!.Value )[ 0 ]
+		: UpcomingSessions( schedule, today ).Where( s => s.Index == index ).Select( s => s.Session ).FirstOrDefault();
 
-		var booked = MatchingBookings( weeks, week, choice, bookings ).Where( b => b.Courts.Length > 0 )
-			.OrderByDescending( b => b.Date.DayOfWeek == first.Time.Day && b.Start == first.Time.Start && b.End == first.Time.End )
-			.ThenBy( b => Math.Abs( b.Date.DayNumber - first.Date.DayNumber ) ).ThenByDescending( b => b.Date ).FirstOrDefault();
-		return booked?.Courts ?? [];
+	/// <returns>The weekdays the plan books, Monday first.</returns>
+	internal static IReadOnlyList<DayOfWeek> Days( Plan plan ) => [ .. plan.Dates.Select( o => o.Time.Day ).Distinct().OrderBy( Weekday ) ];
+
+	internal static int Weekday( DayOfWeek day ) => ( (int)day + 6 ) % 7;
+
+	/// <returns>For each weekday of the plan, why each court can't take its first class date: "booked", "closed" for a Closed booking, or the site's reason when it isn't open then.</returns>
+	internal static async Task<Dictionary<DayOfWeek, Dictionary<int, string>>> CourtProblemsAsync( RtcDbContext db, Site site, Plan plan, IReadOnlyList<int> courts )
+	{
+		var problems = Days( plan ).ToDictionary( d => d, _ => new Dictionary<int, string>() );
+		var firsts = problems.Keys.ToDictionary( d => d, d => plan.Dates.Where( o => o.Time.Day == d ).Select( o => o.Date ).Min() );
+		if ( firsts.Count == 0 ) return problems;
+
+		var dates = firsts.Values.Distinct().ToList();
+		var hours = await SiteHours.LoadAsync( db, dates.Min(), dates.Max() );
+		var held = await db.BookingSegments.AsNoTracking()
+			.Where( s => s.Booking.SiteId == site.Id && dates.Contains( s.Booking.Date ) && !s.Booking.MovedInside && courts.Contains( s.Court.Number ) )
+			.Select( s => new { s.Booking.Date, Court = s.Court.Number, s.Start, s.End, s.Booking.Type } )
+			.ToListAsync();
+		foreach ( var (day, byCourt) in problems )
+		{
+			var times = plan.Dates.Where( o => o.Date == firsts[ day ] ).Select( o => o.Time ).ToList();
+			var notOpen = times.Select( t => BookingRepeat.NotOpen( hours.For( site.Id, firsts[ day ] ), Minutes( t.Start ), Minutes( t.End ) ) ).FirstOrDefault( why => why is not null );
+			foreach ( var court in courts )
+			{
+				var hit = held.Where( h => h.Court == court && h.Date == firsts[ day ] && times.Any( t => h.Start < t.End && h.End > t.Start ) )
+					.Select( h => h.Type == BookingType.Closed ? "closed" : "booked" ).OrderDescending().FirstOrDefault();
+				if ( ( notOpen ?? hit ) is { } why ) byCourt[ court ] = why;
+			}
+		}
+		return problems;
 	}
 
-	internal static IEnumerable<BookingSeries> ForChoice( SiteProgram program, ProgramSchedule schedule, Choice choice, IEnumerable<BookingSeries> series ) =>
-		series.Where( s => ( s.ProgramScheduleKey == schedule.Key || s.ProgramScheduleKey is null && program.Schedules.Count == 1 )
-			&& ( s.ProgramLevelKey == choice.Level.Key || s.ProgramLevelKey is null && program.Levels.Count == 1 )
-			&& s.ProgramSpecialKey == choice.SpecialKey );
-
-	internal static async Task<Result> RunAsync( RtcDbContext db, SiteProgram program, ProgramSchedule schedule, Choice choice, int[]? courtNumbers,
-		DateOnly? first, DateOnly? last, bool confirmed, string staff, DateTime now )
+	/// <param name="courtsByDay">The courts picked for each weekday; every weekday the plan books needs at least one.</param>
+	internal static async Task<Result> RunAsync( RtcDbContext db, SiteProgram program, ProgramSchedule schedule, Choice choice, int? sessionIndex,
+		IReadOnlyDictionary<DayOfWeek, int[]>? courtsByDay, DateOnly? first, DateOnly? last, bool confirmed, string staff, DateTime now )
 	{
 		var level = choice.Level;
 		var today = DateOnly.FromDateTime( now );
@@ -152,100 +182,65 @@ internal static class AutoSchedule
 		try
 		{
 			if ( await RangeErrorAsync( db, program, schedule, today, first, last ) is { } rangeError ) return Error( rangeError );
-			var scopeFirst = await SeriesScopeStartAsync( db, program.SiteId, schedule, first, today );
-			var series = ForChoice( program, schedule, choice, await UpcomingSeries( db, program.SiteId, scopeFirst < today ? scopeFirst : today )
-				.Where( s => s.SiteProgramId == program.Id ).ToListAsync() ).ToList();
-			var classBookings = ClassBookings( db, program.SiteId ).Where( b => b.Date >= today );
-			var bookings = await LoadBookingsAsync( classBookings, program.Id );
+			if ( Session( schedule, sessionIndex, first, last, today ) is not { } session ) return Error( "Choose a session." );
 			var weeks = Weeks( program );
 			var week = weeks.Single( w => w.Schedule.Key == schedule.Key );
-			var plan = BuildPlan( weeks, week, choice, first, last, now, bookings, series );
+			var bookings = await LoadBookingsAsync( ClassBookings( db, program.SiteId ).Where( b => b.Date >= today ), program.Id );
+			if ( Booked( program, schedule, choice, session, today, bookings ) is { Count: > 0 } booked ) return Error( AlreadyBooked( booked ) );
+			var plan = BuildPlan( week, choice, [ session ], now );
 			if ( plan.Error is { } planError ) return Error( planError );
-			var savedStart = await db.SpecialDayStarts.SingleOrDefaultAsync( s => s.SiteProgramId == program.Id && s.SpecialKey == choice.SpecialKey && s.LevelKey == level.Key );
-			var startChanged = savedStart?.StartsOn != choice.StartsOn;
-			// A new start date can leave nothing to book and still has to be saved, with no courts chosen.
-			if ( ( plan.Missing.Count > 0 || !startChanged ) && ( courtNumbers is not { Length: > 0 } || courtNumbers.Any( c => !courts.ContainsKey( c ) ) ) )
-				return Error( "Choose one or more active courts at this site." );
-			var seriesIds = series.Select( s => s.Id ).ToArray();
-			var bookedCourts = ( await ClassBookings( db, program.SiteId ).Where( b => b.SeriesId != null && seriesIds.Contains( b.SeriesId.Value )
-				&& !b.MovedInside )
-				.Select( b => new { Id = b.SeriesId!.Value, Courts = b.Segments.OrderBy( s => s.Court.Number )
-					.Select( s => new SeriesCourt( s.Court.Number, s.Start, s.End ) ).ToList() } ).ToListAsync() ).ToLookup( b => b.Id, b => b.Courts );
-			var numbers = ( courtNumbers ?? [] ).Distinct().Order().ToArray();
+			var picked = new Dictionary<DayOfWeek, int[]>();
+			foreach ( var day in Days( plan ) )
+			{
+				if ( courtsByDay?.GetValueOrDefault( day ) is not { Length: > 0 } dayCourts || dayCourts.Any( c => !courts.ContainsKey( c ) ) )
+					return Error( $"Choose one or more active courts at this site for {day}." );
+				picked[ day ] = [ .. dayCourts.Distinct().Order() ];
+			}
+			var problems = await CourtProblemsAsync( db, program.Site, plan, [ .. courts.Keys ] );
+			foreach ( var (day, numbers) in picked )
+			{
+				if ( numbers.FirstOrDefault( problems[ day ].ContainsKey ) is var bad and > 0 )
+				{
+					return Error( $"Court {bad} can't take the first {day} class, {plan.Dates.First( o => o.Time.Day == day ).Date:ddd, MMM d}: {problems[ day ][ bad ]}. Choose other courts for {day}." );
+				}
+			}
+
 			var holds = new Dictionary<(DateOnly Date, int Court, int Slot), BookingSeries>();
-			var plans = new List<(BookingSeries Series, DateOnly LastDate, List<SeriesCourt> Courts, List<DateOnly> Free, List<DateOnly> Skipped)>();
+			var runs = new List<(BookingSeries Series, List<DateOnly> Free)>();
 			var conflicts = new List<Conflict>();
 			var blocks = week.Blocks.Where( choice.Is ).ToDictionary( b => b.Time );
-			foreach ( var group in plan.Missing.OrderBy( o => o.Time.Day ).ThenBy( o => o.Time.Start ).ThenBy( o => o.Time.End ).GroupBy( o => o.Time ) )
+			var namedLevel = program.Levels.Count > 1 ? level : null;
+			foreach ( var group in plan.Dates.OrderBy( o => o.Time.Day ).ThenBy( o => o.Time.Start ).ThenBy( o => o.Time.End ).GroupBy( o => o.Time ) )
 			{
 				var slot = group.Key;
-				var plannedCourts = numbers.Select( n => new SeriesCourt( n, slot.Start, slot.End ) ).ToList();
-				var sameTime = series.Where( s => s.Start == slot.Start && s.End == slot.End ).ToList();
-				var skippedBy = ( from run in sameTime
-					from date in run.SkippedDates
-					select ( Date: date, Series: run ) ).ToLookup( x => x.Date, x => x.Series );
-				var lastDate = group.Max( o => o.Date );
-				var candidates = sameTime.Where( s => s.Weekdays == BookingDialog.DayFlag( lastDate ) && s.LastDate >= scopeFirst && s.FirstDate <= lastDate ).Take( 2 ).ToArray();
-				var extend = candidates is [var sole] && sole.LastDate < lastDate && SameCourts( sole, bookedCourts[ sole.Id ], plannedCourts ) ? sole : null;
-				foreach ( var datesBySeries in group.GroupBy( o => Target( o.Date ) ) )
+				var dates = group.Select( o => o.Date ).ToList();
+				var run = new BookingSeries
 				{
-					var dates = datesBySeries.Select( o => o.Date ).ToList();
-					var namedLevel = program.Levels.Count > 1 ? level : null;
-					var run = datesBySeries.Key ?? new BookingSeries
-					{
-						SiteId = program.SiteId, FirstDate = dates[ 0 ], LastDate = dates[ ^1 ], Weekdays = BookingDialog.DayFlag( dates[ 0 ] ),
-						Start = slot.Start, End = slot.End, Type = BookingType.Program, SiteProgramId = program.Id, ProgramScheduleKey = schedule.Key,
-						ProgramLevelKey = namedLevel?.Key, ProgramName = program.Name, ProgramSchedule = schedule.Name, ProgramLevel = namedLevel?.Name,
-						ProgramSpecialKey = choice.SpecialKey, ProgramSpecial = choice.Special?.Label,
-						CourtDisplay = blocks[ slot ].CourtDisplay, PlannedCourts = plannedCourts, CreatedBy = staff, CreatedAt = now
-					};
-					var (free, blocked) = await CheckDatesAsync( db, program.Site, run, plannedCourts, dates, holds );
-					plans.Add( ( run, dates[ ^1 ], plannedCourts, free, [ .. blocked.Select( s => s.Date ) ] ) );
-					conflicts.AddRange( blocked.Select( s => new Conflict( s.Date, OpenTimes.Range( Minutes( run.Start ), Minutes( run.End ) ), s.Why ) ) );
-				}
-
-				BookingSeries? Target( DateOnly date )
-				{
-					var pending = skippedBy[ date ].Take( 2 ).ToArray();
-					if ( pending.Length > 0 )
-						return pending is [var original] && original.PlannedCourts.OrderBy( c => c.Number ).SequenceEqual( plannedCourts ) ? original : null;
-					return extend is not null && date > extend.LastDate ? extend : null;
-				}
+					SiteId = program.SiteId, FirstDate = dates[ 0 ], LastDate = dates[ ^1 ], Weekdays = BookingDialog.DayFlag( dates[ 0 ] ),
+					Start = slot.Start, End = slot.End, Type = BookingType.Program, SiteProgramId = program.Id, ProgramScheduleKey = schedule.Key,
+					ProgramLevelKey = namedLevel?.Key, ProgramName = program.Name, ProgramSchedule = schedule.Name, ProgramLevel = namedLevel?.Name,
+					ProgramSpecialKey = choice.SpecialKey, ProgramSpecial = choice.Special?.Label,
+					CourtDisplay = blocks[ slot ].CourtDisplay, CreatedBy = staff, CreatedAt = now
+				};
+				var (free, blocked) = await CheckDatesAsync( db, program.Site, run, picked[ slot.Day ], dates, holds );
+				runs.Add( ( run, free ) );
+				conflicts.AddRange( blocked.Select( s => new Conflict( s.Date, OpenTimes.Range( Minutes( run.Start ), Minutes( run.End ) ), s.Why ) ) );
 			}
 			var orderedConflicts = conflicts.OrderBy( c => c.Date ).ThenBy( c => c.Time ).ToList();
 			if ( orderedConflicts.Count > 0 && !confirmed ) return new Result( 0, orderedConflicts, RequiresConfirmation: true );
 
-			var attempted = plan.Missing.ToHashSet();
-			foreach ( var run in series.Where( s => s.SkippedDates.Count > 0 ) )
-			{
-				run.SkippedDates = [ .. run.SkippedDates.Where( d => !attempted.Contains( ScheduledOccurrence( d, run.Start, run.End ) ) ) ];
-			}
 			var added = new List<Booking>();
-			foreach ( var (run, lastDate, plannedCourts, free, skipped) in plans )
+			foreach ( var (run, free) in runs.Where( r => r.Free.Count > 0 ) )
 			{
-				if ( run.Id == 0 ) db.BookingSeries.Add( run );
-				if ( lastDate > run.LastDate ) run.LastDate = lastDate;
-				if ( run.PlannedCourts.Count == 0 ) run.PlannedCourts = plannedCourts;
-				run.ProgramScheduleKey ??= schedule.Key;
-				run.ProgramSchedule ??= schedule.Name;
-				run.SkippedDates = [ .. run.SkippedDates.Concat( skipped ).Order() ];
-				added.AddRange( free.Select( d => MakeBooking( run, d, courts, staff, now ) ) );
+				run.FirstDate = free[ 0 ];
+				run.LastDate = free[ ^1 ];
+				db.BookingSeries.Add( run );
+				added.AddRange( free.Select( d => MakeBooking( run, d, picked[ d.DayOfWeek ], courts, staff, now ) ) );
 			}
 			db.Bookings.AddRange( added );
-			if ( startChanged )
-			{
-				if ( choice.StartsOn is not { } startsOn ) db.SpecialDayStarts.Remove( savedStart! );
-				else if ( savedStart is not null ) savedStart.StartsOn = startsOn;
-				else db.SpecialDayStarts.Add( new SpecialDayStart { SiteProgramId = program.Id, SpecialKey = choice.SpecialKey!, LevelKey = level.Key, StartsOn = startsOn } );
-			}
 			await db.SaveChangesAsync();
-			await db.SaveChangesAsync();
-
-			var defaultRange = schedule.Sessions.Count == 0 ? await DefaultRangeAsync( db, program.SiteId, today ) : null;
-			var state = BuildPlan( weeks, week, choice, defaultRange?.First, defaultRange?.Last, now,
-				await LoadBookingsAsync( classBookings, program.Id ), series.Concat( plans.Select( p => p.Series ) ).Distinct() ).Status;
 			await transaction.CommitAsync();
-			return new Result( added.Count, orderedConflicts, State: state );
+			return new Result( added.Count, orderedConflicts );
 		}
 		catch ( DbUpdateException )
 		{
@@ -253,32 +248,15 @@ internal static class AutoSchedule
 		}
 	}
 
-	private static async Task<DateOnly> SeriesScopeStartAsync( RtcDbContext db, int siteId, ProgramSchedule schedule, DateOnly? first, DateOnly today )
-	{
-		if ( schedule.Sessions.Count > 0 )
-			return schedule.Sessions.SelectMany( s => s.Ranges ).Select( r => (DateOnly?)r.First ).Min() ?? today;
-		return await db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == siteId && s.FirstDate <= first && s.LastDate >= first )
-			.OrderByDescending( s => s.FirstDate ).Select( s => (DateOnly?)s.FirstDate ).FirstOrDefaultAsync() ?? first!.Value;
-	}
-
-	private static bool SameCourts( BookingSeries run, IEnumerable<List<SeriesCourt>> booked, IReadOnlyList<SeriesCourt> selected )
-	{
-		var assignments = booked.ToList();
-		var planned = run.PlannedCourts;
-		return ( planned.Count > 0 || assignments.Count > 0 ) && ( planned.Count == 0 || planned.OrderBy( c => c.Number ).SequenceEqual( selected ) )
-			&& assignments.All( courts => courts.SequenceEqual( selected ) );
-	}
-
 	private static async Task<(List<DateOnly> Free, List<BookingRepeat.Skip> Blocked)> CheckDatesAsync( RtcDbContext db, Site site, BookingSeries run,
-		IReadOnlyList<SeriesCourt> plannedCourts, IReadOnlyList<DateOnly> dates, Dictionary<(DateOnly Date, int Court, int Slot), BookingSeries> holds )
+		IReadOnlyList<int> numbers, IReadOnlyList<DateOnly> dates, Dictionary<(DateOnly Date, int Court, int Slot), BookingSeries> holds )
 	{
 		const int slotMinutes = BookingSegment.SlotMinutes;
-		var stretches = plannedCourts.GroupBy( c => ( c.Start, c.End ) )
-			.Select( g => new BookingSave.Stretch( Minutes( g.Key.Start ), Minutes( g.Key.End ), [ .. g.Select( c => c.Number ) ] ) ).ToList();
-		var unavailable = ( await BookingRepeat.SkipsAsync( db, site, dates, Minutes( run.Start ), Minutes( run.End ), stretches, [] ) ).ToDictionary( s => s.Date );
-		var slots = ( from stretch in stretches
-			from court in stretch.Courts
-			from slot in Enumerable.Range( stretch.Start / slotMinutes, ( stretch.End - stretch.Start ) / slotMinutes )
+		var start = Minutes( run.Start );
+		var end = Minutes( run.End );
+		var unavailable = ( await BookingRepeat.SkipsAsync( db, site, dates, start, end, [ new BookingSave.Stretch( start, end, [ .. numbers ] ) ], [] ) ).ToDictionary( s => s.Date );
+		var slots = ( from court in numbers
+			from slot in Enumerable.Range( start / slotMinutes, ( end - start ) / slotMinutes )
 			select ( Court: court, Slot: slot ) ).ToArray();
 		var free = new List<DateOnly>();
 		var blocked = new List<BookingRepeat.Skip>();
@@ -303,7 +281,7 @@ internal static class AutoSchedule
 		return (free, blocked);
 	}
 
-	private static Booking MakeBooking( BookingSeries run, DateOnly date, IReadOnlyDictionary<int, Court> courts, string staff, DateTime now )
+	private static Booking MakeBooking( BookingSeries run, DateOnly date, IEnumerable<int> numbers, IReadOnlyDictionary<int, Court> courts, string staff, DateTime now )
 	{
 		var booking = new Booking
 		{
@@ -312,9 +290,9 @@ internal static class AutoSchedule
 			ProgramName = run.ProgramName, ProgramSchedule = run.ProgramSchedule, ProgramLevel = run.ProgramLevel,
 			ProgramSpecialKey = run.ProgramSpecialKey, ProgramSpecial = run.ProgramSpecial, CourtDisplay = run.CourtDisplay, Notes = run.Notes, CreatedBy = staff, CreatedAt = now
 		};
-		foreach ( var planned in run.PlannedCourts )
+		foreach ( var number in numbers )
 		{
-			var segment = new BookingSegment { Booking = booking, Court = courts[ planned.Number ], Start = planned.Start, End = planned.End };
+			var segment = new BookingSegment { Booking = booking, Court = courts[ number ], Start = run.Start, End = run.End };
 			segment.FillSlots( date );
 			booking.Segments.Add( segment );
 		}
@@ -380,34 +358,11 @@ internal static class AutoSchedule
 		  from time in cell.Times
 		  select new WeeklyTime( day, time.Start, time.End ) ).Distinct();
 
-	private static Occurrence ScheduledOccurrence( DateOnly date, TimeOnly start, TimeOnly end ) => new( new( date.DayOfWeek, start, end ), date );
-
 	private static DateOnly FirstDay( WeeklyTime time, DateTime now ) =>
 		DateOnly.FromDateTime( Minutes( time.Start ) < BookingDialog.CurrentSlot( now ) ? now.AddDays( 1 ) : now );
 
-	private static IEnumerable<ClassBooking> MatchingBookings( IReadOnlyList<ScheduleWeek> weeks, ScheduleWeek week, Choice choice, IEnumerable<ClassBooking> bookings )
+	private static List<DateOnly> Dates( IEnumerable<ProgramSession> sessions, DayOfWeek day, DateOnly today )
 	{
-		var choices = ( from option in weeks
-			from block in option.Blocks
-			select ( option.Schedule, Level: block.Classes[ 0 ].Level.Key, SpecialKey: block.Classes[ 0 ].Special?.Key, block.Time ) ).ToLookup( c => c.Time );
-		foreach ( var booking in bookings )
-		{
-			if ( booking.IsSeriesOnly ) continue;
-			var time = new WeeklyTime( booking.Date.DayOfWeek, booking.Start, booking.End );
-			var matches = choices[ time ].Where( c => ( booking.ScheduleKey is null || c.Schedule.Key == booking.ScheduleKey )
-				&& ( booking.LevelKey is null || c.Level == booking.LevelKey )
-				&& c.SpecialKey == booking.SpecialKey
-				&& ( booking.ScheduleKey is not null || c.Schedule.Sessions.Count == 0 || c.Schedule.Sessions.Any( s =>
-					s.Ranges.Any( r => r.First <= booking.Date && booking.Date <= r.Last )
-					&& !s.Skips.Any( r => r.First <= booking.Date && booking.Date <= r.Last ) ) ) )
-				.Take( 2 ).ToList();
-			if ( matches.Count == 1 && matches[ 0 ].Schedule.Key == week.Schedule.Key && matches[ 0 ].Level == choice.Level.Key && matches[ 0 ].SpecialKey == choice.SpecialKey ) yield return booking;
-		}
-	}
-
-	private static List<DateOnly> Dates( ProgramSchedule schedule, DayOfWeek day, DateOnly today, DateOnly? first, DateOnly? last )
-	{
-		var sessions = schedule.Sessions.Count > 0 ? schedule.Sessions : [ new ProgramSession { Name = schedule.Name, Ranges = [ new DateRange { First = first!.Value, Last = last!.Value } ] } ];
 		var dates = new SortedSet<DateOnly>();
 		foreach ( var session in sessions )
 		{

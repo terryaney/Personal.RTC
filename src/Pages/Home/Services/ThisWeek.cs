@@ -46,8 +46,7 @@ public static class ThisWeek
 			items.AddRange( exceptions.Where( e => e.FirstDate <= date && e.LastDate >= date ).Select( Closure ) );
 			items.AddRange( events.Where( o => o.FirstDate <= date && ( o.LastDate ?? o.FirstDate ) >= date ).Select( EventItem ) );
 			items.AddRange( ofSite
-				.Select( p => ProgramItem( p, date, open ) )
-				.OfType<(Item Item, int Starts)>()
+				.SelectMany( p => ProgramItems( p, date, open ) )
 				.OrderBy( p => p.Starts )
 				.Select( p => p.Item ) );
 
@@ -84,7 +83,30 @@ public static class ThisWeek
 		return new Item( title, string.IsNullOrEmpty( detail ) ? null : detail );
 	}
 
-	/// <returns>The program's line for the day: a session starting, its class times, or both; null with neither. <c>Starts</c> orders the day's lines.</returns>
+	/// <returns>The program's line for the day (a session starting, its class times, or both) and one line per special day titled by its label. <c>Starts</c> orders the day's lines.</returns>
+	public static List<(Item Item, int Starts)> ProgramItems( SiteProgram program, DateOnly date, SiteHours.Day open )
+	{
+		var lines = new List<(Item Item, int Starts)>();
+		if ( ProgramItem( program, date, open ) is { } line ) lines.Add( line );
+
+		if ( !open.IsOpen ) return lines;
+
+		var specials = program.Schedules
+			.Where( s => s.Sessions.Count == 0 ? open.InSeason : s.Sessions.Any( session => Runs( session, date ) ) )
+			.SelectMany( s => s.Hours.Where( h => h.Label is not null && h.Days.Contains( date.DayOfWeek ) ) )
+			.GroupBy( h => h.Label!, StringComparer.OrdinalIgnoreCase );
+
+		foreach ( var special in specials )
+		{
+			var times = Merge( special.SelectMany( h => h.Cells.SelectMany( c => c.Times ) ) );
+			if ( times.Count == 0 ) continue;
+
+			lines.Add( ( new Item( special.Key, string.Join( " · ", times.Select( t => Span( t.Start, t.End ) ) ) ), times[ 0 ].Start.Hour * 60 + times[ 0 ].Start.Minute ) );
+		}
+
+		return lines;
+	}
+
 	private static (Item Item, int Starts)? ProgramItem( SiteProgram program, DateOnly date, SiteHours.Day open )
 	{
 		var starting = program.Schedules
@@ -97,7 +119,7 @@ public static class ThisWeek
 		var times = open.IsOpen
 			? Merge( program.Schedules
 				.Where( s => s.Sessions.Count == 0 ? open.InSeason : s.Sessions.Any( session => Runs( session, date ) ) )
-				.SelectMany( s => s.Hours.Where( h => h.Days.Contains( date.DayOfWeek ) ) )
+				.SelectMany( s => s.Hours.Where( h => h.Label is null && h.Days.Contains( date.DayOfWeek ) ) )
 				.SelectMany( h => h.Cells.SelectMany( c => c.Times ) ) )
 			: [];
 

@@ -8,7 +8,7 @@ public static class MediaDelete
 	/// <returns>Why it wasn't deleted, while a brochure draft is open; null once deleted.</returns>
 	public static async Task<string?> DeleteAsync( RtcDbContext db, BrochureDrafts drafts, MediaUploads uploads, MediaFile image )
 	{
-		if ( drafts.AnyOpen() ) return BrochureDrafts.DeleteOffMessage;
+		if ( drafts.AnyOpen() ) return BrochureDrafts.DeleteOff( image.FileName, "image" );
 
 		db.MediaFiles.Remove( image );
 		await db.SaveChangesAsync();
@@ -27,7 +27,7 @@ public static class MediaDelete
 		{
 			if ( await DeleteAsync( db, drafts, uploads, image ) is { } refusal )
 			{
-				issues.Add( $"{image.FileName}: {refusal}" );
+				issues.Add( refusal );
 			}
 		}
 

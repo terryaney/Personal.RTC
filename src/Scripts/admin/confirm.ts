@@ -5,6 +5,8 @@ export interface ConfirmOptions {
 	danger?: boolean;
 	/** Bold text before the body. */
 	strong?: string;
+	/** A titled bullet list after the body; an item with a url is a link. */
+	list?: { title: string; items: { text: string; url: string | null }[] };
 }
 
 let ask: ( ( options: ConfirmOptions ) => Promise<boolean> ) | null = null;
@@ -41,6 +43,28 @@ export function startConfirm(): void {
 			body.append( strong, " " );
 		}
 		body.append( options.body );
+		if ( options.list ) {
+			const heading = document.createElement( "p" );
+			heading.className = "fw-bold mt-3 mb-1";
+			heading.textContent = options.list.title;
+			const bullets = document.createElement( "ul" );
+			bullets.className = "mb-0";
+			for ( const item of options.list.items ) {
+				const bullet = document.createElement( "li" );
+				if ( item.url ) {
+					const link = document.createElement( "a" );
+					link.href = item.url;
+					link.target = "_blank";
+					link.rel = "noopener";
+					link.textContent = item.text;
+					bullet.append( link );
+				} else {
+					bullet.textContent = item.text;
+				}
+				bullets.append( bullet );
+			}
+			body.append( heading, bullets );
+		}
 		// No button: the dialog only explains why the action is refused, and closes.
 		ok.textContent = options.button;
 		ok.hidden = options.button === "";
@@ -67,7 +91,8 @@ export function startConfirm(): void {
 		e.preventDefault();
 		returnFocus = form.closest( ".dropdown" )?.querySelector<HTMLElement>( "[data-bs-toggle]" ) ?? null;
 		show(
-			{ title: form.dataset.confirmTitle ?? "Are You Sure?", body: form.dataset.confirm ?? "", button: form.dataset.confirmButton ?? "OK", danger: form.dataset.confirmTone === "danger", strong: form.dataset.confirmStrong },
+			{ title: form.dataset.confirmTitle ?? "Are You Sure?", body: form.dataset.confirm ?? "", button: form.dataset.confirmButton ?? "OK", danger: form.dataset.confirmTone === "danger", strong: form.dataset.confirmStrong,
+				list: form.dataset.confirmList ? { title: form.dataset.confirmListTitle ?? "", items: JSON.parse( form.dataset.confirmList ) } : undefined },
 			() => {
 				// submit() fires no submit event, so the unsaved-changes guard hears of it here.
 				form.dispatchEvent( new CustomEvent( "admin:confirmed" ) );

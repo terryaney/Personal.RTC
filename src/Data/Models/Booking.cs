@@ -48,6 +48,8 @@ public class Booking
 	public int MachineCharge( int? siteFeeCents ) =>
 		Type == BookingType.Reservation && BallMachine && Players.Count > 0 && Players.All( p => !p.IsMember )
 			? BallMachineFeeCents ?? siteFeeCents ?? 0 : 0;
+	/// <summary>A class of a program that records drop-in names (RTC-18 decision 22); needs <see cref="SiteProgram"/> loaded.</summary>
+	public bool IsDropIn => Type == BookingType.Program && SiteProgram?.RecordDropInNames == true && !MovedInside;
 	/// <summary>An outdoor class or lesson moved inside for rain on this date; its courts count as free.</summary>
 	public bool MovedInside { get; set; }
 	public string? MovedInsideBy { get; set; }

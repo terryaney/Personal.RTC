@@ -1,18 +1,79 @@
 import { esc } from "../shared/dom.js";
 import { placeCourts } from "./court-pager.js";
 
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; cutTop?: boolean; cutBottom?: boolean; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; }
 export interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; earliest: number | null; }
 
-export function renderSchedulePreview( host: HTMLElement, view: ScheduleView | null, from: number, until: number ): void {
+/** A booking being made, drawn over its courts in the grid; `court` is the court number and times are minutes after midnight. */
+export interface PendingChip { court: number; start: number; end: number; kind: string; title: string; times: string; }
+
+/** The grid's colour class for a booking type. */
+export const kindOf = ( type: string ): string => type === "Pct" ? "pct" : type === "Program" ? "class" : type === "PrivateLesson" ? "private" : type === "Closed" ? "closed" : "member";
+
+/** One chip per stretch, joining side-by-side courts the way the schedule's blocks do (marked `.rtc-bk--pending`). */
+const pendingBlocks = ( view: ScheduleView, chips: PendingChip[] ): Block[] => {
+	const blocks: Block[] = [];
+	const groups = new Map<string, PendingChip[]>();
+	chips.forEach( c => { const k = `${ c.start }-${ c.end }`; groups.set( k, [ ...( groups.get( k ) ?? [] ), c ] ); } );
+
+	groups.forEach( group => {
+		const first = group[ 0 ];
+		const columns = group.map( c => view.courts.indexOf( c.court ) ).filter( i => i >= 0 ).sort( ( a, b ) => a - b );
+		const row = ( first.start - view.opens ) / 30 + 2;
+		const rowEnd = Math.ceil( ( first.end - view.opens ) / 30 ) + 2;
+
+		for ( let k = 0; k < columns.length; ) {
+			let run = k;
+			while ( run + 1 < columns.length && columns[ run + 1 ] === columns[ run ] + 1 ) run++;
+			blocks.push( { column: columns[ k ] + 2, columnEnd: columns[ run ] + 3, row, rowEnd, kind: first.kind, title: first.title, who: null, times: first.times, repeats: false, booking: null, say: null, drags: false, siteClosure: false, exceptionId: null, pending: true } );
+			k = run + 1;
+		}
+	} );
+
+	return blocks;
+};
+
+/** Makes a preview's court columns clickable; `canPick` says which courts take a click. */
+export interface CourtPick { canPick: ( court: number ) => boolean; onPick: ( court: number ) => void; }
+
+const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void => {
+	host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell[data-court]" ).forEach( el =>
+		el.classList.toggle( "is-pickable", !!pick && pick.canPick( Number( el.dataset.court ) ) ) );
+	host.querySelectorAll( ".rtc-bk--pending" ).forEach( el => el.classList.toggle( "is-pickable", !!pick ) );
+	const courtAt = ( event: MouseEvent ): number | null => {
+		if ( !pick || !( event.target as Element ).closest( ".is-pickable" ) ) return null;
+		const head = [ ...host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court]" ) ].find( h => {
+			const box = h.getBoundingClientRect();
+			return box.width > 0 && event.clientX >= box.left && event.clientX < box.right;
+		} );
+		const court = Number( head?.dataset.court );
+		return head && pick.canPick( court ) ? court : null;
+	};
+	let hovered: number | null = null;
+	const hover = ( court: number | null ) => {
+		if ( court === hovered ) return;
+		hovered = court;
+		host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell[data-court]" ).forEach( el =>
+			el.classList.toggle( "is-col-hover", court !== null && Number( el.dataset.court ) === court ) );
+	};
+	host.onclick = !pick ? null : event => {
+		const court = courtAt( event );
+		if ( court !== null ) pick.onPick( court );
+	};
+	host.onmousemove = !pick ? null : event => hover( courtAt( event ) );
+	host.onmouseleave = !pick ? null : () => hover( null );
+};
+
+export function renderSchedulePreview( host: HTMLElement, view: ScheduleView | null, from: number, until: number, pending: PendingChip[] = [], pick?: CourtPick ): void {
 	const start = view ? Math.max( 0, Math.floor( ( from - view.opens ) / 30 ) ) : 0;
 	const end = view ? Math.min( view.rows.length, Math.ceil( ( until - view.opens ) / 30 ) ) : 0;
 	if ( !view || start >= end ) {
 		host.textContent = "There are no court hours in this window.";
+		host.onclick = host.onmousemove = host.onmouseleave = null;
 		return;
 	}
 
-	const blocks = view.blocks.filter( b => b.row < end + 2 && b.rowEnd > start + 2 ).map( b => ( {
+	const blocks = [ ...view.blocks, ...pendingBlocks( view, pending ) ].filter( b => b.row < end + 2 && b.rowEnd > start + 2 ).map( b => ( {
 		...b,
 		row: Math.max( b.row - start, 2 ),
 		rowEnd: Math.min( b.rowEnd, end + 2 ) - start,
@@ -23,6 +84,7 @@ export function renderSchedulePreview( host: HTMLElement, view: ScheduleView | n
 		drags: false
 	} ) );
 	host.innerHTML = scheduleHtml( { ...view, rows: view.rows.slice( start, end ), opens: view.opens + start * 30, blocks, now: null, deletes: false, earliest: null }, true );
+	startPicking( host, pick );
 	placeCourts( host );
 }
 
@@ -54,13 +116,11 @@ export const scheduleHtml = ( view: ScheduleView, readOnly = false ): string => 
 			? `<b><button type="button" class="rtc-bk-open stretched-link" data-bs-toggle="modal" data-bs-target="#rtcSiteClosure" data-times="${ esc( b.times ) }" data-reason="${ esc( b.who ?? "" ) }" data-exception="${ b.exceptionId ?? "" }">Closed</button></b>`
 			: b.booking === null
 			? `<b>${ esc( b.title ) }${ repeat }</b>`
-			: `<b><button type="button" class="rtc-bk-open" data-open-booking="${ b.booking }" data-open-series="${ b.repeats }" aria-label="Open ${ esc( b.say ?? "" ) }">${ esc( b.title ) }</button>${ repeat }</b>${ view.deletes
-				? `<button type="button" class="rtc-bk-del" data-book-delete="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"${ b.repeats ? " data-book-repeats=\"true\"" : "" } aria-label="Delete ${ esc( b.say ?? "" ) }" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>`
-				: "" }`;
+			: `<b>${ esc( b.title ) }${ repeat }</b><button type="button" class="rtc-bk-edit" data-open-booking="${ b.booking }" data-open-series="${ b.repeats && !b.ended }" aria-label="Edit ${ esc( b.say ?? "" ) }" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>${ b.names ? `<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="${ b.booking }" aria-label="Record Who Showed Up: ${ esc( b.say ?? "" ) }" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>` : "" }`;
 
 		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"` : "\"";
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.booking === null ? "" : " is-open" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
 			${ head }<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }
 		</div>`;
 	} ).join( "" );

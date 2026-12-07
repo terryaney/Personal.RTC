@@ -46,7 +46,6 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<BookingSlot> BookingSlots => Set<BookingSlot>();
 	public DbSet<BookingPlayer> BookingPlayers => Set<BookingPlayer>();
 	public DbSet<BookingAudit> BookingAudits => Set<BookingAudit>();
-	public DbSet<SpecialDayStart> SpecialDayStarts => Set<SpecialDayStart>();
 
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
 	{
@@ -159,7 +158,13 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.HasOne( m => m.Member ).WithMany().HasForeignKey( m => m.MemberId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
-		modelBuilder.Entity<Member>().HasOne( m => m.MergedIntoMember ).WithMany().HasForeignKey( m => m.MergedIntoMemberId ).OnDelete( DeleteBehavior.Restrict );
+		modelBuilder.Entity<Member>( b =>
+		{
+			b.Property( m => m.LastName ).UseCollation( "NOCASE" );
+			b.Property( m => m.FirstName ).UseCollation( "NOCASE" );
+			b.HasIndex( m => new { m.LastName, m.FirstName } );
+			b.HasOne( m => m.MergedIntoMember ).WithMany().HasForeignKey( m => m.MergedIntoMemberId ).OnDelete( DeleteBehavior.Restrict );
+		} );
 		modelBuilder.Entity<Membership>( b =>
 		{
 			b.HasIndex( m => new { m.MemberId, m.SiteId } ).IsUnique();
@@ -179,16 +184,22 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.HasOne( k => k.Event ).WithMany().HasForeignKey( k => k.EventId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
+		modelBuilder.Entity<BookingAudit>().Property( a => a.Details ).HasConversion(
+			details => JsonSerializer.Serialize( details, BookingAuditDetails.Json ),
+			json => JsonSerializer.Deserialize<BookingAuditDetails>( json, BookingAuditDetails.Json )!,
+			new ValueComparer<BookingAuditDetails>(
+				( x, y ) => JsonSerializer.Serialize( x, BookingAuditDetails.Json ) == JsonSerializer.Serialize( y, BookingAuditDetails.Json ),
+				details => JsonSerializer.Serialize( details, BookingAuditDetails.Json ).GetHashCode(),
+				details => details
+			)
+		);
+
 		modelBuilder.Entity<BookingSeries>( b =>
 		{
-			JsonColumn( b.Property( s => s.PlannedCourts ).HasDefaultValueSql( "'[]'" ) );
-			JsonColumn( b.Property( s => s.SkippedDates ).HasDefaultValueSql( "'[]'" ) );
 			b.HasOne( s => s.PctGroup ).WithMany().HasForeignKey( s => s.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( s => s.SiteProgram ).WithMany().HasForeignKey( s => s.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( s => s.Event ).WithMany().HasForeignKey( s => s.EventId ).OnDelete( DeleteBehavior.Restrict );
 		} );
-
-		modelBuilder.Entity<SpecialDayStart>().HasIndex( s => new { s.SiteProgramId, s.SpecialKey, s.LevelKey } ).IsUnique();
 
 		modelBuilder.Entity<BookingSlot>( b =>
 		{

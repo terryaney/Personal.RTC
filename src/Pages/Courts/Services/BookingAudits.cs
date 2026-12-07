@@ -8,7 +8,8 @@ namespace Rtc.Web.Pages.Courts;
 public static class BookingAudits
 {
 	/// <param name="RateId">Null for a Private Lesson or a drop-in visit.</param>
-	public sealed record PlayerCharge( int MemberId, string Name, bool Guest, bool FeeWaived, int? RateId, string? RateName, bool Custom, int Cents, PaymentMethod? Paid );
+	/// <param name="Price">"Court Time $24/hr", "Private Lesson $80" or "Per visit $18".</param>
+	public sealed record PlayerCharge( int MemberId, string Name, bool Guest, bool FeeWaived, int GuestFeeCents, int? RateId, string? RateName, bool Custom, int Cents, string Price, PaymentMethod? Paid );
 
 	/// <summary>What a booking charges, taken before an edit to compare with after it.</summary>
 	/// <param name="MachineCents">What the ball machine charges: 0 when a member is on the booking.</param>
@@ -31,28 +32,22 @@ public static class BookingAudits
 	}
 
 	/// <summary>A Deleted row for one booking: its players with Member or Guest, rate type and Paid, and its ball machine.</summary>
-	public static BookingAudit Deleted( Booking booking, string account, DateTime now, string? reason, bool byClosure )
-	{
-		var players = booking.Players.OrderBy( p => p.Sort ).Select( p => $"{p.Name} ({MemberOrGuest( p )}, {RateType( booking, p )}, {Paid( p.PaidBy )})" ).ToList();
-		var machine = !booking.BallMachine ? "Ball machines: 0"
-			: $"Ball machines: 1{( booking.MachineCharge( null ) == 0 ? "" : $", {Paid( booking.BallMachinePaidBy )}" )}";
+	public static BookingAudit Deleted( Booking booking, string account, DateTime now, string? reason, bool byClosure ) =>
+		Row( booking, BookingAuditAction.Deleted, account, now, reason, byClosure, Courts( [ booking ] ), new DeletedBookingDetails(
+			[ .. booking.Players.OrderBy( p => p.Sort ).Select( p => new AuditPlayer( p.Name, MemberOrGuest( p ), RateType( booking, p ), p.PaidBy?.ToString() ) ) ],
+			booking.BallMachine ? 1 : 0,
+			booking.BallMachine && booking.MachineCharge( null ) > 0 ? booking.BallMachinePaidBy?.ToString() : null ) );
 
-		return Row( booking, BookingAuditAction.Deleted, account, now, reason, byClosure, Courts( [ booking ] ),
-			$"Players: {( players.Count == 0 ? "none" : string.Join( ", ", players ) )}; {machine}" );
-	}
-
-	/// <summary>One Deleted row for a series delete: the count, courts, date range, the distinct players with Member or Guest and the ball machines. No fees: they can be recalculated.</summary>
+	/// <summary>One Deleted row for a series delete: the count, date range, the distinct players with Member or Guest and the ball machines. No fees: they can be recalculated.</summary>
 	/// <param name="rows">By date; the first is the date the delete started from.</param>
 	public static BookingAudit DeletedSeries( IReadOnlyList<Booking> rows, string account, DateTime now, string? reason )
 	{
 		var first = rows[ 0 ];
 		var last = rows.Max( r => r.Date );
-		var courts = Courts( rows );
-		var players = rows.SelectMany( r => r.Players.OrderBy( p => p.Sort ) ).DistinctBy( p => p.MemberId ).Select( p => $"{p.Name} ({MemberOrGuest( p )})" ).ToList();
-		var count = rows.Count == 1 ? "1 booking" : $"{rows.Count} bookings";
+		var players = rows.SelectMany( r => r.Players.OrderBy( p => p.Sort ) ).DistinctBy( p => p.MemberId ).Select( p => new AuditPlayer( p.Name, MemberOrGuest( p ) ) ).ToList();
 
-		var audit = Row( first, BookingAuditAction.Deleted, account, now, reason, false, courts,
-			$"{count}, {Day( first.Date )} to {Day( last )}; Courts {courts}; Players: {( players.Count == 0 ? "none" : string.Join( ", ", players ) )}; Ball machines: {rows.Count( r => r.BallMachine )}" );
+		var audit = Row( first, BookingAuditAction.Deleted, account, now, reason, false, Courts( rows ),
+			new DeletedSeriesDetails( rows.Count, first.Date, last, players, rows.Count( r => r.BallMachine ) ) );
 		audit.ThroughDate = last;
 
 		return audit;
@@ -64,10 +59,12 @@ public static class BookingAudits
 			p.Name,
 			!p.IsMember,
 			p.GuestFeeWaived,
+			p.GuestFeeCents,
 			p.CourtRate?.Id ?? p.CourtRateId,
 			p.CourtRate?.Name,
 			p.CourtRate?.Kind == CourtRateKind.Custom,
 			p.RateCents,
+			p.CourtRate is { } rate ? $"{rate.Name} {Hourly( p.RateCents )}" : $"{RateType( booking, p )} {Money( p.RateCents )}",
 			p.PaidBy ) ) ],
 		booking.BallMachine,
 		booking.MachineCharge( null ),
@@ -77,34 +74,35 @@ public static class BookingAudits
 	public static BookingAudit? ChargeReduced( Charges before, Booking booking, string account, DateTime now )
 	{
 		var after = ChargesOf( booking );
-		var lines = new List<string>();
+		var reductions = new List<Reduction>();
 
 		foreach ( var was in before.Players )
 		{
 			var kept = after.Players.FirstOrDefault( p => p.MemberId == was.MemberId );
 			if ( kept is null )
 			{
-				lines.Add( $"{was.Name} removed" );
+				reductions.Add( new Reduction( ReductionKind.PlayerRemoved, was.Name, was.Price, null ) );
 				continue;
 			}
 
-			if ( kept.Guest && kept.FeeWaived && !was.FeeWaived ) lines.Add( $"{was.Name}: Guest Fee waived" );
+			if ( kept.Guest && kept.FeeWaived && !was.FeeWaived ) reductions.Add( new Reduction( ReductionKind.FeeWaived, was.Name, Money( kept.GuestFeeCents ), Money( 0 ) ) );
 
 			if ( kept.RateId is not null && was.RateId is not null && kept.Cents < was.Cents )
 			{
-				if ( kept.Custom ) lines.Add( $"{was.Name}: custom price {( was.Custom ? "lowered" : "added" )}, {Hourly( kept.Cents )} (was {( was.Custom ? "" : $"{was.RateName} " )}{Hourly( was.Cents )})" );
-				else if ( kept.RateId != was.RateId ) lines.Add( $"{was.Name}: rate changed to {kept.RateName} {Hourly( kept.Cents )} (was {was.RateName} {Hourly( was.Cents )})" );
+				var kind = kept.Custom ? was.Custom ? ReductionKind.OverrideLowered : ReductionKind.OverrideAdded
+					: kept.RateId != was.RateId ? ReductionKind.RateCheaper : (ReductionKind?)null;
+				if ( kind is { } lowered ) reductions.Add( new Reduction( lowered, was.Name, was.Price, kept.Price ) );
 			}
 
-			if ( was.Paid is { } paid && kept.Paid is null ) lines.Add( $"{was.Name}: Paid unchecked (was {paid})" );
+			if ( was.Paid is { } paid && kept.Paid is null ) reductions.Add( new Reduction( ReductionKind.PaidUnchecked, was.Name, paid.ToString(), null ) );
 		}
 
-		if ( before.BallMachine && !after.BallMachine ) lines.Add( "Ball machine removed" );
-		else if ( before.MachinePaidBy is { } machinePaid && after.MachinePaidBy is null && after.MachineCents > 0 ) lines.Add( $"Ball machine Paid unchecked (was {machinePaid})" );
+		if ( before.BallMachine && !after.BallMachine ) reductions.Add( new Reduction( ReductionKind.BallMachineRemoved, null, Money( before.MachineCents ), null ) );
+		else if ( before.MachinePaidBy is { } machinePaid && after.MachinePaidBy is null && after.MachineCents > 0 )
+			reductions.Add( new Reduction( ReductionKind.PaidUnchecked, null, machinePaid.ToString(), null ) );
 
-		return lines.Count == 0 ? null : Row( booking, BookingAuditAction.ChargeReduced, account, now, null, false, Courts( [ booking ] ), string.Join( "; ", lines ) );
+		return reductions.Count == 0 ? null : Row( booking, BookingAuditAction.ChargeReduced, account, now, null, false, Courts( [ booking ] ), new ChargeReducedDetails( reductions ) );
 	}
-
 	/// <returns>What deleting past bookings loses: each Paid, ball machine payment and drop-in name, e.g. "Pat Quinlan paid Cash"; empty when nothing is recorded.</returns>
 	/// <param name="sayDate">Several dates, so each line starts with its date.</param>
 	public static IReadOnlyList<string> Loses( IEnumerable<Booking> rows, bool sayDate )
@@ -127,7 +125,7 @@ public static class BookingAudits
 		return lines;
 	}
 
-	private static BookingAudit Row( Booking booking, BookingAuditAction action, string account, DateTime now, string? reason, bool byClosure, string courts, string details ) => new()
+	private static BookingAudit Row( Booking booking, BookingAuditAction action, string account, DateTime now, string? reason, bool byClosure, string courts, BookingAuditDetails details ) => new()
 	{
 		SiteId = booking.SiteId,
 		Action = action,
@@ -153,9 +151,7 @@ public static class BookingAudits
 	private static string RateType( Booking booking, BookingPlayer player ) =>
 		booking.Type == BookingType.PrivateLesson ? "Private Lesson" : player.CourtRate?.Name ?? "Per visit";
 
-	private static string Paid( PaymentMethod? paid ) => paid is { } by ? $"paid {by}" : "not paid";
+	private static string Hourly( int cents ) => $"{Money( cents )}/hr";
 
-	private static string Hourly( int cents ) => $"{( cents / 100m ).ToString( cents % 100 == 0 ? "$0" : "$0.00", CultureInfo.InvariantCulture )}/hr";
-
-	private static string Day( DateOnly date ) => date.ToString( "MMM d, yyyy", CultureInfo.InvariantCulture );
+	private static string Money( int cents ) => ( cents / 100m ).ToString( cents % 100 == 0 ? "$0" : "$0.00", CultureInfo.InvariantCulture );
 }

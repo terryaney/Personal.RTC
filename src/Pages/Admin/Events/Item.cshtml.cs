@@ -228,7 +228,7 @@ public sealed partial class ItemModel( RtcDbContext db, TimeProvider time, Media
 
 		if ( gallery.Count > 0 && drafts.AnyOpen() )
 		{
-			TempData[ "Error" ] = BrochureDrafts.DeleteOffMessage;
+			TempData[ "Error" ] = BrochureDrafts.DeleteOff( name, "occurrence" );
 			return RedirectToPage( new { site = AdminSite.Club, id = linked.Id } );
 		}
 

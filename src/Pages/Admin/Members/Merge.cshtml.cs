@@ -16,6 +16,7 @@ public sealed class MergeModel( RtcDbContext db ) : PageModel
 	[BindProperty, Required, Display( Name = "Merge Into" ), Rule( "Choose a member." )]
 	public int? MemberId { get; set; }
 	public string GuestName { get; private set; } = "";
+	public DateTime GuestCreatedAt { get; private set; }
 	public IReadOnlyList<Member> Choices { get; private set; } = [];
 	public string BackUrl => MemberModel.BackUrlFor( Url, ReturnUrl );
 
@@ -60,6 +61,7 @@ public sealed class MergeModel( RtcDbContext db ) : PageModel
 			if ( targetGroups.Contains( row.PctGroupId ) ) db.PctGroupMembers.Remove( row );
 			else row.MemberId = target!.Id;
 		}
+		if ( guest.CreatedAt < target!.CreatedAt ) target.CreatedAt = guest.CreatedAt;
 		db.Members.Remove( guest );
 		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
@@ -72,6 +74,7 @@ public sealed class MergeModel( RtcDbContext db ) : PageModel
 		var guest = await Guests( db.Members ).SingleOrDefaultAsync( m => m.Id == Id );
 		if ( guest is null ) return null;
 		GuestName = $"{guest.FirstName} {guest.LastName}";
+		GuestCreatedAt = guest.CreatedAt;
 		Choices = await db.Members.Where( m => m.Id != Id && m.Memberships.Any() && m.MergedIntoMemberId == null ).OrderBy( m => m.LastName ).ThenBy( m => m.FirstName ).ToListAsync();
 		return guest;
 	}

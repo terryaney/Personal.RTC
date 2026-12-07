@@ -20,7 +20,7 @@ export interface DateLook {
 	icon: string;
 }
 
-export const adminDateLook: DateLook = { group: "admin-date-box", button: "admin-date-go", icon: "#admin-i-calendar" };
+export const adminDateLook: DateLook = { group: "admin-date-box", button: "admin-date-go", icon: "#rtc-i-calendar" };
 
 export const publicDateLook: DateLook = { group: "rtc-date-box", button: "rtc-date-go", icon: "#rtc-i-calendar" };
 

@@ -12,8 +12,8 @@ public static class WeekStrip
 	/// <param name="Href">App-relative; null when the day can't be picked.</param>
 	public sealed record Day( DateOnly Date, string? Href, bool IsToday, bool IsSelected );
 
-	/// <param name="PreviousHref">The same weekday a week earlier, or today; null when this week holds today.</param>
-	/// <param name="NextHref">The same weekday a week later, or the last day that can be picked; null when this week holds it.</param>
+	/// <param name="PreviousHref">Sunday of the week before, or the first day that can be picked; null when this week holds it.</param>
+	/// <param name="NextHref">Monday of the week after; null when this week holds the last day that can be picked.</param>
 	public sealed record View( IReadOnlyList<Day> Days, string? PreviousHref, string? NextHref );
 
 	/// <param name="windowDays">How many days past today the public can pick (<see cref="Site.BookingWindowDays"/>).</param>
@@ -28,8 +28,8 @@ public static class WeekStrip
 
 		return new View(
 			[ .. Enumerable.Range( 0, 7 ).Select( k => monday.AddDays( k ) ).Select( d => new Day( d, Href( d ), d == today, d == selected ) ) ],
-			monday > Monday( first ) ? Link( Max( selected.AddDays( -7 ), first ) ) : null,
-			monday.AddDays( 7 ) <= last ? Link( Min( selected.AddDays( 7 ), last ) ) : null
+			monday > Monday( first ) ? Link( Max( monday.AddDays( -1 ), first ) ) : null,
+			monday.AddDays( 7 ) <= last ? Link( monday.AddDays( 7 ) ) : null
 		);
 	}
 

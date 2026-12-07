@@ -16,14 +16,22 @@
 		<form class="modal-content" data-book-form novalidate>
 			@Html.AntiForgeryToken()
 			<div class="modal-header gap-2">
-				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle"><span data-book-heading>New Booking</span> <small class="text-secondary fw-normal fs-6" data-book-date hidden="@Model.Reschedule"></small></h2>
-				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" data-book-trash aria-label="Delete Booking" title="Delete Booking" hidden><i class="rtc-i-trash" aria-hidden="true"></i></button>
+				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle"><span data-book-heading>New Booking</span> <small class="text-secondary fw-normal fs-6" data-book-date></small></h2>
+				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" data-book-trash aria-label="Delete Booking" title="Delete Booking" hidden><svg class="rtc-i-trash" aria-hidden="true"><use href="#rtc-i-trash" /></svg></button>
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
 				<div class="rtc-check rtc-del-check" data-book-del role="alertdialog" aria-labelledby="rtcBookDelTitle" hidden>
 					<h3 class="h5 mb-2" id="rtcBookDelTitle" data-book-del-title>Delete This Booking?</h3>
 					<p class="mb-0" data-book-del-text></p>
+					<div class="mt-2" data-book-del-loses hidden>
+						<p class="fw-semibold mb-1">Deleting also loses what was recorded on a past day:</p>
+						<ul class="mb-0" data-book-del-lines></ul>
+					</div>
+					<div class="mt-3">
+						<label class="form-label" for="rtcBookDelReason">Reason</label>
+						<input class="form-control" id="rtcBookDelReason" data-book-del-reason maxlength="@BookingSave.ReasonLimit" placeholder="(optional)" autocomplete="off">
+					</div>
 					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
 						<button type="button" class="btn btn-danger btn-sm" data-book-del-yes>Delete Booking</button>
 						<button type="button" class="rtc-action" data-book-del-no>Keep It</button>
@@ -41,13 +49,10 @@
 				<div class="row g-3" data-book-fields>
 					<div class="col-12">
 						<div class="rtc-bk-when">
-							@if ( Model.Reschedule )
-							{
-								<div class="rtc-bk-date">
-									<label class="form-label" for="rtcBookRescheduleDate">Date</label>
-									<input type="date" class="form-control" id="rtcBookRescheduleDate" value="@date" min="@date" max="@WeekStrip.LastDate.ToString( "yyyy-MM-dd" )" data-book-reschedule-date required />
-								</div>
-							}
+							<div class="rtc-bk-date" data-book-date-field hidden>
+								<label class="form-label" for="rtcBookRescheduleDate">Date</label>
+								<input type="date" class="form-control" id="rtcBookRescheduleDate" value="@date" min="@Model.Today.ToString( "yyyy-MM-dd" )" max="@WeekStrip.LastDate.ToString( "yyyy-MM-dd" )" data-book-reschedule-date required />
+							</div>
 							<div><label class="form-label" for="rtcBookStart">Start</label><select id="rtcBookStart" data-book-start-field data-picker data-picker-button="rtc-num"></select></div>
 							<div class="rtc-bk-length">
 								<span class="form-label d-block" id="rtcBookLenLabel">Length</span>
@@ -157,29 +162,6 @@
 	</div>
 </div>
 
-<div class="modal fade" id="rtcBookDel" tabindex="-1" aria-labelledby="rtcBookDelQuickTitle" aria-hidden="true">
-	<div class="modal-dialog modal-dialog-centered">
-		<div class="modal-content rtc-del-modal">
-			<div class="modal-header gap-2">
-				<h2 class="modal-title fs-5 me-auto" id="rtcBookDelQuickTitle">Delete Booking</h2>
-				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
-			</div>
-			<div class="modal-body">
-				<p class="mb-0"><b data-del-say></b> will be cancelled and its courts will be free again.</p>
-				<div class="mt-2" data-del-series hidden>
-					<div class="form-check"><input class="form-check-input" type="radio" name="rtcDelScope" id="rtcDelOne" value="one" checked><label class="form-check-label" for="rtcDelOne">Just This One</label></div>
-					<div class="form-check"><input class="form-check-input" type="radio" name="rtcDelScope" id="rtcDelFollowing" value="following"><label class="form-check-label" for="rtcDelFollowing">This One and All That Follow</label></div>
-				</div>
-				<div class="rtc-conflict mt-3" data-del-problem role="alert" hidden></div>
-			</div>
-			<div class="modal-footer justify-content-between">
-				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-				<button type="button" class="btn btn-danger" data-del-yes>Delete</button>
-			</div>
-		</div>
-	</div>
-</div>
-
 @* Scripts/rtc/court-drag.ts drives this: a drop Save needs confirmed. *@
 <div class="modal fade" id="rtcBookMove" tabindex="-1" aria-labelledby="rtcBookMoveTitle" aria-hidden="true"
 	data-book-move="@Url.Page( "/Courts/Index", "Move", new { site = Model.SiteCode } )">
@@ -208,14 +190,4 @@
 <div class="dropdown-menu rtc-pick-menu rtc-series-menu" role="menu" aria-label="Edit Series Booking" data-series-menu>
 	<button type="button" class="dropdown-item" role="menuitem" data-series-scope="one">Edit This One</button>
 	<button type="button" class="dropdown-item" role="menuitem" data-series-scope="following">Edit This and All That Follow</button>
-</div>
-
-<div class="toast-container position-fixed bottom-0 end-0 p-3">
-	<div class="toast rtc-toast" role="status" aria-live="polite" aria-atomic="true" data-book-toast>
-		<div class="d-flex">
-			<div class="toast-body" data-book-toast-text></div>
-			<button type="button" class="rtc-action me-2 my-auto" data-book-toast-undo hidden>Undo</button>
-			<button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-		</div>
-	</div>
 </div>

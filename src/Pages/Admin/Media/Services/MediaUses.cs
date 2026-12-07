@@ -54,15 +54,14 @@ public static class MediaUses
 	}
 
 	/// <returns>The confirm text for deleting an image, and why it can't be while a brochure draft is open.</returns>
-	public static (string? Refusal, string Confirm) DeleteText( string fileName, IEnumerable<Use> uses, bool draftOpen )
+	public static (string? Refusal, string Confirm, ConfirmList? List) DeleteText( string fileName, IEnumerable<Use> uses, bool draftOpen )
 	{
-		var used = uses.Select( u => u.Text ).ToList();
+		var list = ConfirmList.From( uses.Select( u => new ConfirmList.Item( u.Text, u.Url ) ) );
 
 		return (
-			draftOpen ? BrochureDrafts.DeleteOffMessage : null,
-			used.Count == 0
-				? $"{fileName} will be deleted."
-				: $"{fileName} will be deleted and removed from {string.Join( "; ", used )}."
+			draftOpen ? BrochureDrafts.DeleteOff( fileName, "image" ) : null,
+			list is null ? $"{fileName} will be deleted." : $"{fileName} will be deleted. It will be removed from each of the following.",
+			list
 		);
 	}
 }

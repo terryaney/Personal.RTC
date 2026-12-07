@@ -89,21 +89,9 @@ public static class BookingRepeat
 
 		foreach ( var date in dates )
 		{
-			var day = hours.For( site.Id, date );
-
-			if ( !day.IsOpen )
+			if ( NotOpen( hours.For( site.Id, date ), start, end ) is { } why )
 			{
-				skips.Add( new Skip( date, "closed" ) );
-				continue;
-			}
-
-			var open = Enumerable.Range( 0, ( end - start ) / CourtDay.SlotMinutes )
-				.Select( i => start + i * CourtDay.SlotMinutes )
-				.All( m => day.Ranges.Any( r => Minutes( r.Opens ) <= m && m + CourtDay.SlotMinutes <= Minutes( r.Closes ) ) );
-
-			if ( !open )
-			{
-				skips.Add( new Skip( date, $"open only {SiteHours.Format( day.Ranges )}" ) );
+				skips.Add( new Skip( date, why ) );
 				continue;
 			}
 
@@ -123,7 +111,19 @@ public static class BookingRepeat
 		return skips;
 	}
 
-	private static string And( IReadOnlyList<string> names ) => names.Count == 1 ? names[ 0 ] : $"{string.Join( ", ", names.Take( names.Count - 1 ) )} and {names[ ^1 ]}";
+	/// <returns>"closed" or "open only 8am-noon" when the site isn't open from <paramref name="start"/> to <paramref name="end"/> (minutes after midnight); null when it is.</returns>
+	public static string? NotOpen( SiteHours.Day day, int start, int end )
+	{
+		if ( !day.IsOpen ) return "closed";
+
+		var open = Enumerable.Range( 0, ( end - start ) / CourtDay.SlotMinutes )
+			.Select( i => start + i * CourtDay.SlotMinutes )
+			.All( m => day.Ranges.Any( r => Minutes( r.Opens ) <= m && m + CourtDay.SlotMinutes <= Minutes( r.Closes ) ) );
+
+		return open ? null : $"open only {SiteHours.Format( day.Ranges )}";
+	}
+
+	private static string And(IReadOnlyList<string> names ) => names.Count == 1 ? names[ 0 ] : $"{string.Join( ", ", names.Take( names.Count - 1 ) )} and {names[ ^1 ]}";
 
 	private static TimeOnly Time( int minutes ) => new( minutes / 60 % 24, minutes % 60 );
 

@@ -15,7 +15,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 	/// <param name="Uses">How many brochures and entry forms use it.</param>
 	/// <param name="DeleteRefusal">Why Delete is refused (a brochure draft is open); null when it can be deleted.</param>
-	public sealed record DocumentRow( Document Document, int Uses, string? DeleteRefusal, string DeleteConfirm );
+	public sealed record DocumentRow( Document Document, int Uses, string? DeleteRefusal, string DeleteConfirm, ConfirmList? DeleteList );
 
 	public const int PageSize = 48;
 
@@ -196,7 +196,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 
 		if ( document is null ) return NotFound();
 
-		if ( DocumentUses.DeleteRefusal( drafts ) is { } refusal )
+		if ( DocumentUses.DeleteRefusal( drafts, document ) is { } refusal )
 		{
 			TempData[ "Error" ] = refusal;
 		}
@@ -281,7 +281,7 @@ public sealed class IndexModel( RtcDbContext db, MediaUploads uploads, DocumentU
 		[
 			.. rows
 				.OrderBy( d => d.Title, StringComparer.CurrentCultureIgnoreCase )
-				.Select( d => new DocumentRow( d, uses[ d.Id ].Count(), DocumentUses.DeleteRefusal( drafts ), DocumentUses.DeleteConfirm( d, [ .. uses[ d.Id ] ] ) ) )
+				.Select( d => new DocumentRow( d, uses[ d.Id ].Count(), DocumentUses.DeleteRefusal( drafts, d ), DocumentUses.DeleteConfirm( d, uses[ d.Id ].Any() ), DocumentUses.DeleteList( uses[ d.Id ] ) ) )
 		];
 	}
 

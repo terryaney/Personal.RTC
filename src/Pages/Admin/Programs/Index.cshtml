@@ -81,7 +81,7 @@ else
 						var editUrl = Url.Page( "/Admin/Programs/Program", new { site = Model.SiteCode, id = row.Id } )!;
 						var toggles = new[] { new RowMenu.Toggle( "Enabled", Url.Page( "/Admin/Programs/Index", "Enabled", new { site = Model.SiteCode, id = row.Id } )!, row.Enabled, row.Complete || row.Enabled ? null : "Finish its levels and weekly hours first." ) };
 						var moveTo = new RowMenu.Submenu( "Move To", "admin-i-move", [ .. groups.Where( g => g != group ).Select( g => new RowMenu.SubmenuItem( $"{g} Programs", Url.Page( "/Admin/Programs/Index", "Move", new { site = Model.SiteCode, id = row.Id, group = g } )! ) ) ] );
-						RowMenu.Submenu[] flyouts = row.Schedules.Count > 0 ? [ moveTo, IndexModel.ScheduleMenu( row, Model.InDraft ) ] : [ moveTo ];
+						RowMenu.Submenu[] flyouts = [ moveTo, .. IndexModel.ScheduleMenu( row, Model.InDraft ) ];
 						<tr data-id="@row.Id" data-name="@row.Name">
 							<td>
 								<div class="admin-cell-sort">

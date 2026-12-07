@@ -31,7 +31,7 @@
 		else
 		{
 			<form method="post" action="@Model.DeleteUrl" asp-antiforgery="true"
-				  data-confirm="@Model.DeleteConfirm" data-confirm-title="Delete This Image?" data-confirm-button="Delete" data-confirm-tone="danger">
+				  data-confirm="@Model.DeleteConfirm" data-confirm-list="@Model.DeleteList?.Json" data-confirm-list-title="@Model.DeleteList?.Title" data-confirm-title="Delete This Image?" data-confirm-button="Delete" data-confirm-tone="danger">
 				<button type="submit" class="admin-media-delete">Delete</button>
 			</form>
 		}

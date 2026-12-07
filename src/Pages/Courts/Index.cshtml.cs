@@ -35,7 +35,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 	public bool IsToday { get; private set; }
 
-	/// <summary>Staff on today or a later day: quick-book, Book Other Time and the Full Schedule's open slots open the booking dialog.</summary>
+	/// <summary>Staff on a day they can still change (see <see cref="BookingDialog.CanChange"/>): quick-book, Book Other Time and the Full Schedule's open slots open the booking dialog.</summary>
 	public bool CanBook { get; private set; }
 
 	public string? View { get; private set; }
@@ -91,8 +91,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
-	/// <param name="again">Book Again: the booking whose values fill New Booking.</param>
-	public async Task<IActionResult> OnGetDialogAsync( string site, string? date, int? booking, int? again )
+	/// <param name="names">Record Who Showed Up: the slim dialog for the booking.</param>
+	public async Task<IActionResult> OnGetDialogAsync( string site, string? date, int? booking, bool names )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
@@ -101,18 +101,15 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 		if ( booking is { } id )
 		{
-			return await BookingDialog.LoadBookingAsync( db, row, id, now, BooksAnyStart ) is { } view ? new JsonResult( view ) : NotFound();
+			var moveTo = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day ) ? day : (DateOnly?)null;
+			if ( moveTo is { } to && ( to < DateOnly.FromDateTime( now ) || to > WeekStrip.LastDate ) ) return BadRequest();
+
+			return await BookingDialog.LoadBookingAsync( db, row, id, now, IsAdmin, names, moveTo ) is { } view ? new JsonResult( view ) : NotFound();
 		}
 
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : DateOnly.FromDateTime( now );
 
-		if ( again is { } original )
-		{
-			if ( chosen < DateOnly.FromDateTime( now ) || chosen > WeekStrip.LastDate ) return BadRequest();
-			return await BookingDialog.LoadAgainAsync( db, row, chosen, original, now, BooksAnyStart ) is { } view ? new JsonResult( view ) : NotFound();
-		}
-
-		return new JsonResult( await BookingDialog.LoadAsync( db, row, chosen, now, BooksAnyStart ) );
+		return new JsonResult( await BookingDialog.LoadAsync( db, row, chosen, now ) );
 	}
 
 	/// <summary>The Players picker's search, busiest first.</summary>
@@ -131,15 +128,16 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		var staff = User.FindFirstValue( ClaimTypes.Email )!;
-		return new JsonResult( await BookingSave.SaveAsync( db, email, row, input, staff, ClubTime.Now( time ), BooksAnyStart, BookingAudits.Account( User ) ) );
+		return new JsonResult( await BookingSave.SaveAsync( db, email, row, input, staff, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ) ) );
 	}
 
+	/// <summary>Record Who Showed Up's Save.</summary>
 	public async Task<IActionResult> OnPostAttendanceAsync( string site, [FromBody] BookingSave.AttendanceInput? input )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( input?.Players is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
-		return new JsonResult( await BookingSave.AppendAttendanceAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) );
+		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin ) );
 	}
 
 	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
@@ -149,17 +147,17 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingMove.MoveAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart, BookingAudits.Account( User ) ) );
+		return new JsonResult( await BookingMove.MoveAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ) ) );
 	}
 
-	/// <summary>Edit Booking's trash can and the Full Schedule's quick delete: deletes the booking.</summary>
+	/// <summary>Edit Booking's trash can: deletes the booking, with the confirm's Reason for the audit row.</summary>
 	public async Task<IActionResult> OnPostDeleteAsync( string site, [FromBody] BookingSave.DeleteInput? input )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), BooksAnyStart, BookingAudits.Account( User ), input.Reason ) );
+		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), input.Reason ) );
 	}
 
 	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>
@@ -206,8 +204,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		return await CloseNow.ReopenAsync( db, row, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ? new NoContentResult() : NotFound();
 	}
 
-	/// <summary>Only Admin books a start already past today, until Terry decides whether another role should (RTC-04, RTC-11).</summary>
-	private bool BooksAnyStart => User.IsInRole( nameof( StaffRole.Admin ) );
+	/// <summary>Admin changes bookings on any past day; other staff only in the last <see cref="BookingDialog.StaffPastDays"/>.</summary>
+	private bool IsAdmin => User.IsInRole( nameof( StaffRole.Admin ) );
 
 	private Task<Site?> SiteAsync( string site ) => db.Sites.AsNoTracking().SingleOrDefaultAsync( s => s.Code == site.ToLowerInvariant() );
 
@@ -238,16 +236,16 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		Courts = counts.GetValueOrDefault( row.Id );
 		Date = chosen;
 		IsToday = chosen == today;
-		CanBook = Staff && chosen >= today;
+		CanBook = Staff && BookingDialog.CanChange( chosen, now, IsAdmin );
 		View = view?.ToLowerInvariant() switch { OpenView => OpenView, ScheduleView => ScheduleView, _ => null };
-		Lines = chosen < today ? new Availability.Lines( [], Staff, false ) : new Availability.Lines( Availability.Columns( day, from ), Staff, Staff && Availability.AnyOpen( day, from ) );
+		Lines = chosen < today && !CanBook ? new Availability.Lines( [], Staff, false ) : new Availability.Lines( Availability.Columns( day, from ), Staff, Staff && Availability.AnyOpen( day, from ) );
 
 		if ( !day.Hours.Ranges.Any( r => r.Closes > from ) ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
 
 		if ( ShowsSchedule )
 		{
 			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen ) : CourtSchedule.Public( day );
-			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && BookingDialog.CanChange( chosen, now, BooksAnyStart ), IsToday && !BooksAnyStart ? BookingDialog.CurrentSlot( now ) : null );
+			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && CanBook, null, Staff && BookingDialog.CanRecord( chosen, now, IsAdmin ), today );
 		}
 		else Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 

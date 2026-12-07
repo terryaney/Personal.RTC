@@ -687,10 +687,17 @@ body.admin-dragging {
 .admin-modal-title-icon svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--rtc-blue); }
 
 .admin-auto-courts {
-	position: static;
 	max-height: none;
 	overflow: visible;
 }
+
+.admin-auto-future-list { max-height: 12rem; overflow-y: auto; }
+.admin-auto-inputs { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-auto-hours > thead > tr > th:first-child { width: 12.5rem; padding-left: 2.375rem; }
+.admin-auto-day-check { width: 1rem; height: 1rem; margin-right: .5rem; vertical-align: -.125em; color: var(--rtc-green); visibility: hidden; }
+.admin-auto-day-check.is-set { visibility: visible; }
+.admin-auto-hours > tbody > tr { cursor: pointer; outline: 0; }
+.admin-auto-hours > tbody > tr:is(:hover, :focus-visible, [aria-current="true"]) > td { background-color: var(--rtc-blue-tint, #e8eefb); }
 
 /* A list of steps, all shown at once, with the steps bar's dots (the AI Brochure Import dialog). */
 .admin-step-list { margin: 0; padding: 0; list-style: none; }
@@ -1165,6 +1172,36 @@ main h2.h5 {
 	right: calc(100% + var(--bs-dropdown-padding-x));
 	left: auto;
 	clip-path: inset(-2rem 0 -2rem -2rem);
+}
+
+/* An open nested flyout sits outside its parent panel, which the clip would cut away. */
+.admin-submenu-panel:has(> .admin-submenu.is-open) {
+	clip-path: none;
+}
+
+.admin-menu-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.admin-menu-subtext {
+	font-size: .8125rem;
+	color: var(--bs-secondary-color);
+}
+
+.admin-menu .dropdown-item[aria-busy="true"] {
+	pointer-events: none;
+}
+
+@media (max-width: 575.98px) {
+	.admin-submenu-panel {
+		position: static;
+		margin-left: .75rem;
+		border: 0;
+		box-shadow: none;
+		clip-path: none;
+	}
 }
 
 /* A list split into groups (Programs: Junior, Adult, Senior), one tbody each. */
@@ -1688,50 +1725,20 @@ main h2.h5 {
 }
 
 /* inline-block, so the list wraps under the name as a whole when the row is narrow. */
+.admin-area-table > tbody > tr > td {
+	vertical-align: middle;
+}
+
+.admin-area-table .admin-cell-sort {
+	align-items: center;
+}
+
 .admin-row-sections {
 	display: inline-block;
 	margin-left: .5rem;
 	font-size: .8125rem;
 	font-weight: 400;
 	color: var(--bs-secondary-color);
-}
-
-/* The public site's glowing green dot and action link, as on Home's hero panels */
-/* See Court Availability and, for Bookings staff, Court Display side by side */
-.admin-courts-links {
-	display: flex;
-	flex-wrap: wrap;
-	column-gap: 1.25rem;
-}
-
-.admin-courts-ico {
-	width: 1rem;
-	height: 1rem;
-	margin-right: .35rem;
-	vertical-align: -.17em;
-}
-
-.admin-courts-link {
-	display: block;
-	margin-top: .2rem;
-	font-size: .875rem;
-	font-weight: 650;
-	text-decoration: none;
-}
-
-.admin-courts-link:hover {
-	text-decoration: underline;
-}
-
-.admin-dot {
-	display: inline-block;
-	width: .55rem;
-	height: .55rem;
-	margin-right: .375rem;
-	vertical-align: .08em;
-	background: #3bab23;
-	border-radius: 50%;
-	box-shadow: 0 0 6px color-mix(in srgb, #3bab23 70%, transparent);
 }
 
 .admin-preview-subhead {
@@ -2052,10 +2059,14 @@ thead.admin-locked { opacity: 1; }
 	--bs-btn-hover-border-color: #1d3266;
 	--bs-btn-active-bg: #1d3266;
 	--bs-btn-active-border-color: #1d3266;
-	--bs-btn-disabled-bg: var(--rtc-blue);
-	--bs-btn-disabled-border-color: var(--rtc-blue);
+	--bs-btn-disabled-color: #fff;
+	--bs-btn-disabled-bg: color-mix(in srgb, var(--rtc-blue) 45%, var(--bs-body-bg));
+	--bs-btn-disabled-border-color: color-mix(in srgb, var(--rtc-blue) 45%, var(--bs-body-bg));
+	--bs-btn-disabled-opacity: 1;
 	--bs-btn-focus-shadow-rgb: 3, 45, 145;
 }
+
+.btn-primary:disabled { pointer-events: auto; cursor: not-allowed; }
 
 .btn-outline-primary {
 	--bs-btn-color: var(--rtc-blue);
@@ -2136,6 +2147,18 @@ body:has(> .admin-footer) > main {
 	gap: .5rem 1.5rem;
 }
 
+.admin-footer-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .25rem .6rem;
+}
+
+.admin-footer-sep {
+	color: var(--rtc-white);
+	opacity: .6;
+}
+
 .admin-footer a {
 	display: inline-flex;
 	align-items: center;
@@ -2167,7 +2190,7 @@ body:has(> .admin-footer) > main {
 }
 
 
-.admin-add-menu {
+.dropdown-menu.admin-add-menu {
 	min-width: 19rem;
 }
 

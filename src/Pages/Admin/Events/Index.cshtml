@@ -6,7 +6,7 @@
 }
 
 @section SubNavActions {
-	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddOneTimeHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club } ), "admin-i-calendar" )' />
+	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddOneTimeHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club } ), "rtc-i-calendar" )' />
 	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddRecurringHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, recurring = true } ), "admin-i-repeat" )' />
 }
 
@@ -30,7 +30,7 @@ else
 							<div class="admin-cell-sort">
 								<partial name="_RowMenu" model="@( new RowMenu( row.Title, editUrl, new( "Delete", "id", row.Id, IndexModel.DeleteConfirm( row ), "Delete This Event?" ) ) )" />
 								@{
-									var kind = row.IsRecurring ? ( Icon: "admin-i-repeat", Tip: "Recurring event" ) : ( Icon: "admin-i-calendar", Tip: "One-time event" );
+									var kind = row.IsRecurring ? ( Icon: "admin-i-repeat", Tip: "Recurring event" ) : ( Icon: "rtc-i-calendar", Tip: "One-time event" );
 								}
 								<span class="admin-chip-icon admin-event-kind" tabindex="0" role="img" aria-label="@kind.Tip" data-bs-toggle="tooltip" data-bs-title="@kind.Tip"><svg aria-hidden="true"><use href="#@kind.Icon" /></svg></span>
 								<span>

@@ -28,7 +28,8 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 	}
 
 	/// <param name="Email">Shown under the name; null when the member has none.</param>
-	public sealed record MemberRow( int Id, string Name, string? Email );
+	/// <param name="NoMembership">No membership at this site, so the group can't be saved with them in it.</param>
+	public sealed record MemberRow( int Id, string Name, string? Email, bool NoMembership = false );
 
 	[BindProperty( SupportsGet = true )]
 	public int? Id { get; set; }
@@ -37,6 +38,8 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 	public GroupInput Input { get; set; } = new();
 
 	public string SiteCode { get; private set; } = "";
+
+	public string SiteName => SiteCode == AdminSite.Indoor ? "Indoor" : "Outdoor";
 
 	/// <summary>The group's members, in the order they were added.</summary>
 	public IReadOnlyList<MemberRow> Members { get; private set; } = [];
@@ -71,13 +74,22 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 		var name = Input.Name?.Trim() ?? "";
 		var ids = Input.MemberIds.Distinct().ToList();
 
-		var valid = await db.Members.Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null
-			&& m.Memberships.Any( s => s.SiteId == siteId ) ).Select( m => m.Id ).ToListAsync();
-		Input.MemberIds = [ .. ids.Where( valid.Contains ) ];
+		Input.MemberIds = ids;
+
+		var people = await db.Members.AsNoTracking().Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null )
+			.Select( m => new { m.Id, Name = m.FirstName + " " + m.LastName, Member = m.Memberships.Any( s => s.SiteId == siteId ) } ).ToListAsync();
+		if ( people.Count != ids.Count ) return BadRequest();
+		var without = people.Where( p => !p.Member ).Select( p => p.Name ).Order().ToList();
 
 		if ( name.Length > 0 && await db.PctGroups.AnyAsync( g => g.SiteId == siteId && !g.IsDeleted && g.Id != Id && g.Name == name ) )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Name )}", GroupInput.NameRule );
+		}
+
+		if ( without.Count > 0 )
+		{
+			var who = without.Count == 1 ? without[ 0 ] : $"{string.Join( ", ", without.Take( without.Count - 1 ) )} and {without[ ^1 ]}";
+			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.MemberIds )}", $"You cannot save '{name}' because {who} {( without.Count == 1 ? "has" : "have" )} no {SiteName} membership. Remove them from the group or give them a membership, then try again." );
 		}
 
 		if ( Input.MemberIds.Count < 2 )
@@ -141,11 +153,11 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 		var rows = await db.Members.AsNoTracking()
 			.Where( m => m.MergedIntoMemberId == null && ( ids.Contains( m.Id ) || m.Memberships.Any( s => s.Site.Code == SiteCode ) ) )
 			.OrderBy( m => m.LastName ).ThenBy( m => m.FirstName )
-			.Select( m => new MemberRow( m.Id, m.FirstName + " " + m.LastName, m.Email ) )
+			.Select( m => new MemberRow( m.Id, m.FirstName + " " + m.LastName, m.Email, !m.Memberships.Any( s => s.Site.Code == SiteCode ) ) )
 			.ToListAsync();
 
 		var byId = rows.ToDictionary( r => r.Id );
 		Members = [ .. ids.Where( byId.ContainsKey ).Select( id => byId[ id ] ) ];
-		Choices = [ .. rows.Where( r => !ids.Contains( r.Id ) ) ];
+		Choices = [ .. rows.Where( r => !ids.Contains( r.Id ) && !r.NoMembership ) ];
 	}
 }

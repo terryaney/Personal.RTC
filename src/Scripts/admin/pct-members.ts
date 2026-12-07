@@ -43,6 +43,18 @@ export function startPctMembers(): void {
 		const row = closest( e.target, "[data-pct-remove]" )?.closest<HTMLTableRowElement>( "tr" );
 		if ( !row ) return;
 
+		if ( row.hasAttribute( "data-pct-no-membership" ) ) {
+			const warning = field.querySelector<HTMLElement>( "[data-pct-warning]" );
+			warning?.querySelector( `[data-pct-warning-for="${ row.dataset.id }"]` )?.remove();
+			const left = warning?.querySelectorAll( "li" ).length ?? 0;
+			if ( warning && left === 0 ) warning.remove();
+			warning?.querySelector<HTMLElement>( "[data-pct-warning-one]" )?.toggleAttribute( "hidden", left !== 1 );
+			warning?.querySelector<HTMLElement>( "[data-pct-warning-many]" )?.toggleAttribute( "hidden", left === 1 );
+			row.remove();
+			changed();
+			return;
+		}
+
 		const name = row.querySelector<HTMLElement>( ".admin-picker-label > span:first-child" )?.textContent ?? "";
 		const option = new Option( name, row.dataset.id ?? "" );
 		const email = row.querySelector<HTMLElement>( ".admin-picker-note" )?.textContent ?? "";

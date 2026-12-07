@@ -1,4 +1,5 @@
 import { refreshCourts } from "./court-refresh.js";
+import { showFetchProblem } from "./notice.js";
 
 /** Payment Needed: a name's Cash or Credit sets that player's Paid, then the page's parts redraw without them. */
 export function startPaymentNeeded(): void {
@@ -28,11 +29,10 @@ export function startPaymentNeeded(): void {
 			} );
 
 			// 404: the booking was cancelled or changed meanwhile; the redraw shows where things stand.
-			if ( response.status === 403 ) window.alert( "Your sign-in no longer makes bookings. Sign in again to set how a player paid." );
-			else if ( !response.ok && response.status !== 404 ) window.alert( "How they paid couldn't be saved. Try again." );
+			if ( !response.ok && response.status !== 404 ) showFetchProblem( "Payment Not Saved", "save how they paid", response.status );
 		}
 		catch {
-			window.alert( "How they paid couldn't be saved. Check the connection and try again." );
+			showFetchProblem( "Payment Not Saved", "save how they paid", null );
 		}
 		finally {
 			saving = false;

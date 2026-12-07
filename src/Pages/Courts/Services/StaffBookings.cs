@@ -5,7 +5,7 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>The staff Full Schedule's bookings: every player, guests marked (G), the ball machine and court moves (RTC-04). Staff screens only; public pages read <see cref="PublicBookingView"/>.</summary>
 public static class StaffBookings
 {
-	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, ProgramNames.Link Program, string? CourtDisplay, string? Instructor, string? Reason, bool BallMachine, bool Repeats, List<string> Players );
+	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, ProgramNames.Link Program, string? CourtDisplay, string? Instructor, string? Reason, bool BallMachine, bool Repeats, bool DropIn, List<string> Players );
 
 	/// <param name="except">A booking being edited, left out; null for none.</param>
 	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date, int? except = null )
@@ -25,6 +25,7 @@ public static class StaffBookings
 				s.Booking.Reason,
 				s.Booking.BallMachine,
 				s.Booking.SeriesId != null,
+				s.Booking.Type == BookingType.Program && s.Booking.SiteProgram != null && s.Booking.SiteProgram.RecordDropInNames,
 				s.Booking.Players
 					.OrderBy( p => p.Sort )
 					.Select( p => p.Member.FirstName + " " + p.Member.LastName + ( !p.IsMember ? " (G)" : "" ) )
@@ -59,7 +60,7 @@ public static class StaffBookings
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )
 					};
 
-					items.Add( new CourtSchedule.Item( s.BookingId, s.Type, s.Court, s.Start, s.End, title, who, s.Repeats ) );
+					items.Add( new CourtSchedule.Item( s.BookingId, s.Type, s.Court, s.Start, s.End, title, who, s.Repeats, s.DropIn ) );
 				}
 			}
 		}

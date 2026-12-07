@@ -62,7 +62,7 @@
 							@if ( canCancel )
 							{
 								<td class="admin-cell-actions text-end text-nowrap">
-									@if ( members )
+									@if ( members && row.Date >= ClubTime.Today( Time ) )
 									{
 									<button type="button" class="btn btn-sm btn-outline-primary" data-reschedule-booking="@row.BookingId">Reschedule</button>
 									}
@@ -82,5 +82,5 @@
 @if ( User.MakesBookings() && Model.Rows.Any( row => row.Group == Rtc.Web.Pages.Admin.Seasons.OutsideHours.Group.Members ) )
 {
 	Context.Items[ BookingDialog.RescheduleAssetsKey ] = true;
-	<partial name="/Pages/Courts/_BookingDialog.cshtml" model="@( new BookingDialog.Host( Model.SiteCode, ClubTime.Today( Time ), Reschedule: true ) )" />
+	<partial name="/Pages/Courts/_BookingDialog.cshtml" model="@( new BookingDialog.Host( Model.SiteCode, ClubTime.Today( Time ), ClubTime.Today( Time ), Reschedule: true ) )" />
 }

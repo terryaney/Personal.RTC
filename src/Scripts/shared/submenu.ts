@@ -45,6 +45,7 @@ function setOpen( submenu: HTMLElement, open: boolean ): void {
 	if ( open ) submenu.parentElement?.querySelectorAll<HTMLElement>( ":scope > [data-submenu].is-open" ).forEach( other => {
 		if ( other !== submenu ) setOpen( other, false );
 	} );
+	if ( !open ) submenu.querySelectorAll<HTMLElement>( "[data-submenu].is-open" ).forEach( inner => setOpen( inner, false ) );
 	submenu.classList.toggle( "is-open", open );
 	submenu.querySelector( ":scope > [data-submenu-toggle]" )?.setAttribute( "aria-expanded", String( open ) );
 

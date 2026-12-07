@@ -1,3 +1,5 @@
+import { showNotice } from "./notice.js";
+
 interface Affected { say: string; tell: string[] }
 interface Plan { from: string; until: string; bookings: Affected[] }
 
@@ -20,7 +22,7 @@ export function startCloseNow(): void {
 
 		const plan = await load();
 		if ( !plan ) {
-			window.alert( "The site has no open time left today. Reload the page to see it." );
+			showNotice( "Nothing to Close", "The site has no open time left today. Reload the page to see it." );
 			return;
 		}
 

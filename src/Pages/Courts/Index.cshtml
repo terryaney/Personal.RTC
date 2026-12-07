@@ -113,7 +113,7 @@
 </div>
 @if ( Model.Staff )
 {
-	<partial name="_BookingDialog" model="@( new BookingDialog.Host( site.Code, Model.Date ) )" />
+	<partial name="_BookingDialog" model="@( new BookingDialog.Host( site.Code, Model.Date, Model.Today ) )" />
 }
 @if ( Model.CanCloseNow || Model.CanReopen )
 {

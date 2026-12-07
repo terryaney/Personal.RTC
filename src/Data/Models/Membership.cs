@@ -15,4 +15,7 @@ public class Membership
 	public bool IsPrimary { get; set; }
 	public int? PrimaryMemberId { get; set; }
 	public Member? PrimaryMember { get; set; }
+	/// <summary>Club time.</summary>
+	public DateTime CreatedAt { get; set; }
+	public DateTime UpdatedAt { get; set; }
 }

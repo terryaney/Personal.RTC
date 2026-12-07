@@ -14,7 +14,8 @@ public static class CourtSchedule
 	/// <summary>One court's stretch of a booking, worded for whoever is looking.</summary>
 	/// <param name="Who">The players, instructor or notes under the title; null with none.</param>
 	/// <param name="Repeats">Part of a weekly series.</param>
-	public sealed record Item( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Title, string? Who, bool Repeats );
+	/// <param name="DropIn">A class of a program that records drop-in names.</param>
+	public sealed record Item( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Title, string? Who, bool Repeats, bool DropIn = false );
 
 	/// <param name="Column">The first court's grid column, counting the time column as 1.</param>
 	/// <param name="ColumnEnd">The grid line after the last court.</param>
@@ -23,13 +24,15 @@ public static class CourtSchedule
 	/// <param name="Times">"4pm-5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
 	/// <param name="Booking">Staff only: the booking a click opens; null for the public.</param>
 	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm-5pm".</param>
+	/// <param name="Names">Staff who may record who showed up on this day, and it's a drop-in class: its chip shows the people icon (RTC-18 decision 22).</param>
+	/// <param name="Ended">Staff: the booking is already over, so its pencil opens the billing-only edit with no series choice.</param>
 	/// <param name="Drags">Staff who may change it, and it's a single booking (not a series date) in one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
-	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null );
+	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null, bool Names = false, bool Ended = false );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
 	/// <param name="Opens">The first row's start, minutes after midnight; each cell carries its own start for the booking dialog.</param>
-	/// <param name="Deletes">Staff who may delete on this day: each block gets its trash can.</param>
+	/// <param name="Deletes">Staff who may edit on this day: the solid blocks can be dragged.</param>
 	/// <param name="Earliest">The earliest start a drag may land on, minutes after midnight (the current half hour, for staff who can't book earlier today); null for any.</param>
 	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens, bool Deletes, int? Earliest = null );
 
@@ -47,10 +50,12 @@ public static class CourtSchedule
 
 	/// <param name="now">The time of day when <paramref name="day"/> is today; null otherwise.</param>
 	/// <param name="staff">Blocks carry their booking, so a click opens it.</param>
-	/// <param name="deletes">Blocks get a trash can, and the solid ones can be dragged.</param>
+	/// <param name="deletes">The solid blocks can be dragged.</param>
 	/// <param name="earliest">See <see cref="View.Earliest"/>.</param>
+	/// <param name="names">Drop-in class chips carry the Record Who Showed Up icon.</param>
+	/// <param name="today">The club's date; with it, a booking that's over is marked <see cref="Block.Ended"/>.</param>
 	/// <returns>Null when the site has no hours that day (closed for the season). A day an exception closes keeps its usual rows, under a Closed block.</returns>
-	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false, int? earliest = null )
+	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false, int? earliest = null, bool names = false, DateOnly? today = null )
 	{
 		var span = day.Hours.Span;
 		if ( span.Count == 0 ) return null;
@@ -100,7 +105,8 @@ public static class CourtSchedule
 				while ( run + 1 < columns.Count && columns[ run + 1 ] == columns[ run ] + 1 ) run++;
 
 				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats,
-					staff ? first.BookingId : null, staff ? says[ first.BookingId ] : null, drags.Contains( first.BookingId ) ) );
+					staff ? first.BookingId : null, staff ? says[ first.BookingId ] : null, drags.Contains( first.BookingId ), Names: staff && names && first.DropIn,
+						Ended: staff && today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ) ) );
 				k = run + 1;
 			}
 		}

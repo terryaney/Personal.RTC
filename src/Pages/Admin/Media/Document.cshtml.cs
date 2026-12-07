@@ -120,7 +120,7 @@ public sealed class DocumentModel( RtcDbContext db, DocumentUploads documents, B
 
 		Document = document;
 		Uses = [ .. ( await DocumentUses.ForAsync( db, Url, drafts ) )[ document.Id ] ];
-		DeleteRefusal = DocumentUses.DeleteRefusal( drafts );
+		DeleteRefusal = DocumentUses.DeleteRefusal( drafts, document );
 
 		return true;
 	}

@@ -1,10 +1,67 @@
 @model Rtc.Web.Pages.Admin.RowMenu
+@{
+	void Text( string label, string? subtext )
+	{
+		<span class="admin-menu-text"><span data-menu-label>@label</span>@if ( subtext is not null ) {<small class="admin-menu-subtext">@subtext</small>}</span>
+	}
+
+	void DialogItem( string label, string? subtext, Rtc.Web.Pages.Admin.RowMenu.SubmenuDialog dialog, string? icon = null )
+	{
+		<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@dialog.Id" data-dialog-data="@dialog.Data" disabled="@dialog.Disabled">@if ( icon is not null ) {<svg class="admin-menu-ico" aria-hidden="true"><use href="#@icon" /></svg>}@{ Text( label, subtext ); }</button>
+		@if ( dialog.DisabledReason is { } reason )
+		{
+			<span class="dropdown-item-text small text-body-secondary text-wrap">@reason</span>
+		}
+	}
+
+	async Task Flyout( string label, string? subtext, string? icon, bool disabled, IReadOnlyList<Rtc.Web.Pages.Admin.RowMenu.SubmenuItem> items, string? note )
+	{
+		<div class="admin-submenu" data-submenu>
+			<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false" disabled="@disabled">@if ( icon is not null ) {<svg class="admin-menu-ico" aria-hidden="true"><use href="#@icon" /></svg>}@{ Text( label, subtext ); }<svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
+			<div class="dropdown-menu admin-menu admin-submenu-panel" data-submenu-panel>
+				@foreach ( var item in items )
+				{
+					if ( item.DividerBefore )
+					{
+						<div class="dropdown-divider" role="separator"></div>
+					}
+					if ( item.Heading is { } heading )
+					{
+						<h6 class="dropdown-header">@heading</h6>
+					}
+					if ( item.Disabled )
+					{
+						<button type="button" class="dropdown-item" disabled>@{ Text( item.Label, item.Subtext ); }</button>
+					}
+					else if ( item.Items is { } children )
+					{
+						await Flyout( item.Label, item.Subtext, null, false, children, null );
+					}
+					else if ( item.Dialog is { } dialog )
+					{
+						DialogItem( item.Label, item.Subtext, dialog );
+					}
+					else
+					{
+						<form method="post" action="@item.Url" asp-antiforgery="true">
+							<button type="submit" class="dropdown-item">@item.Label</button>
+						</form>
+					}
+				}
+				@if ( note is not null )
+				{
+					<span class="dropdown-item-text small text-body-secondary text-wrap" tabindex="-1" data-submenu-note>@note</span>
+				}
+			</div>
+		</div>
+	}
+}
 <div class="dropdown admin-row-menu">
 	<button type="button" class="btn admin-row-menu-btn" data-row-menu data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for @Model.Name" title="Actions">
 		<svg aria-hidden="true"><use href="#admin-i-more" /></svg>
 	</button>
 	<div class="dropdown-menu admin-menu admin-row-menu-panel">
-		<a class="dropdown-item" href="@Model.EditUrl"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-pencil" /></svg>@Model.EditLabel</a>
+		<a class="dropdown-item" href="@Model.EditUrl"><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-pencil" /></svg>@Model.EditLabel</a>
 		@foreach ( var link in Model.Links ?? [] )
 		{
 			<a class="dropdown-item" href="@link.Url" target="@( link.NewTab ? "_blank" : null )"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@link.Icon" /></svg>@link.Label</a>
@@ -41,55 +98,28 @@
 			<div class="dropdown-divider"></div>
 			@foreach ( var flyout in flyouts )
 			{
-				<div class="admin-submenu" data-submenu>
-					<button type="button" class="dropdown-item admin-submenu-toggle" data-submenu-toggle aria-haspopup="true" aria-expanded="false" disabled="@flyout.Disabled"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@flyout.Icon" /></svg><span data-submenu-label>@flyout.Label</span><svg class="admin-submenu-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg></button>
-					<div class="dropdown-menu admin-menu admin-submenu-panel" data-submenu-panel>
-						@foreach ( var item in flyout.Items )
-						{
-							if ( item.DividerBefore )
-							{
-								<div class="dropdown-divider" role="separator"></div>
-							}
-							if ( item.Heading is { } heading )
-							{
-								<h6 class="dropdown-header">@heading</h6>
-							}
-							if ( item.Dialog is { } submenuDialog )
-							{
-								<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@submenuDialog.Id" data-dialog-data="@submenuDialog.Data"
-									disabled="@submenuDialog.Disabled">@item.Label</button>
-								@if ( submenuDialog.DisabledReason is { } reason )
-								{
-									<span class="dropdown-item-text small text-body-secondary text-wrap">@reason</span>
-								}
-							}
-							else
-							{
-								<form method="post" action="@item.Url" asp-antiforgery="true">
-									<button type="submit" class="dropdown-item">@item.Label</button>
-								</form>
-							}
-						}
-						@if ( flyout.Note is { } note )
-						{
-							<span class="dropdown-item-text small text-body-secondary text-wrap" tabindex="-1" data-submenu-note>@note</span>
-						}
-					</div>
-				</div>
+				if ( flyout.Dialog is { } direct )
+				{
+					DialogItem( flyout.Label, null, direct, flyout.Icon );
+				}
+				else
+				{
+					await Flyout( flyout.Label, null, flyout.Icon, flyout.Disabled, flyout.Items, flyout.Note );
+				}
 			}
 		}
 		@if ( Model.Delete is { DisabledTip: { } tip } disabledDelete )
 		{
 			<span class="d-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left" data-bs-title="@tip">
-				<button type="button" class="dropdown-item admin-menu-danger" disabled><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>@disabledDelete.Label</button>
+				<button type="button" class="dropdown-item admin-menu-danger" disabled><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-trash" /></svg>@disabledDelete.Label</button>
 			</span>
 		}
 		else if ( Model.Delete is { } delete )
 		{
 			<form method="post" asp-page-handler="@delete.Handler"
-				  data-confirm="@delete.Confirm" data-confirm-strong="@delete.Strong" data-confirm-title="@delete.Title" data-confirm-button="@delete.Button" data-confirm-tone="danger">
+				  data-confirm="@delete.Confirm" data-confirm-strong="@delete.Strong" data-confirm-list="@delete.List?.Json" data-confirm-list-title="@delete.List?.Title" data-confirm-title="@delete.Title" data-confirm-button="@delete.Button" data-confirm-tone="danger">
 				<input type="hidden" name="@delete.IdField" value="@delete.Id" />
-				<button type="submit" class="dropdown-item admin-menu-danger"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>@delete.Label</button>
+				<button type="submit" class="dropdown-item admin-menu-danger"><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-trash" /></svg>@delete.Label</button>
 			</form>
 		}
 	</div>

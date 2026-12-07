@@ -4,8 +4,8 @@ import { blockEnterSubmit } from "../shared/enter-keys.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 import { placeCourts } from "./court-pager.js";
-import { renderSchedulePreview, type ScheduleView } from "./court-schedule.js";
-import { showBookToast } from "./book-toast.js";
+import { kindOf, renderSchedulePreview, type PendingChip, type ScheduleView } from "./court-schedule.js";
+import { showFetchProblem, showNotice } from "./notice.js";
 
 /* The staff booking dialog, every booking type (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
 
@@ -22,20 +22,24 @@ interface EditSegment { start: number; courts: number[]; }
 /** A booking opened for Edit Booking; times are minutes after midnight. */
 interface Editing {
 	id: number; start: number; end: number; type: string; segments: EditSegment[]; players: EditPlayer[]; ballMachine: boolean; machinePaidBy: Paid | null; machineFeeCents: number | null;
-	groupId: number | null; program: ProgramChoice | null; instructor: string | null; reason: string | null; notes: string | null; say: string;
+	groupId: number | null; program: ProgramChoice | null; instructor: string | null; reason: string | null; notes: string | null; say: string; title: string;
 	/** "Every Wednesday, until May 12" for a series date. */
 	series: string | null;
 	/** Bookings in the series on this date or later, this one included; 0 when not a series. */
 	seriesCount: number;
 	courtDisplay: string | null;
+	/** What deleting this past booking loses; null for an upcoming one. */
+	loses: string[] | null;
+	/** Already over: its type can't change. */
+	ended: boolean;
+	/** The same for deleting this and all that follow, each line starting with its date. */
+	losesFollowing: string[] | null;
 }
 interface Day {
-	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number; earliest: number;
+	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number;
 	courts: number[]; free: string[]; hours: string; schedule: ScheduleView | null; ballMachines: number; machineFeeCents: number; machines: number[]; rates: Rate[]; players: Member[];
 	programs: ProgramChoices[]; instructors: string[]; groups: GroupChoice[]; weekday: string; repeatUntil: string; repeatMax: string; booking: Editing | null; readOnly: Saved | null;
-	/** Reschedule: the booking the save moves in place; null otherwise. */
-	again: Editing | null;
-	appendOnly: boolean;
+	namesOnly: boolean;
 }
 interface Deleted { problem: string | null; message: string | null; }
 /** BookingType names, as the Type picker's values. */
@@ -61,9 +65,9 @@ interface Result { problem: Problem | null; check: Check | null; saved: Saved | 
 
 const Step = 30;
 const PAY: Record<Exclude<Paid, "">, string> = { Cash: "Cash", Credit: "Credit" };
-/* Terry's icons (RTC-04 Paid): Font Awesome Free money-bill-1-wave (solid) and credit-card (regular). */
-const BILL = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><path d=\"M64 173.5L64 483.6C64 503 75.8 520.9 94.3 526.9C188.3 556.9 253.1 535.3 317.6 513.8C380 493 442 472.3 529.7 498.5C551.9 505.1 575.9 489.7 575.9 466.5L575.9 156.4C575.9 137 564.1 119.1 545.6 113.1C451.6 83.1 386.8 104.7 322.3 126.2C259.9 147 197.9 167.7 110.2 141.5C88 134.9 63.9 150.3 63.9 173.5zM320 432C267 432 224 381.9 224 320C224 258.1 267 208 320 208C373 208 416 258.1 416 320C416 381.9 373 432 320 432zM191.1 469.5C191.8 473.9 188.3 477.6 183.9 477.6C168.2 477.6 151.8 475.8 133.9 471.5C130.4 470.7 127.9 467.5 127.9 463.8L128 424C128 419.6 131.6 415.9 136 416.5C164.1 420 186.6 441.7 191.2 469.5zM512 418.6C512 423.6 507.4 427.4 502.5 426.6C487.1 424.1 472.3 422.7 458.1 422.3C453.2 422.2 449.4 417.8 450.9 413.1C458.2 389.4 478.9 371.7 504.1 368.5C508.5 368 512.1 371.6 512.1 376L512.1 418.6zM504 223.5C475.9 220 453.4 198.3 448.8 170.5C448.1 166.1 451.6 162.4 456 162.4C471.7 162.4 488.1 164.2 506 168.5C509.5 169.3 512 172.5 512 176.2L512 216.1C512 220.5 508.4 224.2 504 223.6zM181.9 217.7C186.8 217.8 190.6 222.2 189.1 226.9C181.8 250.6 161.1 268.3 135.9 271.5C131.5 272 127.9 268.4 127.9 264L127.9 221.4C127.9 216.4 132.5 212.6 137.4 213.4C152.8 215.9 167.6 217.3 181.8 217.7zM304 252C293 252 284 261 284 272C284 281.7 290.9 289.7 300 291.6L300 340L296 340C285 340 276 349 276 360C276 371 285 380 296 380L344 380C355 380 364 371 364 360C364 349 355 340 344 340L340 340L340 272C340 261 331 252 320 252L304 252z\"/></svg>";
-const CARD = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><path d=\"M512 176C520.8 176 528 183.2 528 192L528 224L112 224L112 192C112 183.2 119.2 176 128 176L512 176zM528 288L528 448C528 456.8 520.8 464 512 464L128 464C119.2 464 112 456.8 112 448L112 288L528 288zM128 128C92.7 128 64 156.7 64 192L64 448C64 483.3 92.7 512 128 512L512 512C547.3 512 576 483.3 576 448L576 192C576 156.7 547.3 128 512 128L128 128zM144 408C144 421.3 154.7 432 168 432L216 432C229.3 432 240 421.3 240 408C240 394.7 229.3 384 216 384L168 384C154.7 384 144 394.7 144 408zM288 408C288 421.3 298.7 432 312 432L376 432C389.3 432 400 421.3 400 408C400 394.7 389.3 384 376 384L312 384C298.7 384 288 394.7 288 408z\"/></svg>";
+/* Terry's icons (RTC-04 Paid): the cash and credit symbols in Pages/Shared/_RtcIcons.cshtml. */
+const BILL = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><use href=\"#rtc-i-cash\" /></svg>";
+const CARD = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><use href=\"#rtc-i-credit\" /></svg>";
 const NC_CHIP = "<span class=\"badge rounded-pill admin-chip admin-chip-success\" title=\"No Charge\">N/C</span>";
 const G_CHIP = "<span class=\"badge rounded-pill admin-chip admin-chip-warning\" title=\"Guest\">G</span>";
 
@@ -96,7 +100,8 @@ export function startBookingDialog(): void {
 
 	const $ = <T extends HTMLElement = HTMLElement>( selector: string ): T => root.querySelector<T>( selector )!;
 	const form = $<HTMLFormElement>( "[data-book-form]" );
-	const rescheduleDate = root.querySelector<HTMLInputElement>( "[data-book-reschedule-date]" );
+	const rescheduleDate = $<HTMLInputElement>( "[data-book-reschedule-date]" );
+	const dateField = $( "[data-book-date-field]" );
 	const startSel = $<HTMLSelectElement>( "[data-book-start-field]" );
 	const endSel = $<HTMLSelectElement>( "[data-book-end-field]" );
 	const lengths = [ ...form.querySelectorAll<HTMLInputElement>( "input[name=rtcBookLen]" ) ];
@@ -125,10 +130,8 @@ export function startBookingDialog(): void {
 	const delBox = $( "[data-book-del]" );
 	const submitBtn = $<HTMLButtonElement>( "[data-book-submit]" );
 	const doneRoot = document.getElementById( "rtcBookDone" )!;
-	const delRoot = document.getElementById( "rtcBookDel" )!;
 	const modal = bootstrap.Modal.getOrCreateInstance( root );
 	const doneModal = bootstrap.Modal.getOrCreateInstance( doneRoot );
-	const delModal = bootstrap.Modal.getOrCreateInstance( delRoot );
 
 	let day: Day | null = null;
 	let editing: Editing | null = null;
@@ -144,7 +147,6 @@ export function startBookingDialog(): void {
 	let resultsFor = "";
 	let confirmed = false;
 	let saving = false;
-	let againId: number | null = null;
 	let dateRequest: AbortController | null = null;
 	let rescheduleTrigger: HTMLButtonElement | null = null;
 
@@ -160,10 +162,8 @@ export function startBookingDialog(): void {
 	const nowSlot = (): number => Math.floor( ( d().now - d().opens ) / Step );
 	const type = (): BookingType => typeSel.value as BookingType;
 	const dropIn = (): boolean => type() === "Program" && pickedProgram().visitPrice != null;
-	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson" || dropIn();
+	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson" || d().namesOnly;
 	const visitAmount = ( p: Picked ): string => money( ( p.visitCents ?? ( p.guest ? pickedProgram().publicVisitPrice : null ) ?? pickedProgram().visitPrice! ) / 100 );
-	let recordedIds = new Set<number>();
-	const recorded = ( id: number | null ): boolean => id !== null && recordedIds.has( id );
 
 	/* ---------- courts ---------- */
 	const realFree = (): boolean[][] => d().free.map( s => [ ...s ].map( ch => ch === "1" ) );
@@ -434,7 +434,18 @@ export function startBookingDialog(): void {
 			untilMinute = toMinute( ei ) + 60;
 		}
 
-		renderSchedulePreview( $( "[data-book-grid]" ), d().schedule, fromMinute, untilMinute );
+		renderSchedulePreview( $( "[data-book-grid]" ), d().schedule, fromMinute, untilMinute, pendingChips( w ) );
+	};
+
+	/** The booking being made, a chip on each picked court. */
+	const pendingChips = ( w: [ number, number ] | null ): PendingChip[] => {
+		if ( !w ) return [];
+
+		const title = typeSel.selectedOptions[ 0 ]?.textContent?.trim() ?? "";
+		return chain.flatMap( ( row, k ) => {
+			const end = chain[ k + 1 ]?.a ?? w[ 1 ];
+			return row.c.map( c => ( { court: d().courts[ c ], start: toMinute( row.a ), end: toMinute( end ), kind: kindOf( type() ), title, times: `${ label( row.a ) }-${ label( end ) }` } ) );
+		} );
 	};
 
 	$( "[data-book-suggest]" ).addEventListener( "click", e => {
@@ -525,8 +536,7 @@ export function startBookingDialog(): void {
 
 	const memberOption = ( m: Member, on: boolean ): string => {
 		const note = m.guest ? "Guest" : [ m.email || "No email", !dropIn() && m.displayMyName ? "Name shown publicly" : "" ].filter( Boolean ).join( " · " );
-		if ( d().appendOnly && on && recorded( m.id ) ) return `<button type="button" class="dropdown-item" role="option" aria-selected="true" disabled><span class="rtc-pick-dot"></span>${ esc( m.name ) }</button>`;
-		return `<button type="button" class="dropdown-item" role="option" aria-selected="${ on }" data-id="${ m.id }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( m.name ) }<small>${ esc( note ) }</small></span>${ m.guest ? G_CHIP : m.noCharge && !dropIn() ? NC_CHIP : "" }</button>`;
+		return `<button type="button" class="dropdown-item" role="option" aria-selected="${ on }" data-id="${ m.id }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label rtc-pick-member">${ esc( m.name ) }<small>${ esc( note ) }</small></span>${ m.guest ? G_CHIP : m.noCharge && !dropIn() ? NC_CHIP : "" }</button>`;
 	};
 
 	const rateOptions = ( selected: number ): string => {
@@ -553,8 +563,7 @@ export function startBookingDialog(): void {
 		}
 		const fee = p.guest ? ` data-guest-fee="${ p.feeWaived ? "off" : "on" }"` : "";
 		if ( dropIn() ) {
-			const payment = d().appendOnly && recorded( p.id ) ? ( p.paid || "Not paid" ) : paidHtml( p, k );
-			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ visitAmount( p ) } per visit ${ payment }</div></div>`;
+			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ visitAmount( p ) } per visit ${ paidHtml( p, k ) }</div></div>`;
 		}
 
 		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-picker data-picker-columns${ fee }>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k ) }</div></div>`;
@@ -580,10 +589,14 @@ export function startBookingDialog(): void {
 		const top = picked.map( ( p, k ) => ( { p, k } ) ).filter( ( { p } ) => matches( p.name ) ).map( ( { p, k } ) => anchoredOption( p, k ) ).join( "" );
 		const answered = resultsFor === query;
 
-		const guest = words().length && answered && !results.some( m => matches( `${ m.name } ${ m.email ?? "" }` ) ) && !picked.some( p => p.name.toLowerCase() === typedName.toLowerCase() )
-			? `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-new-guest${ twoNames ? "" : " disabled" }><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Use '${ esc( typedName ) }' as a guest${ twoNames ? "" : "<small>Type a first and a last name</small>" }</span>${ G_CHIP }</button>`
+		// Someone already has this exact name, so a guest of the same name is offered after them, never instead of them.
+		const same = ( name: string ): boolean => name.toLowerCase() === typedName.toLowerCase();
+		const exact = twoNames && ( results.some( m => same( m.name ) ) || picked.some( p => p.id !== null && same( p.name ) ) );
+		const guest = words().length && answered && ( exact || !results.some( m => matches( `${ m.name } ${ m.email ?? "" }` ) ) ) && !picked.some( p => p.id === null && same( p.name ) )
+			? `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-new-guest${ twoNames ? "" : " disabled" }><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ exact ? "Create" : "Use" } '${ esc( typedName ) }' as a ${ exact ? "new " : "" }guest${ twoNames ? "" : "<small>Type a first and a last name</small>" }</span>${ G_CHIP }</button>`
 			: "";
-		const rest = guest + found.map( m => memberOption( m, false ) ).join( "" );
+		const people = found.map( m => memberOption( m, false ) ).join( "" );
+		const rest = exact ? people + ( people ? "<hr class=\"dropdown-divider\">" : "" ) + guest : guest + people;
 		const waiting = words().length && !answered && !rest ? "<div class=\"rtc-pick-foot border-0 mt-0\">Searching…</div>" : "";
 
 		pItems.innerHTML = ( top + ( top && rest ? "<hr class=\"dropdown-divider\">" : "" ) + rest || waiting || "<div class=\"rtc-pick-foot border-0 mt-0\">No matches.</div>" )
@@ -666,7 +679,7 @@ export function startBookingDialog(): void {
 		}
 		else if ( e.key === "Enter" ) {
 			e.preventDefault();
-			( pItems.querySelector<HTMLElement>( "[data-new-guest]:not(:disabled)" ) ?? pItems.querySelector<HTMLElement>( ":scope > [data-id][aria-selected=false]" ) )?.click();
+			( pItems.querySelector<HTMLElement>( ":scope > [data-id][aria-selected=false]" ) ?? pItems.querySelector<HTMLElement>( "[data-new-guest]:not(:disabled)" ) )?.click();
 		}
 	} );
 
@@ -780,25 +793,35 @@ export function startBookingDialog(): void {
 		return html;
 	};
 
-	const setConfirm = ( visible: boolean ): void => {
-		checkBox.hidden = !visible;
-		for ( const section of form.querySelectorAll<HTMLElement>( "[data-book-fields], .modal-footer, [data-book-trash]" ) ) {
-			section.inert = visible;
-			section.classList.toggle( "rtc-confirm-locked", visible );
+	/** While a confirm is showing, only its own buttons work. */
+	const lockForm = ( locked: boolean ): void => {
+		for ( const section of form.querySelectorAll<HTMLElement>( "[data-book-fields], .modal-footer, [data-book-trash], .modal-header [data-bs-dismiss]" ) ) {
+			section.inert = locked;
+			section.classList.toggle( "rtc-confirm-locked", locked );
 		}
 	};
+	const setConfirm = ( visible: boolean ): void => {
+		checkBox.hidden = !visible;
+		lockForm( visible );
+	};
+	const setDelete = ( visible: boolean ): void => {
+		delBox.hidden = !visible;
+		lockForm( visible );
+	};
 	root.addEventListener( "keydown", event => {
-		if ( event.key === "Escape" && !checkBox.hidden ) {
+		const confirm = !checkBox.hidden ? "[data-book-check-no]" : !delBox.hidden ? "[data-book-del-no]" : null;
+
+		if ( event.key === "Escape" && confirm ) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
-			$( "[data-book-check-no]" ).click();
+			$( confirm ).click();
 		}
 	}, true );
 
 	const hideMessages = (): void => {
 		problemBox.hidden = true;
 		setConfirm( false );
-		delBox.hidden = true;
+		setDelete( false );
 		confirmed = false;
 	};
 
@@ -836,12 +859,13 @@ export function startBookingDialog(): void {
 		$( "[data-book-player-field]" ).hidden = !takesPlayers();
 		$( "#rtcBookPlayersLabel" ).textContent = dropIn() ? "Who Showed Up" : "Players";
 		renderPlayerText();
-		if ( d().appendOnly ) { hideMessages(); return; }
+		if ( d().namesOnly ) { hideMessages(); return; }
+		typeSel.disabled = groupSel.disabled = programSel.disabled = instructorSel.disabled = !!editing?.ended;
 		syncRepeat();
 
 		if ( has ) {
 			const si = ( Number( startSel.value ) - d().opens ) / Step;
-			const original = d().again;
+			const original = d().booking;
 			const duration = original ? original.end - original.start : 2 * Step;
 			const want = endSel.value === "" ? toMinute( si ) + duration : Number( endSel.value );
 
@@ -873,7 +897,7 @@ export function startBookingDialog(): void {
 		if ( e.target === typeSel || e.target === programSel ) {
 			if ( picked.some( p => ( p.rate === 0 ) !== dropIn() ) ) picked = [];
 		}
-		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-notes], [data-book-display], [data-book-group], [data-book-reason], [data-book-check]" ) ) syncForm();
+		if ( !( e.target as Element ).closest( "[data-book-players], [data-book-date-field], [data-book-notes], [data-book-display], [data-book-group], [data-book-reason], [data-book-check], [data-book-del]" ) ) syncForm();
 	} );
 
 	/** The picked option's program, schedule and level; a typed name is a program alone. */
@@ -982,12 +1006,8 @@ export function startBookingDialog(): void {
 		modal.hide();
 	};
 
-	const toast = ( message: string ): void => {
-		showBookToast( message );
-	};
-
-	/** Cancels a booking; the server's answer says why it couldn't, or what was deleted. */
-	const remove = async ( id: number, scope: string ): Promise<Deleted> => {
+	/** Deletes a booking; the server's answer says why it couldn't, or what was deleted. */
+	const remove = async ( id: number, scope: string, reason: string ): Promise<Deleted> => {
 		try {
 			const response = await fetch( root.dataset.bookRemove!, {
 				method: "POST",
@@ -996,7 +1016,7 @@ export function startBookingDialog(): void {
 					Accept: "application/json",
 					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
-				body: JSON.stringify( { bookingId: id, scope } )
+				body: JSON.stringify( { bookingId: id, scope, reason } )
 			} );
 
 			if ( !response.ok ) return { problem: response.status === 403 ? "Your sign-in no longer makes bookings. Sign in again to delete." : "The booking couldn't be deleted. Try again.", message: null };
@@ -1008,7 +1028,10 @@ export function startBookingDialog(): void {
 		}
 	};
 
-	/* ---------- delete: Edit Booking's trash can with its inline confirm, and the Full Schedule's quick delete ---------- */
+	/* ---------- delete: Edit Booking's trash can with its inline confirm ---------- */
+	const delReason = $<HTMLInputElement>( "[data-book-del-reason]" );
+	const delLoses = $( "[data-book-del-loses]" );
+
 	trash.addEventListener( "click", () => {
 		if ( !editing ) return;
 
@@ -1020,12 +1043,16 @@ export function startBookingDialog(): void {
 		$( "[data-book-del-text]" ).innerHTML = many
 			? `<b>${ editing.seriesCount } bookings from ${ m }/${ dd }/${ y }</b> (${ esc( editing.say ) }, every week) will be deleted and their courts will be free again.`
 			: `This booking, <b>${ esc( editing.say ) }</b>, will be deleted and its courts will be free again.`;
-		delBox.hidden = false;
-		$<HTMLButtonElement>( "[data-book-del-yes]" ).focus();
+		const lost = ( following() ? editing.losesFollowing : editing.loses ) ?? [];
+		$( "[data-book-del-lines]" ).innerHTML = lost.map( line => `<li>${ esc( line ) }</li>` ).join( "" );
+		delLoses.hidden = lost.length === 0;
+		delReason.value = "";
+		setDelete( true );
+		delReason.focus();
 	} );
 
 	$( "[data-book-del-no]" ).addEventListener( "click", () => {
-		delBox.hidden = true;
+		setDelete( false );
 		trash.focus();
 	} );
 
@@ -1033,51 +1060,16 @@ export function startBookingDialog(): void {
 		if ( !editing || saving ) return;
 
 		saving = true;
-		const result = await remove( editing.id, following() ? "following" : "one" );
+		const result = await remove( editing.id, following() ? "following" : "one", delReason.value.trim() );
 		saving = false;
 
 		if ( result.problem ) {
-			delBox.hidden = true;
+			setDelete( false );
 			showProblem( result.problem, null );
 			return;
 		}
 
 		modal.hide();
-		toast( result.message! );
-		void refreshCourts();
-	} );
-
-	let deleting = 0;
-	const delProblem = delRoot.querySelector<HTMLElement>( "[data-del-problem]" )!;
-	const delYes = delRoot.querySelector<HTMLButtonElement>( "[data-del-yes]" )!;
-
-	const delSeries = delRoot.querySelector<HTMLElement>( "[data-del-series]" )!;
-
-	const quickDelete = ( id: number, say: string, series: boolean ): void => {
-		deleting = id;
-		delRoot.querySelector( "[data-del-say]" )!.textContent = say;
-		delSeries.hidden = !series;
-		delRoot.querySelector<HTMLInputElement>( "#rtcDelOne" )!.checked = true;
-		delProblem.hidden = true;
-		delYes.disabled = false;
-		delModal.show();
-	};
-
-	delRoot.addEventListener( "shown.bs.modal", () => delYes.focus() );
-
-	delYes.addEventListener( "click", async () => {
-		delYes.disabled = true;
-		const result = await remove( deleting, delSeries.querySelector<HTMLInputElement>( "input[name=rtcDelScope]:checked" )!.value );
-
-		if ( result.problem ) {
-			delProblem.textContent = result.problem;
-			delProblem.hidden = false;
-			void refreshCourts();
-			return;
-		}
-
-		delModal.hide();
-		toast( result.message! );
 		void refreshCourts();
 	} );
 
@@ -1095,15 +1087,15 @@ export function startBookingDialog(): void {
 	form.addEventListener( "submit", async e => {
 		e.preventDefault();
 		if ( saving || dateRequest || !checkBox.hidden ) return;
-		if ( rescheduleDate && ( !rescheduleDate.reportValidity() || rescheduleDate.value !== d().date ) ) return;
+		if ( !dateField.hidden && ( !rescheduleDate.reportValidity() || rescheduleDate.value !== d().date ) ) return;
 
-		const append = d().appendOnly;
-		const checks = !append && !following();
+		const names = d().namesOnly;
+		const checks = !names && !following();
 		if ( checks && startSel.value && !selectedLength() ) return showProblem( "Choose a length for the booking.", "length" );
-		const w = append ? [ 0, 0 ] : windowOf();
+		const w = names ? [ 0, 0 ] : windowOf();
 		if ( !w ) return showProblem( "Choose a start time for the booking.", "start" );
 
-		const segs = append ? [] : segments();
+		const segs = names ? [] : segments();
 		const empty = segs.find( s => !s.c.length );
 		if ( checks && empty ) return showProblem( `Choose a court for ${ label( empty.a ) }-${ label( empty.b ) }.`, "courts" );
 		if ( checks && type() === "Reservation" && !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
@@ -1111,10 +1103,11 @@ export function startBookingDialog(): void {
 		if ( checks && type() === "Closed" && !reason.value.trim() ) return showProblem( "Type why the court is closed, e.g. Net repair.", "reason" );
 		if ( repeats() && weeks() < 2 ) return showProblem( "Choose an Until date at least a week after this one.", "until" );
 
-		const players = append ? picked.filter( p => !recorded( p.id ) ) : takesPlayers() ? picked : [];
+		const players = takesPlayers() ? picked : [];
 		const custom = !checks || dropIn() || type() === "PrivateLesson" ? -1 : players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
 		if ( custom >= 0 ) return showProblem( `Type an hourly price for ${ players[ custom ].name }'s Custom rate, e.g. 15 or $15.50.`, `custom:${ custom }` );
 
+		const prog = pickedProgram();
 		const body = {
 			date: d().date,
 			start: toMinute( w[ 0 ] ),
@@ -1125,36 +1118,36 @@ export function startBookingDialog(): void {
 			ballMachine: type() === "Reservation" && ball.checked,
 			machinePayment: !machinePayment.hidden && machinePaymentChanged ? machinePaid || "Unpaid" : null,
 			groupId: type() === "Pct" && groupSel.value ? Number( groupSel.value ) : null,
-			programName: type() === "Program" ? pickedProgram().name : null,
-			programId: type() === "Program" ? pickedProgram().programId : null,
-			scheduleKey: type() === "Program" ? pickedProgram().scheduleKey : null,
-			levelKey: type() === "Program" ? pickedProgram().levelKey : null,
-			specialKey: type() === "Program" ? pickedProgram().specialKey : null,
-			eventId: type() === "Program" ? pickedProgram().eventId : null,
+			programName: type() === "Program" ? prog.name : null,
+			programId: type() === "Program" ? prog.programId : null,
+			scheduleKey: type() === "Program" ? prog.scheduleKey : null,
+			levelKey: type() === "Program" ? prog.levelKey : null,
+			specialKey: type() === "Program" ? prog.specialKey : null,
+			eventId: type() === "Program" ? prog.eventId : null,
 			courtDisplay: type() === "Program" ? courtDisplay.value : null,
 			instructor: type() === "PrivateLesson" ? instructorSel.value : null,
 			reason: type() === "Closed" ? reason.value : null,
 			notes: notes.value,
 			confirmed,
 			bookingId: editing?.id ?? null,
-			replaces: editing ? null : againId,
 			repeatUntil: repeats() ? until.value : null,
-			scope: editing?.series ? scope : null
+			scope: editing?.series ? scope : null,
+			reschedule: !!rescheduleTrigger
 		};
 
 		saving = true;
-		if ( rescheduleDate ) rescheduleDate.disabled = true;
+		rescheduleDate.disabled = true;
 		confirmed = false;
 
 		try {
-			const response = await fetch( append ? root.dataset.bookAttendance! : root.dataset.bookSave!, {
+			const response = await fetch( names ? root.dataset.bookAttendance! : root.dataset.bookSave!, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
 					Accept: "application/json",
 					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
-				body: JSON.stringify( append ? { bookingId: body.bookingId, players: body.players, confirmed: body.confirmed } : body )
+				body: JSON.stringify( names ? { bookingId: body.bookingId, players: body.players, confirmed: body.confirmed } : body )
 			} );
 
 			if ( !response.ok ) return showProblem( response.status === 403 ? "Your sign-in no longer makes bookings. Sign in again to save." : "The booking couldn't be saved. Try again.", null );
@@ -1164,8 +1157,8 @@ export function startBookingDialog(): void {
 			if ( result.problem ) showProblem( result.problem.message, result.problem.field );
 			else if ( result.check ) showCheck( result.check );
 			else if ( result.saved ) {
-				showDone( result.saved, editing ? "Booking Updated" : "Booking Saved" );
-				if ( body.replaces !== null ) void refreshOutsideHours( body.replaces );
+				showDone( result.saved, names ? "Who Showed Up Saved" : editing ? "Booking Updated" : "Booking Saved" );
+				if ( rescheduleTrigger && editing ) void refreshOutsideHours( editing.id );
 				else void refreshCourts();
 			}
 		}
@@ -1174,14 +1167,13 @@ export function startBookingDialog(): void {
 		}
 		finally {
 			saving = false;
-			if ( rescheduleDate ) rescheduleDate.disabled = false;
+			rescheduleDate.disabled = false;
 		}
 	} );
 
 	doneRoot.addEventListener( "shown.bs.modal", () => doneRoot.querySelector<HTMLElement>( "[data-done-ok]" )!.focus() );
 	root.addEventListener( "hidden.bs.modal", () => {
 		dateRequest?.abort();
-		againId = null;
 		rescheduleTrigger?.focus();
 		rescheduleTrigger = null;
 	} );
@@ -1189,15 +1181,17 @@ export function startBookingDialog(): void {
 	/* ---------- opening it ---------- */
 	/** @returns False when it couldn't load; a booking deleted meanwhile says so and redraws the page. */
 	const load = async ( url: string, signal?: AbortSignal ): Promise<boolean> => {
+		let status: number | null = null;
 		try {
 			const response = await fetch( url, { headers: { Accept: "application/json" }, signal } );
 
 			if ( response.status === 404 ) {
-				toast( "That booking was deleted meanwhile." );
+				showNotice( "Booking Not Found", "That booking was deleted meanwhile. The schedule now shows what's booked." );
 				void refreshCourts();
 				return false;
 			}
 
+			status = response.status;
 			if ( !response.ok ) throw new Error( String( response.status ) );
 
 			const loaded = await response.json() as Day;
@@ -1207,46 +1201,62 @@ export function startBookingDialog(): void {
 		}
 		catch {
 			if ( signal?.aborted ) return false;
-			window.alert( "The booking dialog couldn't load. Refresh the page and try again." );
+			showFetchProblem( "Booking Not Loaded", "load the booking dialog", status === 200 ? null : status );
 			return false;
 		}
+	};
+
+	/** "Edit Quickstart, Saturday, December 5" for a series date's Edit This One, "..., December 5 onward" for Edit This and All That Follow. */
+	const setHeading = (): void => {
+		const html = !editing ? "New Booking"
+			: d().namesOnly ? "Record Who Showed Up"
+			: rescheduleTrigger && scope !== "following" ? "Reschedule Booking"
+			: editing.ended || scope ? `Edit ${ esc( editing.title ) } <small class="rtc-title-date">${ esc( d().dateLabel ) }${ scope === "following" ? " onward" : "" }</small>`
+			: "Edit Booking";
+		$( "[data-book-heading]" ).innerHTML = html;
 	};
 
 	/** New Booking, Edit Booking with its trash can, or a series date's Edit This One or Edit This and All That Follow. */
 	const setMode = ( booking: Editing | null, opened: SeriesScope | null = null ): void => {
 		editing = booking;
-		const append = d().appendOnly;
-		scope = booking?.series && !append ? opened ?? "one" : null;
-		recordedIds = new Set( booking?.players.map( p => p.id ) );
-		$( "[data-book-heading]" ).textContent = !booking ? "New Booking" : scope === "following" ? "Edit This and All That Follow" : scope === "one" ? "Edit This One" : "Edit Booking";
-		trash.hidden = !booking;
+		const names = d().namesOnly;
+		scope = booking?.series && !names && !booking.ended ? opened ?? "one" : null;
+		setHeading();
+		trash.hidden = !booking || !!rescheduleTrigger;
+		dateField.hidden = !booking || names || !rescheduleTrigger || scope === "following";
+		$( "[data-book-date]" ).hidden = !dateField.hidden || scope !== null;
 		submitBtn.textContent = booking ? "Save Changes" : "Save Booking";
 		root.querySelectorAll<HTMLElement>( "[data-book-fields] > :not([data-book-errors])" ).forEach( el => el.classList.toggle( "d-none",
-			append ? !el.matches( "[data-book-player-field]" ) : scope === "following" && !el.matches( ".rtc-display-col, .rtc-notes-col" ) ) );
+			names ? !el.matches( "[data-book-player-field]" )
+				: scope === "following" && !el.matches( ".rtc-display-col, .rtc-notes-col" ) ) );
 		const summary = $( "[data-book-attendance-summary]" );
-		summary.hidden = !append;
-		if ( append && booking ) {
-			$( "[data-book-heading]" ).textContent = "Add Attendance";
-			summary.textContent = `${ booking.program?.name }: ${ booking.say }. Only an Admin can remove names on past days.`;
-			submitBtn.textContent = "Save Attendance";
+		summary.hidden = !names;
+		if ( names && booking ) {
+			summary.textContent = `${ booking.say }, ${ d().dateLabel }.`;
+			submitBtn.textContent = "Save";
 			trash.hidden = true;
 		}
+	};
+
+	/** The loaded day's heading date and Start choices. */
+	const showDay = (): void => {
+		const [ y, m, day ] = d().date.split( "-" ).map( Number );
+		const short = new Date( y, m - 1, day ).toLocaleDateString( "en-US", { weekday: "short", month: "short", day: "numeric" } );
+		$( "[data-book-date]" ).innerHTML = `<span class="d-none d-sm-inline">${ esc( d().dateLabel ) }</span><span class="d-sm-none">${ short }</span>`;
+		setHeading();
+
+		startSel.innerHTML = `<option value="">Choose Start</option>${ rows > 0 ? options( 0, rows - 1 ) : "" }`;
 	};
 
 	/** Clears the form for the day just loaded. */
 	const prepare = (): void => {
 		rows = ( d().closes - d().opens ) / Step;
 		form.reset();
-		machinePaid = d().booking?.machinePaidBy ?? d().again?.machinePaidBy ?? "";
-		machinePaymentChanged = !!d().again?.machinePaidBy;
+		machinePaid = d().booking?.machinePaidBy ?? "";
+		machinePaymentChanged = false;
 		fillChoices();
 		hideMessages();
-		const [ y, m, day ] = d().date.split( "-" ).map( Number );
-		const short = new Date( y, m - 1, day ).toLocaleDateString( "en-US", { weekday: "short", month: "short", day: "numeric" } );
-		$( "[data-book-date]" ).innerHTML = `<span class="d-none d-sm-inline">${ esc( d().dateLabel ) }</span><span class="d-sm-none">${ short }</span>`;
-
-		const first = ( d().earliest - d().opens ) / Step;
-		startSel.innerHTML = `<option value="">Choose Start</option>${ rows > first ? options( first, rows - 1 ) : "" }`;
+		showDay();
 		endSel.innerHTML = "";
 		repeatSel.options[ 1 ].textContent = `Every Week on ${ d().weekday }`;
 		until.value = d().repeatUntil;
@@ -1261,27 +1271,17 @@ export function startBookingDialog(): void {
 	};
 
 	/** @param court a court to start on (an open slot on the Full Schedule); @param start minutes after midnight, none for Book Other Time; @param minutes 60 or 90. */
-	const openBook = async ( court: number | null, start: number | null, minutes: number, selectedDate?: string, signal?: AbortSignal ): Promise<boolean> => {
+	const openBook = async ( court: number | null, start: number | null, minutes: number ): Promise<void> => {
 		const url = new URL( root.dataset.bookDialog!, location.href );
-		if ( againId !== null ) url.searchParams.set( "again", String( againId ) );
-		if ( selectedDate ) url.searchParams.set( "date", selectedDate );
 
-		if ( !await load( url.toString(), signal ) ) return false;
+		if ( !await load( url.toString() ) ) return;
 
-		const keepLength = selectedDate && root.classList.contains( "show" ) ? selectedLength()?.value : undefined;
 		setMode( null );
 		prepare();
 
-		const again = d().again;
-		if ( again ) {
-			$( "[data-book-heading]" ).textContent = "Book Again";
-			if ( rescheduleDate ) rescheduleDate.value = d().date;
-			fillFrom( again );
-			if ( start === null ) minutes = again.end - again.start;
-		}
-		startSel.value = start !== null && start >= d().earliest && start < d().closes ? String( Math.min( start, toMinute( rows - 1 ) ) ) : "";
+		startSel.value = start !== null && start >= d().opens && start < d().closes ? String( Math.min( start, toMinute( rows - 1 ) ) ) : "";
 
-		const length = keepLength ?? String( minutes / Step );
+		const length = String( minutes / Step );
 		lengths.forEach( option => option.checked = option.value === length );
 
 		const column = court === null ? -1 : d().courts.indexOf( court );
@@ -1291,7 +1291,6 @@ export function startBookingDialog(): void {
 		syncForm();
 		syncDateBoxes( root );
 		modal.show();
-		return true;
 	};
 
 	const refreshOutsideHours = async ( replaced: number ): Promise<void> => {
@@ -1306,25 +1305,42 @@ export function startBookingDialog(): void {
 			current.replaceWith( list );
 		} catch {
 			current.querySelector( `[data-reschedule-booking="${ replaced }"]` )?.closest( "tr" )?.remove();
-			toast( "Booking rescheduled. Refresh this page to update the outside-hours totals." );
+			showNotice( "Outside-Hours List Not Refreshed", "The booking was rescheduled, but the list couldn't reload. Refresh this page to update its totals." );
 		}
 	};
 
-	const loadRescheduleDate = async (): Promise<void> => {
-		if ( !rescheduleDate || !rescheduleDate.reportValidity() || !rescheduleDate.value || againId === null || saving || dateRequest ) return;
+	/** The Date box moved the booking to another day: that day's data loads, every typed or picked value stays, and the courts are cleared. */
+	const loadEditDate = async (): Promise<void> => {
+		if ( !editing || dateField.hidden || !rescheduleDate.reportValidity() || !rescheduleDate.value || rescheduleDate.value === d().date || saving || dateRequest ) return;
 		const request = dateRequest = new AbortController();
 		submitBtn.disabled = rescheduleDate.disabled = true;
 		try {
-			if ( !await openBook( null, null, 60, rescheduleDate.value, request.signal ) && !request.signal.aborted ) {
-				rescheduleDate.value = day?.date ?? rescheduleDate.defaultValue;
+			const url = new URL( root.dataset.bookDialog!, location.href );
+			url.searchParams.set( "booking", String( editing.id ) );
+			url.searchParams.set( "date", rescheduleDate.value );
+			const start = startSel.value;
+
+			if ( !await load( url.toString(), request.signal ) ) {
+				if ( request.signal.aborted ) return;
+				rescheduleDate.value = d().date;
 				rescheduleDate.dispatchEvent( new Event( "date:refresh" ) );
+				return;
 			}
+
+			rows = ( d().closes - d().opens ) / Step;
+			showDay();
+			startSel.value = start;
+			chain = [];
+			chainWindow = "";
+			results = d().players;
+			resultsFor = "";
+			syncForm();
 		} finally {
 			dateRequest = null;
 			submitBtn.disabled = rescheduleDate.disabled = false;
 		}
 	};
-	rescheduleDate?.addEventListener( "change", () => void loadRescheduleDate() );
+	rescheduleDate.addEventListener( "change", () => void loadEditDate() );
 
 	/** A picked or typed name no longer in the list (a renamed program, a pro since disabled) stays choosable. */
 	const keepOption = ( select: HTMLSelectElement, value: string | null ): void => {
@@ -1359,33 +1375,45 @@ export function startBookingDialog(): void {
 		} ) );
 	};
 
-	/** Edit Booking filled from the booking, or a read-only view when the sign-in may not change it. */
-	const openEdit = async ( id: number, opened: SeriesScope | null = null ): Promise<void> => {
+	/**
+	 * Edit Booking filled from the booking, or a read-only view when the sign-in may not change it.
+	 * @returns False when it couldn't load.
+	 */
+	const openEdit = async ( id: number, opened: SeriesScope | null = null, names = false, signal?: AbortSignal ): Promise<boolean> => {
 		const url = new URL( root.dataset.bookDialog!, location.href );
 		url.searchParams.set( "booking", String( id ) );
+		if ( names ) url.searchParams.set( "names", "true" );
+		url.searchParams.delete( "date" );
 
-		if ( !await load( url.toString() ) ) return;
+		if ( !await load( url.toString(), signal ) ) return false;
 
 		if ( d().readOnly ) {
 			showDone( d().readOnly!, "Booking" );
-			return;
+			return true;
 		}
 
 		const b = d().booking!;
+		const fits = b.start >= d().opens && b.end <= d().closes;
 		const si = ( b.start - d().opens ) / Step;
 		const length = ( b.end - b.start ) / Step;
 
 		setMode( b, opened );
 		prepare();
-		startSel.value = String( b.start );
+		setHeading();
+		rescheduleDate.value = d().date;
+		rescheduleDate.dispatchEvent( new Event( "date:refresh" ) );
 		( form.querySelector<HTMLInputElement>( `#rtcBookLen${ length }` ) ?? form.querySelector<HTMLInputElement>( "#rtcBookLenX" )! ).checked = true;
-		endSel.innerHTML = options( si + 1, rows );
-		endSel.value = String( b.end );
 		typeSel.value = b.type;
 
-		// The chain is the booking's own, so syncForm mustn't rebuild it for a new window.
-		chain = b.segments.map( s => ( { a: ( s.start - d().opens ) / Step, c: s.courts.map( n => d().courts.indexOf( n ) ).filter( j => j >= 0 ) } ) );
-		chainWindow = chainKey( [ si, Math.min( si + length, rows ) ] );
+		if ( fits ) {
+			startSel.value = String( b.start );
+			endSel.innerHTML = options( si + 1, rows );
+			endSel.value = String( b.end );
+
+			// The chain is the booking's own, so syncForm mustn't rebuild it for a new window.
+			chain = b.segments.map( s => ( { a: ( s.start - d().opens ) / Step, c: s.courts.map( n => d().courts.indexOf( n ) ).filter( j => j >= 0 ) } ) );
+			chainWindow = chainKey( [ si, Math.min( si + length, rows ) ] );
+		}
 
 		fillFrom( b );
 
@@ -1393,6 +1421,7 @@ export function startBookingDialog(): void {
 		syncForm();
 		syncDateBoxes( root );
 		modal.show();
+		return true;
 	};
 
 	/* ---------- a series booking's menu: Edit This One or Edit This and All That Follow ---------- */
@@ -1436,6 +1465,26 @@ export function startBookingDialog(): void {
 		}
 	} );
 
+	// While the menu is open, a press outside it only closes it: window capture runs before the grid's drag and click handlers.
+	let swallowClick = false;
+	window.addEventListener( "pointerdown", e => {
+		swallowClick = false;
+		if ( !seriesFor || ( e.target as Element ).closest( "[data-series-menu]" ) ) return;
+
+		e.preventDefault();
+		e.stopPropagation();
+		closeSeriesMenu( false );
+		swallowClick = true;
+	}, true );
+	window.addEventListener( "pointerup", () => { if ( swallowClick ) setTimeout( () => { swallowClick = false; }, 0 ); }, true );
+	window.addEventListener( "click", e => {
+		if ( !swallowClick ) return;
+
+		swallowClick = false;
+		e.preventDefault();
+		e.stopPropagation();
+	}, true );
+
 	document.addEventListener( "click", e => {
 		const target = e.target as Element;
 		const scopeItem = target.closest<HTMLElement>( "[data-series-scope]" );
@@ -1448,26 +1497,22 @@ export function startBookingDialog(): void {
 		}
 
 		if ( seriesFor && !target.closest( "[data-series-menu]" ) ) {
-			const again = target.closest( "[data-open-booking]" ) === seriesFor;
 			closeSeriesMenu( false );
-			if ( again ) return;
+			return;
 		}
 
 		const reschedule = target.closest<HTMLButtonElement>( "[data-reschedule-booking]" );
-		const del = target.closest<HTMLElement>( "[data-book-delete]" );
+		const record = target.closest<HTMLElement>( "[data-open-names]" );
 		const open = target.closest<HTMLElement>( "[data-open-booking]" );
 		const quick = target.closest<HTMLElement>( "[data-book-start]" );
 		const other = target.closest<HTMLElement>( "[data-book-other]" );
 		const cell = target.closest<HTMLElement>( "[data-bookable] .rtc-cg-cell[data-start]" );
 
-		if ( reschedule && rescheduleDate && !dateRequest && !saving ) {
-			againId = Number( reschedule.dataset.rescheduleBooking );
+		if ( reschedule && !dateRequest && !saving ) {
 			rescheduleTrigger = reschedule;
-			rescheduleDate.value = rescheduleDate.defaultValue;
-			rescheduleDate.dispatchEvent( new Event( "date:refresh" ) );
-			void loadRescheduleDate();
+			void openEdit( Number( reschedule.dataset.rescheduleBooking ), "one" );
 		}
-		else if ( del ) quickDelete( Number( del.dataset.bookDelete ), del.dataset.bookSay ?? "This booking", del.dataset.bookRepeats === "true" );
+		else if ( record ) void openEdit( Number( record.dataset.openNames ), null, true );
 		else if ( open?.dataset.openSeries === "true" ) openSeriesMenu( open );
 		else if ( open ) void openEdit( Number( open.dataset.openBooking ) );
 		else if ( quick ) void openBook( null, Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );

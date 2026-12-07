@@ -5,14 +5,16 @@ namespace Rtc.Import.Tables;
 /// <summary>With <c>Import:SampleData</c> on, made-up PCT groups for the sample bookings, each of four seeded members who aren't guests (RTC-04 "PCT groups").</summary>
 public static class PctGroupSeed
 {
-	private sealed record Sample( string SiteCode, string Name, bool DisplayName );
+	/// <param name="WithGuest">Also holds one guest, as a member whose membership was removed outside the member editor would be; for testing the PCT editor's non-member warning.</param>
+	private sealed record Sample( string SiteCode, string Name, bool DisplayName, bool WithGuest = false );
 
 	private static readonly Sample[] Samples =
 	[
 		new( "indoor", "Hanson Group", true ),
 		new( "indoor", "Tuesday Night Doubles", true ),
 		new( "indoor", "Morning Regulars", false ),
-		new( "outdoor", "Evening Ladies", true )
+		new( "outdoor", "Evening Ladies", true ),
+		new( "indoor", "Lapsed Member Test", false, WithGuest: true )
 	];
 
 	private const int MembersPerGroup = 4;
@@ -29,6 +31,7 @@ public static class PctGroupSeed
 		{
 			var sample = Samples[ i ];
 			var picked = pool.Skip( i * MembersPerGroup ).Take( MembersPerGroup ).ToList();
+			if ( sample.WithGuest && members.FirstOrDefault( m => m.Guest )?.Member is { } guest ) picked.Add( guest );
 			var group = new PctGroup
 			{
 				SiteId = sites.Single( s => s.Code == sample.SiteCode ).Id,

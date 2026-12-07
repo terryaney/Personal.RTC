@@ -90,7 +90,7 @@ public static class ClassTimes
 	}
 
 	/// <returns>"5:30-7:30pm", "11:30am-1:00pm".</returns>
-	private static string Span( TimeOnly start, TimeOnly end )
+	internal static string Span( TimeOnly start, TimeOnly end )
 	{
 		var time = Format( new TimeRange { Start = start, End = end } );
 		return time.Span + time.Meridiem;

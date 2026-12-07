@@ -7,7 +7,7 @@ namespace Rtc.Web.Pages.Courts;
 public static class BookingDialog
 {
 	public const string RescheduleAssetsKey = "RtcBookingReschedule";
-	public sealed record Host( string SiteCode, DateOnly Date, bool Reschedule = false );
+	public sealed record Host( string SiteCode, DateOnly Date, DateOnly Today, bool Reschedule = false );
 	/// <param name="Days">The <see cref="RateDays"/> flags.</param>
 	/// <param name="From">Minutes after midnight.</param>
 	public sealed record Window( int Days, int From, int Until );
@@ -25,7 +25,6 @@ public static class BookingDialog
 	/// <param name="Hours">A character per half hour from <paramref name="Opens"/>: "1" while the site is open, booked or not, for a Closed booking's courts.</param>
 	/// <param name="Machines">Ball machines booked per half hour from <paramref name="Opens"/>.</param>
 	/// <param name="Now">Minutes after midnight the grid centres on before a start is chosen: now today, opening on a later day.</param>
-	/// <param name="Earliest">The first start the Start picker offers, minutes after midnight: the half hour under way today, unless the sign-in may book earlier ones.</param>
 	/// <param name="Programs">The Class or Program picker's groups: Juniors, Adults &amp; Seniors, Drop In Programs, Club Events; a group with no names is left out.</param>
 	/// <param name="Instructors">The active pros' names, for a Private Lesson's Instructor.</param>
 	/// <param name="Weekday">"Wednesday", for Repeat's "Every Week on Wednesday".</param>
@@ -34,8 +33,7 @@ public static class BookingDialog
 	/// <param name="Booking">The booking opened for Edit Booking; null for a new one.</param>
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
 	/// <param name="Groups">The site's PCT groups by name, for Permanent Court Time's Group.</param>
-	/// <param name="Again">Reschedule: the booking the save moves, whose values fill the form; null otherwise.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, int Earliest, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, CourtSchedule.View? Schedule, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, Editing? Again = null, bool AppendOnly = false, int MachineFeeCents = 0 );
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, CourtSchedule.View? Schedule, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, bool NamesOnly = false, int MachineFeeCents = 0 );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
@@ -61,34 +59,39 @@ public static class BookingDialog
 	/// <param name="SeriesCount">How many bookings in its series fall on this date or later, this one included, for the delete confirm; 0 when not a series.</param>
 	/// <param name="Program">A Class / Program's program, level, schedule or event, with their current names; null for other types.</param>
 	/// <param name="Loses">What deleting this past booking loses, for the delete confirm's warning: "Pat Quinlan paid Cash", "Ball machine payment (Cash)", "Drop-in names: …"; null for an upcoming booking, empty when nothing is recorded.</param>
+	/// <param name="Ended">The booking is over: its type can't change.</param>
 	/// <param name="LosesFollowing">The same for deleting this and all that follow, each line starting with its date; null for an upcoming booking, empty when not a series.</param>
-	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null );
+	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
 
-	/// <returns>Only Admin changes or deletes a booking on a day already past (Terry, 2026-11-29); other staff see it read-only.</returns>
-	public static bool CanChange( DateOnly date, DateTime now, bool anyStart ) => anyStart || date >= DateOnly.FromDateTime( now );
+	/// <summary>How many days before today staff (not Admin) may still book, change, delete and record on.</summary>
+	public const int StaffPastDays = 4;
+
+	/// <returns>Staff change a booking on today, a later day or one of the last <see cref="StaffPastDays"/> days; Admin on any day.</returns>
+	public static bool CanChange( DateOnly date, DateTime now, bool admin ) => admin || date >= DateOnly.FromDateTime( now ).AddDays( -StaffPastDays );
+
+	/// <returns>Record Who Showed Up: staff from the last <see cref="StaffPastDays"/> days up to the class day, never before it; Admin on any day.</returns>
+	public static bool CanRecord( DateOnly date, DateTime now, bool admin ) => admin || date <= DateOnly.FromDateTime( now ) && CanChange( date, now, false );
 
 	/// <summary>The dialog for an existing booking: its day with the booking's own courts and ball machine counted as free, and its values, or a read-only view when the sign-in may not change it.</summary>
+	/// <param name="names">Record Who Showed Up: the slim dialog with only the player picker, for a drop-in class the sign-in may record on that day.</param>
+	/// <param name="moveTo">The Date box's day: the dialog shows that day's courts and the save moves the booking there in place; null keeps its own day.</param>
 	/// <returns>Null when the booking isn't at the site or was deleted.</returns>
-	public static async Task<View?> LoadBookingAsync( RtcDbContext db, Site site, int id, DateTime now, bool anyStart )
+	public static async Task<View?> LoadBookingAsync( RtcDbContext db, Site site, int id, DateTime now, bool admin, bool names = false, DateOnly? moveTo = null )
 	{
 		var booking = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id );
 		if ( booking is null ) return null;
 
-		var past = !CanChange( booking.Date, now, anyStart );
-		if ( past && !( booking.Type == BookingType.Program && booking.SiteProgram?.RecordDropInNames == true && !booking.MovedInside ) )
-		{
-			return await LoadAsync( db, site, booking.Date, now, anyStart ) with { ReadOnly = BookingSave.Describe( booking ) };
-		}
+		var allowed = names ? CanRecord( booking.Date, now, admin ) && booking.IsDropIn : CanChange( booking.Date, now, admin );
+		if ( !allowed ) return await LoadAsync( db, site, booking.Date, now ) with { ReadOnly = BookingSave.Describe( booking, now ) };
 
-		var start = Minutes( booking.Start );
-		var view = await LoadAsync( db, site, booking.Date, now, anyStart, booking.Id, start, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
+		var view = await LoadAsync( db, site, moveTo ?? booking.Date, now, booking.Id, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
 
 		var today = DateOnly.FromDateTime( now );
 		var editing = await EditingOfAsync( db, site, booking );
-		if ( booking.Date < today )
+		if ( !names && booking.Date < today )
 		{
 			List<Booking> following = booking.SeriesId is { } seriesId
 				? await BookingParts.WithParts( db ).AsNoTracking().Where( b => b.SeriesId == seriesId && b.Date >= booking.Date && b.Date < today ).ToListAsync()
@@ -96,20 +99,9 @@ public static class BookingDialog
 			editing = editing with { Loses = BookingAudits.Loses( [ booking ], false ), LosesFollowing = BookingAudits.Loses( following, true ) };
 		}
 
-		return view with { Booking = editing, AppendOnly = past };
-	}
+		if ( !names && BookingSave.Ended( booking.Date, Minutes( booking.End ), now ) ) editing = editing with { Ended = true };
 
-	/// <summary>Reschedule: the dialog on <paramref name="date"/>, filled from booking <paramref name="again"/>, which the save moves there in place.</summary>
-	/// <returns>Null when that booking isn't at the site or was deleted.</returns>
-	public static async Task<View?> LoadAgainAsync( RtcDbContext db, Site site, DateOnly date, int again, DateTime now, bool anyStart )
-	{
-		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == again && b.SiteId == site.Id );
-		if ( booking is null || !CanChange( booking.Date, now, anyStart ) ) return null;
-
-		var view = await LoadAsync( db, site, date, now, anyStart, booking.Id, null, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], booking.PctGroupId );
-
-		var againView = await EditingOfAsync( db, site, booking );
-		return view with { Again = booking.Type == BookingType.Program ? againView with { Players = [] } : againView };
+		return view with { Booking = editing, NamesOnly = names };
 	}
 
 	private static async Task<Editing> EditingOfAsync( RtcDbContext db, Site site, Booking booking )
@@ -147,6 +139,7 @@ public static class BookingDialog
 			booking.Reason,
 			booking.Notes,
 			BookingSave.Say( booking ),
+			BookingSave.Title( booking ),
 			booking.Series is { } series ? BookingRepeat.Say( series ) : null,
 			booking.SeriesId is { } seriesId ? await db.Bookings.CountAsync( b => b.SeriesId == seriesId && b.Date >= booking.Date ) : 0,
 			booking.CourtDisplay, booking.BallMachinePaidBy?.ToString(), booking.BallMachineFeeCents
@@ -164,12 +157,10 @@ public static class BookingDialog
 			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.SiteProgram?.RecordDropInNames == true ? booking.SiteProgram.PriceCents : null, booking.SiteProgram?.PublicPriceCents, names.Special, booking.ProgramSpecialKey );
 	}
 
-	/// <param name="anyStart">The sign-in may book a start already past today (Admin for now; RTC-04).</param>
 	/// <param name="except">A booking being edited, whose courts and ball machine count as free.</param>
-	/// <param name="keepStart">That booking's start, offered even when it's already past today.</param>
 	/// <param name="keepRates">That booking's players' rates, listed even if since deleted.</param>
 	/// <param name="keepGroup">That booking's PCT group, listed even if since deleted.</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, Site site, DateOnly date, DateTime now, bool anyStart, int? except = null, int? keepStart = null, IReadOnlyCollection<int>? keepRates = null, int? keepGroup = null )
+	public static async Task<View> LoadAsync( RtcDbContext db, Site site, DateOnly date, DateTime now, int? except = null, IReadOnlyCollection<int>? keepRates = null, int? keepGroup = null )
 	{
 		var day = await CourtDay.LoadAsync( db, site, date, except );
 		var opens = day.Hours.IsOpen ? day.Hours.Ranges.Min( r => Minutes( r.Opens ) ) : 0;
@@ -182,9 +173,6 @@ public static class BookingDialog
 
 		var machines = await MachinesAsync( db, site.Id, date, except );
 		var timeOfDay = Minutes( TimeOnly.FromDateTime( now ) );
-		var earliest = date == DateOnly.FromDateTime( now ) && !anyStart ? Math.Clamp( CurrentSlot( now ), opens, closes ) : opens;
-
-		if ( keepStart is { } kept ) earliest = Math.Max( opens, Math.Min( earliest, kept ) );
 
 		var repeatMax = await BookingRepeat.MaxUntilAsync( db, site.Id, date );
 
@@ -195,7 +183,6 @@ public static class BookingDialog
 			opens,
 			closes,
 			date == DateOnly.FromDateTime( now ) ? Math.Clamp( timeOfDay, opens, closes ) : opens,
-			earliest,
 			day.Courts,
 			free,
 			string.Concat( Enumerable.Range( 0, slots ).Select( i => day.Hours.Ranges.Any( r => Minutes( r.Opens ) <= opens + i * CourtDay.SlotMinutes && opens + ( i + 1 ) * CourtDay.SlotMinutes <= Minutes( r.Closes ) ) ? '1' : '0' ) ),

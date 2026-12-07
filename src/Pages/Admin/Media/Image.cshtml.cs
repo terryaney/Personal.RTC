@@ -55,6 +55,8 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 
 	public string DeleteConfirm { get; private set; } = "";
 
+	public ConfirmList? DeleteList { get; private set; }
+
 	/// <summary>The folder's or the occurrence's name, the page's parent.</summary>
 	public string ParentName => Parent( Url, Image ).Text;
 
@@ -183,7 +185,7 @@ public sealed class ImageModel( RtcDbContext db, MediaUploads uploads, BrochureD
 		Image = image;
 		Folders = await db.MediaFolders.OrderBy( f => f.Sort ).ToListAsync();
 		Uses = [ .. ( await MediaUses.ForAsync( db, Url, [ image.Id ] ) )[ image.Id ] ];
-		( DeleteRefusal, DeleteConfirm ) = MediaUses.DeleteText( image.FileName, Uses, drafts.AnyOpen() );
+		( DeleteRefusal, DeleteConfirm, DeleteList ) = MediaUses.DeleteText( image.FileName, Uses, drafts.AnyOpen() );
 
 		return true;
 	}

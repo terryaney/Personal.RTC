@@ -19,6 +19,7 @@ using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.Members;
 using Rtc.Web.Pages.Admin.Reports;
 using Rtc.Web.Pages.Courts;
+using Rtc.Web.Pages.Home;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo( "en-US" );
 var preview = args.Contains( "--preview" );
@@ -86,6 +87,7 @@ try
 		await DropInListingChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await BookingCsvFeeChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await AutoScheduleChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		ThisWeekSpecialDayChecks();
 		Console.WriteLine( "PASS: member management, guest audit, authorization, paging, CSV, and household checks." );
 	}
 }
@@ -100,6 +102,29 @@ finally
 static void Check( bool condition, string message )
 {
 	if ( !condition ) throw new InvalidOperationException( message );
+}
+
+static void ThisWeekSpecialDayChecks()
+{
+	var thursday = new DateOnly( 2026, 12, 3 );
+	var open = new SiteHours.Day( thursday, [ new SiteHours.Range( new TimeOnly( 7, 0 ), new TimeOnly( 21, 0 ) ) ], true );
+	static HoursRow Row( string? label, int from, int to, string level ) => new()
+	{
+		Label = label, Days = [ DayOfWeek.Thursday ],
+		Cells = [ new HoursCell { LevelKey = level, Times = [ new TimeRange { Start = new TimeOnly( from, 0 ), End = new TimeOnly( to, 0 ) } ] } ]
+	};
+
+	var program = new SiteProgram
+	{
+		Slug = "jd", Name = "Junior Development",
+		Schedules = [ new ProgramSchedule { Name = "S1", Hours = [ Row( null, 16, 17, "L1" ), Row( null, 17, 18, "L2" ), Row( "Saturday Afternoon Live", 18, 20, "L1" ) ] } ]
+	};
+
+	var lines = Rtc.Web.Pages.Home.ThisWeek.ProgramItems( program, thursday, open ).OrderBy( l => l.Starts ).Select( l => $"{l.Item.Title}|{l.Item.Detail}" ).ToList();
+	Check( lines.SequenceEqual( [ "Junior Development|4:00-6:00pm", "Saturday Afternoon Live|6:00-8:00pm" ] ), $"This Week lists a special day on its own line: {string.Join( "; ", lines )}" );
+
+	program.Schedules[ 0 ].Hours.RemoveRange( 0, 2 );
+	Check( Rtc.Web.Pages.Home.ThisWeek.ProgramItems( program, thursday, open ) is [ { Item.Title: "Saturday Afternoon Live" } ], "A program with only a special day shows just that line." );
 }
 
 static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
@@ -130,16 +155,13 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		{
 			Days = [ DayOfWeek.Tuesday ], Cells = [ new() { LevelKey = "L1", Times = [ new() { Start = new( 17, 30 ), End = new( 19, 0 ) } ] } ]
 		} ] } ] };
-	SiteProgram SeasonProgram( string slug, string name, int hour ) => new()
+	HoursRow Weekly( DayOfWeek day, int hour, string? label = null, string? key = null ) => new()
 	{
-		Site = site, Slug = slug, Name = name, Active = true, Levels = program.Levels,
-		Schedules = [ openSeason.Schedules[ 0 ] with { Hours = [ hours with
-		{
-			Days = [ DayOfWeek.Tuesday ], Cells = [ new() { LevelKey = "L1", Times = [ new() { Start = new( hour, 0 ), End = new( hour + 1, 0 ) } ] } ]
-		} ] } ]
+		Days = [ day ], Label = label, Key = key, Cells = [ new() { LevelKey = "L1", Times = [ new() { Start = new( hour, 0 ), End = new( hour + 1, 0 ) } ] } ]
 	};
-	var changedCourts = SeasonProgram( "auto-schedule-court-change", "Changed Courts Demo", 19 );
-	var ambiguous = SeasonProgram( "auto-schedule-ambiguous", "Ambiguous Demo", 20 );
+	var twoDays = new SiteProgram { Site = site, Slug = "auto-schedule-two-days", Name = "Two Days Demo", Active = true, Levels = program.Levels,
+		Schedules = [ openSeason.Schedules[ 0 ] with { Hours = [ Weekly( DayOfWeek.Tuesday, 19 ), Weekly( DayOfWeek.Thursday, 19 ),
+			Weekly( DayOfWeek.Saturday, 14, "Match Play", "D9" ) ] } ] };
 	var juniors = new SiteProgram { Site = site, Slug = "auto-schedule-juniors", Name = "Junior Demo", Active = true,
 		Levels = [ new() { Key = "L1", Name = "Beginner" }, new() { Key = "L2", Name = "Advanced" }, new() { Key = "L3", Name = "Unused" } ],
 		Schedules = [ schedule with { Name = "Default Schedule", Hours = [ hours with
@@ -186,28 +208,36 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 	importedPair.CourtDisplay = "QS1 9:00-9:45, QS2 9:45-10:30";
 	var quickstartHold = Hold( blocked, quickstartCourt );
 	var tuesday = DateOnly.FromDateTime( now );
-	Booking SeedSeries( SiteProgram owner, DateOnly date, int hour, int minute, TimeOnly end )
+	var openSeed = Hold( tuesday, quickstartCourt, new( 17, 30 ), new( 19, 0 ) );
+	openSeed.Type = BookingType.Program;
+	openSeed.SiteProgram = openSeason;
+	openSeed.ProgramName = openSeason.Name;
+	openSeed.Series = new BookingSeries { Site = site, SiteProgram = openSeason, ProgramName = openSeason.Name, Type = BookingType.Program,
+		Weekdays = RateDays.Tuesday, FirstDate = tuesday, LastDate = tuesday.AddDays( 7 ), Start = openSeed.Start, End = openSeed.End, CreatedAt = now, CreatedBy = "import" };
+	var oneOff = Hold( tuesday.AddDays( 7 ), court, new( 18, 0 ), new( 19, 30 ) );
+	oneOff.Series = openSeed.Series;
+	var twoSessions = new SiteProgram { Site = site, Slug = "auto-schedule-two-sessions", Name = "Two Sessions Demo", Active = true, Levels = program.Levels,
+		Schedules = [ schedule with { Name = "Default Schedule", Hours = [ Weekly( DayOfWeek.Thursday, 7 ) ], Sessions = [
+			new() { Name = "Early", Ranges = [ new() { First = first, Last = blocked } ] },
+			new() { Name = "Late", Ranges = [ new() { First = laterBlock, Last = excluded } ] } ] } ] };
+	Booking Linked( Booking booking, SiteProgram linkedTo )
 	{
-		var booking = Hold( date, quickstartCourt, new( hour, minute ), end );
 		booking.Type = BookingType.Program;
-		booking.SiteProgram = owner;
-		booking.ProgramName = owner.Name;
-		booking.Series = new BookingSeries { Site = site, SiteProgram = owner, ProgramName = owner.Name, Type = BookingType.Program,
-			Weekdays = RateDays.Tuesday, FirstDate = date, LastDate = date, Start = booking.Start, End = end, CreatedAt = now, CreatedBy = "import" };
+		booking.SiteProgram = linkedTo;
+		booking.ProgramName = linkedTo.Name;
+		booking.ProgramScheduleKey = schedule.Key;
 		return booking;
 	}
-	var openSeed = SeedSeries( openSeason, tuesday, 17, 30, new( 19, 0 ) );
-	var exception = Hold( tuesday.AddDays( 7 ), court, new( 18, 0 ), new( 19, 30 ) );
-	exception.Series = openSeed.Series;
-	openSeed.Series!.LastDate = exception.Date;
-	var changedSeed = SeedSeries( changedCourts, tuesday, 19, 0, new( 20, 0 ) );
-	var firstAmbiguous = SeedSeries( ambiguous, tuesday, 20, 0, new( 21, 0 ) );
-	var secondAmbiguous = SeedSeries( ambiguous, tuesday.AddDays( 7 ), 20, 0, new( 21, 0 ) );
-	db.AddRange( program, defaultProgram, juniors, quickstart, gapped, otherCourt, hold, imported, importedPair, quickstartHold,
-		openSeed, exception, changedSeed, firstAmbiguous, secondAmbiguous );
+	var earlySeed = Linked( Hold( blocked, quickstartCourt, new( 7, 0 ), new( 8, 0 ) ), twoSessions );
+	var nested = new SiteProgram { Site = site, Slug = "auto-schedule-nested", Name = "Nested Demo", Active = true, Levels = juniors.Levels,
+		Schedules = [ twoSessions.Schedules[ 0 ] with { Hours = juniors.Schedules[ 0 ].Hours, Sessions = [
+			new() { Name = "Past", Ranges = [ new() { First = new( 2026, 11, 5 ), Last = new( 2026, 11, 26 ) } ] }, .. twoSessions.Schedules[ 0 ].Sessions ] } ] };
+	var finished = new SiteProgram { Site = site, Slug = "auto-schedule-finished", Name = "Finished Demo", Active = true, Levels = program.Levels,
+		Schedules = [ twoSessions.Schedules[ 0 ] with { Sessions = [ nested.Schedules[ 0 ].Sessions[ 0 ] ] } ] };
+	db.AddRange( program, defaultProgram, juniors, quickstart, gapped, twoDays, twoSessions, nested, finished, otherCourt, hold, imported, importedPair, quickstartHold, openSeed, oneOff, earlySeed );
 	await db.SaveChangesAsync();
 
-	var bookingChoices = ( await BookingDialog.LoadAsync( db, site, first, now, true ) ).Programs.SelectMany( g => g.Items ).ToList();
+	var bookingChoices = ( await BookingDialog.LoadAsync( db, site, first, now ) ).Programs.SelectMany( g => g.Items ).ToList();
 	Check( bookingChoices.Where( c => c.ProgramId == juniors.Id && c.ScheduleKey == schedule.Key && c.Schedule is null ).Select( c => c.Level ).SequenceEqual( [ "Beginner", "Advanced" ] )
 		&& bookingChoices.Count( c => c.ProgramId == juniors.Id ) == 2
 		&& bookingChoices.Single( c => c.ProgramId == defaultProgram.Id ).Level is null,
@@ -219,156 +249,195 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 
 	using var client = new HttpClient { BaseAddress = new Uri( address ) };
 	const string path = "/admin/indoor/programs";
+	const string deleteFirst = "Schedule Session can only schedule from today forward when this class has no future bookings.";
 	static IEnumerable<(JsonElement Data, string Label, bool Disabled)> ScheduleChoices( string html ) =>
-		Regex.Matches( html, "<button\\b[^>]*data-dialog-data=\"([^\"]+)\"[^>]*>([^<]+)</button>" ).Select( match =>
+		Regex.Matches( html, "<button\\b[^>]*data-dialog-data=\"([^\"]+)\"[^>]*>.*?<span data-menu-label>([^<]+)</span>.*?\\s*</button>" ).Select( match =>
 			( JsonSerializer.Deserialize<JsonElement>( WebUtility.HtmlDecode( match.Groups[ 1 ].Value ) ),
 				WebUtility.HtmlDecode( match.Groups[ 2 ].Value ), Regex.IsMatch( match.Value, @"\sdisabled(?:=|\s|>)" ) ) );
+	static string Row( string html, string name ) => Regex.Match( html, $"""<tr [^>]*data-name="{name}">.*?</tr>""", RegexOptions.Singleline ).Value;
 	var index = await client.GetStringAsync( path );
 	Check( index.Contains( "aria-controls=\"program-auto-court-list\"" ) && index.Contains( "aria-multiselectable=\"true\" data-auto-court-list" )
-		&& index.Contains( $"aria-selected=\"false\" data-auto-court=\"{court.Number}\"" ) && index.Contains( $"aria-selected=\"false\" data-auto-court=\"{otherCourt.Number}\"" ),
-		"Auto Schedule renders active courts as initially unselected options in the multi-select picker." );
+		&& index.Contains( $"aria-selected=\"false\" data-auto-court=\"{court.Number}\"" ) && index.Contains( $"aria-selected=\"false\" data-auto-court=\"{otherCourt.Number}\"" )
+		&& index.Contains( "aria-controls=\"program-auto-day-list\"" ) && !index.Contains( "data-auto-session " ) && !index.Contains( "Checking booking data" ),
+		"Schedule Session renders a Day picker beside active courts as initially unselected options, with no session picker." );
 	var choices = ScheduleChoices( index ).ToList();
-	var juniorsRow = Regex.Match( index, """<tr [^>]*data-name="Junior Demo">.*?</tr>""", RegexOptions.Singleline ).Value;
-	var singleLevelRow = Regex.Match( index, """<tr [^>]*data-name="Auto Schedule Demo">.*?</tr>""", RegexOptions.Singleline ).Value;
-	Check( !juniorsRow.Contains( "role=\"separator\"" ) && !juniorsRow.Contains( "<h6 class=\"dropdown-header\">" )
-		&& Regex.IsMatch( singleLevelRow, """<h6 class="dropdown-header">Thursdays</h6>\s*<button[^>]*>Dates</button>\s*<div class="dropdown-divider" role="separator"></div>\s*<h6 class="dropdown-header">Drop-in dates</h6>\s*<button[^>]*>Dates</button>""" ),
-		"Schedule adds headings and a divider for multiple schedules and keeps the levels of one schedule together." );
-	var quickstartRow = Regex.Match( index, """<tr [^>]*data-name="Quickstart Demo">.*?</tr>""", RegexOptions.Singleline ).Value;
-	Check( ScheduleChoices( quickstartRow ).Select( c => ( c.Label, c.Disabled ) ).SequenceEqual( [ ( "Quickstart I + Quickstart II (Remaining)", false ) ] ),
-		"Quickstart uses one scheduling choice for both levels and recognizes a previously booked block." );
+	Check( ScheduleChoices( Row( index, "Auto Schedule Demo" ) ).Select( c => c.Label ).SequenceEqual( [ "Schedule Thursdays Session", "Schedule Drop-in dates Session" ] )
+		&& ScheduleChoices( Row( index, "Junior Demo" ) ).Select( c => c.Label ).SequenceEqual( [ "Beginner", "Advanced" ] )
+		&& Row( index, "Junior Demo" ).Contains( "<span data-menu-label>Schedule Session</span>" ),
+		"Each schedule gets its own Schedule Session item, which opens the scheduler itself with one session and one level." );
+	var nestedRow = Row( index, "Nested Demo" );
+	Check( ScheduleChoices( nestedRow ).Select( c => ( c.Label, c.Data.GetProperty( "session" ).GetInt32() ) ).SequenceEqual( [ ( "Beginner", 1 ), ( "Advanced", 1 ), ( "Beginner", 2 ), ( "Advanced", 2 ) ] )
+		&& nestedRow.Contains( "<span data-menu-label>Early</span>" ) && !nestedRow.Contains( "Dec 3-10" )
+		&& Regex.IsMatch( nestedRow, """<button type="button" class="dropdown-item" disabled>\s*<span class="admin-menu-text"><span data-menu-label>Past \(Complete\)</span></span>\s*</button>""" )
+		&& ScheduleChoices( nestedRow ).First().Data.GetProperty( "title" ).GetString() == "Early / Beginner",
+		"Several sessions and levels nest a level flyout under each upcoming session, named without dates, and a past session stays disabled as Complete." );
+	var finishedRow = Row( index, "Finished Demo" );
+	Check( !ScheduleChoices( finishedRow ).Any() && Regex.IsMatch( finishedRow, """data-submenu-toggle [^>]*disabled[^>]*>.*?<span data-menu-label>Schedule Session \(Complete\)</span>""" ),
+		"A schedule whose sessions are all past is a disabled Schedule Session (Complete)." );
+	Check( ScheduleChoices( Row( index, "Two Sessions Demo" ) ).Select( c => ( c.Label, c.Data.GetProperty( "session" ).GetInt32() ) ).SequenceEqual( [ ( "Early", 0 ), ( "Late", 1 ) ] ),
+		"A session with one level opens the scheduler itself." );
+	Check( ScheduleChoices( Row( index, "Quickstart Demo" ) ).Select( c => ( c.Label, c.Disabled ) ).SequenceEqual( [ ( "Schedule Session", false ) ] ),
+		"Quickstart uses one scheduling choice for both levels." );
 	var gappedRow = Regex.Match( index, """<tr [^>]*data-name="Gapped Demo">.*?</tr>\s*<tr [^>]*data-row-follows[^>]*>.*?</tr>""", RegexOptions.Singleline ).Value;
 	const string quarterWarning = "Contact support for more information.";
 	Check( gappedRow.Contains( "<td colspan=\"4\">" ) && Regex.Matches( gappedRow, Regex.Escape( quarterWarning ) ).Count == 1
 		&& ScheduleChoices( gappedRow ).Select( c => ( c.Label, c.Disabled ) ).SequenceEqual( [ ( "Quickstart I", true ), ( "Quickstart II", true ) ] ),
 		"Unaligned classes with a gap have one full-width warning and remain disabled." );
-	Check( index.Contains( "data-auto-schedule-modal" ) && !index.Contains( "Retry..." )
-		&& choices.Where( c => c.Data.GetProperty( "programId" ).GetInt32() == program.Id ).Select( c => c.Data.GetProperty( "scheduleName" ).GetString() )
-			.SequenceEqual( [ "Thursdays", "Drop-in dates" ] )
-		&& choices.Single( c => c.Data.GetProperty( "programId" ).GetInt32() == defaultProgram.Id ).Label == "Default"
-		&& choices.Where( c => c.Data.GetProperty( "programId" ).GetInt32() == juniors.Id ).Select( c => c.Label ).SequenceEqual( [ "Beginner (Remaining)", "Advanced" ] ),
-		"Untouched dates use plain labels, and partly booked schedules without skips use Remaining." );
-	async Task<string> AvailabilityAsync( int id, string level = "L1", string key = "S2", string range = "" ) =>
+	var programChoices = choices.Where( c => c.Data.GetProperty( "programId" ).GetInt32() == program.Id ).ToList();
+	Check( !Row( index, "Auto Schedule Demo" ).Contains( "(Complete)" ) && !index.Contains( "(Remaining)" )
+		&& programChoices.Select( c => c.Data.GetProperty( "title" ).GetString() ).SequenceEqual( [ "Thursdays / December", "Drop-in dates" ] )
+		&& programChoices[ 0 ].Data.GetProperty( "session" ).GetInt32() == 0 && programChoices[ 1 ].Data.GetProperty( "session" ).ValueKind == JsonValueKind.Null
+		&& programChoices[ 0 ].Data.GetProperty( "first" ).ValueKind == JsonValueKind.Null && programChoices[ 1 ].Data.GetProperty( "first" ).GetString() == "2026-12-03"
+		&& choices.Single( c => c.Data.GetProperty( "programId" ).GetInt32() == defaultProgram.Id ).Label == "Schedule Session"
+		&& choices.Where( c => c.Data.GetProperty( "programId" ).GetInt32() == twoDays.Id ).Select( c => c.Label ).SequenceEqual( [ "Weekly Classes", "Match Play" ] ),
+		"The menu names each choice plainly, keeps a special day apart, passes the picked session, and defaults a date range to its first class." );
+
+	async Task<string> AvailabilityAsync( int id, string level = "L1", string key = "S2", string range = "&session=0" ) =>
 		await client.GetStringAsync( $"{path}?handler=ScheduleAvailability&programId={id}&scheduleKey={key}&levelKey={level}{range}" );
-	var preview = await AvailabilityAsync( juniors.Id );
-	Check( preview.Contains( "data-first-class=\"2026-12-10\"" ) && preview.Contains( "data-suggested-courts=\"902\"" ) && preview.Contains( "rtc-ctl" ),
-		"Open Times starts on the first missing class and defaults to the court used by the imported booking." );
+	async Task<List<(string Key, int? Session, string Level, string[] Bookings)>> BookedAsync( int id ) =>
+		[ .. JsonSerializer.Deserialize<JsonElement>( await client.GetStringAsync( $"{path}?handler=ScheduleBooked&programId={id}" ) ).EnumerateArray().Select( b => (
+			b.GetProperty( "scheduleKey" ).GetString()!, b.GetProperty( "session" ).ValueKind == JsonValueKind.Null ? null : (int?)b.GetProperty( "session" ).GetInt32(),
+			b.GetProperty( "levelKey" ).GetString()!, b.GetProperty( "bookings" ).EnumerateArray().Select( s => s.GetString()! ).ToArray() ) ) ];
+	Check( await BookedAsync( juniors.Id ) is [ ( "S2", 0, "L1", [ "Thu, Dec 3, 2026, 9:30am-11am, Court 902" ] ) ]
+		&& index.Contains( deleteFirst ) && index.Contains( "Book the class by hand on the Courts page" ),
+		"The menu's booked check lists a level's future bookings, and the page holds the callout that explains them." );
+	var lateSession = await AvailabilityAsync( twoSessions.Id, range: "&session=1" );
+	Check( lateSession.Contains( "Full Schedule for Thursday, December 17, 2026" ) && !lateSession.Contains( deleteFirst )
+		&& await BookedAsync( twoSessions.Id ) is [ ( "S2", 0, "L1", [ "Thu, Dec 10, 2026, 7am-8am, Court 903" ] ) ],
+		"A booking before a session's first date doesn't block it, but blocks the earlier session it falls in." );
+	await BookingSave.DeleteAsync( db, site, earlySeed.Id, BookingRepeat.Scope.One, "verify", now, true );
+	db.Bookings.Add( Linked( Hold( laterBlock, quickstartCourt, new( 7, 0 ), new( 8, 0 ) ), twoSessions ) );
+	await db.SaveChangesAsync();
+	Check( ( await BookedAsync( twoSessions.Id ) ).Select( b => ( b.Session, b.Bookings.Single() ) ).SequenceEqual( [ ( 0, "Thu, Dec 17, 2026, 7am-8am, Court 903" ), ( 1, "Thu, Dec 17, 2026, 7am-8am, Court 903" ) ] )
+		&& await RefusalAsync( twoSessions.Id ) is { } lateRefusal && lateRefusal.StartsWith( deleteFirst ) && lateRefusal.Contains( "starting Thu, Dec 17, 2026" ),
+		"A booking after the session's end still blocks it, in the menu and on save." );
+	var advancedPreview = await AvailabilityAsync( juniors.Id, "L2" );
+	Check( advancedPreview.Contains( "Full Schedule for Thursday, December 3, 2026 (First Class)" ) && advancedPreview.Contains( "data-auto-grid=" )
+		&& advancedPreview.Contains( "data-auto-day-preview=\"4\"" ) && advancedPreview.Contains( "<strong>Dates:</strong> Dec 3-24" ) && advancedPreview.Contains( "Skips Dec 24" )
+		&& Regex.IsMatch( advancedPreview, """<tr data-auto-hours-days="4" tabindex="0">\s*<td><svg[^>]*>.*?</svg>Thursday</td>\s*<td>\s*<div>11:00am-12:00pm</div>""" ) && advancedPreview.Contains( "3 classes to be scheduled." )
+		&& !advancedPreview.Contains( "<th scope=\"col\">Session</th>" ),
+		"An unbooked level shows its dates, its Day and Hours, and a preview of each day's first class." );
 	var openRange = await AvailabilityAsync( program.Id, key: "S3", range: "&first=2026-12-04&last=2026-12-11" );
-	Check( openRange.Contains( "data-first-class=\"2026-12-10\"" ), "Changing the range previews the first class within the new range." );
-	var pairPreview = await AvailabilityAsync( quickstart.Id );
-	Check( pairPreview.Contains( "data-first-class=\"2026-12-10\"" ) && pairPreview.Contains( "data-suggested-courts=\"903\"" )
-		&& pairPreview.Contains( "9am-10:30am" ), "Quickstart previews the first missing full block on the originally booked court." );
-	async Task<JsonElement> ScheduleAsync( string key = "S2", DateOnly? from = null, DateOnly? through = null, bool confirmed = false, int? programId = null,
-		string level = "L1", int[]? selectedCourts = null )
+	Check( openRange.Contains( "Full Schedule for Thursday, December 10, 2026" ), "A schedule without sessions previews the first class within From and Through." );
+	Check( ( await BookedAsync( quickstart.Id ) ).Count == 1, "Quickstart's imported block refuses its session too." );
+	var courtClosed = Hold( first, otherCourt );
+	courtClosed.Type = BookingType.Closed;
+	db.Bookings.Add( courtClosed );
+	await db.SaveChangesAsync();
+	var blockedCourts = WebUtility.HtmlDecode( await AvailabilityAsync( program.Id ) );
+	Check( blockedCourts.Contains( $"\"{otherCourt.Number}\":\"closed\"" ) && blockedCourts.Contains( $"\"{quickstartCourt.Number}\":\"booked\"" )
+		&& !blockedCourts.Contains( $"\"{court.Number}\":" ) && Regex.IsMatch( blockedCourts, @"""classes"":\[\{""start"":\d+,""end"":\d+,""times"":""[^""]+""\}" ),
+		"The Courts picker refuses a court another booking holds, or a Closed booking closes, at the day's first class, leaves later dates to the save, and passes the first class times for pending chips." );
+
+	async Task<JsonElement> PostScheduleAsync( string key, DateOnly? from, DateOnly? through, bool confirmed, int? programId, string level, string? special, int[]? selectedCourts,
+		Dictionary<DayOfWeek, int[]>? byDay = null )
 	{
-		var id = programId ?? program.Id;
 		var html = await client.GetStringAsync( path );
 		var token = Regex.Match( html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
+		var courts = byDay ?? Enum.GetValues<DayOfWeek>().ToDictionary( d => d, _ => selectedCourts ?? [ court.Number, otherCourt.Number ] );
 		using var request = new HttpRequestMessage( HttpMethod.Post, path + "?handler=AutoSchedule" )
 		{
-			Content = JsonContent.Create( new { programId = id, scheduleKey = key, levelKey = level, courts = selectedCourts ?? [ court.Number, otherCourt.Number ], first = from, last = through, confirmed } )
+			Content = JsonContent.Create( new { programId = programId ?? program.Id, scheduleKey = key, levelKey = level, specialKey = special, session = from is null ? 0 : (int?)null,
+				courts = courts.Select( c => new { day = (int)c.Key, courts = c.Value } ), first = from, last = through, confirmed } )
 		};
 		request.Headers.Add( "RequestVerificationToken", WebUtility.HtmlDecode( token.Groups[ 1 ].Value ) );
 		using var response = await client.SendAsync( request );
 		var body = await response.Content.ReadAsStringAsync();
-		Check( response.IsSuccessStatusCode, $"Auto Schedule response: {response.StatusCode} {body}" );
-		var result = JsonSerializer.Deserialize<JsonElement>( body );
-		Check( result.GetProperty( "error" ).ValueKind == JsonValueKind.Null, $"Auto Schedule failed: {body}" );
+		Check( response.IsSuccessStatusCode, $"Schedule Session response: {response.StatusCode} {body}" );
+		return JsonSerializer.Deserialize<JsonElement>( body );
+	}
+	async Task<JsonElement> ScheduleAsync( string key = "S2", DateOnly? from = null, DateOnly? through = null, bool confirmed = false, int? programId = null,
+		string level = "L1", int[]? selectedCourts = null, string? special = null )
+	{
+		var result = await PostScheduleAsync( key, from, through, confirmed, programId, level, special, selectedCourts );
+		Check( result.GetProperty( "error" ).ValueKind == JsonValueKind.Null, $"Schedule Session failed: {result}" );
 		return result;
 	}
+	async Task<string?> RefusalAsync( int programId, string key = "S2", DateOnly? from = null, DateOnly? through = null, string level = "L1" ) =>
+		( await PostScheduleAsync( key, from, through, true, programId, level, null, null ) ).GetProperty( "error" ).GetString();
+	string[] Dates( JsonElement result ) => [ .. result.GetProperty( "conflicts" ).EnumerateArray().Select( c => c.GetProperty( "date" ).GetString()! ) ];
+
+	var closedRefusal = ( await PostScheduleAsync( "S2", null, null, false, program.Id, "L1", null, [ otherCourt.Number, court.Number ] ) ).GetProperty( "error" ).GetString();
+	Check( closedRefusal == $"Court {otherCourt.Number} can't take the first Thursday class, Thu, Dec 3: closed. Choose other courts for Thursday."
+		&& !await db.Bookings.AnyAsync( b => b.SiteProgramId == program.Id ), $"Saving refuses a court that can't take the day's first class. {closedRefusal}" );
+	db.Bookings.Remove( courtClosed );
+	await db.SaveChangesAsync();
+
 	var initial = await ScheduleAsync( selectedCourts: [ otherCourt.Number, court.Number ] );
 	var conflict = initial.GetProperty( "conflicts" ).EnumerateArray().Single();
-	Check( initial.GetProperty( "booked" ).GetInt32() == 0 && initial.GetProperty( "requiresConfirmation" ).GetBoolean() && initial.GetProperty( "status" ).ValueKind == JsonValueKind.Null
+	Check( initial.GetProperty( "booked" ).GetInt32() == 0 && initial.GetProperty( "requiresConfirmation" ).GetBoolean()
 		&& conflict.GetProperty( "date" ).GetString() == "2026-12-10" && conflict.GetProperty( "reason" ).GetString()!.Contains( "Court 900" ),
-		"The conflict is shown before booking free dates, and the session skip is omitted." );
+		"The conflict is listed before booking the rest, and the session skip is left out." );
 	Check( !await db.Bookings.AnyAsync( b => b.SiteProgramId == program.Id ) && !await db.BookingSeries.AnyAsync( s => s.SiteProgramId == program.Id ),
-		"Reviewing conflicts leaves no bookings, series or retries behind." );
+		"Reviewing conflicts leaves no bookings or series behind." );
 	var newHold = Hold( laterBlock );
 	db.Bookings.Add( newHold );
 	await db.SaveChangesAsync();
 	var confirmed = await ScheduleAsync( confirmed: true );
-	Check( confirmed.GetProperty( "booked" ).GetInt32() == 1 && !confirmed.GetProperty( "requiresConfirmation" ).GetBoolean() && confirmed.GetProperty( "status" ).GetString() == "PreviouslySkipped"
-		&& confirmed.GetProperty( "statusLabel" ).GetString() == "Previously Skipped"
-		&& confirmed.GetProperty( "conflicts" ).EnumerateArray().Select( c => c.GetProperty( "date" ).GetString() ).SequenceEqual( [ "2026-12-10", "2026-12-17" ] ),
-		"Confirmation rechecks availability and reports a new conflict before committing the free date." );
-	var retryChoice = ScheduleChoices( await client.GetStringAsync( path ) ).Single( c => c.Data.GetProperty( "programId" ).GetInt32() == program.Id
-		&& c.Data.GetProperty( "scheduleKey" ).GetString() == schedule.Key );
-	Check( retryChoice.Label == "Dates (Previously Skipped)" && !retryChoice.Disabled, "The schedule with recorded skipped dates remains available as Previously Skipped." );
 	var run = await db.BookingSeries.AsNoTracking().SingleAsync( s => s.SiteProgramId == program.Id );
-	Check( run.SkippedDates.SequenceEqual( [ blocked, laterBlock ] ), "Only the actual skipped dates are queued for retry." );
+	Check( confirmed.GetProperty( "booked" ).GetInt32() == 1 && !confirmed.GetProperty( "requiresConfirmation" ).GetBoolean()
+		&& Dates( confirmed ).SequenceEqual( [ "2026-12-10", "2026-12-17" ] ) && run.FirstDate == first && run.LastDate == first,
+		"Book the Rest checks again, books the free date and lists both conflicts to book by hand." );
+	Check( await RefusalAsync( program.Id ) is { } refusal && refusal.StartsWith( deleteFirst ) && await db.Bookings.CountAsync( b => b.SiteProgramId == program.Id ) == 1,
+		"A second Schedule Session for the same class and session is refused." );
+	await BookingSave.DeleteAsync( db, site, ( await db.Bookings.SingleAsync( b => b.SeriesId == run.Id ) ).Id, BookingRepeat.Scope.Following, "verify", now, true );
 	await BookingSave.DeleteAsync( db, site, newHold.Id, BookingRepeat.Scope.One, "verify", now, true );
-	var retryReview = await ScheduleAsync();
-	Check( retryReview.GetProperty( "requiresConfirmation" ).GetBoolean() && !await db.Bookings.AnyAsync( b => b.SeriesId == run.Id && b.Date == laterBlock ),
-		"Retry also waits for confirmation before booking part of the skipped dates." );
-	var retryConfirmed = await ScheduleAsync( confirmed: true );
-	Check( retryConfirmed.GetProperty( "booked" ).GetInt32() == 1 && retryConfirmed.GetProperty( "status" ).GetString() == "PreviouslySkipped",
-		"A confirmed retry adds the cleared date and keeps the remaining conflict queued." );
 	await BookingSave.DeleteAsync( db, site, hold.Id, BookingRepeat.Scope.One, "verify", now, true );
-	var retry = await ScheduleAsync();
+	var rerun = await ScheduleAsync();
+	run = await db.BookingSeries.AsNoTracking().SingleAsync( s => s.SiteProgramId == program.Id );
 	var rows = await db.Bookings.AsNoTracking().Include( b => b.Segments ).Where( b => b.SiteProgramId == program.Id ).OrderBy( b => b.Date ).ToListAsync();
-	Check( retry.GetProperty( "booked" ).GetInt32() == 1 && !retry.GetProperty( "requiresConfirmation" ).GetBoolean() && retry.GetProperty( "status" ).GetString() == "Complete"
-		&& rows.Count == 3 && rows.All( b => b.SeriesId == run.Id && b.Segments.Count == 2 && b.ProgramScheduleKey == schedule.Key )
-		&& rows.Any( b => b.Date == blocked ), "Retry adds the recovered date to the original series on the same courts." );
-	Check( ScheduleChoices( await client.GetStringAsync( path ) ).Any( c => c.Data.GetProperty( "programId" ).GetInt32() == program.Id
-		&& c.Data.GetProperty( "scheduleKey" ).GetString() == schedule.Key && c.Label == "Dates (Complete)" && c.Disabled ), "A fully booked choice is disabled." );
-	Check( ( await ScheduleAsync() ).GetProperty( "booked" ).GetInt32() == 0, "Running the original schedule again cannot duplicate its dates." );
+	Check( rerun.GetProperty( "booked" ).GetInt32() == 3 && rerun.GetProperty( "conflicts" ).GetArrayLength() == 0
+		&& rows.Select( b => b.Date ).SequenceEqual( [ first, blocked, laterBlock ] )
+		&& rows.All( b => b.SeriesId == run.Id && b.Segments.Count == 2 && b.ProgramScheduleKey == schedule.Key ),
+		"After its bookings are deleted, the session books every date but the skip in one series on the chosen courts." );
 	var edit = new BookingSave.Input( "2026-12-03", 570, 660, "Program", [ new( 570, [ court.Number, otherCourt.Number ] ) ], [], false, null, program.Name,
 		null, null, "Series update", true, BookingId: rows[ 0 ].Id, Scope: "following", ProgramId: program.Id, ScheduleKey: schedule.Key );
 	var edited = await BookingSave.SaveAsync( db, new NoEmail(), site, edit, "verify", now, true );
 	var updated = await db.Bookings.AsNoTracking().CountAsync( b => b.SeriesId == run.Id && b.Notes == "Series update" );
-	Check( edited.Saved?.Following == 2 && updated == 3,
-		$"Changing the series from its first date includes the retried date. Updated {updated}: {JsonSerializer.Serialize( edited )}" );
+	Check( edited.Saved?.Following == 2 && updated == 3, $"Edit This and All That Follow reaches every scheduled date. Updated {updated}: {JsonSerializer.Serialize( edited )}" );
+
 	var closure = new SiteException { Site = site, FirstDate = excluded, LastDate = excluded, Kind = SiteExceptionKind.Closed };
 	db.SiteExceptions.Add( closure );
 	await db.SaveChangesAsync();
-	var allBlocked = await ScheduleAsync( "S3", excluded, excluded, confirmed: true );
-	Check( allBlocked.GetProperty( "booked" ).GetInt32() == 0 && allBlocked.GetProperty( "status" ).GetString() == "PreviouslySkipped",
-		"The date range for a drop-in can create a series even when all dates are blocked." );
-	var pendingRun = await db.BookingSeries.AsNoTracking().SingleAsync( s => s.SiteProgramId == program.Id && s.ProgramScheduleKey == "S3" );
+	var allBlocked = await PostScheduleAsync( "S3", excluded, excluded, true, null, "L1", null, null );
+	Check( allBlocked.GetProperty( "error" ).GetString() == $"Court {court.Number} can't take the first Thursday class, Thu, Dec 24: closed. Choose other courts for Thursday."
+		&& !await db.BookingSeries.AnyAsync( s => s.SiteProgramId == program.Id && s.ProgramScheduleKey == "S3" ),
+		"From and Through act as one session, and a site closure on its first class refuses every court." );
 	db.SiteExceptions.Remove( closure );
 	await db.SaveChangesAsync();
-	var recovered = await ScheduleAsync( "S3", excluded, excluded, selectedCourts: [ otherCourt.Number ] );
-	Check( recovered.GetProperty( "booked" ).GetInt32() == 1 && recovered.GetProperty( "status" ).GetString() == "Remaining"
-		&& recovered.GetProperty( "statusLabel" ).GetString() == "Remaining"
-		&& await db.Bookings.AnyAsync( b => b.SiteProgramId == program.Id && b.SeriesId != pendingRun.Id && b.Date == excluded
-			&& b.Segments.Count == 1 && b.Segments.Any( s => s.Court.Number == otherCourt.Number ) )
-		&& ( await db.BookingSeries.AsNoTracking().SingleAsync( s => s.Id == pendingRun.Id ) ).SkippedDates.Count == 0,
-		"Recovering a skipped date clears its label, while completing a custom subset leaves the remaining default dates available." );
-	var completeRange = await AvailabilityAsync( program.Id, key: "S3", range: "&first=2026-12-24&last=2026-12-24" );
-	Check( !completeRange.Contains( "Change From or Through" ) && !completeRange.Contains( "data-first-class=\"2026-12-24\"" ),
-		"A fully booked custom range has no court picker date or suggestion to change the dates." );
+	var dropIn = await ScheduleAsync( "S3", excluded, excluded, selectedCourts: [ otherCourt.Number ] );
+	Check( dropIn.GetProperty( "booked" ).GetInt32() == 1 && await db.Bookings.AnyAsync( b => b.SiteProgramId == program.Id && b.ProgramScheduleKey == "S3" && b.Date == excluded
+		&& b.Segments.Count == 1 && b.Segments.Any( s => s.Court.Number == otherCourt.Number ) ),
+		"A cleared closure lets the same From and Through book." );
+
 	var advanced = await ScheduleAsync( programId: juniors.Id, level: "L2", selectedCourts: [ otherCourt.Number ] );
 	Check( advanced.GetProperty( "booked" ).GetInt32() == 3 && await db.Bookings.CountAsync( b => b.SiteProgramId == juniors.Id && b.ProgramLevelKey == "L2" ) == 3
 		&& await db.Bookings.CountAsync( b => b.SiteProgramId == juniors.Id && b.ProgramLevelKey == "L1" ) == 1, "Scheduling a level only books that level's dates." );
-	var beginner = await ScheduleAsync( programId: juniors.Id, selectedCourts: [ court.Number ] );
-	Check( beginner.GetProperty( "requiresConfirmation" ).GetBoolean(), "A missing level also checks every date for conflicts." );
-	var finished = await ScheduleAsync( programId: juniors.Id, selectedCourts: [ importCourt.Number ] );
-	var finishedIndex = await client.GetStringAsync( path );
-	Check( finished.GetProperty( "booked" ).GetInt32() == 2 && finishedIndex.Contains( "<span data-submenu-label>Schedule (Complete)</span>" )
-		&& ScheduleChoices( finishedIndex ).Where( c => c.Data.GetProperty( "programId" ).GetInt32() == juniors.Id ).All( c => c.Disabled )
-		&& await db.Bookings.CountAsync( b => b.SiteProgramId == juniors.Id && b.ProgramLevelKey == "L1" && b.SeriesId == imported.SeriesId ) == 3
-		&& !await db.Bookings.AnyAsync( b => b.SeriesId == imported.SeriesId && b.Date == excluded ),
-		"Completing both levels disables Schedule and extends the imported series without adding the session skip." );
+	Check( await RefusalAsync( juniors.Id ) is { } juniorsRefusal && juniorsRefusal.StartsWith( deleteFirst ), "The imported booking refuses its level's session." );
+	var importedSeries = imported.SeriesId;
+	await BookingSave.DeleteAsync( db, site, imported.Id, BookingRepeat.Scope.One, "verify", now, true );
+	var beginner = await ScheduleAsync( programId: juniors.Id, selectedCourts: [ importCourt.Number ] );
+	Check( beginner.GetProperty( "booked" ).GetInt32() == 3 && !await db.BookingSeries.AnyAsync( s => s.Id == importedSeries )
+		&& !await db.Bookings.AnyAsync( b => b.SiteProgramId == juniors.Id && b.Date == excluded ),
+		"Deleting the imported booking lets its level schedule, in a new series without the session skip." );
+
 	var overlapDate = excluded.AddDays( 7 );
 	var overlap = await ScheduleAsync( from: overlapDate, through: overlapDate, programId: defaultProgram.Id );
 	Check( overlap.GetProperty( "requiresConfirmation" ).GetBoolean() && overlap.GetProperty( "conflicts" ).EnumerateArray().Single().GetProperty( "reason" ).GetString()!.Contains( "in this run" )
 		&& !await db.Bookings.AnyAsync( b => b.SiteProgramId == defaultProgram.Id ), "Two class times in the same run cannot both hold the same court slot, even in the preview." );
 	var overlapConfirmed = await ScheduleAsync( from: overlapDate, through: overlapDate, confirmed: true, programId: defaultProgram.Id );
-	Check( overlapConfirmed.GetProperty( "booked" ).GetInt32() == 1 && overlapConfirmed.GetProperty( "status" ).GetString() == "PreviouslySkipped",
-		"Confirming overlapping class times books the first and queues the other." );
+	Check( overlapConfirmed.GetProperty( "booked" ).GetInt32() == 1 && Dates( overlapConfirmed ).Length == 1, "Book the Rest books the first class time and lists the other." );
 
+	await BookingSave.DeleteAsync( db, site, importedPair.Id, BookingRepeat.Scope.One, "verify", now, true );
 	var pair = await ScheduleAsync( programId: quickstart.Id, selectedCourts: [ quickstartCourt.Number ] );
-	Check( pair.GetProperty( "requiresConfirmation" ).GetBoolean() && pair.GetProperty( "conflicts" ).GetArrayLength() == 1
-		&& await db.Bookings.CountAsync( b => b.SiteProgramId == quickstart.Id ) == 1, "A conflict blocks the full Quickstart pair until confirmation." );
+	Check( pair.GetProperty( "requiresConfirmation" ).GetBoolean() && Dates( pair ).SequenceEqual( [ "2026-12-10" ] )
+		&& !await db.Bookings.AnyAsync( b => b.SiteProgramId == quickstart.Id ), "A conflict blocks the Quickstart pair until Book the Rest." );
 	var confirmedPair = await ScheduleAsync( programId: quickstart.Id, selectedCourts: [ quickstartCourt.Number ], confirmed: true );
-	Check( confirmedPair.GetProperty( "booked" ).GetInt32() == 1 && confirmedPair.GetProperty( "status" ).GetString() == "PreviouslySkipped", "Only the free Quickstart pair is booked." );
-	await BookingSave.DeleteAsync( db, site, quickstartHold.Id, BookingRepeat.Scope.One, "verify", now, true );
-	var completedPair = await ScheduleAsync( programId: quickstart.Id, selectedCourts: [ quickstartCourt.Number ] );
-	var pairedBookings = await db.Bookings.AsNoTracking().Include( b => b.Series ).Include( b => b.Segments ).Where( b => b.SiteProgramId == quickstart.Id && b.Id != importedPair.Id ).ToListAsync();
-	Check( completedPair.GetProperty( "booked" ).GetInt32() == 1 && completedPair.GetProperty( "status" ).GetString() == "Complete"
-		&& pairedBookings.Count == 2 && pairedBookings.Select( b => b.SeriesId ).Distinct().Count() == 1
+	var pairedBookings = await db.Bookings.AsNoTracking().Include( b => b.Series ).Include( b => b.Segments ).Where( b => b.SiteProgramId == quickstart.Id ).ToListAsync();
+	Check( confirmedPair.GetProperty( "booked" ).GetInt32() == 2 && pairedBookings.Count == 2 && pairedBookings.Select( b => b.SeriesId ).Distinct().Count() == 1
 		&& pairedBookings.All( b => b.Start == new TimeOnly( 9, 0 ) && b.End == new TimeOnly( 10, 30 ) && b.ProgramLevelKey == "L1"
 			&& b.CourtDisplay == "Quickstart II 9:45am-10:30am" && b.Series!.CourtDisplay == b.CourtDisplay && b.Segments.Count == 1 ),
-		"Quickstart saves one 90-minute booking per date, with an automatic Court Display line that survives a retry." );
+		"Quickstart saves one 90-minute booking per free date, with an automatic Court Display line." );
 
 	var manual = new BookingSave.Input( "2026-12-03", 720, 780, "Program", [ new( 720, [ quickstartCourt.Number ] ) ], [], false, null, gapped.Name,
 		null, null, null, true, ProgramId: gapped.Id, ScheduleKey: schedule.Key, LevelKey: "L1" );
@@ -377,22 +446,34 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		"A linked manual booking covering the first unaligned class removes the program warning." );
 
 	var seasonEnd = new DateOnly( 2026, 12, 31 );
+	Check( await RefusalAsync( openSeason.Id, from: tuesday, through: seasonEnd ) is { } seasonRefusal && seasonRefusal.StartsWith( deleteFirst ),
+		"An unlinked booking of a one-schedule, one-level class refuses From and Through." );
+	var seedSeries = openSeed.SeriesId;
+	await BookingSave.DeleteAsync( db, site, openSeed.Id, BookingRepeat.Scope.One, "verify", now, true );
 	var season = await ScheduleAsync( from: tuesday, through: seasonEnd, programId: openSeason.Id, selectedCourts: [ quickstartCourt.Number ] );
-	var seasonRow = Regex.Match( await client.GetStringAsync( path ), """<tr [^>]*data-name="Open Season Demo">.*?</tr>""", RegexOptions.Singleline ).Value;
-	Check( season.GetProperty( "booked" ).GetInt32() == 3 && season.GetProperty( "status" ).GetString() == "Complete"
-		&& Regex.IsMatch( seasonRow, """data-submenu-toggle[^>]*disabled="disabled"[^>]*>.*?<span data-submenu-label>Schedule \(Complete\)</span>""", RegexOptions.Singleline )
-		&& ScheduleChoices( seasonRow ).Single().Disabled
-		&& await db.Bookings.CountAsync( b => b.SeriesId == openSeed.SeriesId ) == 5
-		&& await db.Bookings.AnyAsync( b => b.Id == exception.Id && b.Type == BookingType.PrivateLesson && b.Start == new TimeOnly( 18, 0 ) ),
-		"Completing the default date range extends the matching series and preserves a one-off changed to a private lesson." );
-	await ScheduleAsync( from: tuesday, through: seasonEnd, programId: changedCourts.Id, selectedCourts: [ otherCourt.Number ] );
-	Check( await db.BookingSeries.CountAsync( s => s.SiteProgramId == changedCourts.Id ) == 2
-		&& await db.Bookings.CountAsync( b => b.SeriesId == changedSeed.SeriesId ) == 1, "Changing courts for remaining dates creates a separate series." );
-	await ScheduleAsync( from: tuesday, through: seasonEnd, programId: ambiguous.Id, selectedCourts: [ quickstartCourt.Number ] );
-	Check( await db.BookingSeries.CountAsync( s => s.SiteProgramId == ambiguous.Id ) == 3
-		&& await db.Bookings.CountAsync( b => b.SeriesId == firstAmbiguous.SeriesId || b.SeriesId == secondAmbiguous.SeriesId ) == 2,
-		"Two matching series on the same court leave the remaining dates in a new series." );
-	Console.WriteLine( "PASS: Auto Schedule by level, first missing date, imported bookings, changed courts, conflicts and series edits." );
+	Check( season.GetProperty( "booked" ).GetInt32() == 5 && await db.Bookings.CountAsync( b => b.SiteProgramId == openSeason.Id && b.SeriesId != seedSeries ) == 5
+		&& await db.Bookings.AnyAsync( b => b.Id == oneOff.Id && b.SeriesId == seedSeries && b.Type == BookingType.PrivateLesson ),
+		"A series date changed to a private lesson doesn't count as the class, and the rest of the season books in a new series." );
+
+	var twoDayThrough = new DateOnly( 2026, 12, 10 );
+	var missingDay = await PostScheduleAsync( "S2", tuesday, twoDayThrough, false, twoDays.Id, "L1", null, null, new() { [ DayOfWeek.Tuesday ] = [ importCourt.Number ] } );
+	Check( missingDay.GetProperty( "error" ).GetString() == "Choose one or more active courts at this site for Thursday."
+		&& !await db.Bookings.AnyAsync( b => b.SiteProgramId == twoDays.Id ), "Every day the classes meet needs its own courts." );
+	var twoDayRun = await PostScheduleAsync( "S2", tuesday, twoDayThrough, false, twoDays.Id, "L1", null, null,
+		new() { [ DayOfWeek.Tuesday ] = [ importCourt.Number ], [ DayOfWeek.Thursday ] = [ otherCourt.Number ] } );
+	var twoDayRuns = await db.BookingSeries.AsNoTracking().Where( s => s.SiteProgramId == twoDays.Id ).OrderBy( s => s.FirstDate ).ToListAsync();
+	var twoDayCourts = await db.Bookings.AsNoTracking().Where( b => b.SiteProgramId == twoDays.Id )
+		.Select( b => new { b.Date, Courts = b.Segments.Select( s => s.Court.Number ).ToList() } ).ToListAsync();
+	Check( twoDayRun.GetProperty( "booked" ).GetInt32() == 4 && twoDayRuns.Select( s => s.Weekdays ).SequenceEqual( [ RateDays.Tuesday, RateDays.Thursday ] )
+		&& twoDayRuns.All( s => s.ProgramSpecialKey is null )
+		&& twoDayCourts.All( b => b.Courts.SequenceEqual( [ b.Date.DayOfWeek == DayOfWeek.Tuesday ? importCourt.Number : otherCourt.Number ] ) ),
+		"Each weekly time slot gets its own series on its day's courts, and the regular choice leaves the special day out." );
+	var matchPlay = await ScheduleAsync( from: tuesday, through: new DateOnly( 2026, 12, 12 ), programId: twoDays.Id, special: "D9", selectedCourts: [ otherCourt.Number ] );
+	var matchPlayDates = await db.Bookings.AsNoTracking().Where( b => b.SiteProgramId == twoDays.Id && b.ProgramSpecialKey == "D9"
+		&& b.ProgramSpecial == "Match Play" && b.CourtDisplay == "Match Play" ).Select( b => b.Date ).ToListAsync();
+	Check( matchPlay.GetProperty( "booked" ).GetInt32() == 2 && matchPlayDates.Count == 2 && matchPlayDates.All( d => d.DayOfWeek == DayOfWeek.Saturday ),
+		"A special day schedules on its own, with its key and label." );
+	Console.WriteLine( "PASS: Schedule Session by level and session, refusals, conflicts to book by hand, special days and series per time slot." );
 
 	var editor = $"/admin/indoor/programs/program/{juniors.Id}";
 	async Task SaveNamesAsync( string url, Dictionary<string, string> fields )
@@ -435,7 +516,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 	names[ "Input.MediumName" ] = "";
 	await SaveNamesAsync( editor, names );
 	await CheckCourtNamesAsync( juniors.Name );
-	var bookingPicker = ( await BookingDialog.LoadAsync( db, site, blocked, now, true ) ).Programs.SelectMany( g => g.Items );
+	var bookingPicker = ( await BookingDialog.LoadAsync( db, site, blocked, now ) ).Programs.SelectMany( g => g.Items );
 	Check( bookingPicker.Any( c => c.ProgramId == juniors.Id && c.Name == juniors.Name && c.Level == "Beginner" ),
 		"The booking picker keeps full program and level names." );
 	Console.WriteLine( "PASS: medium and short names in program editors, Weekly Hours and bookings." );
@@ -639,7 +720,7 @@ static async Task MembershipSchemaChecksAsync( RtcDbContext db )
 	{
 		try
 		{
-			await db.Database.ExecuteSqlInterpolatedAsync( $"INSERT INTO Membership (MemberId, SiteId, MembershipDueId, NoCharge) VALUES (3, 1, {due}, 0)" );
+			await db.Database.ExecuteSqlInterpolatedAsync( $"INSERT INTO Membership (MemberId, SiteId, MembershipDueId, NoCharge, CreatedAt, UpdatedAt) VALUES (3, 1, {due}, 0, '2026-12-01', '2026-12-01')" );
 			Check( false, "A membership must reference an existing due." );
 		}
 		catch ( Microsoft.Data.Sqlite.SqliteException ex ) when ( ex.SqliteExtendedErrorCode == error )
@@ -748,6 +829,7 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	var reservation = new BookingSave.Input( "2026-12-20", 600, 660, null, [ new( 600, [ 950 ] ) ], [ new( 102, null, rate.Id, null, false, "Cash" ) ], false, null, null, null, null, null, true );
 	async Task<Booking> Latest() => await db.Bookings.AsNoTracking().OrderByDescending( b => b.Id ).FirstAsync();
 	async Task<List<BookingAudit>> AuditsAfter( int mark ) => await db.BookingAudits.AsNoTracking().Where( a => a.Id > mark ).ToListAsync();
+	async Task<string> Json( int id ) => await db.Database.SqlQuery<string>( $"SELECT Details AS Value FROM BookingAudit WHERE Id = {id}" ).SingleAsync();
 	var mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
 
 	Check( ( await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check reservation saves." );
@@ -759,8 +841,9 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 		&& !await db.BookingPlayers.AnyAsync( p => p.BookingId == single.Id ) && !await db.BookingSlots.AnyAsync( s => s.Court.Number == 950 ),
 		"Deleting a booking removes it with its segments, slots and players." );
 	Check( audits.Count == 1 && audits[0] is { Action: BookingAuditAction.Deleted, ByClosure: false, Account: account, Reason: "Rain", Courts: "950", Type: "Reservation", ThroughDate: null }
-		&& audits[0].Date == new DateOnly( 2026, 12, 20 ) && audits[0].Details == "Players: Outdoor Only (Guest, Court Time, paid Cash); Ball machines: 0",
-		"A single delete writes one Deleted row: " + string.Join( " | ", audits.Select( a => a.Details ) ) );
+		&& audits[0].Date == new DateOnly( 2026, 12, 20 ) && audits[0].Details is DeletedBookingDetails { BallMachines: 0, BallMachinePaid: null, Players: [ { Name: "Outdoor Only", MemberOrGuest: "Guest", RateType: "Court Time", Paid: "Cash" } ] }
+		&& await Json( audits[0].Id ) == """{"Kind":"DeletedBooking","Players":[{"Name":"Outdoor Only","MemberOrGuest":"Guest","RateType":"Court Time","Paid":"Cash"}],"BallMachines":0}""",
+		"A single delete writes one Deleted row: " + ( audits.Count == 1 ? await Json( audits[0].Id ) : audits.Count.ToString() ) );
 
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
@@ -770,18 +853,20 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	var waive = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, null ) ] }, "desk@example.test", now, true, account );
 	audits = await AuditsAfter( mark );
 	Check( waive.Saved is not null && audits.Count == 1 && audits[0].Action == BookingAuditAction.ChargeReduced
-		&& audits[0].Details == "Outdoor Only: Guest Fee waived; Outdoor Only: Paid unchecked (was Cash)", "Waiving a guest fee writes ChargeReduced: " + string.Join( " | ", audits.Select( a => a.Details ) ) );
+		&& await Json( audits[0].Id ) == """{"Kind":"ChargeReduced","Reductions":[{"Kind":"FeeWaived","Player":"Outdoor Only","Before":"$15","After":"$0"},{"Kind":"PaidUnchecked","Player":"Outdoor Only","Before":"Cash"}]}"""
+		&& await db.Database.SqlQuery<string>( $"SELECT json_extract( Details, '$.Reductions[0].Kind' ) AS Value FROM BookingAudit WHERE Id = {audits[0].Id}" ).SingleAsync() == "FeeWaived",
+		"Waiving a guest fee writes ChargeReduced: " + ( audits.Count == 1 ? await Json( audits[0].Id ) : audits.Count.ToString() ) );
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
 	var raised = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, "Credit" ), new( 100, null, rate.Id, null, false, null ) ] }, "desk@example.test", now, true, account );
 	Check( raised.Saved is not null && ( await AuditsAfter( mark ) ).Count == 0, "Adding a player or a payment writes no audit row." );
 
 	db.ChangeTracker.Clear();
-	var rescheduled = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-21", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], Replaces = waived.Id }, "desk@example.test", now, true, account );
+	var rescheduled = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-21", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], BookingId = waived.Id, Reschedule = true }, "desk@example.test", now, true, account );
 	var moved = await db.Bookings.AsNoTracking().Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleOrDefaultAsync( b => b.Id == waived.Id );
 	Check( rescheduled.Saved is not null && moved is { Date.Day: 21, Start.Hour: 11 } && moved.Segments.SelectMany( s => s.Slots ).All( s => s.Date == moved.Date )
 		&& !await db.Bookings.AnyAsync( b => b.Date == new DateOnly( 2026, 12, 20 ) && b.Segments.Any( s => s.Court.Number == 950 ) ),
-		"Reschedule moves the booking in place, keeping its id: " + rescheduled.Problem?.Message );
+		"A new Date on Edit moves the booking in place, keeping its id: " + rescheduled.Problem?.Message );
 
 	db.ChangeTracker.Clear();
 	var rain = new Booking { SiteId = 1, Date = new( 2026, 12, 22 ), Start = new( 9, 0 ), End = new( 10, 0 ), Type = BookingType.Program, ProgramName = "Rain Class", CreatedBy = "verify", RainFromBookingId = waived.Id };
@@ -812,14 +897,32 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	Check( dragged.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[0].Id ) ).Start.Hour == 10, "A series booking can't be dragged." );
 
 	db.ChangeTracker.Clear();
+	var dated = weekly with { Start = 600, End = 660, Segments = [ new( 600, [ 950 ] ) ], Notes = "From here", Scope = "one", RepeatUntil = null };
+	var seriesMoved = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-28", BookingId = series[3].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	var movedDate = await db.Bookings.AsNoTracking().Include( b => b.Series ).SingleAsync( b => b.Id == series[3].Id );
+	Check( seriesMoved.Saved is not null && movedDate.Date == new DateOnly( 2026, 12, 28 ) && movedDate.SeriesId == series[0].SeriesId && movedDate.Series!.LastDate == new DateOnly( 2026, 12, 28 ),
+		"Edit This One moves one date of a series to another day, keeping its id and series: " + seriesMoved.Problem?.Message );
+	db.ChangeTracker.Clear();
+	var taken = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-28", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	Check( taken.Problem is { Field: "courts" } && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "A move onto a court that's taken is refused and changes nothing." );
+	db.ChangeTracker.Clear();
+	var editMove = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-29", BookingId = series[2].Id }, "desk@example.test", now, true, account );
+	db.ChangeTracker.Clear();
+	Check( editMove.Problem is { } && editMove.Problem.Message.Contains( "only with Reschedule" ) && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "An Edit save that changes the date is refused, even for Admin: " + editMove.Problem?.Message );
+	var pastMove = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2020-01-06", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	Check( pastMove.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "A date change onto a past day is refused, even for Admin." );
+	db.ChangeTracker.Clear();
+	await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-27", BookingId = series[3].Id, Reschedule = true }, "desk@example.test", now, true, account );
+
+	db.ChangeTracker.Clear();
 	await BookingSave.DeleteAsync( db, site, series[1].Id, BookingRepeat.Scope.Following, "desk@example.test", now, false, account, "Season ends early" );
 	audits = await AuditsAfter( mark );
 	var rule = await db.BookingSeries.AsNoTracking().SingleOrDefaultAsync( s => s.Id == series[0].SeriesId );
 	Check( series.Count == 4 && audits.Count == 1 && audits[0] is { Reason: "Season ends early", Courts: "950", Type: "Permanent Court Time", GroupProgramInstructor: "No Group" }
 		&& audits[0].Date == new DateOnly( 2026, 12, 13 ) && audits[0].ThroughDate == new DateOnly( 2026, 12, 27 )
-		&& audits[0].Details == "3 bookings, Dec 13, 2026 to Dec 27, 2026; Courts 950; Players: none; Ball machines: 0"
+		&& await Json( audits[0].Id ) == """{"Kind":"DeletedSeries","Count":3,"First":"2026-12-13","Last":"2026-12-27","Players":[],"BallMachines":0}"""
 		&& await db.Bookings.CountAsync( b => b.SeriesId == series[0].SeriesId ) == 1 && rule?.LastDate == new DateOnly( 2026, 12, 12 ),
-		"Deleting a series from a date writes one row and ends the series: " + string.Join( " | ", audits.Select( a => a.Details ) ) );
+		"Deleting a series from a date writes one row and ends the series: " + ( audits.Count == 1 ? await Json( audits[0].Id ) : audits.Count.ToString() ) );
 	db.ChangeTracker.Clear();
 	await BookingSave.DeleteAsync( db, site, series[0].Id, BookingRepeat.Scope.One, "desk@example.test", now, false, account );
 	Check( !await db.BookingSeries.AnyAsync( s => s.Id == series[0].SeriesId ), "A series goes with its last booking." );
@@ -841,6 +944,90 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	Check( closing.Saved is not null && !await db.Bookings.AnyAsync( b => b.Id == closedOver.Id ) && audits.Count == 1
 		&& audits[0] is { Action: BookingAuditAction.Deleted, ByClosure: true, Reason: "Net repair", Type: "Reservation" },
 		"A Closed booking deletes what it covers with one closure row: " + closing.Problem?.Message );
+
+	db.ChangeTracker.Clear();
+	var pastNow = new DateTime( 2026, 12, 25, 12, 0, 0 );
+	var farNow = new DateTime( 2026, 12, 29, 12, 0, 0 );
+	var overSaved = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-24" }, "desk@example.test", now, true, account );
+	Check( overSaved.Saved is not null, "A booking to end saves: " + overSaved.Problem?.Message );
+	var over = await Latest();
+	var overInput = reservation with { Date = "2026-12-24", BookingId = over.Id };
+	db.ChangeTracker.Clear();
+
+	var retyped = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Type = "PrivateLesson" }, "desk@example.test", pastNow, false, account );
+	db.ChangeTracker.Clear();
+	Check( retyped.Problem is { } && retyped.Problem.Message.Contains( "keeps its type" ) && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == over.Id ) ).Type == BookingType.Reservation,
+		"A booking that's already over keeps its type: " + retyped.Problem?.Message );
+
+	var lockGroups = new[] { new PctGroup { SiteId = site.Id, Name = "Locked A" }, new PctGroup { SiteId = site.Id, Name = "Locked B" } };
+	db.PctGroups.AddRange( lockGroups );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+
+	var lockPct = reservation with { Date = "2026-12-22", Start = 600, End = 660, Segments = [ new( 600, [ 950 ] ) ], Players = [], Type = "Pct", GroupId = lockGroups[ 0 ].Id };
+	var lockProgram = reservation with { Date = "2026-12-22", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], Players = [], Type = "Program", ProgramName = "Clinic A" };
+	var lockLesson = reservation with { Date = "2026-12-22", Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ], Type = "PrivateLesson", Instructor = "Coach A" };
+	var lockRefusals = new List<(BookingSave.Input Saved, BookingSave.Input Changed, string Says)>
+	{
+		( lockPct, lockPct with { GroupId = lockGroups[ 1 ].Id }, "keeps its group" ),
+		( lockProgram, lockProgram with { ProgramName = "Clinic B" }, "keeps its program" ),
+		( lockLesson, lockLesson with { Instructor = "Coach B" }, "keeps its instructor" )
+	};
+
+	foreach ( var (saved, changed, says) in lockRefusals )
+	{
+		db.ChangeTracker.Clear();
+		var made = await BookingSave.SaveAsync( db, new NoEmail(), site, saved, "desk@example.test", now, true, account );
+		var row = await Latest();
+		db.ChangeTracker.Clear();
+		var refused = await BookingSave.SaveAsync( db, new NoEmail(), site, changed with { BookingId = row.Id }, "desk@example.test", pastNow, false, account );
+		db.ChangeTracker.Clear();
+		var kept = await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == row.Id );
+		Check( made.Saved is not null && refused.Problem is { } && refused.Problem.Message.Contains( says ) && kept.PctGroupId == saved.GroupId &&kept.Instructor == saved.Instructor && kept.ProgramName == saved.ProgramName,
+			$"A booking that's already over {says}: " + ( refused.Problem?.Message ?? made.Problem?.Message ) );
+
+		var same = await BookingSave.SaveAsync( db, new NoEmail(), site, saved with { BookingId = row.Id, Notes = "Same pick" }, "desk@example.test", pastNow, false, account );
+		db.ChangeTracker.Clear();
+		Check( same.Saved is not null, $"An ended booking can still be saved with the same {says.Replace( "keeps its ", "" )}: " + same.Problem?.Message );
+	}
+
+	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
+	var billing = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Players = [ new( 102, null, rate.Id, null, true, null ), new( 100, null, rate.Id, null, false, "Cash" ) ], BallMachine = true, Notes = "Billing fix" }, "desk@example.test", pastNow, false, account );
+	db.ChangeTracker.Clear();
+	var billed = await db.Bookings.AsNoTracking().Include( b => b.Players ).Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleAsync( b => b.Id == over.Id );
+	audits = await AuditsAfter( mark );
+	Check( billing.Saved is not null && billed is { BallMachine: true, Notes: "Billing fix", Start.Hour: 10 } && billed.Players.Count == 2 && billed.Segments.Count == 1 && billed.Segments.Sum( s => s.Slots.Count ) == 2
+		&& audits.Count == 1 && audits[0].Action == BookingAuditAction.ChargeReduced,
+		"Staff take players, ball machine and desk notes on a booking one day past, with the charge-reduction row: " + billing.Problem?.Message );
+
+	var reTimed = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ], Players = [ new( 100, null, rate.Id, null, false, "Cash" ) ] }, "desk@example.test", pastNow, false, account );
+	db.ChangeTracker.Clear();
+	var retimed = await db.Bookings.AsNoTracking().Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleAsync( b => b.Id == over.Id );
+	Check( reTimed.Saved is not null && retimed.Start.Hour == 12 && retimed.Segments.Count == 1 && retimed.Segments.Sum( s => s.Slots.Count ) == 2, "Staff change the time of a booking one day past: " + reTimed.Problem?.Message );
+
+	var early = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-25", Start = 480, End = 540, Segments = [ new( 480, [ 950 ] ) ] }, "desk@example.test", pastNow, false, account );
+	Check( early.Saved is not null, "Staff book a start already past today: " + early.Problem?.Message );
+	db.ChangeTracker.Clear();
+
+	var edge = new DateTime( 2026, 12, 28, 12, 0, 0 );
+	var atEdge = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Edge" }, "desk@example.test", edge, false, account );
+	db.ChangeTracker.Clear();
+	Check( atEdge.Saved is not null, "Staff change a booking on the fourth day back: " + atEdge.Problem?.Message );
+
+	var staffEdit = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Staff" }, "desk@example.test", farNow, false, account );
+	var staffNew = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-22", Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ] }, "desk@example.test", farNow, false, account );
+	db.ChangeTracker.Clear();
+	var staffDelete = await BookingSave.DeleteAsync( db, site, over.Id, BookingRepeat.Scope.One, "desk@example.test", farNow, false, account );
+	Check( new[] { staffEdit.Problem?.Message, staffNew.Problem?.Message, staffDelete.Problem }.All( m => m is not null && m.Contains( "Only an Admin" ) ) && await db.Bookings.AnyAsync( b => b.Id == over.Id ),
+		"Staff can't change, book or delete five days back; the booking stays." );
+	var endedMove = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Date = "2026-12-30", Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Reschedule = true }, "admin@example.test", pastNow, true, account );
+	db.ChangeTracker.Clear();
+	Check( endedMove.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == over.Id ) ).Date == new DateOnly( 2026, 12, 24 ), "A date change on an ended booking is refused, even for Admin." );
+	var adminEdit = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Admin" }, "admin@example.test", farNow, true, account );
+	Check( adminEdit.Saved is not null, "Admin changes a booking any number of days back: " + adminEdit.Problem?.Message );
+
+	var staffDeleted = await BookingSave.DeleteAsync( db, site, over.Id, BookingRepeat.Scope.One, "desk@example.test", edge, false, account );
+	Check( staffDeleted.Problem is null && !await db.Bookings.AnyAsync( b => b.Id == over.Id ), "Staff delete a booking on the fourth day back: " + staffDeleted.Problem );
 
 	db.ChangeTracker.Clear();
 	await db.Bookings.Where( b => b.Id == rain.Id || b.Segments.Any( s => s.Court.Number == 950 ) ).ExecuteDeleteAsync();
@@ -865,10 +1052,10 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	var created = await BookingSave.SaveAsync( db, new NoEmail(), site, input, "admin", now, true );
 	Check( created.Saved != null, "Reserve a recurring drop-in without players: " + created.Problem?.Message );
 	var classes = await db.Bookings.Where( b => b.SiteProgramId == program.Id ).OrderBy( b => b.Date ).ToListAsync();
-	BookingSave.PlayerInput Person( int id ) => new( id, null, 0, null, false, null );
-	var edit = input with { BookingId = classes[0].Id, Scope = "one", Players = [ Person( member.Id ), Person( guest.Id ) ] };
-	var saved = await BookingSave.SaveAsync( db, new NoEmail(), site, edit, "desk", now, false );
-	Check( saved.Saved != null, "Take roll after start: " + saved.Problem?.Message );
+	BookingSave.PlayerInput Person( int id, string? paid = null ) => new( id, null, 0, null, false, paid );
+	var edit = input with { BookingId = classes[0].Id, Scope = "one", RepeatUntil = null };
+	var saved = await BookingSave.RecordNamesAsync( db, site, new( classes[0].Id, [ Person( member.Id ), Person( guest.Id ) ], true ), "desk", now, false );
+	Check( saved.Saved != null, "Staff record who showed up on the class day: " + saved.Problem?.Message );
 	db.ChangeTracker.Clear();
 	var actual = await db.BookingPlayers.Where( p => p.Booking.SiteProgramId == program.Id ).OrderByDescending( p => p.IsMember ).ToListAsync();
 	Check( actual.Count == 2 && actual.All( p => p.BookingId == classes[0].Id && p.GuestFeeCents == 0 && !p.GuestFeeWaived && p.CourtRateId == null ) && actual[0].RateCents == 1800 && actual[1].RateCents == 2800, "Only the attended occurrence gets flat member/public charges, without guest fees." );
@@ -876,17 +1063,38 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	Check( await BookingVisits.Query( db, now ).CountAsync( p => p.BookingId == classes[0].Id && !p.IsMember ) == 1, "The drop-in guest counts as a visit." );
 	var unpaid = await PaymentNeeded.ListAsync( db, site.Id, classes[0].Date );
 	Check( unpaid.Single( p => p.BookingId == classes[0].Id ).Id == actual[1].Id && await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Credit, "desk", now ), "Payment Needed lists and collects only the drop-in guest's payment." );
+
+	var items = await StaffBookings.ListAsync( db, site.Id, classes[0].Date );
+	Check( items.Where( i => i.BookingId == classes[0].Id ).All( i => i.DropIn ), "A drop-in class's chips carry the Record Who Showed Up flag." );
+
+	var main = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Players = [], Notes = "Main dialog" }, "admin", now, true );
+	db.ChangeTracker.Clear();
+	Check( main.Saved != null && await db.BookingPlayers.CountAsync( p => p.BookingId == classes[0].Id ) == 2, "Editing the class in the main dialog leaves who showed up alone: " + main.Problem?.Message );
+	var pickerOnSeries = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Players = [ Person( member.Id ) ], Scope = "following" }, "admin", now, true );
+	db.ChangeTracker.Clear();
+	Check( await db.BookingPlayers.CountAsync( p => p.Booking.SiteProgramId == program.Id && p.BookingId != classes[0].Id ) == 0 && pickerOnSeries.Problem is null, "Edit This and All That Follow never copies names to later dates." );
+
 	var later = now.AddDays( 1 );
-	var past = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, later, false );
-	Check( past?.AppendOnly == true && past.Booking?.Players.Count == 2, "Past day staff see attendance-only editing." );
-	var denied = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Players = [], Notes = "Denied" }, "desk", later, false );
-	Check( denied.Problem != null, "Past desk staff cannot remove attendance or change booking fields." );
+	var edge = now.AddDays( BookingDialog.StaffPastDays );
+	var tooLate = now.AddDays( BookingDialog.StaffPastDays + 1 );
 	await db.SitePrograms.Where( p => p.Id == program.Id ).ExecuteUpdateAsync( s => s.SetProperty( p => p.PublicPriceCents, (int?)null ) );
 	db.ChangeTracker.Clear();
-	var add = await BookingSave.AppendAttendanceAsync( db, site, new( classes[0].Id, [ Person( guest.Id ), new( null, "Dropin Visitor", 0, null, false, "Cash" ) ], true ), "desk", later );
-	Check( add.Saved != null && await db.BookingPlayers.CountAsync( p => p.BookingId == classes[0].Id ) == 3 && await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id && p.MemberId == guest.Id && p.RateCents == 2800 && p.PaidBy == PaymentMethod.Credit ) && await db.BookingPlayers.AnyAsync( p => p.Name == "Dropin Visitor" && p.RateCents == 1800 && p.PaidBy == PaymentMethod.Cash ), "Appending keeps existing payments/prices, and uses the common price when public price is blank." );
-	var removed = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Scope = "one", RepeatUntil = null, Players = [] }, "admin", later, true );
-	Check( removed.Saved != null && !await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id ), "Only Admin can remove past attendance." );
+	var names = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, later, false, true );
+	Check( names?.NamesOnly == true && names.ReadOnly is null && names.Booking?.Players.Count == 2, "Staff open Record Who Showed Up the day after the class." );
+	var edgeView = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, edge, false, true );
+	Check( edgeView?.NamesOnly == true && edgeView.ReadOnly is null, "Staff open Record Who Showed Up on the fourth day after the class." );
+	var add = await BookingSave.RecordNamesAsync( db, site, new( classes[0].Id, [ Person( member.Id ), Person( guest.Id, "Credit" ), new( null, "Dropin Visitor", 0, null, false, "Cash" ) ], true ), "desk", later, false );
+	Check( add.Saved != null && await db.BookingPlayers.CountAsync( p => p.BookingId == classes[0].Id ) == 3 && await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id && p.MemberId == guest.Id && p.RateCents == 2800 && p.PaidBy == PaymentMethod.Credit ) && await db.BookingPlayers.AnyAsync( p => p.Name == "Dropin Visitor" && p.RateCents == 1800 && p.PaidBy == PaymentMethod.Cash ), "Names keep existing prices, and use the common price when public price is blank." );
+	var refused = await BookingSave.RecordNamesAsync( db, site, new( classes[0].Id, [ Person( member.Id ) ], true ), "desk", tooLate, false );
+	Check( refused.Problem != null && await db.BookingPlayers.CountAsync( p => p.BookingId == classes[0].Id ) == 3, "Staff are refused five days after the class." );
+	var early = await BookingSave.RecordNamesAsync( db, site, new( classes[1].Id, [ Person( member.Id ) ], true ), "desk", now, false );
+	Check( early.Problem != null && !await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[1].Id ), "Staff are refused before the class day." );
+	var lateView = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, tooLate, false, true );
+	Check( lateView?.ReadOnly is not null && lateView.NamesOnly == false, "Staff see the class read-only five days after." );
+	var pastEdit = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Notes = "Denied" }, "desk", tooLate, false );
+	Check( pastEdit.Problem != null, "Past desk staff cannot change booking fields." );
+	var removed = await BookingSave.RecordNamesAsync( db, site, new( classes[0].Id, [], true ), "admin", tooLate, true );
+	Check( removed.Saved != null && !await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id ), "Admin records or clears names on any day." );
 	Console.WriteLine( "PASS: drop-in roll call, per-visit prices, payment, privacy, series isolation and past-day permissions." );
 }
 
@@ -910,7 +1118,7 @@ static async Task DropInListingChecksAsync( string address, RtcDbContext db )
 	db.Events.Add( new Event { Title = "Club Mixer", Slug = "club-mixer" } );
 	await db.SaveChangesAsync();
 
-	var groups = ( await BookingDialog.LoadAsync( db, site, new DateOnly( 2026, 12, 8 ), new DateTime( 2026, 12, 8, 12, 0, 0 ), true ) ).Programs;
+	var groups = ( await BookingDialog.LoadAsync( db, site, new DateOnly( 2026, 12, 8 ), new DateTime( 2026, 12, 8, 12, 0, 0 ) ) ).Programs;
 	List<string> Picked( string label ) => [ .. groups.Single( g => g.Label == label ).Items.Select( i => i.Name ) ];
 	var dropIns = Picked( "Drop In Programs" );
 	var adults = Picked( "Adults & Seniors" );
@@ -989,7 +1197,8 @@ static async Task TypedGuestChecksAsync( RtcDbContext db )
 	Check( saved.Saved is not null, "Typed guest booking saves: " + saved.Problem?.Message );
 	var guest = await db.Members.Include( m => m.Memberships ).SingleAsync( m => m.FirstName == "Typed" );
 	Check( guest.Memberships.Count == 0, "A typed guest is saved without site memberships." );
-	var reused = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { Confirmed = true, Start = 1020, End = 1080, Segments = [ new( 1020, [ 1 ] ) ] }, "verify@example.test", now, true );
+	Check( guest.CreatedAt == now, "A guest created by a booking save gets a created date." );
+	var reused = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { Confirmed = true, Start = 840, End = 900, Segments = [ new( 840, [ 1 ] ) ] }, "verify@example.test", now, true );
 	Check( reused.Saved is not null && await db.Members.CountAsync( m => m.FirstName == "Typed" ) == 1
 		&& !await db.Memberships.AnyAsync( m => m.MemberId == guest.Id ), "Reusing a typed guest neither duplicates the person nor creates memberships." );
 	Console.WriteLine( "PASS: typed guests are created only with successful bookings and have no memberships." );
@@ -1324,6 +1533,48 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	using ( var scope = services.CreateScope() )
 	{
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		var person = await db.Members.Include( m => m.Memberships ).SingleAsync( m => m.FirstName == "New" && m.LastName == "Person" );
+		Check( person.CreatedAt != default && person.Memberships.All( m => m.CreatedAt != default && m.UpdatedAt == m.CreatedAt ), "A new member and each of their memberships get a created date." );
+		var site1 = person.Memberships.Single( m => m.SiteId == 1 );
+		var oldUpdate = new DateTime( 2020, 1, 1 );
+		site1.UpdatedAt = oldUpdate;
+		await db.SaveChangesAsync();
+		var unchanged = Fields( "New", "Person", 1 );
+		unchanged[ "Input.Memberships[0].NoCharge" ] = "true";
+		unchanged[ "Input.Memberships[1].DueId" ] = "3";
+		Check( ( await PostAsync( $"{members}/member/{person.Id}", unchanged ) ).StatusCode == HttpStatusCode.Redirect, "Saving a member without changes redirects." );
+		db.ChangeTracker.Clear();
+		Check( ( await db.Memberships.SingleAsync( m => m.Id == site1.Id ) ).UpdatedAt == oldUpdate, "A save that changes nothing leaves a membership's updated date alone." );
+		unchanged[ "Input.Memberships[0].NoCharge" ] = "false";
+		Check( ( await PostAsync( $"{members}/member/{person.Id}", unchanged ) ).StatusCode == HttpStatusCode.Redirect, "Changing a membership saves." );
+		db.ChangeTracker.Clear();
+		var changed = await db.Memberships.SingleAsync( m => m.Id == site1.Id );
+		Check( changed.UpdatedAt > oldUpdate && changed.CreatedAt == site1.CreatedAt, "A changed membership moves its updated date but keeps its created date." );
+
+		var listed = await client.GetStringAsync( members + "?q=New%20Person" );
+		Check( listed.Contains( "Sort by Created" ) && listed.Contains( $"data-label=\"Created\">{Rtc.Web.Pages.Admin.Members.IndexModel.CreatedLabel( person.CreatedAt )}<" ), "The Members list shows a Created column." );
+
+		var duplicate = Fields( "new", "PERSON", 1 );
+		duplicate[ "Input.Memberships[0].DueId" ] = "";
+		var asked = await PostAsync( members + "/member", duplicate );
+		var askedHtml = WebUtility.HtmlDecode( await asked.Content.ReadAsStringAsync() );
+		Check( asked.StatusCode == HttpStatusCode.OK && askedHtml.Contains( "A person named 'New Person' already exists (no email). Create another?" ) && await db.Members.CountAsync( m => m.FirstName == "New" && m.LastName == "Person" ) == 1,
+			"Creating a person whose name already exists asks first and saves nothing." );
+		duplicate[ "ConfirmDuplicate" ] = Regex.Match( askedHtml, "name=\"ConfirmDuplicate\" value=\"([^\"]+)\"" ).Groups[ 1 ].Value;
+		Check( ( await PostAsync( members + "/member", duplicate ) ).StatusCode == HttpStatusCode.Redirect && await db.Members.CountAsync( m => m.FirstName == "New" && m.LastName == "Person" ) == 2,
+			"Confirming creates the second person." );
+		db.Members.Remove( await db.Members.OrderByDescending( m => m.Id ).FirstAsync( m => m.FirstName == "New" && m.LastName == "Person" ) );
+		await db.SaveChangesAsync();
+
+		db.Members.Single( m => m.Id == 32 ).CreatedAt = new DateTime( 2026, 3, 4 );
+		db.Members.Single( m => m.Id == 100 ).CreatedAt = new DateTime( 2025, 1, 2 );
+		await db.SaveChangesAsync();
+		var mergePage = WebUtility.HtmlDecode( await client.GetStringAsync( members + "/merge/32" ) );
+		Check( mergePage.Contains( "was created on Mar 4, 2026" ) && mergePage.Contains( "Created Jan 2, 2025" ), "The Merge page shows the guest's and each member's created date." );
+	}
+	using ( var scope = services.CreateScope() )
+	{
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		db.Members.Add( new Member { FirstName = "Earlier", LastName = "Duplicate", MergedIntoMemberId = 1 } );
 		db.PctGroups.Add( new PctGroup { SiteId = 1, Name = "Archived merge fixture", IsDeleted = true, Members = [ new() { MemberId = 1 }, new() { MemberId = 100 } ] } );
 		await db.SaveChangesAsync();
@@ -1338,6 +1589,14 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		var refusedPage = await client.GetStringAsync( members + "/merge/1?returnUrl=" + Uri.EscapeDataString( invalidUrl ) );
 		Check( refusedPage.Contains( $"href=\"{members}\" class=\"btn btn-secondary\"" ), "Merge Cancel refuses off-site, other-page and lookalike return URLs: " + invalidUrl );
 	}
+	var olderCreated = new DateTime( 2020, 1, 15, 9, 0, 0 );
+	using ( var scope = services.CreateScope() )
+	{
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		await db.Members.Where( m => m.Id == 1 ).ExecuteUpdateAsync( set => set.SetProperty( m => m.CreatedAt, olderCreated ) );
+		await db.Members.Where( m => m.Id == 31 ).ExecuteUpdateAsync( set => set.SetProperty( m => m.CreatedAt, olderCreated.AddYears( 1 ) ) );
+		await db.Members.Where( m => m.Id == 100 ).ExecuteUpdateAsync( set => set.SetProperty( m => m.CreatedAt, olderCreated.AddYears( 3 ) ) );
+	}
 	var merged = await PostAsync( members + "/merge/1", new() { ["MemberId"] = "100" } );
 	Check( merged.StatusCode == HttpStatusCode.Redirect && merged.Headers.Location?.OriginalString == members, "Guest merge succeeds and returns to the Members list by default." );
 	var mergedFromAudit = await PostAsync( members + "/merge/31", new() { ["MemberId"] = "100", ["ReturnUrl"] = auditReturn } );
@@ -1347,6 +1606,8 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	{
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		Check( !await db.Members.AnyAsync( m => m.Id == 1 ), "Merged guest is physically deleted." );
+		var keptCreated = await db.Members.Where( m => m.Id == 100 ).Select( m => m.CreatedAt ).SingleAsync();
+		Check( keptCreated == olderCreated, $"Merge keeps the earlier Created date of the two (got {keptCreated:O})." );
 		Check( ( await db.Members.SingleAsync( m => m.FirstName == "Earlier" && m.LastName == "Duplicate" ) ).MergedIntoMemberId == 100
 			&& ( await db.PctGroups.Include( g => g.Members ).SingleAsync( g => g.Name == "Archived merge fixture" ) ).Members.Select( m => m.MemberId ).SequenceEqual( [ 100 ] ),
 			"Earlier merge references and historical group member IDs point to the survivor without duplicates." );
@@ -1358,7 +1619,36 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	var outdoorPct = await client.GetStringAsync( "/admin/outdoor/pct-groups/group" );
 	Check( !indoorPct.Contains( ">Outdoor Only<" ) && outdoorPct.Contains( ">Outdoor Only<" ), "PCT choices require membership at that group's site." );
 	var invalidPct = await PostAsync( "/admin/indoor/pct-groups/group", new() { ["Input.Name"] = "Invalid PCT", ["Input.MemberIds[0]"] = "100", ["Input.MemberIds[1]"] = "102" } );
-	Check( invalidPct.StatusCode == HttpStatusCode.OK && ( await invalidPct.Content.ReadAsStringAsync() ).Contains( "Add at least 2 members" ), "A forged other-site member cannot satisfy PCT membership requirements." );
+	Check( invalidPct.StatusCode == HttpStatusCode.OK && WebUtility.HtmlDecode( await invalidPct.Content.ReadAsStringAsync() ).Contains( "You cannot save 'Invalid PCT' because Outdoor Only has no Indoor membership. Remove them from the group or give them a membership, then try again." ), "A forged other-site member is refused by name." );
+	int flagId;
+	using ( var scope = services.CreateScope() )
+	{
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		var flagGroup = new PctGroup { SiteId = 1, Name = "Flag fixture", Members = [ new() { MemberId = 100 }, new() { MemberId = 102 } ] };
+		db.PctGroups.Add( flagGroup );
+		await db.SaveChangesAsync();
+		flagId = flagGroup.Id;
+	}
+	var flagPath = $"/admin/indoor/pct-groups/group/{flagId}";
+	var flagPage = await client.GetStringAsync( flagPath );
+	Check( flagPage.Contains( "No Indoor membership" ) && Regex.IsMatch( WebUtility.HtmlDecode( flagPage ), "The following group member has no membership[.][^<]*come back when finished[.]</p>.*?<li data-pct-warning-for=\"102\">Outdoor Only · <a href=\"/admin/club/members/member/102\"[^>]*>Add Membership</a>", RegexOptions.Singleline ),
+		"The PCT editor flags a listed person with no membership at the site and warns before anything is edited." );
+	var flagFields = new Dictionary<string, string> { ["Input.Name"] = "Flag fixture", ["Input.MemberIds[0]"] = "100", ["Input.MemberIds[1]"] = "102" };
+	var flagRefused = await PostAsync( flagPath, flagFields );
+	Check( flagRefused.StatusCode == HttpStatusCode.OK && WebUtility.HtmlDecode( await flagRefused.Content.ReadAsStringAsync() ).Contains( "You cannot save 'Flag fixture' because Outdoor Only has no Indoor membership." ), "Saving a group with a flagged person is refused, not silently trimmed." );
+	using ( var scope = services.CreateScope() )
+	{
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		Check( await db.PctGroupMembers.CountAsync( m => m.PctGroupId == flagId ) == 2, "A refused PCT save leaves the group's members untouched." );
+	}
+	flagFields[ "Input.MemberIds[1]" ] = "101";
+	Check( ( await PostAsync( flagPath, flagFields ) ).StatusCode == HttpStatusCode.Redirect, "Removing the flagged person lets the group save." );
+	using ( var scope = services.CreateScope() )
+	{
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		db.PctGroups.Remove( await db.PctGroups.SingleAsync( g => g.Id == flagId ) );
+		await db.SaveChangesAsync();
+	}
 	var guestPrimary = Fields( "Primary", "Member", 1 );
 	guestPrimary[ "Input.Memberships[0].DueId" ] = "";
 	Check( ( await ( await PostAsync( members + "/member/100", guestPrimary ) ).Content.ReadAsStringAsync() ).Contains( "PCT groups" ), "Existing PCT members cannot become guests at that site without leaving the group." );

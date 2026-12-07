@@ -203,7 +203,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		return true;
 	}
 
-	/// <summary>Cancels one booking outside the season's hours, as the Full Schedule's trash can would.</summary>
+	/// <summary>Deletes one booking outside the season's hours.</summary>
 	public async Task<IActionResult> OnPostCancelAsync( int bookingId ) => await CancelRowsAsync( rows => rows.Where( r => r.BookingId == bookingId ).ToList(), null );
 
 	/// <summary>Cancels every booking outside the season's hours, or only one group's.</summary>

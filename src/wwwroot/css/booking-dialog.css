@@ -142,6 +142,22 @@
 	overflow-wrap: anywhere;
 }
 
+@media (min-width: 576px) {
+	.rtc-pick-label.rtc-pick-member {
+		flex-direction: row;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0 .5rem;
+	}
+}
+
+.rtc-title-date {
+	margin-left: .35rem;
+	font-size: 1rem;
+	font-weight: 500;
+	color: var(--rtc-muted, #4a5670);
+}
+
 .rtc-pick-label.is-inline {
 	flex-direction: row;
 	align-items: baseline;

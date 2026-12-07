@@ -6,7 +6,7 @@
 		<form class="modal-content">
 			@Html.AntiForgeryToken()
 			<div class="modal-header">
-				<h2 id="program-auto-schedule-title" class="modal-title fs-5" data-auto-title>Auto Schedule</h2>
+				<h2 id="program-auto-schedule-title" class="modal-title fs-5">Schedule Session</h2>
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
 			<div class="modal-body">
@@ -16,38 +16,78 @@
 						<div class="col-6"><label class="form-label" for="program-auto-first">From</label><input class="form-control" type="date" id="program-auto-first" data-auto-first min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleFirst.ToString( "yyyy-MM-dd" )" /></div>
 						<div class="col-6"><label class="form-label" for="program-auto-last">Through</label><input class="form-control" type="date" id="program-auto-last" data-auto-last min="@Model.AutoScheduleToday.ToString( "yyyy-MM-dd" )" value="@Model.AutoScheduleLast.ToString( "yyyy-MM-dd" )" /></div>
 					</div>
-					<div class="mb-3" data-auto-start-field>
-						<label class="form-label" for="program-auto-start">Start Date</label>
-						<input class="form-control" type="date" id="program-auto-start" data-auto-start aria-describedby="program-auto-start-help" />
-						<div class="form-text" id="program-auto-start-help">Optional. Class dates before it aren't scheduled.</div>
-					</div>
-					<div data-auto-sessions></div>
-					<div class="mb-3">
-						<label class="form-label" for="program-auto-courts">Courts</label>
-						<div class="dropdown admin-picker">
-							<button type="button" id="program-auto-courts" class="form-select admin-picker-toggle admin-picker-empty" data-auto-courts
-								data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-controls="program-auto-court-list" aria-haspopup="listbox" aria-expanded="false">Choose Courts</button>
-							<div id="program-auto-court-list" class="dropdown-menu admin-menu admin-picker-menu admin-auto-courts" role="listbox" aria-label="Courts" aria-multiselectable="true" data-auto-court-list>
-								@foreach ( var court in Model.AutoScheduleCourts )
-								{
-									<button type="button" class="dropdown-item" role="option" aria-selected="false" data-auto-court="@court"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">Court @court</span></button>
-								}
+					<p class="small text-body-secondary" role="status" data-auto-loading hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading the schedule...</p>
+					<fieldset class="admin-auto-inputs" data-auto-inputs disabled>
+						<div data-auto-sessions></div>
+						<div class="row g-3 mb-3" data-auto-courts-field>
+							<div class="col-6">
+								<label class="form-label" for="program-auto-day">Day</label>
+								<div class="dropdown admin-picker">
+									<button type="button" id="program-auto-day" class="form-select admin-picker-toggle" data-auto-day
+										data-bs-toggle="dropdown" data-bs-display="static" aria-controls="program-auto-day-list" aria-haspopup="listbox" aria-expanded="false"></button>
+									<div id="program-auto-day-list" class="dropdown-menu admin-menu admin-picker-menu" role="listbox" aria-label="Day" data-auto-day-list></div>
+								</div>
+							</div>
+							<div class="col-6">
+								<label class="form-label" for="program-auto-courts">Courts</label>
+								<div class="dropdown admin-picker">
+									<button type="button" id="program-auto-courts" class="form-select admin-picker-toggle admin-picker-empty" data-auto-courts
+										data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-controls="program-auto-court-list" aria-haspopup="listbox" aria-expanded="false">Choose Courts</button>
+									<div id="program-auto-court-list" class="dropdown-menu admin-menu admin-picker-menu admin-auto-courts" role="listbox" aria-label="Courts" aria-multiselectable="true" data-auto-court-list>
+										@foreach ( var court in Model.AutoScheduleCourts )
+										{
+											<button type="button" class="dropdown-item" role="option" aria-selected="false" data-auto-court="@court"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">Court @court</span></button>
+										}
+									</div>
+								</div>
 							</div>
 						</div>
-					</div>
-					<div class="mb-3" data-auto-availability></div>
+						<div class="mb-3" data-auto-availability></div>
+					</fieldset>
 				</div>
 				<p class="alert alert-danger" role="alert" data-auto-error hidden></p>
 				<p role="status" data-auto-summary tabindex="-1" hidden></p>
-				<div data-auto-conflicts hidden>
-					<h3 class="h6" data-auto-conflict-title>Conflicts</h3>
+				<div class="mb-3" data-auto-conflicts hidden>
+					<div class="d-flex align-items-center gap-2 mb-2">
+						<h3 class="h6 mb-0 me-auto" data-auto-conflict-title>Conflicts</h3>
+						<button type="button" class="btn btn-sm btn-outline-primary" data-auto-copy>Copy</button>
+						<button type="button" class="btn btn-sm btn-outline-primary" data-auto-print>Print</button>
+					</div>
 					<ul class="mb-0" data-auto-list></ul>
 				</div>
+				<p class="small text-body-secondary mb-0" data-auto-skips hidden></p>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-auto-close>Cancel</button>
 				<button type="submit" class="btn btn-primary" data-auto-submit>Schedule</button>
 			</div>
 		</form>
+	</div>
+</div>
+<div class="modal fade" id="@IndexModel.BookedModalId" tabindex="-1" aria-labelledby="program-booked-title" data-auto-booked-modal
+	data-url="@Url.Page( "/Admin/Programs/Index", "ScheduleBooked", new { site = Model.SiteCode } )">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 id="program-booked-title" class="modal-title fs-5">Already Booked</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<p class="fw-semibold" data-booked-name></p>
+				<div class="alert alert-warning mb-0" role="status">
+					<p class="fw-semibold">@AutoSchedule.FutureBookingsRule</p>
+					<p class="mb-1" data-booked-count></p>
+					<ul class="admin-auto-future-list" data-booked-list></ul>
+					<p class="mb-0">To go on, either:</p>
+					<ul class="mb-0">
+						<li>Book the class by hand on the Courts page, managing its dates and skips yourself, or</li>
+						<li>Delete the future bookings and use Schedule Session again.</li>
+					</ul>
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+			</div>
+		</div>
 	</div>
 </div>

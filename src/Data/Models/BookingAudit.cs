@@ -1,8 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Rtc.Web.Data;
 
 public enum BookingAuditAction { Deleted, ChargeReduced }
 
-/// <summary>A deleted booking or a lowered charge, as text. No foreign keys: the row outlives the booking, series and rates it describes.</summary>
+/// <summary>A deleted booking or a lowered charge. No foreign keys: the row outlives the booking, series and rates it describes.</summary>
 public class BookingAudit
 {
 	public int Id { get; set; }
@@ -28,5 +31,39 @@ public class BookingAudit
 	public required string Type { get; set; }
 	/// <summary>As the Bookings CSV's Group / Program / Instructor column.</summary>
 	public string? GroupProgramInstructor { get; set; }
-	public required string Details { get; set; }
+	/// <summary>Stored as JSON, with "Kind" naming the record.</summary>
+	public required BookingAuditDetails Details { get; set; }
 }
+
+[JsonPolymorphic( TypeDiscriminatorPropertyName = "Kind" )]
+[JsonDerivedType( typeof( DeletedBookingDetails ), "DeletedBooking" )]
+[JsonDerivedType( typeof( DeletedSeriesDetails ), "DeletedSeries" )]
+[JsonDerivedType( typeof( ChargeReducedDetails ), "ChargeReduced" )]
+public abstract record BookingAuditDetails
+{
+	public static readonly JsonSerializerOptions Json = new()
+	{
+		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+		Converters = { new JsonStringEnumConverter() }
+	};
+}
+
+/// <param name="MemberOrGuest">"Member" or "Guest", at the booking's site when it was booked.</param>
+/// <param name="RateType">As the Bookings CSV's Rate Type: the court rate's name, "Private Lesson" or "Per visit"; null in a series delete.</param>
+/// <param name="Paid">"Cash", "Credit" or null for not paid; always null in a series delete.</param>
+public sealed record AuditPlayer( string Name, string MemberOrGuest, string? RateType = null, string? Paid = null );
+
+/// <param name="BallMachinePaid">"Cash" or "Credit"; null when not paid or not charged.</param>
+public sealed record DeletedBookingDetails( IReadOnlyList<AuditPlayer> Players, int BallMachines, string? BallMachinePaid ) : BookingAuditDetails;
+
+/// <param name="Players">Each player once, across every date deleted.</param>
+public sealed record DeletedSeriesDetails( int Count, DateOnly First, DateOnly Last, IReadOnlyList<AuditPlayer> Players, int BallMachines ) : BookingAuditDetails;
+
+public enum ReductionKind { FeeWaived, OverrideAdded, OverrideLowered, PlayerRemoved, RateCheaper, BallMachineRemoved, PaidUnchecked }
+
+/// <param name="Player">Null for the ball machine.</param>
+/// <param name="Before">"$10" (guest fee), "Prime-Time $30/hr", "Custom $20/hr", "Cash" or "$5" (ball machine fee).</param>
+/// <param name="After">The same after the save; null when removed or unchecked.</param>
+public sealed record Reduction( ReductionKind Kind, string? Player, string? Before, string? After );
+
+public sealed record ChargeReducedDetails( IReadOnlyList<Reduction> Reductions ) : BookingAuditDetails;

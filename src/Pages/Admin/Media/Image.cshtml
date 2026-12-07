@@ -11,14 +11,14 @@
 	@if ( Model.DeleteRefusal is not null )
 	{
 		<span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="@Model.DeleteRefusal">
-			<button type="button" class="btn btn-sm btn-outline-danger admin-panel-btn" aria-label="Delete" disabled><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
+			<button type="button" class="btn btn-sm btn-outline-danger admin-panel-btn" aria-label="Delete" disabled><svg aria-hidden="true"><use href="#rtc-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
 		</span>
 	}
 	else
 	{
 		<form method="post" asp-page-handler="Delete" asp-route-site="@AdminSite.Club" asp-route-id="@Model.Id" class="d-inline-flex"
-			  data-confirm="@Model.DeleteConfirm" data-confirm-title="Delete This Image?" data-confirm-button="Delete" data-confirm-tone="danger">
-			<button type="submit" class="btn btn-sm btn-outline-danger admin-panel-btn" title="Delete"><svg aria-hidden="true"><use href="#admin-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
+			  data-confirm="@Model.DeleteConfirm" data-confirm-list="@Model.DeleteList?.Json" data-confirm-list-title="@Model.DeleteList?.Title" data-confirm-title="Delete This Image?" data-confirm-button="Delete" data-confirm-tone="danger">
+			<button type="submit" class="btn btn-sm btn-outline-danger admin-panel-btn" title="Delete"><svg aria-hidden="true"><use href="#rtc-i-trash" /></svg><span class="admin-btn-label">Delete</span></button>
 		</form>
 	}
 }

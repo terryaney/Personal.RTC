@@ -12,16 +12,16 @@ namespace Rtc.Web.Pages.Admin.Media;
 /// <param name="Focus">The image's <see cref="MediaFile.Focus"/>.</param>
 public sealed record MediaCard(
 	int Id, string FileName, string? Caption, string Thumb, string EditUrl, bool IsNew, bool NotUsed, string? DeleteRefusal, string DeleteConfirm,
-	string DeleteUrl, bool Sortable = false, int? Focus = null )
+	ConfirmList? DeleteList, string DeleteUrl, bool Sortable = false, int? Focus = null )
 {
 	public static MediaCard From( MediaFile image, IReadOnlyCollection<MediaUses.Use> uses, IUrlHelper url, bool isNew, string deleteUrl, bool draftOpen, bool inGallery = false, bool sortable = false )
 	{
-		var ( refusal, confirm ) = MediaUses.DeleteText( image.FileName, uses, draftOpen );
+		var ( refusal, confirm, list ) = MediaUses.DeleteText( image.FileName, uses, draftOpen );
 
 		return new(
 			image.Id, image.FileName, image.Caption, url.Content( $"~/{image.ThumbPath ?? image.FilePath}" ),
 			url.Page( "/Admin/Media/Image", new { site = AdminSite.Club, id = image.Id } )!,
-			isNew, !inGallery && uses.Count == 0, refusal, confirm, deleteUrl, sortable, image.Focus
+			isNew, !inGallery && uses.Count == 0, refusal, confirm, list, deleteUrl, sortable, image.Focus
 		);
 	}
 }

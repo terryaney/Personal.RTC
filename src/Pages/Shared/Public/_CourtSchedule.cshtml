@@ -30,13 +30,14 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Booking is { } booking )
 				{
-					<b><button type="button" class="rtc-bk-open" data-open-booking="@booking" data-open-series="@( block.Repeats ? "true" : "false" )" aria-label="Open @block.Say">@block.Title</button>@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
-					@if ( Model.Deletes )
+					<b>@block.Title@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
+					<button type="button" class="rtc-bk-edit" data-open-booking="@booking" data-open-series="@( block.Repeats && !block.Ended ? "true" : "false" )" aria-label="Edit @block.Say" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>
+					@if ( block.Names )
 					{
-						<button type="button" class="rtc-bk-del" data-book-delete="@booking" data-book-say="@block.Say" data-book-repeats="@( block.Repeats ? "true" : "false" )" aria-label="Delete @block.Say" title="Delete"><i class="rtc-i-trash" aria-hidden="true"></i></button>
+						<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="@booking" aria-label="Record Who Showed Up: @block.Say" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>
 					}
 				}
 				else if ( block.SiteClosure )

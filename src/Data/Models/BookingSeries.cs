@@ -28,10 +28,6 @@ public class BookingSeries
 	public string? CourtDisplay { get; set; }
 	public string? Instructor { get; set; }
 	public string? Notes { get; set; }
-	public List<SeriesCourt> PlannedCourts { get; set; } = [];
-	public List<DateOnly> SkippedDates { get; set; } = [];
 	public required string CreatedBy { get; set; }
 	public DateTime CreatedAt { get; set; }
 }
-
-public sealed record SeriesCourt( int Number, TimeOnly Start, TimeOnly End );

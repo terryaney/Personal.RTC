@@ -4833,7 +4833,7 @@ a.rtc-wk-step:hover {
 	background: var(--rtc-blue-tint);
 }
 
-/* Staff Full Schedule: a booking opens on click (its title is a button stretched over the block), with a trash can top right */
+/* Staff Full Schedule: a booking's pencil, top right, opens Edit; the Closed label is a button stretched over its block */
 .rtc-bk-open {
 	padding: 0;
 	font: inherit;
@@ -4850,10 +4850,6 @@ a.rtc-wk-step:hover {
 	cursor: pointer;
 }
 
-.rtc-bk.is-open:hover {
-	filter: brightness(.96);
-}
-
 .rtc-bk-open:focus-visible {
 	outline: none;
 }
@@ -4867,7 +4863,15 @@ a.rtc-wk-step:hover {
 	padding-right: 1.3rem;
 }
 
-.rtc-bk-del {
+.rtc-bk.has-names b {
+	padding-right: 2.8rem;
+}
+
+.rtc-bk-edit.rtc-bk-names {
+	right: calc(var(--cut-r, 0) * var(--col, 0px) + 2px + 1.5rem);
+}
+
+.rtc-bk-edit {
 	position: absolute;
 	top: 2px;
 	right: calc(var(--cut-r, 0) * var(--col, 0px) + 2px);
@@ -4882,23 +4886,28 @@ a.rtc-wk-step:hover {
 	border: 1px solid transparent;
 }
 
-.rtc-bk-del:hover,
-.rtc-bk-del:focus-visible {
-	color: var(--rtc-danger);
+.rtc-bk-edit:hover,
+.rtc-bk-edit:focus-visible {
+	color: var(--rtc-navy);
 	background: #fff;
 	border-color: currentColor;
 }
 
-.rtc-bk--closed .rtc-bk-del {
+.rtc-bk--closed .rtc-bk-edit {
 	color: #e3e8f0;
 }
 
+.rtc-bk--closed .rtc-bk-edit:hover,
+.rtc-bk--closed .rtc-bk-edit:focus-visible {
+	color: var(--rtc-navy);
+}
+
+.rtc-i-pencil,
+.rtc-i-people,
 .rtc-i-trash {
 	display: block;
 	width: .95rem;
 	height: .95rem;
-	background: currentColor;
-	mask: url(../img/trash.svg) center / contain no-repeat;
 }
 
 .rtc-icon-btn .rtc-i-trash {
@@ -4906,7 +4915,7 @@ a.rtc-wk-step:hover {
 	height: 1.2rem;
 }
 
-/* Edit Booking's inline delete confirm, and the quick delete dialog */
+/* Edit Booking's inline delete confirm, and Close Now's dialog */
 .rtc-del-check {
 	background: #fdecea;
 	border-color: #b42318;
@@ -4920,11 +4929,6 @@ a.rtc-wk-step:hover {
 	color: var(--rtc-danger);
 }
 
-.rtc-toast {
-	--bs-toast-border-radius: 0;
-	border-left: 4px solid var(--rtc-green-ink);
-}
-
 /* Staff Full Schedule: a solid booking drags to another time or courts (Scripts/rtc/court-drag.ts); a finger holds it first */
 .rtc-bk.is-drag {
 	-webkit-user-select: none;
@@ -4932,7 +4936,7 @@ a.rtc-wk-step:hover {
 	-webkit-touch-callout: none;
 }
 
-.rtc-bk.is-drag .rtc-bk-open::after {
+.rtc-bk.is-drag {
 	cursor: grab;
 }
 
@@ -5024,12 +5028,7 @@ a.rtc-wk-step:hover {
 	flex: none;
 	width: 1.1em;
 	height: 1.1em;
-	background: var(--rtc-green-ink);
-	mask: url(../img/pay-cash.svg) center / contain no-repeat;
-}
-
-.rtc-pay-credit {
-	mask-image: url(../img/pay-credit.svg);
+	color: var(--rtc-green-ink);
 }
 
 @media (max-width: 575.98px) {

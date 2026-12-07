@@ -32,6 +32,7 @@ public static partial class MemberSeed
 				LastName = row.Name[ ( space + 1 ).. ],
 				Email = row.Email,
 				DisplayMyName = row.DisplayMyName,
+				CreatedAt = Now(),
 			};
 
 			db.Members.Add( member );
@@ -41,6 +42,8 @@ public static partial class MemberSeed
 
 		return seeded;
 	}
+
+	private static DateTime Now() => Rtc.Web.Infrastructure.ClubTime.Now( TimeProvider.System );
 
 	public static void SeedMemberships( IReadOnlyList<SeededMember> members, IReadOnlyList<MembershipDue> dues, RtcDbContext db )
 	{
@@ -52,7 +55,7 @@ public static partial class MemberSeed
 				var choices = siteDues.Where( d => !d.CoversHousehold ).ToList();
 				if ( choices.Count == 0 ) choices = siteDues.ToList();
 				var due = choices[ index % choices.Count ];
-				db.Memberships.Add( new Membership { Member = seeded.Member, SiteId = siteDues.Key, MembershipDueId = due.Id, IsPrimary = due.CoversHousehold, NoCharge = seeded.NoCharge } );
+				db.Memberships.Add( new Membership { Member = seeded.Member, SiteId = siteDues.Key, MembershipDueId = due.Id, IsPrimary = due.CoversHousehold, NoCharge = seeded.NoCharge, CreatedAt = Now(), UpdatedAt = Now() } );
 			}
 			index++;
 		}
@@ -75,7 +78,7 @@ public static partial class MemberSeed
 			{
 				FirstName = first, LastName = household.LastName,
 				Email = $"{first}.{household.LastName}.household@example.test".ToLowerInvariant(),
-				Phone = household.Phone, DisplayMyName = true
+				Phone = household.Phone, DisplayMyName = true, CreatedAt = Now()
 			} ).ToList();
 			var emails = people.Select( m => m.Email ).ToList();
 			var existing = await db.Members.Where( m => emails.Contains( m.Email ) ).Select( m => m.Email ).ToListAsync( cancellationToken );
@@ -95,7 +98,8 @@ public static partial class MemberSeed
 					{
 						Member = person, SiteId = due.SiteId, MembershipDueId = due.Id,
 						IsPrimary = person == people[ 0 ],
-						PrimaryMember = person == people[ 0 ] ? null : people[ 0 ]
+						PrimaryMember = person == people[ 0 ] ? null : people[ 0 ],
+						CreatedAt = Now(), UpdatedAt = Now()
 					} );
 				}
 			}

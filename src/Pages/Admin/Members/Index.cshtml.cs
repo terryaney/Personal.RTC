@@ -40,6 +40,7 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 	public string ReturnUrl => PageUrl( PageNumber );
 	public bool FullMembership => PresentationSettings.FullMembership( HttpContext );
 	public bool MergeSupport => PresentationSettings.MergeSupport( HttpContext );
+	public static string CreatedLabel( DateTime createdAt ) => createdAt == default ? "" : createdAt.ToString( "MMM d, yyyy", CultureInfo.InvariantCulture );
 	public string MembershipLabel( Data.Membership? membership ) => membership is null ? "Guest" : FullMembership ? membership.MembershipDue.Label : "Member";
 
 	public async Task<IActionResult> OnGetAsync()
@@ -90,7 +91,7 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 	public string SortUrl( string column ) => Url.Page( "/Admin/Members/Index", new { site = AdminSite.Club, view = SelectedView, q = Query, sort = column, dir = column == SelectedSort && SelectedDirection == "asc" ? "desc" : "asc" } )!;
 
 	private bool Valid() => ModelState.IsValid && SelectedView is "all" or "members" or "guests"
-		&& SelectedSort is "name" or "contact" or "indoor" or "outdoor" && SelectedDirection is "asc" or "desc";
+		&& SelectedSort is "name" or "contact" or "indoor" or "outdoor" or "created" && SelectedDirection is "asc" or "desc";
 
 	private IQueryable<Member> ViewRows()
 	{
@@ -105,6 +106,12 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 
 	private IOrderedQueryable<Member> Ordered( IQueryable<Member> rows )
 	{
+		if ( SelectedSort == "created" )
+		{
+			return ( SelectedDirection == "desc" ? rows.OrderByDescending( m => m.CreatedAt ) : rows.OrderBy( m => m.CreatedAt ) )
+				.ThenBy( m => m.LastName.ToLower() ).ThenBy( m => m.FirstName.ToLower() ).ThenBy( m => m.Id );
+		}
+
 		Expression<Func<Member, string?>> column = SelectedSort switch
 		{
 			"contact" => m => m.Email == null ? null : m.Email.ToLower(),

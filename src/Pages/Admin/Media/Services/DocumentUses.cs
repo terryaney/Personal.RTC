@@ -56,7 +56,8 @@ public static class DocumentUses
 	}
 
 	/// <returns>Why a document can't be deleted, while a brochure draft is open; null otherwise.</returns>
-	public static string? DeleteRefusal( BrochureDrafts drafts ) => drafts.AnyOpen() ? BrochureDrafts.DeleteOffMessage : null;
+	public static string? DeleteRefusal( BrochureDrafts drafts, Document document ) =>
+		drafts.AnyOpen() ? BrochureDrafts.DeleteOff( document.Title, "document" ) : null;
 
 	/// <returns>"1 Use", "3 Uses" or "Not Used", the chip after a document's URL.</returns>
 	public static string ChipText( int count ) => count switch
@@ -66,7 +67,9 @@ public static class DocumentUses
 		_ => $"{count} Uses"
 	};
 
-	public static string DeleteConfirm( Document document, IReadOnlyCollection<Use> uses ) =>
+	public static string DeleteConfirm( Document document, bool used ) =>
 		$"{document.Title} will be deleted, and {DocumentUploads.PublicPath( document.FileName )} will stop working."
-		+ ( uses.Count == 0 ? "" : $" It is cleared from {string.Join( "; ", uses.Select( u => u.Text ) )}." );
+		+ ( used ? " It will be removed from each of the following." : "" );
+
+	public static ConfirmList? DeleteList( IEnumerable<Use> uses ) => ConfirmList.From( uses.Select( u => new ConfirmList.Item( u.Text, u.Url ) ) );
 }

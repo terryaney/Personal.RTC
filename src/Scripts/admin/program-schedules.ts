@@ -106,8 +106,8 @@ export function startSchedules( form: HTMLFormElement ): void {
 					<div class="dropdown admin-row-menu">
 						<button type="button" class="btn admin-row-menu-btn" data-row-menu data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( session.name )}" title="Actions">${icon( "admin-i-more" )}</button>
 						<div class="dropdown-menu admin-menu admin-row-menu-panel">
-							<button type="button" class="dropdown-item" data-row-edit><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-pencil" /></svg>Edit</button>
-							${deleted ? "" : `<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-row-delete><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-trash" /></svg>Delete</button>`}
+							<button type="button" class="dropdown-item" data-row-edit><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-pencil" /></svg>Edit</button>
+							${deleted ? "" : `<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-row-delete><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-trash" /></svg>Delete</button>`}
 						</div>
 					</div>
 					<a href="#" class="admin-row-link" data-row-edit>${esc( session.name )}</a>

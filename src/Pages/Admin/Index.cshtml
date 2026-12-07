@@ -8,6 +8,87 @@
 <p class="text-body-secondary mb-4">@Model.Today.ToString( "dddd, MMMM d, yyyy" )</p>
 
 <div class="row g-4">
+	<section class="col-12" aria-label="Site areas">
+		@{
+			var todayName = Model.Sites.FirstOrDefault( s => s.Code == Model.SeasonToday )?.Name.Replace( " Site", "" ) ?? Model.SeasonToday;
+			var turns = Model.SeasonTurns.Select( t => $"{t.SiteName.Replace( " Site", "" )} from {t.From:MMMM d} (opens {t.Opens:MMMM d})" ).ToList();
+			var seasonHelp = "Current Season decides which site's programs the public site shows first. "
+				+ ( turns.Count == 0 ? "Auto: neither site has a Registration Opens date, so Indoor is current. " : $"Auto makes a site current {CurrentSeason.LeadDays} days before its registration opens: {string.Join( "; ", turns )}. " )
+				+ $"Today: {todayName}{( Model.SeasonPicked is null ? " (Auto)" : " (picked)" )}.";
+		}
+		<div class="admin-table-card">
+			<table class="admin-table admin-area-table">
+				<thead>
+					<tr><th scope="col">Site Area</th><th scope="col"><span class="visually-hidden">Maintenance</span></th></tr>
+				</thead>
+				<tbody>
+					@foreach ( var site in Model.Sites )
+					{
+						var manageUrl = Url.Page( site.Page, new { site = site.Code } )!;
+						var checklist = Model.ChecklistFor( site.Code );
+						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null ? null
+							: [ new( "Seasonal Maintenance Mode", Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, "admin-i-tools", $"Put {site.Name} in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.", "Start Seasonal Maintenance?", "Start" ) ];
+						var hasReview = Model.Imports.FirstOrDefault( i => i.SiteCode == site.Code ) is { HasReview: true };
+						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null ? null
+							: hasReview
+								? [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ), new( "Review AI Processing Notes", checklist.ImportModalId, "admin-i-notes", Review: true ) ]
+								: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ) ];
+						<tr>
+							<td>
+								<div class="admin-cell-sort">
+									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs ) )" />
+									<span>
+										<a href="@manageUrl" class="admin-row-link">@site.Name</a>
+										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code, User ).Select( s => s.Title ) )</span>
+									</span>
+								</div>
+							</td>
+							<td class="text-end">
+								@if ( checklist is not null )
+								{
+									@if ( hasReview )
+									{
+										<div class="dropdown d-inline-block">
+											<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn dropdown-toggle" data-bs-toggle="dropdown" data-fixed-menu aria-expanded="false" aria-label="AI Brochure Import" title="AI Brochure Import">
+												<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
+											</button>
+											<div class="dropdown-menu dropdown-menu-end admin-menu">
+												<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-ai" /></svg>Read Values from Brochure</button>
+												<div class="dropdown-divider"></div>
+												<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" data-import-review><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-notes" /></svg>Review Processing Notes</button>
+											</div>
+										</div>
+									}
+									else
+									{
+										<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" aria-label="AI Brochure Import" title="AI Brochure Import">
+											<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
+										</button>
+									}
+									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
+								}
+								@if ( site.Code == AdminSite.Club )
+								{
+									<form method="post" asp-page-handler="CurrentSeason" class="d-inline-flex align-items-center gap-2 admin-season-form">
+										<label for="current-season" class="small text-body-secondary text-nowrap">Current Season</label>
+										<button type="button" class="btn admin-help-btn" aria-label="About Current Season" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="@seasonHelp"><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
+										<select id="current-season" name="season" class="form-select form-select-sm" data-picker data-autosubmit>
+											<option value="auto" selected="@( Model.SeasonPicked is null )">Auto</option>
+											@foreach ( var area in Model.Sites.Where( s => s.Code != AdminSite.Club ) )
+											{
+												<option value="@area.Code" selected="@( Model.SeasonPicked == area.Code )">@area.Name.Replace( " Site", "" )</option>
+											}
+										</select>
+									</form>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</section>
+
 	<section class="col-lg-6" aria-labelledby="live-now">
 		<h2 id="live-now" class="h5 border-bottom pb-2">Live in What's New</h2>
 		@if ( Model.LiveNow.Count == 0 )
@@ -58,99 +139,6 @@
 				}
 			</ul>
 		}
-	</section>
-
-	<section class="col-12" aria-label="Site areas">
-		@{
-			var todayName = Model.Sites.FirstOrDefault( s => s.Code == Model.SeasonToday )?.Name.Replace( " Site", "" ) ?? Model.SeasonToday;
-			var turns = Model.SeasonTurns.Select( t => $"{t.SiteName.Replace( " Site", "" )} from {t.From:MMMM d} (opens {t.Opens:MMMM d})" ).ToList();
-			var seasonHelp = "Current Season decides which site's programs the public site shows first. "
-				+ ( turns.Count == 0 ? "Auto: neither site has a Registration Opens date, so Indoor is current. " : $"Auto makes a site current {CurrentSeason.LeadDays} days before its registration opens: {string.Join( "; ", turns )}. " )
-				+ $"Today: {todayName}{( Model.SeasonPicked is null ? " (Auto)" : " (picked)" )}.";
-			var courtsUrl = Url.Content( $"~/courts/{Model.SeasonToday}" );
-			var displayUrl = User.MakesBookings() ? Url.Content( $"~/courts/{Model.SeasonToday}/display" ) : null;
-		}
-		<div class="admin-table-card">
-			<table class="admin-table">
-				<thead>
-					<tr><th scope="col">Site Area</th><th scope="col"><span class="visually-hidden">Maintenance</span></th></tr>
-				</thead>
-				<tbody>
-					@foreach ( var site in Model.Sites )
-					{
-						var manageUrl = Url.Page( site.Page, new { site = site.Code } )!;
-						var checklist = Model.ChecklistFor( site.Code );
-						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null ? null
-							: [ new( "Seasonal Maintenance Mode", Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, "admin-i-tools", $"Put {site.Name} in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.", "Start Seasonal Maintenance?", "Start" ) ];
-						var hasReview = Model.Imports.FirstOrDefault( i => i.SiteCode == site.Code ) is { HasReview: true };
-						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null ? null
-							: hasReview
-								? [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ), new( "Review AI Processing Notes", checklist.ImportModalId, "admin-i-notes", Review: true ) ]
-								: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ) ];
-						<tr>
-							<td>
-								<div class="admin-cell-sort">
-									<partial name="_RowMenu" model="@( new RowMenu( site.Name, manageUrl, EditLabel: "Manage", Actions: actions, Dialogs: dialogs, Links: site.Code != AdminSite.Club ? null : displayUrl is null ? [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ) ] : [ new( "See Court Availability", courtsUrl, "admin-i-racquet", NewTab: true ), new( "Court Display", displayUrl, "admin-i-court", NewTab: true ) ] ) )" />
-									<span>
-										<a href="@manageUrl" class="admin-row-link">@site.Name</a>
-										<span class="admin-row-sections">@string.Join( " · ", SiteSections.ForArea( site.Code, User ).Select( s => s.Title ) )</span>
-										@if ( site.Code == AdminSite.Club )
-										{
-											<span class="admin-courts-links">
-												<a class="admin-courts-link" href="@courtsUrl" target="_blank"><span class="admin-dot" aria-hidden="true"></span>See Court Availability</a>
-												@if ( displayUrl is not null )
-												{
-													<a class="admin-courts-link" href="@displayUrl" target="_blank"><svg class="admin-courts-ico" aria-hidden="true"><use href="#admin-i-court" /></svg>Court Display</a>
-												}
-											</span>
-										}
-									</span>
-								</div>
-							</td>
-							<td class="text-end">
-								@if ( checklist is not null )
-								{
-									@if ( hasReview )
-									{
-										<div class="dropdown d-inline-block">
-											<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn dropdown-toggle" data-bs-toggle="dropdown" data-fixed-menu aria-expanded="false" aria-label="AI Brochure Import" title="AI Brochure Import">
-												<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
-											</button>
-											<div class="dropdown-menu dropdown-menu-end admin-menu">
-												<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-ai" /></svg>Read Values from Brochure</button>
-												<div class="dropdown-divider"></div>
-												<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" data-import-review><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-notes" /></svg>Review Processing Notes</button>
-											</div>
-										</div>
-									}
-									else
-									{
-										<button type="button" class="btn btn-sm btn-outline-primary admin-panel-btn" data-bs-toggle="modal" data-bs-target="#@checklist.ImportModalId" aria-label="AI Brochure Import" title="AI Brochure Import">
-											<svg aria-hidden="true"><use href="#admin-i-ai" /></svg><span class="admin-btn-label">AI</span>
-										</button>
-									}
-									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
-								}
-								@if ( site.Code == AdminSite.Club )
-								{
-									<form method="post" asp-page-handler="CurrentSeason" class="d-inline-flex align-items-center gap-2 admin-season-form">
-										<label for="current-season" class="small text-body-secondary text-nowrap">Current Season</label>
-										<button type="button" class="btn admin-help-btn" aria-label="About Current Season" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="@seasonHelp"><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
-										<select id="current-season" name="season" class="form-select form-select-sm" data-picker data-autosubmit>
-											<option value="auto" selected="@( Model.SeasonPicked is null )">Auto</option>
-											@foreach ( var area in Model.Sites.Where( s => s.Code != AdminSite.Club ) )
-											{
-												<option value="@area.Code" selected="@( Model.SeasonPicked == area.Code )">@area.Name.Replace( " Site", "" )</option>
-											}
-										</select>
-									</form>
-								}
-							</td>
-						</tr>
-					}
-				</tbody>
-			</table>
-		</div>
 	</section>
 </div>
 

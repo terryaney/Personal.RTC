@@ -2,8 +2,10 @@
 @using Rtc.Web.Data
 @using Rtc.Web.Pages.Admin
 @inject RtcDbContext Db
+@inject TimeProvider Time
 @{
 	var isAdmin = Rtc.Web.Configuration.StaffPolicies.EditsContent( User );
+	var courtsSite = await CurrentSeason.TodayAsync( Db, await Db.Sites.AsNoTracking().ToListAsync(), ClubTime.Today( Time ) );
 	var site = AdminSite.FromRoute( Context );
 	var siteName = site is null ? null : site == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == site ).Select( s => s.Name ).SingleAsync();
 	var shortName = site == AdminSite.Club ? AdminSite.ClubShortName : null;
@@ -78,10 +80,7 @@
 <body>
 	<header class="sticky-top mb-4">
 		<partial name="_AdminIcons" />
-		@if ( Context.Items.ContainsKey( Rtc.Web.Pages.Courts.BookingDialog.RescheduleAssetsKey ) )
-		{
-			<partial name="_RtcIcons" />
-		}
+		<partial name="_RtcIcons" />
 		<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff">
 			<div class="container">
 				<div class="d-flex align-items-center gap-2 admin-brand">
@@ -116,7 +115,7 @@
 					</div>
 					<div class="dropdown d-md-none ms-auto">
 						<button type="button" class="btn admin-profile-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="@User.Identity.Name" title="@User.Identity.Name">
-							<svg aria-hidden="true"><use href="#admin-i-user" /></svg>
+							<svg aria-hidden="true"><use href="#rtc-i-user" /></svg>
 						</button>
 						<div class="dropdown-menu dropdown-menu-end admin-menu">
 							<div class="dropdown-header">@User.Identity.Name</div>
@@ -206,7 +205,16 @@
 
 	<footer class="admin-footer">
 		<div class="container">
-			<a href="~/">@Rtc.Web.Pages.Shared.PublicLayout.ClubName</a>
+			<span class="admin-footer-links">
+				<a href="~/">@Rtc.Web.Pages.Shared.PublicLayout.ClubName</a>
+				<span class="admin-footer-sep" aria-hidden="true">&middot;</span>
+				<a href="@Url.Content( $"~/courts/{courtsSite}" )">Court Availability</a>
+				@if ( User.MakesBookings() )
+				{
+					<span class="admin-footer-sep" aria-hidden="true">&middot;</span>
+					<a href="@Url.Content( $"~/courts/{courtsSite}/display" )" target="_blank" rel="noopener">Guest Court Display</a>
+				}
+			</span>
 			@if ( ViewData[ PublicPage.ViewDataKey ] is string publicPage )
 			{
 				<a href="@Url.Content( publicPage )" target="_blank" rel="noopener">View Site Page<svg class="admin-footer-ico" aria-hidden="true"><use href="#admin-i-external" /></svg></a>
@@ -295,6 +303,8 @@
 			</div>
 		</div>
 	</div>
+
+	<partial name="_RtcNotice" />
 
 	@if ( Context.Items[ ImagePicker.UploadModalKey ] is IReadOnlyList<MediaLibrary.Filter> uploadFolders )
 	{

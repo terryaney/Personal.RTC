@@ -1,7 +1,7 @@
 import { esc } from "../shared/dom.js";
 import { refreshCourts } from "./court-refresh.js";
 import { courtEnd, courtPage, courtStart, placeCourts, shiftCourts } from "./court-pager.js";
-import { showBookToast } from "./book-toast.js";
+import { showNotice } from "./notice.js";
 
 const Step = 30;
 const Slop = 6;
@@ -12,7 +12,7 @@ const PageDelay = 400;
 
 interface Place { start: number; courts: number[]; }
 interface Check { booked: string[]; }
-interface Moved { message: string; from: Place; }
+interface Moved { message: string; }
 interface Result { problem: { message: string } | null; check: Check | null; moved: Moved | null; }
 
 /** A booking picked up on the staff Full Schedule; columns and rows count from 0. */
@@ -260,7 +260,7 @@ export function startCourtDrag(): void {
 	document.addEventListener( "pointerdown", e => {
 		const target = e.target as Element;
 		const block = target.closest<HTMLElement>( ".rtc-bk.is-drag" );
-		if ( !block || drag || pending || target.closest( ".rtc-bk-del" ) || ( e.pointerType === "mouse" && e.button !== 0 ) ) return;
+		if ( !block || drag || pending || target.closest( ".rtc-bk-edit" ) || ( e.pointerType === "mouse" && e.button !== 0 ) ) return;
 
 		const touch = e.pointerType !== "mouse";
 		if ( !touch ) e.preventDefault();
@@ -353,11 +353,8 @@ export function startCourtDrag(): void {
 		yes.disabled = false;
 
 		if ( result.moved ) {
-			const id = pending.id;
-			const from = result.moved.from;
 			pending = null;
 			moveModal.hide();
-			showBookToast( result.moved.message, () => void undo( id, from ) );
 			release();
 		}
 		else if ( result.check ) showCheck( result.check );
@@ -367,16 +364,9 @@ export function startCourtDrag(): void {
 		}
 		else {
 			pending = null;
-			showBookToast( result.problem?.message ?? "The booking couldn't be moved." );
+			showNotice( "Booking Not Moved", result.problem?.message ?? "The booking couldn't be moved." );
 			release();
 		}
-	};
-
-	const undo = async ( id: number, from: Place ): Promise<void> => {
-		const result = await post( { bookingId: id, start: from.start, courts: from.courts, confirmed: true } );
-
-		showBookToast( result.moved ? result.moved.message.replace( /^Moved to/, "Moved back to" ) : result.problem?.message ?? "The move couldn't be undone. Open the booking to change it." );
-		void refreshCourts();
 	};
 
 	yes.addEventListener( "click", () => void send( !checkBox.hidden ) );

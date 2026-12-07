@@ -154,6 +154,12 @@
 	color: #e3e8f0;
 }
 
+.rtc-bk--pending {
+	z-index: 2;
+	border-style: dashed dashed dashed solid;
+	box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--rtc-navy);
+}
+
 .rtc-cg-now {
 	position: absolute;
 	top: calc(var(--head) + var(--now) * var(--slot));
@@ -258,6 +264,13 @@
 	--slot: 3.5rem;
 }
 
+.rtc-schedule-preview .is-pickable {
+	cursor: pointer;
+}
+
+.rtc-schedule-preview .is-col-hover {
+	background: var(--rtc-blue-tint, #e8eefb);
+}
 .rtc-bk.is-cut-top {
 	margin-top: 0;
 	border-top: 2px dashed;

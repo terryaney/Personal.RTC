@@ -59,7 +59,7 @@ const paymentHtml = ( players: PayPlayer[] ): string => {
 	if ( players.length === 0 ) return "";
 
 	const item = ( p: PayPlayer, paid: string ): string =>
-		`<button type="button" class="dropdown-item" role="menuitem" ${ p.id === null ? `data-pay-machine="${ p.bookingId }"` : `data-pay-player="${ p.id }"` } data-pay="${ paid }"><i class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"></i>${ paid }</button>`;
+		`<button type="button" class="dropdown-item" role="menuitem" ${ p.id === null ? `data-pay-machine="${ p.bookingId }"` : `data-pay-player="${ p.id }"` } data-pay="${ paid }"><svg class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"><use href="#rtc-i-${ paid === "Cash" ? "cash" : "credit" }" /></svg>${ paid }</button>`;
 
 	const rows = players.map( p => `<li>
 		<div class="dropdown d-inline-block">

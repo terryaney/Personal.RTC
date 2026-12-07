@@ -11,8 +11,8 @@
 					<div class="dropdown d-inline-block">
 						<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@player.Name</button>
 						<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
-							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Cash"><i class="rtc-pay-cash" aria-hidden="true"></i>Cash</button>
-							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Credit"><i class="rtc-pay-credit" aria-hidden="true"></i>Credit</button>
+							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Cash"><svg class="rtc-pay-cash" aria-hidden="true"><use href="#rtc-i-cash" /></svg>Cash</button>
+							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Credit"><svg class="rtc-pay-credit" aria-hidden="true"><use href="#rtc-i-credit" /></svg>Credit</button>
 							<hr class="dropdown-divider">
 							<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@player.BookingId">Open Booking</button>
 						</div>

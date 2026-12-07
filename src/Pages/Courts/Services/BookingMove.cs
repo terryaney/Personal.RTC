@@ -10,16 +10,12 @@ public static class BookingMove
 	public sealed record Input( int BookingId, int Start, IReadOnlyList<int> Courts, bool Confirmed );
 
 	/// <param name="Message">"Moved to Courts 3-4, 5pm-6:30pm."</param>
-	/// <param name="From">Where it was, for Undo.</param>
-	public sealed record Moved( string Message, Place From );
-
-	/// <param name="Start">Minutes after midnight.</param>
-	public sealed record Place( int Start, IReadOnlyList<int> Courts );
+	public sealed record Moved( string Message );
 
 	/// <summary>Exactly one is set, as <see cref="BookingSave.Result"/>.</summary>
 	public sealed record Result( BookingSave.Problem? Problem, BookingSave.Check? Check, Moved? Moved );
 
-	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool anyStart, string? account = null )
+	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null )
 	{
 		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is null ) return Fail( "This booking was deleted meanwhile. The schedule shows what's booked now." );
@@ -74,12 +70,12 @@ public static class BookingMove
 			SpecialKey: booking.ProgramSpecialKey
 		);
 
-		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, anyStart, account );
+		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, admin, account );
 		if ( result.Saved is null ) return new Result( result.Problem, result.Check, null );
 
 		var where = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {courts[ 0 ]}-{courts[ ^1 ]}";
 
-		return new Result( null, null, new Moved( $"Moved to {where}, {OpenTimes.Range( input.Start, input.Start + length )}.", new Place( start, from ) ) );
+		return new Result( null, null, new Moved( $"Moved to {where}, {OpenTimes.Range( input.Start, input.Start + length )}." ) );
 	}
 
 	/// <returns>True when <paramref name="numbers"/> sit next to each other in the site's court order.</returns>

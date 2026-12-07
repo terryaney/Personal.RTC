@@ -169,7 +169,7 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 		return RedirectToPage( "/Admin/Seasons/Index", new { site = SiteCode } );
 	}
 
-	/// <summary>Cancels one booking left in closed time, as the Full Schedule's trash can would; a series keeps its other dates.</summary>
+	/// <summary>Deletes one booking left in closed time; a series keeps its other dates.</summary>
 	public async Task<IActionResult> OnPostCancelAsync( int bookingId )
 	{
 		if ( !User.MakesBookings() ) return Forbid();

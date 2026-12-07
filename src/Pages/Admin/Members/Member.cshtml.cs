@@ -58,7 +58,11 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 	public bool? FullMembership { get; set; }
 	[BindProperty]
 	public string? ConfirmHouseholdChanges { get; set; }
+	[BindProperty]
+	public string? ConfirmDuplicate { get; set; }
 	public string? HouseholdWarning { get; private set; }
+	public string? DuplicateWarning { get; private set; }
+	public string? DuplicateToken { get; private set; }
 	public string? ConfirmationToken { get; private set; }
 	public IReadOnlyList<SiteLine> Sites { get; private set; } = [];
 	public string Heading => Id is null ? "Add Member" : $"{Input.FirstName} {Input.LastName}".Trim();
@@ -179,6 +183,21 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 			}
 		}
 		if ( !ModelState.IsValid ) return Page();
+		if ( member is null )
+		{
+			var first = Input.FirstName.Trim();
+			var last = Input.LastName.Trim();
+			var duplicate = await db.Members.AsNoTracking().Where( m => m.MergedIntoMemberId == null
+				&& m.LastName == last && m.FirstName == first )
+				.OrderBy( m => m.Id ).FirstOrDefaultAsync();
+			var duplicateToken = Convert.ToHexString( SHA256.HashData( Encoding.UTF8.GetBytes( $"{first}|{last}".ToLowerInvariant() ) ) );
+			if ( duplicate is not null && ConfirmDuplicate != duplicateToken )
+			{
+				DuplicateToken = duplicateToken;
+				DuplicateWarning = DuplicateMessage( $"{duplicate.FirstName} {duplicate.LastName}", duplicate.Email );
+				return Page();
+			}
+		}
 		if ( detached.Count > 0 )
 		{
 			var token = Convert.ToHexString( SHA256.HashData( Encoding.UTF8.GetBytes( JsonSerializer.Serialize( new { Id, Input, Links = detached.OrderBy( m => m.Id ).Select( m => m.Id ).ToArray() } ) ) ) );
@@ -191,7 +210,8 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 		}
 
 		var adding = member is null;
-		member ??= new Data.Member { FirstName = "", LastName = "" };
+		var now = ClubTime.Now( time );
+		member ??= new Data.Member { FirstName = "", LastName = "", CreatedAt = now };
 		if ( adding ) db.Members.Add( member );
 		foreach ( var child in detached.GroupBy( m => m.Member ) )
 		{
@@ -224,13 +244,16 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 			}
 			if ( membership is null )
 			{
-				membership = new Data.Membership { Member = member, SiteId = site.SiteId };
+				membership = new Data.Membership { Member = member, SiteId = site.SiteId, CreatedAt = now, UpdatedAt = now };
 				member.Memberships.Add( membership );
 			}
+			var isPrimary = line.PrimaryMemberId == MembershipInput.ThisPerson;
+			var primaryId = isPrimary ? null : line.PrimaryMemberId;
+			if ( membership.MembershipDueId != dueId || membership.NoCharge != line.NoCharge || membership.IsPrimary != isPrimary || membership.PrimaryMemberId != primaryId ) membership.UpdatedAt = now;
 			membership.MembershipDueId = dueId;
 			membership.NoCharge = line.NoCharge;
-			membership.IsPrimary = line.PrimaryMemberId == MembershipInput.ThisPerson;
-			membership.PrimaryMemberId = membership.IsPrimary ? null : line.PrimaryMemberId;
+			membership.IsPrimary = isPrimary;
+			membership.PrimaryMemberId = primaryId;
 		}
 
 		await db.SaveChangesAsync();
@@ -238,6 +261,8 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 		TempData[ "Message" ] = $"{( adding ? "Added" : "Saved" )} {member.FirstName} {member.LastName}.";
 		return LocalRedirect( BackUrl );
 	}
+
+	public static string DuplicateMessage( string name, string? email ) => $"A person named '{name}' already exists ({email ?? "no email"}). Create another?";
 
 	private Task<Data.Member?> LoadAsync() => db.Members.Include( m => m.Memberships ).ThenInclude( m => m.PrimaryMember )
 		.SingleOrDefaultAsync( m => m.Id == Id && m.MergedIntoMemberId == null );

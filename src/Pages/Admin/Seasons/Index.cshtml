@@ -34,7 +34,7 @@ else
 					<tr data-id="@season.Id" data-name="@season.Name">
 						<td>
 							<div class="admin-cell-sort">
-								<partial name="_RowMenu" model="@( new RowMenu( season.Name, editUrl, null, Actions: season.Outside == 0 || !canCancel ? null : [ new( "Cancel All Bookings", Url.Page( "/Admin/Seasons/Season", "CancelAll", new { site = Model.SiteCode, id = season.Id, back = "list" } )!, "admin-i-trash", IndexModel.CancelAllWarning( season ), "Cancel All Bookings?", "Cancel All", Danger: true ) ] ) )" />
+								<partial name="_RowMenu" model="@( new RowMenu( season.Name, editUrl, null, Actions: season.Outside == 0 || !canCancel ? null : [ new( "Cancel All Bookings", Url.Page( "/Admin/Seasons/Season", "CancelAll", new { site = Model.SiteCode, id = season.Id, back = "list" } )!, "rtc-i-trash", IndexModel.CancelAllWarning( season ), "Cancel All Bookings?", "Cancel All", Danger: true ) ] ) )" />
 								<span>
 									<a href="@editUrl" class="admin-row-link">@season.Name</a>
 									@if ( season.Status is { } status )
@@ -101,7 +101,7 @@ else
 					<tr data-id="@row.Id" data-name="@row.Name">
 						<td>
 							<div class="admin-cell-sort">
-								<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "DeleteScheduleException", "id", row.Id, IndexModel.DeleteWarning( row ), "Delete This Exception?", Strong: IndexModel.DeleteStrong( row ) ), Actions: row.Outside == 0 || !canCancel ? null : [ new( "Cancel All Bookings", Url.Page( "/Admin/Seasons/ScheduleException", "CancelAll", new { site = Model.SiteCode, id = row.Id, back = "list" } )!, "admin-i-trash", IndexModel.CancelAllWarning( row ), "Cancel All Bookings?", "Cancel All", Danger: true ) ] ) )" />
+								<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "DeleteScheduleException", "id", row.Id, IndexModel.DeleteWarning( row ), "Delete This Exception?", Strong: IndexModel.DeleteStrong( row ) ), Actions: row.Outside == 0 || !canCancel ? null : [ new( "Cancel All Bookings", Url.Page( "/Admin/Seasons/ScheduleException", "CancelAll", new { site = Model.SiteCode, id = row.Id, back = "list" } )!, "rtc-i-trash", IndexModel.CancelAllWarning( row ), "Cancel All Bookings?", "Cancel All", Danger: true ) ] ) )" />
 								<a href="@editUrl" class="admin-row-link">@row.Dates</a>
 							</div>
 						</td>

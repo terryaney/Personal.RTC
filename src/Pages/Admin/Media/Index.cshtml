@@ -12,7 +12,7 @@
 	}
 	else if ( Model.Folder is not null )
 	{
-		<span class="admin-touch-only"><partial name="_ActionButton" model='new ActionButton( "Add From Camera", Url.Page( "/Admin/Media/Add", new { site = AdminSite.Club } ), "admin-i-camera" )' /></span>
+		<span class="admin-touch-only"><partial name="_ActionButton" model='new ActionButton( "Add From Camera", Url.Page( "/Admin/Media/Add", new { site = AdminSite.Club } ), "rtc-i-camera" )' /></span>
 	}
 }
 
@@ -52,7 +52,7 @@
 							new RowMenu.Link( "Update File", $"{editUrl}#{DocumentModel.UpdateFileId}", "admin-i-repeat" ),
 							new RowMenu.Link( "Open PDF", publicUrl, "admin-i-file", NewTab: true )
 						};
-						var delete = new RowMenu.DeleteForm( "DeleteDocument", "id", document.Id, row.DeleteConfirm, "Delete This Document?", DisabledTip: row.DeleteRefusal );
+						var delete = new RowMenu.DeleteForm( "DeleteDocument", "id", document.Id, row.DeleteConfirm, "Delete This Document?", DisabledTip: row.DeleteRefusal, List: row.DeleteList );
 						<tr>
 							<td>
 								<div class="admin-cell-sort">

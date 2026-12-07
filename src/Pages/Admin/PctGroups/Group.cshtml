@@ -30,6 +30,20 @@
 			<h2 class="h5 mb-1">Members</h2>
 			<p class="small text-body-secondary mb-0">Who staff tell about a problem with the group's court time. At least 2, picked from the member list.</p>
 		</div>
+		@if ( Model.Members.Any( m => m.NoMembership ) )
+		{
+			var flagged = Model.Members.Where( m => m.NoMembership ).ToList();
+			<div class="alert alert-warning" role="alert" data-pct-warning>
+				<p class="mb-2" hidden="@( flagged.Count != 1 )" data-pct-warning-one>The following group member has no membership. You cannot save this group until they are removed or have a membership. If they have a membership, visit their page to assign it accordingly and come back when finished.</p>
+				<p class="mb-2" hidden="@( flagged.Count == 1 )" data-pct-warning-many>The following group members have no memberships. You cannot save this group until they are removed or have a membership. If they have memberships, visit their page to assign them accordingly and come back when finished.</p>
+				<ul class="mb-0">
+					@foreach ( var member in flagged )
+					{
+						<li data-pct-warning-for="@member.Id">@member.Name &middot; <a href="@Url.Page( "/Admin/Members/Member", new { site = AdminSite.Club, id = member.Id } )" class="alert-link">Add Membership</a></li>
+					}
+				</ul>
+			</div>
+		}
 		<p class="text-body-secondary mb-3" hidden="@( Model.Members.Count > 0 )" data-pct-members-empty>No members yet.</p>
 		<div class="admin-table-card mb-3" hidden="@( Model.Members.Count == 0 )" data-pct-members-table>
 			<table class="admin-table">
@@ -39,13 +53,17 @@
 				<tbody data-pct-members-rows>
 					@foreach ( var member in Model.Members )
 					{
-						<tr data-id="@member.Id">
+						<tr data-id="@member.Id" data-pct-no-membership="@( member.NoMembership ? "" : null )">
 							<td>
 								<input type="hidden" name="@membersKey" value="@member.Id" />
 								<span class="admin-picker-label">
 									<span>@member.Name</span>
 									<span class="admin-picker-note" hidden="@( member.Email is null )">@member.Email</span>
 								</span>
+								@if ( member.NoMembership )
+								{
+									<span class="badge rounded-pill admin-chip admin-chip-warning ms-1">No @Model.SiteName membership</span>
+								}
 							</td>
 							<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-pct-remove aria-label="Remove @member.Name">Remove</button></td>
 						</tr>

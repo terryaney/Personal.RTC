@@ -10,6 +10,8 @@ public class Member
 	public string? Phone { get; set; }
 	/// <summary>"Display My Name on Reservations": the public schedule shows this member's name; never for a guest.</summary>
 	public bool DisplayMyName { get; set; }
+	/// <summary>Club time; the earliest a person is known, not when they joined a site.</summary>
+	public DateTime CreatedAt { get; set; }
 	public int? MergedIntoMemberId { get; set; }
 	public Member? MergedIntoMember { get; set; }
 	public List<Membership> Memberships { get; set; } = [];

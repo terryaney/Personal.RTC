@@ -261,8 +261,9 @@ public sealed partial class BrochureDrafts( IOptions<RtcOptions> options, TimePr
 		return changes;
 	}
 
-	/// <summary>Why deleting an image or document is refused while <see cref="AnyOpen"/>.</summary>
-	public const string DeleteOffMessage = "Deleting is off while a brochure draft is open.";
+	/// <summary>Why deleting an image, document or gallery occurrence is refused while <see cref="AnyOpen"/>.</summary>
+	public static string DeleteOff( string name, string thing ) =>
+		$"You cannot delete '{name}' {thing} because a brochure draft is open. To delete it, first apply or discard the draft, then try again.";
 
 	/// <summary>True while any site has a brochure draft open; deleting an image or document is off then.</summary>
 	public bool AnyOpen() => Directory.EnumerateFiles( DataPath, $"{DraftPrefix}*{DraftSuffix}" ).Any();
