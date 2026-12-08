@@ -121,7 +121,7 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 
 	private async Task LoadFormAsync()
 	{
-		Form = new( await Occurrence.EntryFormPickerAsync( db, Url, Id ), await Occurrence.ThumbnailPickerAsync( media, Id ), Render( Text( Occurrence.Body ) ), Render( Text( Occurrence.ClosingSummary ) ) );
+		Form = new( await Occurrence.EntryFormPickerAsync( db, Url, Id ), await Occurrence.ThumbnailPickerAsync( media, Id ), Render( Text( Occurrence.Body ) ), Render( Text( Occurrence.ClosingSummary ) ), Event );
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 

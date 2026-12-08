@@ -6,7 +6,7 @@ namespace Rtc.Web.Pages.Events;
 /// <param name="Photo">Null draws the court.</param>
 public sealed record EventBand(
 	IReadOnlyList<PageHead.Crumb> Crumbs, string Title, string? Who, IReadOnlyList<EventBand.Fact> Facts, EventWhen.Flag Flag,
-	PhotoViewer.Photo? Photo, bool IsIndoor, EventTheme Theme )
+	PhotoViewer.Photo? Photo, bool IsIndoor, EventTheme Theme, string Slug, int Year )
 {
 	/// <param name="Href">App-relative link on the value; null for text.</param>
 	/// <param name="Note">A smaller line under the value.</param>
@@ -43,8 +43,8 @@ public sealed record EventBand(
 		}
 
 		return new EventBand(
-			[ new( "Home", "~/" ), new( "Events", "~/events" ), new( date.Event.Title ) ],
-			date.Event.Title, date.Event.Who, facts, EventWhen.FlagFor( date, withYear: true ), date.Lead, date.IsIndoor, date.Event.Theme
+			[ new( "Home", "~/" ), new( "Events", "~/events" ), new( date.Title ) ],
+			date.Title, date.Who, facts, EventWhen.FlagFor( date, withYear: true ), date.Lead, date.IsIndoor, date.Event.Theme, date.Event.Slug, date.Year
 		);
 	}
 
@@ -64,7 +64,7 @@ public sealed record EventBand(
 
 		return new EventBand(
 			[ new( "Home", "~/" ), new( "Events", "~/events" ), new( date.Event.Title, $"~/events/{date.Event.Slug}" ), new( $"{date.Year}" ) ],
-			date.Event.Title, date.Event.Who, facts, EventWhen.FlagFor( date, withYear: true ), photo, date.IsIndoor, date.Event.Theme
+			date.Title, date.Who, facts, EventWhen.FlagFor( date, withYear: true ), photo, date.IsIndoor, date.Event.Theme, date.Event.Slug, date.Year
 		);
 	}
 

@@ -6,7 +6,7 @@
 }
 <header class="rtc-ev-band@( theme == EventTheme.None ? null : $" is-themed rtc-theme-{EventThemeArt.Slug( theme )}" )">
 	@EventThemeArt.BandTop( theme )
-	<div class="container">
+	<div class="container @Model.Slug y@( Model.Year )">
 		@EventThemeArt.BandContainer( theme )
 		<nav class="rtc-crumbs" aria-label="Breadcrumb">
 			@for ( var i = 0; i < Model.Crumbs.Count; i++ )
@@ -35,6 +35,10 @@
 				else if ( theme == EventTheme.Halloween && words.Length > 0 )
 				{
 					<h1><span class="th-drip">@words[ 0 ]</span>@if ( words.Length > 1 ) {<text> </text><span class="th-brush">@string.Join( ' ', words.Skip( 1 ) )</span>}</h1>
+				}
+				else if ( theme == EventTheme.Christmas )
+				{
+					<h1 data-title="@Model.Title">@Model.Title</h1>
 				}
 				else
 				{
@@ -71,7 +75,10 @@
 							</div>
 						}
 					</dl>
-					<span class="rtc-ev-flag @( Model.Flag.IsPast ? "is-past" : null )">@Model.Flag.Days<small>@Model.Flag.Weekdays</small>@if ( Model.Flag.Times is not null ) {<small>@Model.Flag.Times</small>}</span>
+					<span class="rtc-ev-flag @( Model.Flag.IsPast ? "is-past" : null )">
+						@EventThemeArt.DateArt( theme, Model.Slug, Model.Year )
+						@Model.Flag.Days<small>@Model.Flag.Weekdays</small>@if ( Model.Flag.Times is not null ) {<small>@Model.Flag.Times</small>}
+					</span>
 					@if ( theme == EventTheme.Halloween )
 					{
 						@EventThemeArt.Pumpkin

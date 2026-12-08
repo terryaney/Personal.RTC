@@ -15,6 +15,12 @@ public sealed class OccurrenceInput
 	public const string DocumentRule = "Pick a document, or None.";
 	public const string EndTimeRule = "Enter a time after Start Time, or leave it blank.";
 
+	[StringLength( 150 ), Rule( "Use 150 characters or fewer, or leave it blank." ), Display( Name = "Title" )]
+	public string? Title { get; set; }
+
+	[StringLength( 100 ), Rule( "Use 100 characters or fewer, or leave it blank." ), Display( Name = "Who" )]
+	public string? Who { get; set; }
+
 	[Required, Rule( "Enter the first day." ), Display( Name = "First Day" )]
 	public DateOnly? FirstDate { get; set; }
 
@@ -51,6 +57,8 @@ public sealed class OccurrenceInput
 
 	public static OccurrenceInput From( EventOccurrence occurrence ) => new()
 	{
+		Title = occurrence.Title,
+		Who = occurrence.Who,
 		FirstDate = occurrence.FirstDate,
 		LastDate = occurrence.LastDate,
 		StartTime = occurrence.StartTime,
@@ -65,6 +73,8 @@ public sealed class OccurrenceInput
 
 	public void ApplyTo( EventOccurrence occurrence )
 	{
+		occurrence.Title = Text( Title );
+		occurrence.Who = Text( Who );
 		occurrence.FirstDate = FirstDate;
 		occurrence.LastDate = LastDate;
 		occurrence.StartTime = StartTime;
@@ -143,7 +153,8 @@ public sealed class OccurrenceInput
 }
 
 /// <summary>What <c>_OccurrenceFields</c> needs besides the fields, passed in <c>ViewData[ ViewDataKey ]</c>.</summary>
-public sealed record OccurrenceForm( DocumentPicker EntryForm, ImagePicker Thumbnail, StaffText.Result Preview, StaffText.Result SummaryPreview )
+/// <param name="Overrides">The recurring event whose Title and Who the occurrence can replace; null (a one-time event) hides those fields.</param>
+public sealed record OccurrenceForm( DocumentPicker EntryForm, ImagePicker Thumbnail, StaffText.Result Preview, StaffText.Result SummaryPreview, Event? Overrides = null )
 {
 	public const string ViewDataKey = "OccurrenceForm";
 

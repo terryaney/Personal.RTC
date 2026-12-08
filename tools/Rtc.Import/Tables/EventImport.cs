@@ -7,7 +7,7 @@ namespace Rtc.Import.Tables;
 
 public static partial class EventImport
 {
-	internal const string ChristmasPartyTitle = "Christmas Ugly Sweater Tennis Party";
+	internal const string ChristmasPartyTitle = "Christmas Tennis Party";
 	internal static readonly DateOnly ChristmasPartyDate = new( 2026, 12, 18 );
 
 	private sealed record Approved( string Title, string Body );
@@ -47,9 +47,11 @@ public static partial class EventImport
 
 	private const string NoBreakSpace = "\u00A0";
 
-	private sealed record Added( string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates, string Source = "Added from the club's Facebook (Terry, 2026-11-26)" );
+	private sealed record Added(
+		string Title, string Who, Func<SeededSites, Site> Site, AddedDate[] Dates,
+		string Source = "Added from the club's Facebook (Terry, 2026-11-26)" );
 	private sealed record AddedDate(
-		DateOnly First, DateOnly Last, string Body, string? Cost = null, DateOnly? Deadline = null, string? ClosingSummary = null, TimeOnly? Starts = null, TimeOnly? Ends = null );
+		DateOnly First, DateOnly Last, string Body, string? Cost = null, DateOnly? Deadline = null, string? ClosingSummary = null, TimeOnly? Starts = null, TimeOnly? Ends = null, string? Title = null );
 
 	private static readonly Added[] addedEvents =
 	[
@@ -96,11 +98,13 @@ public static partial class EventImport
 			new(
 				ChristmasPartyDate, ChristmasPartyDate,
 				"""
-				Play tennis games from 7-9 PM, then stay for social time from 9-10 PM. Wear your ugliest Christmas sweater for the contest and a chance to win prizes.
-
+				Play tennis games from 7-9 PM, then stay for social time from 9-10 PM. 
+				
+				## [**Wear your ugliest Christmas sweater for the contest and a chance to win prizes!!**](color:#F11112)
+				
 				BYOB and bring a snack to share. Sign up at the front desk.
 				""",
-				Cost: "$20 members, $30 public", Starts: new( 19, 0 ), Ends: new( 22, 0 ) )
+				Cost: "$20 members, $30 public", Starts: new( 19, 0 ), Ends: new( 22, 0 ), Title: "Christmas Ugly Sweater Tennis Party" )
 		], Source: "Added from the club's Christmas party flyer" ),
 		new( "Holiday Cup Tennis", "Juniors and Adults", s => s.Indoor,
 		[
@@ -240,7 +244,7 @@ public static partial class EventImport
 			{
 				var occurrence = new EventOccurrence
 				{
-					Event = row, FirstDate = date.First, LastDate = date.Last, StartTime = date.Starts, EndTime = date.Ends,
+					Event = row, Title = date.Title, FirstDate = date.First, LastDate = date.Last, StartTime = date.Starts, EndTime = date.Ends,
 					EntryDeadline = date.Deadline, CostText = date.Cost, Body = date.Body, ClosingSummary = date.ClosingSummary
 				};
 				row.Occurrences.Add( occurrence );

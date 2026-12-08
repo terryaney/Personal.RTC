@@ -5,6 +5,10 @@ public class EventOccurrence
 	public int Id { get; set; }
 	public int EventId { get; set; }
 	public Event Event { get; set; } = null!;
+	/// <summary>Replaces the event's title for this date only; null uses the event's. The slug always comes from the event.</summary>
+	public string? Title { get; set; }
+	/// <summary>Replaces the event's Who for this date only; null uses the event's.</summary>
+	public string? Who { get; set; }
 	public DateOnly? FirstDate { get; set; }
 	public DateOnly? LastDate { get; set; }
 	/// <summary>Applies to each day; null with no set time.</summary>

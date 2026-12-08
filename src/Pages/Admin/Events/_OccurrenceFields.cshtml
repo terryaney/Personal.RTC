@@ -3,6 +3,21 @@
 	var form = (Rtc.Web.Pages.Admin.Events.OccurrenceForm)ViewData[ Rtc.Web.Pages.Admin.Events.OccurrenceForm.ViewDataKey ]!;
 }
 <div class="row g-3 mb-4">
+	@if ( form.Overrides is { } linked )
+	{
+		<div class="col-lg-6">
+			<label asp-for="Title" class="form-label"></label>
+			<input asp-for="Title" class="form-control" placeholder="@linked.Title" />
+			<div class="form-text">This year's page only; blank uses the event's title. The URL stays the same.</div>
+			<span asp-validation-for="Title"></span>
+		</div>
+		<div class="col-lg-6">
+			<label asp-for="Who" class="form-label"></label>
+			<input asp-for="Who" class="form-control" placeholder="@linked.Who" />
+			<div class="form-text">This year only; blank uses the event's Who.</div>
+			<span asp-validation-for="Who"></span>
+		</div>
+	}
 	<div class="col-sm-6 col-lg-3">
 		<label asp-for="FirstDate" class="form-label"></label>
 		<input asp-for="FirstDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />

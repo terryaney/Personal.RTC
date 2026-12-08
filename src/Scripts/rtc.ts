@@ -12,6 +12,7 @@ import { startBookingDialog } from "./rtc/booking-dialog.js";
 import { startPaymentNeeded } from "./rtc/payment-needed.js";
 import { startCourtDrag } from "./rtc/court-drag.js";
 import { startCloseNow } from "./rtc/close-now.js";
+import { startTitleFits } from "./rtc/title-fit.js";
 
 startSubmenus();
 startBanners();
@@ -28,3 +29,4 @@ startBookingDialog();
 startPaymentNeeded();
 startCourtDrag();
 startCloseNow();
+startTitleFits();

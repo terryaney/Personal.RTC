@@ -10,10 +10,11 @@
 		? Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = linked.Id, id = Model.Date.Occurrence.Id } )!
 		: Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = linked.Id } )!;
 
-	ViewData[ "Title" ] = Model.IsYearPage ? $"{linked.Title} {Model.Date.Year}" : linked.Title;
+	var title = Model.Date.Title;
+	ViewData[ "Title" ] = Model.IsYearPage ? $"{title} {Model.Date.Year}" : title;
 	ViewData[ "Description" ] = Model.IsYearPage
-		? $"{linked.Title} {Model.Date.Year} at the {PublicLayout.ClubName}: how it turned out, and its photos."
-		: $"{linked.Title} at the {PublicLayout.ClubName}: dates, who it's for, cost, how to enter, and photos.";
+		? $"{title} {Model.Date.Year} at the {PublicLayout.ClubName}: how it turned out, and its photos."
+		: $"{title} at the {PublicLayout.ClubName}: dates, who it's for, cost, how to enter, and photos.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Events;
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( linked.Title, editUrl );
 }
@@ -38,7 +39,7 @@
 }
 else if ( Model.TextHtml != "" )
 {
-	<section class="rtc-section rtc-section--mist @textTheme" aria-label="About @linked.Title">
+	<section class="rtc-section rtc-section--mist @textTheme" aria-label="About @title">
 		<div class="container">
 			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.TextHtml )</div>
 		</div>

@@ -24,6 +24,10 @@ public static partial class EventList
 	{
 		public int Year => First.Year;
 
+		public string Title => Occurrence.Title ?? Event.Title;
+
+		public string? Who => Occurrence.Who ?? Event.Who;
+
 		public bool IsPast => Status == Status.Past;
 
 		public bool IsIndoor => Event.Site?.Code == "indoor";
@@ -33,7 +37,7 @@ public static partial class EventList
 		/// <summary>The viewer's key for this date's photos.</summary>
 		public string GalleryKey => $"event-{Occurrence.Id}";
 
-		public PhotoViewer.Gallery Gallery => new( GalleryKey, $"{Event.Title}, {Year}", Photos );
+		public PhotoViewer.Gallery Gallery => new( GalleryKey, $"{Title}, {Year}", Photos );
 	}
 
 	/// <returns>Dates by first day, then title.</returns>

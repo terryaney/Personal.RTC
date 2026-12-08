@@ -3,11 +3,11 @@
 <ul class="rtc-ev-tiles">
 	@foreach ( var tile in Model )
 	{
-		<li class="rtc-ev-tile @( tile.Flag.IsPast ? "is-past" : null ) @( tile.Theme == EventTheme.None ? null : $"rtc-theme-{EventThemeArt.Slug( tile.Theme )}" )">
+		<li class="rtc-ev-tile @tile.Slug y@( tile.Year ) @( tile.Flag.IsPast ? "is-past" : null ) @( tile.Theme == EventTheme.None ? null : $"rtc-theme-{EventThemeArt.Slug( tile.Theme )}" )">
 			<figure class="rtc-ev-photo">
 				@if ( tile.Ball is { } ball )
 				{
-					<span class="rtc-ball @( ball.IsLong ? "is-long" : null ) @( tile.Theme == EventTheme.None ? null : $"is-themed rtc-ball--{EventThemeArt.Slug( tile.Theme )}" )" aria-hidden="true">@EventThemeArt.BallArt( tile.Theme )<b>@ball.Month</b><span>@ball.Days</span></span>
+					<span class="rtc-ball @( ball.IsLong ? "is-long" : null ) @( tile.Theme == EventTheme.None ? null : $"is-themed rtc-ball--{EventThemeArt.Slug( tile.Theme )}" )" aria-hidden="true">@EventThemeArt.BallArt( tile.Theme, tile.Slug, tile.Year )<b>@ball.Month</b><span>@ball.Days</span></span>
 					<span class="visually-hidden">@tile.Flag.Days, @tile.Flag.Weekdays</span>
 				}
 				else

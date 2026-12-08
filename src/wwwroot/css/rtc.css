@@ -3678,17 +3678,17 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-theme-christmas {
-	--th-ground: #faf4e8;
-	--th-ink: #163728;
-	--th-soft: #415d4d;
-	--th-title: #8e2435;
-	--th-hover: #8e2435;
-	--th-rule: #a4b6a5;
-	--th-flag: #8e2435;
+	--th-ground: #fff8ed;
+	--th-ink: #153c29;
+	--th-soft: #3f604e;
+	--th-title: #c9152d;
+	--th-hover: #c9152d;
+	--th-rule: #8cb498;
+	--th-flag: #c9152d;
 	--th-flag-ink: #fff;
-	--th-flag-edge: #d49a3f;
-	--th-mark-a: #8e2435;
-	--th-mark-b: #1c573c;
+	--th-flag-edge: #8c1324;
+	--th-mark-a: #c9152d;
+	--th-mark-b: #167247;
 }
 
 :root {
@@ -4051,24 +4051,154 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-ev-band.rtc-theme-christmas {
-	padding-top: 2.85rem;
+	padding-top: 3.25rem;
 }
 
-.rtc-theme-christmas .th-christmas-lights {
+@font-face {
+	font-family: 'RTC Jolly';
+	src: url("../fonts/rtc-jolly.woff2?v=6") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'RTC Jolly Fill';
+	src: url("../fonts/rtc-jolly-fill.woff2?v=6") format("woff2");
+	font-display: swap;
+}
+
+.rtc-ev-band.rtc-theme-christmas h1 {
+	position: relative;
+	z-index: 0;
+	margin-bottom: .65rem;
+	padding-top: .4em;
+	font-family: 'RTC Jolly', Georgia, serif;
+	font-size: clamp(2.6rem, 6.3vw, 5.6rem);
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: 0;
+	text-transform: uppercase;
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
+.rtc-ev-band.rtc-theme-christmas h1::before {
+	content: attr(data-title);
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	padding-top: inherit;
+	font-family: 'RTC Jolly Fill', Georgia, serif;
+	color: #fff;
+	filter: drop-shadow(.035em .045em 0 rgba(140, 19, 36, .22));
+}
+
+.rtc-theme-christmas .th-christmas-garland {
 	position: absolute;
 	inset: 0 0 auto;
 	display: block;
 	width: 100%;
-	height: 1.65rem;
+	height: 3.4rem;
+	pointer-events: none;
+	filter: drop-shadow(0 2px 2px rgba(21, 60, 41, .28));
 }
 
-.rtc-theme-christmas .rtc-ev-photo > .th-christmas-trees {
+.th-garland-swag {
+	transform-box: fill-box;
+	transform-origin: 50% 0;
+	animation: th-garland-sway 5.5s ease-in-out infinite alternate;
+}
+
+.th-twinkle {
+	animation: th-twinkle 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes th-garland-sway {
+	from {
+		transform: rotate(-1deg);
+	}
+
+	to {
+		transform: rotate(1deg);
+	}
+}
+
+@keyframes th-twinkle {
+	from {
+		opacity: .3;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.th-garland-swag,
+	.th-twinkle {
+		animation: none;
+	}
+}
+
+.rtc-ev-band.rtc-theme-christmas .rtc-ev-band-details > .rtc-ev-flag {
+	position: relative;
+	justify-self: end;
+	margin-top: 3.25rem;
+	padding: .5rem .9rem .55rem;
+	text-align: center;
+	border-radius: .35rem;
+}
+
+.rtc-theme-christmas .th-christmas-tree {
 	position: absolute;
-	right: .25rem;
-	bottom: -.75rem;
+	inset: auto 0 calc(100% - .25rem);
+	width: 4.25rem;
+	margin-inline: auto;
+}
+
+.rtc-theme-christmas .rtc-ev-photo.rtc-courtframe::before {
+	inset: -10px;
+	z-index: 1;
+	border: 30px solid transparent;
+	border-image: url("../img/christmas-photo-lights.svg") 30 round;
+}
+
+.rtc-theme-christmas .rtc-ev-photo.rtc-courtframe::after {
+	display: none;
+}
+
+.rtc-theme-christmas .rtc-ev-photo > .th-christmas-sleigh {
+	position: absolute;
+	top: -3.05rem;
+	left: -1.15rem;
 	z-index: 2;
-	width: clamp(4.5rem, 14%, 7rem);
-	filter: drop-shadow(0 2px 3px rgba(22, 55, 40, .25));
+	width: clamp(11rem, 58%, 18rem);
+}
+
+@media (min-width: 992px) {
+	.rtc-theme-christmas .rtc-ev-band-grid {
+		margin-top: 1.65rem;
+	}
+}
+
+@media (max-width: 575.98px) {
+	.rtc-theme-christmas .rtc-ev-photo > .th-christmas-sleigh {
+		top: -1.6rem;
+		left: -.4rem;
+		width: clamp(9.5rem, 59%, 13rem);
+	}
+
+	.rtc-theme-christmas .rtc-ev-band-details {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: .75rem;
+	}
+
+	.rtc-theme-christmas .rtc-ev-band-facts {
+		grid-template-columns: 1fr;
+	}
+
+	.rtc-ev-band.rtc-theme-christmas .rtc-ev-band-details > .rtc-ev-flag {
+		order: 0;
+	}
 }
 
 .is-themed-text .rtc-ev-summary.is-marked::before {
@@ -4147,13 +4277,25 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-ball--christmas {
+	place-content: start center;
+	padding-top: .1rem;
 	color: #fff;
 }
 
 .rtc-ball--christmas > svg {
-	inset: -13% 0 auto;
+	top: -18%;
+	left: 0;
 	width: 100%;
-	height: 114%;
+	height: 140%;
+}
+
+.rtc-ball--christmas > b {
+	margin-bottom: .55rem;
+	color: #c9152d;
+}
+
+.rtc-ball--christmas:has(> .th-ball-sweater) {
+	transform: translateY(18%) rotate(-8deg);
 }
 
 .rtc-whats-new .rtc-event-date.is-themed {
@@ -4213,6 +4355,16 @@ li:first-child > .rtc-menu-group {
 	height: 2rem;
 	margin-right: .5rem;
 	vertical-align: middle;
+}
+
+.rtc-ev-tile h3:has(> .th-icon) {
+	display: flex;
+	align-items: center;
+	text-wrap: balance;
+}
+
+.rtc-ev-tile h3 > .th-icon {
+	flex: none;
 }
 
 .rtc-ev-tile[class*="rtc-theme-"] .rtc-ev-flag.is-past {
