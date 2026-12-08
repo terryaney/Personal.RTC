@@ -1,8 +1,8 @@
 # RTC: court bookings build (Phase 4)
 
-**Done (2026-12-07).** Every step is built and approved except step 13, the Rain plan, which moved to [RTC-11](../RTC-11-Future-Considerations.md) "Rain plan" as deferred work. The current rules are in [RTC-04](../RTC-04-Court-Reservations.md). This file is kept as history; its links are as they were.
+**Done (2026-12-07).** Every step is built and approved except step 13, the Rain plan, which moved to [RTC-11](../RTC-11-Future-Considerations.md) "Rain plan" as deferred work. The current rules are in [RTC-04](../../AgentGuidelines/RTC-04-Court-Reservations.md). This file is kept as history; its links are as they were.
 
-Written 2026-11-28, when Terry started Phase 4. The decisions live elsewhere and win over this file: [RTC-04](../RTC-04-Court-Reservations.md) (every rule and screen), [RTC-07](../RTC-07-Schema.md) (the booking tables and their log rows) and the approved design, `Prototypes/prototype-3-court-lines-v2.html` (staff view, quick-book, the booking dialog, Booking Saved). Where v2 and the original `prototype-3-court-lines.html` cover the same thing, v2 wins; the original only fills in what v2 lacks (Terry, 2026-11-28). This file is the build order, reworked with Terry's answers (2026-11-28).
+Written 2026-11-28, when Terry started Phase 4. The decisions live elsewhere and win over this file: [RTC-04](../../AgentGuidelines/RTC-04-Court-Reservations.md) (every rule and screen), [RTC-07](../../AgentGuidelines/RTC-07-Schema.md) (the booking tables and their log rows) and the approved design, `Prototypes/prototype-3-court-lines-v2.html` (staff view, quick-book, the booking dialog, Booking Saved). Where v2 and the original `prototype-3-court-lines.html` cover the same thing, v2 wins; the original only fills in what v2 lacks (Terry, 2026-11-28). This file is the build order, reworked with Terry's answers (2026-11-28).
 
 ## Ground rules
 - RTC-00 "How the code gets built": one pattern per step, each with its walkthrough in RTC-08, and Terry reviews each step before the next (RTC-00's rule; no once-at-the-end review was asked for). Each approved pattern goes into RTC-05.

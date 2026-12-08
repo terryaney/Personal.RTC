@@ -1,8 +1,8 @@
 # RTC court reservations
 
-The dated decision trail, superseded options and the original text are in [Implemented/RTC-04-Court-Reservations.Decisions.md](Implemented/RTC-04-Court-Reservations.Decisions.md). This file holds only the rules as they stand. Where it and the code disagree, the code wins: fix this file.
+The dated decision trail, superseded options and the original text are in [Implemented/RTC-04-Court-Reservations.Decisions.md](../Plans/Implemented/RTC-04-Court-Reservations.Decisions.md). This file holds only the rules as they stand. Where it and the code disagree, the code wins: fix this file.
 
-Staff-facing explanations are in [../Documentation/How-It-Works.md](../Documentation/How-It-Works.md). Schema columns are in [RTC-07](RTC-07-Schema.md); UI patterns in [RTC-05](RTC-05-Approved-Patterns.md) (pattern 43 for the booking dialog, 41 and 42 for Court Availability and Payment Needed, 45 for the Court display, 46 for Seasons & Hours). Deferred ideas (Rain plan, BookingAudit report, payment notifications, packages) are in [RTC-11](RTC-11-Future-Considerations.md); open club questions in [RTC-10](RTC-10-Club-Review.md).
+Staff-facing explanations are in [../Documentation/How-It-Works.md](../Documentation/How-It-Works.md). Schema columns are in [RTC-07](RTC-07-Schema.md); UI patterns in [RTC-05](RTC-05-Approved-Patterns.md) (pattern 43 for the booking dialog, 41 and 42 for Court Availability and Payment Needed, 45 for the Court display, 46 for Seasons & Hours). Deferred ideas (Rain plan, BookingAudit report, payment notifications, packages) are in [RTC-11](../Plans/RTC-11-Future-Considerations.md); open club questions in [RTC-10](../Plans/RTC-10-Club-Review.md).
 
 ## Scope
 - This site is the system of record for court bookings. **Staff** (Bookings or Admin role) create and manage bookings; **the public** sees availability only. No online payment or self-booking.

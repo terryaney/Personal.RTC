@@ -1,6 +1,6 @@
 # RTC schema
 
-The full decision trail (every dated change, the club's answers and the import sign-off) is in [RTC-07-Schema.Decisions.md](Implemented/RTC-07-Schema.Decisions.md). Read it only for the reason behind a rule; this page is the current schema.
+The full decision trail (every dated change, the club's answers and the import sign-off) is in [RTC-07-Schema.Decisions.md](../Plans/Implemented/RTC-07-Schema.Decisions.md). Read it only for the reason behind a rule; this page is the current schema.
 
 The models in `src/Data/Models` and `src/Data/RtcDbContext.cs` are the source of truth for columns, types, indexes and delete behaviour. This page keeps what the code doesn't say: the rules, the JSON shapes, why some tables exist and how the importer fills them. Where RTC-02, RTC-04 or RTC-06 list columns, the code and this page win.
 

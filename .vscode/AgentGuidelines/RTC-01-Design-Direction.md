@@ -1,6 +1,6 @@
 # RTC design direction
 
-The history behind this page (the prototype 2 critique, Direction B, how the direction was chosen and every dated approval) is in [RTC-01-Design-Direction.Decisions.md](Implemented/RTC-01-Design-Direction.Decisions.md). This page is the current design: follow it when building or changing a public page.
+The history behind this page (the prototype 2 critique, Direction B, how the direction was chosen and every dated approval) is in [RTC-01-Design-Direction.Decisions.md](../Plans/Implemented/RTC-01-Design-Direction.Decisions.md). This page is the current design: follow it when building or changing a public page.
 
 ## Direction: Court Lines, with pieces from Clubhouse
 The site is **Court Lines** (`Prototypes/prototype-3-court-lines.html`), with Clubhouse's This Week strip, What's New layout, two-site layout, Indoor/Outdoor tabs and week strip borrowed into it.

@@ -1,11 +1,11 @@
 # RTC data migration: current site to SQLite
 
 ## When
-Phase 1 in [RTC-02](../RTC-02-Platform-Migration.md#phases), before any admin or public page. The schema is settled against real data first, so the admin forms (Phase 2) and the public pages (Phase 3) are built on tables that already hold the club's content.
+Phase 1 in [RTC-02](../../AgentGuidelines/RTC-02-Platform-Migration.md#phases), before any admin or public page. The schema is settled against real data first, so the admin forms (Phase 2) and the public pages (Phase 3) are built on tables that already hold the club's content.
 
 ## Steps
 1. **Inventory** (done): `rtcsettings.json`, `RTCData.xlsx`, `Models/Configuration/SiteConfiguration.cs`, the `Pages/` files, `wwwroot/img` and `wwwroot/documents`.
-2. **Schema review** (done, waiting for final review): the tables are in [RTC-07](../RTC-07-Schema.md), which also records every decision. Nothing is coded until Terry approves it.
+2. **Schema review** (done, waiting for final review): the tables are in [RTC-07](../../AgentGuidelines/RTC-07-Schema.md), which also records every decision. Nothing is coded until Terry approves it.
 3. **Importer, pattern first:** `tools/Rtc.Import` imports **one** table first (`MembershipDue`, the simplest), with its review report. Terry approves the pattern, then the rest follow in the same way.
 4. **Import report:** every run writes `import-report.md` listing each row imported, each value it couldn't parse, and each guess it made. Terry reviews it and fixes the source or the mapping, then reruns. *Status 2026-11-18: every table imported, no flags. Senior Doubles Indoor's end date was accepted by Terry and moved to [RTC-09](RTC-09-Data-To-Confirm.md).*
 5. **Sign-off (done 2026-11-18, Terry):** the database is the source of truth from here. `RTCData.xlsx` (Terry applied the year and date fixes there too) and `rtcsettings.json` stay read-only until cutover. Values not confirmed by the club are on RTC-09, checked page by page later.

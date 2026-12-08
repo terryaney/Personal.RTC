@@ -115,7 +115,7 @@ Whole-site closures use site hours exceptions (below). A **Closed** booking type
 ## Data
 | Table | Columns |
 |---|---|
-| `Site` | See [RTC-07](../RTC-07-Schema.md): name, phone, booking window (days ahead) and other settings. Slots are 30 minutes at both sites |
+| `Site` | See [RTC-07](../../AgentGuidelines/RTC-07-Schema.md): name, phone, booking window (days ahead) and other settings. Slots are 30 minutes at both sites |
 | `CourtRate` | See RTC-07: Court Time, Prime-Time, PCT, No Charge, Custom and the club's promotions (Family Day, packages, punch cards), each with an hourly price per court and the times it applies |
 | `SiteSeason` | ID, site, name, first date, last date, `BallMachineCount`, note |
 | `SeasonHours` | Season, weekday, open time, close time (several rows per weekday allowed) |

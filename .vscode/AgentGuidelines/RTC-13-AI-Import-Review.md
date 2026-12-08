@@ -4,7 +4,7 @@ Start here when Terry says "read RTC-13", in a new session or a long-running one
 
 ## First, ask
 
-Ask Terry which of these he wants (AskUserQuestion, one question), then follow that section:
+Ask Terry which of these he wants (one question), then follow that section:
 
 1. **Ideas:** he has an idea or a change in mind for the import.
 2. **Audit an import:** what a site's import brought in, and what it missed.

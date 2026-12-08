@@ -6,7 +6,7 @@ Started 2026-11-19. Features dropped, or built and hidden, that may be worth bri
 **Built and approved 2026-12-03, reworked as Schedule Session by RTC-18.** See RTC-04 "Schedule Session from a program".
 
 ## Brochure draft extras
-**Deferred 2026-11-19 (Terry).** Brochure drafts ([RTC-12](RTC-12-Brochure-Drafts.md)) publish only when staff click Publish, and only signed-in staff can preview.
+**Deferred 2026-11-19 (Terry).** Brochure drafts ([RTC-12](../AgentGuidelines/RTC-12-Brochure-Drafts.md)) publish only when staff click Publish, and only signed-in staff can preview.
 
 **Bring back when** the club wants either:
 - **Scheduled publish:** a "goes live on" date on the draft, with a background check that publishes it on that date.
@@ -131,3 +131,6 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 ## Superseded by RTC-18 (2026-12-05)
 - **Audit delete functionality** (Terry, 2026-12-02): RTC-18 decided every delete path. Bookings, most content rows, images and documents hard delete; only `SiteProgram`, `PctGroup`, `Event` and `CourtRate` keep a hidden `IsDeleted`; a booking delete leaves only a `BookingAudit` row. Retention, purges and seasonal rollups remain open if the club ever needs them.
 - **Series gaps: check and fill** (Terry, 2026-12-05): dropped. A series has no gap logic; to redo the rest of a session, staff delete from a date forward and run Schedule Session again, or book by hand.
+
+## Instagram or Facebook feeds
+- Start with the club's own photo lists. Later options, researched against current docs then: the Instagram Graph API (a Business or Creator account linked to a Facebook Page, token refreshed about every 60 days) or an embed widget, behind a cached server-side fetch.

@@ -1,6 +1,6 @@
 # RTC: brochure drafts (Seasonal Maintenance Mode)
 
-The full decision record is in [Implemented/RTC-12-Brochure-Drafts.Decisions.md](Implemented/RTC-12-Brochure-Drafts.Decisions.md). This doc holds only the rules as they stand. Staff-facing explanation: [How-It-Works.md](../Documentation/How-It-Works.md#seasonal-maintenance-mode). The mode is RTC-05 pattern 21; reviewing an AI import follows [RTC-13](RTC-13-AI-Import-Review.md).
+The full decision record is in [Implemented/RTC-12-Brochure-Drafts.Decisions.md](../Plans/Implemented/RTC-12-Brochure-Drafts.Decisions.md). This doc holds only the rules as they stand. Staff-facing explanation: [How-It-Works.md](../Documentation/How-It-Works.md#seasonal-maintenance-mode). The mode is RTC-05 pattern 21; reviewing an AI import follows [RTC-13](RTC-13-AI-Import-Review.md).
 
 ## The problem
 Each season the club updates a site's brochure values (dues, rates, Pro Shop prices, programs, sessions, hours) across several admin pages. Saved one page at a time to live, the public site would mix last year's and this year's values until the last page was done.

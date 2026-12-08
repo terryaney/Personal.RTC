@@ -1,6 +1,6 @@
 # RTC staff login and content admin
 
-The full decision record is in [Implemented/RTC-03-Staff-Login-and-Content-Admin.Decisions.md](Implemented/RTC-03-Staff-Login-and-Content-Admin.Decisions.md). This doc holds only the rules as they stand. Staff-facing explanations: [How-It-Works.md](../Documentation/How-It-Works.md). Approved UI patterns are in RTC-05; tables and columns in RTC-07; bookings, hours and PCT groups in RTC-04.
+The full decision record is in [Implemented/RTC-03-Staff-Login-and-Content-Admin.Decisions.md](../Plans/Implemented/RTC-03-Staff-Login-and-Content-Admin.Decisions.md). This doc holds only the rules as they stand. Staff-facing explanations: [How-It-Works.md](../Documentation/How-It-Works.md). Approved UI patterns are in RTC-05; tables and columns in RTC-07; bookings, hours and PCT groups in RTC-04.
 
 ## Who signs in
 - Staff are listed under `Rtc:Staff` in appsettings (Email, Name, Roles); nobody self-registers. The list reloads on change, so adding someone is an appsettings edit with no redeploy. `StaffPrincipal.ValidateAsync` signs out anyone taken off the list and picks up a changed name or role on the next request.
@@ -132,9 +132,6 @@ Code: `Pages/Admin/Media/`, `Infrastructure/MediaUploads.cs`. Schema in RTC-07.
 - **Batch delete:** a red **Delete Images…** link (Delete Photos… in a gallery) turns on batch mode: tap cards to select (at most 25; "Max of 25 images allowed."), a tri-state All checkbox, **Delete** (a static-backdrop confirm with Cancel and Continue) and Cancel. Failures show in the dialog with only Close.
 - **Add a Club Photo** (`/admin/club/media/add`, phone-first, works anywhere): Take Another or Choose builds a set, one photo at a time with ‹ › and dots, a caption and an X each; **Publish N Photos**; then **Add More Photos**. The set goes to the gallery of an occurrence running today, or a picked recent event or folder; with no event today it's filed in Miscellaneous.
 - The initial import's file list and seeded photo lists are in the Decisions record and RTC-06.
-
-## Social, later
-- Start with the club's own photo lists. Later options, researched against current docs then: the Instagram Graph API (a Business or Creator account linked to a Facebook Page, token refreshed about every 60 days) or an embed widget, behind a cached server-side fetch.
 
 ## Verification
 - **Sign-in:** a listed email gets a code; an unlisted one shows the same message and sends nothing. A wrong code fails after 5 tries. The cookie survives a browser restart. Removing someone from the list signs them out.

@@ -1,6 +1,6 @@
 # RTC approved patterns
 
-Full decision trail (dates, wording, history): [Implemented/RTC-05-Approved-Patterns.Decisions.md](Implemented/RTC-05-Approved-Patterns.Decisions.md). Staff-facing explanations: [../Documentation/How-It-Works.md](../Documentation/How-It-Works.md).
+Full decision trail (dates, wording, history): [Implemented/RTC-05-Approved-Patterns.Decisions.md](../Plans/Implemented/RTC-05-Approved-Patterns.Decisions.md). Staff-facing explanations: [../Documentation/How-It-Works.md](../Documentation/How-It-Works.md).
 
 Each pattern below is approved; build anything like it the same way and ask before differing (RTC-00, "How the code gets built"). Rules list only what the code doesn't make obvious. Paths are relative to `src/` unless they start with `tools/` or `deploy/`. There is no content history, View History, Restore or Last Updated anywhere, and most deletes are hard deletes (pattern 15).
 
