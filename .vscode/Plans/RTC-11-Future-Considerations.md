@@ -128,6 +128,16 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 
 **Bring back when** staff retire a due often enough that moving its members one at a time is real work: a **Move To** action on the due's row menu that moves every membership on it to another due of the same site, then allows the delete.
 
+## Closed block: every affected player with phones (Terry, 2026-12-08)
+**Not built.** When a Closed block on the calendar cancels or changes bookings, Booking Saved shows two name-only lists: Emailed, and Call (No Email).
+
+**Bring back when** wanted: one list of every affected player, each with phone (email when there is no phone), and an Emailed flag on those already sent the letter. PCT groups, pros and cancelled classes keep their own lines. The Full Schedule's Closing Notifications (2026-12-13) already list a closure's bookings with phones.
+
+## Warn on program edits after classes are booked (Terry, 2026-12-08)
+**Not built.** Saving a program's weekly hours, schedules, sessions or levels changes no bookings and shows no warning; Schedule Session refuses to run while the class has future bookings.
+
+**Bring back when** Terry says yes: on save, with future class bookings, a notice with the count and first date: "N classes are already booked from <date>. Delete them from today forward, then use Schedule Session to book the new times."
+
 ## Superseded by RTC-18 (2026-12-05)
 - **Audit delete functionality** (Terry, 2026-12-02): RTC-18 decided every delete path. Bookings, most content rows, images and documents hard delete; only `SiteProgram`, `PctGroup`, `Event` and `CourtRate` keep a hidden `IsDeleted`; a booking delete leaves only a `BookingAudit` row. Retention, purges and seasonal rollups remain open if the club ever needs them.
 - **Series gaps: check and fill** (Terry, 2026-12-05): dropped. A series has no gap logic; to redo the rest of a session, staff delete from a date forward and run Schedule Session again, or book by hand.

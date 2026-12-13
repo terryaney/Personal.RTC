@@ -1,0 +1,94 @@
+﻿@page
+@inject IPageInformation PageInformation
+@inject Models.Configuration.RtcService RtcService
+@{
+	PageInformation.Title = "Outdoor Site";
+}
+
+<div class="page-header"><h1>Outdoor Site</h1></div>
+
+
+<div class="row">
+	<div class="col-sm-12">
+		<p>@Html.Raw(RtcService.Configuration.Outdoor.StartDate)</p>
+        <p>Information for the @(RtcService.Configuration.CurrentYear) season can be found in the <a href="~/Documents/Outdoor_Brochure.pdf" target="_blank">Summer Brochure</a>.  Registration for Summer Classes begin @RtcService.Configuration.Outdoor.RegistrationStart. Call the Indoor Site at (507) 288-4851 @(!string.IsNullOrEmpty(RtcService.Configuration.Outdoor.RegistrationEnd) ? $"until {RtcService.Configuration.Outdoor.RegistrationEnd}" : "") to register for Summer class registration.</p>
+        @if (RtcService.Configuration.Outdoor.MembershipDues.FirstOrDefault(i => i.Key == "Guest Fee") != null )
+        {
+            var guestFee = RtcService.Configuration.Outdoor.MembershipDues.FirstOrDefault(i => i.Key == "Guest Fee").Value;
+            <p>Public is welcome to reserve courts with a @guestFee guest fee. Programs, lessons, and leagues are also available at an additional cost.</p>
+        }
+
+		<table class="table table-bordered table-condensed">
+			<thead>
+				<tr>
+					<th>Hours of Operation</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var row in RtcService.Configuration.Outdoor.HoursOfOperation)
+				{
+					<tr>
+						<td>@Html.Raw(row.Key)</td>
+						<td>@Html.Raw(string.Join("<br/>", row.Values))</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<ul class="nav nav-tabs" role="tablist">
+	<li role="presentation" class="active"><a href="#tabFacilities" role="tab" data-toggle="tab" class="text-center">Facility</a></li>
+	<li role="presentation"><a href="#tabMembership" role="tab" data-toggle="tab" class="text-center">Membership</a></li>
+</ul>
+<div class="tab-content">
+	<div role="tabpanel" class="tab-pane fade in active" id="tabFacilities">
+        <div class="col-sm-8">
+            <img src="~/img/Facility.Outdoor.png" class="img-responsive" />
+            <br />
+        </div>
+        <div class="col-sm-4">
+            <address>
+                <strong>RTC - Outdoor Site</strong><br />
+                Kutzky Park, 13th Ave. & 2nd St. NW<br />
+                Rochester MN, 55906<br />
+                <abbr title="Phone">P:</abbr>(507) 281-6186<br />
+                <br />
+                <a target="_Blank" href="http://maps.google.com/maps?q=13th%20Ave%20NW%20%26%202nd%20St%20NW%2C%20Rochester%2C%20MN%2055901&amp;ll=44.028046%2C-92.483740&amp;spn=0.010925%2C0.024916&amp;hl=en">see map</a> | <a target="_Blank" href="http://local.live.com/default.aspx?v=2&amp;cp=rb3y5678smj6&amp;style=o&amp;lvl=2&amp;scene=3934162&amp;sp=aN.rb3ss178sr1f_13th%2520Ave%2520NW%2520%2526%25202nd%2520St%2520NW%252c%2520Rochester%252c%2520MN%252055901%252c%2520United%2520States___">bird's eye view</a>
+            </address>
+            <ul>
+                <li>11 new hard courts!</li>
+                <li>Clubhouse</li>
+                <li>Visit <a href="https://www.raisethenet.org/kutzky/" target="_blank">Raise the Net</a> for current updates</li>
+            </ul>
+        </div>
+		<br />
+	</div>
+	<div role="tabpanel" class="tab-pane fade" id="tabMembership">
+		<p>Membership includes court fees and reservation privileges. Note that if you are a member of the Indoor Site, you have membership privileges at Outdoor Site and do not need to purchase a membership.</p>
+		<table class="table table-condensed table-bordered table-striped table-centered">
+			<thead>
+				<tr>
+					<th colspan="5">Membership Fees <sup>1</sup></th>
+				</tr>
+				<tr>
+					@foreach (var m in RtcService.Configuration.Outdoor.MembershipDues)
+					{
+						<th>@m.Key</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					@foreach (var m in RtcService.Configuration.Outdoor.MembershipDues)
+					{
+						<td style="text-align: center;">@m.Value</td>
+					}
+				</tr>
+			</tbody>
+		</table>
+		<p><sup>1</sup> Membership prices do not include sales tax.</p>
+	</div>
+</div>
+

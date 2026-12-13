@@ -1,0 +1,206 @@
+﻿@page
+@model IndexModel
+@inject IPageInformation PageInformation
+@{
+	PageInformation.Title = "Home";
+}
+<div class="page-header">
+	<h1>Welcome to RTC - Open to Public</h1>
+</div>
+
+<div class="row">
+    <div class="col-sm-12">
+        <p>Programs available for all levels and ages (4y-90y!). Memberships and public options available. We welcome you to Tennis, Fitness, and Fun!</p>
+    </div>
+    <div class="col-sm-8">
+		<div style="margin-top: 30px;" id="home-carousel" class="carousel slide" data-ride="carousel">
+			<!-- Indicators -->
+			<ol class="carousel-indicators">
+				<li data-target="#home-carousel" data-slide-to="0" class="active"></li>
+				<li data-target="#home-carousel" data-slide-to="1"></li>
+				<li data-target="#home-carousel" data-slide-to="2"></li>
+				<li data-target="#home-carousel" data-slide-to="3"></li>
+				<li data-target="#home-carousel" data-slide-to="4"></li>
+				<li data-target="#home-carousel" data-slide-to="5"></li>
+                <li data-target="#home-carousel" data-slide-to="6"></li>
+            </ol>
+
+			<!-- Wrapper for slides -->
+			<div class="carousel-inner" role="listbox">
+				<div class="item active">
+					<img src="~/img/Gallery.HomeImage7.png">
+					<div class="carousel-caption">RTC Outdoor Site - Courts</div>
+				</div>
+				<div class="item">
+					<img src="~/img/Gallery.HomeImage2.jpg">
+					<div class="carousel-caption">RTC Indoor Site</div>
+				</div>
+				<div class="item">
+					<img src="~/img/Gallery.HomeImage3.jpg">
+					<div class="carousel-caption">RTC Indoor Site - Courts</div>
+				</div>
+				<div class="item">
+					<img src="~/img/Gallery.HomeImage4.jpg">
+					<div class="carousel-caption">RTC Indoor Site - Pro Shop</div>
+				</div>
+				<div class="item">
+					<img src="~/img/Gallery.HomeImage5.jpg">
+					<div class="carousel-caption">RTC Indoor Site - Pro Shop</div>
+				</div>
+				<div class="item">
+					<img src="~/img/Gallery.HomeImage6.jpg">
+					<div class="carousel-caption">RTC Indoor Site - Pro Shop</div>
+				</div>
+                <div class="item">
+                    <img src="~/img/Gallery.HomeImage1.jpg">
+                    <div class="carousel-caption">RTC Indoor Site - Courts</div>
+                </div>
+            </div>
+
+			<!-- Controls -->
+			<a class="left carousel-control" href="#home-carousel" role="button" data-slide="prev">
+				<span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+				<span class="sr-only">Previous</span>
+			</a>
+			<a class="right carousel-control" href="#home-carousel" role="button" data-slide="next">
+				<span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
+				<span class="sr-only">Next</span>
+			</a>
+		</div>
+	</div>
+	<div class="col-sm-4">
+		<div class="col-sm-6"><a href="https://www.facebook.com/RochesterTennisConnectionRTC/" target="_blank"><img class="img-responsive" src="~/img/facebook.png" /></a></div>
+		<div class="col-sm-6"><a href="https://www.instagram.com/rochestertennisconnection/" target="_blank"><img class="img-responsive" src="~/img/instagram.png" /></a></div>
+		<img style="padding-top: 10px;padding-bottom: 10px;" class="img-responsive" src="~/img/Ad.ad_RTCLogoVertical.png" />
+
+		@if (false && !Model.Subscribed)
+		{
+			<div class="panel panel-default panel-dashboard">
+				<div class="panel-heading">
+					<h3 class="panel-title">Subscribe to Our Newsletter</h3>
+				</div>
+				<div class="panel-body">
+					<form method="post">
+						<div asp-for="SubscribeEmail"></div>
+						<button type="submit" class="btn btn-primary">Subscribe</button>
+					</form>
+					<div camelot-validation-summary="All"></div>
+				</div>
+			</div>
+		}
+
+		@if (Model.Subscribed)
+		{
+			<div class="alert alert-success" role="alert">You have successfully subscribed to our newsletter!</div>
+		}
+	</div>
+</div>
+
+<div class="row pt-5">
+	<div class="col-sm-6">
+        <div class="panel panel-default panel-dashboard">
+			<div class="panel-heading">
+				<h3 class="panel-title">Indoor Site</h3>
+			</div>
+			<div class="panel-body match">
+				<p>The <a asp-page="Facilities/Indoor">Indoor Site</a> is a 6 court indoor tennis facility. Open to the public, with free rental of racquets and balls. A full service pro shop is available, including racquets, racquet restringing, shoes and clothing available for purchase. Courts available for play year round. Located on Second Street one mile west of Saint Mary's Hospital.</p>
+                <div class="bs-callout bs-callout-primary">
+                    <p>Information for the @(Model.RtcService.Configuration.CurrentYear)-@(Model.RtcService.Configuration.CurrentYear + 1) season can be found in the <a href="~/Documents/Indoor_Brochure.pdf" target="_blank">Indoor Brochure</a>. Registration for Fall Classes begin @Model.RtcService.Configuration.Indoor.RegistrationStart.  Call the Indoor Site at (507) 288-4851 @(!string.IsNullOrEmpty(Model.RtcService.Configuration.Indoor.RegistrationEnd) ? $"until {Model.RtcService.Configuration.Indoor.RegistrationEnd}" : "") to register for Fall classes.</p>
+                    <p style="display: none;">For a detailed list of all the JD (Beginner thru Advanced) classes, click <a asp-page="Schedules/Program" asp-route-id="Junior.JD" asp-route-location="Indoor">here</a>.  <b style="color: red;">Before school trial offer classes listed in red.</b></p>
+                </div>
+            </div>
+		</div>
+	</div>
+	<div class="col-sm-6">
+        <div class="panel panel-default panel-dashboard-danger">
+			<div class="panel-heading">
+				<h3 class="panel-title">Outdoor Site</h3>
+			</div>
+			<div class="panel-body match">
+                <p><a asp-page="Facilities/Outdoor">Rochester Tennis Center</a>, owned by the City of Rochester, is staffed by Tennis Connection staff in the summer and is one of the top outdoor facilities in the state with 14 newly refurbished courts, a club house with snacks, beverages and locker rooms, as well as a picnic area.</p>
+                <div class="bs-callout bs-callout-danger">
+                    <p>Information for the @(Model.RtcService.Configuration.CurrentYear) season can be found in the <a href="~/Documents/Outdoor_Brochure.pdf" target="_blank">Summer Brochure</a>.  Registration for Summer Classes begin @Model.RtcService.Configuration.Outdoor.RegistrationStart. Call the Indoor Site at (507) 288-4851 @(!string.IsNullOrEmpty(Model.RtcService.Configuration.Outdoor.RegistrationEnd) ? $"until {Model.RtcService.Configuration.Outdoor.RegistrationEnd}" : "") to register for Summer class registration.@(!string.IsNullOrEmpty(Model.RtcService.Configuration.Outdoor.RegistrationEnd) ? $"  After {Model.RtcService.Configuration.Outdoor.RegistrationEnd}, call the Outdoor Site at (507) 281-6186." : "")</p>
+                </div>
+			</div>
+		</div>
+	</div>
+	
+    <div asp-if="Model.RtcService.Configuration.Updates != null" class="col-sm-12">
+		<div class="panel panel-default">
+			<div class="panel-heading"><h3 class="panel-title">RTC Updates!</h3></div>
+			<div class="panel-body">
+                @{
+                    var updates = Model.RtcService.Configuration.Updates.Where(u => (u.Start == null || DateTime.Now > u.Start) && (u.End == null || DateTime.Now < u.End));
+
+                    <div class="col-sm-6">
+
+                        @foreach (var row in updates.Where((u, i) => i % 2 == 0))
+                        {
+                        <div class="panel panel-default @( row.Style ?? "panel-dashboard" )">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">@row.Title</h3>
+                            </div>
+                            <div class="panel-body">
+                                @foreach (var content in row.Content)
+                                {
+                                    if (content.Key == "li")
+                                    {
+                                        <ul>
+                                            @foreach (var i in content.Values)
+                                            {
+                                                <li style="margin-bottom: 0">@Html.Raw(Model.RtcService.EnsureUrlContent(i))</li>
+                                            }
+                                        </ul>
+                                    }
+                                    else if (content.Key == "p")
+                                    {
+                                        <p>@Html.Raw(Model.RtcService.EnsureUrlContent(string.Join("<br/>", content.Values)))</p>
+                                    }
+                                    else if (content.Key == "img")
+                                    {
+                                        <p><img class="img-responsive" src="@Model.RtcService.EnsureUrlContent( content.Values[ 0 ] )" /></p>
+                                    }
+                                }
+                            </div>
+                        </div>
+                        }
+
+                    </div>
+                }
+                <div class="col-sm-6">
+
+                    @foreach (var row in updates.Where((u, i) => i % 2 == 1))
+                    {
+                        <div class="panel panel-default @( row.Style ?? "panel-dashboard" )">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">@row.Title</h3>
+                            </div>
+                            <div class="panel-body">
+                                @foreach (var content in row.Content)
+                                {
+                                    if (content.Key == "li")
+                                    {
+                                        <ul>
+                                            @foreach (var i in content.Values)
+                                            {
+                                                <li style="margin-bottom: 0">@Html.Raw(Model.RtcService.EnsureUrlContent(i))</li>
+                                            }
+                                        </ul>
+                                    }
+                                    else if (content.Key == "p")
+                                    {
+                                        <p>@Html.Raw(Model.RtcService.EnsureUrlContent(string.Join("<br/>", content.Values)))</p>
+                                    }
+                                    else if (content.Key == "img")
+                                    {
+                                        <p><img class="img-responsive" src="@Model.RtcService.EnsureUrlContent( content.Values[ 0 ] )" /></p>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+		</div>
+	</div>
+</div>

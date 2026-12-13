@@ -99,7 +99,7 @@ Terry approves, and fully understands, every pattern before it goes into the pro
 - **Builds while iterating:** on small changes, decide from the risk whether a build is worth it, and usually skip it: Terry's F5 restart builds anyway. Build for a new feature, a larger change, or at the start of a session's work.
 - **Browser checks:** for small iterations, tell Terry what to look at. Check in a browser only for a first build of a new feature or pattern, script behaviour that can't be confirmed from the code, a bug that can't be confirmed otherwise, or when Terry asks. A preview server runs the same `src/bin` as F5, so stop it before ending the turn.
 - **Next session:** "Start here" at the top of RTC-08 is the prompt. Keep it current (where it stands, what's next, what to read) whenever that changes and before ending a session's work, and never clear it, so Terry starts a new session with "read current checklist and continue". It never sends approved work back for review, nor asks to "review before committing".
-- **Terry's notes in RTC-08 (2026-12-05):** never delete anything from "Next from Claude" without Terry's approval. Replies and plan links go under his notes, which stay word for word.
+- **Terry's notes in RTC-08 (2026-12-05):** never delete anything from "Later from Claude" without Terry's approval. Replies and plan links go under his notes, which stay word for word.
 - **Side work:** work outside the current workflow, such as a side plan Terry asks for mid-session, is reviewed and approved in the same session rather than handed to the next one.
 
 ## Out of scope for version 1

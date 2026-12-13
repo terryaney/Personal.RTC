@@ -40,7 +40,7 @@ For 2 and 3, also ask for whatever the section lists as needed that he hasn't gi
 1. Ask him for the idea if he hasn't given it.
 2. Check RTC-12 for whether it's already decided, built or listed for later, and say which.
 3. Answer briefly: whether it fits, what it touches (the rules, the comparison, the dialog), roughly how big it is, and your recommendation. Push back if a simpler route exists.
-4. Once he agrees, record it in RTC-12 and add it to RTC-08's "Next from Claude" or "Later".
+4. Once he agrees, record it in RTC-12 and add it to RTC-08's "Later from Claude" or "Later (not blocking)".
 
 ## 2. Audit an import
 
