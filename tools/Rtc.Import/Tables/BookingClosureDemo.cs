@@ -4,7 +4,7 @@ namespace Rtc.Import.Tables;
 
 internal static class BookingClosureDemo
 {
-	private const string Reason = "Indoor maintenance (Bookings CSV demo)";
+	private const string Reason = "Court maintenance";
 
 	internal static async Task<IReadOnlyList<DateOnly>> SeedAsync( RtcDbContext db, CancellationToken token )
 	{

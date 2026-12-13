@@ -86,8 +86,29 @@
       "stopAtEntry": false
     },
     {
-      "name": "Rtc.Import",
+      "name": "Site for Phone",
       "presentation": { "order": 5 },
+      "type": "coreclr",
+      "request": "launch",
+      "logging": { "moduleLoad": false },
+      "preLaunchTask": "PHONE URL (this tab)",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0/Rtc.Web.dll",
+      "cwd": "${workspaceFolder}/src",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://0.0.0.0:5064"
+      },
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "\\bNow listening on:\\s+http://0\\.0\\.0\\.0:(\\d+)",
+        "uriFormat": "http://localhost:%s/",
+        "killOnServerStop": true
+      },
+      "stopAtEntry": false
+    },
+    {
+      "name": "Rtc.Import",
+      "presentation": { "order": 6 },
       "type": "coreclr",
       "request": "launch",
       "logging": { "moduleLoad": false },

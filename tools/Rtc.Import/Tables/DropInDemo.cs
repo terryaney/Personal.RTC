@@ -8,7 +8,8 @@ internal static class DropInDemo
 	private const string Slug = "johns-45-group-demo";
 	private const int CourtNumber = 5;
 
-	internal static async Task<int> SeedAsync( RtcDbContext db, CancellationToken token )
+	/// <param name="keepFree">When given, receives the program's court slots instead of bookings being added, so the demo can schedule them live.</param>
+	internal static async Task<int> SeedAsync( RtcDbContext db, CancellationToken token, ISet<(int CourtId, DateOnly Date, int Slot)>? keepFree = null )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync( token );
 		var source = await db.SitePrograms.AsNoTracking().SingleAsync( p => p.Site.Code == "indoor" && p.Slug == "live-ball-games" && !p.IsDeleted, token );
@@ -43,6 +44,13 @@ internal static class DropInDemo
 			{
 				if ( date.DayOfWeek != DayOfWeek.Tuesday || !hours.For( source.SiteId, date ).Ranges.Any( h => h.Opens <= start && end <= h.Closes ) ) continue;
 				if ( await db.BookingSlots.AnyAsync( s => s.CourtId == court.Id && s.Date == date && s.Slot * 30 < end.Hour * 60 + end.Minute && ( s.Slot + 1 ) * 30 > start.Hour * 60 + start.Minute, token ) ) continue;
+				if ( keepFree is not null )
+				{
+					var from = ( start.Hour * 60 + start.Minute ) / BookingSegment.SlotMinutes;
+					var until = ( end.Hour * 60 + end.Minute + BookingSegment.SlotMinutes - 1 ) / BookingSegment.SlotMinutes;
+					for ( var slot = from; slot < until; slot++ ) keepFree.Add( ( court.Id, date, slot ) );
+					continue;
+				}
 				series ??= new BookingSeries { SiteId = source.SiteId, FirstDate = date, Start = start, End = end, Type = BookingType.Program, SiteProgram = program, ProgramName = Name, Weekdays = RateDays.Tuesday, CreatedAt = now, CreatedBy = "import" };
 				series.LastDate = date;
 				var booking = new Booking { SiteId = source.SiteId, Date = date, Start = start, End = end, Type = BookingType.Program, Series = series, SiteProgram = program, ProgramName = Name, CreatedAt = now, CreatedBy = "import" };

@@ -179,8 +179,8 @@ Used once a season to put the new brochure's prices, dues, programs and hours on
 For front desk staff (the Bookings role) and Admins.
 
 ## Where things are
-- **Court schedule:** the Courts link for each site (Indoor or Outdoor). Signed in, you always see the **Full Schedule**: courts across the top, half hours down the side, every booking with every name.
-- **The public** see only **Open Times**: a bar per court showing when it's free. They never see guests' names, and they see a member's name only if that member has **Display My Name on Reservations** turned on.
+- **Court schedule:** the Courts link for each site (Indoor or Outdoor) opens the **Full Schedule**: courts across the top, half hours down the side, every booking. Signed in, you see every name and can book.
+- **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see guests' names, and they see a member's name only if that member has **Display My Name on Reservations** turned on. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
 - **Your name menu** (top right when signed in): Staff Dashboard, Edit for the page you're on, **Close Now** / **Reopen**, and Sign Out.
 - **Admin areas:** each site's **Seasons & Hours** (open hours and closures), **Booking Details** (rates), **PCT Groups**; and under Club: **Members** and **Reports**.
 

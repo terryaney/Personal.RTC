@@ -64,14 +64,17 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 			report.Table( "Sample households", householdMembers, "Members added" ).Row( householdMembers );
 			var groups = PctGroupSeed.Seed( members, await db.Sites.ToListAsync( cancellationToken ), db, report );
 			// Must run before the sample bookings, which leave out court times the demo already holds.
-			var dropIns = await DropInDemo.SeedAsync( db, cancellationToken );
+			var dropInSlots = new HashSet<(int CourtId, DateOnly Date, int Slot)>();
+			await DropInDemo.SeedAsync( db, cancellationToken, dropInSlots );
 			report.Table( "Indoor drop-in demo", null, "Program", "Source", "Schedule", "Bookings added" )
-				.Row( "John's 4.5 Group (Demo)", "Indoor Live Ball Games", "Tuesday 5:30pm, Indoor Court 5, from today through the Indoor season", dropIns );
-			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
+				.Row( "John's 4.5 Group (Demo)", "Indoor Live Ball Games", "Tuesday 5:30pm, Indoor Court 5 kept free through the Indoor season for the live demo", 0 );
+			await SampleBookingImport.ImportAsync( members, groups, dropInSlots, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
 			var closureDates = await BookingClosureDemo.SeedAsync( db, cancellationToken );
 			var closureReport = report.Table( "Bookings CSV demo", closureDates.Count, "Site", "Date", "Status" );
 			foreach ( var date in closureDates ) closureReport.Row( "Indoor", date, "Cancelled by closure" );
+			var photoDay = await PhotoUploadDemo.SeedAsync( db, cancellationToken );
+			report.Table( "Photo upload demo", null, "Event", "First day" ).Row( PhotoUploadDemo.Title, photoDay );
 		}
 
 		var reportPath = Path.Combine( dataPath, "import-report.md" );

@@ -94,6 +94,37 @@
 	</div>
 </section>
 
+<section class="rtc-section" id="membership" aria-labelledby="members-title">
+	<div class="container">
+		<div class="rtc-head">
+			<h2 id="members-title">Membership</h2>
+			<span class="text-secondary">@( indoor ? "Indoor and Outdoor" : "Outdoor only" )</span>
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="col-lg-6">
+				<span class="rtc-label">@Model.Membership.Period</span>
+				<partial name="Public/_PriceList" model="Model.Membership.Lines" />
+			</div>
+			<div class="col-lg-6">
+				@if ( indoor )
+				{
+					<div class="rtc-prog-col mb-4">
+						<h3>Member Benefits</h3>
+						<ul class="rtc-link-list">
+							<li>Reduced court fees, charged to your account</li>
+							<li>Permanent Court Time</li>
+							<li>League and USTA matches at a reduced rate</li>
+							<li>Reduced rates on programs and activities</li>
+							<li>Membership at the <a href="~/outdoor">Outdoor Site</a> too</li>
+						</ul>
+					</div>
+				}
+				<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", notesHtml ) )" />
+			</div>
+		</div>
+	</div>
+</section>
+
 <section class="rtc-section rtc-section--mist" id="court-time" aria-labelledby="fees-title">
 	<div class="container">
 		<div class="rtc-head">
@@ -150,37 +181,6 @@
 						<p class="rtc-text mb-0">For news about the courts, see <a href="https://www.raisethenet.org/kutzky/" target="_blank" rel="noopener">Raise the Net</a>.</p>
 					</div>
 				}
-			</div>
-		</div>
-	</div>
-</section>
-
-<section class="rtc-section" id="membership" aria-labelledby="members-title">
-	<div class="container">
-		<div class="rtc-head">
-			<h2 id="members-title">Membership</h2>
-			<span class="text-secondary">@( indoor ? "Indoor and Outdoor" : "Outdoor only" )</span>
-		</div>
-		<div class="row g-4 g-lg-5">
-			<div class="col-lg-6">
-				<span class="rtc-label">@Model.Membership.Period</span>
-				<partial name="Public/_PriceList" model="Model.Membership.Lines" />
-			</div>
-			<div class="col-lg-6">
-				@if ( indoor )
-				{
-					<div class="rtc-prog-col mb-4">
-						<h3>Member Benefits</h3>
-						<ul class="rtc-link-list">
-							<li>Reduced court fees, charged to your account</li>
-							<li>Permanent Court Time</li>
-							<li>League and USTA matches at a reduced rate</li>
-							<li>Reduced rates on programs and activities</li>
-							<li>Membership at the <a href="~/outdoor">Outdoor Site</a> too</li>
-						</ul>
-					</div>
-				}
-				<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", notesHtml ) )" />
 			</div>
 		</div>
 	</div>

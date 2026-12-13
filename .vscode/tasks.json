@@ -74,6 +74,16 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "PHONE URL (this tab)",
+      "hide": true,
+      "dependsOn": [ "debug Rtc.Web" ],
+      "type": "process",
+      "command": "pwsh",
+      "args": [ "-NoProfile", "-File", "${workspaceFolder}/.vscode/phone-url.ps1" ],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": false, "clear": true, "showReuseMessage": false },
+      "problemMatcher": []
+    },
+    {
       "label": "debug Rtc.Import",
       "hide": true,
       "type": "process",

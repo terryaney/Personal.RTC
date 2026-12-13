@@ -311,7 +311,7 @@ Each pattern below is approved; build anything like it the same way and ask befo
 
 ## 47. Member management, Guest Audit and presentation modes
 - `Member` is the person; a `Membership` row is membership at one site (none = Guest there). Reports and booking snapshots use the booking-time flag.
-- Presentation choices are Admin-only browser cookies, not authorization; the menu partial checks the Admin role itself, and forms post the mode they were drawn in.
+- Presentation choices are Admin-only browser cookies, not authorization; the menu partial checks the Admin role itself, and forms post the mode they were drawn in. The partial is the last thing in each menu, with the prototype links indented under its header.
 - Guest merge moves every reference in one transaction and deletes the duplicate; only a person with no membership merges into one with. Links into a person carry a `returnUrl` that `MemberModel.BackUrlFor` accepts only for Members or Guest Audit.
 - A PCT group can't save with a member lacking that site's membership, and a membership can't be removed while its person is in that site's PCT group.
 
