@@ -29,7 +29,11 @@ Home Page
 2. For 'Tommorrow/Today' section, lets put that BEFORE 'This Week', 'We Had a Blast' section remains afterwards
 
 Admin Dashboard
-1. Reports - lets add two more reports, clicking them in the table simply shows a boostrap modal saying integration pending or something.  'CSV Export to SQUARE' and 'CSV Export to QuickBooks'
+1. Reports - lets add two more reports, clicking them in the table simply shows a boostrap modal saying integration pending or something.  'CSV Export to SQUARE' and 'CSV Export to QuickBooks'.  Add one more before these two, 'Booking Audit' - Displays any booking changes that would have reduced the cost of a booking.  Again with a modal of 'to be implemented'.
+2. Callout in staff text - markdown way for staff to mark a block as a callout, so it renders with a CSS class the site styles (the green Please Take Note look). Standard markdown's blockquote (`> text`) should render as that callout with no new syntax, listed in the Formatting pane as Callout; a new command (`[text](callout)`) would be inline only.
+3. Programs
+- Beofore 'Cost and Membership' section, after the name's section, move the 'Do not List Class Publicly' switch, then under it put the 'Record Drop In Names' switch.
+- If Drop In toggled on, we need  to enable an input of the maximum number of drop-in attendees allowed for that program.  Members stating they want to come via online reservations mentioned below would obey this value.
 
 Mobile Images
 1. Is there a button prominent on mobile when event is happening that logged in 'content' users can immediately find to upload images?  Multi image mobile upload?
@@ -45,6 +49,8 @@ Demo Presentation
 
 
 ## Later from Claude (in this order)
+
+4. Guest to Member Merge - Do we want/need?
 
 5. **Phase 5, cutover:** email through the club's Zoho account (Azure email service as fallback; SPF, DKIM), Hosting Bundle, staging site, club content review, swap `/rtc`, keep `/rtc-old` 30 days, and set up the court display shortcut ([RTC-02 Phases](../AgentGuidelines/RTC-02-Platform-Migration.md#phases), which has the shortcut's flags).
 

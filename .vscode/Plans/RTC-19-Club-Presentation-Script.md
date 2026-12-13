@@ -167,6 +167,7 @@ If the courts look quiet at demo time, save the sheet for the admin section: onc
 | Please check every page: prices, programs, dates and wording | 1 |
 | Where would the court screen go, and what runs it? | Court display details |
 | Back-to-back classes: one block or separate hours? Any class off the half hour? | 19, 13 |
+| Where do you post updates first: Facebook, Instagram or this site? Should the site show a Facebook or Instagram feed, or should those link to the site? | Social feeds |
 
 Save the rest of [RTC-10](RTC-10-Club-Review.md) (4 to 8, 10 to 12 and 14 to 18) for the admin session or a list by email.
 
