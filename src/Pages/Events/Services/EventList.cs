@@ -12,7 +12,7 @@ public static partial class EventList
 	public enum Status { Upcoming, Now, Past }
 
 	/// <summary>One dated occurrence.</summary>
-	/// <param name="Photos">The Thumbnail when it isn't in the gallery, then the gallery in order.</param>
+	/// <param name="Photos">The gallery in order; the Thumbnail is only in it when staff put it there too.</param>
 	/// <param name="Lead">The Thumbnail, else the gallery's first, else the first photo of the event's latest earlier date that has one; null draws the court.</param>
 	/// <param name="IsLatest">The event's last date, which <c>/events/{slug}</c> shows; every other date has its year's page.</param>
 	/// <param name="SummaryHtml">The rendered Closing Summary once the last day has passed; empty otherwise.</param>
@@ -70,15 +70,10 @@ public static partial class EventList
 				var gallery = galleries[ occurrence.Id ].ToList();
 				var thumbnail = occurrence.Image is { } image ? image : null;
 				var photos = new List<Photo>( gallery.Select( ToPhoto ) );
-				if ( thumbnail is not null && gallery.All( m => m.Id != thumbnail.Id ) )
-				{
-					photos.Insert( 0, ToPhoto( thumbnail ) );
-				}
-
 				var lead = thumbnail is not null ? ToPhoto( thumbnail ) : photos.FirstOrDefault() ?? previous;
 
 				dates.Add( For( linked, occurrence, photos, lead, i == ordered.Count - 1, texts, pathBase, today ) );
-				previous = photos.FirstOrDefault() ?? previous;
+				previous = ( thumbnail is not null && gallery.All( m => m.Id != thumbnail.Id ) ? lead : photos.FirstOrDefault() ) ?? previous;
 			}
 		}
 

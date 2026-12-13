@@ -1,7 +1,7 @@
 import { esc } from "../shared/dom.js";
 import { placeCourts } from "./court-pager.js";
 
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; covered?: boolean; shade?: boolean; part?: boolean; }
 export interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; earliest: number | null; }
 
 /** A booking being made, drawn over its courts in the grid; `court` is the court number and times are minutes after midnight. */
@@ -77,8 +77,8 @@ export function renderSchedulePreview( host: HTMLElement, view: ScheduleView | n
 		...b,
 		row: Math.max( b.row - start, 2 ),
 		rowEnd: Math.min( b.rowEnd, end + 2 ) - start,
-		cutTop: b.row < start + 2,
-		cutBottom: b.rowEnd > end + 2,
+		cutTop: b.cutTop || b.row < start + 2,
+		cutBottom: b.cutBottom || b.rowEnd > end + 2,
 		booking: null,
 		say: null,
 		drags: false
@@ -112,16 +112,17 @@ export const scheduleHtml = ( view: ScheduleView, readOnly = false ): string => 
 
 	const blocks = view.blocks.map( b => {
 		const repeat = b.repeats ? "<span class=\"rpt\" aria-hidden=\"true\">↻</span>" : "";
-		const head = b.siteClosure && !readOnly
+		const title = `<b>${ esc( b.title ) }${ repeat }</b>`;
+		const head = b.shade ? "" : b.siteClosure && !readOnly
 			? `<b><button type="button" class="rtc-bk-open stretched-link" data-bs-toggle="modal" data-bs-target="#rtcSiteClosure" data-times="${ esc( b.times ) }" data-reason="${ esc( b.who ?? "" ) }" data-exception="${ b.exceptionId ?? "" }">Closed</button></b>`
 			: b.booking === null
-			? `<b>${ esc( b.title ) }${ repeat }</b>`
-			: `<b>${ esc( b.title ) }${ repeat }</b><button type="button" class="rtc-bk-edit" data-open-booking="${ b.booking }" data-open-series="${ b.repeats && !b.ended }" aria-label="Edit ${ esc( b.say ?? "" ) }" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>${ b.names ? `<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="${ b.booking }" aria-label="Record Who Showed Up: ${ esc( b.say ?? "" ) }" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>` : "" }`;
+			? title
+			: `${ title }<button type="button" class="rtc-bk-edit" data-open-booking="${ b.booking }" data-open-series="${ b.repeats && !b.ended }" aria-label="Edit ${ esc( b.say ?? "" ) }" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>${ b.names ? `<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="${ b.booking }" aria-label="Record Who Showed Up: ${ esc( b.say ?? "" ) }" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>` : "" }`;
 
 		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"` : "\"";
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
-			${ head }<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.covered ? " is-covered" : "" }${ b.shade ? " is-shade" : "" }${ b.part ? " is-part" : "" }${ b.part && b.columnEnd < view.courts.length + 2 ? " is-part-r" : "" }${ b.rowEnd - b.row === 1 ? " is-short" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+			${ head }${ b.shade ? "" : `<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }` }
 		</div>`;
 	} ).join( "" );
 

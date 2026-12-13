@@ -83,6 +83,15 @@ public static partial class ProImport
 		[ "Butorac.Jeff" ] = ( null, 2002 )
 	};
 
+	/// <summary>Names that replace the index card's, by page (Terry, 2026-12-13).</summary>
+	private static readonly Dictionary<string, string> nameFixes = new( StringComparer.OrdinalIgnoreCase )
+	{
+		[ "Staniszewska.Korni" ] = "Korni Staniszewska"
+	};
+
+	/// <summary>Pages moved to a set place in the Pros order, from 0 (Terry, 2026-12-13).</summary>
+	private static readonly (string Page, int Place)[] placed = [ ( "Staniszewska.Korni", 1 ) ];
+
 	private sealed record NewPro( string Slug, string Name, string Photo, int? StartYear, string? Education, string Bio );
 
 	/// <summary>Pros on the club's Staff sheet with no old-site page (Terry, 2026-11-29); added after the old site's pros, with a stock photo from Import:ProPhotosPath (Terry, 2026-11-30).</summary>
@@ -130,6 +139,17 @@ public static partial class ProImport
 				m.Groups[ "photo" ].Value,
 				[ .. ItemPattern().Matches( m.Groups[ "items" ].Value ).Select( i => i.Groups[ "text" ].Value ) ] ) )
 			.ToList();
+
+		foreach ( var ( page, place ) in placed )
+		{
+			if ( cards.FindIndex( c => c.Page.Equals( page, StringComparison.OrdinalIgnoreCase ) ) is var at and >= 0 )
+			{
+				var card = cards[ at ];
+				cards.RemoveAt( at );
+				cards.Insert( Math.Min( place, cards.Count ), card );
+				table.Moved( "Pros/Index.cshtml", card.Name, $"Moved to place {place + 1} in the Pros order (Terry, 2026-12-13)" );
+			}
+		}
 
 		foreach ( var page in pages.Where( p => !cards.Any( c => c.Page.Equals( p, StringComparison.OrdinalIgnoreCase ) ) ) )
 		{
@@ -258,7 +278,7 @@ public static partial class ProImport
 			var row = new Pro
 			{
 				Slug = Slug( card.Page ),
-				Name = card.Name,
+				Name = nameFixes.GetValueOrDefault( card.Page ) ?? card.Name,
 				Role = profile.Role,
 				StartYear = profile.StartYear,
 				Birthplace = bio.Value.Facts.GetValueOrDefault( "Birthplace" ),

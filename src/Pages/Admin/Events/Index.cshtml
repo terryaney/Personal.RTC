@@ -6,8 +6,7 @@
 }
 
 @section SubNavActions {
-	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddOneTimeHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club } ), "rtc-i-calendar" )' />
-	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddRecurringHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, recurring = true } ), "admin-i-repeat" )' />
+	<partial name="_ActionButton" model='new ActionButton( ItemModel.AddHeading, Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club } ), "rtc-i-calendar" )' />
 }
 
 @if ( Model.Events.Count == 0 )
@@ -28,17 +27,11 @@ else
 					<tr>
 						<td>
 							<div class="admin-cell-sort">
-								<partial name="_RowMenu" model="@( new RowMenu( row.Title, editUrl, new( "Delete", "id", row.Id, IndexModel.DeleteConfirm( row ), "Delete This Event?" ) ) )" />
-								@{
-									var kind = row.IsRecurring ? ( Icon: "admin-i-repeat", Tip: "Recurring event" ) : ( Icon: "rtc-i-calendar", Tip: "One-time event" );
-								}
-								<span class="admin-chip-icon admin-event-kind" tabindex="0" role="img" aria-label="@kind.Tip" data-bs-toggle="tooltip" data-bs-title="@kind.Tip"><svg aria-hidden="true"><use href="#@kind.Icon" /></svg></span>
+								<partial name="_RowMenu" model="@( new RowMenu( row.Title, editUrl, new( "Delete", "id", row.Id, IndexModel.DeleteConfirm( row ), "Delete This Event?" ),
+									Links: row.PromoteId is { } promoteId ? [ new( "Promote Event", Url.Page( "/Admin/WhatsNew/Event", new { site = AdminSite.Club, occurrence = promoteId } )!, "admin-i-promote" ) ] : null ) )" />
 								<span>
 									<a href="@editUrl" class="admin-row-link">@row.Title</a>
-									@if ( row.IsRecurring )
-									{
-										<span class="d-block small text-body-secondary fw-normal">@row.Occurrences @( row.Occurrences == 1 ? "occurrence" : "occurrences" )</span>
-									}
+									<span class="d-block small text-body-secondary fw-normal">@row.Occurrences @( row.Occurrences == 1 ? "occurrence" : "occurrences" )</span>
 								</span>
 							</div>
 						</td>

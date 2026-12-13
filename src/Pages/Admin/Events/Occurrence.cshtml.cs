@@ -6,7 +6,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
 
-/// <summary>One occurrence of a recurring event; a new one starts with the previous occurrence's text and times.</summary>
+/// <summary>One occurrence of an event; a new one starts with the previous occurrence's text and times.</summary>
 public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
@@ -125,12 +125,12 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 		ViewData[ OccurrenceForm.ViewDataKey ] = Form;
 	}
 
-	/// <returns>False when the route's event isn't a recurring event or the occurrence isn't one of its own.</returns>
+	/// <returns>False when the route's event isn't found or the occurrence isn't one of its own.</returns>
 	private async Task<bool> LoadAsync()
 	{
 		Values = await DataValues.LoadAsync( db );
 
-		if ( await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == EventId && e.IsRecurring && !e.IsDeleted ) is not { } linked ) return false;
+		if ( await db.Events.Include( e => e.Occurrences ).SingleOrDefaultAsync( e => e.Id == EventId && !e.IsDeleted ) is not { } linked ) return false;
 
 		Event = linked;
 		Current = Id is null ? null : linked.Occurrences.SingleOrDefault( o => o.Id == Id );

@@ -10,9 +10,10 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public const string Title = "Events";
 
 	/// <param name="When">The shown occurrence's dates, e.g. "Jun 19-21, 2026": the next one, or the last once all have ended; empty with none.</param>
-	/// <param name="Occurrences">How many occurrences a recurring event has.</param>
+	/// <param name="Occurrences">How many occurrences it has.</param>
 	/// <param name="Promotions">How many What's New promotions its occurrences have, removed with it.</param>
-	public sealed record EventRow( int Id, string Title, bool IsRecurring, string When, int Occurrences, int Promotions, string? Where, bool HasEnded );
+	/// <param name="PromoteId">The next occurrence, when it hasn't ended and has no promotion yet; null otherwise.</param>
+	public sealed record EventRow( int Id, string Title, string When, int Occurrences, int Promotions, string? Where, bool HasEnded, int? PromoteId );
 
 	/// <summary>Upcoming events first, soonest first; then ended events, latest first.</summary>
 	public IReadOnlyList<EventRow> Events { get; private set; } = [];
@@ -25,9 +26,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			{
 				e.Id,
 				e.Title,
-				e.IsRecurring,
 				Where = e.Site != null ? e.Site.Name : e.LocationText,
-				Occurrences = e.Occurrences.Select( o => new { o.Id, o.FirstDate, o.LastDate } ).ToList(),
+				Occurrences = e.Occurrences.Select( o => new { o.Id, o.FirstDate, o.LastDate, Promoted = EventPromotions.Listed( db ).Any( u => u.EventOccurrenceId == o.Id ) } ).ToList(),
 				Promotions = EventPromotions.Listed( db ).Count( u => u.EventOccurrence!.EventId == e.Id )
 			} )
 			.ToListAsync();
@@ -40,8 +40,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 				.FirstOrDefault();
 			var shown = next ?? e.Occurrences.OrderByDescending( o => o.FirstDate?.DayNumber ?? 0 ).FirstOrDefault();
 			return ( Row: new EventRow(
-				e.Id, e.Title, e.IsRecurring, EventDates.Text( shown?.FirstDate, shown?.LastDate ), e.Occurrences.Count, e.Promotions, e.Where,
-				next is null && shown is not null
+				e.Id, e.Title, EventDates.Text( shown?.FirstDate, shown?.LastDate ), e.Occurrences.Count, e.Promotions, e.Where,
+				next is null && shown is not null,
+				next is { Promoted: false } ? next.Id : null
 			), Day: shown?.FirstDate?.DayNumber );
 		} );
 
@@ -73,7 +74,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <returns>The confirm text for deleting <paramref name="row"/>.</returns>
 	public static string DeleteConfirm( EventRow row )
 	{
-		var occurrences = row.IsRecurring && row.Occurrences > 0
+		var occurrences = row.Occurrences > 0
 			? $" This also deletes its {( row.Occurrences == 1 ? "1 occurrence" : $"{row.Occurrences} occurrences" )}."
 			: "";
 

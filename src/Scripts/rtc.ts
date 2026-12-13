@@ -13,6 +13,7 @@ import { startPaymentNeeded } from "./rtc/payment-needed.js";
 import { startCourtDrag } from "./rtc/court-drag.js";
 import { startCloseNow } from "./rtc/close-now.js";
 import { startTitleFits } from "./rtc/title-fit.js";
+import { startWeekPick } from "./rtc/week-pick.js";
 
 startSubmenus();
 startBanners();
@@ -30,3 +31,4 @@ startPaymentNeeded();
 startCourtDrag();
 startCloseNow();
 startTitleFits();
+startWeekPick();

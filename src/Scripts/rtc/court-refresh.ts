@@ -11,7 +11,8 @@ interface Bar { left: string; width: string; times: string; start: string; size:
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
 interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; }
-interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; }
+interface Closing { bookingId: number; title: string; where: string; call: string | null; }
+interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; }
 
 const text = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
@@ -55,8 +56,8 @@ const openHtml = ( view: OpenView ): string => {
 };
 
 /* Mirrors Pages/Courts/_PaymentNeeded.cshtml. */
-const paymentHtml = ( players: PayPlayer[] ): string => {
-	if ( players.length === 0 ) return "";
+const paymentHtml = ( players: PayPlayer[], closings: Closing[] ): string => {
+	if ( players.length === 0 && closings.length === 0 ) return "";
 
 	const item = ( p: PayPlayer, paid: string ): string =>
 		`<button type="button" class="dropdown-item" role="menuitem" ${ p.id === null ? `data-pay-machine="${ p.bookingId }"` : `data-pay-player="${ p.id }"` } data-pay="${ paid }"><svg class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"><use href="#rtc-i-${ paid === "Cash" ? "cash" : "credit" }" /></svg>${ paid }</button>`;
@@ -69,10 +70,25 @@ const paymentHtml = ( players: PayPlayer[] ): string => {
 		<small>${ text( p.where ) }</small>
 	</li>` ).join( "" );
 
-	return `<div class="rtc-pay" role="region" aria-label="Payment Needed">
+	const pay = players.length === 0 ? "" : `<div class="rtc-pay-part">
 		<strong>Payment Needed</strong> <span class="text-secondary">(${ players.length } ${ players.length === 1 ? "payment" : "payments" }; select a payment to record Cash or Credit)</span>
 		<ul>${ rows }</ul>
 	</div>`;
+
+	const closingRows = closings.map( c => `<li>
+		<div class="dropdown d-inline-block">
+			<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">${ text( c.title ) }</button>
+			<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu"><button type="button" class="dropdown-item" role="menuitem" data-open-booking="${ c.bookingId }">Open Booking</button><hr class="dropdown-divider"><button type="button" class="dropdown-item text-danger" role="menuitem" data-closing-cancel="${ c.bookingId }">Cancel Booking</button></div>
+		</div>
+		<small>${ text( c.where ) }</small>${ c.call ? `<div class="rtc-pay-call">${ text( c.call ) }</div>` : "" }
+	</li>` ).join( "" );
+
+	const close = closings.length === 0 ? "" : `<div class="rtc-pay-part">
+		<strong>Closing Notifications</strong> <span class="text-secondary">(${ closings.length } ${ closings.length === 1 ? "booking" : "bookings" } in a closure; select one to open or cancel it)</span>
+		<ul class="rtc-pay-list">${ closingRows }</ul>
+	</div>`;
+
+	return `<div class="rtc-pay" role="region" aria-label="Payment Needed and Closing Notifications">${ pay }${ close }</div>`;
 };
 
 let refreshNow: () => Promise<void> = async () => { };
@@ -124,7 +140,7 @@ export function startCourtRefresh(): void {
 			}
 
 			// Redrawing would close a name's menu under the pointer; the next turn catches up.
-			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.payments );
+			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.payments, data.closings );
 
 			// Mirrors CourtsModel.PaymentsTip.
 			const unpaid = data.payments.length;

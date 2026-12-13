@@ -71,15 +71,44 @@
 	</div>
 }
 
-@if ( !Model.Week.IsEmpty )
+@if ( !Model.Week.IsEmpty || Model.NextWeek.HasDays )
 {
-	<section class="rtc-week" aria-labelledby="week-title">
+	var chevron = "M6 3.5 10.5 8 6 12.5";
+	<section class="rtc-week" id="week" aria-labelledby="week-title" data-week-pick>
 		<div class="container">
 			<div class="rtc-head">
-				<h2 id="week-title">This Week at RTC</h2>
-				<span class="text-secondary">@Model.Week.Dates &middot; @Model.Week.SiteName</span>
+				<h2 id="week-title"><span data-week="this">This Week at RTC</span><span data-week="next" hidden>Next Week at RTC</span></h2>
+				<span class="rtc-week-nav text-secondary">
+					<button type="button" data-week="this" data-week-go="next" aria-label="Show next week, @Model.NextWeek.Dates"><span>@Model.Week.Dates &middot; @Model.Week.SiteName</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="@chevron" /></svg></button>
+					<button type="button" data-week="next" data-week-go="this" aria-label="Show this week, @Model.Week.Dates" hidden><svg class="is-back" viewBox="0 0 16 16" aria-hidden="true"><path d="@chevron" /></svg><span>@Model.NextWeek.Dates &middot; @Model.NextWeek.SiteName</span></button>
+				</span>
 			</div>
-			<partial name="Public/_ThisWeek" model="Model.Week" />
+			@if ( Model.Week.HasDays )
+			{
+				<div data-week="this"><partial name="Public/_ThisWeek" model="Model.Week" /></div>
+			}
+			<div data-week="next" hidden>
+				@if ( Model.NextWeek.HasDays )
+				{
+					<partial name="Public/_ThisWeek" model="Model.NextWeek" />
+				}
+				else
+				{
+					<p class="text-secondary">Nothing on the calendar yet.</p>
+				}
+			</div>
+			@foreach ( var spotlight in Model.Week.Spotlights )
+			{
+				<partial name="Public/_WeekSpotlight" model="spotlight" />
+			}
+			@if ( Model.Week.Recaps.Count > 0 )
+			{
+				<div class="rtc-head rtc-week-sub"><h3>We Had a Blast!</h3></div>
+				@foreach ( var recap in Model.Week.Recaps )
+				{
+					<partial name="Public/_WeekRecap" model="recap" />
+				}
+			}
 		</div>
 	</section>
 }

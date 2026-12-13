@@ -1,4 +1,6 @@
 @model Rtc.Web.Pages.Home.ThisWeek.View
+@using Rtc.Web.Pages.Events
+@using Rtc.Web.Pages.Home
 @* Word joiners around the dash keep a time range from breaking there. *@
 <ol class="rtc-week-days">
 	@foreach ( var day in Model.Days )
@@ -8,7 +10,12 @@
 			<div>
 				@foreach ( var item in day.Items )
 				{
-					<p><strong>@item.Title</strong>@if ( item.Detail is not null ) {<small>@item.Detail.Replace( "-", "⁠-⁠" )</small>}</p>
+					<p class="@( item.Kind == ThisWeek.ItemKind.Plain ? null : $"is-{item.Kind.ToString().ToLowerInvariant()}" )">
+						<strong>@if ( item.Kind == ThisWeek.ItemKind.Event ) {@EventThemeArt.IconOrBall( item.Theme )}
+							else if ( item.Kind == ThisWeek.ItemKind.Closure ) {<span class="rtc-week-cal" aria-hidden="true"><svg><use href="#rtc-i-calendar" /></svg></span>}@item.Title</strong>
+						@if ( item.Detail is not null ) {<small>@item.Detail.Replace( "-", "⁠-⁠" )</small>}
+						@if ( item.Path is not null ) {<a class="rtc-week-link" href="@Url.Content( item.Path )">See Details</a>}
+					</p>
 				}
 			</div>
 		</li>

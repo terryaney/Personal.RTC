@@ -78,23 +78,18 @@ public sealed class GalleryModel( RtcDbContext db, MediaUploads uploads, Brochur
 		return last == first ? $"{first.Year}, {first:MMM d}" : $"{first.Year}, {first:MMM d} - {last:MMM d}";
 	}
 
-	/// <returns>The occurrence editor's URL: a one-time event edits its occurrence on the event's page.</returns>
+	/// <returns>The occurrence editor's URL.</returns>
 	public static string OccurrenceUrl( IUrlHelper url, EventOccurrence occurrence ) =>
-		occurrence.Event.IsRecurring
-			? url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = occurrence.EventId, id = occurrence.Id } )!
-			: EventUrl( url, occurrence.EventId );
+		url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = occurrence.EventId, id = occurrence.Id } )!;
 
 	public static string EventUrl( IUrlHelper url, int eventId ) => url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = eventId } )!;
 
-	/// <returns>The gallery's crumbs after Events: the event, the occurrence for a recurring event, then <paramref name="last"/>.</returns>
+	/// <returns>The gallery's crumbs after Events: the event, the occurrence, then <paramref name="last"/>.</returns>
 	public static IReadOnlyList<Crumb> Crumbs( IUrlHelper url, EventOccurrence occurrence, Crumb? last )
 	{
 		var crumbs = new List<Crumb> { new( occurrence.Event.Title, EventUrl( url, occurrence.EventId ) ) };
 
-		if ( occurrence.Event.IsRecurring )
-		{
-			crumbs.Add( new( occurrence.FirstDate is { } first ? $"{first.Year}" : OccurrenceModel.EditHeading, OccurrenceUrl( url, occurrence ) ) );
-		}
+		crumbs.Add( new( occurrence.FirstDate is { } first ? $"{first.Year}" : OccurrenceModel.EditHeading, OccurrenceUrl( url, occurrence ) ) );
 
 		if ( last is not null )
 		{

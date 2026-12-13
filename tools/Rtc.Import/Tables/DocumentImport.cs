@@ -22,11 +22,6 @@ public static class DocumentImport
 		[ "Swing_Kutzky_Registration.pdf" ] = "Swing Kutzky Registration"
 	};
 
-	private static readonly Dictionary<string, string> notImported = new( StringComparer.OrdinalIgnoreCase )
-	{
-		[ "Raise_the_Net_Donor_Form.pdf" ] = "Raise the Net is retired (Terry, 2026-11-16)"
-	};
-
 	public static IReadOnlyDictionary<string, Document> Import( string documentsPath, string dataPath, SeededSites sites, RtcDbContext db, ImportReport report )
 	{
 		var files = Directory.GetFiles( documentsPath ).OrderBy( f => Path.GetFileName( f ), StringComparer.OrdinalIgnoreCase ).ToArray();
@@ -37,12 +32,6 @@ public static class DocumentImport
 		{
 			var fileName = Path.GetFileName( file );
 			var where = $"documents/{fileName}";
-
-			if ( notImported.TryGetValue( fileName, out var reason ) )
-			{
-				table.Moved( where, fileName, $"Not imported: {reason}" );
-				continue;
-			}
 
 			if ( !titles.TryGetValue( fileName, out var title ) )
 			{

@@ -20,8 +20,8 @@ Sign in first. Open [Court Availability](http://localhost:5064/courts/indoor), F
 - **New people:** type a first and last name. They start as a guest and are added on save, to tidy up later under **Members**.
 - **Say:** "We should import your member list, so members don't start out as guests."
 - **Drag:** hold a booking and drag it to another time or court the same day. Green fits, red doesn't. Repeating bookings and ones that change courts can't be dragged.
-- **Say:** "Changes that lower what's owed are recorded: deleting a booking, removing a player, a cheaper rate, a waived guest fee, clearing Paid or dropping the ball machine."
-  (For you: shortening a booking or dropping one of its courts is not recorded, and there is no screen to read the record yet.)
+- **Say:** "Changes that lower what's owed are recorded: deleting a booking, removing a player, a cheaper rate, a waived guest fee, clearing Paid, dropping the ball machine, shortening a booking or dropping one of its courts."
+  (For you: there is no screen to read the record yet.)
 
 ## Remind me to show
 - **Court rates:** Indoor, **Booking Details**: **Add Rate**, or edit one: name, hourly price and the times it applies.
@@ -31,7 +31,7 @@ Sign in first. Open [Court Availability](http://localhost:5064/courts/indoor), F
 ## Prep checklist
 Full details are in RTC-10 "Prep". The short version:
 1. Tell Claude the date and time a few days ahead; it re-imports and checks that day's schedule.
-2. Signed in as Admin on the presentation laptop (staff `?at=` and `?date=` links and the Presentation menu need it). A sign-in lasts 30 days; the code reaches the Debug Console only with the debugger attached.
+2. Signed in as Admin on the presentation laptop (staff `?at=` and `?date=` links and the Presentation menu need it). Any public page except Courts takes `?date=yyyy-MM-dd&at=HH:mm` for content staff, e.g. `/?date=2026-12-15&at=09:00`, with a yellow Preview chip in the staff bar; links on the page don't carry it. A sign-in lasts 30 days; the code reaches the Debug Console only with the debugger attached.
 3. **Full Membership and User Merge Support both off** to start (Presentation menu).
 4. `DoubleForPresentation` left on, so every event album looks full. Tell Claude to turn it off and re-import after.
 5. Tabs open, in order: old site Home, Indoor, Events; new Home; Programs; Events; admin dashboard; Court Availability; Court display; the four prototypes (from the Presentation menu, so they open in new tabs).

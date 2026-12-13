@@ -14,7 +14,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public const string OpenView = "open";
 
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
-	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments );
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
 
 	/// <param name="PaidBy">"Cash" or "Credit".</param>
 	public sealed record PaidInput( int? PlayerId, string? PaidBy, int? MachineBookingId = null );
@@ -59,6 +59,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
 	public IReadOnlyList<PaymentNeeded.Item> Payments { get; private set; } = [];
 
+	/// <summary>Staff only: the day's bookings a closure left outside open hours; empty for the public.</summary>
+	public IReadOnlyList<ClosingNotices.Item> Closings { get; private set; } = [];
+
 	/// <summary>Staff on today, with open time left: the staff bar offers Close Now.</summary>
 	public bool CanCloseNow { get; private set; }
 
@@ -87,7 +90,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings ) );
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
@@ -158,6 +161,16 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), input.Reason ) );
+	}
+
+	/// <summary>Closing Notifications' Cancel Booking: deletes that date of the booking, no confirm, with the closure reason on its audit row.</summary>
+	public async Task<IActionResult> OnPostClosingCancelAsync( string site, [FromBody] BookingSave.DeleteInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), ClosingNotices.CancelReason, byClosure: true ) );
 	}
 
 	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>
@@ -249,7 +262,11 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		}
 		else Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 
-		if ( Staff ) Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );
+		if ( Staff )
+		{
+			Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );
+			Closings = await ClosingNotices.ListAsync( db, row.Id, chosen );
+		}
 
 		if ( Staff && IsToday )
 		{

@@ -74,9 +74,9 @@ public static class Samples
 		[
 			[ new( "Junior Development", "4:00-7:30pm" ), new( "Live Ball Games", "7:00-8:30pm" ) ],
 			[ new( "Quickstart", "4:00-5:00pm" ) ],
-			[ new( "Closed 5:00-10:00pm", "Club holiday party" ), new( "Junior Development", "4:00-5:00pm" ) ],
+			[ new( "Closed 5:00-10:00pm", "Club holiday party", ThisWeek.ItemKind.Closure ), new( "Junior Development", "4:00-5:00pm" ) ],
 			[],
-			[ new( "Adult Doubles Round Robin", "Adults · 6:00-9:00pm" ) ],
+			[ new( "Adult Doubles Round Robin", "Adults · 6:00-9:00pm", ThisWeek.ItemKind.Event, Path: "~/events" ) ],
 			[ new( "Session 3 begins", "Junior Development" ), new( "Junior Development", "9:00am-2:00pm" ) ],
 			[]
 		];
@@ -84,7 +84,9 @@ public static class Samples
 		return new ThisWeek.View(
 			$"{monday:MMMM d} - {monday.AddDays( 6 ):MMMM d}",
 			"Indoor Site",
-			[ .. items.Select( ( list, i ) => new ThisWeek.Day( monday.AddDays( i ), monday.AddDays( i ) == today, list ) ) ]
+			[ .. items.Select( ( list, i ) => new ThisWeek.Day( monday.AddDays( i ), monday.AddDays( i ) == today, list ) ) ],
+			[],
+			[]
 		);
 	}
 
@@ -265,7 +267,7 @@ public static class Samples
 		indoor.Address = "2700 Country Club Road SW\nRochester, MN 55902";
 		var outdoor = new Site { Id = 2, Code = "outdoor", Name = "Outdoor Site", Address = "Kutzky Park, 13th Ave. & 2nd St. NW\nRochester MN, 55901" };
 
-		Event Linked( string title, Site site, string? who ) => new() { Title = title, Slug = "#kit-events", Site = site, SiteId = site.Id, Who = who, IsRecurring = true };
+		Event Linked( string title, Site site, string? who ) => new() { Title = title, Slug = "#kit-events", Site = site, SiteId = site.Id, Who = who };
 		EventOccurrence Occurrence( int id, int first, int last, string? summary = null ) =>
 			new() { Id = id, FirstDate = today.AddDays( first ), LastDate = today.AddDays( last ), CostText = "TBD", ClosingSummary = summary, Body = "Round robin play, grouped by level, with pizza after." };
 		EventList.Dated Date( Event linked, EventOccurrence occurrence, IReadOnlyList<PhotoViewer.Photo> photos, PhotoViewer.Photo? lead, bool isLatest = true ) =>

@@ -18,7 +18,7 @@ public static partial class MediaImport
 		( MediaFolder.MiscCode, "Miscellaneous" )
 	];
 
-	/// <summary>Old images kept, by the folder each goes in (RTC-03 Media plan, "Import"); the pros' headshots go in Pros.</summary>
+	/// <summary>The old site's images kept in <c>Import:ImagesPath</c>, by the folder each goes in (RTC-03 Media plan, "Import"); the pros' headshots go in Pros. The Pro Shop's are renamed for what they show.</summary>
 	private static readonly Dictionary<string, string> folderOf = new( StringComparer.OrdinalIgnoreCase )
 	{
 		[ "Facility.Indoor.jpg" ] = MediaFolder.IndoorCode,
@@ -27,9 +27,9 @@ public static partial class MediaImport
 		[ "Gallery.IndoorImage2.jpg" ] = MediaFolder.IndoorCode,
 		[ "Facility.Outdoor.png" ] = MediaFolder.OutdoorCode,
 		[ "Update.Summer.League.jpg" ] = MediaFolder.OutdoorCode,
-		[ "Gallery.ProShopImage1.jpg" ] = MediaFolder.ProShopCode,
-		[ "Gallery.ProShopImage2.jpg" ] = MediaFolder.ProShopCode,
-		[ "Gallery.ProShopImage3.jpg" ] = MediaFolder.ProShopCode,
+		[ "ProShop.Strings.jpg" ] = MediaFolder.ProShopCode,
+		[ "ProShop.Apparel.jpg" ] = MediaFolder.ProShopCode,
+		[ "ProShop.Racquets.jpg" ] = MediaFolder.ProShopCode,
 		[ "Birthday-Parties.jpg" ] = MediaFolder.ProShopCode
 	};
 
@@ -41,7 +41,7 @@ public static partial class MediaImport
 		( PhotoList.Hero, "outdoor", null, [ "Facility.Outdoor.png" ] ),
 		( PhotoList.SitePage, "indoor", null, [ "Gallery.HomeImage1.jpg", "Gallery.IndoorImage2.jpg", "Gallery.HomeImage3.jpg" ] ),
 		( PhotoList.SitePage, "outdoor", null, [ "Facility.Outdoor.png", "Update.Summer.League.jpg" ] ),
-		( PhotoList.Shop, "indoor", null, [ "Gallery.ProShopImage1.jpg", "Gallery.ProShopImage2.jpg", "Gallery.ProShopImage3.jpg" ] ),
+		( PhotoList.Shop, "indoor", null, [ "ProShop.Strings.jpg", "ProShop.Apparel.jpg", "ProShop.Racquets.jpg" ] ),
 		( PhotoList.Service, null, PriceGroup.PartiesCode, [ "Gallery.IndoorImage2.jpg", "Gallery.HomeImage1.jpg" ] ),
 		( PhotoList.Service, null, PriceGroup.BirthdaysCode, [ "Birthday-Parties.jpg" ] )
 	];
@@ -54,33 +54,6 @@ public static partial class MediaImport
 
 	/// <summary>Old pages whose carousel captions become the images' captions; an image's first slide wins.</summary>
 	private static readonly string[] carouselPages = [ "Index.cshtml", "Facilities/Indoor.cshtml", "Facilities/ProShop.cshtml" ];
-
-	private const string Layout = "part of the site layout, not the photo library";
-	private const string OldGraphic = "a graphic for an old update or event, not shown on the live site";
-	private const string NotKept = "an old carousel photo not kept for the new site (Terry, 2026-11-24)";
-
-	private static readonly Dictionary<string, string> notImported = new( StringComparer.OrdinalIgnoreCase )
-	{
-		[ "Ad.ad_RTCLogoVertical.png" ] = Layout,
-		[ "Ad.ad_RTCLogoVerticalOrig.png" ] = Layout,
-		[ "logo.png" ] = Layout,
-		[ "facebook.png" ] = Layout,
-		[ "instagram.png" ] = Layout,
-		[ "covid.closed.jpg" ] = "a 2021 COVID notice",
-		[ "covid.jpg" ] = "a 2021 COVID notice",
-		[ "covid.open.png" ] = "a 2021 COVID notice",
-		[ "Adult_Tennis_Camp.png" ] = OldGraphic,
-		[ "Ice_Cream_Tourney.png" ] = OldGraphic,
-		[ "July_4_Round_Robin.png" ] = OldGraphic,
-		[ "pickleball.png" ] = OldGraphic,
-		[ "SwingForKutzky.jpg" ] = OldGraphic,
-		[ "Gallery.HomeImage2.jpg" ] = NotKept,
-		[ "Gallery.HomeImage4.jpg" ] = NotKept,
-		[ "Gallery.HomeImage5.jpg" ] = NotKept,
-		[ "Gallery.HomeImage6.jpg" ] = NotKept,
-		[ "Gallery.HomeImage7.png" ] = "repeats Facility.Outdoor.png (Terry, 2026-11-24)",
-		[ "Gallery.IndoorImage1.jpg" ] = "repeats Gallery.HomeImage1.jpg (Terry, 2026-11-24)"
-	};
 
 	/// <returns>The imported images by their file name in the old img folder (a pro's without the <c>Pros/</c> prefix).</returns>
 	public static IReadOnlyDictionary<string, MediaFile> Import(
@@ -154,26 +127,12 @@ public static partial class MediaImport
 			}
 		}
 
-		foreach ( var file in remaining.Where( f => f.StartsWith( "Advertisements/", StringComparison.OrdinalIgnoreCase ) ).ToList() )
-		{
-			remaining.Remove( file );
-			table.Moved( $"img/{file}", file, "Not imported: ads aren't carried over (RTC-06)" );
-		}
-
-		foreach ( var ( file, reason ) in notImported )
-		{
-			if ( remaining.Remove( file ) )
-			{
-				table.Moved( $"img/{file}", file, $"Not imported: {reason}" );
-			}
-		}
-
 		foreach ( var file in remaining )
 		{
 			table.NotParsed( $"img/{file}", file, "No folder or reason in the step; not imported" );
 		}
 
-		foreach ( var missing in folderOf.Keys.Concat( notImported.Keys ).Where( k => !files.Contains( k, StringComparer.OrdinalIgnoreCase ) ) )
+		foreach ( var missing in folderOf.Keys.Where( k => !files.Contains( k, StringComparer.OrdinalIgnoreCase ) ) )
 		{
 			table.NotParsed( "img", missing, "Named in the step but the file is missing" );
 		}

@@ -1,25 +1,56 @@
-@model IReadOnlyList<Rtc.Web.Pages.Courts.PaymentNeeded.Item>
+@model Rtc.Web.Pages.Courts.PaymentNeeded.Callout
 @* Scripts/rtc/court-refresh.ts mirrors this markup (paymentHtml). *@
-@if ( Model.Count > 0 )
+@if ( Model.Payments.Count > 0 || Model.Closings.Count > 0 )
 {
-	<div class="rtc-pay" role="region" aria-label="Payment Needed">
-		<strong>Payment Needed</strong> <span class="text-secondary">(@Model.Count @( Model.Count == 1 ? "payment" : "payments" ); select a payment to record Cash or Credit)</span>
-		<ul>
-			@foreach ( var player in Model )
-			{
-				<li>
-					<div class="dropdown d-inline-block">
-						<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@player.Name</button>
-						<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
-							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Cash"><svg class="rtc-pay-cash" aria-hidden="true"><use href="#rtc-i-cash" /></svg>Cash</button>
-							<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Credit"><svg class="rtc-pay-credit" aria-hidden="true"><use href="#rtc-i-credit" /></svg>Credit</button>
-							<hr class="dropdown-divider">
-							<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@player.BookingId">Open Booking</button>
-						</div>
-					</div>
-					<small>@player.Where</small>
-				</li>
-			}
-		</ul>
+	<div class="rtc-pay" role="region" aria-label="Payment Needed and Closing Notifications">
+		@if ( Model.Payments.Count > 0 )
+		{
+			<div class="rtc-pay-part">
+				<strong>Payment Needed</strong> <span class="text-secondary">(@Model.Payments.Count @( Model.Payments.Count == 1 ? "payment" : "payments" ); select a payment to record Cash or Credit)</span>
+				<ul>
+					@foreach ( var player in Model.Payments )
+					{
+						<li>
+							<div class="dropdown d-inline-block">
+								<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@player.Name</button>
+								<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
+									<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Cash"><svg class="rtc-pay-cash" aria-hidden="true"><use href="#rtc-i-cash" /></svg>Cash</button>
+									<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Credit"><svg class="rtc-pay-credit" aria-hidden="true"><use href="#rtc-i-credit" /></svg>Credit</button>
+									<hr class="dropdown-divider">
+									<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@player.BookingId">Open Booking</button>
+								</div>
+							</div>
+							<small>@player.Where</small>
+						</li>
+					}
+				</ul>
+			</div>
+		}
+		@if ( Model.Closings.Count > 0 )
+		{
+			<div class="rtc-pay-part">
+				<strong>Closing Notifications</strong> <span class="text-secondary">(@Model.Closings.Count @( Model.Closings.Count == 1 ? "booking" : "bookings" ) in a closure; select one to open or cancel it)</span>
+				<ul class="rtc-pay-list">
+					@foreach ( var closing in Model.Closings )
+					{
+						<li>
+							<div class="dropdown d-inline-block">
+								<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@closing.Title</button>
+								<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
+									<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@closing.BookingId">Open Booking</button>
+									<hr class="dropdown-divider">
+									<button type="button" class="dropdown-item text-danger" role="menuitem" data-closing-cancel="@closing.BookingId">Cancel Booking</button>
+								</div>
+							</div>
+							<small>@closing.Where</small>
+							@if ( closing.Call is not null )
+							{
+								<div class="rtc-pay-call">@closing.Call</div>
+							}
+						</li>
+					}
+				</ul>
+			</div>
+		}
 	</div>
 }

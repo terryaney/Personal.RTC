@@ -18,7 +18,8 @@ public static class HomeHero
 	/// <param name="CourtsPath">The site's courts page, app-relative; null when it has no open hours in the next <see cref="CourtsLeadDays"/> days.</param>
 	/// <param name="CourtsFrom">With no <paramref name="CourtsPath"/>, the day it gets one; null when no reopening is known.</param>
 	/// <param name="Detail">The address's first line and the current junior session or season.</param>
-	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail );
+	/// <param name="OffSeason">Closed for the season: phones leave the panel out.</param>
+	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail, bool OffSeason = false );
 
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
 	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
@@ -58,7 +59,8 @@ public static class HomeHero
 				day.IsOpen ? Availability.Columns( await CourtDay.LoadAsync( db, site, today ), TimeOnly.FromDateTime( now ) ) : [],
 				courtsFrom <= today ? CourtsPath( site.Code ) : null,
 				courtsFrom > today ? courtsFrom : null,
-				Detail( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today )
+				Detail( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
+				!day.InSeason
 			) );
 		}
 

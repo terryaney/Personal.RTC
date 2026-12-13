@@ -96,6 +96,11 @@ public static class EventThemeArt
 		_ => Empty
 	};
 
+	/// <returns><see cref="Icon"/>, or a tennis ball for an event with no theme.</returns>
+	public static HtmlString IconOrBall( EventTheme theme ) => theme == EventTheme.None ? BallIcon : Icon( theme );
+
+	private static readonly HtmlString BallIcon = Html( """<svg class="th-icon th-icon--ball" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.6" fill="#d8f13a" stroke="#0b1a3a" stroke-width="1.4"/><path d="M4.3 4.9c3.7 3.9 3.7 10.3 0 14.2M19.7 4.9c-3.7 3.9-3.7 10.3 0 14.2" fill="none" stroke="#0b1a3a" stroke-width="1.4"/></svg>""" );
+
 	private const string IconScoop = "M5 19C4 9 11 3 20 3C29 3 36 9 35 19C35 22 33 22 32 24C31 28 27 28 27 24C27 22 25 22 24 23C23 25 23 30 20 30C17 30 17 25 16 23C15 22 13 22 12 24C11 27 8 27 8 24C8 22 5 22 5 19Z";
 
 	private static string ConeIcon()

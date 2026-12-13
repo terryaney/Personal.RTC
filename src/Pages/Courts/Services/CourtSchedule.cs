@@ -27,7 +27,13 @@ public static class CourtSchedule
 	/// <param name="Names">Staff who may record who showed up on this day, and it's a drop-in class: its chip shows the people icon (RTC-18 decision 22).</param>
 	/// <param name="Ended">Staff: the booking is already over, so its pencil opens the billing-only edit with no series choice.</param>
 	/// <param name="Drags">Staff who may change it, and it's a single booking (not a series date) in one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
-	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null, bool Names = false, bool Ended = false );
+	/// <param name="CutTop">A Closed block covers the booking's start, so the block starts below it.</param>
+	/// <param name="CutBottom">A Closed block covers the booking's end, so the block ends above it.</param>
+	/// <param name="Covered">A Closed block covers the whole booking, so it's drawn on top.</param>
+	/// <param name="Shade">Only a Closed block's hatching; its label is a separate block on the courts no covered booking sits on.</param>
+	/// <param name="Part">A Closed label narrower than its hatching.</param>
+	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null, bool Names = false, bool Ended = false,
+		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
@@ -86,6 +92,8 @@ public static class CourtSchedule
 			return at[ 0 ] >= 0 && at[ ^1 ] - at[ 0 ] == at.Count - 1;
 		}
 
+		var shut = Shut( day, opens, closes ).ToList();
+
 		foreach ( var booking in items.GroupBy( b => ( b.BookingId, b.Start, b.End ) ) )
 		{
 			var first = booking.First();
@@ -96,6 +104,15 @@ public static class CourtSchedule
 
 			var row = ( from - opens ) / CourtDay.SlotMinutes + 2;
 			var rowEnd = ( to - opens + CourtDay.SlotMinutes - 1 ) / CourtDay.SlotMinutes + 2;
+			var (cutTop, cutBottom, covered) = ( false, false, false );
+
+			foreach ( var closed in shut )
+			{
+				if ( row >= closed.Row && rowEnd <= closed.RowEnd ) covered = true;
+				else if ( row >= closed.Row && row < closed.RowEnd ) ( row, cutTop ) = ( closed.RowEnd, true );
+				else if ( rowEnd > closed.Row && rowEnd <= closed.RowEnd ) ( rowEnd, cutBottom ) = ( closed.Row, true );
+			}
+
 			var courts = columns.Count > 1 ? $" · Courts {string.Join( ", ", columns.Select( i => day.Courts[ i ] ) )}" : "";
 			var times = $"{OpenTimes.Range( Minutes( first.Start ), Minutes( first.End ) )}{courts}";
 
@@ -105,13 +122,32 @@ public static class CourtSchedule
 				while ( run + 1 < columns.Count && columns[ run + 1 ] == columns[ run ] + 1 ) run++;
 
 				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats,
-					staff ? first.BookingId : null, staff ? says[ first.BookingId ] : null, drags.Contains( first.BookingId ), Names: staff && names && first.DropIn,
-						Ended: staff && today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ) ) );
+					staff ? first.BookingId : null, staff ? says[ first.BookingId ] : null, drags.Contains( first.BookingId ) && !cutTop && !cutBottom, Names: staff && names && first.DropIn,
+						Ended: staff && today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ),
+						CutTop: cutTop, CutBottom: cutBottom, Covered: covered ) );
 				k = run + 1;
 			}
 		}
 
-		blocks.AddRange( Shut( day, opens, closes ) );
+		foreach ( var closed in shut )
+		{
+			var taken = blocks.Where( b => b.Covered && b.Row < closed.RowEnd && b.RowEnd > closed.Row )
+				.SelectMany( b => Enumerable.Range( b.Column, b.ColumnEnd - b.Column ) )
+				.ToHashSet();
+			var first = Enumerable.Range( closed.Column, closed.ColumnEnd - closed.Column ).FirstOrDefault( c => !taken.Contains( c ) );
+
+			if ( taken.Count == 0 || first == 0 )
+			{
+				blocks.Add( closed );
+				continue;
+			}
+
+			var last = first;
+			while ( last + 1 < closed.ColumnEnd && !taken.Contains( last + 1 ) ) last++;
+
+			blocks.Add( closed with { Shade = true } );
+			blocks.Add( closed with { Column = first, ColumnEnd = last + 1, Part = true } );
+		}
 
 		var nowMinute = now is { } time ? Minutes( time ) : -1;
 		var showNow = nowMinute >= opens && nowMinute < closes;

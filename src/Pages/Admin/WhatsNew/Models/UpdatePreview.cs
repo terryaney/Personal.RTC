@@ -13,7 +13,7 @@ public sealed record UpdatePreview( WhatsNewBuilder.Section Section, string? Not
 	public static async Task<UpdatePreview> BuildAsync( RtcDbContext db, TimeProvider time, IReadOnlyList<DataValues.Value> values, string pathBase, Update editing, IReadOnlyList<int> images, int? crop )
 	{
 		var today = ClubTime.Today( time );
-		var visibility = Visibility.For( editing.ShowFrom, editing.ShowUntil, today );
+		var visibility = Visibility.For( editing.ShowFrom, WhatsNewBuilder.ShownUntil( editing ), today );
 		var section = await WhatsNewBuilder.BuildAsync( db, today, DataValues.ByName( values ), preview: true, pathBase, editing, images, crop );
 
 		return new( section, visibility.IsLive ? null : $"Not live today: {visibility.Text}", UpdateText.IsLong( editing.Body, DataValues.ByName( values ) ) );

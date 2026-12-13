@@ -13,7 +13,9 @@ public static class BookingAudits
 
 	/// <summary>What a booking charges, taken before an edit to compare with after it.</summary>
 	/// <param name="MachineCents">What the ball machine charges: 0 when a member is on the booking.</param>
-	public sealed record Charges( IReadOnlyList<PlayerCharge> Players, bool BallMachine, int MachineCents, PaymentMethod? MachinePaidBy );
+	/// <param name="Times">"5:00-6:30pm".</param>
+	/// <param name="CourtMinutes">Every segment's minutes added up: two courts for an hour is 120.</param>
+	public sealed record Charges( IReadOnlyList<PlayerCharge> Players, bool BallMachine, int MachineCents, PaymentMethod? MachinePaidBy, string Times, int Minutes, string Courts, int CourtMinutes );
 
 	/// <returns>"Pat Quinlan (pat@example.com)".</returns>
 	public static string Account( ClaimsPrincipal user ) => $"{user.FindFirstValue( ClaimTypes.Name )} ({user.FindFirstValue( ClaimTypes.Email )})";
@@ -68,13 +70,22 @@ public static class BookingAudits
 			p.PaidBy ) ) ],
 		booking.BallMachine,
 		booking.MachineCharge( null ),
-		booking.BallMachinePaidBy );
+		booking.BallMachinePaidBy,
+		OpenTimes.Range( MinutesOf( booking.Start ), MinutesOf( booking.Start ) + Length( booking.Start, booking.End ) ),
+		Length( booking.Start, booking.End ),
+		Courts( [ booking ] ),
+		booking.Segments.Sum( s => Length( s.Start, s.End ) ) );
 
 	/// <returns>A ChargeReduced row listing each reduction from <paramref name="before"/> to <paramref name="booking"/>; null when nothing was lowered. Adding players or raising a charge lowers nothing.</returns>
-	public static BookingAudit? ChargeReduced( Charges before, Booking booking, string account, DateTime now )
+	/// <param name="reason">The closure's name when a closure shortened the booking or took its courts.</param>
+	public static BookingAudit? ChargeReduced( Charges before, Booking booking, string account, DateTime now, string? reason = null, bool byClosure = false )
 	{
 		var after = ChargesOf( booking );
 		var reductions = new List<Reduction>();
+
+		if ( after.Minutes < before.Minutes ) reductions.Add( new Reduction( ReductionKind.Shortened, null, before.Times, after.Times ) );
+		if ( after.Minutes > 0 && before.Minutes > 0 && after.CourtMinutes * before.Minutes < before.CourtMinutes * after.Minutes )
+			reductions.Add( new Reduction( ReductionKind.CourtDropped, null, before.Courts, after.Courts ) );
 
 		foreach ( var was in before.Players )
 		{
@@ -101,7 +112,7 @@ public static class BookingAudits
 		else if ( before.MachinePaidBy is { } machinePaid && after.MachinePaidBy is null && after.MachineCents > 0 )
 			reductions.Add( new Reduction( ReductionKind.PaidUnchecked, null, machinePaid.ToString(), null ) );
 
-		return reductions.Count == 0 ? null : Row( booking, BookingAuditAction.ChargeReduced, account, now, null, false, Courts( [ booking ] ), new ChargeReducedDetails( reductions ) );
+		return reductions.Count == 0 ? null : Row( booking, BookingAuditAction.ChargeReduced, account, now, reason, byClosure, Courts( [ booking ] ), new ChargeReducedDetails( reductions ) );
 	}
 	/// <returns>What deleting past bookings loses: each Paid, ball machine payment and drop-in name, e.g. "Pat Quinlan paid Cash"; empty when nothing is recorded.</returns>
 	/// <param name="sayDate">Several dates, so each line starts with its date.</param>
@@ -150,6 +161,10 @@ public static class BookingAudits
 
 	private static string RateType( Booking booking, BookingPlayer player ) =>
 		booking.Type == BookingType.PrivateLesson ? "Private Lesson" : player.CourtRate?.Name ?? "Per visit";
+
+	private static int MinutesOf( TimeOnly time ) => time.Hour * 60 + time.Minute;
+
+	private static int Length( TimeOnly start, TimeOnly end ) => (int)( end - start ).TotalMinutes;
 
 	private static string Hourly( int cents ) => $"{Money( cents )}/hr";
 

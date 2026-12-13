@@ -1,0 +1,37 @@
+@model Rtc.Web.Pages.Home.ThisWeek.Recap
+@using Rtc.Web.Pages.Events
+@{
+	var id = $"recap-{Model.Gallery.Key}";
+	var hasPhoto = Model.Shot is not null || Model.Thumbnail is not null;
+}
+<article class="rtc-week-spot rtc-week-recap @( hasPhoto ? null : "is-text" )" aria-labelledby="@id">
+	@if ( Model.Shot is { } shot )
+	{
+		<div class="rtc-week-recap-photo">
+			<partial name="Public/_PhotoShot" model="shot" />
+			@if ( Model.PhotoCount > 1 )
+			{
+				<span class="rtc-week-recap-more" aria-hidden="true">+@( Model.PhotoCount - 1 )</span>
+			}
+		</div>
+	}
+	else if ( Model.Thumbnail is { } thumbnail )
+	{
+		<div class="rtc-week-recap-photo"><img src="@Url.Content( thumbnail.Url )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( thumbnail.Focus )" /></div>
+	}
+	<div class="rtc-week-spot-body">
+		@EventThemeArt.TitleRule( Model.Theme )
+		<div class="rtc-week-recap-head">
+			@EventThemeArt.Icon( Model.Theme )
+			<div>
+				<h4 id="@id"><a href="@Url.Content( Model.Path )">@Model.Title</a></h4>
+				<span class="rtc-num">@Model.Days</span>
+			</div>
+		</div>
+		@if ( Model.SummaryHtml != "" )
+		{
+			<span class="rtc-label">How It Turned Out&hellip;</span>
+			<div class="rtc-ev-summary rtc-text">@Html.Raw( Model.SummaryHtml )</div>
+		}
+	</div>
+</article>

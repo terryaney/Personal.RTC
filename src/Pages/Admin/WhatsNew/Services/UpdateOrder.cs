@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Admin.WhatsNew;
@@ -6,7 +5,7 @@ namespace Rtc.Web.Pages.Admin.WhatsNew;
 /// <summary>What's New order: updates that haven't expired by Sort, then expired ones by Show Until, newest first.</summary>
 public static class UpdateOrder
 {
-	/// <summary>The Show After picker's value for the top of the list.</summary>
+	/// <summary>The top of the list, where a new or expired update goes.</summary>
 	public const int First = 0;
 
 	public static bool IsExpired( DateOnly? showUntil, DateOnly today ) => showUntil < today;
@@ -18,13 +17,6 @@ public static class UpdateOrder
 			.Where( u => ( u.ShowUntil == null || u.ShowUntil >= today ) )
 			.OrderBy( u => u.Sort ).ThenBy( u => u.Id )
 			.ToListAsync();
-
-	/// <returns>"First", then "After {name}" for each update in <paramref name="current"/> but <paramref name="except"/>.</returns>
-	public static IReadOnlyList<SelectListItem> Choices( IReadOnlyList<Update> current, int? except ) =>
-	[
-		new( "First", First.ToString() ),
-		.. current.Where( u => u.Id != except ).Select( u => new SelectListItem( $"After {UpdateLinks.Name( u )}", u.Id.ToString() ) )
-	];
 
 	/// <summary>Moves <paramref name="update"/> after the update <paramref name="after"/> names (or first) and numbers the list's Sort from 1.</summary>
 	/// <param name="after">An update's id, or <see cref="First"/>; one no longer in the list puts it last.</param>

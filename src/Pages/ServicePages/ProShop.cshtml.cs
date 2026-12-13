@@ -10,9 +10,9 @@ public sealed class ProShopModel( RtcDbContext db, SiteValuesCache valuesCache )
 	/// <summary>In the Shop's photo over each column (Racquets, Apparel &amp; Shoes, Strings), by its Media file.</summary>
 	private static readonly string[] ShopPhotoFiles =
 	[
-		"media/pro-shop/Gallery.ProShopImage3.jpg",
-		"media/pro-shop/Gallery.ProShopImage2.jpg",
-		"media/pro-shop/Gallery.ProShopImage1.jpg"
+		"media/pro-shop/ProShop.Racquets.jpg",
+		"media/pro-shop/ProShop.Apparel.jpg",
+		"media/pro-shop/ProShop.Strings.jpg"
 	];
 
 	public PublicLayout.SiteInfo Site { get; private set; } = null!;

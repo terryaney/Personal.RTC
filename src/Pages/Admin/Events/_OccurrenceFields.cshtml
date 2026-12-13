@@ -58,6 +58,7 @@
 		<label asp-for="ImageId" class="form-label"></label>
 		<partial name="_ImagePicker" model="form.Thumbnail" />
 		<span asp-validation-for="ImageId"></span>
+		<div class="form-text">Event cards show the image at 3:2 (landscape, for example 1800 &times; 1200) and crop anything else. A flyer shows in full only if it is made at 3:2.</div>
 	</div>
 	<div class="col-12">
 		<partial name="_CropField" model="Model.CropFor( form.Thumbnail )" />

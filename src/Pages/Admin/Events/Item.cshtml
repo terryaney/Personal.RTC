@@ -7,20 +7,8 @@
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Events/Index", new { site = AdminSite.Club } );
 }
 
-@section SubNavActions {
-	@if ( Model.GalleryOccurrence is not null )
-	{
-		<partial name="_ActionButton" model="GalleryModel.Button( Url, Model.GalleryOccurrence.EventId, Model.GalleryOccurrence.Id, Model.GalleryCount )" />
-	}
-}
-
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )"
-	  data-staff-text="@( Model.IsRecurring ? null : Model.HandlerUrl( Url, "Preview" ) )"
 	  data-slug-prefix="@( Model.Current is null ? Model.PublicPathPrefix : null )" data-slug-noun="Event">
-	@if ( Model.Id is null )
-	{
-		<input type="hidden" asp-for="Recurring" />
-	}
 	<div class="row g-3 mb-4">
 		<div class="col-lg-6">
 			<label asp-for="Input.Title" class="form-label"></label>
@@ -79,72 +67,56 @@
 		}
 	</div>
 
-	@if ( !Model.IsRecurring )
-	{
-		<partial name="_OccurrenceFields" for="Occurrence" />
-	}
-
 	<partial name="_FormButtons" />
 </form>
 
-@if ( Model.IsRecurring )
-{
-	<section class="mt-4" aria-labelledby="occurrences-heading">
-		<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-2">
-			<h2 class="h5 mb-0" id="occurrences-heading">Occurrences</h2>
-			@if ( Model.Current is not null )
-			{
-				<a asp-page="/Admin/Events/Occurrence" asp-route-site="@AdminSite.Club" asp-route-eventId="@Model.Current.Id" class="btn btn-sm btn-primary">Add Occurrence</a>
-			}
-		</div>
-		@if ( Model.Current is null )
+<section class="mt-4" aria-labelledby="occurrences-heading">
+	<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-2">
+		<h2 class="h5 mb-0" id="occurrences-heading">Occurrences</h2>
+		@if ( Model.Current is not null )
 		{
-			<p class="text-body-secondary">Save the event, then add its occurrences.</p>
+			<a asp-page="/Admin/Events/Occurrence" asp-route-site="@AdminSite.Club" asp-route-eventId="@Model.Current.Id" class="btn btn-sm btn-primary">Add Occurrence</a>
 		}
-		else if ( Model.Occurrences.Count == 0 )
-		{
-			<p class="text-body-secondary">No occurrences yet.</p>
-		}
-		else
-		{
-			<div class="admin-table-card">
-				<table class="admin-table">
-					<thead>
-						<tr><th scope="col">When</th><th scope="col">Cost</th><th scope="col">Entry Deadline</th></tr>
-					</thead>
-					<tbody>
-						@foreach ( var row in Model.Occurrences )
-						{
-							var editUrl = Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = Model.Current.Id, id = row.Id } )!;
-							var name = row.When == "" ? "Occurrence" : row.When;
-							<tr>
-								<td>
-									<div class="admin-cell-sort">
-										<partial name="_RowMenu" model="@( new RowMenu( name, editUrl, new( "DeleteOccurrence", "occurrenceId", row.Id, ItemModel.DeleteOccurrenceConfirm( Model.Current.Title, row ), "Delete This Occurrence?" ) ) )" />
-										<span>
-											<a href="@editUrl" class="admin-row-link">@name</a>
-											@if ( row.HasEnded )
-											{
-												<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Ended</span>
-											}
-										</span>
-									</div>
-								</td>
-								<td data-label="Cost">@row.Cost</td>
-								<td data-label="Entry Deadline">@row.EntryDeadline?.ToString( "MMM d, yyyy" )</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		}
-	</section>
-}
-
-@section Panels {
-	@if ( !Model.IsRecurring )
+	</div>
+	@if ( Model.Current is null )
 	{
-		<partial name="_DataValuesPane" model="Model.Values" />
-		<partial name="_FormattingPane" />
+		<p class="text-body-secondary">Save the event, then add its occurrences.</p>
 	}
-}
+	else if ( Model.Occurrences.Count == 0 )
+	{
+		<p class="text-body-secondary">No occurrences yet.</p>
+	}
+	else
+	{
+		<div class="admin-table-card">
+			<table class="admin-table">
+				<thead>
+					<tr><th scope="col">When</th><th scope="col">Cost</th><th scope="col">Entry Deadline</th></tr>
+				</thead>
+				<tbody>
+					@foreach ( var row in Model.Occurrences )
+					{
+						var editUrl = Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = Model.Current.Id, id = row.Id } )!;
+						var name = row.When == "" ? "Occurrence" : row.When;
+						<tr>
+							<td>
+								<div class="admin-cell-sort">
+									<partial name="_RowMenu" model="@( new RowMenu( name, editUrl, new( "DeleteOccurrence", "occurrenceId", row.Id, ItemModel.DeleteOccurrenceConfirm( Model.Current.Title, row ), "Delete This Occurrence?" ) ) )" />
+									<span>
+										<a href="@editUrl" class="admin-row-link">@name</a>
+										@if ( row.HasEnded )
+										{
+											<span class="badge rounded-pill admin-chip admin-chip-neutral ms-1">Ended</span>
+										}
+									</span>
+								</div>
+							</td>
+							<td data-label="Cost">@row.Cost</td>
+							<td data-label="Entry Deadline">@row.EntryDeadline?.ToString( "MMM d, yyyy" )</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+</section>

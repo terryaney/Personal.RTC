@@ -44,19 +44,19 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			UpdateLinks.Name( u ),
 			u.EventOccurrence is null ? u.Label : null,
 			u.EventOccurrenceId is not null,
-			Visibility.For( u.ShowFrom, u.ShowUntil, today ),
+			Visibility.For( u.ShowFrom, WhatsNewBuilder.ShownUntil( u ), today ),
 			u.IsFeatured,
 			u.ShowAsBanner
 		);
 
-		Updates = [ .. updates.Where( u => !UpdateOrder.IsExpired( u.ShowUntil, today ) ).Select( Row ) ];
+		Updates = [ .. updates.Where( u => !UpdateOrder.IsExpired( WhatsNewBuilder.ShownUntil( u ), today ) ).Select( Row ) ];
 		Expired =
 		[
-			.. updates.Where( u => UpdateOrder.IsExpired( u.ShowUntil, today ) )
-				.OrderByDescending( u => u.ShowUntil ).ThenBy( u => u.Sort )
+			.. updates.Where( u => UpdateOrder.IsExpired( WhatsNewBuilder.ShownUntil( u ), today ) )
+				.OrderByDescending( u => WhatsNewBuilder.ShownUntil( u ) ).ThenBy( u => u.Sort )
 				.Select( Row )
 		];
-		var current = updates.Where( u => !UpdateOrder.IsExpired( u.ShowUntil, today ) ).ToList();
+		var current = updates.Where( u => !UpdateOrder.IsExpired( WhatsNewBuilder.ShownUntil( u ), today ) ).ToList();
 		HasBanner = current.Any( u => u.ShowAsBanner );
 		HasFeature = current.Any( u => u.IsFeatured );
 		CanPromote = await EventModel.Promotable( db, today ).AnyAsync();

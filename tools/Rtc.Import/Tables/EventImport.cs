@@ -157,7 +157,7 @@ public static partial class EventImport
 		]
 	};
 
-	/// <summary>Each old event is an annual tournament, so it becomes a recurring event with one occurrence (RTC-07, 2026-11-21).</summary>
+	/// <summary>Each old event is an annual tournament, so it becomes an event with one occurrence (RTC-07, 2026-11-21).</summary>
 	/// <returns>The imported occurrences by their event's approved title.</returns>
 	public static IReadOnlyDictionary<string, EventOccurrence> Import(
 		RtcSettings source, SeededSites sites, IReadOnlyDictionary<string, Document> documents, RtcDbContext db, ImportReport report )
@@ -192,7 +192,7 @@ public static partial class EventImport
 				table.Guess( $"{where} When", item.When!, $"FirstDate = {Format( when.Value.First )} (no year in the text; used {source.CurrentYear})" );
 			}
 
-			var row = new Event { Title = copy.Title, Slug = Slug( copy.Title ), IsRecurring = true, Who = item.Who, Theme = Themes.GetValueOrDefault( copy.Title ) };
+			var row = new Event { Title = copy.Title, Slug = Slug( copy.Title ), Who = item.Who, Theme = Themes.GetValueOrDefault( copy.Title ) };
 			var occurrence = new EventOccurrence { Event = row, FirstDate = when?.First, LastDate = when?.Last, Body = copy.Body };
 			row.Occurrences.Add( occurrence );
 
@@ -239,7 +239,7 @@ public static partial class EventImport
 
 		foreach ( var added in addedEvents )
 		{
-			var row = new Event { Title = added.Title, Slug = Slug( added.Title ), IsRecurring = true, Who = added.Who, Site = added.Site( sites ), Theme = Themes.GetValueOrDefault( added.Title ) };
+			var row = new Event { Title = added.Title, Slug = Slug( added.Title ), Who = added.Who, Site = added.Site( sites ), Theme = Themes.GetValueOrDefault( added.Title ) };
 			foreach ( var date in added.Dates )
 			{
 				var occurrence = new EventOccurrence

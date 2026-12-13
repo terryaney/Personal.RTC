@@ -36,6 +36,10 @@
 					var edit = ViewData[ PublicLayout.EditViewData ] as PublicLayout.EditLink;
 					var roles = string.Join( ", ", User.FindAll( System.Security.Claims.ClaimTypes.Role ).Select( c => c.Value ) );
 					<span class="d-none d-sm-inline">@chrome.TodayStatus</span>
+					@if ( PreviewClock.PreviewAt( Context ) is { } previewAt )
+					{
+						<span class="rtc-preview-chip" title="Showing the site as of this time; only you see it">Preview @previewAt.ToString( "ddd, MMM d, h:mmtt" ).Replace( "AM", "am" ).Replace( "PM", "pm" )</span>
+					}
 					<div class="dropdown ms-auto">
 						<button type="button" class="rtc-staff-btn" data-bs-toggle="dropdown" aria-expanded="false">@User.Identity!.Name<svg aria-hidden="true"><use href="#rtc-i-user" /></svg></button>
 						<div class="dropdown-menu dropdown-menu-end rtc-staff-menu">
@@ -94,6 +98,10 @@
 						}
 					</span>
 					<span class="d-none d-sm-inline">@chrome.TodayStatus</span>
+					@if ( PreviewClock.PreviewAt( Context ) is { } previewAt )
+					{
+						<span class="rtc-preview-chip" title="Showing the site as of this time; only you see it">Preview @previewAt.ToString( "ddd, MMM d, h:mmtt" ).Replace( "AM", "am" ).Replace( "PM", "pm" )</span>
+					}
 				}
 			</div>
 		</div>

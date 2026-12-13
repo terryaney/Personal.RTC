@@ -18,4 +18,31 @@ public sealed class ImportOptions
 	public string MembersPath { get; set; } = "";
 	/// <summary>Seeds the made-up members and two weeks of bookings for them; off for the production import.</summary>
 	public bool SampleData { get; set; }
+
+	/// <summary>Makes each relative path absolute from <paramref name="root"/>, the repository's folder, so a fresh clone imports from its own <c>.vscode</c>.</summary>
+	public void ResolveFrom( string root )
+	{
+		string Full( string path ) => path == "" || Path.IsPathRooted( path ) ? path : Path.GetFullPath( Path.Combine( root, path ) );
+
+		SourcePath = Full( SourcePath );
+		DocumentsPath = Full( DocumentsPath );
+		PagesPath = Full( PagesPath );
+		ImagesPath = Full( ImagesPath );
+		EventPhotosPath = Full( EventPhotosPath );
+		WhatsNewPhotosPath = Full( WhatsNewPhotosPath );
+		FlyersPath = Full( FlyersPath );
+		ProPhotosPath = Full( ProPhotosPath );
+		MembersPath = Full( MembersPath );
+	}
+
+	/// <returns>The nearest folder above <paramref name="from"/> holding both <c>.vscode</c> and <c>tools</c>; <paramref name="from"/> when none does.</returns>
+	public static string RepositoryRoot( string from )
+	{
+		for ( var dir = new DirectoryInfo( from ); dir is not null; dir = dir.Parent )
+		{
+			if ( Directory.Exists( Path.Combine( dir.FullName, ".vscode" ) ) && Directory.Exists( Path.Combine( dir.FullName, "tools" ) ) ) return dir.FullName;
+		}
+
+		return from;
+	}
 }

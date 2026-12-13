@@ -11,7 +11,8 @@ var builder = WebApplication.CreateBuilder( args );
 builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddRtcSignIn( builder.Configuration );
 builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
-builder.Services.AddSingleton( TimeProvider.System );
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<TimeProvider, PreviewClock>();
 builder.Services.Configure<RouteOptions>( options =>
 {
 	options.SetParameterPolicy<AdminSite.RouteConstraint>( AdminSite.ConstraintName );

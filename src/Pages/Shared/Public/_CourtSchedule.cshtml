@@ -30,8 +30,11 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
-				@if ( block.Booking is { } booking )
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.CutTop ? "is-cut-top" : null ) @( block.CutBottom ? "is-cut-bottom" : null ) @( block.Covered ? "is-covered" : null ) @( block.Shade ? "is-shade" : null ) @( block.Part ? "is-part" : null ) @( block.Part && block.ColumnEnd < Model.Courts.Count + 2 ? "is-part-r" : null ) @( block.RowEnd - block.Row == 1 ? "is-short" : null ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+				@if ( block.Shade )
+				{
+				}
+				else if ( block.Booking is { } booking )
 				{
 					<b>@block.Title@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
 					<button type="button" class="rtc-bk-edit" data-open-booking="@booking" data-open-series="@( block.Repeats && !block.Ended ? "true" : "false" )" aria-label="Edit @block.Say" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>
@@ -48,8 +51,11 @@
 				{
 					<b>@block.Title@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
 				}
-				<span class="t">@block.Times</span>
-				@if ( block.Who is not null )
+				@if ( !block.Shade )
+				{
+					<span class="t">@block.Times</span>
+				}
+				@if ( block.Who is not null && !block.Shade )
 				{
 					<span class="who">@block.Who</span>
 				}

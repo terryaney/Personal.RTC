@@ -1165,6 +1165,226 @@ li:first-child > .rtc-menu-group {
 	}
 }
 
+/* This Week's items: an event's icon at the text's size with See Details under it; a closure's calendar on an optic square */
+
+.rtc-week-days .th-icon {
+	height: 1.05em;
+	margin: 0 .3rem 0 0;
+	vertical-align: -.15em;
+}
+
+.rtc-week-nav button {
+	display: inline-flex;
+	align-items: baseline;
+	gap: .5rem;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+}
+
+.rtc-week-nav button:hover svg,
+.rtc-week-nav button:focus-visible svg {
+	color: var(--rtc-navy);
+}
+
+.rtc-week-nav svg {
+	align-self: center;
+	color: #b3bccd;
+	width: 1.1rem;
+	height: 1.1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.rtc-week-nav svg.is-back {
+	transform: scaleX(-1);
+}
+
+.rtc-week-days p.is-closure strong {
+	display: flex;
+	align-items: center;
+}
+
+.rtc-week-days p.is-closure .rtc-week-cal {
+	flex: none;
+	vertical-align: 0;
+}
+
+.rtc-week-cal {
+	display: inline-grid;
+	place-items: center;
+	width: 1.35em;
+	height: 1.35em;
+	margin-right: .35rem;
+	vertical-align: -.3em;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+}
+
+.rtc-week-cal svg {
+	width: .95em;
+	height: .95em;
+}
+
+.rtc-week-days .rtc-week-link {
+	display: block;
+	margin-top: .1rem;
+	font-size: .8rem;
+	font-weight: 700;
+}
+
+/* Today / Tomorrow and We Had a Blast!: one event a card, its photo on the left and what to know on the right */
+
+.rtc-week-sub {
+	margin: 2.25rem 0 1.5rem;
+}
+
+.rtc-week-sub h3 {
+	margin: 0;
+	font-size: 1.5rem;
+}
+
+.rtc-week-spot {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+	background: var(--rtc-white);
+	border: 1px solid var(--rtc-line);
+}
+
+.rtc-week-spot + .rtc-week-spot {
+	margin-top: 1.25rem;
+}
+
+.rtc-week-spot-body {
+	display: flex;
+	flex-direction: column;
+	gap: .35rem;
+	min-width: 0;
+	padding: 1.25rem 1.25rem 1.4rem;
+}
+
+.rtc-week-spot-body > .th-rule.th-rule--title {
+	margin: 0 0 .4rem;
+}
+
+.rtc-week-spot h4 {
+	display: flex;
+	align-items: center;
+	margin: 0;
+	font-size: 1.6rem;
+	text-wrap: balance;
+}
+
+.rtc-week-spot h4 > .th-icon {
+	flex: none;
+}
+
+.rtc-week-spot.rtc-ev-tile p.rtc-ev-tile-when {
+	font-size: 1.05rem;
+}
+
+.rtc-week-spot .rtc-ev-tile-text {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-line-clamp: 4;
+	-webkit-box-orient: vertical;
+}
+
+.rtc-week-spot-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1rem;
+	margin-top: auto;
+	padding-top: .75rem;
+}
+
+.rtc-week-recap-photo {
+	aspect-ratio: 3 / 2;
+	background: var(--rtc-line);
+}
+
+.rtc-week-recap-photo > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.rtc-week-recap-photo {
+	position: relative;
+}
+
+.rtc-week-recap-more {
+	position: absolute;
+	right: .6rem;
+	bottom: .6rem;
+	padding: .15rem .55rem;
+	font-size: .95rem;
+	font-weight: 800;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+	pointer-events: none;
+}
+
+.rtc-week-recap-head {
+	display: flex;
+	align-items: center;
+	margin-bottom: .35rem;
+}
+
+.rtc-week-recap-head > .th-icon {
+	flex: none;
+}
+
+.rtc-week-recap-head > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .2rem 1rem;
+	min-width: 0;
+}
+
+.rtc-week-recap-head .rtc-num {
+	font-weight: 700;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-recap .rtc-ev-summary {
+	font-size: 1.02rem;
+	line-height: 1.55;
+}
+
+.rtc-week-recap .rtc-ev-summary > :last-child {
+	margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+	.rtc-week-spot {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 19fr);
+	}
+
+	.rtc-week-spot.is-text {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rtc-week-spot-body {
+		padding: 1.5rem 1.75rem 1.6rem;
+	}
+
+	.rtc-week-spot .rtc-ev-photo,
+	.rtc-week-recap-photo {
+		margin: 1.5rem 0 1.5rem 1.75rem;
+	}
+
+}
+
 /* Price list: name, dotted leader, price */
 
 .rtc-price-list {
@@ -1857,34 +2077,69 @@ li:first-child > .rtc-menu-group {
 	color: #b3bccd;
 }
 
-/* Special days: after the weekly rows, a heavier rule above them and a note pointing to Please Take Note */
+/* Special days: in the weekly table so their columns line up, under a strip like Home's banner; each day's name runs across a header row */
 
-.rtc-timetable tr.is-special-first > * {
-	border-top: 2px solid var(--rtc-navy);
-}
-
-/* A special day's name sits on its own row over its day, so it can run across the level columns. */
-.rtc-timetable tr.rtc-tt-special-name td {
+.rtc-timetable tr.rtc-tt-gap > *,
+.rtc-timetable tr.rtc-tt-banner > *,
+.rtc-timetable tr.rtc-tt-special-name > * {
 	position: static;
 	width: auto;
-	padding: .75rem .5rem 0;
-	font-stretch: 100%;
+}
+
+.rtc-timetable tr.rtc-tt-gap td {
+	height: 1.25rem;
+	padding: 0;
+	background: var(--rtc-white);
+	border-top: 2px solid var(--rtc-navy);
 	border-bottom: 0;
 }
 
-.rtc-timetable td > .rtc-tt-chip {
-	padding: .25rem .9rem;
-	font-size: .92rem;
-	text-align: center;
-	white-space: normal;
-	color: var(--rtc-green-ink);
-	background: var(--rtc-green-tint);
-	border: 1px solid var(--rtc-green);
-	border-radius: 999px;
+.rtc-timetable tr.rtc-tt-banner td {
+	padding: 0;
+	border-bottom: 0;
 }
 
-.rtc-tt-chip strong {
+.rtc-tt-banner div {
+	display: flex;
+	gap: .75rem;
+	align-items: baseline;
+	padding: .8rem 1rem;
+	color: var(--rtc-white);
+	background: var(--rtc-navy);
+}
+
+.rtc-tt-banner .rtc-flag {
+	flex: none;
+	width: .75rem;
+	height: .75rem;
+	background: var(--rtc-optic);
+}
+
+.rtc-tt-banner strong {
+	font-stretch: 110%;
 	font-weight: 750;
+}
+
+.rtc-timetable tr.rtc-tt-special-name th {
+	padding: 1rem .5rem .6rem;
+	font-size: .78rem;
+	font-stretch: 87.5%;
+	font-weight: 400;
+	letter-spacing: .07em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+	border-bottom: 2px solid var(--rtc-navy);
+}
+
+.rtc-tt-special-name strong {
+	font-weight: 750;
+	color: var(--rtc-navy);
+}
+
+.rtc-tt-special-name span {
+	font-size: .85rem;
+	letter-spacing: 0;
+	text-transform: none;
 }
 
 @media (max-width: 575.98px) {
@@ -3125,6 +3380,13 @@ li:first-child > .rtc-menu-group {
 	left: 70%;
 }
 
+/* Over the seams and any theme art */
+.rtc-ball b,
+.rtc-ball span {
+	position: relative;
+	z-index: 1;
+}
+
 .rtc-ball b {
 	display: block;
 	margin-bottom: .15rem;
@@ -3717,7 +3979,8 @@ li:first-child > .rtc-menu-group {
 .rtc-ev-band.is-themed .rtc-crumbs a:not(.btn),
 .rtc-ev-band.is-themed .rtc-ev-who,
 .rtc-ev-band.is-themed .rtc-ev-band-facts .rtc-label,
-.rtc-ev-band.is-themed .rtc-ev-band-facts dd small {
+.rtc-ev-band.is-themed .rtc-ev-band-facts dd small,
+.rtc-ev-band.is-themed .rtc-ev-band-facts .rtc-ev-closed {
 	color: var(--th-soft);
 }
 
@@ -5057,6 +5320,10 @@ a.rtc-wk-step:hover {
 	outline-offset: -2px;
 }
 
+.rtc-bk.is-open {
+	cursor: pointer;
+}
+
 .rtc-bk.is-open b {
 	padding-right: 1.3rem;
 }
@@ -5196,6 +5463,22 @@ a.rtc-wk-step:hover {
 	list-style: none;
 }
 
+.rtc-pay-part + .rtc-pay-part {
+	padding-top: .5rem;
+	margin-top: .5rem;
+	border-top: 1px solid #f3c2bc;
+}
+
+.rtc-pay ul.rtc-pay-list {
+	display: grid;
+	gap: .35rem;
+}
+
+.rtc-pay-call {
+	padding-left: 1rem;
+	color: #5c2a24;
+}
+
 .rtc-pay .rtc-action,
 .rtc-pay .rtc-action:focus {
 	font-weight: 700;
@@ -5317,6 +5600,16 @@ a.rtc-wk-step:hover {
 	font-weight: 500;
 	color: var(--soft);
 	white-space: nowrap;
+}
+
+.rtc-preview-chip {
+	padding: .05em .45em .1em;
+	font-size: .75rem;
+	font-weight: 800;
+	letter-spacing: .06em;
+	color: var(--rtc-navy);
+	text-transform: uppercase;
+	background: var(--rtc-optic);
 }
 
 /* A staff ?date= or ?at= board, so a monitor isn't left showing a made-up time */

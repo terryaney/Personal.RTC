@@ -8,4 +8,6 @@ public static class ClubTime
 	public static DateTime Now( TimeProvider time ) => TimeZoneInfo.ConvertTimeFromUtc( time.GetUtcNow().UtcDateTime, zone );
 
 	public static DateOnly Today( TimeProvider time ) => DateOnly.FromDateTime( Now( time ) );
+
+	public static DateTimeOffset ToUtc( DateTime clubTime ) => new( TimeZoneInfo.ConvertTimeToUtc( DateTime.SpecifyKind( clubTime, DateTimeKind.Unspecified ), zone ) );
 }

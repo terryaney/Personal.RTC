@@ -46,7 +46,7 @@
 				},
 				"Import": {
 					"type": "object",
-					"description": "Rtc.Import only: where the old site's sources are read from.",
+					"description": "Rtc.Import only: where its sources are read from. A relative path is from the repository folder, so every source lives under .vscode.",
 					"additionalProperties": false,
 					"properties": {
 						"SourcePath": {
@@ -55,15 +55,15 @@
 						},
 						"DocumentsPath": {
 							"type": "string",
-							"description": "The old site's wwwroot\\documents folder."
+							"description": "The old site's documents kept for import (.vscode\\PhotoImports\\Documents)."
 						},
 						"PagesPath": {
 							"type": "string",
-							"description": "The old site's Pages folder."
+							"description": "The old site's pages the import reads (.vscode\\PhotoImports\\OldSitePages): Index, Facilities and Pros."
 						},
 						"ImagesPath": {
 							"type": "string",
-							"description": "The old site's wwwroot\\img folder."
+							"description": "The old site's images kept for import (.vscode\\PhotoImports\\SitePhotos), the pros' headshots in its Pros folder."
 						},
 						"EventPhotosPath": {
 							"type": "string",

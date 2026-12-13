@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Shared;
@@ -17,16 +16,12 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	{
 		public const string EventRule = "Pick the event to promote.";
 		public const string ShowFromRule = "Enter the date to start showing it.";
-		public const string ShowUntilRule = "Enter a date on or after Show From, or leave it blank to show it until the event ends.";
 
 		[Required, Rule( EventRule ), Display( Name = "Event" )]
 		public int? EventOccurrenceId { get; set; }
 
 		[Required, Rule( ShowFromRule ), Display( Name = "Show From" )]
 		public DateOnly? ShowFrom { get; set; }
-
-		[Rule( ShowUntilRule ), Display( Name = "Show Until" )]
-		public DateOnly? ShowUntil { get; set; }
 
 		[Rule( PhotoLists.ImageRule ), Display( Name = "Images" )]
 		public List<int> ImageIds { get; set; } = [];
@@ -49,7 +44,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	/// <param name="Label">"Title · Jun 19, 2026".</param>
 	/// <param name="Id">The occurrence's id.</param>
-	/// <param name="EndDate">The occurrence's last day, which a blank Show Until defaults to.</param>
+	/// <param name="EndDate">The occurrence's last day, the promotion's Show Until.</param>
 	public sealed record EventOption( int Id, string Label, string Title, DateOnly? EndDate );
 
 	[BindProperty( SupportsGet = true )]
@@ -58,14 +53,9 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 	[BindProperty]
 	public EventInput Input { get; set; } = new();
 
-	/// <summary>Where a new or expired promotion goes once its dates keep it from expiring: an update's id, or <see cref="UpdateOrder.First"/>.</summary>
-	[BindProperty, Display( Name = "Show After" )]
-	public int ShowAfter { get; set; } = UpdateOrder.First;
-
-	/// <summary>The promotion is new or expired, so the form offers Show After.</summary>
+	/// <summary>The promotion is new or expired, so saving puts it first in What's New.</summary>
 	public bool Placing { get; private set; }
 
-	public IReadOnlyList<SelectListItem> ShowAfterChoices { get; private set; } = [];
 
 	private List<Update> current = [];
 
@@ -98,6 +88,10 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 	public string HandlerUrl( IUrlHelper url, string handler ) => UpdateLinks.HandlerUrl( url, "/Admin/WhatsNew/Event", Id, handler );
 
+	/// <summary>When adding, the occurrence the picker starts on, from the Events list's Promote Event.</summary>
+	[BindProperty( Name = "occurrence", SupportsGet = true )]
+	public int? StartOccurrence { get; set; }
+
 	public async Task<IActionResult> OnGetAsync()
 	{
 		var update = await LoadAsync();
@@ -112,12 +106,15 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			{
 				EventOccurrenceId = update.EventOccurrenceId,
 				ShowFrom = update.ShowFrom,
-				ShowUntil = update.ShowUntil,
 				ImageIds = await PhotoLists.ImageIdsAsync( db, Owner ),
 				ImageShownAs = update.ImageShownAs,
 				FlyerShowPercent = update.FlyerShowPercent,
 				Body = update.Body
 			};
+		}
+		else if ( Events.Any( e => e.Id == StartOccurrence ) )
+		{
+			Input.EventOccurrenceId = StartOccurrence;
 		}
 
 		Preview = Render( Input.Body );
@@ -136,7 +133,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		var body = Text( Input.Body );
 		var picked = Events.FirstOrDefault( e => e.Id == Input.EventOccurrenceId );
-		var showUntil = Input.ShowUntil ?? ( update?.EventOccurrence is { } promoted ? promoted.LastDate ?? promoted.FirstDate : picked?.EndDate );
+		var showUntil = update?.EventOccurrence is { } promoted ? WhatsNewBuilder.EventEnd( promoted ) : picked?.EndDate;
 		Preview = Render( body );
 
 		if ( update is null && Input.EventOccurrenceId is not null && picked is null )
@@ -157,11 +154,6 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		if ( Input.ImageShownAs != UpdateImageStyle.Thumbnail && Input.ImageIds.Count == 0 )
 		{
 			AddError( nameof( Input.ImageShownAs ), ItemModel.FlyerRule );
-		}
-
-		if ( Input.ShowFrom > showUntil )
-		{
-			AddError( nameof( Input.ShowUntil ), EventInput.ShowUntilRule );
 		}
 
 		if ( !PhotoFocus.IsStep( Input.Crop ) )
@@ -197,7 +189,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 
 		if ( Placing && !UpdateOrder.IsExpired( update.ShowUntil, ClubTime.Today( time ) ) )
 		{
-			UpdateOrder.Place( current, update, ShowAfter );
+			UpdateOrder.Place( current, update, UpdateOrder.First );
 		}
 
 		var name = UpdateLinks.EventName( linked );
@@ -271,7 +263,7 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			Title = linked?.Event.Title ?? "",
 			Body = Text( Input.Body ),
 			ShowFrom = Input.ShowFrom,
-			ShowUntil = Input.ShowUntil ?? linked?.LastDate ?? linked?.FirstDate,
+			ShowUntil = linked is null ? null : WhatsNewBuilder.EventEnd( linked ),
 			EventOccurrenceId = linked?.Id,
 			EventOccurrence = linked,
 			IsFeatured = Current?.IsFeatured ?? false,
@@ -283,8 +275,8 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 			BannerLinkUrl = Current?.BannerLinkUrl,
 			ImageShownAs = Input.ImageShownAs,
 			FlyerShowPercent = Input.FlyerShowPercent,
-			Sort = Placing && !UpdateOrder.IsExpired( Input.ShowUntil ?? linked?.LastDate ?? linked?.FirstDate, ClubTime.Today( time ) )
-				? UpdateOrder.PreviewSort( current, ShowAfter )
+			Sort = Placing && !UpdateOrder.IsExpired( linked is null ? null : WhatsNewBuilder.EventEnd( linked ), ClubTime.Today( time ) )
+				? UpdateOrder.PreviewSort( current, UpdateOrder.First )
 				: Current?.Sort ?? await UpdatePreview.NextSortAsync( db )
 		}, Input.ImageIds, Input.Crop );
 	}
@@ -304,7 +296,6 @@ public sealed class EventModel( RtcDbContext db, TimeProvider time, MediaLibrary
 		Current = Id is null ? null : await db.Updates.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).SingleOrDefaultAsync( u => u.Id == Id );
 		current = await UpdateOrder.CurrentAsync( db, today );
 		Placing = Current is null || UpdateOrder.IsExpired( Current.ShowUntil, today );
-		ShowAfterChoices = UpdateOrder.Choices( current, Current?.Id );
 
 		// A promotion's occurrence can't change, so its form has no picker and posts no EventOccurrenceId.
 		if ( Current?.EventOccurrenceId is { } occurrenceId )

@@ -619,6 +619,15 @@ body.admin-dragging {
 	height: .875rem;
 }
 
+.admin-chip-promo {
+	gap: .3rem;
+}
+
+.admin-chip-promo svg {
+	width: .875rem;
+	height: .875rem;
+}
+
 .admin-event-kind {
 	flex: none;
 	margin-top: .2rem;
@@ -2201,3 +2210,13 @@ body:has(> .admin-footer) > main {
 	text-transform: none;
 }
 
+
+.admin-dash-head {
+	margin-top: 2.5rem;
+	padding-top: .9rem;
+	border-top: 4px solid var(--rtc-navy);
+}
+
+[data-bs-theme="dark"] .admin-dash-head {
+	border-top-color: var(--bs-secondary-color);
+}

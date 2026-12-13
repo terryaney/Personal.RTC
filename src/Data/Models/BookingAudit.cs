@@ -59,10 +59,10 @@ public sealed record DeletedBookingDetails( IReadOnlyList<AuditPlayer> Players, 
 /// <param name="Players">Each player once, across every date deleted.</param>
 public sealed record DeletedSeriesDetails( int Count, DateOnly First, DateOnly Last, IReadOnlyList<AuditPlayer> Players, int BallMachines ) : BookingAuditDetails;
 
-public enum ReductionKind { FeeWaived, OverrideAdded, OverrideLowered, PlayerRemoved, RateCheaper, BallMachineRemoved, PaidUnchecked }
+public enum ReductionKind { FeeWaived, OverrideAdded, OverrideLowered, PlayerRemoved, RateCheaper, BallMachineRemoved, PaidUnchecked, Shortened, CourtDropped }
 
 /// <param name="Player">Null for the ball machine.</param>
-/// <param name="Before">"$10" (guest fee), "Prime-Time $30/hr", "Custom $20/hr", "Cash" or "$5" (ball machine fee).</param>
+/// <param name="Before">"$10" (guest fee), "Prime-Time $30/hr", "Custom $20/hr", "Cash", "$5" (ball machine fee), "5:00-6:30pm" (Shortened) or "3, 4" (CourtDropped).</param>
 /// <param name="After">The same after the save; null when removed or unchecked.</param>
 public sealed record Reduction( ReductionKind Kind, string? Player, string? Before, string? After );
 

@@ -173,8 +173,8 @@ body { padding-bottom: 3rem; }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* Terry's What's New items on Nov 27, 2026: Ladies Night Out's promotion and Fall Shout Out are in the database; the Ice Cream and July 4th flyers aren't yet */
-  const DIR = '../WhatsNewPhotos/';
-  const FLYERS = '../Flyers/';
+  const DIR = '../PhotoImports/WhatsNewPhotos/';
+  const FLYERS = '../PhotoImports/Flyers/';
   const CARDS = [
     { key: 'ladies', title: 'Ladies Night Out', kind: 'flyer', show: 55, promotion: '/events/ladies-night-out', photos: [ FLYERS + 'LadiesNightOut-2026.jpg' ],
       text: '<p>Register at the front desk.</p>' },

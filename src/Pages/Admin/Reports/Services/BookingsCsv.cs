@@ -10,10 +10,11 @@ internal static class BookingsCsv
 	internal static readonly string[] Columns = [
 		"Booking ID", "Site", "Date", "Start", "End", "Courts", "Type", "Group / Program / Instructor", "Status", "Booking Count",
 		"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method",
-		"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Desk Notes"
+		"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Desk Notes", "Booked By", "Booked On"
 	];
 
-	internal static async IAsyncEnumerable<string?[]> Rows( RtcDbContext db, Site site, DateOnly first, DateOnly last,
+	/// <param name="bookedBy">A booking's CreatedBy (a staff email, or "import") as the name to show.</param>
+	internal static async IAsyncEnumerable<string?[]> Rows( RtcDbContext db, Site site, DateOnly first, DateOnly last, Func<string, string> bookedBy,
 		[EnumeratorCancellation] CancellationToken cancellationToken = default )
 	{
 		var hours = await SiteHours.LoadAsync( db, first, last );
@@ -27,7 +28,7 @@ internal static class BookingsCsv
 		await foreach ( var booking in query.AsAsyncEnumerable().WithCancellation( cancellationToken ) )
 		{
 			if ( day?.Date != booking.Date ) day = hours.For( site.Id, booking.Date );
-			foreach ( var row in PlayerRows( booking, site, day, lessons, totals ) ) yield return row;
+			foreach ( var row in PlayerRows( booking, site, day, lessons, totals, bookedBy ) ) yield return row;
 		}
 		yield return [];
 		yield return totals.Row();
@@ -56,7 +57,7 @@ internal static class BookingsCsv
 		}
 	}
 
-	private static IEnumerable<string?[]> PlayerRows( Booking booking, Site site, SiteHours.Day day, LessonPrices lessons, Totals totals )
+	private static IEnumerable<string?[]> PlayerRows( Booking booking, Site site, SiteHours.Day day, LessonPrices lessons, Totals totals, Func<string, string> bookedBy )
 	{
 		var status = booking switch
 		{
@@ -102,7 +103,8 @@ internal static class BookingsCsv
 				!lesson && !visit && player is { IsMember: false } ? ( player.GuestFeeWaived ? "Yes" : "No" ) : null, Money( guestFee ), payment,
 				rental && first ? "1" : "0", assignedMachine ? Money( machineFee ) : "0.00",
 				assignedMachine ? player?.Name : null, assignedMachine ? booking.BallMachinePaidBy?.ToString() ?? "To Collect" : null,
-				status == "Cancelled by closure" ? day.Reason : booking.Reason, booking.Notes
+				status == "Cancelled by closure" ? day.Reason : booking.Reason, booking.Notes,
+				bookedBy( booking.CreatedBy ), booking.CreatedAt.ToString( "yyyy-MM-dd h:mmtt", CultureInfo.InvariantCulture ).ToLowerInvariant()
 			];
 			first = false;
 		}

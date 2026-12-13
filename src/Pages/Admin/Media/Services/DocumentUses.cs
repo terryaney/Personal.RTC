@@ -45,9 +45,7 @@ public static class DocumentUses
 			.Where( o => !o.Event.IsDeleted && o.EntryFormDocumentId != null )
 			.OrderByDescending( o => o.FirstDate ).ToListAsync() )
 		{
-			var link = o.Event.IsRecurring
-				? url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = o.EventId, id = o.Id } )
-				: url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = o.EventId } );
+			var link = url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = o.EventId, id = o.Id } );
 			var name = o.FirstDate is { } first ? $"{o.Event.Title} · {first.Year}" : o.Event.Title;
 			uses.Add( ( o.EntryFormDocumentId!.Value, new( OccurrenceKey( o.Id ), $"{name} · Entry Form", link, false ) ) );
 		}

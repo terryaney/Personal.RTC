@@ -11,6 +11,13 @@
 	<partial name="_WhatsNewHead" />
 }
 
+@section TitleChips {
+	@if ( Model.Current is not null )
+	{
+		<partial name="_PromotionChip" />
+	}
+}
+
 @section SubNavActions {
 	@if ( Model.Current is not null )
 	{
@@ -25,11 +32,11 @@
 		{
 			<div class="col-lg-6">
 				<label asp-for="Input.EventOccurrenceId" class="form-label"></label>
-				<select asp-for="Input.EventOccurrenceId" class="form-select" data-picker data-fills="@Html.NameFor( m => m.Input.ShowUntil )" data-crumb="{0}" data-crumb-empty="@EventModel.AddHeading">
+				<select asp-for="Input.EventOccurrenceId" class="form-select" data-picker data-crumb="{0}" data-crumb-empty="@EventModel.AddHeading">
 					<option value="">Pick an event</option>
 					@foreach ( var option in Model.Events )
 					{
-						<option value="@option.Id" data-fill="@option.EndDate?.ToString( "yyyy-MM-dd" )" data-crumb-text="@option.Title">@option.Label</option>
+						<option value="@option.Id" data-crumb-text="@option.Title">@option.Label</option>
 					}
 				</select>
 				<span asp-validation-for="Input.EventOccurrenceId"></span>
@@ -40,15 +47,9 @@
 			<input asp-for="Input.ShowFrom" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
 			<span asp-validation-for="Input.ShowFrom"></span>
 		</div>
-		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.ShowUntil" class="form-label"></label>
-			<input asp-for="Input.ShowUntil" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
-			<span asp-validation-for="Input.ShowUntil"></span>
+		<div class="col-12 mt-2">
+			<div class="form-text mt-0">Shows in What's New until the day before the event, when This Week at RTC takes over. In the home page banner it shows through the event.</div>
 		</div>
-		@if ( Model.Placing )
-		{
-			<partial name="_ShowAfter" model="( Model.ShowAfterChoices, Model.ShowAfter )" />
-		}
 	</div>
 
 	<div class="admin-text-editor mb-4">

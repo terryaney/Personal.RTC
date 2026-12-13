@@ -120,6 +120,7 @@ public static class BookingClose
 		foreach ( var effect in effects.Where( e => e.Outcome != Outcome.Cancelled ) )
 		{
 			var booking = effect.Booking;
+			var charges = BookingAudits.ChargesOf( booking );
 
 			db.BookingSlots.RemoveRange( booking.Segments.SelectMany( s => s.Slots ) );
 			booking.UpdatedBy = staff;
@@ -139,6 +140,7 @@ public static class BookingClose
 
 			booking.Start = Time( effect.Start );
 			booking.End = Time( effect.End );
+			if ( BookingAudits.ChargeReduced( charges, booking, account, now, reason, byClosure: true ) is { } reduced ) db.BookingAudits.Add( reduced );
 		}
 
 		await db.SaveChangesAsync();

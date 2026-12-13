@@ -10,8 +10,6 @@ public class Event
 	public required string Title { get; set; }
 	/// <summary>The public page's URL segment (<c>/events/{slug}</c>); set when added, never changed, unique among every event, deleted ones too.</summary>
 	public required string Slug { get; set; }
-	/// <summary>Set when the event is added and never changed; a one-time event has exactly one occurrence.</summary>
-	public bool IsRecurring { get; set; }
 	public string? Who { get; set; }
 	public int? SiteId { get; set; }
 	public Site? Site { get; set; }

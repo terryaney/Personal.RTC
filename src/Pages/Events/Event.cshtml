@@ -6,9 +6,7 @@
 @{
 	var linked = Model.Date.Event;
 	var textTheme = linked.Theme == EventTheme.None ? null : $" is-themed-text rtc-theme-{EventThemeArt.Slug( linked.Theme )}";
-	var editUrl = linked.IsRecurring
-		? Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = linked.Id, id = Model.Date.Occurrence.Id } )!
-		: Url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = linked.Id } )!;
+	var editUrl = Url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = linked.Id, id = Model.Date.Occurrence.Id } )!;
 
 	var title = Model.Date.Title;
 	ViewData[ "Title" ] = Model.IsYearPage ? $"{title} {Model.Date.Year}" : title;

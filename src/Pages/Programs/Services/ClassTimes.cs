@@ -26,7 +26,8 @@ public static class ClassTimes
 	/// <param name="SeasonLine"><see cref="Sessions.View.SeasonLine"/>.</param>
 	/// <param name="AfterSessions">Whether a Sessions section sits above, which spaces the heading from it.</param>
 	/// <param name="Caption">The timetable's hidden caption, "Junior Development (Evening) weekly class times".</param>
-	public sealed record Block( View Times, string? SeasonLine, bool AfterSessions, string Caption );
+	/// <param name="ProgramName">Titles the special days' strip, "APD Special Days".</param>
+	public sealed record Block( View Times, string? SeasonLine, bool AfterSessions, string Caption, string ProgramName );
 
 	/// <param name="runsToday">Whether the schedule holds classes today (<see cref="RunsOn"/>), which marks today's row.</param>
 	public static View For( SiteProgram program, ProgramSchedule schedule, bool runsToday, DayOfWeek today, IReadOnlyDictionary<string, string?> values, string pathBase )

@@ -87,12 +87,12 @@ public sealed class OccurrenceInput
 		occurrence.ClosingSummary = Text( ClosingSummary );
 	}
 
-	/// <summary>The Thumbnail picker, opening on the occurrence's own images; it has no Upload New, since they're added to its gallery.</summary>
+	/// <summary>The Thumbnail picker, opening on the occurrence's own images; Upload New starts on Flyers.</summary>
 	/// <param name="occurrenceId">The saved occurrence; null when adding.</param>
 	public Task<ImagePicker> ThumbnailPickerAsync( MediaLibrary media, int? occurrenceId ) =>
 		ImagePicker.LoadAsync(
 			media, $"{OccurrenceForm.Prefix}.{nameof( ImageId )}", ImageId,
-			occurrenceId is { } id ? MediaLibrary.EventFilter( id ) : MediaLibrary.AllFilter, uploadFolder: null, half: true
+			occurrenceId is { } id ? MediaLibrary.EventFilter( id ) : MediaLibrary.AllFilter, MediaFolder.FlyersCode, half: true
 		);
 
 	/// <summary>The Entry Form picker, with Update Form and Upload New.</summary>
@@ -153,7 +153,7 @@ public sealed class OccurrenceInput
 }
 
 /// <summary>What <c>_OccurrenceFields</c> needs besides the fields, passed in <c>ViewData[ ViewDataKey ]</c>.</summary>
-/// <param name="Overrides">The recurring event whose Title and Who the occurrence can replace; null (a one-time event) hides those fields.</param>
+/// <param name="Overrides">The event whose Title and Who the occurrence can replace; null hides those fields.</param>
 public sealed record OccurrenceForm( DocumentPicker EntryForm, ImagePicker Thumbnail, StaffText.Result Preview, StaffText.Result SummaryPreview, Event? Overrides = null )
 {
 	public const string ViewDataKey = "OccurrenceForm";

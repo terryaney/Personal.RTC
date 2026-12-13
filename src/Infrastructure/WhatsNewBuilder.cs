@@ -34,6 +34,16 @@ public static class WhatsNewBuilder
 		public PhotoViewer Viewer => new( [ .. new[] { Lead }.Concat( Others ).Where( c => c?.LinkUrl is null ).Select( c => c?.Images ).OfType<PhotoViewer.Gallery>() ] );
 	}
 
+	/// <returns>The last day an update shows: an event's promotion leaves What's New two days before the event, when This Week at RTC takes it over, but stays in the banner through the event.</returns>
+	public static DateOnly? ShownUntil( Update update ) =>
+		update.EventOccurrence is { } occurrence
+			? update.ShowAsBanner ? EventEnd( occurrence ) : occurrence.FirstDate?.AddDays( -2 )
+			: update.ShowUntil;
+
+	public static DateOnly? EventEnd( EventOccurrence occurrence ) => occurrence.LastDate ?? occurrence.FirstDate;
+
+	private static bool LeftForThisWeek( Update update, DateOnly tomorrow ) => update.EventOccurrence?.FirstDate is { } first && first <= tomorrow;
+
 	public static bool IsLive( DateOnly? from, DateOnly? until, DateOnly today ) =>
 		( from is null || from <= today ) && ( until is null || until >= today );
 
@@ -43,11 +53,13 @@ public static class WhatsNewBuilder
 	/// <param name="editingFocus">The Crop the form holds for the first of <paramref name="editingImages"/>, in place of its saved one.</param>
 	public static async Task<Section> BuildAsync( RtcDbContext db, DateOnly today, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase, Update? editing = null, IReadOnlyList<int>? editingImages = null, int? editingFocus = null )
 	{
+		var tomorrow = today.AddDays( 1 );
 		var updates = await db.Updates.AsNoTracking()
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.Event ).ThenInclude( e => e.Site )
 			.Include( u => u.EventOccurrence ).ThenInclude( o => o!.EntryFormDocument )
-			.Where( u => ( u.ShowFrom == null || u.ShowFrom <= today ) && ( u.ShowUntil == null || u.ShowUntil >= today ) )
+			.Where( u => ( u.ShowFrom == null || u.ShowFrom <= today ) && ( u.EventOccurrenceId != null || u.ShowUntil == null || u.ShowUntil >= today ) )
 			.ToListAsync();
+		updates.RemoveAll( u => u.EventOccurrence is { } occurrence && EventEnd( occurrence ) < today );
 
 		if ( editing is not null )
 		{
@@ -82,7 +94,8 @@ public static class WhatsNewBuilder
 			return photos.Count == 0 ? null : new( $"update-{update.Id}", title, photos );
 		}
 
-		var ordered = updates.OrderBy( u => u.Sort ).ThenBy( u => u == editing ).ThenBy( u => u.Id ).ToList();
+		var all = updates.OrderBy( u => u.Sort ).ThenBy( u => u == editing ).ThenBy( u => u.Id ).ToList();
+		var ordered = all.Where( u => u == editing || !LeftForThisWeek( u, tomorrow ) ).ToList();
 		var lead = editing is { IsFeatured: true } ? editing : ordered.FirstOrDefault( u => u.IsFeatured && u != editing );
 
 		var eventPages = new Dictionary<Update, string>();
@@ -126,7 +139,7 @@ public static class WhatsNewBuilder
 		return new(
 			lead is null ? null : ToCard( lead, true ),
 			[ .. ordered.Where( u => u != lead ).Select( u => ToCard( u, false ) ) ],
-			[ .. ordered.Where( u => u.ShowAsBanner ).Select( ToBanner ) ]
+			[ .. all.Where( u => u.ShowAsBanner ).Select( ToBanner ) ]
 		);
 	}
 

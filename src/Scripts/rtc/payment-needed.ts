@@ -1,7 +1,7 @@
 import { refreshCourts } from "./court-refresh.js";
-import { showFetchProblem } from "./notice.js";
+import { showFetchProblem, showNotice } from "./notice.js";
 
-/** Payment Needed: a name's Cash or Credit sets that player's Paid, then the page's parts redraw without them. */
+/** Payment Needed: a name's Cash or Credit sets that player's Paid; Closing Notifications' Cancel Booking deletes it. Then the page's parts redraw. */
 export function startPaymentNeeded(): void {
 	const root = document.querySelector<HTMLElement>( "[data-court-pay]" );
 	if ( !root ) return;
@@ -9,7 +9,35 @@ export function startPaymentNeeded(): void {
 	const list = root.querySelector<HTMLElement>( "[data-court-pay-list]" )!;
 	let saving = false;
 
+	const token = (): string => root.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value;
+
 	root.addEventListener( "click", async e => {
+		const cancel = ( e.target as Element ).closest<HTMLElement>( "[data-closing-cancel]" );
+		if ( cancel && !saving ) {
+			saving = true;
+
+			try {
+				const response = await fetch( root.dataset.courtCancel!, {
+					method: "POST",
+					headers: { "Content-Type": "application/json", RequestVerificationToken: token() },
+					body: JSON.stringify( { bookingId: Number( cancel.dataset.closingCancel ) } )
+				} );
+				const result = response.ok ? await response.json() as { problem: string | null } : null;
+
+				if ( !response.ok ) showFetchProblem( "Booking Not Cancelled", "cancel the booking", response.status );
+				else if ( result?.problem ) showNotice( "Booking Not Cancelled", result.problem );
+			}
+			catch {
+				showFetchProblem( "Booking Not Cancelled", "cancel the booking", null );
+			}
+			finally {
+				saving = false;
+			}
+
+			await refreshCourts();
+			return;
+		}
+
 		const item = ( e.target as Element ).closest<HTMLElement>( "[data-pay]" );
 		if ( !item || saving ) return;
 
@@ -23,7 +51,7 @@ export function startPaymentNeeded(): void {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
-					RequestVerificationToken: root.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
+					RequestVerificationToken: token()
 				},
 				body: JSON.stringify( { playerId: item.dataset.payPlayer ? Number( item.dataset.payPlayer ) : null, machineBookingId: item.dataset.payMachine ? Number( item.dataset.payMachine ) : null, paidBy: item.dataset.pay } )
 			} );

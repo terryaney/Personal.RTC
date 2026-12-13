@@ -28,9 +28,7 @@ public static class MediaUses
 		foreach ( var o in await db.EventOccurrences.AsNoTracking().Include( o => o.Event )
 			.Where( o => !o.Event.IsDeleted && o.ImageId != null && ids.Contains( o.ImageId.Value ) ).ToListAsync() )
 		{
-			var link = o.Event.IsRecurring
-				? url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = o.EventId, id = o.Id } )
-				: url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = o.EventId } );
+			var link = url.Page( "/Admin/Events/Occurrence", new { site = AdminSite.Club, eventId = o.EventId, id = o.Id } );
 			uses.Add( ( o.ImageId!.Value, new( $"Events · {o.Event.Title} · {o.FirstDate?.Year} · Thumbnail", link, true ) ) );
 		}
 

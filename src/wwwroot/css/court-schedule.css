@@ -280,3 +280,31 @@
 	margin-bottom: 0;
 	border-bottom: 2px dashed;
 }
+
+.rtc-bk.is-covered {
+	z-index: 2;
+	background: repeating-linear-gradient(-45deg, #e4e7ed 0 3px, #d5d9e1 3px 6px);
+	border-color: #000 !important;
+}
+
+.rtc-bk.is-part {
+	background: none;
+	border-left-style: dashed;
+	border-left-color: #e3e8f0;
+}
+
+.rtc-bk.is-part-r {
+	border-right: 2px dashed #e3e8f0;
+}
+
+.rtc-bk.is-short b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	overflow-wrap: normal;
+}
+
+.rtc-bk.is-short .t,
+.rtc-bk.is-short .who {
+	display: none;
+}

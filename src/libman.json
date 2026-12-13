@@ -8,7 +8,9 @@
       "destination": "wwwroot/lib/bootstrap",
       "files": [
         "css/bootstrap.min.css",
-        "js/bootstrap.bundle.min.js"
+        "css/bootstrap.min.css.map",
+        "js/bootstrap.bundle.min.js",
+        "js/bootstrap.bundle.min.js.map"
       ]
     }
   ]

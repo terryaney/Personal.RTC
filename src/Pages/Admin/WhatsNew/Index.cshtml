@@ -61,6 +61,10 @@ else
 								<partial name="_RowMenu" model="menu" />
 								<span>
 									<a href="@editUrl" class="admin-row-link">@update.Name</a>
+									@if ( update.IsEvent )
+									{
+										<partial name="_PromotionChip" />
+									}
 									@if ( update.Label is not null )
 									{
 										<span class="d-block small text-body-secondary fw-normal">@update.Label</span>

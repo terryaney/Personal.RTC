@@ -45,11 +45,21 @@
 				@for ( var r = 0; r < times.Rows.Count; r++ )
 				{
 					var row = times.Rows[ r ];
-					var firstSpecial = row.Label is not null && ( r == 0 || times.Rows[ r - 1 ].Label is null );
+					var span = times.Columns.Count + 1;
+					@if ( row.Label is not null && ( r == 0 || times.Rows[ r - 1 ].Label is null ) )
+					{
+						@if ( r > 0 )
+						{
+							<tr class="rtc-tt-gap" aria-hidden="true"><td colspan="@span"></td></tr>
+						}
+						<tr class="rtc-tt-banner">
+							<td colspan="@span"><div><span class="rtc-flag" aria-hidden="true"></span><strong>@Model.ProgramName Special Days</strong></div></td>
+						</tr>
+					}
 					@if ( row.Label is not null )
 					{
-						<tr class="rtc-tt-special-name @( firstSpecial ? "is-special-first" : null )">
-							<td colspan="@( times.Columns.Count + 1 )"><span class="rtc-tt-chip"><strong>@row.Label</strong> (see notes below for details)</span></td>
+						<tr class="rtc-tt-special-name">
+							<th colspan="@span" scope="colgroup"><strong>@row.Label</strong> <span>(see notes below for details)</span></th>
 						</tr>
 					}
 					<tr class="@( row.IsToday ? "is-today" : null )">

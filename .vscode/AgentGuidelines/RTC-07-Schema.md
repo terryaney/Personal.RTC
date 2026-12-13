@@ -443,7 +443,6 @@ erDiagram
     int Id PK
     string Title
     string Slug UK "never changes; deleted ones too"
-    bool IsRecurring "fixed when added"
     string Who
     int SiteId FK "null"
     string LocationText
@@ -540,7 +539,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Table | Notes |
 |---|---|
 | `Update` | What's New. Club-wide, no site. `ShowAsBanner` puts it in the home banner strip (several may); both banner link fields or neither. `EventOccurrenceId` makes it a card promoting one of an event's dates without retyping it. Its images are its `Update` photo list. `FlyerLink` (Flyer, navigate on click) is for event promotions only |
-| `Event` | What stays the same each time: title, who, where (a site or `LocationText`), theme. `IsRecurring` is fixed when added; a one-time event has exactly one occurrence. Past dates are kept: each earlier year has its page (`/events/{slug}/{year}`). Theme art lives in code (`EventThemeArt`) |
+| `Event` | What stays the same each time: title, who, where (a site or `LocationText`), theme. Every event lists its occurrences; a one-off event simply has one. Past dates are kept: each earlier year has its page (`/events/{slug}/{year}`). Theme art lives in code (`EventThemeArt`) |
 | `EventOccurrence` | One time the event happens. Times are the same each day; an end needs a start and comes after it, so no event runs past midnight. A new occurrence starts with the previous one's text and times. Its gallery is the `MediaFile` rows it owns, in `Sort` order. Added by hand, usually yearly; there's no "repeat until" |
 | `MediaFolder` | The fixed image folders (Indoor, Outdoor, Pros, Pro Shop, Flyers, Shout-Outs, Miscellaneous), seeded by the importer and changed only by Terry in the database |
 | `MediaFile` | One library image, in exactly one folder or one occurrence's gallery (`CK_MediaFile_FolderOrOccurrence`). `Caption` is the one caption every list shows. `Focus` is its Crop (0, 25, 50, 75 or 100); null keeps each view's default (top for a pro's portrait, else middle). Never drafted: changes are copied into open brochure drafts with the same id |
@@ -566,7 +565,7 @@ A brochure draft is a whole copy of the database, `rtc.draft.{site}.db` beside `
 - **`BookingAudit.Details`:** a record named by its `Kind`: `DeletedBooking` (players, ball machines, ball machine paid), `DeletedSeries` (count, first, last, players once each, ball machines) or `ChargeReduced` (a list of reductions, each a kind, player, before and after). `BookingAuditDetails` in `Data/Models/BookingAudit.cs` has the fields.
 
 ## Import mapping
-The importer (`tools/Rtc.Import`) builds the whole database from `RTCData.xlsx`, the old site's pages and images, and folders committed under `.vscode` (event photos, What's New photos, flyers, stock pro photos). `Importer.cs` has the order. Every run drops and recreates the database.
+The importer (`tools/Rtc.Import`) builds the whole database from `RTCData.xlsx` and files committed under `.vscode`, so a fresh clone imports with nothing else: `.vscode/rtcsettings.json`, and under `.vscode/PhotoImports` the old site's kept images (`SitePhotos`, the Pro Shop's renamed `ProShop.Racquets/Apparel/Strings.jpg`), pages (`OldSitePages`) and documents (`Documents`), plus event photos, What's New photos, flyers and stock pro photos. Its appsettings paths are relative to the repository folder. `Importer.cs` has the order. Every run drops and recreates the database.
 - **Production versus sample:** `Import:SampleData` seeds made-up members, households, PCT groups and about two weeks of bookings (class and PCT bookings as weekly series). Off for production, which imports no members or bookings; the club's member list comes from a one-time CSV import before go-live.
 - **Workbook shape:** one sheet per program, each with Outdoor and Indoor blocks (Registration Date, Cost, Sessions, Schedules, Notes), which is why `SiteProgram` is one row per site. Levels come from the Description row's `<b>Name</b> - text`; a program with none gets levels from its old column headings. Item Costs become typed `Site` columns and `CourtRate` rows.
 - **Text:** only `<b>` and `<br>` become markdown; `<u>`, `<i>` and colour spans become link-shaped commands; other tags are removed and reported. Kept typos are kept as typed. Seeded text uses hyphens, never en or em dashes.

@@ -6,6 +6,9 @@ public static class PaymentNeeded
 {
 	public sealed record Item( int? Id, int BookingId, string Name, string Where );
 
+	/// <summary>The one danger callout: Payment Needed, then Closing Notifications, each shown when it has rows.</summary>
+	public sealed record Callout( IReadOnlyList<Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
+
 	public static async Task<IReadOnlyList<Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
 	{
 		var bookings = await db.Bookings.AsNoTracking()
@@ -20,9 +23,7 @@ public static class PaymentNeeded
 		var items = new List<Item>();
 		foreach ( var booking in bookings.Where( b => b.Segments.All( s => hours.Covers( s.Start, s.End ) ) ) )
 		{
-			var courts = booking.Segments.Where( s => s.Start == booking.Start ).Select( s => s.Court.Number ).Order().ToList();
-			var court = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {string.Join( ", ", courts )}";
-			var where = $"{court}, {OpenTimes.Range( booking.Start.Hour * 60 + booking.Start.Minute, booking.End.Hour * 60 + booking.End.Minute )}";
+			var where = Where( booking );
 			var players = booking.Players.OrderBy( p => p.Sort ).ThenBy( p => p.Id );
 			foreach ( var player in players.Where( p => !p.IsMember && p.PaidBy is null && ( booking.Type != BookingType.Program || p.RateCents > 0 ) ) )
 				items.Add( new Item( player.Id, booking.Id, $"{player.Member.FirstName} {player.Member.LastName}", where ) );
@@ -31,6 +32,15 @@ public static class PaymentNeeded
 				items.Add( new Item( null, booking.Id, $"Ball Machine {ProgramCost.Money( fee )} ({players.First().Name})", where ) );
 		}
 		return items;
+	}
+
+	/// <returns>"Court 4, 4pm-5pm": the courts it starts on and its whole time. Needs its segments' courts.</returns>
+	public static string Where( Booking booking )
+	{
+		var courts = booking.Segments.Where( s => s.Start == booking.Start ).Select( s => s.Court.Number ).Order().ToList();
+		var court = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {string.Join( ", ", courts )}";
+
+		return $"{court}, {OpenTimes.Range( booking.Start.Hour * 60 + booking.Start.Minute, booking.End.Hour * 60 + booking.End.Minute )}";
 	}
 
 	public static async Task<bool> SetMachineAsync( RtcDbContext db, string siteCode, int bookingId, PaymentMethod paidBy, string by, DateTime now )

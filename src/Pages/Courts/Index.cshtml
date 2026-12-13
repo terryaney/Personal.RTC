@@ -65,9 +65,9 @@
 			<p class="rtc-callout rtc-callout--info fw-semibold" role="status" data-court-closed hidden="@( Model.Closed is null )">@Model.Closed</p>
 			@if ( Model.Staff && Model.ShowsSchedule )
 			{
-				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )">
+				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )" data-court-cancel="@Url.Page( "/Courts/Index", "ClosingCancel", new { site = site.Code } )">
 					@Html.AntiForgeryToken()
-					<div data-court-pay-list><partial name="_PaymentNeeded" model="Model.Payments" /></div>
+					<div data-court-pay-list><partial name="_PaymentNeeded" model="new Rtc.Web.Pages.Courts.PaymentNeeded.Callout( Model.Payments, Model.Closings )" /></div>
 				</div>
 			}
 			@if ( Model.ShowsSchedule )

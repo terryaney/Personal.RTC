@@ -14,6 +14,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 	public ThisWeek.View Week { get; private set; } = null!;
 
+	/// <summary>Next week's days, swapped in by This Week at RTC's › without a round trip.</summary>
+	public ThisWeek.View NextWeek { get; private set; } = null!;
+
 	/// <summary>What's New, and the banner strip under the hero.</summary>
 	public WhatsNewBuilder.Section WhatsNew { get; private set; } = null!;
 
@@ -36,13 +39,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		new( ClubGallery, "At the Club", [ .. photos.Select( p => new PhotoViewer.Photo( p.Url, p.ThumbUrl, p.Caption, p.Focus ) ) ] );
 
 	/// <summary>The page's one photo viewer: What's New's images and At the Club.</summary>
-	public PhotoViewer Viewer => new( [ .. WhatsNew.Viewer.Galleries, .. Photos.Count > 0 ? [ ClubGalleryFor( Photos ) ] : Array.Empty<PhotoViewer.Gallery>() ] );
+	public PhotoViewer Viewer => new( [ .. WhatsNew.Viewer.Galleries, .. Week.Galleries, .. Photos.Count > 0 ? [ ClubGalleryFor( Photos ) ] : Array.Empty<PhotoViewer.Gallery>() ] );
 
 	public async Task OnGetAsync()
 	{
 		var now = ClubTime.Now( time );
 		var today = DateOnly.FromDateTime( now );
-		var values = valuesCache.Get( db ).Texts( null );
+		var snapshot = valuesCache.Get( db );
+		var values = snapshot.Texts( null );
 
 		var sites = await db.Sites.AsNoTracking().Include( s => s.Photo ).OrderBy( s => s.Id ).ToListAsync();
 		var currentCode = await CurrentSeason.TodayAsync( db, sites, today );
@@ -57,7 +61,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now );
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
 		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
-		Week = await ThisWeek.LoadAsync( db, current, hours, programs, today );
+		var dates = await Events.EventList.LoadAsync( db, snapshot, Request.PathBase, today );
+		Week = await ThisWeek.LoadAsync( db, current, hours, programs, dates, today );
+		NextWeek = await ThisWeek.LoadAsync( db, current, hours, programs, dates, today, next: true );
 		Programs = await FindAProgram.LoadAsync( db, current, programs );
 		Sites = await SiteCards.LoadAsync( db, sites, values, Request.PathBase, today );
 
