@@ -74,8 +74,6 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 			var closureDates = await BookingClosureDemo.SeedAsync( db, cancellationToken );
 			var closureReport = report.Table( "Bookings CSV demo", closureDates.Count, "Site", "Date", "Status" );
 			foreach ( var date in closureDates ) closureReport.Row( "Indoor", date, "Cancelled by closure" );
-			var photoDay = await PhotoUploadDemo.SeedAsync( db, cancellationToken );
-			report.Table( "Photo upload demo", null, "Event", "First day" ).Row( PhotoUploadDemo.Title, photoDay );
 		}
 
 		var reportPath = Path.Combine( dataPath, "import-report.md" );

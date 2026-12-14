@@ -54,6 +54,23 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "Import Database",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/tools/Rtc.Import"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
       "label": "debug Rtc.Web",
       "hide": true,
       "type": "process",

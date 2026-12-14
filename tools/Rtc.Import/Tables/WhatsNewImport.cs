@@ -56,8 +56,7 @@ public static class WhatsNewImport
 			new DateOnly( 2026, 11, 30 ),
 			null,
 			[ new( "adp-dropin.jpg", MediaFolder.FlyersCode, "ADP Drop Ins" ) ],
-			UpdateImageStyle.Flyer,
-			Banner: new( "Drop in even if not scheduled for current session!", "Call for availability (507) 288-4851", "tel:5072884851" ) ),
+			UpdateImageStyle.Flyer ),
 		new(
 			"State Champs!!!!",
 			new DateOnly( 2026, 11, 30 ),
