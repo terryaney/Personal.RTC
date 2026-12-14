@@ -2235,3 +2235,44 @@ body:has(> .admin-footer) > main {
 [data-bs-theme="dark"] .admin-dash-head {
 	border-top-color: var(--bs-secondary-color);
 }
+
+.dropdown-menu.show [data-picker-find] {
+	outline: 3px solid var(--rtc-green, #3bab23);
+	outline-offset: 0;
+	border-color: var(--rtc-navy, #0b1a3a);
+	box-shadow: none;
+}
+
+[role=option].rtc-enter-pick,
+[role=option].rtc-enter-pick:is(:hover, :focus, :focus-visible) {
+	outline: 2px solid var(--rtc-green, #3bab23) !important;
+	outline-offset: -2px !important;
+	background: color-mix(in srgb, var(--rtc-green, #3bab23) 12%, transparent) !important;
+}
+
+[role=option].rtc-enter-pick[data-enter="Remove"],
+[role=option].rtc-enter-pick[data-enter="Remove"]:is(:hover, :focus, :focus-visible) {
+	outline-color: var(--rtc-danger, #b42318) !important;
+	background: color-mix(in srgb, var(--rtc-danger, #b42318) 10%, transparent) !important;
+}
+
+[role=option].rtc-enter-pick[data-enter="Remove"]::after {
+	background: var(--rtc-danger, #b42318);
+}
+
+[role=option].rtc-enter-pick:has(.badge)::after {
+	margin-left: .5rem;
+}
+
+[role=option].rtc-enter-pick::after {
+	content: attr(data-enter) " \21B5";
+	flex: none;
+	margin-left: auto;
+	padding: .05rem .35rem;
+	font-size: .7rem;
+	font-weight: 700;
+	white-space: nowrap;
+	color: #fff;
+	background: var(--rtc-green-ink, #2a7a18);
+	border-radius: .25rem;
+}

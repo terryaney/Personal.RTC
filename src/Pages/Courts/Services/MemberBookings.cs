@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
@@ -65,7 +66,9 @@ public static class MemberBookings
 				b.Type,
 				b.Start,
 				Created = b.CreatedByMemberId == memberId,
+				OnlineAt = b.CreatedByMemberId != null ? b.CreatedAt : (DateTime?)null,
 				Playing = b.Players.Any( p => p.MemberId == memberId ),
+				Added = b.Players.Where( p => p.MemberId == memberId ).Select( p => p.MemberAddedAt ).FirstOrDefault(),
 				DropIn = b.Type == BookingType.Program && b.SiteProgram != null && b.SiteProgram.RecordDropInNames,
 				Cap = b.SiteProgram != null ? b.SiteProgram.MaxDropIns : null,
 				Count = b.Players.Count
@@ -87,10 +90,71 @@ public static class MemberBookings
 			{
 				Who = CourtSchedule.Join( item.Who, b.Playing ? member.Name : null, spots ),
 				Mine = b.Created && b.Type == BookingType.Reservation && open,
-				Attend = attend
+				Attend = attend,
+				AttendCounts = attend == AttendLeave && MemberBooking.CancelCounts( b.Added, day.Date, b.Start, now ),
+				Menu = b.Type != BookingType.Reservation || !open ? null : b.Created ? MenuOwn : !b.Playing ? null : b.Count >= GroupPlayers ? MenuGroup : MenuShared,
+				CancelCounts = MemberBooking.CancelCounts( b.OnlineAt, day.Date, b.Start, now )
 			};
 		} ) ];
 	}
+
+	/// <summary>A row of My Bookings.</summary>
+	/// <param name="Type">"Reservation", the class name or "Private".</param>
+	/// <param name="When">"Tue, Dec 15".</param>
+	/// <param name="Courts">"Court 4" or "Court 4, 5".</param>
+	/// <param name="Instructor">A class's or lesson's instructor; null for none.</param>
+	/// <param name="Players">The other players on a reservation, by name.</param>
+	/// <param name="Menu">As <see cref="CourtSchedule.Item.Menu"/>, or <see cref="MenuDropIn"/> for I Have to Cancel; null when the member can't change it.</param>
+	/// <param name="Title">The booking's title, for the drop-in confirm.</param>
+	/// <param name="Series">A repeating booking, for the staff menu.</param>
+	public sealed record Mine( int BookingId, string Type, string When, string Time, string Courts, string? Instructor, IReadOnlyList<string> Players, bool BallMachine, string? Menu, bool CancelCounts, string Say, string Title, bool Series = false );
+
+	/// <returns>The member's upcoming reservations, drop-in classes and private lessons at the site that haven't ended, soonest first.</returns>
+	/// <param name="staff">Staff who are also members: rows get the staff menu, or none on a drop-in class or without <paramref name="staffEdits"/>.</param>
+	public static async Task<IReadOnlyList<Mine>> MineAsync( RtcDbContext db, Site site, int memberId, DateTime now, bool staff = false, bool staffEdits = false )
+	{
+		var today = DateOnly.FromDateTime( now );
+		var time = TimeOnly.FromDateTime( now );
+
+		var bookings = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).AsNoTracking()
+			.Where( b => b.SiteId == site.Id && !b.MovedInside && ( b.Date > today || b.Date == today && b.End > time )
+				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program && b.SiteProgram != null && b.SiteProgram.RecordDropInNames )
+				&& ( b.CreatedByMemberId == memberId || b.Players.Any( p => p.MemberId == memberId ) ) )
+			.OrderBy( b => b.Date ).ThenBy( b => b.Start ).ThenBy( b => b.Id )
+			.ToListAsync();
+
+		return [ .. bookings.Select( b =>
+		{
+			var open = NotStarted( b.Date, b.Start, now );
+			var me = b.Players.FirstOrDefault( p => p.MemberId == memberId );
+			var range = OpenTimes.Range( b.Start.Hour * 60 + b.Start.Minute, b.End.Hour * 60 + b.End.Minute );
+			var courts = $"Court {string.Join( ", ", b.Segments.Select( s => s.Court.Number ).Distinct().Order() )}";
+			var instructor = string.IsNullOrWhiteSpace( b.Instructor ) ? null : b.Instructor;
+			var title = BookingSave.Title( b );
+			var others = b.Players.Where( p => p.MemberId != memberId ).OrderBy( p => p.Sort ).Select( p => $"{p.Member.FirstName} {p.Member.LastName}" ).ToList();
+
+			var (type, menu, counts) = b.Type switch
+			{
+				BookingType.Reservation => ( "Reservation",
+					!open ? null : b.CreatedByMemberId == memberId ? MenuOwn : b.Players.Count >= GroupPlayers ? MenuGroup : MenuShared,
+					MemberBooking.CancelCounts( MemberBooking.OnlineAt( b ), b.Date, b.Start, now ) ),
+				BookingType.Program => ( title, open && me is not null ? MenuDropIn : null, MemberBooking.CancelCounts( me?.MemberAddedAt, b.Date, b.Start, now ) ),
+				_ => ( "Private", (string?)null, false )
+			};
+			if ( staff ) menu = staffEdits && b.Type != BookingType.Program ? MenuStaff : null;
+
+			return new Mine( b.Id, type, b.Date.ToString( "ddd, MMM d", CultureInfo.InvariantCulture ), range, courts, instructor, b.Type == BookingType.Reservation ? others : [], b.Type == BookingType.Reservation && b.BallMachine, menu, counts, BookingSave.Say( b ), title, b.SeriesId is not null );
+		} ) ];
+	}
+
+	public const string MenuDropIn = "dropin";
+	public const string MenuStaff = "staff";
+	public const string MenuOwn = "own";
+	public const string MenuShared = "shared";
+	public const string MenuGroup = "group";
+
+	/// <summary>Players on a reservation, the member included, from which a player who didn't make it may take just themselves off.</summary>
+	public const int GroupPlayers = 3;
 
 	public const string AttendJoin = "join";
 	public const string AttendLeave = "leave";

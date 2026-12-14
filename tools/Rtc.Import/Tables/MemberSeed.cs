@@ -67,15 +67,25 @@ public static partial class MemberSeed
 			.ToListAsync( cancellationToken );
 		if ( dues.Count != 2 ) throw new InvalidOperationException( "Terry's membership needs the Indoor Individual and Outdoor Adult dues." );
 
-		var terry = new Member { FirstName = "Terry", LastName = "Aney", Email = "terry.aney@charter.net", Phone = "507-250-3392", CreatedAt = Now() };
-		db.Members.Add( terry );
-		foreach ( var due in dues )
+		Member[] people =
+		[
+			new() { FirstName = "Terry", LastName = "Aney", Email = "terry.aney@icloud.com", Phone = "507-250-3392", CreatedAt = Now() },
+			new() { FirstName = "Tom", LastName = "Aney", Email = "tom.aney@gmail.com", Phone = "507-250-3392", CreatedAt = Now() }
+		];
+		foreach ( var person in people )
 		{
-			db.Memberships.Add( new Membership { Member = terry, SiteId = due.SiteId, MembershipDueId = due.Id, NoCharge = true, CreatedAt = Now(), UpdatedAt = Now() } );
+			db.Members.Add( person );
+			foreach ( var due in dues )
+			{
+				db.Memberships.Add( new Membership { Member = person, SiteId = due.SiteId, MembershipDueId = due.Id, NoCharge = true, CreatedAt = Now(), UpdatedAt = Now() } );
+			}
 		}
 		await db.SaveChangesAsync( cancellationToken );
-		var table = report.Table( "Terry's membership", 2, "Site", "Due", "NoCharge" );
-		foreach ( var due in dues ) table.Row( due.Site.Name, due.Label, true );
+		var table = report.Table( "Terry's test members", people.Length * dues.Count, "Member", "Site", "Due", "NoCharge" );
+		foreach ( var person in people )
+		{
+			foreach ( var due in dues ) table.Row( $"{person.FirstName} {person.LastName}", due.Site.Name, due.Label, true );
+		}
 	}
 
 	public static async Task<int> SeedHouseholdsAsync( RtcDbContext db, CancellationToken cancellationToken )

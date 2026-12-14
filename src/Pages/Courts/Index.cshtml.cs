@@ -18,7 +18,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
 	/// <param name="MemberText">A signed-in member's line under the lede; null for anyone else.</param>
 	/// <param name="LimitText">A member at their limit: what booking shows instead of the dialog.</param>
-	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms );
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberBookings.Mine> Mine );
 
 	public sealed record ConfirmInput( int BookingId );
 
@@ -49,6 +49,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 	/// <summary>A signed-in member (not staff): their reservations at this site; null for anyone else.</summary>
 	public MemberBookings.Status? Member { get; private set; }
+
+	/// <summary>A signed-in member's My Bookings at this site; empty for staff and the public.</summary>
+	public IReadOnlyList<MemberBookings.Mine> Mine { get; private set; } = [];
 
 	/// <summary>A member at the site already holding <see cref="Site.MaxActivePublicBookings"/>: booking shows this instead of the dialog.</summary>
 	public string? LimitText => Member?.Limit( Site.Name );
@@ -108,7 +111,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, Mine ) );
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
@@ -144,7 +147,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public async Task<IActionResult> OnGetMembersAsync( string site, string? q )
 	{
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
-		if ( !User.MakesBookings() ) return User.MemberId() is null ? StatusCode( StatusCodes.Status403Forbidden ) : new JsonResult( await MemberBooking.SearchAsync( db, row, q ) );
+		if ( !User.MakesBookings() ) return User.MemberId() is not { } me ? StatusCode( StatusCodes.Status403Forbidden ) : new JsonResult( await MemberBooking.SearchAsync( db, row, q, me ) );
 
 		return new JsonResult( await BookingMembers.SearchAsync( db, q, ClubTime.Today( time ), row.Id ) );
 	}
@@ -170,7 +173,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( input?.Players is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
-		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin ) );
+		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ), IsAdmin ) );
 	}
 
 	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
@@ -214,7 +217,19 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 		return new JsonResult( input.Coming
 			? await MemberBooking.JoinAsync( db, row, input.BookingId, member, now )
-			: await MemberBooking.LeaveAsync( db, row, input.BookingId, member, now ) );
+			: await MemberBooking.LeaveAsync( db, row, input.BookingId, member, BookingAudits.Account( User ), now ) );
+	}
+
+	/// <summary>A member's Remove Me From Booking on someone else's reservation.</summary>
+	public async Task<IActionResult> OnPostRemoveMeAsync( string site, [FromBody] ConfirmInput? input )
+	{
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+
+		var now = ClubTime.Now( time );
+		if ( User.MakesBookings() || await MemberAsync( row, now ) is not { } member ) return StatusCode( StatusCodes.Status403Forbidden );
+
+		return new JsonResult( await MemberBooking.RemoveMeAsync( db, row, input.BookingId, member, BookingAudits.Account( User ), now ) );
 	}
 
 	/// <summary>Closing Notifications' Cancel Booking: deletes that date of the booking, no confirm, with the closure reason on its audit row.</summary>
@@ -306,6 +321,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 		Staff = User.MakesBookings();
 		Member = Staff ? null : await MemberAsync( row, now );
+		if ( Member is { } signedIn ) Mine = await MemberBookings.MineAsync( db, row, signedIn.MemberId, now );
+		else if ( User.Identity?.IsAuthenticated == true && await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) is { } alsoMember )
+			Mine = await MemberBookings.MineAsync( db, row, alsoMember.Id, now, staff: true, staffEdits: Staff );
 		Today = today;
 		BookingWindowDays = row.BookingWindowDays;
 

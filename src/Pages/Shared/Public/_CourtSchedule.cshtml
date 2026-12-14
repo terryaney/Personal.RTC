@@ -30,14 +30,14 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.CutTop ? "is-cut-top" : null ) @( block.CutBottom ? "is-cut-bottom" : null ) @( block.Covered ? "is-covered" : null ) @( block.Shade ? "is-shade" : null ) @( block.Part ? "is-part" : null ) @( block.Part && block.ColumnEnd < Model.Courts.Count + 2 ? "is-part-r" : null ) @( block.RowEnd - block.Row == 1 ? "is-short" : null ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null ) @( block.AttendId is null ? null : "has-attend" )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.CutTop ? "is-cut-top" : null ) @( block.CutBottom ? "is-cut-bottom" : null ) @( block.Covered ? "is-covered" : null ) @( block.Shade ? "is-shade" : null ) @( block.Part ? "is-part" : null ) @( block.Part && block.ColumnEnd < Model.Courts.Count + 2 ? "is-part-r" : null ) @( block.RowEnd - block.Row == 1 ? "is-short" : null ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null ) @( block.AttendId is null ? null : "has-attend" )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.BallMachine ? " · w/ball machine" : "" )@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Shade )
 				{
 				}
 				else if ( block.Booking is { } booking )
 				{
 					<b>@block.Title@if ( block.Repeats ) {<span class="rpt" aria-hidden="true">↻</span>}</b>
-					<button type="button" class="rtc-bk-edit" data-open-booking="@booking" data-open-series="@( block.Repeats && !block.Ended ? "true" : "false" )" aria-label="Edit @block.Say" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>
+					<button type="button" class="rtc-bk-edit" data-open-booking="@booking" data-open-series="@( block.Repeats && !block.Ended ? "true" : "false" )" data-open-ended="@( block.Ended ? "true" : "false" )" data-menu="@( block.Menu ?? "staff" )" data-cancel-counts="@( block.CancelCounts ? "1" : "0" )" data-say="@block.Say" aria-label="Change or cancel @block.Say" title="Change or Cancel" aria-haspopup="menu"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>
 					@if ( block.Names )
 					{
 						<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="@booking" aria-label="Record Who Showed Up: @block.Say" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>
@@ -59,7 +59,7 @@
 						Rtc.Web.Pages.Courts.MemberBookings.AttendFull => ( "Group Full", "rtc-i-join" ),
 						_ => ( "I Am Coming", "rtc-i-join" )
 					};
-					<button type="button" class="rtc-bk-edit rtc-bk-attend" data-attend="@attend" data-attend-state="@block.Attend" data-attend-title="@block.Title" data-attend-times="@block.Times" disabled="@( block.Attend == Rtc.Web.Pages.Courts.MemberBookings.AttendFull )" aria-label="@attendLabel: @block.Title, @block.Times" title="@attendLabel"><svg class="@attendIcon" aria-hidden="true"><use href="#@attendIcon" /></svg></button>
+					<button type="button" class="rtc-bk-edit rtc-bk-attend" data-attend="@attend" data-attend-state="@block.Attend" data-attend-title="@block.Title" data-attend-times="@block.Times" data-attend-counts="@( block.AttendCounts ? "1" : "0" )" disabled="@( block.Attend == Rtc.Web.Pages.Courts.MemberBookings.AttendFull )" aria-label="@attendLabel: @block.Title, @block.Times" title="@attendLabel"><svg class="@attendIcon" aria-hidden="true"><use href="#@attendIcon" /></svg></button>
 				}
 				@if ( !block.Shade )
 				{
@@ -68,6 +68,10 @@
 				@if ( block.Who is not null && !block.Shade )
 				{
 					<span class="who">@block.Who</span>
+				}
+				@if ( block.BallMachine && !block.Shade )
+				{
+					<span class="bm">w/ball machine</span>
 				}
 			</div>
 		}

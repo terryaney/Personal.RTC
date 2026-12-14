@@ -8,8 +8,10 @@ public class Member
 	/// <summary>Where booking emails go and the member's sign-in; null sends none and can't sign in.</summary>
 	public string? Email { get; set; }
 	public string? Phone { get; set; }
-	/// <summary>Reservations and drop-in visits the member cancelled an hour or more after making them.</summary>
-	public int CanceledReservations { get; set; }
+	/// <summary>Online cancels less than 24 hours before the start and an hour or more after booking: 1 for the member who made it, or 0.5 each to that member and the player who cancels it.</summary>
+	public decimal CanceledReservations { get; set; }
+	/// <summary>Drop-in classes the member joined online and left online less than 24 hours before the start, an hour or more after joining.</summary>
+	public int CanceledDropIns { get; set; }
 	/// <summary>Club time; the earliest a person is known, not when they joined a site.</summary>
 	public DateTime CreatedAt { get; set; }
 	public int? MergedIntoMemberId { get; set; }

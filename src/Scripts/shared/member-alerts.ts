@@ -1,15 +1,15 @@
 import { esc } from "./dom.js";
+import { onPoll } from "./poll.js";
 
-/* Staff who make bookings, on any page: every 5 minutes, a toast and a chime for member reservations made or changed for today or tomorrow that this browser hasn't shown yet. */
+/* Staff who make bookings, on any page: on the shared poll, even in a background tab, a toast and a chime for member reservations made or changed for today or tomorrow that this browser hasn't shown yet. */
 
-interface Alert { bookingId: number; day: string; site: string; title: string; players: string; path: string; }
+interface Alert { bookingId: number; day: string; site: string; title: string; players: string; path: string; key: string; }
 
-const Every = 5 * 60 * 1000;
 const SeenKey = "rtc-member-alerts-seen";
 
-const seenIds = (): Set<number> => {
+const seenKeys = (): Set<string> => {
 	try {
-		return new Set( JSON.parse( localStorage.getItem( SeenKey ) ?? "[]" ) as number[] );
+		return new Set( JSON.parse( localStorage.getItem( SeenKey ) ?? "[]" ) as string[] );
 	}
 	catch {
 		return new Set();
@@ -66,8 +66,11 @@ export function startMemberAlerts(): void {
 			<div class="toast-body">${ section( "Today" ) }${ section( "Tomorrow" ) }<div class="small text-secondary">Confirm them on Court Availability's Full Schedule.</div></div>`;
 		box.append( toast );
 		toast.addEventListener( "hidden.bs.toast", () => toast.remove() );
-		new bootstrap.Toast( toast, { delay: 60000 } ).show();
 		chime();
+		const pop = (): void => new bootstrap.Toast( toast, { delay: 60000 } ).show();
+		if ( !document.hidden ) pop();
+		// Shown on return so its 60 seconds start when someone can read it.
+		else document.addEventListener( "visibilitychange", pop, { once: true } );
 	};
 
 	const check = async (): Promise<void> => {
@@ -76,11 +79,11 @@ export function startMemberAlerts(): void {
 			if ( !response.ok ) return;
 
 			const alerts = await response.json() as Alert[];
-			const seen = seenIds();
-			const fresh = alerts.filter( a => !seen.has( a.bookingId ) );
+			const seen = seenKeys();
+			const fresh = alerts.filter( a => !seen.has( a.key ) );
 
 			// Only bookings still waiting are kept, so the list never grows past today's and tomorrow's.
-			localStorage.setItem( SeenKey, JSON.stringify( alerts.map( a => a.bookingId ) ) );
+			localStorage.setItem( SeenKey, JSON.stringify( alerts.map( a => a.key ) ) );
 			if ( fresh.length > 0 ) show( fresh );
 		}
 		catch {
@@ -89,5 +92,5 @@ export function startMemberAlerts(): void {
 	};
 
 	void check();
-	setInterval( () => void check(), Every );
+	onPoll( () => void check(), true );
 }

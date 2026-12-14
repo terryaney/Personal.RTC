@@ -114,11 +114,6 @@
 									<small>@User.FindFirst( System.Security.Claims.ClaimTypes.Email )?.Value</small>
 								</div>
 								<div class="dropdown-divider"></div>
-								@foreach ( var site in chrome.Sites )
-								{
-									<a class="dropdown-item" href="@Url.Content( $"~/courts/{site.Code}" )">Book @site.ShortName Courts</a>
-								}
-								<div class="dropdown-divider"></div>
 								<form method="post" asp-page="/Account/Logout">
 									<button type="submit" class="dropdown-item">Sign Out</button>
 								</form>

@@ -31,6 +31,24 @@ The sample What's New items are all current on Dec 15. If the demo moves past De
 
 **Laptop tabs:** [Home](http://localhost:5064/), [Indoor](http://localhost:5064/indoor), [Outdoor](http://localhost:5064/outdoor), [Our Pros](http://localhost:5064/pros), [Events](http://localhost:5064/events), [Demo event](http://localhost:5064/events/round-robin-demo), [Court Availability](http://localhost:5064/courts/indoor), [Court sheet](http://localhost:5064/courts/indoor/display), and the CSV in Excel.
 
+## After the demo
+Everything below is different only because of the demo. Each stays until you tell Claude to remove it, one at a time or all together.
+
+**Timers**
+- Banner and alert strips change every 10 seconds; normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`).
+- The court page refresh and the member reservation alerts check every minute; normal is 2 minutes (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
+
+**Presentation menu (Admin only, per browser)**
+- **User Merge Support** and **Full Membership** switches: decide whether each feature ships on, ships off, or the switch goes away.
+
+**Importer**
+- `DoubleForPresentation` in `EventPhotoImport`: every event photo is in its gallery twice so albums look full.
+- `Import:SampleData` on (tools/Rtc.Import/appsettings.json): made-up members, 14 days of sample bookings, the **Round Robin (Demo)** event (Dec 16-17, for the photo upload), **John's 4.5 Group (Demo)** (Tuesdays 5:30pm, Courts 4-5, cap 8), the "Court maintenance" closure on Dec 16 over a sample reservation, and a guest fee to collect on Dec 15 and 16. The real member file replaces the made-up members (RTC-10).
+- Terry Aney (terry.aney@charter.net) and Tom Aney (tom.aney@gmail.com) are added as No Charge members at both sites, for showing member sign-in and "other member" reservations.
+- What's New: sample items are dated to stay current through Dec 18, and the Fall Shout Out images are in Media with no update, for you to add one live.
+
+When all of these are done, re-import once.
+
 ## Where you schedule the two strips (for you, don't show)
 - **Yellow alert:** admin, Indoor or Outdoor, **Seasons & Hours**, add an exception (Closed, Special Hours or Extra Hours) with a Reason. It shows from 7 days before through the last day. **Close Now** on the staff courts page also raises one.
 - **Banner above it:** admin, the club row, **What's New**, the update's row menu, **Show On Banner**.
@@ -179,7 +197,3 @@ Save the rest of [RTC-10](RTC-10-Club-Review.md) (4 to 8, 10 to 12 and 14 to 18)
 
 ## Left out on purpose
 Admin editing, staff booking (court moves, drag and drop, scheduling classes, drop-in roll call, closures), memberships and merge, and the other prototypes. All are in [RTC-19a](RTC-19a-Admin-Session-Notes.md) for the admin section.
-
-## After the demo
-- Tell Claude to put the banner and alert timer back from 10 seconds to 30.
-- Turn off `DoubleForPresentation` and re-import (RTC-08 item 4).

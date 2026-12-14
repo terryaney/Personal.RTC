@@ -10,6 +10,7 @@
 <div class="modal fade rtc-book @( Model.Reschedule ? "rtc-book--reschedule" : null )" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true" data-bs-backdrop="static"
 	data-book-dialog="@Url.Page( "/Courts/Index", "Dialog", new { site = Model.SiteCode, date } )"
 	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.SiteCode } )"
+	data-book-remove-me="@Url.Page( "/Courts/Index", "RemoveMe", new { site = Model.SiteCode } )"
 	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.SiteCode } )"
 	data-book-attendance="@Url.Page( "/Courts/Index", "Attendance", new { site = Model.SiteCode } )"
 	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.SiteCode } )"
@@ -28,7 +29,7 @@
 					<p class="mb-0" data-book-del-text></p>
 					@if ( member )
 					{
-						<p class="fw-bold text-danger mt-2 mb-0">Cancelling reservations is logged on your account for the club's review.</p>
+						<p class="fw-bold text-danger mt-2 mb-0" data-book-del-logged hidden>Cancelling reservations is logged on your account for the club's review.</p>
 					}
 					<div class="mt-2" data-book-del-loses hidden>
 						<p class="fw-semibold mb-1">Deleting also loses what was recorded on a past day:</p>
@@ -193,8 +194,28 @@
 	</div>
 </div>
 
-@* Scripts/rtc/booking-dialog.ts opens this under a series booking's open button. *@
-<div class="dropdown-menu rtc-pick-menu rtc-series-menu" role="menu" aria-label="Edit Series Booking" data-series-menu>
-	<button type="button" class="dropdown-item" role="menuitem" data-series-scope="one">Edit This One</button>
-	<button type="button" class="dropdown-item" role="menuitem" data-series-scope="following">Edit This and All That Follow</button>
+@* Scripts/rtc/booking-dialog.ts fills this menu under a chip's open button. *@
+<div class="dropdown-menu rtc-pick-menu rtc-series-menu" role="menu" aria-label="Booking" data-series-menu></div>
+
+<div class="modal fade" id="rtcCancel" tabindex="-1" aria-labelledby="rtcCancelTitle" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+		<div class="modal-header"><h2 id="rtcCancelTitle" class="modal-title fs-5" data-cancel-title>Cancel This Booking?</h2></div>
+		<div class="modal-body">
+			<p class="mb-0" data-cancel-text></p>
+			<div class="mt-2" data-cancel-loses hidden>
+				<p class="fw-semibold mb-1">Deleting also loses what was recorded on a past day:</p>
+				<ul class="mb-0" data-cancel-lines></ul>
+			</div>
+			@if ( !member )
+			{
+				<label class="form-label mt-3" for="rtcCancelReason">Reason</label>
+				<input class="form-control" id="rtcCancelReason" data-cancel-reason maxlength="@BookingSave.ReasonLimit" placeholder="(optional)" autocomplete="off">
+			}
+			<p class="fw-bold text-danger mt-2 mb-0" data-cancel-logged hidden>Cancelling reservations is logged on your account for the club's review.</p>
+		</div>
+		<div class="modal-footer justify-content-between">
+			<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-cancel-no>Keep It</button>
+			<button type="button" class="btn btn-danger" data-cancel-yes>Cancel Booking</button>
+		</div>
+	</div></div>
 </div>

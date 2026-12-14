@@ -17,15 +17,18 @@ public static class CourtSchedule
 	/// <param name="DropIn">A class of a program that records drop-in names.</param>
 	/// <param name="Mine">A signed-in member's own upcoming reservation: its chip opens it and drags.</param>
 	/// <param name="Attend">A drop-in class a signed-in member can join ("join"), leave ("leave"), or can't join while full ("full"); null otherwise.</param>
-	public sealed record Item( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Title, string? Who, bool Repeats, bool DropIn = false, bool Mine = false, string? Attend = null );
+	/// <param name="AttendCounts">Leaving now adds to the member's drop-in cancel count.</param>
+	/// <param name="Menu">A signed-in member's chip menu on a reservation: "own" (Open Booking and Cancel Booking), "shared" (Cancel Booking) or "group" (Remove Me From Booking and Cancel Booking); null for none.</param>
+	/// <param name="CancelCounts">Cancelling now adds to the member's reservation cancel count.</param>
+	public sealed record Item( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Title, string? Who, bool Repeats, bool DropIn = false, bool Mine = false, string? Attend = null, bool AttendCounts = false, string? Menu = null, bool CancelCounts = false, bool BallMachine = false );
 
 	/// <param name="Column">The first court's grid column, counting the time column as 1.</param>
 	/// <param name="ColumnEnd">The grid line after the last court.</param>
 	/// <param name="Row">The first half hour's grid row, counting the header as 1.</param>
 	/// <param name="Kind">"member", "pct", "class", "private" or "closed", for the block's colour.</param>
 	/// <param name="Times">"4pm-5:30pm", with " · Courts 1, 2" when it covers more than one.</param>
-	/// <param name="Booking">Staff only: the booking a click opens; null for the public.</param>
-	/// <param name="Say">Staff only: the whole booking for the delete confirm, "Reservation, Court 4, 4pm-5pm".</param>
+	/// <param name="Booking">The booking whose menu a click opens, for staff or a member with a <see cref="Item.Menu"/>; null for the public.</param>
+	/// <param name="Say">With <paramref name="Booking"/>: the whole booking for the cancel confirm, "Reservation, Court 4, 4pm-5pm".</param>
 	/// <param name="Names">Staff who may record who showed up on this day, and it's a drop-in class: its chip shows the people icon (RTC-18 decision 22).</param>
 	/// <param name="Ended">Staff: the booking is already over, so its pencil opens the billing-only edit with no series choice.</param>
 	/// <param name="Drags">Staff who may change it, and it's a single booking (not a series date) in one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
@@ -36,7 +39,7 @@ public static class CourtSchedule
 	/// <param name="Part">A Closed label narrower than its hatching.</param>
 	/// <param name="Attend">See <see cref="Item.Attend"/>; <paramref name="AttendId"/> is the class's booking.</param>
 	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null, bool Names = false, bool Ended = false,
-		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false, string? Attend = null, int? AttendId = null );
+		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false, string? Attend = null, int? AttendId = null, bool AttendCounts = false, string? Menu = null, bool CancelCounts = false, bool BallMachine = false );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
@@ -54,7 +57,8 @@ public static class CourtSchedule
 		b.End,
 		b.Label,
 		Join( b.Display, b.Instructor is null ? null : $"with {b.Instructor}", b.Reason ),
-		false
+		false,
+		BallMachine: b.BallMachine
 	) ) ];
 
 	/// <param name="now">The time of day when <paramref name="day"/> is today; null otherwise.</param>
@@ -81,7 +85,7 @@ public static class CourtSchedule
 
 		var blocks = new List<Block>();
 		var column = day.Courts.Select( ( court, i ) => ( court, i ) ).ToDictionary( x => x.court, x => x.i );
-		var editable = staff ? items : items.Where( i => i.Mine );
+		var editable = staff ? items : items.Where( i => i.Menu is not null );
 		var says = editable.GroupBy( i => i.BookingId ).ToDictionary( g => g.Key, g => Say( g.ToList() ) );
 		var drags = ( staff && deletes ? items : items.Where( i => i.Mine ) )
 			.GroupBy( i => i.BookingId ).Where( g => !g.First().Repeats && Solid( g.ToList() ) ).Select( g => g.Key ).ToHashSet();
@@ -128,7 +132,7 @@ public static class CourtSchedule
 				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats,
 					says.ContainsKey( first.BookingId ) ? first.BookingId : null, says.GetValueOrDefault( first.BookingId ), drags.Contains( first.BookingId ) && !cutTop && !cutBottom, Names: staff && names && first.DropIn,
 						Ended: staff && today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ),
-						CutTop: cutTop, CutBottom: cutBottom, Covered: covered, Attend: first.Attend, AttendId: first.Attend is null ? null : first.BookingId ) );
+						CutTop: cutTop, CutBottom: cutBottom, Covered: covered, Attend: first.Attend, AttendId: first.Attend is null ? null : first.BookingId, AttendCounts: first.AttendCounts, Menu: first.Menu, CancelCounts: first.CancelCounts, BallMachine: first.BallMachine ) );
 				k = run + 1;
 			}
 		}

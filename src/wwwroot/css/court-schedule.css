@@ -104,6 +104,12 @@
 	color: var(--rtc-navy);
 }
 
+.rtc-bk .bm {
+	display: block;
+	font-style: italic;
+	color: var(--rtc-muted, #4a5670);
+}
+
 .rtc-bk .rpt {
 	margin-left: .2rem;
 	font-size: .7rem;

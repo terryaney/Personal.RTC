@@ -29,7 +29,7 @@ export function startDropInAttend(): void {
 
 		title.textContent = coming ? "I Am Coming" : "I Have to Cancel";
 		text.textContent = coming ? `Add yourself to ${ what }?` : `Give up your spot in ${ what }?`;
-		logged.hidden = coming;
+		logged.hidden = coming || button.dataset.attendCounts !== "1";
 		yes.textContent = coming ? "I Am Coming" : "I Have to Cancel";
 		yes.className = `btn ${ coming ? "btn-primary" : "btn-danger" }`;
 		no.textContent = coming ? "Not Now" : "Keep My Spot";

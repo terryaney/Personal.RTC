@@ -1,7 +1,7 @@
 import { placeCourts } from "./court-pager.js";
 import { scheduleHtml, type ScheduleView } from "./court-schedule.js";
-
-const Every = 120000;
+import { myBookingsHtml, type Mine } from "./my-bookings.js";
+import { onPoll } from "../shared/poll.js";
 
 interface StartTime { count: number; start: number; times: string; }
 interface Column { minutes: number; starts: StartTime[]; }
@@ -13,7 +13,7 @@ interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: R
 interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; }
 interface Closing { bookingId: number; title: string; where: string; call: string | null; }
 interface Confirm { bookingId: number; title: string; players: string; }
-interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; }
+interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; mine: Mine[]; }
 
 const text = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
@@ -132,10 +132,9 @@ export function startCourtRefresh(): void {
 	const payCount = document.querySelector<HTMLElement>( "[data-court-pay-count]" );
 	const payLink = document.querySelector<HTMLElement>( "[data-court-pay-link]" );
 	const memberLine = document.querySelector<HTMLElement>( "[data-court-member]" );
-	let last = Date.now();
+	const mine = document.querySelector<HTMLElement>( "[data-my-bookings]" );
 
 	const refresh = async (): Promise<void> => {
-		last = Date.now();
 
 		try {
 			const response = await fetch( board.dataset.courtBoard!, { headers: { Accept: "application/json" } } );
@@ -145,6 +144,7 @@ export function startCourtRefresh(): void {
 			lines.hidden = data.lines.columns.length === 0;
 			lines.innerHTML = linesHtml( data.lines );
 			if ( memberLine && data.memberText ) memberLine.textContent = data.memberText;
+			if ( mine ) mine.innerHTML = myBookingsHtml( data.mine );
 			if ( data.limitText ) board.dataset.bookLimit = data.limitText;
 			else delete board.dataset.bookLimit;
 
@@ -185,12 +185,5 @@ export function startCourtRefresh(): void {
 
 	refreshNow = refresh;
 
-	setInterval( () => {
-		if ( !document.hidden ) void refresh();
-	}, Every );
-
-	// A tab in the background skips its turns, so it catches up as soon as it's shown.
-	document.addEventListener( "visibilitychange", () => {
-		if ( !document.hidden && Date.now() - last >= Every ) void refresh();
-	} );
+	onPoll( () => void refresh() );
 }

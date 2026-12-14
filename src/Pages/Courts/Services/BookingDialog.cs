@@ -65,8 +65,9 @@ public static class BookingDialog
 	/// <param name="Loses">What deleting this past booking loses, for the delete confirm's warning: "Pat Quinlan paid Cash", "Ball machine payment (Cash)", "Drop-in names: …"; null for an upcoming booking, empty when nothing is recorded.</param>
 	/// <param name="Ended">The booking is over: its type can't change.</param>
 	/// <param name="NeedsConfirm">A member made or changed it and staff haven't confirmed it: Save reads Confirm and Save.</param>
+	/// <param name="CancelCounts">For the member who made it: cancelling now adds to their cancel count.</param>
 	/// <param name="LosesFollowing">The same for deleting this and all that follow, each line starting with its date; null for an upcoming booking, empty when not a series.</param>
-	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false, bool NeedsConfirm = false );
+	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false, bool NeedsConfirm = false, bool CancelCounts = false );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;

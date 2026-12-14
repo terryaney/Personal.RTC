@@ -11,7 +11,8 @@ public static class MemberNotices
 
 	/// <param name="Day">"Today" or "Tomorrow".</param>
 	/// <param name="Path">The booking's Court Availability page, app-relative ("~/courts/indoor?date=...").</param>
-	public sealed record Alert( int BookingId, string Day, string Site, string Title, string Players, string Path );
+	/// <param name="Key">The booking and when it last changed: a change after staff confirmed it alerts again.</param>
+	public sealed record Alert( int BookingId, string Day, string Site, string Title, string Players, string Path, string Key );
 
 	public const int AlertDays = 2;
 
@@ -28,7 +29,7 @@ public static class MemberNotices
 		return [ .. bookings.OrderBy( b => b.Date ).ThenBy( b => b.Site.Id ).ThenBy( b => b.Start ).Select( b =>
 		{
 			var item = Of( b );
-			return new Alert( b.Id, b.Date == today ? "Today" : "Tomorrow", b.Site.Name, item.Title, item.Players, WeekStrip.Path( b.Site.Code, b.Date, today ) );
+			return new Alert( b.Id, b.Date == today ? "Today" : "Tomorrow", b.Site.Name, item.Title, item.Players, WeekStrip.Path( b.Site.Code, b.Date, today ), $"{b.Id}:{( b.UpdatedAt ?? b.CreatedAt ).Ticks}" );
 		} ) ];
 	}
 

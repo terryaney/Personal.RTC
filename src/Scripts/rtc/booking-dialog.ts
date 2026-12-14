@@ -34,6 +34,7 @@ interface Editing {
 	ended: boolean;
 	/** A member made or changed it and staff haven't confirmed it. */
 	needsConfirm: boolean;
+	cancelCounts: boolean;
 	/** The same for deleting this and all that follow, each line starting with its date. */
 	losesFollowing: string[] | null;
 }
@@ -189,8 +190,8 @@ export function startBookingDialog(): void {
 		return false;
 	};
 
-	/** A single court if one is free the whole time, else the chain with the fewest court changes; null when none covers it. */
-	const plan = ( f: boolean[][], s: number, len: number ): Plan | null => {
+	/** A single court if one is free the whole time (the one nearest court index near first), else the chain with the fewest court changes; null when none covers it. */
+	const plan = ( f: boolean[][], s: number, len: number, near: number | null = null ): Plan | null => {
 		const n = f.length;
 		const singles: number[] = [];
 
@@ -200,6 +201,7 @@ export function startBookingDialog(): void {
 			if ( ok ) singles.push( c );
 		}
 
+		if ( near !== null ) singles.sort( ( x, y ) => Math.abs( d().courts[ x ] - d().courts[ near ] ) - Math.abs( d().courts[ y ] - d().courts[ near ] ) );
 		if ( singles.length ) return { segs: [ { c: singles[ 0 ], a: s, b: s + len } ], also: singles.slice( 1 ) };
 		if ( n === 0 || len <= 0 ) return null;
 
@@ -434,7 +436,7 @@ export function startBookingDialog(): void {
 			const from = open > 0 ? chain[ open ].a : si;
 			const kept: Segment[] = open > 0 ? chain.slice( 0, open ).map( ( r, j ) => ( { c: r.c[ 0 ], a: r.a, b: chain[ j + 1 ].a } ) ) : [];
 			const leaving = open > 0 ? chain[ open - 1 ].c : [];
-			const rest = plan( f.map( ( col, c ) => leaving.includes( c ) ? col.map( ( v, i ) => v && i < from ) : col ), from, ei - from );
+			const rest = plan( f.map( ( col, c ) => leaving.includes( c ) ? col.map( ( v, i ) => v && i < from ) : col ), from, ei - from, leaving[ 0 ] ?? null );
 			const segs = rest ? [ ...kept, ...rest.segs ] : [];
 			const say = segs.length > 1
 				? segs.map( g => `Court ${ d().courts[ g.c ] } ${ label( g.a ) }-${ label( g.b ) }` ).join( " → " )
@@ -506,7 +508,7 @@ export function startBookingDialog(): void {
 	};
 	const rateLine = ( p: Picked ): string => {
 		const fee = !p.guest ? "" : p.feeWaived ? ", Guest Fee waived" : ", with Guest Fee";
-		const paid = p.paid ? `, paid ${ PAY[ p.paid ] }` : rateById( p.rate )?.kind === "nocharge" && !dropIn() && type() !== "PrivateLesson" ? "" : ", not paid";
+		const paid = p.paid ? `, paid ${ PAY[ p.paid ] }` : rateById( p.rate )?.kind === "nocharge" && type() === "Reservation" ? "" : ", not paid";
 		if ( type() === "PrivateLesson" ) return `<b>${ esc( p.name ) }</b>: Private Lesson${ paid }`;
 		if ( dropIn() ) return `<b>${ esc( p.name ) }</b>: ${ visitAmount( p ) } per visit${ paid }`;
 		return `<b>${ esc( p.name ) }</b>${ p.guest ? " (guest)" : "" }: ${ esc( rateById( p.rate ).name ) }${ customText( p, ", " ) }${ customText( p, "" ) ? " per hour" : "" }${ fee }${ paid }`;
@@ -540,11 +542,11 @@ export function startBookingDialog(): void {
 
 	const startMinute = (): number => startSel.value === "" ? d().now : Number( startSel.value );
 
-	/** No Charge for an N/C member; otherwise the first Court Time or Prime-Time rate whose window covers the start; else Court Time. */
+	/** No Charge for an N/C member on a reservation; otherwise the first Court Time or Prime-Time rate whose window covers the start; else Court Time. */
 	const rateAt = ( p: { guest: boolean; noCharge: boolean } ): number => {
 		const rates = d().rates;
 		const minute = startMinute();
-		const nc = !p.guest && p.noCharge ? rates.find( r => r.kind === "nocharge" ) : undefined;
+		const nc = !p.guest && p.noCharge && type() === "Reservation" ? rates.find( r => r.kind === "nocharge" ) : undefined;
 		const hit = rates.find( r => ( r.kind === "standard" || r.kind === "prime" ) && r.windows.some( w => ( w.days & d().day ) !== 0 && w.from <= minute && minute < w.until ) );
 
 		return ( nc ?? hit ?? rates.find( r => r.kind === "standard" ) ?? rates[ 0 ] ).id;
@@ -556,12 +558,12 @@ export function startBookingDialog(): void {
 	/** @param locked the member booking, who stays on their own reservation. */
 	const memberOption = ( m: Member, on: boolean, locked = false ): string => {
 		const note = m.guest ? "Guest" : locked ? "You" : member ? "" : m.email || "No email";
-		return `<button type="button" class="dropdown-item" role="option" aria-selected="${ on }" data-id="${ m.id }"${ locked ? " disabled" : "" }><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label rtc-pick-member">${ esc( m.name ) }<small>${ esc( note ) }</small></span>${ m.guest ? G_CHIP : m.noCharge && !dropIn() ? NC_CHIP : "" }</button>`;
+		return `<button type="button" class="dropdown-item" role="option" aria-selected="${ on }" data-id="${ m.id }"${ locked ? " disabled" : "" }><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label rtc-pick-member">${ esc( m.name ) }<small>${ esc( note ) }</small></span>${ m.guest ? G_CHIP : m.noCharge && type() === "Reservation" ? NC_CHIP : "" }</button>`;
 	};
 
 	const rateOptions = ( selected: number ): string => {
 		const option = ( r: Rate ): string => `<option value="${ r.id }" data-note="${ esc( r.note ) }"${ r.available ? "" : " disabled" }${ r.id === selected ? " selected" : "" }>${ esc( r.name ) } (${ esc( r.initials ) })</option>`;
-		const rates = d().rates.filter( r => r.kind !== "promotion" );
+		const rates = d().rates.filter( r => r.kind !== "promotion" && ( r.kind !== "nocharge" || type() === "Reservation" || r.id === selected ) );
 		const promotions = d().rates.filter( r => r.kind === "promotion" );
 
 		return `<optgroup label="Rates">${ rates.map( option ).join( "" ) }</optgroup>${ promotions.length ? `<optgroup label="Promotions">${ promotions.map( option ).join( "" ) }</optgroup>` : "" }`;
@@ -610,7 +612,20 @@ export function startBookingDialog(): void {
 	const words = (): string[] => pSearch.value.trim().toLowerCase().split( /\s+/ ).filter( Boolean );
 	const matches = ( text: string ): boolean => words().every( w => text.toLowerCase().includes( w ) );
 
+	const enterTarget = (): HTMLElement | null => pSearch.value.trim()
+		? pItems.querySelector<HTMLElement>( ":scope > [data-id][aria-selected=false]" ) ?? pItems.querySelector<HTMLElement>( "[data-new-guest]:not(:disabled)" )
+		: null;
+
+	const markOn = ( option: HTMLElement | null, action: string ): void => {
+		pItems.querySelectorAll( ".rtc-enter-pick" ).forEach( o => o.classList.remove( "rtc-enter-pick" ) );
+		option?.classList.add( "rtc-enter-pick" );
+		option?.setAttribute( "data-enter", action );
+	};
+	const markEnter = (): void => markOn( enterTarget(), "Add" );
+	const firstRow = (): HTMLElement | null => pItems.querySelector<HTMLElement>( ":scope > [role=option], :scope > .rtc-pick-row > [role=option]" );
+
 	const renderPlayerMenu = (): void => {
+		const focused = pItems.contains( document.activeElement ) ? ( document.activeElement as Element ).closest( "[role=option][data-id]" )?.getAttribute( "data-id" ) ?? "" : null;
 		const query = pSearch.value.trim();
 		const typedName = titleCase( query );
 		const twoNames = words().length >= 2;
@@ -636,6 +651,8 @@ export function startBookingDialog(): void {
 		pItems.querySelectorAll<HTMLSelectElement>( "select[data-picker]" ).forEach( s => makePicker( s, publicLook, { headControl: guestFeeSwitch } ) );
 		makePaid( pItems );
 		syncPickers();
+		markEnter();
+		if ( focused !== null ) ( pItems.querySelector<HTMLElement>( `[role=option][data-id="${ focused }"]` ) ?? pSearch ).focus();
 	};
 
 	let searchTimer = 0;
@@ -693,6 +710,36 @@ export function startBookingDialog(): void {
 
 	pBtn.addEventListener( "show.bs.dropdown", () => { pTip.hide(); pTip.disable(); pSearch.value = ""; search(); renderPlayerMenu(); } );
 	pBtn.addEventListener( "shown.bs.dropdown", () => pSearch.focus() );
+	// Bootstrap reads arrows and Escape in the capture phase at the document, before the toggle, filter or rows hear them.
+	window.addEventListener( "keydown", e => {
+		const target = e.target as Element;
+		if ( target === pBtn ) {
+			const typed = e.key.length === 1 && e.key !== " " && !e.altKey && !e.ctrlKey && !e.metaKey;
+			if ( !typed && e.key !== "ArrowDown" ) return;
+			e.preventDefault();
+			e.stopPropagation();
+			if ( pBtn.getAttribute( "aria-expanded" ) !== "true" ) bootstrap.Dropdown.getOrCreateInstance( pBtn ).show();
+			pSearch.focus();
+			if ( typed ) {
+				pSearch.value += e.key;
+				pSearch.dispatchEvent( new Event( "input" ) );
+			}
+			return;
+		}
+
+		const fromRow = pItems.contains( target ) && target.matches( "[role=option]" );
+		const escape = e.key === "Escape" && ( fromRow || target === pSearch && !!pSearch.value );
+		const up = e.key === "ArrowUp" && fromRow && target === firstRow();
+		if ( !escape && !up ) return;
+
+		e.preventDefault();
+		e.stopPropagation();
+		if ( escape && pSearch.value ) {
+			pSearch.value = "";
+			pSearch.dispatchEvent( new Event( "input" ) );
+		}
+		pSearch.focus();
+	}, true );
 	pBtn.addEventListener( "hidden.bs.dropdown", () => pTip.enable() );
 	root.addEventListener( "hide.bs.modal", e => {
 		if ( !checkBox.hidden ) e.preventDefault();
@@ -704,14 +751,23 @@ export function startBookingDialog(): void {
 		modal.hide();
 	} );
 	pSearch.addEventListener( "input", () => { search(); renderPlayerMenu(); } );
+	pSearch.addEventListener( "focus", markEnter );
+	pItems.addEventListener( "focusin", e => {
+		const option = ( e.target as Element ).closest<HTMLButtonElement>( "[role=option]" );
+		if ( option && !option.disabled ) markOn( option, option.getAttribute( "aria-selected" ) === "true" ? "Remove" : "Add" );
+	} );
 	pSearch.addEventListener( "keydown", e => {
 		if ( e.key === "ArrowDown" ) {
 			e.preventDefault();
-			pItems.querySelector<HTMLElement>( ":scope > [role=option], :scope > .rtc-pick-row > [role=option]" )?.focus();
+			firstRow()?.focus();
 		}
 		else if ( e.key === "Enter" ) {
 			e.preventDefault();
-			( pItems.querySelector<HTMLElement>( ":scope > [data-id][aria-selected=false]" ) ?? pItems.querySelector<HTMLElement>( "[data-new-guest]:not(:disabled)" ) )?.click();
+			if ( !pSearch.value.trim() ) {
+				bootstrap.Dropdown.getOrCreateInstance( pBtn ).hide();
+				pBtn.focus();
+			}
+			else enterTarget()?.click();
 		}
 	} );
 
@@ -806,7 +862,7 @@ export function startBookingDialog(): void {
 		let changed = false;
 
 		picked.forEach( p => {
-			if ( p.touched ) return;
+			if ( p.touched && ( type() === "Reservation" || rateById( p.rate )?.kind !== "nocharge" ) ) return;
 
 			const rate = rateAt( p );
 			if ( rate === p.rate ) return;
@@ -1039,6 +1095,28 @@ export function startBookingDialog(): void {
 		modal.hide();
 	};
 
+	/** A member's Remove Me From Booking; the answer has the same shape as a delete's. */
+	const removeMeFrom = async ( id: number ): Promise<Deleted> => {
+		try {
+			const response = await fetch( root.dataset.bookRemoveMe!, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "application/json",
+					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
+				},
+				body: JSON.stringify( { bookingId: id } )
+			} );
+
+			if ( !response.ok ) return { problem: response.status === 403 ? "Your sign-in ended. Sign in again to change it." : "You couldn't be removed. Try again.", message: null };
+
+			return await response.json() as Deleted;
+		}
+		catch {
+			return { problem: "You couldn't be removed. Check the connection and try again.", message: null };
+		}
+	};
+
 	/** Deletes a booking; the server's answer says why it couldn't, or what was deleted. */
 	const remove = async ( id: number, scope: string, reason: string ): Promise<Deleted> => {
 		try {
@@ -1073,6 +1151,7 @@ export function startBookingDialog(): void {
 			$( "[data-book-del-title]" ).textContent = "Cancel This Reservation?";
 			$( "[data-book-del-yes]" ).textContent = "Cancel Reservation";
 			$( "[data-book-del-text]" ).innerHTML = `Your reservation, <b>${ esc( editing.say ) }</b>, will be cancelled and its courts freed for others.`;
+			$( "[data-book-del-logged]" ).hidden = !editing.cancelCounts;
 			delLoses.hidden = true;
 			setDelete( true );
 			$<HTMLButtonElement>( "[data-book-del-yes]" ).focus();
@@ -1470,9 +1549,87 @@ export function startBookingDialog(): void {
 		return true;
 	};
 
-	/* ---------- a series booking's menu: Edit This One or Edit This and All That Follow ---------- */
+	/* ---------- a chip's menu: open (or a series' two edits), then Remove Me and Cancel Booking ---------- */
 	let seriesFor: HTMLElement | null = null;
-	const seriesItems = [ ...seriesMenu?.querySelectorAll<HTMLButtonElement>( "[data-series-scope]" ) ?? [] ];
+	let seriesItems: HTMLButtonElement[] = [];
+
+	const menuItems = ( button: HTMLElement ): string => {
+		const item = ( act: string, text: string, danger = false ): string => `<button type="button" class="dropdown-item${ danger ? " text-danger" : "" }" role="menuitem" data-menu-act="${ act }">${ text }</button>`;
+		const line = "<hr class=\"dropdown-divider\">";
+		const cancel = item( "cancel", "Cancel Booking", true );
+
+		switch ( button.dataset.menu ) {
+			case "own": return item( "open", "Open Booking" ) + line + cancel;
+			case "shared": return cancel;
+			case "group": return item( "remove", "Remove Me From Booking", true ) + cancel;
+			case "dropin": return `<button type="button" class="dropdown-item text-danger" role="menuitem" data-attend="${ button.dataset.openBooking }" data-attend-state="leave" data-attend-title="${ esc( button.dataset.dropTitle ?? "" ) }" data-attend-times="${ esc( button.dataset.dropTimes ?? "" ) }" data-attend-counts="${ button.dataset.cancelCounts === "1" ? "1" : "0" }">I Have to Cancel</button>`;
+			default: return ( button.dataset.openSeries === "true"
+				? item( "one", "Edit This One" ) + item( "following", "Edit This and All That Follow" )
+				: item( "open", "Open Booking" ) ) + line + cancel;
+		}
+	};
+
+	/* ---------- Cancel Booking and Remove Me From Booking: a confirm on its own ---------- */
+	const cancelRoot = document.getElementById( "rtcCancel" );
+	const cancelModal = cancelRoot ? bootstrap.Modal.getOrCreateInstance( cancelRoot ) : null;
+	const cancelReason = cancelRoot?.querySelector<HTMLInputElement>( "[data-cancel-reason]" ) ?? null;
+	let cancelFor: { id: number; removeMe: boolean } | null = null;
+
+	const openCancel = async ( button: HTMLElement, removeMe: boolean ): Promise<void> => {
+		if ( !cancelRoot || !cancelModal ) return;
+
+		const id = Number( button.dataset.openBooking );
+		const say = esc( button.dataset.say || "this booking" );
+		const q = ( s: string ): HTMLElement => cancelRoot.querySelector<HTMLElement>( s )!;
+		let lost: string[] = [];
+
+		if ( !member ) {
+			const url = new URL( root.dataset.bookDialog!, location.href );
+			url.searchParams.set( "booking", String( id ) );
+			url.searchParams.delete( "date" );
+			try {
+				const response = await fetch( url, { headers: { Accept: "application/json" } } );
+				if ( !response.ok ) return showNotice( "Booking Not Found", "That booking was deleted meanwhile. The schedule now shows what's booked." );
+				const view = await response.json() as { readOnly: string | null; booking: Editing | null };
+				if ( view.readOnly || !view.booking ) return showNotice( "Can't Cancel", view.readOnly ?? "This booking can't be cancelled here." );
+				lost = view.booking.loses ?? [];
+			}
+			catch {
+				return showNotice( "Can't Cancel", "Check the connection and try again." );
+			}
+		}
+
+		cancelFor = { id, removeMe };
+		q( "[data-cancel-title]" ).textContent = removeMe ? "Remove Me From Booking?" : member ? "Cancel This Reservation?" : "Cancel This Booking?";
+		q( "[data-cancel-text]" ).innerHTML = removeMe
+			? `You'll be taken off <b>${ say }</b>. The other players keep the reservation.`
+			: member
+				? `<b>${ say }</b> will be cancelled for every player on it and its courts freed for others.`
+				: `<b>${ say }</b> will be cancelled and its courts will be free again${ button.dataset.openSeries === "true" ? ". The rest of its series stays" : "" }.`;
+		q( "[data-cancel-lines]" ).innerHTML = lost.map( l => `<li>${ esc( l ) }</li>` ).join( "" );
+		q( "[data-cancel-loses]" ).hidden = lost.length === 0;
+		q( "[data-cancel-logged]" ).hidden = removeMe || !member || button.dataset.cancelCounts !== "1";
+		q( "[data-cancel-yes]" ).textContent = removeMe ? "Remove Me" : member ? "Cancel Reservation" : "Cancel Booking";
+		if ( cancelReason ) cancelReason.value = "";
+		cancelModal.show();
+	};
+
+	cancelRoot?.addEventListener( "shown.bs.modal", () => ( cancelReason ?? cancelRoot.querySelector<HTMLButtonElement>( "[data-cancel-yes]" ) )?.focus() );
+
+	cancelRoot?.querySelector( "[data-cancel-yes]" )?.addEventListener( "click", async () => {
+		if ( !cancelFor || saving ) return;
+
+		saving = true;
+		const { id, removeMe } = cancelFor;
+		const result: Deleted = removeMe ? await removeMeFrom( id ) : await remove( id, "one", cancelReason?.value.trim() ?? "" );
+		saving = false;
+		cancelFor = null;
+		cancelModal!.hide();
+
+		if ( result.problem ) showNotice( removeMe ? "Couldn't Remove You" : "Couldn't Cancel", result.problem );
+		else if ( member && result.message ) showNotice( removeMe ? "Removed From Booking" : "Reservation Cancelled", result.message );
+		void refreshCourts();
+	} );
 
 	const closeSeriesMenu = ( refocus: boolean ): void => {
 		if ( !seriesMenu || !seriesFor ) return;
@@ -1489,6 +1646,8 @@ export function startBookingDialog(): void {
 		}
 
 		seriesFor = button;
+		seriesMenu.innerHTML = menuItems( button );
+		seriesItems = [ ...seriesMenu.querySelectorAll<HTMLButtonElement>( ".dropdown-item" ) ];
 		seriesMenu.classList.add( "show" );
 		const box = button.getBoundingClientRect();
 		const below = box.bottom + 4;
@@ -1533,12 +1692,21 @@ export function startBookingDialog(): void {
 
 	document.addEventListener( "click", e => {
 		const target = e.target as Element;
-		const scopeItem = target.closest<HTMLElement>( "[data-series-scope]" );
+		const menuItem = target.closest<HTMLElement>( "[data-menu-act]" );
 
-		if ( scopeItem && seriesFor ) {
-			const id = Number( seriesFor.dataset.openBooking );
+		// The drop-in item is drop-in-attend's own button, so that module opens the confirm.
+		if ( seriesFor && target.closest( "[data-series-menu] [data-attend]" ) ) {
 			closeSeriesMenu( false );
-			void openEdit( id, scopeItem.dataset.seriesScope as SeriesScope );
+			return;
+		}
+
+		if ( menuItem && seriesFor ) {
+			const button = seriesFor;
+			const id = Number( button.dataset.openBooking );
+			const act = menuItem.dataset.menuAct;
+			closeSeriesMenu( false );
+			if ( act === "cancel" || act === "remove" ) void openCancel( button, act === "remove" );
+			else void openEdit( id, act === "one" || act === "following" ? act : null );
 			return;
 		}
 
@@ -1561,8 +1729,8 @@ export function startBookingDialog(): void {
 			void openEdit( Number( reschedule.dataset.rescheduleBooking ), "one" );
 		}
 		else if ( record ) void openEdit( Number( record.dataset.openNames ), null, true );
-		else if ( open?.dataset.openSeries === "true" ) openSeriesMenu( open );
-		else if ( open ) void openEdit( Number( open.dataset.openBooking ) );
+		else if ( open && !member && open.dataset.openEnded === "true" ) void openEdit( Number( open.dataset.openBooking ) );
+		else if ( open ) openSeriesMenu( open );
 		else if ( limit ) showNotice( LimitTitle, limit );
 		else if ( quick ) void openBook( null, Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );
 		else if ( other ) void openBook( null, null, 60 );

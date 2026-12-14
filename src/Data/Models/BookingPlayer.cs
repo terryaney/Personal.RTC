@@ -26,5 +26,5 @@ public class BookingPlayer
 	public int RateCents { get; set; }
 	public int Sort { get; set; }
 	/// <summary>Club time a member added themselves to a drop-in class; null when staff added them.</summary>
-	public DateTime? AddedAt { get; set; }
+	public DateTime? MemberAddedAt { get; set; }
 }

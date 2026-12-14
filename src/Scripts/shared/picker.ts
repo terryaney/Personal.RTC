@@ -265,6 +265,12 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 
 	const dropdown = bootstrap.Dropdown.getOrCreateInstance( toggle, { popperConfig: pickerPopper( fixed ) } );
 	const items = () => [ ...menu.querySelectorAll<HTMLButtonElement>( "[role=option]:not(:disabled):not([hidden])" ) ];
+	const markOn = ( option: HTMLElement | undefined ) => {
+		menu.querySelectorAll( ".rtc-enter-pick" ).forEach( o => o.classList.remove( "rtc-enter-pick" ) );
+		option?.classList.add( "rtc-enter-pick" );
+		option?.setAttribute( "data-enter", select.multiple ? "Add" : "Choose" );
+	};
+	const markNext = () => markOn( search?.value.trim() ? items()[ 0 ] : undefined );
 
 	const filter = () => {
 		const query = search?.value.trim() ?? "";
@@ -296,6 +302,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		const box = search;
 		box.addEventListener( "input", () => {
 			filter();
+			markNext();
 			// Above the button, a shorter list would otherwise leave a gap between the menu and the button.
 			dropdown.update();
 		} );
@@ -306,9 +313,47 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 			}
 			else if ( e.key === "Enter" ) {
 				e.preventDefault();
-				items()[ 0 ]?.click();
+				if ( !box.value.trim() ) {
+					dropdown.hide();
+					toggle.focus();
+				}
+				else items()[ 0 ]?.click();
 			}
 		} );
+		box.addEventListener( "focus", markNext );
+		menu.addEventListener( "focusin", e => {
+			const option = closest<HTMLButtonElement>( e.target, "[role=option]" );
+			if ( option && !option.disabled ) markOn( option );
+		} );
+		// Bootstrap reads arrows and Escape in the capture phase at the document, before the toggle, filter or rows hear them.
+		window.addEventListener( "keydown", e => {
+			const target = e.target as Element;
+			if ( target === toggle ) {
+				if ( !printable( e ) && e.key !== "ArrowDown" ) return;
+				e.preventDefault();
+				e.stopPropagation();
+				if ( !menu.classList.contains( "show" ) ) dropdown.show();
+				box.focus();
+				if ( printable( e ) ) {
+					box.value += e.key;
+					box.dispatchEvent( new Event( "input" ) );
+				}
+				return;
+			}
+
+			const fromRow = menu.contains( target ) && target.matches( "[role=option]" );
+			const escape = e.key === "Escape" && ( fromRow || target === box && !!box.value );
+			const up = e.key === "ArrowUp" && fromRow && target === items()[ 0 ];
+			if ( !escape && !up ) return;
+
+			e.preventDefault();
+			e.stopPropagation();
+			if ( escape && box.value ) {
+				box.value = "";
+				box.dispatchEvent( new Event( "input" ) );
+			}
+			box.focus();
+		}, true );
 	}
 
 	const sync = () => {
@@ -369,6 +414,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		if ( search ) search.value = "";
 		refill();
 		filter();
+		markNext();
 		sync();
 		// Fixed, the menu's min-width of 100% would be the window's.
 		if ( fixed ) menu.style.minWidth = `${ toggle.offsetWidth }px`;

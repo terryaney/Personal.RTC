@@ -587,14 +587,17 @@ public static class BookingSave
 	}
 
 	/// <summary>Record Who Showed Up: replaces one drop-in class date's names. Staff may on the class day and the day after, Admin on any day.</summary>
-	public static async Task<Result> RecordNamesAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, DateTime now, bool admin )
+	/// <param name="account">The staff member for an audit row, as <see cref="BookingAudits.Account"/> words it.</param>
+	public static async Task<Result> RecordNamesAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, string account, DateTime now, bool admin )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var booking = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is not { IsDropIn: true } ) return Fail( "This class doesn't record who showed up. Close the dialog to see the schedule now.", null );
 		if ( !BookingDialog.CanRecord( booking.Date, now, admin ) ) return Fail( booking.Date > DateOnly.FromDateTime( now ) ? "Who showed up can only be recorded once the class day comes." : PastLimit( "record who showed up on" ), null );
 
+		var charges = BookingAudits.ChargesOf( booking );
 		if ( await ApplyAttendanceAsync( db, booking, booking.SiteProgram!, input.Players, [], input.Confirmed, now ) is { } issue ) return issue;
+		if ( BookingAudits.ChargeReduced( charges, booking, account, now ) is { } reduced ) db.BookingAudits.Add( reduced );
 		booking.UpdatedAt = now;
 		booking.UpdatedBy = staff;
 		await db.SaveChangesAsync();
@@ -932,7 +935,7 @@ public static class BookingSave
 			if ( l.Rate is null ) return $"{l.Name}: Private Lesson, {Money( (int)Math.Round( (decimal)l.Cents / lines.Count ) )}{( l.Paid is { } by ? $", paid {by}" : ", not paid" )}";
 			var custom = l.Rate.Kind == CourtRateKind.Custom ? $", {Money( l.Cents )} per hour" : "";
 			var fee = !l.Guest ? "" : l.FeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
-			var paid = l.Paid is { } method ? $", paid {method}" : l.Rate.Kind == CourtRateKind.NoCharge ? "" : ", not paid";
+			var paid = l.Paid is { } method ? $", paid {method}" : l.Rate.Kind == CourtRateKind.NoCharge && type == BookingType.Reservation ? "" : ", not paid";
 
 			return $"{l.Name}{( l.Guest ? " (guest)" : "" )}: {l.Rate.Name}{custom}{fee}{paid}";
 		}

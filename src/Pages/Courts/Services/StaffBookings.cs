@@ -50,18 +50,17 @@ public static class StaffBookings
 				foreach ( var s in stretches[ k ] )
 				{
 					var players = s.Players.Count == 0 ? null : string.Join( ", ", s.Players );
-					var ball = s.BallMachine ? "ball machine" : null;
 
 					var (title, who) = s.Type switch
 					{
-						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, ball, move ) ),
+						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, move ) ),
 						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
 						BookingType.Pct => ( s.GroupName ?? PctGroup.DefaultLabel, CourtSchedule.Join( move ) ),
 						BookingType.Program => ( names!.For( s.Program ).BookingTitle ?? "Class", CourtSchedule.Join( s.CourtDisplay, s.DropIn && s.MaxDropIns is { } cap ? $"{s.Players.Count} of {cap} spots filled" : null, move ) ),
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )
 					};
 
-					items.Add( new CourtSchedule.Item( s.BookingId, s.Type, s.Court, s.Start, s.End, title, who, s.Repeats, s.DropIn ) );
+					items.Add( new CourtSchedule.Item( s.BookingId, s.Type, s.Court, s.Start, s.End, title, who, s.Repeats, s.DropIn, BallMachine: s.Type == BookingType.Reservation && s.BallMachine ) );
 				}
 			}
 		}

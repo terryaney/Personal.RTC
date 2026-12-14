@@ -32,6 +32,7 @@
 				@count @site.ShortName.ToLowerInvariant() courts, in half-hour slots. To book, call the desk@( site.PhoneHref is null ? "" : " at " )@if ( site.PhoneHref is not null ) {<a href="@site.PhoneHref">@site.Phone</a>}. You can reserve up to @Model.BookingWindowDays days ahead.
 			</p>
 		}
+		<div data-my-bookings><partial name="_MyBookings" model="Model.Mine" /></div>
 		@if ( Model.Member is { } member )
 		{
 			<p class="rtc-member-status mb-0" data-court-member role="status">@member.Text( site.Name )</p>
