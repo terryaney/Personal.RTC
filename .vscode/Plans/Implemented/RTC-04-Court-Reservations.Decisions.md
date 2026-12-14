@@ -405,3 +405,15 @@ The approved design is `Prototypes/prototype-3-court-lines-v2.html` (Court Avail
   - **Billing:** a moved private lesson shows once in the Fees report, as its indoor booking.
   - **Undo:** Move back outside clears both flags and cancels the linked indoor bookings. The next day the banner is gone without anyone touching it.
 - **Reports:** day, week and month totals match the bookings in the range. A non-member is charged the guest fee, and a shared court fee splits to 100%.
+
+## Member reservations (Terry, 2026-12-13 and 2026-12-14)
+Terry's request: a Member role and sign-in so members make their own reservations, as easy as possible; their own name shows on reservations they're on, other names stay hidden; the 60/90-Min lines become links for members and booking staff; members edit or cancel only reservations they created; a member dialog with no type, no Desk Notes, the member filled in, no new guests and a due label instead of rates; a staff BCC on member emails; I Am Coming and I Have to Cancel for drop-ins with N of M spots or Group Full; staff polling with a toast and sound and a Confirm Member Reservations list first in the danger callout (Payment Needed relabeled Guest Payment Needed); booking statuses; an active reservation limit of 2 and a cancel count; Display My Name removed.
+
+Choices that differ from the request (approved 2026-12-14):
+- **Three statuses, not four:** Staff, Member and Confirmed. "Staff notified" isn't stored; each staff browser remembers which alerts it showed, so every staff member gets the toast once.
+- **Live active count:** no `Member.ActiveReservations` column; the limit is `Site.MaxActivePublicBookings` on Booking Details.
+- **Polling:** every minute for the demo (2 minutes after), one shared timer for the court refresh and the alerts, rather than 5 minutes.
+- **Chip menus for everyone (2026-12-14):** the request let only the creator change a reservation; players on it may now cancel it, or remove themselves when three or more play. Staff chips open the same kind of menu.
+- **Cancel counts (2026-12-14):** half counts when another player cancels, a separate `CanceledDropIns`, and nothing counts for bookings or spots staff made.
+- **No Charge (2026-12-14):** kept private from other members, and applied to reservations only.
+- **Shared emails (2026-12-14):** staff and members may share an email; sign-in finds staff first.

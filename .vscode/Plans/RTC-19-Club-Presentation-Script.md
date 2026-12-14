@@ -44,7 +44,7 @@ Everything below is different only because of the demo. Each stays until you tel
 **Importer**
 - `DoubleForPresentation` in `EventPhotoImport`: every event photo is in its gallery twice so albums look full.
 - `Import:SampleData` on (tools/Rtc.Import/appsettings.json): made-up members, 14 days of sample bookings, the **Round Robin (Demo)** event (Dec 16-17, for the photo upload), **John's 4.5 Group (Demo)** (Tuesdays 5:30pm, Courts 4-5, cap 8), the "Court maintenance" closure on Dec 16 over a sample reservation, and a guest fee to collect on Dec 15 and 16. The real member file replaces the made-up members (RTC-10).
-- Terry Aney (terry.aney@charter.net) and Tom Aney (tom.aney@gmail.com) are added as No Charge members at both sites, for showing member sign-in and "other member" reservations.
+- Terry Aney (the same email as his staff sign-in) and Tom Aney (tom.aney@gmail.com) are added as No Charge members at both sites, for showing member sign-in and "other member" reservations.
 - What's New: sample items are dated to stay current through Dec 18, and the Fall Shout Out images are in Media with no update, for you to add one live.
 
 When all of these are done, re-import once.

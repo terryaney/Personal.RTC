@@ -54,6 +54,7 @@ erDiagram
   Booking ||--o{ BookingPlayer : players
   CourtRate |o--o{ BookingPlayer : "charged at"
   Member ||--o{ BookingPlayer : "plays as"
+  Member |o--o{ Booking : "booked online"
   Booking |o--o| Booking : "rain from"
   PctGroup |o--o{ Booking : "PCT group"
   PctGroup |o--o{ BookingSeries : "PCT group"
@@ -76,6 +77,7 @@ erDiagram
     date RegistrationCloses
     int BrochureDocumentId FK "Document, null"
     int BookingWindowDays "how far ahead the public sees"
+    int MaxActivePublicBookings "a member's upcoming reservations"
     int GuestFeeCents
     int BallMachineFeeCents "public fee per booking"
     int MembershipProcessingFeeCents
@@ -187,6 +189,8 @@ erDiagram
     datetime MovedInsideAt
     int RainFromBookingId FK "null"
     string Notes "Desk Notes"
+    string Status "Staff, Member, Confirmed"
+    int CreatedByMemberId FK "null unless a member booked it"
     string CreatedBy
     datetime CreatedAt
     string UpdatedBy
@@ -217,6 +221,7 @@ erDiagram
     string PaidBy "null, Cash, Credit"
     int CourtRateId FK "null: lesson or program visit"
     int RateCents "snapshot"
+    datetime MemberAddedAt "joined a drop-in online"
     int Sort
   }
   BookingAudit {
@@ -259,7 +264,8 @@ erDiagram
     string LastName "NOCASE, indexed with FirstName"
     string Email "null sends no booking emails"
     string Phone
-    bool DisplayMyName "name on the public schedule"
+    decimal CanceledReservations "counted cancels, halves allowed"
+    int CanceledDropIns "counted drop-in leaves"
     datetime CreatedAt
     int MergedIntoMemberId FK "legacy soft merges only"
   }
@@ -521,7 +527,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 ### Members and PCT groups
 | Table | Notes |
 |---|---|
-| `Member` | One club-wide list of people. A typed player who matches no member is added as a `Member` (first and last name required, Title Case, split at the last space) so the next booking finds them. A guest's name never shows publicly, whatever `DisplayMyName` says |
+| `Member` | One club-wide list of people. A typed player who matches no member is added as a `Member` (first and last name required, Title Case, split at the last space) so the next booking finds them. No member's name shows publicly; a signed-in member sees only their own. `Email` is the member's sign-in (RTC-03). `CanceledReservations` and `CanceledDropIns` count only members' own online cancels that fall inside the counting rules (RTC-04 Member reservations) |
 | `Membership` | One row per member per site. No row at a site means a guest there; there is no guest flag. `IsPrimary` and `PrimaryMemberId` can't both be set (`CK_Membership_Primary`); a primary must be a member at the same site with a household due and no link of their own. A booking's player is a member only with a membership at the booking's site |
 | `PctGroup` | A Permanent Court Time group: it buys its court time for the season, so its bookings name the group, not players. Members only, never guests |
 | `PctGroupMember` | `Id` order is the order staff added them |
@@ -530,10 +536,10 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Table | Notes |
 |---|---|
 | `BookingSeries` | A weekly repeat's rule; each date is its own `Booking` row pointing back. A series is only `SeriesId` on its bookings: no planned courts or skipped dates |
-| `Booking` | `Program*Key` columns link to a level, schedule or special day inside the program's JSON; the `Program*` name columns keep the names as saved, shown for a typed name or a level since deleted. `BallMachineFeeCents` snapshots the site fee; a reservation owes it once, only when no player is a member at the site. `MovedInside` frees the outdoor courts; the indoor booking made for it points back with `RainFromBookingId`. A delete removes the row (no cancelled flag) |
+| `Booking` | `Program*Key` columns link to a level, schedule or special day inside the program's JSON; the `Program*` name columns keep the names as saved, shown for a typed name or a level since deleted. `BallMachineFeeCents` snapshots the site fee; a reservation owes it once, only when no player is a member at the site. `MovedInside` frees the outdoor courts; the indoor booking made for it points back with `RainFromBookingId`. A delete removes the row (no cancelled flag). `Status` is Staff for staff-made bookings, Member while a member's new or changed reservation waits for staff, then Confirmed; `CreatedByMemberId` is the member who booked it online (Merge moves it) |
 | `BookingSegment` | One court for one stretch: two courts make two segments, and so does a move from Court 4 to Court 3 |
 | `BookingSlot` | The backstop: one row per court per half hour, unique on (`CourtId`, `Date`, `Slot`), written with each segment and removed when the booking stops holding the court. Two bookings can never hold the same half hour even if the conflict check is bypassed |
-| `BookingPlayer` | `RateCents` is copied when booked so a later price change doesn't rewrite past reports: cents per court hour, per program visit, or the full private lesson before splitting by student count. A player's share is `RateCents` × hours × courts ÷ players. "Busiest first" is a query, not a column |
+| `BookingPlayer` | `RateCents` is copied when booked so a later price change doesn't rewrite past reports: cents per court hour, per program visit, or the full private lesson before splitting by student count. A player's share is `RateCents` × hours × courts ÷ players. "Busiest first" is a query, not a column. `MemberAddedAt` is set only when a member adds themselves to a drop-in online |
 | `BookingAudit` | One row per booking delete or charge reduction, with no foreign keys; readable with SQLite's `json_extract` |
 
 ### Content and files
@@ -568,7 +574,7 @@ A brochure draft is a whole copy of the database, `rtc.draft.{site}.db` beside `
 ## Import mapping
 The importer (`tools/Rtc.Import`) builds the whole database from `RTCData.xlsx` and files committed under `.vscode`, so a fresh clone imports with nothing else: `.vscode/rtcsettings.json`, and under `.vscode/PhotoImports` the old site's kept images (`SitePhotos`, the Pro Shop's renamed `ProShop.Racquets/Apparel/Strings.jpg`), pages (`OldSitePages`) and documents (`Documents`), plus event photos, What's New photos, flyers and stock pro photos. Its appsettings paths are relative to the repository folder. `Importer.cs` has the order. Every run drops and recreates the database.
 - **Production versus sample:** `Import:SampleData` seeds made-up members, households, PCT groups and about two weeks of bookings (class and PCT bookings as weekly series; Junior Development, Advanced Player Development, QuickStart and Cardio Tennis come from their program schedules, Cardio Tennis on Court 2). Off for production, which imports no other members or bookings; the club's member list comes from a one-time CSV import before go-live.
-- **Terry as a member:** every import, sample or not, adds Terry Aney (his charter.net email and phone) with No Charge memberships at Indoor (Individual) and Outdoor (Adult, its only individual due), until Terry says otherwise (2026-12-13).
+- **Terry as a member:** every import, sample or not, adds Terry Aney (the same email as his staff sign-in, and his phone) and Tom Aney (tom.aney@gmail.com, for showing another member), both with No Charge memberships at Indoor (Individual) and Outdoor (Adult, its only individual due), until Terry says otherwise (2026-12-14).
 - **Workbook shape:** one sheet per program, each with Outdoor and Indoor blocks (Registration Date, Cost, Sessions, Schedules, Notes), which is why `SiteProgram` is one row per site. Levels come from the Description row's `<b>Name</b> - text`; a program with none gets levels from its old column headings. Item Costs become typed `Site` columns and `CourtRate` rows.
 - **Text:** only `<b>` and `<br>` become markdown; `<u>`, `<i>` and colour spans become link-shaped commands; other tags are removed and reported. Kept typos are kept as typed. Seeded text uses hyphens, never en or em dashes.
 - **Values:** a date with no year takes its season's year. A parsed "per time" price becomes `PriceUnit` "Visit". The public price is read from the old cost text. A program's registration date is dropped when it matches its site's Registration Opens; a registration note becomes a Take Note line. A PCT cost or prime-time line at a site without those rates is reported as Not parsed.

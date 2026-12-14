@@ -11,13 +11,16 @@ The full decision record is in [Implemented/RTC-03-Staff-Login-and-Content-Admin
 - Which role an admin path needs (`StaffPolicies.AreaRoles`, applied to the whole `/Admin` folder in `Program.cs`): `/admin/club/members` Bookings; `/admin/club/reports` and `/admin/presentation` Admin; everything else under `/admin` Content. The `/admin/club` dashboard opens for Content or Bookings. Section lists, the dashboard icon and the Dashboard crumb hide what the user can't open (`SiteSections.ForArea( code, user )`).
 - Admin only: the name menu in the top bar with the Components page and the **Presentation** toggles (User Merge Support, Full Membership, and links to the layout prototypes; `_PresentationMenu.cshtml`).
 - A `BookingAdmin` role may come later (RTC-11).
+- **Members** sign in with the email the member directory has for them (`Pages/Account/Services/MemberPrincipal.cs`): an unmerged member with a membership at either site; when several share the email, the oldest record (revisit with the real member file). Their cookie carries the member id (`rtc:member`) and no roles; it is signed out when the member is merged, loses every membership or changes email, and picks up a changed name. What members can do is in RTC-04 "Member reservations".
+- **Staff first:** sign-in looks in the staff list before the directory, so a person who is both (one email) signs in as staff. The site runs on their staff roles, menus included, and adds only My Bookings for their member record.
+- **Member menu:** the top bar's name menu for a member holds the name, "(Member)", the email and Sign Out.
 
 ## Login with an emailed code
 Code: `Pages/Account/Login.cshtml(.cs)`, `Pages/Account/Services/SignInCodes.cs`, the auth setup in `Infrastructure/RtcServiceCollectionExtensions.cs`.
-1. `/login`: the public footer's **Staff Sign In** link goes there, and any staff page sends a signed-out user there.
-2. A listed email gets a 6-digit code, kept only as a salted hash in `IMemoryCache`: 10 minutes, 5 tries, at most 5 codes per address per hour. The rate limiter also caps login posts at 20 per IP per hour (429).
+1. `/login`: the **Sign In** links in the public top bar and footer go there ("Members and staff: enter the email the club has for you"), and any staff page sends a signed-out user there.
+2. A listed staff email or a member's directory email gets a 6-digit code, kept only as a salted hash in `IMemoryCache`: 10 minutes, 5 tries, at most 5 codes per address per hour. The rate limiter also caps login posts at 20 per IP per hour (429).
 3. The page always says "If that address is registered, we sent a code", never revealing who is listed.
-4. The code gives a cookie sign-in (`rtc.staff`, 30-day sliding expiry, a role claim per role). Sign out goes to the public Home page. The sign-in page has a "View Rochester Tennis Connection" link to Home.
+4. The code gives a cookie sign-in (`rtc.staff`, 30-day sliding expiry, a role claim per role for staff, the member id for a member). Sign out goes to the public Home page. The sign-in page has a "View Rochester Tennis Connection" link to Home.
 5. An app pool recycle loses pending codes; the user asks for a new one. Accepted.
 6. A signed-in user without the page's role gets the **No Access (403)** error page, which names the roles they have and the role the page needs (`Pages/Errors/Status`, `_NoAccess.cshtml`, `Errors/Services/NoAccess.cs`).
 

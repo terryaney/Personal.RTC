@@ -76,8 +76,9 @@ Most of the public site builds itself from data staff already keep (hours, progr
 # The staff site and admin
 
 ## Signing in
-- Only people on the club's staff list can sign in; there's no sign-up. To add or remove someone, or change what they can do, the list is edited in the site's settings. A person taken off the list is signed out on their next click.
-- Go to **Staff Sign In** in the footer of any public page (or open any staff page). Enter your email and press send. The page always says "If that address is registered, we sent a code", whether or not you're on the list.
+- Staff on the club's staff list, and members with an email in the member list, can sign in; there's no sign-up. If you are both staff and a member with the same email, you sign in as staff and also see your own bookings.
+- Only people on the staff list get the staff pages. To add or remove staff, or change what they can do, the list is edited in the site's settings. A person taken off the list is signed out on their next click.
+- Go to **Sign In** at the top or in the footer of any public page (or open any staff page). Enter your email and press send. The page always says "If that address is registered, we sent a code", whether or not you're on the list.
 - Check your email for a 6-digit code and enter it. A code lasts 10 minutes and allows 5 tries; you can ask for a new one with **Send a new code** (up to 5 an hour).
 - You stay signed in for 30 days of use on that browser. **Sign out** (top right, or the profile icon on a phone) takes you to the public Home page.
 - If you open a page your role doesn't cover, a **No Access** page says which role you have and which the page needs.
@@ -180,13 +181,13 @@ For front desk staff (the Bookings role) and Admins.
 
 ## Where things are
 - **Court schedule:** the Courts link for each site (Indoor or Outdoor) opens the **Full Schedule**: courts across the top, half hours down the side, every booking. Signed in, you see every name and can book.
-- **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see players' names for now. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
+- **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see players' names; a signed-in member also sees their own name. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
 - **Your name menu** (top right when signed in): Staff Dashboard, Edit for the page you're on, **Close Now** / **Reopen**, and Sign Out.
 - **Admin areas:** each site's **Seasons & Hours** (open hours and closures), **Booking Details** (rates), **PCT Groups**; and under Club: **Members** and **Reports**.
 
 ## Finding a day
 - Tap the date to open a calendar, or use the week strip: ‹ and › move a week (or swipe sideways). **Today** brings you back.
-- The schedule refreshes itself every 2 minutes, so you don't need to reload.
+- The schedule refreshes itself (every minute for now), so you don't need to reload.
 - On a phone you see two courts at a time; use ‹ › above the grid or swipe to see the others.
 
 ## Booking a court
@@ -205,7 +206,7 @@ The dialog always loads the latest bookings when it opens. Then:
    - **Private Lesson:** pick the instructor if known; students are optional.
    - **Closed:** closes one or more courts for a reason, such as a repair (see below).
 4. **Players** (Reservations and Private Lessons). Search by name. If the person isn't found, choose **Use '{name}' as a guest** and type their first and last name; they're added to the member list when you save, so next time you can just pick them.
-5. **Rate** for each player is chosen for you (No Charge members get No Charge; otherwise Court Time or Prime-Time by the start time). Change it if needed. **Custom** lets you type an hourly price.
+5. **Rate** for each player is chosen for you (No Charge members get No Charge on Reservations; otherwise Court Time or Prime-Time by the start time). Change it if needed. **Custom** lets you type an hourly price.
 6. **Ball Machine** (Reservations): shows how many are free at that time.
 7. **Repeat** (PCT, classes, lessons): every week on that day, until a date within the season.
 8. **Desk Notes** are for staff only. **Court Display** (classes) is a short public line shown under the class name.
@@ -219,13 +220,13 @@ If someone else booked the same court a moment before you, the save says so and 
 - A player is a **member** for a booking only if they have a membership at that site. Everyone else is a **guest** and owes the guest fee.
 - To waive the guest fee for one booking (for example, a new member not yet in the list), turn off **Guest Fee** in that player's rate menu.
 - Mark how someone paid with the **Paid** button beside their rate: **Cash** or **Credit**. Members who don't pay at the desk are charged to their account.
-- **Payment Needed**, above the schedule, lists every guest still to pay that day (and guest ball machine fees, and drop-in visitors who owe). Tap a name and choose Cash or Credit; the name drops off the list. It works on any day, so you can catch up later.
+- **Guest Payment Needed**, in the red box above the schedule, lists every guest still to pay that day (and guest ball machine fees, and drop-in visitors who owe). Tap a name and choose Cash or Credit; the name drops off the list. It works on any day, so you can catch up later.
 - The court fee is shared equally among the players; the ball machine is free when any player is a member at that site.
 
 ## Changing or deleting a booking
-- Tap the **pencil** on a booking to edit it. Tapping the booking itself does nothing.
+- Tap a booking (or its **pencil**) for a menu: **Open Booking** to edit it, or **Cancel Booking** to cancel just that date (with an optional reason). A booking that's over opens straight away.
 - **Drag and drop:** hold a booking and drag it to another time or court on the same day. Green means it fits, red means it doesn't. Bookings that move courts part way, and repeating bookings, can't be dragged; edit them instead.
-- **Repeating bookings:** the pencil asks **Edit This One** (change just that date) or **Edit This and All That Follow** (only Court Display and Desk Notes for the rest). To change times or courts for the rest of a session, delete from that date forward and book again.
+- **Repeating bookings:** the menu offers **Edit This One** (change just that date) or **Edit This and All That Follow** (only Court Display and Desk Notes for the rest). To change times or courts for the rest of a session, delete from that date forward and book again.
 - **Delete** is the trash can inside the edit dialog. You can add a reason. Deleting can't be undone; the club keeps a private record of what was deleted, with the reason.
 - **Changing the date:** a booking's date can't be edited. The only date change is **Reschedule**, from the list of bookings caught by a closure (see below).
 
@@ -261,12 +262,22 @@ Closing time never cancels bookings by itself. When a closure or a change to wee
 
 A booking left in closed time and never cancelled isn't counted as played in reports. Deleting the closure puts those bookings back on the schedule as normal.
 
-## Seasons and hours
+## Member reservations
+Members sign in with the email the club has for them and book their own court time online.
+- **Where:** only at a site where they hold a membership, up to the booking window. Elsewhere the page says to call the desk.
+- **How many:** each member can hold a set number of upcoming reservations per site (**Max Active Public Bookings** on Booking Details, 2 to start). At the limit they're told so instead of getting the booking form.
+- **The form** is a simpler version of yours: always a Reservation, **I Want to Use a Ball Machine**, no Desk Notes, the member already listed as a player. They add other players by name, members of that site only; to bring a guest they call the desk. Each player shows what they owe (No Charge, PT or CT rate). A member never sees that someone else is No Charge.
+- **My Bookings:** at the top of Court Availability, a member sees their upcoming reservations, drop-in classes and private lessons, with a pencil to change or cancel. If you're also a member, you see yours there too.
+- **Changing and cancelling:** members change or drag only reservations they made, until the start. Clicking a reservation gives a short menu: the member who made it gets Open Booking and Cancel Booking; another player gets Cancel Booking, or Remove Me From Booking when three or more are playing. If another player cancels, the member who made it gets an email.
+- **Late cancels are counted** for the club's review: a cancel less than 24 hours before the start, and more than an hour after booking, counts 1 for the member who made it, or a half each when another player cancels. Reservations you made never count. The member's confirm warns them only when it will count. What a high count should lead to is still for the club to decide.
+- **Drop-in classes:** members tap **I Am Coming** to take a spot, and **I Have to Cancel** to give it up, until the class starts. A full class shows **Group Full**. Leaving late counts the same way, for spots they took themselves.
+- **Confirming them:** **Confirm Member Reservations** is the first list in the red box above the schedule. Each new or changed member reservation waits there until you tap it and choose **Confirm Booking**, or open it and **Confirm and Save**. A toast and a chime on any staff page tell you about member reservations for today and tomorrow at either site, once per change.
+- **Emails:** the member gets a confirmation each time they book, change or cancel; staff will be copied once the club picks an address.
 Each site has seasons (for example Fall-Spring and Summer) with weekly open hours, a ball machine count and an optional note shown on the site page. These are part of Seasonal Maintenance: changes wait in the draft until it's applied. A day outside every season shows "Closed for the season".
 
 ## Classes
 - **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
-- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
+- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Guest Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
 
 ## PCT groups
 Each site's **PCT Groups** page lists groups with their members and upcoming bookings. A group needs a name and at least 2 members, each with a membership at that site; the group won't save otherwise, and that membership can't be removed while the person is in the group. Turn on **Display Name in Bookings** to show the group's name to the public; otherwise the public sees "PCT". PCT is paid for the season, so PCT bookings have no players or charges.

@@ -49,7 +49,7 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Brand | Club Blue `#032D91` leads, green `#3BAB23` is the accent. Indoor is coded blue, outdoor green |
 | Reservations | The new tool becomes the system of record; bookings are phone or desk only today. Staff book, the public views |
 | Booking types | Reservation (anyone, member or not), Permanent Court Time (PCT), Class/Program, Private Lesson, plus recurring series |
-| Names on bookings | Each member's **Display My Name on Reservations** flag decides whether the public sees their name; guests' names never show; a PCT booking shows its group name. The booking's Hide names toggle is gone (Terry, 2026-11-24; RTC-04). Until member sign-in, no member name shows publicly and the switch is hidden (Terry, 2026-12-13) |
+| Names on bookings | No member's name shows publicly; a signed-in member sees their own name on reservations they're on; guests' names never show; a PCT booking shows its group name. Display My Name is gone (Terry, 2026-12-13; RTC-04) |
 | Social | Start with photos the site hosts itself. Instagram or Facebook feeds come later |
 | MailChimp | Dropped (the subscribe form is already turned off on the live site) |
 | URLs | Clean new routes. No redirects from the old page URLs (2026-11-05). `/documents/*.pdf` paths stay the same |
