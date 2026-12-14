@@ -1305,6 +1305,31 @@ li:first-child > .rtc-menu-group {
 	-webkit-box-orient: vertical;
 }
 
+.rtc-add-photos {
+	display: inline-flex;
+	align-items: center;
+	gap: .5rem;
+}
+
+.rtc-add-photos svg {
+	width: 1.25em;
+	height: 1.25em;
+	fill: currentColor;
+}
+
+.rtc-ev-band-main .rtc-add-photos {
+	margin-top: 1.25rem;
+	--bs-btn-bg: #fff;
+	--bs-btn-border-color: #fff;
+	--bs-btn-color: var(--rtc-navy);
+	--bs-btn-hover-bg: var(--rtc-optic);
+	--bs-btn-hover-border-color: var(--rtc-optic);
+	--bs-btn-hover-color: var(--rtc-navy);
+	--bs-btn-active-bg: var(--rtc-optic);
+	--bs-btn-active-border-color: var(--rtc-optic);
+	--bs-btn-active-color: var(--rtc-navy);
+}
+
 .rtc-week-spot-foot {
 	display: flex;
 	flex-wrap: wrap;

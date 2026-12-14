@@ -13,7 +13,7 @@ interface RateWindow { days: number; from: number; until: number; }
 interface Rate { id: number; name: string; initials: string; kind: string; note: string; available: boolean; windows: RateWindow[]; }
 interface Member { id: number; name: string; email: string | null; noCharge: boolean; displayMyName: boolean; guest: boolean; }
 /** A program alone, one of its levels (by schedule when it has several), or a club event, with their current names; a typed name has no ids. */
-interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; visitPrice?: number | null; publicVisitPrice?: number | null; special: string | null; specialKey: string | null; }
+interface ProgramChoice { name: string; schedule: string | null; level: string | null; programId: number | null; scheduleKey: string | null; levelKey: string | null; eventId: number | null; visitPrice?: number | null; publicVisitPrice?: number | null; special: string | null; specialKey: string | null; maxDropIns?: number | null; }
 interface ProgramChoices { label: string; items: ProgramChoice[]; }
 /** A PCT group; shown is what the public schedule shows for it, its name or "PCT". */
 interface GroupChoice { id: number; name: string; shown: string; }
@@ -56,7 +56,7 @@ interface CheckGuest { name: string; toAdd: boolean; feeWaived: boolean; }
 interface ClosingPlayer { name: string; email: string | null; }
 /** A Closed booking's cancelled and shortened bookings, and who staff tell. */
 interface Closing { affected: string[]; players: ClosingPlayer[]; groups: string[]; pros: string[]; classes: string[]; }
-interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; skipped: string[] | null; }
+interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; skipped: string[] | null; full: string | null; }
 /** A series date opens as Edit This One or Edit This and All That Follow (RTC-18). */
 type SeriesScope = "one" | "following";
 interface Fact { label: string; lines: string[]; }
@@ -124,6 +124,7 @@ export function startBookingDialog(): void {
 	const chainBox = $( "[data-book-chain]" );
 	const pBtn = $<HTMLButtonElement>( "#rtcBookPlayers" );
 	const pText = $( "[data-book-players-text]" );
+	const spots = $( "[data-book-spots]" );
 	const pSearch = $<HTMLInputElement>( "[data-book-players-search]" );
 	const pItems = $( "[data-book-players-items]" );
 	const trash = $<HTMLButtonElement>( "[data-book-trash]" );
@@ -517,6 +518,11 @@ export function startBookingDialog(): void {
 
 		pText.textContent = ( takesPlayers() ? picked.map( tag ).join( ", " ) : "" ) || "Choose Players";
 		pBtn.classList.toggle( "is-empty", !picked.length );
+
+		const cap = takesPlayers() && dropIn() ? pickedProgram().maxDropIns ?? null : null;
+		spots.hidden = cap == null;
+		spots.textContent = cap == null ? "" : `${ picked.length } of ${ cap } spots filled`;
+		spots.classList.toggle( "is-over", cap != null && picked.length > cap );
 	};
 
 	const startMinute = (): number => startSel.value === "" ? d().now : Number( startSel.value );
@@ -971,6 +977,7 @@ export function startBookingDialog(): void {
 			if ( cl.classes.length ) html += `<h4>Classes</h4><p class="mb-1">The following classes will be cancelled: ${ esc( cl.classes.join( ", " ) ) }.</p>`;
 		}
 
+		if ( check.full ) html += `<h4>Over Maximum Drop-Ins</h4><p class="mb-1">${ esc( check.full ) }. Record them anyway?</p>`;
 		if ( check.skipped?.length ) html += `<h4>Dates Skipped</h4><p class="mb-1">The series can't be booked on these dates, so they'll be left out:</p>${ list( check.skipped ) }`;
 		if ( check.booked.length ) html += `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>`;
 		if ( check.guests.length ) html += `<h4>Guests</h4><p class="mb-1">The following guest actions will be taken. Please confirm the information is correct.</p><ul>${ check.guests.map( g =>

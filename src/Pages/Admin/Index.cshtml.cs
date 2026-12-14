@@ -11,6 +11,12 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 	public DateOnly Today { get; private set; }
 
+	/// <param name="Id">The occurrence's id, which Add Photos opens Add a Club Photo on.</param>
+	public sealed record EventToday( int Id, string Title );
+
+	/// <summary>Events running today, each with an Add Photos button; empty unless the user edits content.</summary>
+	public IReadOnlyList<EventToday> EventsToday { get; private set; } = [];
+
 	public IReadOnlyList<SiteRow> Sites { get; private set; } = [];
 
 	/// <summary>The checklist of each site in Seasonal Maintenance Mode.</summary>
@@ -52,6 +58,16 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	public async Task OnGetAsync()
 	{
 		Today = ClubTime.Today( time );
+
+		if ( User.EditsContent() )
+		{
+			var today = Today;
+			EventsToday = await db.EventOccurrences.AsNoTracking()
+				.Where( o => !o.Event.IsDeleted && o.FirstDate <= today && ( o.LastDate ?? o.FirstDate ) >= today )
+				.OrderBy( o => o.StartTime )
+				.Select( o => new EventToday( o.Id, o.Title ?? o.Event.Title ) )
+				.ToListAsync();
+		}
 
 		var allSites = await db.Sites.AsNoTracking().ToListAsync();
 		var pickedId = await db.ClubSettings.Select( s => s.CurrentSeasonSiteId ).SingleOrDefaultAsync();

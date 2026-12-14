@@ -32,12 +32,18 @@
 		{
 			<div class="rtc-ev-tile-text rtc-text">@Html.Raw( tile.TextHtml )</div>
 		}
-		<div class="rtc-week-spot-foot">
-			<a class="btn btn-primary" href="@Url.Content( tile.Path )">See Details</a>
-			@if ( tile.Line is not null )
-			{
-				<p>@tile.Line</p>
-			}
-		</div>
+		@if ( tile.Line is not null || Model.AddPhotosTo is not null && User.EditsContent() )
+		{
+			<div class="rtc-week-spot-foot">
+				@if ( Model.AddPhotosTo is { } occurrenceId )
+				{
+					<partial name="_AddPhotosButton" model="@( new Rtc.Web.Pages.Shared.AddPhotosButton( occurrenceId ) )" />
+				}
+				@if ( tile.Line is not null )
+				{
+					<p>@tile.Line</p>
+				}
+			</div>
+		}
 	</div>
 </article>

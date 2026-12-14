@@ -26,9 +26,9 @@ export function startProgramEditor(): void {
 }
 
 function startDropIns( form: HTMLFormElement ): void {
-	const box = form.querySelector<HTMLElement>( "[data-drop-in-max]" );
+	const max = form.querySelector<HTMLInputElement>( "[data-drop-in-max]" );
 	form.addEventListener( "change", e => {
-		if ( box && e.target instanceof HTMLInputElement && e.target.matches( "[data-drop-in-switch]" ) ) box.hidden = !e.target.checked;
+		if ( max && e.target instanceof HTMLInputElement && e.target.matches( "[data-drop-in-switch]" ) ) max.disabled = !e.target.checked;
 	} );
 }
 

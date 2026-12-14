@@ -32,7 +32,7 @@ Most of the public site builds itself from data staff already keep (hours, progr
 ## Programs on the site
 - Each program has its own page per site; Indoor and Outdoor versions are separate programs you edit separately, even when their text is the same.
 - **Enabled** shows a program publicly. A program can't be enabled until it has a level and a class time.
-- **Do Not List Class Publicly** leaves a program out of menus and lists, but its page still opens from a direct link and it can still be booked.
+- **Do Not List Publicly** leaves a program out of menus and lists, but its page still opens from a direct link and it can still be booked.
 - **Names:** Name is the full name; Medium Name is used in Find a Program, the "Also for" lists, This Week at RTC and column headings; Short Name is for booking screens. Blank falls back to the longer name.
 - **Key facts:** Cost is built from the members' price, the public price and the unit ("Per Visit: $18/member, $28/public"). Registration, Membership and the phone come from the site and program settings; you don't type them on the program.
 - **Schedules:** a program with several schedules (Daytime, Evening, Saturday) shows a tile per schedule that visitors pick from. Each schedule has its own sessions, weekly hours and Take Note lines.
@@ -66,7 +66,7 @@ Most of the public site builds itself from data staff already keep (hours, progr
 - **Caption** is the one caption every list shows. **Crop** sets which part of the photo shows wherever it's cropped.
 - Removing a photo from a list keeps it in the library. Deleting an image from the library removes it from every list and clears any field using it.
 - **Documents** are public PDFs at `/documents/{File Name}`. Updating the file keeps the same link, so printed and old links keep working.
-- **Add a Club Photo** (from Media) is the quick way to post photos from a phone, straight into today's event gallery or a folder.
+- **Add a Club Photo** (from Media) is the quick way to post photos from a phone, straight into today's event gallery or a folder. While an event is on, signed-in content staff also see an **Add Photos** button on the event's page, its Today card on Home and the top of the dashboard, which opens it with that event picked.
 
 ## Error pages
 - A missing page (404) suggests up to three pages that match words in the address, and explains that old links didn't all survive the rebuild.
@@ -266,7 +266,7 @@ Each site has seasons (for example Fall-Spring and Summer) with weekly open hour
 
 ## Classes
 - **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
-- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Payment Needed. A program's **Maximum Drop-Ins** (shown when Record Drop In Names is on) is for members' online sign-ups later; it doesn't stop you recording more.
+- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
 
 ## PCT groups
 Each site's **PCT Groups** page lists groups with their members and upcoming bookings. A group needs a name and at least 2 members, each with a membership at that site; the group won't save otherwise, and that membership can't be removed while the person is in the group. Turn on **Display Name in Bookings** to show the group's name to the public; otherwise the public sees "PCT". PCT is paid for the season, so PCT bookings have no players or charges.

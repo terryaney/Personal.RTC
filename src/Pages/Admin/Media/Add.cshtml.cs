@@ -27,9 +27,13 @@ public sealed class AddModel( RtcDbContext db, MediaUploads uploads, TimeProvide
 
 	public bool EventToday => Destinations.Count > 0 && Destinations[ 0 ].Today;
 
+	/// <summary>Add Photos opened the page on an event, which Goes To lists first.</summary>
+	public bool EventPicked { get; private set; }
+
 	public static IReadOnlyList<string> Accept => [ .. MediaUploads.Extensions.Select( e => $"image/{( e == "jpg" ? "jpeg" : e )}" ).Distinct() ];
 
-	public async Task OnGetAsync()
+	/// <param name="occurrence">The event occurrence an Add Photos button opened the page for; it goes first in Goes To.</param>
+	public async Task OnGetAsync( int? occurrence )
 	{
 		var today = ClubTime.Today( time );
 		var since = today.AddDays( -RecentDays );
@@ -52,6 +56,21 @@ public sealed class AddModel( RtcDbContext db, MediaUploads uploads, TimeProvide
 		Destinations = events.FirstOrDefault()?.Today == true
 			? [ .. events, .. folders ]
 			: [ .. folders.Where( f => f.Value == MediaFolder.MiscCode ), .. events, .. folders.Where( f => f.Value != MediaFolder.MiscCode ) ];
+
+		if ( occurrence is { } id )
+		{
+			var picked = Destinations.FirstOrDefault( d => d.Value == $"{OccurrencePrefix}{id}" );
+			if ( picked is null && await db.EventOccurrences.AsNoTracking().Include( o => o.Event ).SingleOrDefaultAsync( o => o.Id == id && !o.Event.IsDeleted && o.FirstDate != null ) is { } other )
+			{
+				var name = GalleryModel.Name( other );
+				picked = new Destination( $"{OccurrencePrefix}{other.Id}", name, Dates( other ), false, GalleryModel.UrlFor( Url, other.EventId, other.Id ), $"the {name} gallery" );
+			}
+			if ( picked is not null )
+			{
+				Destinations = [ picked, .. Destinations.Where( d => d != picked ) ];
+				EventPicked = true;
+			}
+		}
 	}
 
 	/// <summary>Publishes one photo of the set with its caption; the page's script sends each on its own.</summary>

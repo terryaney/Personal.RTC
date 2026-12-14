@@ -329,7 +329,7 @@ erDiagram
     string Membership "Required, NotRequired"
     bool RecordDropInNames
     int MaxDropIns "null is no limit"
-    bool Hidden "Do Not List Class Publicly"
+    bool Hidden "Do Not List Publicly"
     string Notes "markdown list, Take Note"
     json Levels
     json Schedules

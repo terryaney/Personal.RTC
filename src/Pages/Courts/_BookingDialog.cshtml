@@ -65,12 +65,12 @@
 							</div>
 							<div data-book-end-wrap hidden><label class="form-label" for="rtcBookEnd">End</label><select id="rtcBookEnd" data-book-end-field data-picker data-picker-button="rtc-num" disabled><option value="">Choose End</option></select></div>
 						</div>
+						<div data-book-suggest aria-live="polite"></div>
 						<div class="rtc-chain" data-book-chain></div>
 						<div class="mt-3">
 							<div class="form-label mb-1">Full Schedule</div>
 							<div class="rtc-schedule-preview" data-book-grid></div>
 						</div>
-						<div data-book-suggest aria-live="polite"></div>
 						<div class="rtc-conflict mt-2" data-book-close-warn role="alert" hidden><b>Bookings on these courts in this time will be cancelled or shortened when you save.</b> If you can, reschedule any reservations before closing the court.</div>
 					</div>
 					<div class="col-sm-6">
@@ -112,6 +112,7 @@
 								<div data-book-players-items></div>
 							</div>
 						</div>
+						<div class="form-text rtc-spots" data-book-spots aria-live="polite" hidden></div>
 					</div>
 					<div class="col-sm-6" data-book-for="Pct Program PrivateLesson" data-book-repeat-wrap hidden>
 						<label class="form-label" for="rtcBookRepeat">Repeat</label>

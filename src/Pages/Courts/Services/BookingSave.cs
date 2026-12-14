@@ -57,7 +57,8 @@ public static class BookingSave
 	/// <param name="Booked">"Pat Quinlan is already booked 4pm-5pm on Court 3. Book them here too?"</param>
 	/// <param name="Closing">A Closed booking's cancelled and shortened bookings and who to tell; null otherwise.</param>
 	/// <param name="Skipped">The new dates a series can't take, "Wednesday, December 23: closed"; left out when it saves.</param>
-	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null, IReadOnlyList<string>? Skipped = null );
+	/// <param name="Full">A drop-in class recorded past its Maximum Drop-Ins: "10 of 8 spots filled"; null otherwise.</param>
+	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null, IReadOnlyList<string>? Skipped = null, string? Full = null );
 
 	public sealed record Fact( string Label, IReadOnlyList<string> Lines );
 
@@ -605,7 +606,9 @@ public static class BookingSave
 		if ( ids.Count != members.Count ) return Fail( "An attendee is no longer on the member list. Pick them again.", "players" );
 		var names = inputs.Where( p => p.MemberId is null ).Select( p => TitleCase( p.Name ) ).Distinct().ToList();
 		if ( names.Any( name => !name.Contains( ' ' ) ) ) return Fail( "Type a first and last name for each new guest.", "players" );
-		if ( !confirmed && names.Count > 0 ) return new Result( null, new Check( [], [ .. names.Select( name => new CheckGuest( LastFirst( name ), true, false ) ) ] ), null );
+		var count = ids.Count + names.Count;
+		var full = program.MaxDropIns is { } cap && count > cap && count > booking.Players.Count ? $"{count} of {cap} spots filled" : null;
+		if ( !confirmed && ( names.Count > 0 || full is not null ) ) return new Result( null, new Check( [], [ .. names.Select( name => new CheckGuest( LastFirst( name ), true, false ) ) ], Full: full ), null );
 		var guests = new Dictionary<string, Member>();
 		foreach ( var name in names ) guests.Add( name, await GuestAsync( db, name, added, now ) );
 
@@ -679,11 +682,13 @@ public static class BookingSave
 	}
 
 	/// <returns>"Junior Development - Red Ball", the program as the schedule shows it; null with no program.</returns>
-	public static string? ProgramTitle( string? name, string? level ) => name is null ? null : level is null ? name : $"{name} - {level}";
+	public static string? ProgramTitle( string? name, string? level ) => name is null ? null : level is null || SameName( level, name ) ? name : $"{name} - {level}";
+
+	private static bool SameName( string? part, string name ) => string.Equals( part?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase );
 
 	/// <returns>"Instructional Leagues - Evenings - 3.5", with a special day's label last.</returns>
 	public static string? ProgramFull( string? name, string? schedule, string? level, string? special ) =>
-		name is null ? null : string.Join( " - ", new[] { name, schedule, level, special }.Where( p => p is not null ) );
+		name is null ? null : string.Join( " - ", new[] { name, schedule, SameName( level, name ) ? null : level, special }.Where( p => p is not null ) );
 
 	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
 	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;

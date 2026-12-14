@@ -368,6 +368,15 @@
 	box-shadow: none;
 }
 
+.rtc-spots {
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-spots.is-over {
+	color: #b42318;
+}
+
 .rtc-suggest {
 	display: flex;
 	flex-wrap: wrap;

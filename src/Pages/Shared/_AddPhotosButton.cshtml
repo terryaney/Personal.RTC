@@ -1,0 +1,5 @@
+@model Rtc.Web.Pages.Shared.AddPhotosButton
+@if ( User.EditsContent() )
+{
+	<a class="btn btn-primary rtc-add-photos" href="@Url.Page( "/Admin/Media/Add", new { site = Rtc.Web.Pages.Admin.AdminSite.Club, occurrence = Model.OccurrenceId } )"><svg aria-hidden="true"><use href="#rtc-i-camera" /></svg>@Model.Label</a>
+}

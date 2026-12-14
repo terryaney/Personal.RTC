@@ -48,7 +48,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		[Range( 1, 200 ), Rule( "Enter a number from 1 to 200, or leave it blank for no limit." ), Display( Name = "Maximum Drop-Ins" )]
 		public int? MaxDropIns { get; set; }
 
-		[Display( Name = "Do Not List Class Publicly" )]
+		[Display( Name = "Do Not List Publicly" )]
 		public bool Hidden { get; set; }
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Description" )]

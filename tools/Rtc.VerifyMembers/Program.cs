@@ -1144,7 +1144,7 @@ static async Task DropInListingChecksAsync( string address, RtcDbContext db )
 		{
 			var html = await BodyAsync( visitor, path );
 			Check( html.Contains( "/indoor/programs/listed-drop-in" ) == shown, $"{when}: {path} {( shown ? "lists" : "omits" )} Listed Drop In." );
-			Check( !html.Contains( "/indoor/programs/hidden-drop-in" ) && !html.Contains( "/indoor/programs/quiet-clinic" ), $"{path} omits the programs set to Do Not List Class Publicly." );
+			Check( !html.Contains( "/indoor/programs/hidden-drop-in" ) && !html.Contains( "/indoor/programs/quiet-clinic" ), $"{path} omits the programs set to Do Not List Publicly." );
 		}
 	}
 
@@ -1172,15 +1172,15 @@ static async Task DropInListingChecksAsync( string address, RtcDbContext db )
 	async Task<bool> SavedHiddenAsync() => ( await db.SitePrograms.AsNoTracking().SingleAsync( p => p.Id == listed.Id ) ).Hidden;
 
 	var form = await BodyAsync( admin, editor );
-	Check( form.Contains( "Record Drop In Names" ) && form.Contains( "Do Not List Class Publicly" ) && !form.Contains( "Track attendance" ) && !Switched( form ), "The Program editor offers Record Drop In Names and Do Not List Class Publicly, off for a listed class." );
+	Check( form.Contains( "Record Drop In Names" ) && form.Contains( "Do Not List Publicly" ) && !form.Contains( "Track attendance" ) && !Switched( form ), "The Program editor offers Record Drop In Names and Do Not List Publicly, off for a listed class." );
 	var hide = await SaveAsync( true );
-	Check( hide.StatusCode == HttpStatusCode.Redirect && await SavedHiddenAsync(), $"Saving the Program editor with Do Not List Class Publicly on: {hide.StatusCode}." );
+	Check( hide.StatusCode == HttpStatusCode.Redirect && await SavedHiddenAsync(), $"Saving the Program editor with Do Not List Publicly on: {hide.StatusCode}." );
 	await ListingAsync( false, "Hidden in the editor" );
-	Check( Switched( await BodyAsync( admin, editor ) ), "The Program editor shows Do Not List Class Publicly on after it is saved." );
+	Check( Switched( await BodyAsync( admin, editor ) ), "The Program editor shows Do Not List Publicly on after it is saved." );
 	var show = await SaveAsync( false );
-	Check( show.StatusCode == HttpStatusCode.Redirect && !await SavedHiddenAsync(), $"Saving the Program editor with Do Not List Class Publicly off: {show.StatusCode}." );
+	Check( show.StatusCode == HttpStatusCode.Redirect && !await SavedHiddenAsync(), $"Saving the Program editor with Do Not List Publicly off: {show.StatusCode}." );
 	await ListingAsync( true, "Listed again in the editor" );
-	Console.WriteLine( "PASS: Drop In Programs picker group, and Do Not List Class Publicly in the editor, menu, site and program pages, 404 guesses, with direct URLs still open." );
+	Console.WriteLine( "PASS: Drop In Programs picker group, and Do Not List Publicly in the editor, menu, site and program pages, 404 guesses, with direct URLs still open." );
 }
 
 static async Task TypedGuestChecksAsync( RtcDbContext db )

@@ -5,7 +5,7 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>The staff Full Schedule's bookings: every player, guests marked (G), the ball machine and court moves (RTC-04). Staff screens only; public pages read <see cref="PublicBookingView"/>.</summary>
 public static class StaffBookings
 {
-	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, ProgramNames.Link Program, string? CourtDisplay, string? Instructor, string? Reason, bool BallMachine, bool Repeats, bool DropIn, List<string> Players );
+	private sealed record Segment( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string? GroupName, ProgramNames.Link Program, string? CourtDisplay, string? Instructor, string? Reason, bool BallMachine, bool Repeats, bool DropIn, int? MaxDropIns, List<string> Players );
 
 	/// <param name="except">A booking being edited, left out; null for none.</param>
 	public static async Task<IReadOnlyList<CourtSchedule.Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date, int? except = null )
@@ -26,6 +26,7 @@ public static class StaffBookings
 				s.Booking.BallMachine,
 				s.Booking.SeriesId != null,
 				s.Booking.Type == BookingType.Program && s.Booking.SiteProgram != null && s.Booking.SiteProgram.RecordDropInNames,
+				s.Booking.SiteProgram != null ? s.Booking.SiteProgram.MaxDropIns : null,
 				s.Booking.Players
 					.OrderBy( p => p.Sort )
 					.Select( p => p.Member.FirstName + " " + p.Member.LastName + ( !p.IsMember ? " (G)" : "" ) )
@@ -56,7 +57,7 @@ public static class StaffBookings
 						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, ball, move ) ),
 						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
 						BookingType.Pct => ( s.GroupName ?? PctGroup.DefaultLabel, CourtSchedule.Join( move ) ),
-						BookingType.Program => ( names!.For( s.Program ).BookingTitle ?? "Class", CourtSchedule.Join( s.CourtDisplay, move ) ),
+						BookingType.Program => ( names!.For( s.Program ).BookingTitle ?? "Class", CourtSchedule.Join( s.CourtDisplay, s.DropIn && s.MaxDropIns is { } cap ? $"{s.Players.Count} of {cap} spots filled" : null, move ) ),
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )
 					};
 

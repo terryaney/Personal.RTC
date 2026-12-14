@@ -39,7 +39,7 @@ public static class BookingDialog
 
 	/// <summary>A program alone, one of its levels (by schedule when it has several), one of its special days, or a club event; the names are as they are now.</summary>
 	/// <param name="Level">The level's name as listed; null on a special day with one level, which still has <paramref name="LevelKey"/>.</param>
-	public sealed record ProgramChoice( string Name, string? Schedule = null, string? Level = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, int? VisitPrice = null, int? PublicVisitPrice = null, string? Special = null, string? SpecialKey = null );
+	public sealed record ProgramChoice( string Name, string? Schedule = null, string? Level = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, int? VisitPrice = null, int? PublicVisitPrice = null, string? Special = null, string? SpecialKey = null, int? MaxDropIns = null );
 
 	/// <param name="Shown">What the public schedule shows for it: its name, or "PCT".</param>
 	public sealed record GroupChoice( int Id, string Name, string Shown );
@@ -154,7 +154,7 @@ public static class BookingDialog
 		var names = ( await ProgramNames.LoadAsync( db, siteId ) ).For( ProgramNames.Of( booking ) );
 
 		return names.Name is null ? null
-			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.SiteProgram?.RecordDropInNames == true ? booking.SiteProgram.PriceCents : null, booking.SiteProgram?.PublicPriceCents, names.Special, booking.ProgramSpecialKey );
+			: new ProgramChoice( names.Name, names.Schedule, names.Level, booking.SiteProgramId, booking.ProgramScheduleKey, booking.ProgramLevelKey, booking.EventId, booking.SiteProgram?.RecordDropInNames == true ? booking.SiteProgram.PriceCents : null, booking.SiteProgram?.PublicPriceCents, names.Special, booking.ProgramSpecialKey, booking.SiteProgram?.MaxDropIns );
 	}
 
 	/// <param name="except">A booking being edited, whose courts and ball machine count as free.</param>
@@ -227,7 +227,7 @@ public static class BookingDialog
 
 		static IEnumerable<ProgramChoice> Choices( SiteProgram program )
 		{
-			var choice = new ProgramChoice( program.Name, ProgramId: program.Id, VisitPrice: program.RecordDropInNames ? program.PriceCents : null, PublicVisitPrice: program.PublicPriceCents );
+			var choice = new ProgramChoice( program.Name, ProgramId: program.Id, VisitPrice: program.RecordDropInNames ? program.PriceCents : null, PublicVisitPrice: program.PublicPriceCents, MaxDropIns: program.MaxDropIns );
 			var severalLevels = program.Levels.Count > 1;
 			var severalSchedules = program.Schedules.Count > 1;
 			if ( !severalLevels ) yield return choice;

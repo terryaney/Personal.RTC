@@ -17,7 +17,7 @@
 	<input type="hidden" asp-for="Group" />
 
 	<div class="row g-3 mb-4">
-		<div class="col-md-6">
+		<div class="col-md-6 col-lg-4">
 			<label asp-for="Input.Name" class="form-label"></label>
 			<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-slug-source />
 			<span asp-validation-for="Input.Name"></span>
@@ -34,13 +34,22 @@
 			<input asp-for="Input.MediumName" class="form-control" placeholder="@Model.Input.Name" />
 			<span asp-validation-for="Input.MediumName"></span>
 		</div>
-		<div class="col-sm-6 col-md-3">
+		<div class="col-sm-6 col-md-3 col-lg-2">
 			<div class="admin-label-row">
 				<label asp-for="Input.ShortName" class="form-label"></label>
 				<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by Bookings on Full Schedule and Court Display. Blank uses Medium Name, then Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
 			</div>
 			<input asp-for="Input.ShortName" class="form-control" placeholder="@( Model.Input.MediumName ?? Model.Input.Name )" />
 			<span asp-validation-for="Input.ShortName"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<div class="form-label d-none d-lg-block" aria-hidden="true">&nbsp;</div>
+			<div class="form-control-plaintext">
+				<div class="form-check form-switch mb-0">
+					<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
+					<label asp-for="Input.Hidden" class="form-check-label"></label>
+				</div>
+			</div>
 		</div>
 		@if ( Model.Current is null )
 		{
@@ -54,26 +63,6 @@
 				<span asp-validation-for="Input.Slug"></span>
 			</div>
 		}
-	</div>
-
-	<div class="mb-4">
-		<div class="form-check form-switch admin-switch mb-2">
-			<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
-			<label asp-for="Input.Hidden" class="form-check-label"></label>
-		</div>
-		<div class="form-check form-switch admin-switch mb-0">
-			<input asp-for="Input.RecordDropInNames" class="form-check-input" role="switch" data-drop-in-switch />
-			<label asp-for="Input.RecordDropInNames" class="form-check-label"></label>
-		</div>
-		<span asp-validation-for="Input.RecordDropInNames"></span>
-		<div class="row mt-2" data-drop-in-max hidden="@( !Model.Input.RecordDropInNames )">
-			<div class="col-sm-6 col-lg-3">
-				<label asp-for="Input.MaxDropIns" class="form-label"></label>
-				<input asp-for="Input.MaxDropIns" type="text" inputmode="numeric" class="form-control" />
-				<div class="form-text">Per class. Members booking online stop here; blank has no limit.</div>
-				<span asp-validation-for="Input.MaxDropIns"></span>
-			</div>
-		</div>
 	</div>
 
 	<h2 class="h5 border-bottom pb-2">Cost and Membership</h2>
@@ -113,6 +102,22 @@
 				<option value="@ProgramMembership.NotRequired">Not Required</option>
 			</select>
 			<span asp-validation-for="Input.Membership"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<div class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</div>
+			<div class="form-control-plaintext">
+				<div class="form-check form-switch mb-0">
+					<input asp-for="Input.RecordDropInNames" class="form-check-input" role="switch" data-drop-in-switch />
+					<label asp-for="Input.RecordDropInNames" class="form-check-label"></label>
+				</div>
+			</div>
+			<span asp-validation-for="Input.RecordDropInNames"></span>
+		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.MaxDropIns" class="form-label"></label>
+			<input asp-for="Input.MaxDropIns" type="text" inputmode="numeric" class="form-control" data-drop-in-max disabled="@( !Model.Input.RecordDropInNames )" />
+			<div class="form-text">Per class. Blank has no limit.</div>
+			<span asp-validation-for="Input.MaxDropIns"></span>
 		</div>
 	</div>
 

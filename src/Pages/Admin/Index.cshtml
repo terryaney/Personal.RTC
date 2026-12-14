@@ -7,6 +7,16 @@
 <h1 class="h3 mb-1">Dashboard</h1>
 <p class="text-body-secondary mb-4">@Model.Today.ToString( "dddd, MMMM d, yyyy" )</p>
 
+@if ( Model.EventsToday.Count > 0 )
+{
+	<div class="d-flex flex-wrap gap-2 mb-4">
+		@foreach ( var happening in Model.EventsToday )
+		{
+			<partial name="_AddPhotosButton" model="@( new Rtc.Web.Pages.Shared.AddPhotosButton( happening.Id, $"Add Photos: {happening.Title}" ) )" />
+		}
+	</div>
+}
+
 <div class="row g-4">
 	<section class="col-12" aria-label="Site areas">
 		@{

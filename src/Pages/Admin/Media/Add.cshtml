@@ -52,7 +52,7 @@
 							data-url="@destination.Url" data-done="@destination.DoneName">@destination.Name</option>
 				}
 			</select>
-			<div class="form-text">@( Model.EventToday ? "Today's event gallery, unless you pick another." : "No event today: filed in Miscellaneous, on no page until staff place it." )</div>
+			<div class="form-text">@( Model.EventPicked ? "This event's gallery, unless you pick another." : Model.EventToday ? "Today's event gallery, unless you pick another." : "No event today: filed in Miscellaneous, on no page until staff place it." )</div>
 		</div>
 
 		<div class="alert alert-danger mb-0" role="alert" data-phone-status hidden></div>

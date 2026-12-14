@@ -19,7 +19,8 @@ public static class ThisWeek
 
 	/// <summary>An event on today or tomorrow, shown large under the week.</summary>
 	/// <param name="Heading">"Today" or "Tomorrow".</param>
-	public sealed record Spotlight( string Heading, EventTile Tile );
+	/// <param name="AddPhotosTo">Today's occurrence, which staff can add photos to; null for Tomorrow.</param>
+	public sealed record Spotlight( string Heading, EventTile Tile, int? AddPhotosTo = null );
 
 	/// <summary>An event that ended in the last week with photos or a Closing Summary, under We Had a Blast!</summary>
 	/// <param name="Shot">The gallery's first photo, opening the photo viewer; null with no photos.</param>
@@ -73,7 +74,7 @@ public static class ThisWeek
 			days.Add( new Day( date, date == today, items ) );
 		}
 
-		var spotlights = atSite.Where( d => d.Status == EventList.Status.Now ).Select( d => new Spotlight( "Today", EventTile.For( d, today ) ) )
+		var spotlights = atSite.Where( d => d.Status == EventList.Status.Now ).Select( d => new Spotlight( "Today", EventTile.For( d, today ), d.Occurrence.Id ) )
 			.Concat( atSite.Where( d => d.First == tomorrow ).Select( d => new Spotlight( "Tomorrow", EventTile.For( d, today ) ) ) )
 			.ToList();
 
