@@ -22,9 +22,20 @@
 <section class="rtc-courts @( Model.Staff ? "is-staff" : null )" aria-label="Court availability">
 	<div class="container rtc-courts-head">
 		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( "Court Availability" ) ], "Court Availability", null, null, "" ) )" />
-		<p class="rtc-lede mb-0">
-			@count @site.ShortName.ToLowerInvariant() courts, in half-hour slots. To book, call the desk@( site.PhoneHref is null ? "" : " at " )@if ( site.PhoneHref is not null ) {<a href="@site.PhoneHref">@site.Phone</a>}. You can reserve up to @Model.BookingWindowDays days ahead.
-		</p>
+		@if ( Model.CanBook && !Model.Staff )
+		{
+			<p class="rtc-lede mb-0">@count @site.ShortName.ToLowerInvariant() courts, in half-hour slots. Pick an open time to book, up to @Model.BookingWindowDays days ahead.</p>
+		}
+		else
+		{
+			<p class="rtc-lede mb-0">
+				@count @site.ShortName.ToLowerInvariant() courts, in half-hour slots. To book, call the desk@( site.PhoneHref is null ? "" : " at " )@if ( site.PhoneHref is not null ) {<a href="@site.PhoneHref">@site.Phone</a>}. You can reserve up to @Model.BookingWindowDays days ahead.
+			</p>
+		}
+		@if ( Model.Member is { } member )
+		{
+			<p class="rtc-member-status mb-0" data-court-member role="status">@member.Text( site.Name )</p>
+		}
 
 		<ul class="nav nav-tabs rtc-loc mt-4" aria-label="Site">
 			@foreach ( var (tab, courts) in Model.Tabs )
@@ -56,18 +67,18 @@
 				</div>
 				<partial name="Public/_WeekStrip" model="Model.Week" />
 			</div>
-			<div class="rtc-qb" data-court-lines aria-label="@( Model.Staff ? "Quick book" : "Reservations available" )" role="region" hidden="@( Model.Lines.Columns.Count == 0 )">
+			<div class="rtc-qb" data-court-lines aria-label="@( Model.CanBook ? "Quick book" : "Reservations available" )" role="region" hidden="@( Model.Lines.Columns.Count == 0 )">
 				<partial name="Public/_AvailLines" model="Model.Lines" />
 			</div>
 		</div>
 
-		<div class="rtc-court-board" data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : null )">
+		<div class="rtc-court-board" data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : null )" data-book-limit="@Model.LimitText">
 			<p class="rtc-callout rtc-callout--info fw-semibold" role="status" data-court-closed hidden="@( Model.Closed is null )">@Model.Closed</p>
 			@if ( Model.Staff && Model.ShowsSchedule )
 			{
-				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )" data-court-cancel="@Url.Page( "/Courts/Index", "ClosingCancel", new { site = site.Code } )">
+				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )" data-court-cancel="@Url.Page( "/Courts/Index", "ClosingCancel", new { site = site.Code } )" data-court-confirm="@Url.Page( "/Courts/Index", "Confirm", new { site = site.Code } )">
 					@Html.AntiForgeryToken()
-					<div data-court-pay-list><partial name="_PaymentNeeded" model="new Rtc.Web.Pages.Courts.PaymentNeeded.Callout( Model.Payments, Model.Closings )" /></div>
+					<div data-court-pay-list><partial name="_PaymentNeeded" model="new Rtc.Web.Pages.Courts.PaymentNeeded.Callout( Model.Confirms, Model.Payments, Model.Closings )" /></div>
 				</div>
 			}
 			@if ( Model.ShowsSchedule )
@@ -111,9 +122,23 @@
 		</div>
 	</div></div>
 </div>
-@if ( Model.Staff )
+@if ( Model.Staff || Model.CanBook )
 {
-	<partial name="_BookingDialog" model="@( new BookingDialog.Host( site.Code, Model.Date, Model.Today ) )" />
+	<partial name="_BookingDialog" model="@( new BookingDialog.Host( site.Code, Model.Date, Model.Today, Member: !Model.Staff ) )" />
+}
+@if ( Model.Member is { SiteMember: true } )
+{
+	<div class="modal fade" id="rtcAttend" tabindex="-1" aria-labelledby="rtcAttendTitle" aria-hidden="true" data-attend-url="@Url.Page( "/Courts/Index", "Attend", new { site = site.Code } )">
+		@Html.AntiForgeryToken()
+		<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+			<div class="modal-header"><h2 id="rtcAttendTitle" class="modal-title fs-5" data-attend-heading>I Am Coming</h2></div>
+			<div class="modal-body"><p class="mb-0" data-attend-text></p><p class="fw-bold text-danger mt-2 mb-0" data-attend-logged hidden>Cancelling reservations is logged on your account for the club's review.</p></div>
+			<div class="modal-footer justify-content-between">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-attend-no>Not Now</button>
+				<button type="button" class="btn btn-primary" data-attend-yes>I Am Coming</button>
+			</div>
+		</div></div>
+	</div>
 }
 @if ( Model.CanCloseNow || Model.CanReopen )
 {

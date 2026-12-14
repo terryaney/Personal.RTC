@@ -1,7 +1,7 @@
 import { esc } from "../shared/dom.js";
 import { placeCourts } from "./court-pager.js";
 
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; covered?: boolean; shade?: boolean; part?: boolean; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; covered?: boolean; shade?: boolean; part?: boolean; attend?: string | null; attendId?: number | null; }
 export interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; earliest: number | null; }
 
 /** A booking being made, drawn over its courts in the grid; `court` is the court number and times are minutes after midnight. */
@@ -119,10 +119,16 @@ export const scheduleHtml = ( view: ScheduleView, readOnly = false ): string => 
 			? title
 			: `${ title }<button type="button" class="rtc-bk-edit" data-open-booking="${ b.booking }" data-open-series="${ b.repeats && !b.ended }" aria-label="Edit ${ esc( b.say ?? "" ) }" title="Edit"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>${ b.names ? `<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="${ b.booking }" aria-label="Record Who Showed Up: ${ esc( b.say ?? "" ) }" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>` : "" }`;
 
+		const attendLabel = b.attend === "leave" ? "I Have to Cancel" : b.attend === "full" ? "Group Full" : "I Am Coming";
+		const attendIcon = b.attend === "leave" ? "rtc-i-leave" : "rtc-i-join";
+		const attend = !readOnly && b.attendId != null && !b.shade
+			? `<button type="button" class="rtc-bk-edit rtc-bk-attend" data-attend="${ b.attendId }" data-attend-state="${ esc( b.attend ?? "" ) }" data-attend-title="${ esc( b.title ) }" data-attend-times="${ esc( b.times ) }"${ b.attend === "full" ? " disabled" : "" } aria-label="${ attendLabel }: ${ esc( b.title ) }, ${ esc( b.times ) }" title="${ attendLabel }"><svg class="${ attendIcon }" aria-hidden="true"><use href="#${ attendIcon }" /></svg></button>`
+			: "";
+
 		const drag = b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"` : "\"";
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.covered ? " is-covered" : "" }${ b.shade ? " is-shade" : "" }${ b.part ? " is-part" : "" }${ b.part && b.columnEnd < view.courts.length + 2 ? " is-part-r" : "" }${ b.rowEnd - b.row === 1 ? " is-short" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
-			${ head }${ b.shade ? "" : `<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }` }
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.covered ? " is-covered" : "" }${ b.shade ? " is-shade" : "" }${ b.part ? " is-part" : "" }${ b.part && b.columnEnd < view.courts.length + 2 ? " is-part-r" : "" }${ b.rowEnd - b.row === 1 ? " is-short" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ attend ? " has-attend" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.repeats ? " · repeats weekly" : "" }">
+			${ head }${ attend }${ b.shade ? "" : `<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }` }
 		</div>`;
 	} ).join( "" );
 

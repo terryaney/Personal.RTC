@@ -18,6 +18,8 @@ public class Site
 	public int? BrochureDocumentId { get; set; }
 	public Document? BrochureDocument { get; set; }
 	public int BookingWindowDays { get; set; }
+	/// <summary>Upcoming reservations a signed-in member may have made at the site at once.</summary>
+	public int MaxActivePublicBookings { get; set; }
 	public int? GuestFeeCents { get; set; }
 	/// <summary>The public's ball machine fee per booking; a booking with any member is free.</summary>
 	public int? BallMachineFeeCents { get; set; }

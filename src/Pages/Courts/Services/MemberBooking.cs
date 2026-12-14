@@ -1,0 +1,297 @@
+using System.Globalization;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rtc.Web.Pages.Courts;
+
+/// <summary>A signed-in member's own reservations and drop-in visits (RTC-04 "Member reservations"): each checks what only staff may skip, then goes through the staff save so the court and ball machine rules are the same.</summary>
+public static class MemberBooking
+{
+	/// <summary>Who is acting: the member's status at the site, their email for <see cref="Booking.CreatedBy"/> and confirmations, and the audit wording.</summary>
+	public sealed record Actor( MemberBookings.Status Member, string Email, string Account );
+
+	/// <param name="Problem">Why it didn't change; null once it did.</param>
+	/// <param name="Message">"You're on the list for Cardio Tennis, 9am-10am, Sunday, December 13."</param>
+	public sealed record Attended( string? Problem, string? Message );
+
+	public const int CancelGraceMinutes = 60;
+	public const string CancelReason = "Cancelled by the member.";
+
+	/// <returns>The member dialog's day, or their own upcoming reservation to change; null when the booking isn't theirs to change or the day is outside the booking window.</returns>
+	public static async Task<BookingDialog.View?> DialogAsync( RtcDbContext db, Site site, MemberBookings.Status member, DateOnly date, int? bookingId, DateTime now )
+	{
+		var self = await SelfAsync( db, site, member );
+
+		if ( bookingId is { } id )
+		{
+			var booking = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id );
+			if ( booking is null || !Owns( booking, member, now ) ) return null;
+
+			var view = await BookingDialog.LoadAsync( db, site, booking.Date, now, booking.Id, [ .. booking.Players.Select( p => p.CourtRateId ).OfType<int>() ], member: true );
+			var editing = await BookingDialog.EditingOfAsync( db, site, booking );
+
+			return view with
+			{
+				Booking = editing with { Notes = null, NeedsConfirm = false, Players = [ .. editing.Players.Select( p => p with { Email = null } ) ] },
+				Self = self,
+				Earliest = Earliest( booking.Date, now )
+			};
+		}
+
+		if ( !InWindow( site, date, now ) ) return null;
+
+		return await BookingDialog.LoadAsync( db, site, date, now, member: true ) with { Self = self, Earliest = Earliest( date, now ) };
+	}
+
+	/// <returns>Members with a membership at the site whose first and last name hold every word; names only, none before <see cref="SearchMinimum"/> letters.</returns>
+	public static async Task<IReadOnlyList<BookingDialog.Player>> SearchAsync( RtcDbContext db, Site site, string? query )
+	{
+		var words = ( query ?? "" ).Split( ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries );
+		if ( string.Concat( words ).Length < SearchMinimum ) return [];
+
+		var members = db.Members.AsNoTracking().Where( m => m.MergedIntoMemberId == null && m.Memberships.Any( s => s.SiteId == site.Id ) );
+		foreach ( var word in words )
+		{
+			var like = $"%{word.Replace( "\\", "\\\\" ).Replace( "%", "\\%" ).Replace( "_", "\\_" )}%";
+			members = members.Where( m => EF.Functions.Like( m.FirstName + " " + m.LastName, like, "\\" ) );
+		}
+
+		var rows = await members
+			.OrderBy( m => m.LastName ).ThenBy( m => m.FirstName )
+			.Select( m => new { m.Id, m.FirstName, m.LastName, NoCharge = m.Memberships.Any( s => s.SiteId == site.Id && s.NoCharge ) } )
+			.Take( SearchLimit )
+			.ToListAsync();
+
+		return [ .. rows.Select( m => new BookingDialog.Player( m.Id, $"{m.FirstName} {m.LastName}", null, m.NoCharge, false ) ) ];
+	}
+
+	public const int SearchMinimum = 2;
+	public const int SearchLimit = 20;
+
+	/// <summary>Book or change the member's own reservation: always a Reservation, only site members as players, each at the rate staff would pick unless staff gave a promotion or custom price, and the desk notes kept as staff left them.</summary>
+	/// <param name="bcc">Staff blind-copied on the confirmation; blank for none.</param>
+	public static async Task<BookingSave.Result> SaveAsync( RtcDbContext db, IEmailSender email, string? bcc, Site site, BookingSave.Input input, Actor actor, DateTime now )
+	{
+		var member = actor.Member;
+		if ( !member.SiteMember ) return Fail( $"You aren't a member at the {site.Name}. Call the desk to book here.", null );
+
+		Booking? existing = null;
+		DateOnly date;
+
+		if ( input.BookingId is { } id )
+		{
+			existing = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == id && b.SiteId == site.Id );
+			if ( existing is null ) return Fail( "This reservation was cancelled meanwhile. Close the dialog to see the schedule now.", null );
+			if ( !Owns( existing, member, now ) ) return Fail( "You can change only reservations you made, and only before they start.", null );
+
+			date = existing.Date;
+		}
+		else
+		{
+			if ( !DateOnly.TryParseExact( input.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date ) || !InWindow( site, date, now ) )
+				return Fail( $"Members can book today through {Long( DateOnly.FromDateTime( now ).AddDays( site.BookingWindowDays ) )}.", null );
+			if ( await MemberBookings.ActiveAsync( db, site, member.MemberId, now ) >= member.Max )
+				return Fail( $"You've already booked your maximum of {member.Max} upcoming reservations at the {site.Name}.", null );
+		}
+
+		if ( input.Start < Earliest( date, now ) ) return Fail( "That time has already started. Choose a later start.", "start" );
+
+		var ids = input.Players.Select( p => p.MemberId ).ToList();
+		if ( ids.Any( p => p is null ) ) return Fail( "Find each player by name. Only members can be added here; call the desk to bring a guest.", "players" );
+
+		List<int> playerIds = [ member.MemberId, .. ids.OfType<int>().Where( p => p != member.MemberId ).Distinct() ];
+		var siteMembers = await db.Memberships.AsNoTracking()
+			.Where( m => m.SiteId == site.Id && playerIds.Contains( m.MemberId ) && m.Member.MergedIntoMemberId == null )
+			.GroupBy( m => m.MemberId )
+			.Select( g => new { Id = g.Key, NoCharge = g.Any( m => m.NoCharge ) } )
+			.ToDictionaryAsync( m => m.Id, m => m.NoCharge );
+		if ( playerIds.Any( p => !siteMembers.ContainsKey( p ) ) ) return Fail( $"Every player must be a member at the {site.Name}. Find them again, or call the desk.", "players" );
+
+		var rates = await db.CourtRates.AsNoTracking()
+			.Where( r => r.SiteId == site.Id && !r.IsDeleted && r.Kind != CourtRateKind.Pct )
+			.OrderBy( r => r.Sort )
+			.ToListAsync();
+		if ( rates.Count == 0 ) return Fail( "Booking isn't open yet: the club hasn't set its court rates. Call the desk.", null );
+
+		var had = existing?.Players.GroupBy( p => p.MemberId ).ToDictionary( g => g.Key, g => g.First() ) ?? [];
+		var standard = DefaultRate( rates, false, date, input.Start );
+
+		var players = playerIds.Select( pid =>
+		{
+			var before = had.GetValueOrDefault( pid );
+			// A promotion or custom price staff gave stays; any other rate follows the start, as staff's dialog does.
+			if ( before?.CourtRate is { Kind: CourtRateKind.Promotion or CourtRateKind.Custom } kept )
+				return new BookingSave.PlayerInput( pid, null, kept.Id, kept.Kind == CourtRateKind.Custom ? ( before.RateCents / 100m ).ToString( CultureInfo.InvariantCulture ) : null, before.GuestFeeWaived, before.PaidBy?.ToString() );
+
+			var rate = siteMembers[ pid ] ? DefaultRate( rates, true, date, input.Start ) : standard;
+			return new BookingSave.PlayerInput( pid, null, rate.Id, null, before?.GuestFeeWaived ?? false, before?.PaidBy?.ToString() );
+		} ).ToList();
+
+		var save = new BookingSave.Input(
+			date.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ),
+			input.Start,
+			input.End,
+			nameof( BookingType.Reservation ),
+			input.Segments,
+			players,
+			input.BallMachine,
+			null, null, null, null,
+			existing?.Notes,
+			input.Confirmed,
+			existing?.Id,
+			MachinePayment: existing?.BallMachinePaidBy?.ToString()
+		);
+
+		var result = await BookingSave.SaveAsync( db, email, site, save, actor.Email, now, false, actor.Account, member.MemberId );
+		if ( result.Saved is not { } saved ) return result;
+
+		saved = saved with { Facts = [ .. saved.Facts.Where( f => f.Label != "Desk Notes" ) ] };
+		await SendAsync( email, bcc, actor.Email, existing is null ? $"Court Reservation: {Long( date )}" : $"Court Reservation Changed: {Long( date )}", site, Body( saved ) );
+
+		return result with { Saved = saved };
+	}
+
+	/// <summary>A drag of the member's own reservation on the Full Schedule, saved as a change.</summary>
+	public static async Task<BookingMove.Result> MoveAsync( RtcDbContext db, IEmailSender email, string? bcc, Site site, BookingMove.Input input, Actor actor, DateTime now )
+	{
+		var booking = await db.Bookings.AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
+		if ( booking is null ) return new BookingMove.Result( new BookingSave.Problem( "This reservation was cancelled meanwhile. The schedule shows what's booked now.", null ), null, null );
+		if ( !Owns( booking, actor.Member, now ) ) return new BookingMove.Result( new BookingSave.Problem( "You can move only reservations you made, and only before they start.", null ), null, null );
+		if ( input.Start < Earliest( booking.Date, now ) ) return new BookingMove.Result( new BookingSave.Problem( "That time has already started. Drop it on a later time.", null ), null, null );
+
+		var result = await BookingMove.MoveAsync( db, email, site, input, actor.Email, now, false, actor.Account, actor.Member.MemberId );
+		if ( result.Moved is null ) return result;
+
+		var moved = await BookingParts.WithParts( db ).AsNoTracking().SingleAsync( b => b.Id == booking.Id );
+		var saved = BookingSave.Describe( moved, now );
+		await SendAsync( email, bcc, actor.Email, $"Court Reservation Changed: {Long( moved.Date )}", site, Body( saved with { Facts = [ .. saved.Facts.Where( f => f.Label != "Desk Notes" ) ] } ) );
+
+		return result;
+	}
+
+	/// <summary>Cancels the member's own upcoming reservation; one cancelled an hour or more after it was made counts in <see cref="Member.CanceledReservations"/>.</summary>
+	public static async Task<BookingSave.Deleted> CancelAsync( RtcDbContext db, IEmailSender email, string? bcc, Site site, int bookingId, Actor actor, DateTime now )
+	{
+		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == bookingId && b.SiteId == site.Id );
+		if ( booking is null ) return new BookingSave.Deleted( "This reservation was already cancelled. The schedule shows what's booked now.", null );
+		if ( !Owns( booking, actor.Member, now ) ) return new BookingSave.Deleted( "You can cancel only reservations you made, and only before they start.", null );
+
+		var say = $"{BookingSave.Say( booking )}, {Long( booking.Date )}";
+		if ( Counts( booking.CreatedAt, now ) ) await CountCancelAsync( db, actor.Member.MemberId );
+
+		var deleted = await BookingSave.DeleteAsync( db, site, bookingId, BookingRepeat.Scope.One, actor.Email, now, false, actor.Account, CancelReason );
+		if ( deleted.Problem is not null ) return deleted;
+
+		await SendAsync( email, bcc, actor.Email, $"Court Reservation Cancelled: {Long( booking.Date )}", site, $"Cancelled: {say}." );
+
+		return new BookingSave.Deleted( null, $"Cancelled: {say}." );
+	}
+
+	/// <summary>I Am Coming: adds the member to an upcoming drop-in class, at the member price, unless it's full.</summary>
+	public static async Task<Attended> JoinAsync( RtcDbContext db, Site site, int bookingId, MemberBookings.Status member, DateTime now )
+	{
+		if ( !member.SiteMember ) return new Attended( $"You aren't a member at the {site.Name}. Call the desk to join this class.", null );
+
+		await using var transaction = await db.Database.BeginTransactionAsync();
+		var booking = await DropInAsync( db, site, bookingId );
+		if ( booking is null || !MemberBookings.NotStarted( booking.Date, booking.Start, now ) ) return new Attended( "This class has started or was cancelled. The schedule shows what's on now.", null );
+
+		var say = $"{BookingSave.Title( booking )}, {OpenTimes.Range( Minutes( booking.Start ), Minutes( booking.End ) )}, {Long( booking.Date )}";
+		if ( booking.Players.Any( p => p.MemberId == member.MemberId ) ) return new Attended( null, $"You're already on the list for {say}." );
+		if ( booking.SiteProgram!.MaxDropIns is { } cap && booking.Players.Count >= cap ) return new Attended( "This class just filled up. Call the desk to ask about a spot.", null );
+
+		booking.Players.Add( new BookingPlayer
+		{
+			MemberId = member.MemberId,
+			Name = member.Name,
+			IsMember = true,
+			RateCents = booking.SiteProgram.PriceCents ?? 0,
+			Sort = booking.Players.Count == 0 ? 1 : booking.Players.Max( p => p.Sort ) + 1,
+			AddedAt = now
+		} );
+
+		await db.SaveChangesAsync();
+		await transaction.CommitAsync();
+
+		return new Attended( null, $"You're on the list for {say}." );
+	}
+
+	/// <summary>I Have to Cancel: takes the member off an upcoming drop-in class; leaving an hour or more after joining counts in <see cref="Member.CanceledReservations"/>.</summary>
+	public static async Task<Attended> LeaveAsync( RtcDbContext db, Site site, int bookingId, MemberBookings.Status member, DateTime now )
+	{
+		var booking = await DropInAsync( db, site, bookingId );
+		if ( booking is null || !MemberBookings.NotStarted( booking.Date, booking.Start, now ) ) return new Attended( "This class has started or was cancelled. The schedule shows what's on now.", null );
+
+		var say = $"{BookingSave.Title( booking )}, {OpenTimes.Range( Minutes( booking.Start ), Minutes( booking.End ) )}, {Long( booking.Date )}";
+		var mine = booking.Players.FirstOrDefault( p => p.MemberId == member.MemberId );
+		if ( mine is null ) return new Attended( null, $"You weren't on the list for {say}." );
+
+		if ( mine.PaidBy is not null ) return new Attended( "You've already paid for this class. Call the desk to cancel.", null );
+		if ( mine.AddedAt is not { } added || Counts( added, now ) ) await CountCancelAsync( db, member.MemberId );
+
+		booking.Players.Remove( mine );
+		db.BookingPlayers.Remove( mine );
+		await db.SaveChangesAsync();
+
+		return new Attended( null, $"You're off the list for {say}." );
+	}
+
+	/// <returns>The member made this reservation and it hasn't started.</returns>
+	private static bool Owns( Booking booking, MemberBookings.Status member, DateTime now ) =>
+		booking.CreatedByMemberId == member.MemberId && booking.Type == BookingType.Reservation && MemberBookings.NotStarted( booking.Date, booking.Start, now );
+
+	private static bool InWindow( Site site, DateOnly date, DateTime now )
+	{
+		var today = DateOnly.FromDateTime( now );
+		return date >= today && date <= today.AddDays( site.BookingWindowDays );
+	}
+
+	/// <returns>The first start a member may pick: the half hour under way today, any time on a later day.</returns>
+	private static int Earliest( DateOnly date, DateTime now ) => date == DateOnly.FromDateTime( now ) ? BookingDialog.CurrentSlot( now ) : 0;
+
+	private static bool Counts( DateTime made, DateTime now ) => now - made >= TimeSpan.FromMinutes( CancelGraceMinutes );
+
+	private static async Task CountCancelAsync( RtcDbContext db, int memberId ) =>
+		await db.Members.Where( m => m.Id == memberId ).ExecuteUpdateAsync( s => s.SetProperty( m => m.CanceledReservations, m => m.CanceledReservations + 1 ) );
+
+	private static Task<Booking?> DropInAsync( RtcDbContext db, Site site, int bookingId ) =>
+		db.Bookings.Include( b => b.SiteProgram ).Include( b => b.Players )
+			.SingleOrDefaultAsync( b => b.Id == bookingId && b.SiteId == site.Id && b.Type == BookingType.Program && !b.MovedInside && b.SiteProgram != null && b.SiteProgram.RecordDropInNames );
+
+	private static async Task<BookingDialog.Player> SelfAsync( RtcDbContext db, Site site, MemberBookings.Status member ) =>
+		new( member.MemberId, member.Name, null, await db.Memberships.AnyAsync( m => m.MemberId == member.MemberId && m.SiteId == site.Id && m.NoCharge ), false );
+
+	/// <returns>No Charge for an N/C member; otherwise the first Court Time or Prime-Time rate whose window covers the start; else Court Time; as staff's dialog picks.</returns>
+	private static CourtRate DefaultRate( IReadOnlyList<CourtRate> rates, bool noCharge, DateOnly date, int start )
+	{
+		var day = BookingDialog.DayFlag( date );
+		var time = new TimeOnly( start / 60 % 24, start % 60 );
+
+		return ( noCharge ? rates.FirstOrDefault( r => r.Kind == CourtRateKind.NoCharge ) : null )
+			?? rates.FirstOrDefault( r => r.Kind is CourtRateKind.Standard or CourtRateKind.Prime && r.Windows.Any( w => w.Days.HasFlag( day ) && w.From <= time && time < w.Until ) )
+			?? rates.FirstOrDefault( r => r.Kind == CourtRateKind.Standard )
+			?? rates[ 0 ];
+	}
+
+	private static string Body( BookingSave.Saved saved )
+	{
+		var body = new StringBuilder();
+		body.AppendLine( saved.Lead );
+		foreach ( var move in saved.Moves ) body.AppendLine( move );
+		body.AppendLine();
+		foreach ( var fact in saved.Facts ) body.AppendLine( $"{fact.Label}: {string.Join( "; ", fact.Lines )}" );
+		body.AppendLine();
+		body.Append( "To change or cancel it, sign in on the club's website before it starts." );
+
+		return body.ToString();
+	}
+
+	private static Task SendAsync( IEmailSender email, string? bcc, string to, string subject, Site site, string body ) =>
+		email.SendAsync( to, $"{subject} at the {site.Name}", body, CancellationToken.None, string.IsNullOrWhiteSpace( bcc ) ? null : bcc.Trim() );
+
+	private static string Long( DateOnly date ) => date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture );
+
+	private static int Minutes( TimeOnly time ) => time.Hour * 60 + time.Minute;
+
+	private static BookingSave.Result Fail( string message, string? field ) => new( new BookingSave.Problem( message, field ), null, null );
+}

@@ -80,7 +80,8 @@ public static class BookingSave
 	/// <param name="admin">Admin: no limit on how many days back a booking can be made or changed (<see cref="BookingDialog.StaffPastDays"/> for other staff).</param>
 	/// <param name="email">Emails the Reservation players a Closed booking cancels or shortens.</param>
 	/// <param name="account">The staff member for audit rows, as <see cref="BookingAudits.Account"/> words it; null uses <paramref name="staff"/>.</param>
-	public static async Task<Result> SaveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null )
+	/// <param name="byMember">The signed-in member saving their own reservation (<see cref="MemberBooking.SaveAsync"/> checks it first); null for staff, whose save confirms a member's booking.</param>
+	public static async Task<Result> SaveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null )
 	{
 		Booking? existing = null;
 		DateOnly date;
@@ -255,7 +256,9 @@ public static class BookingSave
 			];
 
 			var booked = new List<string>();
-			foreach ( var (when, id) in dates ) booked.AddRange( await BookedAsync( db, site, when, input, lines, id, dates.Count > 1, Ended( when, input.End, now ) ) );
+			// A member is told only about their own other bookings, never another player's.
+			var asked = byMember is { } self ? lines.Where( l => l.Member?.Id == self ).ToList() : lines;
+			foreach ( var (when, id) in dates ) booked.AddRange( await BookedAsync( db, site, when, input, asked, id, dates.Count > 1, Ended( when, input.End, now ) ) );
 
 			var guests = lines
 				.Select( l => ( Line: l, NewlyWaived: l.FeeWaived && !( l.Member is not null && had.TryGetValue( l.Member.Id, out var was ) && was.GuestFeeWaived ) ) )
@@ -277,12 +280,16 @@ public static class BookingSave
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var effects = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, except ) : [];
 
-		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, except ) is { } clash ) return Fail( clash, "courts" );
+		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, except, byMember is null ) is { } clash ) return Fail( clash, "courts" );
 		if ( ballMachine && await MachineProblemAsync( db, site, date, input, except ) is { } machines ) return Fail( machines, null );
 
 		var skips = await BookingRepeat.SkipsAsync( db, site, later, input.Start, input.End, stretches, [] );
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).ToDictionaryAsync( c => c.Number );
-		var booking = existing ?? new Booking { SiteId = site.Id, Date = date, CreatedBy = staff, CreatedAt = now };
+		var booking = existing ?? new Booking { SiteId = site.Id, Date = date, CreatedBy = staff, CreatedAt = now, CreatedByMemberId = byMember };
+		booking.Status = byMember is not null ? BookingStatus.Member
+			: existing is null ? BookingStatus.Staff
+			: existing.Status == BookingStatus.Member ? BookingStatus.Confirmed
+			: existing.Status;
 		var created = later.Where( d => skips.All( s => s.Date != d ) ).Select( d => new Booking { SiteId = site.Id, Date = d, CreatedBy = staff, CreatedAt = now } ).ToList();
 		var added = new List<string>();
 		var guestRows = new Dictionary<string, Member>( StringComparer.OrdinalIgnoreCase );
@@ -806,11 +813,12 @@ public static class BookingSave
 	}
 
 	/// <returns>The first chosen court another booking holds, naming that booking; null when every court is free.</returns>
-	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except ) =>
-		ClashText( await StaffBookings.ListAsync( db, site.Id, date, except ), stretches ) is { } clash ? $"{clash}. Court Availability above shows what's free." : null;
+	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except, bool staff ) =>
+		ClashText( await StaffBookings.ListAsync( db, site.Id, date, except ), stretches, staff ) is { } clash ? $"{clash}. Court Availability above shows what's free." : null;
 
 	/// <returns>"Court 5 is already booked 4pm-5pm: Reservation (Pat Quinlan)" for the first chosen court one of <paramref name="items"/> holds; null when none does.</returns>
-	public static string? ClashText( IReadOnlyList<CourtSchedule.Item> items, IReadOnlyList<Stretch> stretches )
+	/// <param name="staff">Names what holds it; a member is told only the court and time.</param>
+	public static string? ClashText( IReadOnlyList<CourtSchedule.Item> items, IReadOnlyList<Stretch> stretches, bool staff = true )
 	{
 		foreach ( var stretch in stretches )
 		{
@@ -819,7 +827,8 @@ public static class BookingSave
 				var hit = items.FirstOrDefault( i => i.Court == court && Minutes( i.Start ) < stretch.End && Minutes( i.End ) > stretch.Start );
 				if ( hit is null ) continue;
 
-				return $"Court {court} is already booked {Range( Minutes( hit.Start ), Minutes( hit.End ) )}: {hit.Title}{( hit.Who is null ? "" : $" ({hit.Who})" )}";
+				var booked = $"Court {court} is already booked {Range( Minutes( hit.Start ), Minutes( hit.End ) )}";
+				return staff ? $"{booked}: {hit.Title}{( hit.Who is null ? "" : $" ({hit.Who})" )}" : booked;
 			}
 		}
 
@@ -923,7 +932,7 @@ public static class BookingSave
 			if ( l.Rate is null ) return $"{l.Name}: Private Lesson, {Money( (int)Math.Round( (decimal)l.Cents / lines.Count ) )}{( l.Paid is { } by ? $", paid {by}" : ", not paid" )}";
 			var custom = l.Rate.Kind == CourtRateKind.Custom ? $", {Money( l.Cents )} per hour" : "";
 			var fee = !l.Guest ? "" : l.FeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
-			var paid = l.Paid is { } method ? $", paid {method}" : ", not paid";
+			var paid = l.Paid is { } method ? $", paid {method}" : l.Rate.Kind == CourtRateKind.NoCharge ? "" : ", not paid";
 
 			return $"{l.Name}{( l.Guest ? " (guest)" : "" )}: {l.Rate.Name}{custom}{fee}{paid}";
 		}

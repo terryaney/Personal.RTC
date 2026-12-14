@@ -22,11 +22,18 @@ public static class StaffPrincipal
 			)
 		);
 
-	/// <summary>Signs out anyone taken off the staff list, and picks up a changed name or role.</summary>
+	/// <summary>Signs out anyone taken off the staff list, and picks up a changed name or role; a member's sign-in is checked against the directory.</summary>
 	public static async Task ValidateAsync( CookieValidatePrincipalContext context )
 	{
 		var options = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<RtcOptions>>().CurrentValue;
 		var principal = context.Principal;
+
+		if ( principal?.MemberId() is { } memberId )
+		{
+			await MemberPrincipal.ValidateAsync( context, memberId );
+			return;
+		}
+
 		var staff = Find( options, principal?.FindFirstValue( ClaimTypes.Email ) );
 
 		if ( principal is null || staff is null )

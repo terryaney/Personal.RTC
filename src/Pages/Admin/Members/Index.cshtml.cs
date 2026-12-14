@@ -60,7 +60,7 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 	{
 		if ( !Valid() ) return BadRequest();
 		var full = FullMembership;
-		var columns = new List<string> { "Member ID", "First Name", "Last Name", "Email", "Phone", "Display My Name on Reservations" };
+		var columns = new List<string> { "Member ID", "First Name", "Last Name", "Email", "Phone" };
 		foreach ( var site in new[] { "Indoor", "Outdoor" } )
 		{
 			columns.AddRange( [ $"{site} Membership", $"{site} No Charge" ] );
@@ -74,8 +74,7 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 				var indoor = member.Memberships.SingleOrDefault( m => m.Site.Code == AdminSite.Indoor );
 				var outdoor = member.Memberships.SingleOrDefault( m => m.Site.Code == AdminSite.Outdoor );
 				var cells = new List<string?> {
-					member.Id.ToString( CultureInfo.InvariantCulture ), member.FirstName, member.LastName, member.Email, member.Phone,
-					member.DisplayMyName ? "Yes" : "No"
+					member.Id.ToString( CultureInfo.InvariantCulture ), member.FirstName, member.LastName, member.Email, member.Phone
 				};
 				foreach ( var membership in new[] { indoor, outdoor } )
 				{

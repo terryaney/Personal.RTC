@@ -2,6 +2,9 @@ namespace Rtc.Web.Data;
 
 public enum BookingType { Reservation, Pct, Program, PrivateLesson, Closed }
 
+/// <summary>Staff: made by staff. Member: made or last changed by a member, waiting for staff to confirm. Confirmed: a member's booking staff have confirmed or saved.</summary>
+public enum BookingStatus { Staff, Member, Confirmed }
+
 public class Booking
 {
 	public int Id { get; set; }
@@ -59,6 +62,10 @@ public class Booking
 	public Booking? RainFromBooking { get; set; }
 	/// <summary>Desk Notes, staff only.</summary>
 	public string? Notes { get; set; }
+	public BookingStatus Status { get; set; }
+	/// <summary>The signed-in member who made the booking; null when staff made it. Only they may change or cancel it online.</summary>
+	public int? CreatedByMemberId { get; set; }
+	public Member? CreatedByMember { get; set; }
 	public required string CreatedBy { get; set; }
 	public DateTime CreatedAt { get; set; }
 	public string? UpdatedBy { get; set; }

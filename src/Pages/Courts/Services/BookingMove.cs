@@ -15,7 +15,7 @@ public static class BookingMove
 	/// <summary>Exactly one is set, as <see cref="BookingSave.Result"/>.</summary>
 	public sealed record Result( BookingSave.Problem? Problem, BookingSave.Check? Check, Moved? Moved );
 
-	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null )
+	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null )
 	{
 		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is null ) return Fail( "This booking was deleted meanwhile. The schedule shows what's booked now." );
@@ -38,7 +38,7 @@ public static class BookingMove
 		var stretches = new List<BookingSave.Stretch> { new( input.Start, input.Start + length, courts ) };
 
 		// Save lets a Closed booking cancel what it covers; a drop never does.
-		if ( BookingSave.ClashText( await StaffBookings.ListAsync( db, site.Id, booking.Date, booking.Id ), stretches ) is { } clash ) return Fail( $"{clash}." );
+		if ( BookingSave.ClashText( await StaffBookings.ListAsync( db, site.Id, booking.Date, booking.Id ), stretches, byMember is null ) is { } clash ) return Fail( $"{clash}." );
 
 		var save = new BookingSave.Input(
 			booking.Date.ToString( "yyyy-MM-dd" ),
@@ -70,7 +70,7 @@ public static class BookingMove
 			SpecialKey: booking.ProgramSpecialKey
 		);
 
-		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, admin, account );
+		var result = await BookingSave.SaveAsync( db, email, site, save, staff, now, admin, account, byMember );
 		if ( result.Saved is null ) return new Result( result.Problem, result.Check, null );
 
 		var where = courts.Count == 1 ? $"Court {courts[ 0 ]}" : $"Courts {courts[ 0 ]}-{courts[ ^1 ]}";

@@ -6,8 +6,8 @@ public static class PaymentNeeded
 {
 	public sealed record Item( int? Id, int BookingId, string Name, string Where );
 
-	/// <summary>The one danger callout: Payment Needed, then Closing Notifications, each shown when it has rows.</summary>
-	public sealed record Callout( IReadOnlyList<Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
+	/// <summary>The one danger callout: Confirm Member Reservations, Guest Payment Needed, then Closing Notifications, each shown when it has rows.</summary>
+	public sealed record Callout( IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
 
 	public static async Task<IReadOnlyList<Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
 	{

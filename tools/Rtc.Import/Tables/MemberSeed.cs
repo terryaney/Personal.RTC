@@ -11,7 +11,7 @@ public sealed record SeededMember( Member Member, int Bookings, bool Guest, bool
 /// <summary>The made-up members in the approved prototype's <c>memberData</c> JSON (RTC-07, 2026-11-25).</summary>
 public static partial class MemberSeed
 {
-	private sealed record PrototypeMember( string Name, string? Email, bool NoCharge, bool DisplayMyName, int Bookings, bool Guest );
+	private sealed record PrototypeMember( string Name, string? Email, bool NoCharge, int Bookings, bool Guest );
 
 	public static IReadOnlyList<SeededMember> Seed( string prototypePath, RtcDbContext db, ImportReport report )
 	{
@@ -20,7 +20,7 @@ public static partial class MemberSeed
 		if ( !match.Success ) throw new InvalidOperationException( $"No memberData script block in {prototypePath}." );
 
 		var source = JsonSerializer.Deserialize<List<PrototypeMember>>( match.Groups[ "json" ].Value, new JsonSerializerOptions( JsonSerializerDefaults.Web ) ) ?? [];
-		var table = report.Table( "Member", source.Count, "FirstName", "LastName", "Email", "NoCharge", "DisplayMyName", "IsGuest" );
+		var table = report.Table( "Member", source.Count, "FirstName", "LastName", "Email", "NoCharge", "IsGuest" );
 		var seeded = new List<SeededMember>();
 
 		foreach ( var row in source )
@@ -31,13 +31,12 @@ public static partial class MemberSeed
 				FirstName = row.Name[ ..space ],
 				LastName = row.Name[ ( space + 1 ).. ],
 				Email = row.Email,
-				DisplayMyName = row.DisplayMyName,
 				CreatedAt = Now(),
 			};
 
 			db.Members.Add( member );
 			seeded.Add( new SeededMember( member, row.Bookings, row.Guest, row.NoCharge ) );
-			table.Row( member.FirstName, member.LastName, member.Email, row.NoCharge, member.DisplayMyName, row.Guest );
+			table.Row( member.FirstName, member.LastName, member.Email, row.NoCharge, row.Guest );
 		}
 
 		return seeded;
@@ -68,7 +67,7 @@ public static partial class MemberSeed
 			.ToListAsync( cancellationToken );
 		if ( dues.Count != 2 ) throw new InvalidOperationException( "Terry's membership needs the Indoor Individual and Outdoor Adult dues." );
 
-		var terry = new Member { FirstName = "Terry", LastName = "Aney", Email = "terry.aney@charter.net", Phone = "507-250-3392", DisplayMyName = true, CreatedAt = Now() };
+		var terry = new Member { FirstName = "Terry", LastName = "Aney", Email = "terry.aney@charter.net", Phone = "507-250-3392", CreatedAt = Now() };
 		db.Members.Add( terry );
 		foreach ( var due in dues )
 		{
@@ -96,7 +95,7 @@ public static partial class MemberSeed
 			{
 				FirstName = first, LastName = household.LastName,
 				Email = $"{first}.{household.LastName}.household@example.test".ToLowerInvariant(),
-				Phone = household.Phone, DisplayMyName = true, CreatedAt = Now()
+				Phone = household.Phone, CreatedAt = Now()
 			} ).ToList();
 			var emails = people.Select( m => m.Email ).ToList();
 			var existing = await db.Members.Where( m => emails.Contains( m.Email ) ).Select( m => m.Email ).ToListAsync( cancellationToken );

@@ -12,7 +12,11 @@
 				}
 				@foreach ( var start in column.Starts )
 				{
-					if ( Model.Staff )
+					if ( Model.Link is not null )
+					{
+						<li><a class="rtc-action" href="@Model.Link@( Model.Link.Contains( '?' ) ? "&" : "?" )book=@start.Start&amp;minutes=@column.Minutes" aria-label="Book @column.Minutes minutes at @start.Times: @start.Count available"><b>@start.Count</b> <span class="w">available </span><span class="t">@start.Times</span></a></li>
+					}
+					else if ( Model.Bookable )
 					{
 						<li><button type="button" class="rtc-action" data-book-start="@start.Start" data-book-minutes="@column.Minutes" aria-label="Book @column.Minutes minutes at @start.Times: @start.Count available"><b>@start.Count</b> <span class="w">available </span><span class="t">@start.Times</span></button></li>
 					}
@@ -25,7 +29,7 @@
 		</div>
 	}
 </div>
-@if ( Model.Staff )
+@if ( Model.Bookable && Model.Link is null )
 {
 	<button type="button" class="rtc-action rtc-qb-other" data-book-other disabled="@( !Model.AnyOpen )">Book Other Time</button>
 }

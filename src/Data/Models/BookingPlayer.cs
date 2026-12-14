@@ -25,4 +25,6 @@ public class BookingPlayer
 	/// <summary>Cents per court hour, per program visit, or for the full private lesson before splitting by student count.</summary>
 	public int RateCents { get; set; }
 	public int Sort { get; set; }
+	/// <summary>Club time a member added themselves to a drop-in class; null when staff added them.</summary>
+	public DateTime? AddedAt { get; set; }
 }

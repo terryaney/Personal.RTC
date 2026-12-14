@@ -1,12 +1,34 @@
 @model Rtc.Web.Pages.Courts.PaymentNeeded.Callout
 @* Scripts/rtc/court-refresh.ts mirrors this markup (paymentHtml). *@
-@if ( Model.Payments.Count > 0 || Model.Closings.Count > 0 )
+@if ( Model.Confirms.Count > 0 || Model.Payments.Count > 0 || Model.Closings.Count > 0 )
 {
-	<div class="rtc-pay" role="region" aria-label="Payment Needed and Closing Notifications">
+	<div class="rtc-pay" role="region" aria-label="Member reservations, guest payments and closing notifications">
+		@if ( Model.Confirms.Count > 0 )
+		{
+			<div class="rtc-pay-part">
+				<strong>Confirm Member Reservations</strong> <span class="text-secondary">(@Model.Confirms.Count @( Model.Confirms.Count == 1 ? "reservation" : "reservations" ); select one to open or confirm it)</span>
+				<ul class="rtc-pay-list">
+					@foreach ( var confirm in Model.Confirms )
+					{
+						<li>
+							<div class="dropdown d-inline-block">
+								<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">@confirm.Title</button>
+								<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
+									<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@confirm.BookingId">Open Booking</button>
+									<hr class="dropdown-divider">
+									<button type="button" class="dropdown-item" role="menuitem" data-confirm-booking="@confirm.BookingId">Confirm Booking</button>
+								</div>
+							</div>
+							<small>@confirm.Players</small>
+						</li>
+					}
+				</ul>
+			</div>
+		}
 		@if ( Model.Payments.Count > 0 )
 		{
 			<div class="rtc-pay-part">
-				<strong>Payment Needed</strong> <span class="text-secondary">(@Model.Payments.Count @( Model.Payments.Count == 1 ? "payment" : "payments" ); select a payment to record Cash or Credit)</span>
+				<strong>Guest Payment Needed</strong> <span class="text-secondary">(@Model.Payments.Count @( Model.Payments.Count == 1 ? "payment" : "payments" ); select a payment to record Cash or Credit)</span>
 				<ul>
 					@foreach ( var player in Model.Payments )
 					{

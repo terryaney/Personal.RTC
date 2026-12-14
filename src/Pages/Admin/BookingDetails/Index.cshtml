@@ -36,6 +36,12 @@
 			<div class="form-text">Charged once for an all-guest reservation. Free when any player is a member at this site.</div>
 			<span asp-validation-for="Input.BallMachineFee"></span>
 		</div>
+		<div class="col-sm-6 col-lg-3">
+			<label asp-for="Input.MaxActivePublicBookings" class="form-label"></label>
+			<input asp-for="Input.MaxActivePublicBookings" type="text" inputmode="numeric" data-number="whole" class="form-control" />
+			<div class="form-text">Upcoming reservations a signed-in member may hold here at once.</div>
+			<span asp-validation-for="Input.MaxActivePublicBookings"></span>
+		</div>
 	</div>
 
 	<partial name="_FormButtons" />

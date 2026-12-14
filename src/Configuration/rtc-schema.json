@@ -15,6 +15,10 @@
 							"type": "string",
 							"description": "Folder holding rtc.db, media/, keys/ and logs/. Kept outside the deploy folder. Required: startup fails when empty."
 						},
+						"BookingsBcc": {
+							"type": "string",
+							"description": "Staff address blind-copied on every member booking email (made, changed, cancelled). Blank sends no copy."
+						},
 						"Staff": {
 							"type": "array",
 							"description": "Everyone who can sign in. Reloaded when appsettings changes, so adding someone needs no redeploy.",

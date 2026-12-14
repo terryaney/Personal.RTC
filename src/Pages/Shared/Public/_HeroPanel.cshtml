@@ -1,4 +1,8 @@
 @model Rtc.Web.Pages.Home.HomeHero.Panel
+@using Rtc.Web.Pages.Account
+@{
+	var bookLink = Model.CourtsPath is not null && ( User.MakesBookings() || User.MemberId() is not null ) ? Url.Content( Model.CourtsPath ) : null;
+}
 <div class="rtc-panel rtc-panel--@Model.Code @( Model.IsOpen ? null : "is-closed" ) @( Model.OffSeason ? "d-none d-md-block" : null )">
 	<div class="rtc-panel-top">
 		<span class="rtc-site-tag rtc-site-tag--@Model.Code @( Model.IsOpen ? null : "is-closed" )">@Model.Name@( Model.IsOpen ? "" : " · Closed" )</span>
@@ -18,7 +22,7 @@
 	}
 	else if ( Model.IsOpen )
 	{
-		<partial name="Public/_AvailLines" model="@( new Rtc.Web.Pages.Courts.Availability.Lines( Model.Columns, false, false ) )" />
+		<partial name="Public/_AvailLines" model="@( new Rtc.Web.Pages.Courts.Availability.Lines( Model.Columns, false, false, bookLink ) )" />
 	}
 	<div class="rtc-panel-avail">
 		@if ( Model.CourtsPath is not null )

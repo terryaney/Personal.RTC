@@ -1,10 +1,12 @@
 @using Rtc.Web.Pages.Shared
+@using Rtc.Web.Pages.Account
 @inject RtcDbContext Db
 @inject TimeProvider Time
 @{
 	var chrome = await PublicLayout.LoadAsync( Db, Time );
 	var title = ViewData[ "Title" ] as string;
-	var signedIn = User.Identity?.IsAuthenticated == true;
+	var signedIn = User.IsStaff();
+	var memberName = User.MemberId() is null ? null : User.Identity!.Name;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -102,6 +104,31 @@
 					{
 						<span class="rtc-preview-chip" title="Showing the site as of this time; only you see it">Preview @previewAt.ToString( "ddd, MMM d, h:mmtt" ).Replace( "AM", "am" ).Replace( "PM", "pm" )</span>
 					}
+					@if ( memberName is not null )
+					{
+						<div class="dropdown">
+							<button type="button" class="rtc-staff-btn" data-bs-toggle="dropdown" aria-expanded="false">@memberName<svg aria-hidden="true"><use href="#rtc-i-user" /></svg></button>
+							<div class="dropdown-menu dropdown-menu-end rtc-staff-menu">
+								<div class="rtc-staff-who">
+									<strong>@memberName</strong> <span>(Member)</span>
+									<small>@User.FindFirst( System.Security.Claims.ClaimTypes.Email )?.Value</small>
+								</div>
+								<div class="dropdown-divider"></div>
+								@foreach ( var site in chrome.Sites )
+								{
+									<a class="dropdown-item" href="@Url.Content( $"~/courts/{site.Code}" )">Book @site.ShortName Courts</a>
+								}
+								<div class="dropdown-divider"></div>
+								<form method="post" asp-page="/Account/Logout">
+									<button type="submit" class="dropdown-item">Sign Out</button>
+								</form>
+							</div>
+						</div>
+					}
+					else
+					{
+						<a class="rtc-util-signin" href="~/login">Sign In</a>
+					}
 				}
 			</div>
 		</div>
@@ -164,9 +191,9 @@
 						}
 					</span>
 				}
-				else
+				else if ( memberName is null )
 				{
-					<a href="~/login">Staff Sign In</a>
+					<a href="~/login">Sign In</a>
 				}
 			</div>
 		</div>
@@ -174,6 +201,10 @@
 
 	<partial name="_RtcNotice" />
 
+	@if ( User.MakesBookings() )
+	{
+		<div data-member-alerts="@Url.Content( "~/courts/member-alerts" )" data-member-alerts-base="@Url.Content( "~/" )" hidden></div>
+	}
 	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
 	<script type="module" src="~/js/rtc.js" asp-append-version="true"></script>

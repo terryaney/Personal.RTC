@@ -128,6 +128,18 @@ h3 {
 	color: var(--rtc-muted);
 }
 
+.rtc-member-status {
+	margin-top: .5rem;
+	font-weight: 600;
+	color: var(--rtc-navy);
+}
+
+.rtc-pick-rate.rtc-due {
+	font-size: .875rem;
+	color: var(--rtc-muted);
+	white-space: nowrap;
+}
+
 .rtc-lede {
 	/* max-width: 46rem; */
 	font-size: 1.125rem;
@@ -5371,6 +5383,15 @@ a.rtc-wk-step:hover {
 	padding-right: 2.8rem;
 }
 
+.rtc-bk.has-attend b {
+	padding-right: 1.3rem;
+}
+
+.rtc-bk-edit.rtc-bk-attend:disabled {
+	opacity: .45;
+	cursor: not-allowed;
+}
+
 .rtc-bk-edit.rtc-bk-names {
 	right: calc(var(--cut-r, 0) * var(--col, 0px) + 2px + 1.5rem);
 }
@@ -5408,6 +5429,8 @@ a.rtc-wk-step:hover {
 
 .rtc-i-pencil,
 .rtc-i-people,
+.rtc-i-join,
+.rtc-i-leave,
 .rtc-i-trash {
 	display: block;
 	width: .95rem;

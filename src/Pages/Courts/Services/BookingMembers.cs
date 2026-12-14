@@ -21,7 +21,6 @@ public static class BookingMembers
 				m.LastName,
 				m.Email,
 				NoCharge = m.Memberships.Any( s => s.SiteId == siteId && s.NoCharge ),
-				m.DisplayMyName,
 				IsGuest = !m.Memberships.Any( s => s.SiteId == siteId ),
 				Count = db.BookingPlayers.Count( p => p.MemberId == m.Id && p.Booking.Date >= since )
 			} )
@@ -31,6 +30,6 @@ public static class BookingMembers
 			.Take( Limit )
 			.ToListAsync();
 
-		return [ .. rows.Select( m => new BookingDialog.Player( m.Id, $"{m.FirstName} {m.LastName}", m.Email, m.NoCharge, Member.DisplayMyNameEnabled && m.DisplayMyName, m.IsGuest ) ) ];
+		return [ .. rows.Select( m => new BookingDialog.Player( m.Id, $"{m.FirstName} {m.LastName}", m.Email, m.NoCharge, m.IsGuest ) ) ];
 	}
 }

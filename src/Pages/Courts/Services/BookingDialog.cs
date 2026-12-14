@@ -7,7 +7,8 @@ namespace Rtc.Web.Pages.Courts;
 public static class BookingDialog
 {
 	public const string RescheduleAssetsKey = "RtcBookingReschedule";
-	public sealed record Host( string SiteCode, DateOnly Date, DateOnly Today, bool Reschedule = false );
+	/// <param name="Member">A signed-in member booking their own reservation: no type, rates, payments or desk notes.</param>
+	public sealed record Host( string SiteCode, DateOnly Date, DateOnly Today, bool Reschedule = false, bool Member = false );
 	/// <param name="Days">The <see cref="RateDays"/> flags.</param>
 	/// <param name="From">Minutes after midnight.</param>
 	public sealed record Window( int Days, int From, int Until );
@@ -15,9 +16,10 @@ public static class BookingDialog
 	/// <param name="Initials">"CT", "PT", "NC": the closed Players picker shows them after each name.</param>
 	/// <param name="Kind">"standard", "prime", "nocharge", "custom" or "promotion".</param>
 	/// <param name="Available">False for a promotion not offered on the day, which is listed but disabled.</param>
-	public sealed record Rate( int Id, string Name, string Initials, string Kind, string Note, bool Available, IReadOnlyList<Window> Windows );
+	/// <param name="Cents">The hourly price, for a member's "CT: $24/hr" line; 0 when none.</param>
+	public sealed record Rate( int Id, string Name, string Initials, string Kind, string Note, bool Available, IReadOnlyList<Window> Windows, int Cents = 0 );
 
-	public sealed record Player( int Id, string Name, string? Email, bool NoCharge, bool DisplayMyName, bool Guest );
+	public sealed record Player( int Id, string Name, string? Email, bool NoCharge, bool Guest );
 
 	/// <param name="Day">The date's <see cref="RateDays"/> flag, for the rate windows.</param>
 	/// <param name="Opens">The first open half hour, minutes after midnight; equals <paramref name="Closes"/> when the site is closed all day.</param>
@@ -33,7 +35,9 @@ public static class BookingDialog
 	/// <param name="Booking">The booking opened for Edit Booking; null for a new one.</param>
 	/// <param name="ReadOnly">A booking the sign-in may only look at (a past day, not Admin), worded as Booking Saved is; the form isn't used.</param>
 	/// <param name="Groups">The site's PCT groups by name, for Permanent Court Time's Group.</param>
-	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, CourtSchedule.View? Schedule, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, bool NamesOnly = false, int MachineFeeCents = 0 );
+	/// <param name="Self">A signed-in member booking: themselves, the first player; null for staff.</param>
+	/// <param name="Earliest">A member's first allowed start, minutes after midnight (the half hour under way today); null for staff.</param>
+	public sealed record View( string Date, string DateLabel, int Day, int Opens, int Closes, int Now, IReadOnlyList<int> Courts, IReadOnlyList<string> Free, string Hours, CourtSchedule.View? Schedule, int BallMachines, IReadOnlyList<int> Machines, IReadOnlyList<Rate> Rates, IReadOnlyList<Player> Players, IReadOnlyList<ProgramChoices> Programs, IReadOnlyList<string> Instructors, IReadOnlyList<GroupChoice> Groups, string Weekday, string RepeatUntil, string RepeatMax, Editing? Booking = null, BookingSave.Saved? ReadOnly = null, bool NamesOnly = false, int MachineFeeCents = 0, Player? Self = null, int? Earliest = null );
 
 	public sealed record ProgramChoices( string Label, IReadOnlyList<ProgramChoice> Items );
 
@@ -47,7 +51,7 @@ public static class BookingDialog
 	/// <param name="Id">The <see cref="Member"/>; typed guests are members too.</param>
 	/// <param name="Custom">A Custom rate's hourly price in dollars, e.g. "15.50"; empty otherwise.</param>
 	/// <param name="Paid">"Cash", "Credit" or null.</param>
-	public sealed record EditPlayer( int Id, string Name, string? Email, bool NoCharge, bool DisplayMyName, bool Guest, int RateId, string Custom, bool FeeWaived, string? Paid, int? VisitCents );
+	public sealed record EditPlayer( int Id, string Name, string? Email, bool NoCharge, bool Guest, int RateId, string Custom, bool FeeWaived, string? Paid, int? VisitCents );
 
 	/// <param name="Start">Minutes after midnight.</param>
 	public sealed record EditSegment( int Start, IReadOnlyList<int> Courts );
@@ -60,8 +64,9 @@ public static class BookingDialog
 	/// <param name="Program">A Class / Program's program, level, schedule or event, with their current names; null for other types.</param>
 	/// <param name="Loses">What deleting this past booking loses, for the delete confirm's warning: "Pat Quinlan paid Cash", "Ball machine payment (Cash)", "Drop-in names: …"; null for an upcoming booking, empty when nothing is recorded.</param>
 	/// <param name="Ended">The booking is over: its type can't change.</param>
+	/// <param name="NeedsConfirm">A member made or changed it and staff haven't confirmed it: Save reads Confirm and Save.</param>
 	/// <param name="LosesFollowing">The same for deleting this and all that follow, each line starting with its date; null for an upcoming booking, empty when not a series.</param>
-	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false );
+	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false, bool NeedsConfirm = false );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
@@ -104,7 +109,7 @@ public static class BookingDialog
 		return view with { Booking = editing, NamesOnly = names };
 	}
 
-	private static async Task<Editing> EditingOfAsync( RtcDbContext db, Site site, Booking booking )
+	internal static async Task<Editing> EditingOfAsync( RtcDbContext db, Site site, Booking booking )
 	{
 		var start = Minutes( booking.Start );
 		var playerIds = booking.Players.Select( p => p.MemberId ).ToList();
@@ -124,7 +129,6 @@ public static class BookingDialog
 				p.Name,
 				p.Member.Email,
 				noCharge.Contains( p.MemberId ),
-				Member.DisplayMyNameEnabled && p.Member.DisplayMyName,
 				!p.IsMember,
 				p.CourtRateId ?? 0,
 				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture ) : "",
@@ -142,7 +146,8 @@ public static class BookingDialog
 			BookingSave.Title( booking ),
 			booking.Series is { } series ? BookingRepeat.Say( series ) : null,
 			booking.SeriesId is { } seriesId ? await db.Bookings.CountAsync( b => b.SeriesId == seriesId && b.Date >= booking.Date ) : 0,
-			booking.CourtDisplay, booking.BallMachinePaidBy?.ToString(), booking.BallMachineFeeCents
+			booking.CourtDisplay, booking.BallMachinePaidBy?.ToString(), booking.BallMachineFeeCents,
+			NeedsConfirm: booking.Status == BookingStatus.Member
 		);
 	}
 
@@ -160,7 +165,8 @@ public static class BookingDialog
 	/// <param name="except">A booking being edited, whose courts and ball machine count as free.</param>
 	/// <param name="keepRates">That booking's players' rates, listed even if since deleted.</param>
 	/// <param name="keepGroup">That booking's PCT group, listed even if since deleted.</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, Site site, DateOnly date, DateTime now, int? except = null, IReadOnlyCollection<int>? keepRates = null, int? keepGroup = null )
+	/// <param name="member">A signed-in member booking: the slice shows only what the public sees, and no member list, programs, pros or groups load.</param>
+	public static async Task<View> LoadAsync( RtcDbContext db, Site site, DateOnly date, DateTime now, int? except = null, IReadOnlyCollection<int>? keepRates = null, int? keepGroup = null, bool member = false )
 	{
 		var day = await CourtDay.LoadAsync( db, site, date, except );
 		var opens = day.Hours.IsOpen ? day.Hours.Ranges.Min( r => Minutes( r.Opens ) ) : 0;
@@ -186,14 +192,14 @@ public static class BookingDialog
 			day.Courts,
 			free,
 			string.Concat( Enumerable.Range( 0, slots ).Select( i => day.Hours.Ranges.Any( r => Minutes( r.Opens ) <= opens + i * CourtDay.SlotMinutes && opens + ( i + 1 ) * CourtDay.SlotMinutes <= Minutes( r.Closes ) ) ? '1' : '0' ) ),
-			await CourtSchedule.PreviewAsync( db, site, day, except ),
+			member ? CourtSchedule.For( day, CourtSchedule.Public( day ), null ) : await CourtSchedule.PreviewAsync( db, site, day, except ),
 			await MachineCountAsync( db, site.Id, date ),
 			[ .. Enumerable.Range( 0, slots ).Select( i => machines.Count( m => m.Start <= opens + i * CourtDay.SlotMinutes && opens + i * CourtDay.SlotMinutes < m.End ) ) ],
 			await RatesAsync( db, site.Id, date, keepRates ),
-			await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ), site.Id ),
-			await ProgramsAsync( db, site.Id ),
-			await db.Pros.AsNoTracking().Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync(),
-			await GroupsAsync( db, site.Id, keepGroup ),
+			member ? [] : await BookingMembers.SearchAsync( db, null, DateOnly.FromDateTime( now ), site.Id ),
+			member ? [] : await ProgramsAsync( db, site.Id ),
+			member ? [] : await db.Pros.AsNoTracking().Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync(),
+			member ? [] : await GroupsAsync( db, site.Id, keepGroup ),
 			date.DayOfWeek.ToString(),
 			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ),
 			repeatMax.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ), MachineFeeCents: site.BallMachineFeeCents ?? 0 );
@@ -291,7 +297,8 @@ public static class BookingDialog
 			r.Kind.ToString().ToLowerInvariant(),
 			Note( r ),
 			IsOffered( r, date ),
-			[ .. r.Windows.Select( w => new Window( (int)w.Days, Minutes( w.From ), Minutes( w.Until ) ) ) ]
+			[ .. r.Windows.Select( w => new Window( (int)w.Days, Minutes( w.From ), Minutes( w.Until ) ) ) ],
+			r.HourlyCents ?? 0
 		) ) ];
 	}
 

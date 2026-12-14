@@ -4,6 +4,7 @@
 @* Scripts/rtc/booking-dialog.ts fills and drives this markup. *@
 @{
 	var date = Model.Date.ToString( "yyyy-MM-dd" );
+	var member = Model.Member;
 	const string close = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
 }
 <div class="modal fade rtc-book @( Model.Reschedule ? "rtc-book--reschedule" : null )" id="rtcBook" tabindex="-1" aria-labelledby="rtcBookTitle" aria-hidden="true" data-bs-backdrop="static"
@@ -11,24 +12,29 @@
 	data-book-members="@Url.Page( "/Courts/Index", "Members", new { site = Model.SiteCode } )"
 	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.SiteCode } )"
 	data-book-attendance="@Url.Page( "/Courts/Index", "Attendance", new { site = Model.SiteCode } )"
-	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.SiteCode } )">
+	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.SiteCode } )"
+	data-book-member="@( member ? "true" : null )">
 	<div class="modal-dialog modal-lg">
 		<form class="modal-content" data-book-form novalidate>
 			@Html.AntiForgeryToken()
 			<div class="modal-header gap-2">
 				<h2 class="modal-title fs-4 me-auto" id="rtcBookTitle"><span data-book-heading>New Booking</span> <small class="text-secondary fw-normal fs-6" data-book-date></small></h2>
-				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" data-book-trash aria-label="Delete Booking" title="Delete Booking" hidden><svg class="rtc-i-trash" aria-hidden="true"><use href="#rtc-i-trash" /></svg></button>
+				<button type="button" class="rtc-icon-btn rtc-icon-btn--danger" data-book-trash aria-label="@( member ? "Cancel Reservation" : "Delete Booking" )" title="@( member ? "Cancel Reservation" : "Delete Booking" )" hidden><svg class="rtc-i-trash" aria-hidden="true"><use href="#rtc-i-trash" /></svg></button>
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
 				<div class="rtc-check rtc-del-check" data-book-del role="alertdialog" aria-labelledby="rtcBookDelTitle" hidden>
 					<h3 class="h5 mb-2" id="rtcBookDelTitle" data-book-del-title>Delete This Booking?</h3>
 					<p class="mb-0" data-book-del-text></p>
+					@if ( member )
+					{
+						<p class="fw-bold text-danger mt-2 mb-0">Cancelling reservations is logged on your account for the club's review.</p>
+					}
 					<div class="mt-2" data-book-del-loses hidden>
 						<p class="fw-semibold mb-1">Deleting also loses what was recorded on a past day:</p>
 						<ul class="mb-0" data-book-del-lines></ul>
 					</div>
-					<div class="mt-3">
+					<div class="mt-3" hidden="@member">
 						<label class="form-label" for="rtcBookDelReason">Reason</label>
 						<input class="form-control" id="rtcBookDelReason" data-book-del-reason maxlength="@BookingSave.ReasonLimit" placeholder="(optional)" autocomplete="off">
 					</div>
@@ -73,7 +79,7 @@
 						</div>
 						<div class="rtc-conflict mt-2" data-book-close-warn role="alert" hidden><b>Bookings on these courts in this time will be cancelled or shortened when you save.</b> If you can, reschedule any reservations before closing the court.</div>
 					</div>
-					<div class="col-sm-6">
+					<div class="col-sm-6" hidden="@member">
 						<label class="form-label" for="rtcBookType">Type</label>
 						<select id="rtcBookType" data-picker data-book-type>
 							@foreach ( var type in Enum.GetValues<BookingType>() )
@@ -83,7 +89,7 @@
 						</select>
 					</div>
 					<div class="col-sm-6 rtc-ball-col" data-book-for="Reservation">
-						<span class="text-secondary" data-book-no-machines hidden>No Ball Machines Available</span><div class="form-check form-switch" data-book-machine-switch><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall">Ball Machine</label><div class="rtc-machine-payment" data-book-machine-payment hidden></div></div>
+						<span class="text-secondary" data-book-no-machines hidden>No Ball Machines Available</span><div class="form-check form-switch" data-book-machine-switch><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall" data-book-ball-label>@( member ? "I Want to Use a Ball Machine" : "Ball Machine" )</label><div class="rtc-machine-payment" data-book-machine-payment hidden></div></div>
 					</div>
 					<div class="col-sm-6" data-book-for="Pct" hidden>
 						<label class="form-label" for="rtcBookGroup">Group</label>
@@ -108,7 +114,7 @@
 						<div class="dropdown rtc-pick rtc-players" data-book-players>
 							<button type="button" class="form-select rtc-pick-toggle is-empty" id="rtcBookPlayers" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rtcBookPlayersLabel rtcBookPlayers"><span class="rtc-players-txt" data-book-players-text>Choose Players</span></button>
 							<div class="dropdown-menu rtc-pick-menu" role="listbox" aria-multiselectable="true" aria-labelledby="rtcBookPlayersLabel">
-								<div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" data-book-players-search data-picker-find placeholder="Search members, or type a guest's name" aria-label="Search members, or type a guest's name" autocomplete="off"></div>
+								<div class="rtc-pick-search"><input type="search" class="form-control form-control-sm" data-book-players-search data-picker-find placeholder="@( member ? "Type 2 or more letters of a member's name" : "Search members, or type a guest's name" )" aria-label="@( member ? "Find a member by name" : "Search members, or type a guest's name" )" autocomplete="off"></div>
 								<div data-book-players-items></div>
 							</div>
 						</div>
@@ -129,7 +135,7 @@
 						<input class="form-control" id="rtcBookDisplay" data-book-display maxlength="@BookingSave.TextLimit" placeholder="e.g. QS1 4:00-4:45, QS2 4:45-5:30" autocomplete="off" aria-describedby="rtcBookDisplayHelp">
 						<div class="form-text" id="rtcBookDisplayHelp">Shown publicly under the class's name.</div>
 					</div>
-					<div class="col-12 rtc-notes-col"><label class="form-label" for="rtcBookNotes">Desk Notes <span class="text-secondary fw-normal">(Staff Only)</span></label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Set up the ball machine, explain rate override" autocomplete="off"></div>
+					<div class="col-12 rtc-notes-col" hidden="@member"><label class="form-label" for="rtcBookNotes">Desk Notes</label><input class="form-control" id="rtcBookNotes" data-book-notes maxlength="500" placeholder="e.g. Set up the ball machine, explain rate override" autocomplete="off"></div>
 					<div class="col-12" data-book-errors><div class="rtc-conflict" data-book-problem role="alert" hidden></div></div>
 				</div>
 			</div>
@@ -149,7 +155,7 @@
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
-				<div class="rtc-label mb-1" data-done-tell>Tell the Caller</div>
+				<div class="rtc-label mb-1" data-done-tell hidden="@member">Tell the Caller</div>
 				<div class="rtc-done-say">
 					<p class="rtc-done-lead" data-done-lead></p>
 					<ul class="rtc-done-moves" data-done-moves hidden></ul>

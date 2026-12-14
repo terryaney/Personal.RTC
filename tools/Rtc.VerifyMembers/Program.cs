@@ -546,7 +546,7 @@ static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
 		Check( headers.SequenceEqual( [
 			"Booking ID", "Site", "Date", "Start", "End", "Courts", "Type", "Group / Program / Instructor", "Status", "Booking Count",
 			"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method",
-			"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Desk Notes"
+			"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Desk Notes", "Booked By", "Booked On"
 		] ), "The Bookings CSV uses the requested column order." );
 		var rows = new List<Dictionary<string, string>>();
 		var summed = new Dictionary<string, decimal> { ["Booking Count"] = 0, ["Ball Machine Rentals"] = 0, ["Ball Machine Fee"] = 0,
@@ -628,9 +628,9 @@ static async Task SeedAsync( RtcDbContext db )
 	var outdoorSingle = new MembershipDue { Id = 3, Site = outdoor, Label = "Adult", Period = MembershipPeriod.Season };
 	var outdoorFamily = new MembershipDue { Id = 4, Site = outdoor, Label = "Family", CoversHousehold = true, Period = MembershipPeriod.Season };
 	db.MembershipDues.AddRange( single, family, outdoorSingle, outdoorFamily );
-	var primary = new Member { Id = 100, FirstName = "Primary", LastName = "Member", DisplayMyName = true };
+	var primary = new Member { Id = 100, FirstName = "Primary", LastName = "Member" };
 	var dependent = new Member { Id = 101, FirstName = "Dependent", LastName = "Member", Email = "dependent@example.test", Phone = "555-0123" };
-	var outside = new Member { Id = 102, FirstName = "Outdoor", LastName = "Only", DisplayMyName = true };
+	var outside = new Member { Id = 102, FirstName = "Outdoor", LastName = "Only" };
 	var unassigned = new Member { Id = 103, FirstName = "Unassigned", LastName = "Household" };
 	db.Members.AddRange( primary, dependent, outside, unassigned );
 	db.Memberships.AddRange(
@@ -749,7 +749,7 @@ static async Task QueryChecksAsync( RtcDbContext db )
 	Check( !indoorPlayers.Single().NoCharge && outdoorPlayers.Single().NoCharge, "No Charge belongs to the booking site." );
 	Check( !await db.Memberships.AnyAsync( m => m.MemberId == 102 && m.SiteId == 1 ), "Searching a missing site membership does not create it." );
 	var publicBookings = await PublicBookingView.ListAsync( db, 1, new( 2026, 11, 30 ) );
-	Check( publicBookings.Any( b => b.Names.Contains( "Primary Member" ) ) && publicBookings.All( b => !b.Names.Contains( "Outdoor Only" ) ), "Public names require member status on that booking, not membership at the other site." );
+	Check( publicBookings.All( b => b.Display?.Contains( "Primary Member" ) != true && b.Display?.Contains( "Outdoor Only" ) != true ), "Public bookings never name a player." );
 	Console.WriteLine( "PASS: SQLite guest query and site membership picker." );
 }
 
@@ -1042,7 +1042,7 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	var now = new DateTime( 2026, 12, 8, 18, 30, 0 );
 	var site = await db.Sites.SingleAsync( s => s.Id == 1 );
 	var program = new SiteProgram { SiteId = site.Id, Name = "Tuesday Drill", Slug = "tuesday-drill", RecordDropInNames = true, PriceCents = 1800, PublicPriceCents = 2800, PriceUnit = "Visit" };
-	var member = new Member { FirstName = "Tuesday", LastName = "Member", DisplayMyName = true };
+	var member = new Member { FirstName = "Tuesday", LastName = "Member" };
 	var guest = new Member { FirstName = "Tuesday", LastName = "Visitor" };
 	db.Members.AddRange( member, guest );
 	db.Memberships.Add( new Membership { SiteId = site.Id, Member = member, MembershipDueId = 1 } );
@@ -1059,7 +1059,7 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	db.ChangeTracker.Clear();
 	var actual = await db.BookingPlayers.Where( p => p.Booking.SiteProgramId == program.Id ).OrderByDescending( p => p.IsMember ).ToListAsync();
 	Check( actual.Count == 2 && actual.All( p => p.BookingId == classes[0].Id && p.GuestFeeCents == 0 && !p.GuestFeeWaived && p.CourtRateId == null ) && actual[0].RateCents == 1800 && actual[1].RateCents == 2800, "Only the attended occurrence gets flat member/public charges, without guest fees." );
-	Check( ( await PublicBookingView.ListAsync( db, site.Id, classes[0].Date ) ).Single( b => b.BookingId == classes[0].Id ).Names.Count == 0, "Class attendance is never public." );
+	Check( ( await PublicBookingView.ListAsync( db, site.Id, classes[0].Date ) ).Single( b => b.BookingId == classes[0].Id ).Display?.Contains( "Tuesday Member" ) != true, "Class attendance is never public." );
 	Check( await BookingVisits.Query( db, now ).CountAsync( p => p.BookingId == classes[0].Id && !p.IsMember ) == 1, "The drop-in guest counts as a visit." );
 	var unpaid = await PaymentNeeded.ListAsync( db, site.Id, classes[0].Date );
 	Check( unpaid.Single( p => p.BookingId == classes[0].Id ).Id == actual[1].Id && await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Credit, "desk", now ), "Payment Needed lists and collects only the drop-in guest's payment." );
@@ -1909,7 +1909,7 @@ sealed class FixedTime : TimeProvider
 
 sealed class NoEmail : IEmailSender
 {
-	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken ) =>
+	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken, string? bcc = null ) =>
 		throw new InvalidOperationException( "These booking checks must not send email." );
 }
 

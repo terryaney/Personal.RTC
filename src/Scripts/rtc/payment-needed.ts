@@ -1,7 +1,7 @@
 import { refreshCourts } from "./court-refresh.js";
 import { showFetchProblem, showNotice } from "./notice.js";
 
-/** Payment Needed: a name's Cash or Credit sets that player's Paid; Closing Notifications' Cancel Booking deletes it. Then the page's parts redraw. */
+/** Confirm Member Reservations' Confirm Booking; Guest Payment Needed: a name's Cash or Credit sets that player's Paid; Closing Notifications' Cancel Booking deletes it. Then the page's parts redraw. */
 export function startPaymentNeeded(): void {
 	const root = document.querySelector<HTMLElement>( "[data-court-pay]" );
 	if ( !root ) return;
@@ -12,6 +12,31 @@ export function startPaymentNeeded(): void {
 	const token = (): string => root.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value;
 
 	root.addEventListener( "click", async e => {
+		const confirm = ( e.target as Element ).closest<HTMLElement>( "[data-confirm-booking]" );
+		if ( confirm && !saving ) {
+			saving = true;
+
+			try {
+				const response = await fetch( root.dataset.courtConfirm!, {
+					method: "POST",
+					headers: { "Content-Type": "application/json", RequestVerificationToken: token() },
+					body: JSON.stringify( { bookingId: Number( confirm.dataset.confirmBooking ) } )
+				} );
+
+				// 404: changed or confirmed meanwhile; the redraw shows where things stand.
+				if ( !response.ok && response.status !== 404 ) showFetchProblem( "Booking Not Confirmed", "confirm the booking", response.status );
+			}
+			catch {
+				showFetchProblem( "Booking Not Confirmed", "confirm the booking", null );
+			}
+			finally {
+				saving = false;
+			}
+
+			await refreshCourts();
+			return;
+		}
+
 		const cancel = ( e.target as Element ).closest<HTMLElement>( "[data-closing-cancel]" );
 		if ( cancel && !saving ) {
 			saving = true;

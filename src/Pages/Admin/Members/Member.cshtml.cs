@@ -24,8 +24,6 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 		public string? Email { get; set; }
 		[StringLength( 50 ), Rule( "Enter up to 50 characters, or leave it blank." )]
 		public string? Phone { get; set; }
-		[Display( Name = "Display My Name on Reservations" )]
-		public bool DisplayMyName { get; set; }
 		public List<MembershipInput> Memberships { get; set; } = [ new(), new() ];
 	}
 
@@ -88,7 +86,6 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 			Input = new MemberInput
 			{
 				FirstName = member.FirstName, LastName = member.LastName, Email = member.Email, Phone = member.Phone,
-				DisplayMyName = member.DisplayMyName,
 				Memberships = [ .. Sites.Select( s =>
 				{
 					var membership = member.Memberships.SingleOrDefault( m => m.SiteId == s.SiteId );
@@ -226,7 +223,6 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 		member.LastName = Input.LastName.Trim();
 		member.Email = Text( Input.Email );
 		member.Phone = Text( Input.Phone );
-		member.DisplayMyName = Input.DisplayMyName;
 
 		for ( var i = 0; i < Sites.Count; i++ )
 		{

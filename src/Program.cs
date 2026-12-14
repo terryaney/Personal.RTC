@@ -37,5 +37,7 @@ app.UseRateLimiter();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 app.MapRtcDocuments();
+app.MapGet( "/courts/member-alerts", async ( RtcDbContext db, TimeProvider time ) => TypedResults.Ok( await Rtc.Web.Pages.Courts.MemberNotices.AlertsAsync( db, ClubTime.Now( time ) ) ) )
+	.RequireAuthorization( StaffPolicies.Bookings );
 
 app.Run();

@@ -34,10 +34,10 @@ public static class Samples
 		static TimeOnly T( int hour, int minute = 0 ) => new( hour, minute );
 		var id = 0;
 
-		IEnumerable<PublicBookingView> Booking( BookingType type, string label, TimeOnly start, TimeOnly end, string? instructor, string[] names, params int[] courts )
+		IEnumerable<PublicBookingView> Booking( BookingType type, string label, TimeOnly start, TimeOnly end, string? instructor, params int[] courts )
 		{
 			id++;
-			return courts.Select( c => new PublicBookingView( id, type, c, start, end, label, instructor, type == BookingType.Closed ? "Net repair" : null, names ) );
+			return courts.Select( c => new PublicBookingView( id, type, c, start, end, label, instructor, type == BookingType.Closed ? "Net repair" : null ) );
 		}
 
 		return new CourtDay
@@ -47,15 +47,15 @@ public static class Samples
 			Courts = [ 1, 2, 3, 4, 5, 6 ],
 			Bookings =
 			[
-				.. Booking( BookingType.Program, "Senior Doubles", T( 9 ), T( 11 ), null, [], 1, 2, 3 ),
-				.. Booking( BookingType.Reservation, "Reservation", T( 12 ), T( 13, 30 ), null, [ "Priya Raman", "Ingrid Solberg" ], 1 ),
-				.. Booking( BookingType.PrivateLesson, "Private Lesson", T( 12, 30 ), T( 13, 30 ), "Josh Heiden", [], 2 ),
-				.. Booking( BookingType.Reservation, "Reservation", T( 15 ), T( 16, 30 ), null, [], 3 ),
-				.. Booking( BookingType.Program, "Junior Development", T( 16 ), T( 18 ), null, [], 1, 2 ),
-				.. Booking( BookingType.Program, "APD Big Dogs", T( 16, 30 ), T( 18 ), null, [], 5, 6 ),
-				.. Booking( BookingType.Pct, "PCT Hanson group", T( 19 ), T( 20, 30 ), null, [], 5 ),
-				.. Booking( BookingType.Closed, "Closed", T( 19 ), T( 22 ), null, [], 6 ),
-				.. Booking( BookingType.Pct, "PCT", T( 20, 30 ), T( 22 ), null, [], 3 )
+				.. Booking( BookingType.Program, "Senior Doubles", T( 9 ), T( 11 ), null, 1, 2, 3 ),
+				.. Booking( BookingType.Reservation, "Reservation", T( 12 ), T( 13, 30 ), null, 1 ),
+				.. Booking( BookingType.PrivateLesson, "Private Lesson", T( 12, 30 ), T( 13, 30 ), "Josh Heiden", 2 ),
+				.. Booking( BookingType.Reservation, "Reservation", T( 15 ), T( 16, 30 ), null, 3 ),
+				.. Booking( BookingType.Program, "Junior Development", T( 16 ), T( 18 ), null, 1, 2 ),
+				.. Booking( BookingType.Program, "APD Big Dogs", T( 16, 30 ), T( 18 ), null, 5, 6 ),
+				.. Booking( BookingType.Pct, "PCT Hanson group", T( 19 ), T( 20, 30 ), null, 5 ),
+				.. Booking( BookingType.Closed, "Closed", T( 19 ), T( 22 ), null, 6 ),
+				.. Booking( BookingType.Pct, "PCT", T( 20, 30 ), T( 22 ), null, 3 )
 			]
 		};
 	}

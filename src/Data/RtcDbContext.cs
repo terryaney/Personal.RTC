@@ -182,6 +182,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.HasOne( k => k.PctGroup ).WithMany().HasForeignKey( k => k.PctGroupId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( k => k.SiteProgram ).WithMany().HasForeignKey( k => k.SiteProgramId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( k => k.Event ).WithMany().HasForeignKey( k => k.EventId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne( k => k.CreatedByMember ).WithMany().HasForeignKey( k => k.CreatedByMemberId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasIndex( k => k.CreatedByMemberId );
 		} );
 
 		modelBuilder.Entity<BookingAudit>().Property( a => a.Details ).HasConversion(

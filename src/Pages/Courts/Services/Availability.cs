@@ -13,9 +13,10 @@ public static class Availability
 	/// <param name="Starts">The next three start times with a reservation free; empty when none are left that day.</param>
 	public sealed record Column( int Minutes, IReadOnlyList<StartTime> Starts );
 
-	/// <param name="Staff">Each line is a button that opens the booking dialog, followed by Book Other Time.</param>
+	/// <param name="Bookable">Each line is a button that opens the booking dialog, followed by Book Other Time.</param>
 	/// <param name="AnyOpen">Some court has some open time left that day, which turns Book Other Time on.</param>
-	public sealed record Lines( IReadOnlyList<Column> Columns, bool Staff, bool AnyOpen );
+	/// <param name="Link">Home's hero for a sign-in that books: each line links to this Court Availability page, which opens the dialog at that start.</param>
+	public sealed record Lines( IReadOnlyList<Column> Columns, bool Bookable, bool AnyOpen, string? Link = null );
 
 	/// <param name="from">The time of day to start looking from, on whichever date <paramref name="day"/> is; rounded up to a half hour.</param>
 	/// <returns>The 60-min and 90-min columns; empty when the site is closed that day.</returns>

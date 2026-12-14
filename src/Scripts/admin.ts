@@ -1,3 +1,4 @@
+import { startMemberAlerts } from "./shared/member-alerts.js";
 import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit, startReveals } from "./admin/form-fields.js";
 import { makePicker, adminLook } from "./shared/picker.js";
 import { makeDateBox, adminDateLook } from "./shared/date-picker.js";
@@ -79,3 +80,4 @@ startDocumentForms();
 startBanners();
 startShowLess();
 startFlyers();
+startMemberAlerts();

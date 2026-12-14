@@ -22,6 +22,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		[Range( 0, 10000 ), Rule( "Enter an amount from $0 to $10,000, or leave it blank." ), Display( Name = "Ball Machine Fee" )]
 		public decimal? BallMachineFee { get; set; }
+
+		[Range( 1, 20 ), Rule( "Enter a whole number from 1 to 20." ), Display( Name = "Max Active Public Bookings" )]
+		public int MaxActivePublicBookings { get; set; }
 	}
 
 	[BindProperty]
@@ -41,7 +44,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	public async Task OnGetAsync()
 	{
 		var site = await LoadAsync();
-		Input = new SettingsInput { BookingWindowDays = site.BookingWindowDays, BallMachineFee = FormValues.Dollars( site.BallMachineFeeCents ) };
+		Input = new SettingsInput { BookingWindowDays = site.BookingWindowDays, BallMachineFee = FormValues.Dollars( site.BallMachineFeeCents ), MaxActivePublicBookings = site.MaxActivePublicBookings };
 	}
 
 	public async Task<IActionResult> OnPostAsync()
@@ -52,6 +55,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		site.BookingWindowDays = Input.BookingWindowDays;
 		site.BallMachineFeeCents = FormValues.Cents( Input.BallMachineFee );
+		site.MaxActivePublicBookings = Input.MaxActivePublicBookings;
 
 		if ( !SaveChanges.Any( db ) )
 		{

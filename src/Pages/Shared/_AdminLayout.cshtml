@@ -316,6 +316,10 @@
 		<partial name="_DocumentUploadModal" />
 	}
 
+	@if ( User.MakesBookings() )
+	{
+		<div data-member-alerts="@Url.Content( "~/courts/member-alerts" )" data-member-alerts-base="@Url.Content( "~/" )" hidden></div>
+	}
 	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
 	<script type="module" src="~/js/admin.js" asp-append-version="true"></script>

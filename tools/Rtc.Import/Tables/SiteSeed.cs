@@ -8,14 +8,14 @@ public static class SiteSeed
 {
 	public static SeededSites Seed( RtcDbContext db, ImportReport report )
 	{
-		var indoor = new Site { Code = "indoor", Name = "Indoor Site", BookingWindowDays = 7 };
-		var outdoor = new Site { Code = "outdoor", Name = "Outdoor Site", BookingWindowDays = 7 };
+		var indoor = new Site { Code = "indoor", Name = "Indoor Site", BookingWindowDays = 7, MaxActivePublicBookings = 2 };
+		var outdoor = new Site { Code = "outdoor", Name = "Outdoor Site", BookingWindowDays = 7, MaxActivePublicBookings = 2 };
 		db.Sites.AddRange( indoor, outdoor );
 
-		var table = report.Table( "Site", sourceRows: null, "Code", "Name", "BookingWindowDays" );
+		var table = report.Table( "Site", sourceRows: null, "Code", "Name", "BookingWindowDays", "MaxActivePublicBookings" );
 		foreach ( var site in new[] { indoor, outdoor } )
 		{
-			table.Row( site.Code, site.Name, site.BookingWindowDays );
+			table.Row( site.Code, site.Name, site.BookingWindowDays, site.MaxActivePublicBookings );
 		}
 
 		return new SeededSites( indoor, outdoor );
