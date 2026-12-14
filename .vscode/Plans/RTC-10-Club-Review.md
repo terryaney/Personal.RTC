@@ -102,7 +102,7 @@ Grouped by the public page where the value shows. "Fix in" is the admin page tha
 
 ## Club presentation (Terry's notes, left out of the staff copy)
 
-The running order, with the 45-60 minute script, prototype notes and which questions to ask when, is [RTC-19](RTC-19-Club-Presentation-Script.md). The sections below are the prep and demo reference it points to.
+The one-hour presentation (prep, walkthrough and which questions to ask) is [RTC-19](RTC-19-Club-Presentation-Script.md). The sections below are the prep and demo reference it points to.
 
 ### Prep
 - **A few days before, tell Claude the presentation's date and time.** Claude re-imports the database (the sample bookings cover the 14 days from the import, so it has to be the same week), checks that day's schedule looks good (a busy afternoon, Quickstart's Court Display line, a lesson, a reservation with a public name, a PCT group) and gives you the exact `?at=` links for it.

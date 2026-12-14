@@ -1,199 +1,131 @@
-# RTC-19: Club presentation script
+# RTC-19: Club presentation
 
-Demo day: Tuesday, Dec 15. About 57 minutes, 10 of them for questions. Audience: the owner and staff.
+Tuesday, Dec 15. One hour: about 48 minutes of demo, 12 of questions. Audience: the owner and staff.
 
-**Rules for the talk**
-- Show what is different and better. When something fills itself in or is easy to change, say so in one line: "that updates itself", "that comes straight from your brochure information", "that's easy to update, I'll show how later".
-- No admin screens. The one exception is the phone photo page, a single screen.
-- Weight, in order: Home and freshness (with easy schedule access), Programs, Events, then Court Availability, which you expect to be the most used part once the site is live.
-- The whole of this script is shown signed out. The admin section comes after it, from [RTC-19a](RTC-19a-Admin-Session-Notes.md), starting with court reservations.
+**The one message:** the new site stays fresh. Some of it fills itself in, the rest is easy for staff to update. Everything else (pages, admin, reports) gets a cursory glance; they can explore once it is published. More training later.
 
-## Prep checklist
-**Before the day, at the club if you can**
-- With laptop and phone on the RTC Wi-Fi, start **Site for Phone** (VS Code, Run and Debug), accept the admin prompt for the firewall the first time, and open the printed phone URL. Some Wi-Fi networks stop devices from seeing each other, so it is worth finding out early.
+## Before the demo
+1. **Import** (stop the site first). Sample data is disposable: re-import if a step goes wrong.
+   ```powershell
+   dotnet run --project C:\BTR\OpenSource\RTC\tools\Rtc.Import
+   ```
+2. **Start Site for Phone** (VS Code, Run and Debug) with laptop and phone on the club Wi-Fi. Sign-in codes appear in the Debug Console.
+3. **Phone:** open the printed **Add a Club Photo** URL, sign in as Admin.
+4. **Screens:** old site on the USB monitor ([old Home](https://www.rochestertennis.com/rtc), its APD page), new site on the laptop.
+5. **Laptop, signed in as Admin, tabs in order:** [Home](http://localhost:5064/), [APD](http://localhost:5064/indoor/programs/advanced-player-development), admin What's New, admin Events, [Full Schedule](http://localhost:5064/courts/indoor/schedule), a second browser profile (or private window) for the member sign-in.
+6. **Have ready:** the Fall Shout Out text from `.vscode\DemoScript\FallShoutOut.md` and the flyer `.vscode\PhotoImports\Flyers\Christmas-2026.jpg`.
+7. **Banner and alert strips** change every 10 seconds only with Windows Animation effects On; keep the mouse off them.
 
-**The morning of the demo**
-1. Stop the site if it is running, then import. This adds a "Court maintenance" closure for today and one for tomorrow (the yellow alert), the **Round Robin (Demo)** event (today and tomorrow) for the photo upload, and 14 days of sample bookings. Everything is sample data, so re-import if a demo step goes wrong.
-
-```powershell
-dotnet run --project C:\BTR\OpenSource\RTC\tools\Rtc.Import
-```
-
-2. Join the RTC Wi-Fi with both, then start **Site for Phone** instead of the usual F5. It opens the site on the laptop and prints the phone URL.
-3. On the phone, open the printed **Add a Club Photo** URL and sign in as Admin. The code appears in VS Code's Debug Console.
-4. Two screens: the old site on the USB monitor, the new site on the laptop.
-5. On the laptop, signed in, download a bookings CSV from [Reports](http://localhost:5064/admin/club/reports/bookings), open it in Excel, then **sign out**. Stay signed out until the admin section: signed in, the courts page shows every name.
-6. Banner and alert change by themselves every 10 seconds. That needs Windows Settings > Accessibility > Visual effects > **Animation effects: On**. Open Home and watch for 10 seconds; keep the mouse off the two strips, which pause under the pointer. The arrow on each strip also changes it by hand.
-
-The sample What's New items are all current on Dec 15. If the demo moves past Dec 18, tell Claude the new date: the Christmas party flyer, State Champs and one banner start dropping out.
-
-**USB monitor:** [old site](https://www.rochestertennis.com/rtc).
-
-**Laptop tabs:** [Home](http://localhost:5064/), [Indoor](http://localhost:5064/indoor), [Outdoor](http://localhost:5064/outdoor), [Our Pros](http://localhost:5064/pros), [Events](http://localhost:5064/events), [Demo event](http://localhost:5064/events/round-robin-demo), [Court Availability](http://localhost:5064/courts/indoor), [Court sheet](http://localhost:5064/courts/indoor/display), and the CSV in Excel.
-
-## After the demo
-Everything below is different only because of the demo. Each stays until you tell Claude to remove it, one at a time or all together.
-
-**Timers**
-- Banner and alert strips change every 10 seconds; normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`).
-- The court page refresh and the member reservation alerts check every minute; normal is 2 minutes (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
-
-**Presentation menu (Admin only, per browser)**
-- **User Merge Support** and **Full Membership** switches: decide whether each feature ships on, ships off, or the switch goes away.
-
-**Importer**
-- `DoubleForPresentation` in `EventPhotoImport`: every event photo is in its gallery twice so albums look full.
-- `Import:SampleData` on (tools/Rtc.Import/appsettings.json): made-up members, 14 days of sample bookings, the **Round Robin (Demo)** event (Dec 16-17, for the photo upload), **John's 4.5 Group (Demo)** (Tuesdays 5:30pm, Courts 4-5, cap 8), the "Court maintenance" closure on Dec 16 over a sample reservation, and a guest fee to collect on Dec 15 and 16. The real member file replaces the made-up members (RTC-10).
-- Terry Aney (the same email as his staff sign-in) and Tom Aney (tom.aney@gmail.com) are added as No Charge members at both sites, for showing member sign-in and "other member" reservations.
-- What's New: sample items are dated to stay current through Dec 18, and the Fall Shout Out images are in Media with no update, for you to add one live.
-
-When all of these are done, re-import once.
-
-## Where you schedule the two strips (for you, don't show)
-- **Yellow alert:** admin, Indoor or Outdoor, **Seasons & Hours**, add an exception (Closed, Special Hours or Extra Hours) with a Reason. It shows from 7 days before through the last day. **Close Now** on the staff courts page also raises one.
-- **Banner above it:** admin, the club row, **What's New**, the update's row menu, **Show On Banner**.
+**What the import gives you:** Round Robin (Demo) on Dec 16-17 (tomorrow), the Christmas Tennis Party on Dec 18 with no promotion, the Fall Shout Out images in Media with no update, a guest fee to collect today and tomorrow, a "Court maintenance" closure 8:00-9:00am tomorrow over a sample reservation, John's 4.5 Group (Demo) Tuesdays 5:30pm, and members Terry Aney and Tom Aney (tom.aney@gmail.com), No Charge at both sites.
 
 ## Running order
-| Clock | Min | Segment | Where |
-|---|---|---|---|
-| 0:00 | 1 | Opening | |
-| 0:01 | 2 | General updated feel | New Home, old Home |
-| 0:03 | 13 | Home | `/` |
-| 0:16 | 3 | Facilities | `/indoor`, `/outdoor` |
-| 0:19 | 2 | Our Pros | `/pros` |
-| 0:21 | 9 | Programs | `/indoor/programs/...` |
-| 0:30 | 8 | Events and phone photos | `/events` |
-| 0:38 | 9 | Court Availability and court sheet | `/courts/indoor` |
-| 0:47 | 10 | Questions | |
-
-## The script
-
-### Opening (1 min)
-**Say:** "The old site mostly did two jobs: get you the brochure, and show a few schedules that came out of it. Keeping it current went through me, and that probably kept it from being updated as often as it could. The new one is built to stay fresh: events, club news, closings and this week's calendar, much of it on its own."
-
-### 1. General updated feel (2 min)
-Show Home first. It is the biggest draw and attention is highest at the start. Open the new Home, scroll to the bottom and back without talking, point to the old Home beside it on the USB monitor, and walk the new Home top to bottom.
-
-**Say:** "Same club, same information, and photos are up front." Then show the new Home on your phone for a second: "It is also much more mobile friendly."
-
-| | Old site | New site |
+| Clock | Min | Segment |
 |---|---|---|
-| Updating | Through me | The club's staff, online |
-| Old news | Stays until someone removes it (June's events are still listed) | Has a start and end date and leaves by itself |
-| Calendar | Read it out of the brochure | This week is listed for you |
-| Photos | A few carousels | Albums that stay, added from a phone |
+| 0:00 | 2 | Why a new site |
+| 0:02 | 8 | Home: what fills itself in, what staff update |
+| 0:10 | 4 | Programs: APD, old and new |
+| 0:14 | 14 | Keeping it fresh, live |
+| 0:28 | 9 | Court bookings, staff |
+| 0:37 | 8 | Court bookings, members |
+| 0:45 | 3 | Quick mentions |
+| 0:48 | 12 | Questions |
 
-### 2. Home (13 min)
-**a. The hero.** Court availability is the first thing they see.
-**Say:** "Yes, that's what you think it is: live court availability, right on the front page. Hold that thought and your questions, I'm saving it for last."
-Point quickly at "Open today" and the junior session line: "Those fill in on their own."
+## The walkthrough
 
-**b. Banner and alert strips.** Wait for each to change, or click the arrow.
-**Say:** "The top strip is whatever you want to shout about. The yellow one is a schedule alert: a closing or special hours. It shows up a week ahead and takes itself down."
+### 1. Why a new site (2 min)
+**Say:** "The old site went stale. Every change went through me, photos were hard to get in, and old news stayed up. This one is built so it stays fresh: much of it fills itself in, and the rest you update yourselves in a few minutes."
 
-**c. This Week at RTC.**
-**Say:** "Nobody types this. It's built from closings, events, session starts and class times."
-Point at the demo event and at Saturday Afternoon Live.
+### 2. Home (8 min)
+Scroll the new Home once, old Home beside it. Then top to bottom, sorting each part into one of two piles:
 
-**d. What's New.**
-**Say:** "I put in every kind of update on purpose: long ones, flyers, lots of photos. One can be featured, long ones fold behind Show More, flyers post the way you post them on Facebook, each one has its own dates, and you set the order. This is how you keep the site as fresh as you want. How, later."
-Show: State Champs (featured, open a photo), the ADP Drop Ins flyer (Show More), the Christmas Tennis Party flyer (it opens the event), Fall Shout Out! (Show More).
+**Fills itself in**
+- **Hero:** open today, the next 60 and 90 minute reservations, the junior session line. From hours, closures, bookings and programs.
+- **Yellow alert:** tomorrow's court maintenance. Shows a week ahead, leaves by itself.
+- **This Week at RTC:** closures, events, session starts and class times. Nobody types it. The **›** shows next week.
+- **Tomorrow** card: Round Robin (Demo). An event today or tomorrow gets its own card.
+- **Find a Program** and **Two Sites, One Club:** from the brochure information, typed once.
 
-**e. Find a Program.**
-**Say:** "This season's programs with members' prices. It moves to the next season by itself."
+**Easy to update** (I'll do these live in a minute)
+- **Banner strip** and **What's New:** flyers, photos, long posts behind Show More, each with its own dates.
+- **At the Club:** photos the club picks.
+- **We Had a Blast!** appears after an event with photos or a summary. I'll show it after adding a photo.
 
-**f. At the Club.**
-**Say:** "Photos the club picks: the courts, the people, the good days."
+### 3. Programs (4 min)
+Old APD page on the USB monitor, new [APD](http://localhost:5064/indoor/programs/advanced-player-development) on the laptop.
+- Prices on the page, sessions with their breaks, levels, weekly times.
+- **APD Special Days** (Saturday Afternoon Live) under the weekly times.
+- The drop-in banner ("Drop in even if not scheduled for current session!") with a tap-to-call link.
 
-**g. Two Sites, One Club.**
-**Say:** "Hours, rates and guest fee come from the brochure information. Change it once and it's right everywhere, with no waiting on a middle man."
+**Say:** "Every program page reads from one place. Click around the rest when it's published."
 
-**At the Club, for you:** it is not random. It is a list you pick and order (admin, the club row, **Home Page**, At the Club): the first photo large, up to four beside it, then "+N". It suits everyday club life. Event photos belong on the event. For "it was a great time, here are the photos" after an event:
-1. Add the photos to the event's album from a phone.
-2. Write a short **How It Turned Out** on the event.
-3. Post a normal What's New update with a photo or two and a link to the event's page. Don't use Promote Event: it only offers events that haven't ended.
+### 4. Keeping it fresh, live (14 min)
+**a. Post an update (4 min).** Admin, What's New, **Add Update**: title, paste the Fall Shout Out text, dates Nov 27-Dec 27, add the two Shout-Out images from Media. Show the live preview and Show More. Save, then the row menu, **Show On Banner** (banner text and the Facebook link). Refresh Home.
+**Say:** "Same effort as a Facebook post."
+Crop: if a photo cuts off faces, Media, the photo, **Crop**, slide it. No re-upload.
 
-### 3. Facilities (3 min)
-Show [Indoor](http://localhost:5064/indoor), then [Outdoor](http://localhost:5064/outdoor).
-**Say:**
-- "The page knows whether the site is open. Outdoor says it's closed for the season and sends you indoors."
-- "Tennis ball yellow means now: open today, this season's hours, today's alert."
-- "Hours, fees and membership come from the brochure information."
+**b. Promote the Christmas party (3 min).** Admin Events, the party's row menu, **Promote Event**. Upload `Christmas-2026.jpg`, Image Shown As **Flyer that opens the event**. Save. Home: the flyer is in What's New and opens the event.
+**Say:** "It comes down by itself the day before the party, when the party gets its own Today and Tomorrow card."
 
-### 4. Our Pros (2 min)
-Show [Our Pros](http://localhost:5064/pros), then [Tim's page](http://localhost:5064/pros/tim-butorac).
-**Say:** "Every pro has a page. I'd like a title and a start year for each of you."
-(Today only Tim has a title. Jeff, Ani and Dang have start years.)
+**c. Photos from a phone (4 min).** Phone, **Add a Club Photo**: take a picture of the room, caption it, **Goes To** Round Robin (Demo), **Publish**. Laptop: refresh the [event](http://localhost:5064/events/round-robin-demo), the photo is there.
+**Say:** "Walk the courts for ten minutes during a tournament and send a few shots up. That's the whole job."
+If the phone won't connect: laptop, F12 then Ctrl+Shift+M, [Add a Club Photo](http://localhost:5064/admin/club/media/add).
 
-### 5. Programs (9 min)
-**The menu (2 min).** Open Programs: this season's site first, Juniors then Adults & Seniors, Private Lessons, then the other site under its own item.
-**Say:** "Some classes are off the menu on purpose, like John's 4.5 group. It isn't in any list, but its link works and the desk can book it."
-(For you: the data has John's 4.5 Group (Demo) but no group of Dang's. Say if there should be one.)
+**d. Seeing another day (3 min).** Signed-in staff can preview any public page on another date:
+- [/?date=2026-12-16](http://localhost:5064/?date=2026-12-16): the **Today** card for Round Robin.
+- [/?date=2026-12-18](http://localhost:5064/?date=2026-12-18): **We Had a Blast!** with the photo just taken, and the party's Today card.
 
-**Three programs (5 min).**
-- [Indoor Junior Development](http://localhost:5064/indoor/programs/junior-development): four sessions with their breaks (Labor Day, Thanksgiving, the holidays), four levels with descriptions, and the Advanced Saturday Match Play special day.
-- [Outdoor Junior Development](http://localhost:5064/outdoor/programs/junior-development): three schedules to pick from (Daytime, Evening, Saturday), six sessions on a timeline, four levels with weekly class times. Registration reads Closed for the Season.
-- [Cardio-Tennis](http://localhost:5064/indoor/programs/cardio-tennis): the simple case, one level, Tuesdays and Fridays.
+**Say:** "This is how you check what the site will look like before it happens."
 
-**"Also for" (1 min).** On each program page, Also for Juniors or Also for Adults & Seniors lists the others with prices, the current one highlighted.
-**Say:** "All of this is your brochure information, entered once."
+### 5. Court bookings, staff (9 min)
+[Full Schedule](http://localhost:5064/courts/indoor/schedule), signed in.
+**Say:** "Live court availability, for everyone, on the front page and on their phones."
+1. **Book one (3 min):** tap an open half hour, add a member and a new guest ("Use '...' as a guest"), rates fill in, Save, read **Booking Saved** to the caller. Drag it to another court.
+2. **The red box (3 min):**
+   - **Guest Payment Needed:** tap the guest, **Cash** or **Credit**; it drops off.
+   - Go to tomorrow: **Closing Notifications** lists the reservation inside the court maintenance closure, with who to call. Open or cancel it from there.
+3. **Public view (1 min):** in the member window, signed out: labels only (Reservation, class, PCT), never names.
+4. **Download the CSV (2 min):** Club, Reports, Bookings CSV, open in Excel. "One row per player, for auditing."
 
-### 6. Events and photos (8 min)
-**Show [Events](http://localhost:5064/events) (3 min):** Coming Up, Earlier This Year, Last Year.
-**Say:** "Events have themes: Christmas, Halloween, Ice Cream, Fourth of July, Ladies Night Out. Pick one and it carries to every year."
-Open the [Halloween Tennis Party](http://localhost:5064/events/halloween-tennis-party): How It Turned Out, the album, and last year's.
+### 6. Court bookings, members (8 min)
+Member window: sign in as **Tom Aney** (code in the Debug Console).
+1. **Book:** Tom books a reservation and adds Terry. He sees what he owes, not Terry's rate.
+   **Say:** "No Charge players are never shown as No Charge to other members. Only staff and that member see it."
+2. **Limit:** Tom books a second; a third shows the limit notice (2 active, per site).
+3. **Change, drag, cancel:** Tom drags his booking, then opens **Cancel Booking** and reads the late-cancel warning.
+4. **Other member:** sign in as Terry. My Bookings lists Tom's reservation; the chip menu offers Cancel Booking (or Remove Me From Booking with three or more players).
+5. **Staff side:** back on the staff tab, the toast and chime. **Confirm Member Reservations** in the red box, **Confirm Booking**.
+6. **Drop-in:** John's 4.5 Group, **I Am Coming**, spots filled goes up.
 
-**While the photo strips are up:**
-**Say:** "If a strip crops a photo badly, we can slide the crop up or down so faces stay in view. No editing or uploading it again."
-(For you: admin, the club row, **Media**, the photo, **Crop**.)
+### 7. Quick mentions (3 min)
+- **Scheduling classes:** admin, Indoor, Programs, Live Ball Games, `...`, **Schedule Session**: a whole session booked at once, conflicts listed.
+- **Prices typed once:** change the guest fee and every page follows.
+- **Sign-in** is an emailed code; no passwords.
 
-**The freshness moment: photos from a phone (5 min).**
-1. Laptop: the [demo event](http://localhost:5064/events/round-robin-demo) has no photos.
-2. On your phone, on **Add a Club Photo**: take a picture of the room, caption it, and check **Goes To** says Round Robin (Demo). Press **Publish**.
-3. Laptop: refresh the event. The photo is there.
-
-If the phone won't connect, sign in on the laptop, use [Add a Club Photo](http://localhost:5064/admin/club/media/add) with F12 then Ctrl+Shift+M for a phone view and a few photos from a folder, and sign out again.
-
-**Say:** "That's the whole job. Walk the courts for ten or fifteen minutes during a tournament, grab a few shots and send them up. It's the easiest way to keep the site fresh. As a kid I loved finding a few pictures in those old albums."
-
-### 7. Court Availability (9 min)
-From Home, press **See Court Availability**.
-**Say:** "This is the biggest change, and I expect it to be the most used part of the site."
-
-- **The closing:** today's Closed block is the alert they saw on Home.
-- **Picking a day:** the week strip and the calendar. The public sees today through 7 days ahead, never the past.
-- **Names:** the public sees what a court is booked for (Reservation, class, PCT), not who has it. A member's name shows only if they allow it, a PCT group's only if the group does, and guests never.
-- **60 and 90 minutes:** "It works out how many groups can still play, even if one has to change courts partway."
-
-**The court sheet (2 min).** Open the [court sheet](http://localhost:5064/courts/indoor/display) and press F11.
-**Say:** "For the desk: the court sheet on a screen. I picture a swivel monitor at the desk, or an inexpensive TV mounted where everyone can see it."
-If the courts look quiet at demo time, save the sheet for the admin section: once signed in, [5:45pm](http://localhost:5064/courts/indoor/display?at=17:45) or [the 6:45pm rush](http://localhost:5064/courts/indoor/display?at=18:45) show it as if it were that time (`?date=2026-12-16` shows another day). Signed out, the sheet always shows now.
-(For you: this is the built Court Display. If you meant the paper-style layout, that is B, Day Sheet, in the [layouts prototype](http://localhost:5064/prototype/court-display.html).)
-
-**What to expect (2 min).**
-**Say:** "It is not a billing system, and members don't sign in. You do get a report of bookings for auditing." Show the CSV in Excel. (The site exports CSV; print from Excel.)
-
-**Say:** "Rochester Athletic Club lets members reserve online. I think we should strongly consider it, with rules: one or two active reservations at a time, a 7-day window, and cancellations count as strikes."
-
-### Questions (10 min)
-| Ask | RTC-10 |
+## Questions (12 min)
+Ask first; these decide what gets built next.
+| Ask | Notes |
 |---|---|
-| Should members reserve online, under rules like those? | 20 |
-| A title and start year for every pro | 9 |
-| How are memberships and dues tracked and billed today? | 3 |
-| Can the site send email through the club's Zoho account? | 2 |
-| Please check every page: prices, programs, dates and wording | 1 |
-| Where would the court screen go, and what runs it? | Court display details |
-| Back-to-back classes: one block or separate hours? Any class off the half hour? | 19, 13 |
-| Where do you post updates first: Facebook, Instagram or this site? Should the site show a Facebook or Instagram feed, or should those link to the site? | Social feeds |
-
-Save the rest of [RTC-10](RTC-10-Club-Review.md) (4 to 8, 10 to 12 and 14 to 18) for the admin session or a list by email.
+| Should members reserve online, and is 2 active reservations right? | RTC-04 Member reservations |
+| Late cancels: what should a high count do (pay, or no more online booking), and when does it reset? | Counted: under 24 hours before the start and over an hour after booking; half each when another player cancels; staff bookings never count |
+| Members bringing guests: call the desk (as built) or add them online? | |
+| Do members share family emails? Sign-in needs one email per member. | Today a shared email signs in as the oldest record |
+| Which address gets a copy of booking emails (bookings@rochestertennis.com?) | BCC setting |
+| Can the site send through the club's Zoho account? Who sets it up? | RTC-10 q2 |
+| How are memberships and dues tracked today? | RTC-10 q3; real member file after today |
+| 15-minute times (Quickstart's 45-minute classes): needed? For whom? | RTC-10 q13 |
+| A title and start year for every pro | RTC-10 q9 |
+| Please check every page: prices, programs, dates, wording | RTC-10 q1 |
 
 **If asked**
-- "What if you're unavailable?" The staff do their updates in forms. Only changing the code needs a developer.
-- "What about old links?" PDF links keep working. A missing page suggests matching pages.
-- "Is it safe?" Only people on the staff list can sign in, with an emailed code. Guests' names never show publicly.
-- "Is it backed up?" Not decided yet (RTC-08 item 6).
+- "What if you're unavailable?" Staff do everything in forms; only code changes need a developer.
+- "Old links?" PDF links keep working; a missing page suggests matching pages.
+- "Is it safe?" Only listed staff and members sign in, by emailed code. Guests' names never show publicly.
+- "Backed up?" Not decided yet; I'll come back with a plan and its cost.
+- "Can we change the look?" Text, prices, photos, events and programs yes; layouts are a developer change.
 
-## Left out on purpose
-Admin editing, staff booking (court moves, drag and drop, scheduling classes, drop-in roll call, closures), memberships and merge, and the other prototypes. All are in [RTC-19a](RTC-19a-Admin-Session-Notes.md) for the admin section.
+## After the demo
+Every demo-only difference. Each stays until you tell Claude to remove it.
+- **Timers:** banner and alert strips change every 10 seconds, normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`); court page refresh and member reservation alerts every minute, normal is 2 (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
+- **Presentation menu** (Admin, per browser): **User Merge Support** and **Full Membership**: ship on, ship off, or remove the switch.
+- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:SampleData` (mock members, 14 days of bookings, Round Robin (Demo), John's 4.5 Group (Demo), the court maintenance closure, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 and the Fall Shout Out images with no update.
+- Ask the club for the final member file (RTC-10). When all of these are done, re-import once.
