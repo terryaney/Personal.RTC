@@ -164,7 +164,7 @@ public static class ThisWeek
 		var parts = starting.Select( name => $"{name} begins" ).Concat( times.Select( t => Span( t.Start, t.End ) ) );
 		var starts = times.Count == 0 ? -1 : times[ 0 ].Start.Hour * 60 + times[ 0 ].Start.Minute;
 
-		return ( new Item( program.ShortName ?? program.MediumName ?? program.Name, string.Join( " · ", parts ) ), starts );
+		return ( new Item( program.MediumName ?? program.Name, string.Join( " · ", parts ) ), starts );
 	}
 
 	private static bool Runs( ProgramSession session, DateOnly date ) =>

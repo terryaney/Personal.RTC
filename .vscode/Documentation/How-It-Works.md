@@ -33,7 +33,7 @@ Most of the public site builds itself from data staff already keep (hours, progr
 - Each program has its own page per site; Indoor and Outdoor versions are separate programs you edit separately, even when their text is the same.
 - **Enabled** shows a program publicly. A program can't be enabled until it has a level and a class time.
 - **Do Not List Class Publicly** leaves a program out of menus and lists, but its page still opens from a direct link and it can still be booked.
-- **Names:** Name is the full name; Medium Name is used in Find a Program, the "Also for" lists and column headings; Short Name is for booking screens. Blank falls back to the longer name.
+- **Names:** Name is the full name; Medium Name is used in Find a Program, the "Also for" lists, This Week at RTC and column headings; Short Name is for booking screens. Blank falls back to the longer name.
 - **Key facts:** Cost is built from the members' price, the public price and the unit ("Per Visit: $18/member, $28/public"). Registration, Membership and the phone come from the site and program settings; you don't type them on the program.
 - **Schedules:** a program with several schedules (Daytime, Evening, Saturday) shows a tile per schedule that visitors pick from. Each schedule has its own sessions, weekly hours and Take Note lines.
 - **Special days** (such as Saturday Afternoon Live) show after the weekly rows with a green label. Add a Take Note line explaining them.
@@ -115,7 +115,7 @@ A person can hold more than one role.
 ## Prices and values in text
 - Staff text can show a live value such as a court rate or the guest fee with `[name](value)` (for example `[indoor.site.guest-fee](value)`). **Insert** in the **Data Values** pane writes it for you. The text always shows today's value, so changing a price updates every page that mentions it.
 - A **Used in N Locations** chip beside a field shows where its value appears, and the **Usage** button lists them all. A value that's in use can't have its key changed, and deleting its row warns that those places will show nothing.
-- Formatting: `#` starts a section heading; `[text](bold; italics; underline; color: red)` styles words. The **Formatting** pane lists the rest. Unknown names, styles or links block Save and are marked in the preview.
+- Formatting: `#` starts a section heading; `[text](bold; italics; underline; color: red)` styles words; lines starting with `>` become a green callout box. The **Formatting** pane lists the rest. Unknown names, styles or links block Save and are marked in the preview.
 
 ## Current Season
 On the Dashboard's Rochester Tennis Connection row, **Current Season** decides which site's programs the public site shows first. **Auto** switches on its own a set number of days before each site's registration opens (the **?** shows the real dates); pick Indoor or Outdoor to override. It saves as soon as you pick.
@@ -180,7 +180,7 @@ For front desk staff (the Bookings role) and Admins.
 
 ## Where things are
 - **Court schedule:** the Courts link for each site (Indoor or Outdoor) opens the **Full Schedule**: courts across the top, half hours down the side, every booking. Signed in, you see every name and can book.
-- **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see guests' names, and they see a member's name only if that member has **Display My Name on Reservations** turned on. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
+- **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see players' names for now. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
 - **Your name menu** (top right when signed in): Staff Dashboard, Edit for the page you're on, **Close Now** / **Reopen**, and Sign Out.
 - **Admin areas:** each site's **Seasons & Hours** (open hours and closures), **Booking Details** (rates), **PCT Groups**; and under Club: **Members** and **Reports**.
 
@@ -266,7 +266,7 @@ Each site has seasons (for example Fall-Spring and Summer) with weekly open hour
 
 ## Classes
 - **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
-- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Payment Needed.
+- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Payment Needed. A program's **Maximum Drop-Ins** (shown when Record Drop In Names is on) is for members' online sign-ups later; it doesn't stop you recording more.
 
 ## PCT groups
 Each site's **PCT Groups** page lists groups with their members and upcoming bookings. A group needs a name and at least 2 members, each with a membership at that site; the group won't save otherwise, and that membership can't be removed while the person is in the group. Turn on **Display Name in Bookings** to show the group's name to the public; otherwise the public sees "PCT". PCT is paid for the season, so PCT bookings have no players or charges.
@@ -280,6 +280,7 @@ Each site's **PCT Groups** page lists groups with their members and upcoming boo
 ## Reports (Admins)
 - **Guest Audit:** who visited as a guest in the last 7 days, 30 days or ever, with visits and guest fees paid, unpaid and waived.
 - **Bookings CSV:** every booking for a day, week or month as a spreadsheet, one row per player, with fees, payment and totals.
+- **Booking Audit**, **CSV Export to Square** and **CSV Export to QuickBooks** are listed but not built yet.
 
 ## Court display
-A full-screen board for a desk monitor showing what's on each court now and later. Open it from **Court Display** on the dashboard or the Home page, drag it to the monitor and choose Full Screen. It updates itself, needs no sign-in, and shows only what the public may see.
+A full-screen board for a desk monitor: today's full schedule, courts across and the day down, with earlier bookings faded and a green line at the current time. It never shows players' names. Open it from **Court Display** on the dashboard or the Home page, drag it to the monitor and choose Full Screen. It updates itself, needs no sign-in, and shows only what the public may see.

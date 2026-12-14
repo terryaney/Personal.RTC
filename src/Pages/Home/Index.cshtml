@@ -76,6 +76,10 @@
 	var chevron = "M6 3.5 10.5 8 6 12.5";
 	<section class="rtc-week" id="week" aria-labelledby="week-title" data-week-pick>
 		<div class="container">
+			@foreach ( var spotlight in Model.Week.Spotlights )
+			{
+				<partial name="Public/_WeekSpotlight" model="spotlight" />
+			}
 			<div class="rtc-head">
 				<h2 id="week-title"><span data-week="this">This Week at RTC</span><span data-week="next" hidden>Next Week at RTC</span></h2>
 				<span class="rtc-week-nav text-secondary">
@@ -97,10 +101,6 @@
 					<p class="text-secondary">Nothing on the calendar yet.</p>
 				}
 			</div>
-			@foreach ( var spotlight in Model.Week.Spotlights )
-			{
-				<partial name="Public/_WeekSpotlight" model="spotlight" />
-			}
 			@if ( Model.Week.Recaps.Count > 0 )
 			{
 				<div class="rtc-head rtc-week-sub"><h3>We Had a Blast!</h3></div>

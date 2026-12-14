@@ -5,16 +5,13 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>The Court display (RTC-04): today's courts for a monitor at the desk, each as open and booked stretches from opening to close, with only the names the public may see.</summary>
+/// <summary>The Court display (RTC-04): today's courts for a monitor at the desk, each as open and booked stretches from opening to close, labelled with no players' names.</summary>
 public static class CourtDisplay
 {
-	/// <summary>Courts on screen at once beyond which the floor scrolls, two rows of three (RTC-04 "Outdoor Scroll").</summary>
-	public const int ScrollAbove = 6;
-
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Kind">"open"; a booking's "member", "pct", "class", "private" or "closed"; or "closed" between two of the day's open ranges.</param>
 	/// <param name="Title">Null while open.</param>
-	/// <param name="Who">Lines under the title: "with {instructor}", a Closed court's reason, the players the public may see; empty with none.</param>
+	/// <param name="Who">Lines under the title: "with {instructor}" or a Closed court's reason; never players' names. Empty with none.</param>
 	/// <param name="Display">A class's Court Display line; null otherwise.</param>
 	/// <param name="Booking">The booking, so the script can tell when what's on now changes; null when not booked.</param>
 	public sealed record Part( int Start, int End, string Kind, string? Title, IReadOnlyList<string> Who, string? Display, int? Booking );
@@ -28,9 +25,8 @@ public static class CourtDisplay
 	/// <param name="Opens">The day's first opening, minutes after midnight; equals <paramref name="Closes"/> when closed all day.</param>
 	/// <param name="Closed">"Closed Today" or "Closed for the Season" when the site doesn't open today; null when it does.</param>
 	/// <param name="Next">"Open tomorrow 8am-10pm", "Open Saturday 8am-9pm", "Reopens May 16"; empty when no opening is known.</param>
-	/// <param name="Scroll">More courts than fit at once: the floor moves up a row at a time.</param>
 	/// <param name="Preview">Staff picked the day or time (<c>?date=</c>, <c>?at=</c>): the header says so, and the refresh asks for the time the board has counted on to.</param>
-	public sealed record View( string Name, string Date, string Day, int Now, int Opens, int Closes, string? Closed, string Next, bool Scroll, IReadOnlyList<Court> Courts, bool Preview = false );
+	public sealed record View( string Name, string Date, string Day, int Now, int Opens, int Closes, string? Closed, string Next, IReadOnlyList<Court> Courts, bool Preview = false );
 
 	/// <returns>Null for an unknown site.</returns>
 	public static async Task<View?> LoadAsync( RtcDbContext db, string siteCode, DateTime now )
@@ -56,7 +52,6 @@ public static class CourtDisplay
 			closes,
 			day.Hours.IsOpen ? null : day.Hours.InSeason ? "Closed Today" : "Closed for the Season",
 			NextText( next, today ),
-			day.Courts.Count > ScrollAbove,
 			[ .. day.Courts.Select( number => new Court( number, Parts( day.Bookings.Where( b => b.Court == number ), ranges ) ) ) ]
 		);
 	}
@@ -95,7 +90,6 @@ public static class CourtDisplay
 		var who = new List<string>();
 		if ( b.Instructor is not null ) who.Add( $"with {b.Instructor}" );
 		if ( b.Reason is not null ) who.Add( b.Reason );
-		if ( b.Names.Count > 0 ) who.Add( string.Join( ", ", b.Names ) );
 
 		return who;
 	}

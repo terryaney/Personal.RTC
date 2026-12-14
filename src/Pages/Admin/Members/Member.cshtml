@@ -13,9 +13,16 @@
 		<div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" autocomplete="email" /><span asp-validation-for="Input.Email"></span></div>
 		<div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" autocomplete="tel" /><span asp-validation-for="Input.Phone"></span></div>
 	</div>
-	<div class="form-check form-switch admin-switch mb-4">
-		<input asp-for="Input.DisplayMyName" class="form-check-input" role="switch" /><label asp-for="Input.DisplayMyName" class="form-check-label"></label>
-	</div>
+	@if ( Rtc.Web.Data.Member.DisplayMyNameEnabled )
+	{
+		<div class="form-check form-switch admin-switch mb-4">
+			<input asp-for="Input.DisplayMyName" class="form-check-input" role="switch" /><label asp-for="Input.DisplayMyName" class="form-check-label"></label>
+		</div>
+	}
+	else
+	{
+		<input type="hidden" asp-for="Input.DisplayMyName" />
+	}
 	@for ( var i = 0; i < Model.Sites.Count; i++ )
 	{
 		var site = Model.Sites[ i ];

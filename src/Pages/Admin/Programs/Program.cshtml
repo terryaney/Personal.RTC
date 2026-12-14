@@ -56,6 +56,26 @@
 		}
 	</div>
 
+	<div class="mb-4">
+		<div class="form-check form-switch admin-switch mb-2">
+			<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
+			<label asp-for="Input.Hidden" class="form-check-label"></label>
+		</div>
+		<div class="form-check form-switch admin-switch mb-0">
+			<input asp-for="Input.RecordDropInNames" class="form-check-input" role="switch" data-drop-in-switch />
+			<label asp-for="Input.RecordDropInNames" class="form-check-label"></label>
+		</div>
+		<span asp-validation-for="Input.RecordDropInNames"></span>
+		<div class="row mt-2" data-drop-in-max hidden="@( !Model.Input.RecordDropInNames )">
+			<div class="col-sm-6 col-lg-3">
+				<label asp-for="Input.MaxDropIns" class="form-label"></label>
+				<input asp-for="Input.MaxDropIns" type="text" inputmode="numeric" class="form-control" />
+				<div class="form-text">Per class. Members booking online stop here; blank has no limit.</div>
+				<span asp-validation-for="Input.MaxDropIns"></span>
+			</div>
+		</div>
+	</div>
+
 	<h2 class="h5 border-bottom pb-2">Cost and Membership</h2>
 	<div class="row g-3 mb-4">
 		<div class="col-sm-6 col-lg-3">
@@ -93,26 +113,6 @@
 				<option value="@ProgramMembership.NotRequired">Not Required</option>
 			</select>
 			<span asp-validation-for="Input.Membership"></span>
-		</div>
-		@* The blank label keeps each switch level with the Membership input; it shows only where the column shares that row. *@
-		<div class="col-sm-6 col-lg-3">
-			<div class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</div>
-			<div class="form-control-plaintext">
-				<div class="form-check form-switch mb-0">
-					<input asp-for="Input.RecordDropInNames" class="form-check-input" role="switch" />
-					<label asp-for="Input.RecordDropInNames" class="form-check-label"></label>
-				</div>
-			</div>
-			<span asp-validation-for="Input.RecordDropInNames"></span>
-		</div>
-		<div class="col-sm-6 col-lg-3">
-			<div class="form-label d-none d-lg-block" aria-hidden="true">&nbsp;</div>
-			<div class="form-control-plaintext">
-				<div class="form-check form-switch mb-0">
-					<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
-					<label asp-for="Input.Hidden" class="form-check-label"></label>
-				</div>
-			</div>
 		</div>
 	</div>
 

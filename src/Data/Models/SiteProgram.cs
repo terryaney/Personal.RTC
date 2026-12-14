@@ -23,6 +23,8 @@ public class SiteProgram
 	public string? PriceUnit { get; set; }
 	public ProgramMembership Membership { get; set; } = ProgramMembership.NotRequired;
 	public bool RecordDropInNames { get; set; }
+	/// <summary>The most drop-in attendees one class takes, which members' online reservations obey; null has no limit, and always null without <see cref="RecordDropInNames"/>.</summary>
+	public int? MaxDropIns { get; set; }
 	/// <summary>Left out of the public menus and lists; its page still opens by its URL and bookings can still pick it.</summary>
 	public bool Hidden { get; set; }
 	/// <summary>A markdown list shown under Please Take Note; each schedule's TakeNote is added after it.</summary>

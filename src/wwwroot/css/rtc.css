@@ -1244,6 +1244,15 @@ li:first-child > .rtc-menu-group {
 	margin: 2.25rem 0 1.5rem;
 }
 
+.rtc-week .container > .rtc-week-sub:first-child {
+	margin-top: 0;
+}
+
+.rtc-week-spot + .rtc-head {
+	margin-top: 2.25rem;
+}
+
+.rtc-week-sub h2,
 .rtc-week-sub h3 {
 	margin: 0;
 	font-size: 1.5rem;
@@ -2180,8 +2189,13 @@ li:first-child > .rtc-menu-group {
 	margin-bottom: .3rem;
 }
 
-.rtc-callout .rtc-text p:last-child {
+.rtc-callout .rtc-text p:last-child,
+blockquote.rtc-callout > :last-child {
 	margin-bottom: 0;
+}
+
+blockquote.rtc-callout {
+	margin: 0 0 1rem;
 }
 
 /* Error pages: the line call. A navy band like the home hero, the call in optic yellow, the court drawn from above beside it. */
@@ -5538,12 +5552,12 @@ a.rtc-wk-step:hover {
 }
 
 
-/* Court display (/courts/{site}/display, Scripts/court-display.ts): style A, Court Floor, filling the monitor with no site layout; everything scales with the screen */
+/* Court display (/courts/{site}/display, Scripts/court-display.ts): the Day Sheet, the Full Schedule fitted to the monitor with no site layout; everything scales with the screen */
 .cd-body {
 	height: 100vh;
 	margin: 0;
 	overflow: hidden;
-	background: #1d5716;
+	background: #fff;
 }
 
 .cd-body:not(.is-awake) {
@@ -5565,18 +5579,13 @@ a.rtc-wk-step:hover {
 	font-variant-numeric: tabular-nums;
 }
 
-.cd-a {
-	--surround: #1d5716;
-	--runoff: var(--rtc-green-ink);
-	--court: var(--rtc-blue);
-	--line: rgba(255, 255, 255, .5);
-	--soft: rgba(255, 255, 255, .8);
+.cd-b {
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
-	gap: .9em;
-	padding: 1em 1.3em 1.1em;
-	color: #fff;
-	background: var(--surround);
+	gap: .7em;
+	padding: 1em 1.3em .8em;
+	color: var(--rtc-navy);
+	background: #fff;
 }
 
 .cd-head {
@@ -5584,6 +5593,8 @@ a.rtc-wk-step:hover {
 	align-items: baseline;
 	gap: .3em 1em;
 	min-width: 0;
+	padding-bottom: .55em;
+	border-bottom: 2px solid var(--rtc-navy);
 }
 
 .cd-site {
@@ -5598,7 +5609,7 @@ a.rtc-wk-step:hover {
 .cd-date {
 	font-size: 1.3em;
 	font-weight: 500;
-	color: var(--soft);
+	color: var(--rtc-muted);
 	white-space: nowrap;
 }
 
@@ -5622,6 +5633,25 @@ a.rtc-wk-step:hover {
 	color: var(--rtc-navy);
 	text-transform: uppercase;
 	background: var(--rtc-optic);
+}
+
+.cd-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .3em 1.2em;
+	align-self: center;
+	margin-left: 1.5em;
+	font-size: .95em;
+	color: var(--rtc-muted);
+}
+
+.cd-key i {
+	display: inline-block;
+	width: 1.3em;
+	height: .8em;
+	margin-right: .35em;
+	vertical-align: -.05em;
+	border-left: .25em solid;
 }
 
 .cd-clock {
@@ -5650,312 +5680,170 @@ a.rtc-wk-step:hover {
 
 .cd-closed span {
 	font-size: 1.4em;
-	color: var(--soft);
+	color: var(--rtc-muted);
 }
 
-.cd-floor {
+/* Courts as columns, the day in half hours; the script sets the grid's columns and rows */
+.cd-sheet {
 	display: grid;
-	grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-	grid-auto-rows: minmax(0, 1fr);
-	gap: 1em;
 	min-height: 0;
+	position: relative;
 }
 
-.cd-court {
+.cd-ch {
+	display: flex;
+	align-items: end;
+	justify-content: center;
+	padding-bottom: .25em;
+	font-size: 1.15em;
+	font-stretch: 110%;
+	font-weight: 800;
+	border-bottom: 2px solid var(--rtc-navy);
+	white-space: nowrap;
+}
+
+.cd-tm {
+	padding-right: .6em;
+	text-align: right;
+	font-size: .95em;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	line-height: 1;
+	border-right: 2px solid var(--rtc-navy);
+	transform: translateY(-.45em);
+}
+
+.cd-tm.is-first {
+	padding-top: .15em;
+	transform: none;
+}
+
+.cd-tm-gut {
+	border-right: 2px solid var(--rtc-navy);
+}
+
+.cd-cell {
+	border-left: 1px solid var(--rtc-line);
+	border-top: 1px dotted #dfe4ec;
+}
+
+.cd-cell.is-hour {
+	border-top: 1px solid var(--rtc-line);
+}
+
+.cd-bk {
 	position: relative;
+	z-index: 1;
 	min-width: 0;
 	min-height: 0;
-	padding: 4% 3.5%;
-	background: var(--runoff);
+	margin: .1em .15em;
+	padding: .2em .45em;
+	overflow: hidden;
+	font-size: .9em;
+	line-height: 1.15;
+	border-left: .35em solid;
 	container-type: size;
 }
 
-.cd-court.is-empty {
-	visibility: hidden;
-}
-
-.cd-surface {
-	position: relative;
-	height: 100%;
-	font-size: min(8.6cqh, 4.4cqw);
-	background: var(--court);
-}
-
-.cd-surface--closed {
-	background: #4a5263;
-}
-
-.cd-surface svg {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-}
-
-.cd-surface svg * {
-	fill: none;
-	stroke: var(--line);
-	stroke-width: 2px;
-	vector-effect: non-scaling-stroke;
-}
-
-.cd-surface svg .net {
-	stroke: #fff;
-	stroke-width: 4px;
-}
-
-.cd-num {
-	position: absolute;
-	top: .15em;
-	left: .3em;
-	font-size: 2.6em;
-	font-stretch: 112%;
-	font-weight: 800;
-	line-height: 1;
-	letter-spacing: -.02em;
-}
-
-/* Left of the net: what's on now and when it ends */
-.cd-now {
-	position: absolute;
-	top: 2.9em;
-	right: calc(50% + .7em);
-	bottom: .5em;
-	left: .7em;
-	display: flex;
-	flex-direction: column;
-	justify-content: safe center;
-	gap: .15em;
+.cd-bk b {
+	display: block;
 	overflow: hidden;
-}
-
-.cd-now .ttl {
-	font-size: 1.35em;
 	font-weight: 750;
-	line-height: 1.08;
-	overflow-wrap: anywhere;
-}
-
-.cd-now .who {
-	color: var(--soft);
-	overflow-wrap: anywhere;
-}
-
-/* A class's Court Display line: a light tag under its name, so the times inside a class read at a glance */
-.cd-now .disp {
-	align-self: flex-start;
-	max-width: 100%;
-	margin: .1em 0;
-	padding: .08em .35em .12em;
-	font-size: 1.05em;
-	font-stretch: 95%;
-	font-weight: 700;
-	line-height: 1.15;
-	color: var(--rtc-navy);
-	background: rgba(255, 255, 255, .9);
-	overflow-wrap: anywhere;
-}
-
-.cd-now .disp > span,
-.cd-later .d > span {
-	display: block;
-	overflow-wrap: break-word;
-}
-
-.cd .nw {
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-/* Steps a crowded court takes, in order, until what's on now fits (court-display.ts fitNow) */
-.cd-now.is-tight .left {
-	display: none;
-}
-
-.cd-now.is-tight .ttl {
-	font-size: 1.15em;
-}
-
-.cd-now.is-tighter .disp {
-	font-size: .9em;
-}
-
-.cd-now.is-tighter .until {
-	margin-top: .1em;
-}
-
-.cd-now.is-tightest .who {
-	display: none;
-}
-
-.cd-now.is-tightest .ttl {
-	font-size: 1em;
-}
-
-.cd-now .until {
-	margin-top: .3em;
-	font-size: 1.1em;
-	font-weight: 700;
-}
-
-.cd-now .left {
-	color: var(--soft);
-}
-
-.cd-open {
-	align-self: flex-start;
-	padding: .02em .3em .06em;
-	font-size: 1.6em;
-	font-stretch: 105%;
-	font-weight: 800;
-	line-height: 1.1;
-	color: var(--rtc-navy);
-	background: var(--rtc-optic);
-}
-
-.cd-now.is-changed {
-	animation: cd-flash 1.6s ease-out 1;
-}
-
-@keyframes cd-flash {
-	0%, 30% { box-shadow: 0 0 0 .25em var(--rtc-optic); }
-	100% { box-shadow: 0 0 0 .25em transparent; }
-}
-
-/* Right of the net: what's next, and when the court is open */
-.cd-later {
-	position: absolute;
-	top: .45em;
-	right: .6em;
-	bottom: .45em;
-	left: calc(50% + .8em);
-	display: flex;
-	flex-direction: column;
-	gap: .4em;
-	margin: 0;
-	padding: 0;
-	overflow: hidden;
-	list-style: none;
-}
-
-.cd-later li {
-	display: flex;
-	flex-direction: column;
-}
-
-.cd-later .t {
-	font-size: .85em;
+.cd-bk .t {
+	display: block;
 	font-stretch: 87.5%;
-	font-weight: 600;
-	color: var(--soft);
+	color: var(--rtc-muted);
 	white-space: nowrap;
 }
 
-.cd-later .w {
-	font-weight: 650;
-	line-height: 1.1;
-	overflow-wrap: anywhere;
-}
-
-.cd-later .d {
-	margin-top: .1em;
-	font-size: .85em;
-	font-weight: 650;
-	line-height: 1.1;
-	color: var(--soft);
-	overflow-wrap: anywhere;
-}
-
-.cd-later .is-open .w {
-	font-weight: 800;
-	color: var(--rtc-optic);
-}
-
-.cd-later .is-head,
-.cd-later .is-more {
+.cd-bk .who {
 	display: block;
-	font-weight: 600;
-	color: var(--soft);
-}
-
-/* Outdoor Scroll: six courts on screen, moving up a row of three at a time, with a pager on the right */
-.cd-scroll {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: .8em;
-	min-height: 0;
-}
-
-.cd-viewport {
-	min-height: 0;
 	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.cd-scroll .cd-floor {
-	--cols: 3;
-	min-height: auto;
-	will-change: transform;
+@container (max-height: 3.4em) {
+	.cd-bk .who {
+		display: none;
+	}
 }
 
-.cd-scroll .cd-floor.is-moving {
-	transition: transform 1.1s ease-in-out;
+@container (max-height: 2.2em) {
+	.cd-bk .t {
+		display: none;
+	}
 }
 
-.cd-pager {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	gap: .45em;
+.cd-bk.is-past {
+	opacity: .45;
 }
 
-.cd-pager button {
-	display: grid;
-	place-items: center;
-	width: 2.1em;
-	height: 2.1em;
-	padding: 0;
-	color: var(--rtc-navy);
-	background: #e9ece6;
-	border: .1em solid #c9cfc4;
-	border-radius: .35em;
-	cursor: pointer;
+.cd-bk--member,
+.cd-key .k-member {
+	background: var(--rtc-blue-tint);
+	border-color: var(--rtc-blue);
 }
 
-.cd-pager button:hover {
-	background: #fff;
+.cd-bk--pct,
+.cd-key .k-pct {
+	background: repeating-linear-gradient(135deg, var(--rtc-blue-tint) 0 .3em, #d3ddf3 .3em .6em);
+	border-color: var(--rtc-navy);
 }
 
-.cd-pager button svg {
-	width: 1em;
-	height: 1em;
+.cd-bk--class,
+.cd-key .k-class {
+	background: var(--rtc-green-tint);
+	border-color: var(--rtc-green-ink);
 }
 
-.cd-pager .dot i {
-	width: .55em;
-	height: .55em;
-	border-radius: 50%;
+.cd-bk--private,
+.cd-key .k-private {
+	background: var(--rtc-sand);
+	border-color: var(--rtc-ochre);
+}
+
+.cd-bk--closed,
+.cd-key .k-closed {
+	color: #fff;
+	background: repeating-linear-gradient(-45deg, #556075 0 .3em, #626d82 .3em .6em);
+	border-color: var(--rtc-navy);
+}
+
+.cd-bk--closed .t {
+	color: rgba(255, 255, 255, .85);
+}
+
+.cd-nowrow {
+	position: relative;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.cd-nowrow i {
+	position: absolute;
+	top: calc(var(--f) * 100%);
+	right: 0;
+	left: 0;
+	border-top: .2em solid var(--rtc-green);
+}
+
+.cd-nowrow span {
+	position: absolute;
+	top: calc(var(--f) * 100%);
+	left: 0;
+	padding: .1em .35em;
+	font-size: .9em;
+	font-stretch: 87.5%;
+	font-weight: 800;
+	color: #fff;
 	background: var(--rtc-green-ink);
-}
-
-.cd-pager .dot[aria-current=true] {
-	background: #fff;
-	border: .15em solid var(--rtc-navy);
-	box-shadow: 0 0 0 .12em var(--rtc-optic);
-}
-
-.cd-pager .dot[aria-current=true] i {
-	background: var(--rtc-navy);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.cd-now.is-changed {
-		animation: none;
-	}
-
-	.cd-scroll .cd-floor.is-moving {
-		transition: none;
-	}
+	transform: translateY(-50%);
 }
 
 /* Shown while the pointer moves, until the window is full screen */

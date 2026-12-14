@@ -124,7 +124,7 @@ public static class BookingDialog
 				p.Name,
 				p.Member.Email,
 				noCharge.Contains( p.MemberId ),
-				p.Member.DisplayMyName,
+				Member.DisplayMyNameEnabled && p.Member.DisplayMyName,
 				!p.IsMember,
 				p.CourtRateId ?? 0,
 				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture ) : "",

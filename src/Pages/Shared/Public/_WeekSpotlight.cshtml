@@ -4,7 +4,7 @@
 	var tile = Model.Tile;
 	var id = $"spot-{tile.Slug}-{tile.Year}";
 }
-<div class="rtc-head rtc-week-sub"><h3>@Model.Heading</h3></div>
+<div class="rtc-head rtc-week-sub"><h2>@Model.Heading</h2></div>
 <article class="rtc-ev-tile rtc-week-spot @( tile.Theme == EventTheme.None ? null : $"rtc-theme-{EventThemeArt.Slug( tile.Theme )}" )" aria-labelledby="@id">
 	<figure class="rtc-ev-photo">
 		@if ( tile.SiteTag is not null )

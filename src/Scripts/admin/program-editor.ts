@@ -11,6 +11,7 @@ export function startProgramEditor(): void {
 	switch ( form.dataset.programStep ) {
 		case "details":
 			startCost( form );
+			startDropIns( form );
 			break;
 		case "levels":
 			startLevels( form );
@@ -22,6 +23,13 @@ export function startProgramEditor(): void {
 			startHours( form );
 			break;
 	}
+}
+
+function startDropIns( form: HTMLFormElement ): void {
+	const box = form.querySelector<HTMLElement>( "[data-drop-in-max]" );
+	form.addEventListener( "change", e => {
+		if ( box && e.target instanceof HTMLInputElement && e.target.matches( "[data-drop-in-switch]" ) ) box.hidden = !e.target.checked;
+	} );
 }
 
 // Shown As: the key facts' Cost line, as the server builds it (ProgramCost.Line).

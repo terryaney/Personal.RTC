@@ -45,6 +45,9 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		[Display( Name = "Record Drop In Names" )]
 		public bool RecordDropInNames { get; set; }
 
+		[Range( 1, 200 ), Rule( "Enter a number from 1 to 200, or leave it blank for no limit." ), Display( Name = "Maximum Drop-Ins" )]
+		public int? MaxDropIns { get; set; }
+
 		[Display( Name = "Do Not List Class Publicly" )]
 		public bool Hidden { get; set; }
 
@@ -96,6 +99,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 			PriceUnit = program.PriceUnit,
 			Membership = program.Membership,
 			RecordDropInNames = program.RecordDropInNames,
+			MaxDropIns = program.MaxDropIns,
 			Hidden = program.Hidden,
 			Lede = program.Lede,
 			Notes = program.Notes
@@ -135,6 +139,10 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		{
 			AddError( nameof( Input.RecordDropInNames ), "Enter a Price per Visit to record drop-in attendance." );
 		}
+		if ( !Input.RecordDropInNames )
+		{
+			ModelState.Remove( $"{nameof( Input )}.{nameof( Input.MaxDropIns )}" );
+		}
 		if ( !ProgramText.IsList( notes ) || Render( notes ).Blocks )
 		{
 			AddError( nameof( Input.Notes ), ProgramText.ListRule );
@@ -165,6 +173,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		program.PriceUnit = Text( Input.PriceUnit );
 		program.Membership = Input.Membership!.Value;
 		program.RecordDropInNames = Input.RecordDropInNames;
+		program.MaxDropIns = Input.RecordDropInNames ? Input.MaxDropIns : null;
 		program.Hidden = Input.Hidden;
 		program.Lede = Text( Input.Lede );
 		program.Notes = notes;

@@ -61,6 +61,24 @@ public static partial class MemberSeed
 		}
 	}
 
+	public static async Task SeedTerryAsync( RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
+	{
+		var dues = await db.MembershipDues.Include( d => d.Site )
+			.Where( d => d.Site.Code == "indoor" && d.Label == "Individual" || d.Site.Code == "outdoor" && d.Label == "Adult" )
+			.ToListAsync( cancellationToken );
+		if ( dues.Count != 2 ) throw new InvalidOperationException( "Terry's membership needs the Indoor Individual and Outdoor Adult dues." );
+
+		var terry = new Member { FirstName = "Terry", LastName = "Aney", Email = "terry.aney@charter.net", Phone = "507-250-3392", DisplayMyName = true, CreatedAt = Now() };
+		db.Members.Add( terry );
+		foreach ( var due in dues )
+		{
+			db.Memberships.Add( new Membership { Member = terry, SiteId = due.SiteId, MembershipDueId = due.Id, NoCharge = true, CreatedAt = Now(), UpdatedAt = Now() } );
+		}
+		await db.SaveChangesAsync( cancellationToken );
+		var table = report.Table( "Terry's membership", 2, "Site", "Due", "NoCharge" );
+		foreach ( var due in dues ) table.Row( due.Site.Name, due.Label, true );
+	}
+
 	public static async Task<int> SeedHouseholdsAsync( RtcDbContext db, CancellationToken cancellationToken )
 	{
 		var households = new (string LastName, string IndoorDue, string Phone, string[] FirstNames)[]

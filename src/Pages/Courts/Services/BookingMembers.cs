@@ -31,6 +31,6 @@ public static class BookingMembers
 			.Take( Limit )
 			.ToListAsync();
 
-		return [ .. rows.Select( m => new BookingDialog.Player( m.Id, $"{m.FirstName} {m.LastName}", m.Email, m.NoCharge, m.DisplayMyName, m.IsGuest ) ) ];
+		return [ .. rows.Select( m => new BookingDialog.Player( m.Id, $"{m.FirstName} {m.LastName}", m.Email, m.NoCharge, Member.DisplayMyNameEnabled && m.DisplayMyName, m.IsGuest ) ) ];
 	}
 }

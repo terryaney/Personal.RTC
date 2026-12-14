@@ -44,7 +44,7 @@ Closing time over bookings never cancels them by itself. `Pages/Admin/Seasons/Se
 - When no open time is left that day, a sentence leads either view: "Closed Thursday: Court resurfacing · reopens Friday, December 4", "Closed for the rest of the day: Power outage". A day out of season shows the sentence alone.
 
 ## Booking types and what the public sees
-A player's name shows publicly only when their **Display My Name on Reservations** flag is on and they were booked as a member at that site; guests' names never show.
+No member's name shows publicly for now: `Member.DisplayMyNameEnabled` is false, which hides the Display My Name switch on the member editor (its value is kept) and the booking picker's "Name shown publicly" note. Staff screens still show every name. When member sign-in comes, a name shows publicly only when the flag is enabled, the member's **Display My Name on Reservations** is on and they were booked as a member at that site; guests' names never show (Terry, 2026-12-13).
 
 | Type | Public sees | Staff see |
 |---|---|---|
@@ -144,7 +144,7 @@ Code: `Pages/Courts/_BookingDialog.cshtml`, `Scripts/rtc/booking-dialog.ts`, `Pa
 - A name opens a menu: **Cash** and **Credit** save at once (the name leaves the list, focus moves to the next), then **Open Booking** (a series date opens as Edit This One). The 2-minute refresh redraws it unless a menu is open.
 
 ## Drop-in classes (Who Showed Up)
-- A program with **Record Drop In Names** on (in its admin, beside Membership) is a drop-in class: its Class / Program bookings get a people icon beside the pencil that opens a slim **Record Who Showed Up** dialog with only the player picker. The main dialog and a new drop-in series show no player picker. Names (members or guests) belong to that one booking, never the series.
+- A program with **Record Drop In Names** on (in its admin, under Do Not List Class Publicly, above Cost and Membership) is a drop-in class: its Class / Program bookings get a people icon beside the pencil that opens a slim **Record Who Showed Up** dialog with only the player picker. The main dialog and a new drop-in series show no player picker. Names (members or guests) belong to that one booking, never the series. Turning the switch on shows **Maximum Drop-Ins** (1-200, blank for no limit; cleared when the switch is off): the most a class takes, which members' online reservations will obey once member sign-in exists; staff recording Who Showed Up aren't limited (Terry, 2026-12-13).
 - Staff record from the class day back to today minus 4, never before the class day; Admin any day (`BookingDialog.CanRecord`).
 - Each attendee owes the program's per-visit Price (member at the site) or Public Price (guest; Price when no Public Price). No court split, no added guest fee (RTC-10 question 11). Cash/Credit can be recorded for any attendee.
 - **Do Not List Class Publicly** (`SiteProgram.Hidden`) leaves the program out of public menus, Find a Program, site program lists, other-programs price lists and not-found suggestions; its page still works by direct link, and bookings can still pick it.
@@ -186,6 +186,7 @@ Code: `Pages/Admin/Programs/Services/AutoSchedule.cs`.
 Club > Reports, Admin only.
 - **Guest Audit:** one row per person who visited as a guest in Last 7 Days, Last 30 Days or All Guests (today's bookings count once started; future never), last-name order: contact, last visit, visits, fees waived, guest fees, paid and unpaid. Reservations and private lessons at both sites; moved-inside and closed-time bookings don't count. Uses the booking's `IsMember` and `GuestFeeCents`, so later memberships or merges can't hide a past visit. Search, 25 per page, CSV of all matches.
 - **Bookings CSV:** site plus Day, Current Week, Last Week, Current Month or Last Month. One row per player (one per booking without players): date, time, courts with moves, type, players, member/guest, Court Fee Pct and Court Fee, Visit Fee, Guest Fee, Payment Method (or Charge to Member / To Collect), ball machine columns, Closure Reason, Desk Notes, Booked By (the staff name from the staff list, else the email; "Import" for imported rows) and Booked On. Booking Count and Ball Machine Rentals count once per booking. "Cancelled by closure" rows aren't counted as played. A Totals row follows one empty line. Code: `Pages/Admin/Reports/Services/BookingsCsv.cs`.
+- **Booking Audit**, **CSV Export to Square** and **CSV Export to QuickBooks** are listed after these and open a modal saying they're still to come (Booking Audit: booking changes that lowered what a booking cost; the two exports: integration pending) (Terry, 2026-12-13).
 - The day sheet, Fees, Use and Ball Machine reports are ideas only, waiting on the club (RTC-10). Deleted bookings are gone; only `BookingAudit` remains.
 
 ## Screens
@@ -203,10 +204,9 @@ Club > Reports, Admin only.
 - **Multi-court display:** courts that aren't side by side (1 and 3) draw as separate blocks; moves read "moves to Court 3 at 4:30pm" / "moved from Court 4".
 
 ### Court display, `/courts/{site}/display`
-`Pages/Courts/Display.cshtml(.cs)`, `Services/CourtDisplay.cs`. A full-screen board for a desk monitor, no sign-in, no site layout, public names only, no 60/90 lines.
-- Style A, Court Floor: header "{Site} Courts", date and clock; each court drawn as a floor with Now left of the net (title, Court Display lines as white tags split on commas or semicolons, "Until 7pm", minutes left) and Later right of it; open time in optic yellow; a Closed court greyed. Crowded courts drop minutes left, then shrink text, then drop the lines.
-- Indoor's six fit the screen. **Outdoor Scroll:** six courts at a time (two rows of three), moving up a row every 30 seconds in a loop, with an up/down pager and dots at the right edge (a click restarts the timer).
-- Before opening, "Opens at 8am"; after close or on a closed day, "Closed for the Day", "Closed Today" or "Closed for the Season" with the next opening when known.
+`Pages/Courts/Display.cshtml(.cs)`, `Services/CourtDisplay.cs`. A full-screen board for a desk monitor, no sign-in, no site layout, no players' names, no 60/90 lines.
+- **Day Sheet** (Terry, 2026-12-13, replacing Court Floor): header "{Site} Courts", date, a key (Reservation, Permanent Court Time, Class / Program, Private Lesson, Closed) and the clock; under it the Full Schedule fitted to the screen with no scrolling: courts as columns, the day from opening to close in half-hour rows, hours labelled on the left. Each booking is a block in its type's colour with title, times, Court Display lines (split on commas or semicolons) and "with {instructor}" or a closure's reason; side-by-side courts with one booking share a block. Earlier today stays shown, dimmed; a green line marks now. **Labels only:** no players' names ever.
+- After close or on a closed day, "Closed for the Day", "Closed Today" or "Closed for the Season" with the next opening when known.
 - The server embeds today's courts as JSON; the script redraws, ticks the clock from club time and refetches every 2 minutes. A Full Screen button shows while the mouse moves; the pointer hides after 3 seconds.
 - **Preview:** signed-in Bookings staff may add `?date=yyyy-MM-dd` and `?at=16:15`; a yellow Preview chip shows. Ignored when signed out.
 - **Links:** for Bookings staff, "{court icon} Court Display" opens it in a new tab from the dashboard's Club row and each Home hero panel that shows See Court Availability.

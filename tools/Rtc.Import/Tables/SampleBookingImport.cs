@@ -69,8 +69,7 @@ public static class SampleBookingImport
 		T( "10:00", "11:30", BookingType.Reservation, null, 8, 9 ),
 		T( "13:00", "15:00", BookingType.PrivateLesson, null, 14 ),
 		T( "17:00", "18:30", BookingType.Reservation, null, 10 ),
-		T( "18:00", "20:30", BookingType.Program, "USTA League", 1, 2, 3, 4, 5, 6 ),
-		T( "18:00", "19:00", BookingType.Program, "Cardio-Tennis", 11, 12 )
+		T( "18:00", "20:30", BookingType.Program, "USTA League", 1, 2, 3, 4, 5, 6 )
 	];
 
 	public static async Task ImportAsync( IReadOnlyList<SeededMember> members, IReadOnlyDictionary<string, PctGroup> groups, IEnumerable<(int CourtId, DateOnly Date, int Slot)> keepFree, RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
@@ -113,14 +112,14 @@ public static class SampleBookingImport
 		{
 			var siteCourts = courts.Where( c => c.SiteId == site.Id ).ToDictionary( c => c.Number );
 			var sitePrograms = programs.Where( p => p.SiteId == site.Id ).ToList();
-			var juniorClasses = sitePrograms.Where( p => p.Slug is "junior-development" or "advanced-player-development" or "quickstart" ).ToList();
+			var classes = sitePrograms.Where( p => p.Slug is "junior-development" or "advanced-player-development" or "quickstart" or "cardio-tennis" ).ToList();
 			var siteLast = seasonEnds.TryGetValue( site.Id, out var seasonEnd ) && seasonEnd > last ? seasonEnd : last;
 			for ( var date = first; date <= siteLast; date = date.AddDays( 1 ) )
 			{
 				var day = hours.For( site.Id, date );
 				var playing = new List<(Member Member, TimeOnly Start, TimeOnly End)>();
 
-				foreach ( var template in ClassTemplates( site.Code, juniorClasses, date, siteCourts.Keys ).Concat( Templates( site.Code, date ) ) )
+				foreach ( var template in ClassTemplates( site.Code, classes, date, siteCourts.Keys ).Concat( Templates( site.Code, date ) ) )
 				{
 					if ( date > last && template.Type != BookingType.Program ) continue;
 					if ( Cut( template, day.Ranges ) is not { } cut ) continue;
@@ -248,6 +247,7 @@ public static class SampleBookingImport
 				( "quickstart", _, DayOfWeek.Saturday ) => [ 1, 2 ],
 				( "quickstart", _, _ ) => [ 4 ],
 				( "advanced-player-development", _, _ ) => [ 3, 4 ],
+				( "cardio-tennis", _, _ ) => [ 2 ],
 				_ => [ 1, 2, 3, 4 ]
 			};
 			var courtOrder = preferred.Concat( courts.Order() ).Distinct().ToArray();

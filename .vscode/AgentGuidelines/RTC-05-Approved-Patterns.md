@@ -121,7 +121,7 @@ Each pattern below is approved; build anything like it the same way and ask befo
 **Files:** `Scripts/admin/row-sort.ts`, `Pages/Admin/Services/RowOrder.cs`, `Pages/Admin/ProShop/Index.cshtml.cs` (`OnPostSortAsync`, `OnPostSortItemsAsync`)
 
 ## 18. Staff text: markdown, value tokens and Page Text
-- One renderer, `StaffText.Render( markdown, values, preview, pathBase )`: Markdig with raw HTML off; tokens `[name](value)` are replaced first, values backslash-escaped. Commands `[text](bold; italics; underline; color: red)`; links only `https`, `http`, `tel`, `mailto` and `/` paths; no pictures. Staff `#` headings render two levels down. Public staff text sits in `.rtc-text`.
+- One renderer, `StaffText.Render( markdown, values, preview, pathBase )`: Markdig with raw HTML off; tokens `[name](value)` are replaced first, values backslash-escaped. Commands `[text](bold; italics; underline; color: red)`; links only `https`, `http`, `tel`, `mailto` and `/` paths; no pictures. Staff `#` headings render two levels down. A `>` blockquote renders as `<blockquote class="rtc-callout">`, the green Please Take Note look (the Formatting pane's **Callout**); `callouts: false` keeps plain blockquotes for a pro's quotes-only Bio section (the sayings board). Public staff text sits in `.rtc-text`.
 - Token names: `{site}.site.{field}`, `{site}.dues.{key}.{field}`, `{site}.rates.{key}.{field}` (plus `.times`, `.times.mon`…, `.days`, `.days-full`), `{site}.{group}.name`, `{site}.{group}.{item}.{field}`; case-insensitive. Only rows with a Data Value Key appear. An unknown name, command or bad link blocks Save; a blank value is a reminder only.
 - Guards: `DataValues.LoadUsesAsync` and `UsedUnder` find uses; a used row's delete confirm names them, a used key can't change, and a group key can't be `dues`, `rates`, `site`, `indoor` or `outdoor`. Every value field shows `_UsageChip` (`UsageChip.Value`, `Usage( "name" )`) when used.
 - Editors: a text box with live preview (`data-staff-text`, `OnPostPreview` 400 ms after typing), Data Values and Formatting side panes (pattern 20); Insert fills the last-used box. Page Text blocks are fixed in `PageBlocks.All`, seeded empty per site. **Applied in What's New:** an editor can preview the public partial with the unsaved form merged in (`WhatsNewBuilder.BuildAsync( …, editing )`); a settings page behind a switch disables its fields when off and keeps their stored values.
@@ -298,7 +298,7 @@ Each pattern below is approved; build anything like it the same way and ask befo
 
 ## 45. Court display: a full-screen page drawn from JSON
 - A page that fits itself to the screen is drawn by script from JSON (initial and `Refresh` every 2 minutes), not server HTML with mirrored templates.
-- Public data only (`PublicBookingView`), no sign-in; the clock is the club's server time. `?date=`/`?at=` previews only for Bookings staff.
+- Public data only (`PublicBookingView`, without players' names), no sign-in; the clock is the club's server time. `?date=`/`?at=` previews only for Bookings staff.
 
 **Files:** `Pages/Courts/Display.cshtml(.cs)`, `Pages/Courts/Services/CourtDisplay.cs`, `Scripts/court-display.ts`
 

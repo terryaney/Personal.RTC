@@ -30,7 +30,8 @@ public static partial class ProBio
 			for ( var n = 2; !ids.Add( id ); n++ ) id = $"bio-{Slug( name )}-{n}";
 
 			var blocks = Markdown.Parse( text );
-			sections.Add( new Section( id, name, StaffText.Render( text, values, false, pathBase ).Html, blocks.Count > 0 && blocks.All( b => b is QuoteBlock ) ) );
+			var sayings = blocks.Count > 0 && blocks.All( b => b is QuoteBlock );
+			sections.Add( new Section( id, name, StaffText.Render( text, values, false, pathBase, callouts: !sayings ).Html, sayings ) );
 		}
 
 		foreach ( var line in ( bio ?? "" ).ReplaceLineEndings( "\n" ).Split( '\n' ) )

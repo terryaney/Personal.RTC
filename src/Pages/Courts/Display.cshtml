@@ -23,7 +23,7 @@
 </head>
 <body class="cd-body">
 	<div class="cd-stage" data-court-display="@Url.Page( "/Courts/Display", "Refresh", new { site = RouteData.Values[ "site" ], date = Model.View.Preview ? Model.View.Day : null } )">
-		<div class="cd cd-a" data-cd-board></div>
+		<div class="cd cd-b" data-cd-board></div>
 	</div>
 	<button type="button" class="cd-full" data-cd-full>Full Screen</button>
 	<script type="application/json" data-cd-data>@Html.Raw( JsonSerializer.Serialize( Model.View, JsonSerializerOptions.Web ) )</script>

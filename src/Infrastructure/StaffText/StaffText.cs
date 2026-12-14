@@ -38,7 +38,8 @@ public static partial class StaffText
 	/// <param name="values">Token values by name (any case); a null value is blank right now.</param>
 	/// <param name="preview">Marks problems in the HTML; the public page leaves them out.</param>
 	/// <param name="pathBase">Prefixed to links that start with <c>/</c>, e.g. <c>/rtc</c>.</param>
-	public static Result Render( string? markdown, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase = "" )
+	/// <param name="callouts">Renders each <c>&gt;</c> block as a green callout; false leaves plain blockquotes (a pro's sayings board).</param>
+	public static Result Render( string? markdown, IReadOnlyDictionary<string, string?> values, bool preview, string pathBase = "", bool callouts = true )
 	{
 		var problems = new List<Problem>();
 		var marks = new List<string>();
@@ -82,6 +83,14 @@ public static partial class StaffText
 		foreach ( var heading in document.Descendants<HeadingBlock>() )
 		{
 			heading.Level = Math.Min( heading.Level + 2, 6 );
+		}
+
+		if ( callouts )
+		{
+			foreach ( var quote in document.Descendants<QuoteBlock>() )
+			{
+				quote.GetAttributes().AddClass( "rtc-callout" );
+			}
 		}
 
 		using var writer = new StringWriter( CultureInfo.InvariantCulture );

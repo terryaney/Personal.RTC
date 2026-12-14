@@ -49,6 +49,9 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 
 # Low
 
+## Court display: Court Floor style (Terry, 2026-12-13)
+The first built Court display drew each court as a floor (what's on now left of the net, Later and open times right of it, open in optic yellow), with **Outdoor Scroll** for Outdoor's 14 courts (six on screen, a row of three every 30 seconds, a pager). Replaced by the Day Sheet. Bringing it back: restore `Scripts/court-display.ts`, its `rtc.css` block and `CourtDisplay.View.Scroll` from the commit before the Day Sheet; the design is style A in `Prototypes/court-display.html`.
+
 ## Payment notifications (Terry, 2026-11-28)
 **Not built.** When staff sign in with the Bookings role, the site may ask the browser's permission to show notifications. Then, for a booking with a player not yet paid, it notifies 15 minutes and again 5 minutes before the booking ends, naming the players and the court, so the desk catches them before they leave. The Payment Needed callout above Open Times and the Full Schedule stays the main signal.
 

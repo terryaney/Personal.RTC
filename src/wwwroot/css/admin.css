@@ -1514,6 +1514,17 @@ main h2.h5 {
 	margin-top: 0;
 }
 
+:is(.admin-text-preview-body, .admin-history-preview) blockquote.rtc-callout {
+	margin: 0 0 1rem;
+	padding: 1rem 1.25rem;
+	background: #e4f3df;
+	border-left: 6px solid var(--rtc-green);
+}
+
+:is(.admin-text-preview-body, .admin-history-preview) blockquote.rtc-callout > :last-child {
+	margin-bottom: 0;
+}
+
 .staff-text-problem {
 	padding: 0 .2em;
 	border-radius: .2rem;

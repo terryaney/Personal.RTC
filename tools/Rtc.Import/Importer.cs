@@ -53,6 +53,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 
 		EventPhotoImport.Import( importOptions.Value.EventPhotosPath, dataPath, db, report );
 		await db.SaveChangesAsync( cancellationToken );
+		await MemberSeed.SeedTerryAsync( db, report, cancellationToken );
 
 		if ( importOptions.Value.SampleData )
 		{

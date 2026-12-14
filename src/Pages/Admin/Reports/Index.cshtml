@@ -2,6 +2,12 @@
 @model Rtc.Web.Pages.Admin.Reports.IndexModel
 @{
 	ViewData[ "Title" ] = Rtc.Web.Pages.Admin.Reports.IndexModel.Title;
+	var pending = new (string Id, string Name, string Description, string Message)[]
+	{
+		( "report-booking-audit", "Booking Audit", "Booking changes that lowered what a booking cost, for review.", "The Booking Audit is still to be implemented." ),
+		( "report-square", "CSV Export to Square", "Payments in Square's import format.", "Square integration is pending." ),
+		( "report-quickbooks", "CSV Export to QuickBooks", "Payments in QuickBooks' import format.", "QuickBooks integration is pending." )
+	};
 }
 <div class="admin-table-card">
 	<table class="admin-table">
@@ -12,6 +18,29 @@
 		</tr><tr>
 			<td><a asp-page="/Admin/Reports/GuestAudit" asp-route-site="club" class="admin-row-link">Guest Audit</a></td>
 			<td>Guest visits and guest fees, grouped by person, for the weekly audit.</td>
-		</tr></tbody>
+		</tr>
+		@foreach ( var report in pending )
+		{
+			<tr>
+				<td><a href="#@report.Id" role="button" class="admin-row-link" data-bs-toggle="modal" data-bs-target="#@report.Id">@report.Name</a></td>
+				<td>@report.Description</td>
+			</tr>
+		}
+		</tbody>
 	</table>
 </div>
+@foreach ( var report in pending )
+{
+	<div class="modal fade" id="@report.Id" tabindex="-1" aria-labelledby="@report.Id-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h2 id="@report.Id-title" class="modal-title fs-5">@report.Name</h2>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body"><p class="mb-0">@report.Message</p></div>
+				<div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button></div>
+			</div>
+		</div>
+	</div>
+}
