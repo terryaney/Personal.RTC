@@ -299,6 +299,51 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		return await CloseNow.ReopenAsync( db, row, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ? new NoContentResult() : NotFound();
 	}
 
+	public const string RainPlanDemoReason = "All lessons moved to Indoor Site due to rain.";
+
+	/// <summary>Demo only: today's Rain Plan closure is saved, so the staff menu offers End Rain Plan.</summary>
+	public bool RainPlanOn { get; private set; }
+
+	/// <summary>Demo only (RTC-11 "Rain plan"): closes Outdoor 8am-12pm today with the rain reason, then shows Home.</summary>
+	public async Task<IActionResult> OnPostRainPlanAsync( string site )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SiteAsync( Admin.AdminSite.Outdoor ) is not { } outdoor ) return NotFound();
+
+		var today = DateOnly.FromDateTime( ClubTime.Now( time ) );
+
+		if ( !await RainPlanQuery( today ).AnyAsync() )
+		{
+			db.SiteExceptions.Add( new SiteException
+			{
+				SiteId = outdoor.Id,
+				Kind = SiteExceptionKind.Closed,
+				FirstDate = today,
+				LastDate = today,
+				Opens = new TimeOnly( 8, 0 ),
+				Closes = new TimeOnly( 12, 0 ),
+				Reason = RainPlanDemoReason
+			} );
+			await db.SaveChangesAsync();
+		}
+
+		return LocalRedirect( "~/" );
+	}
+
+	/// <summary>Demo only: deletes today's Rain Plan closure, then shows Home.</summary>
+	public async Task<IActionResult> OnPostEndRainPlanAsync( string site )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+
+		db.SiteExceptions.RemoveRange( await RainPlanQuery( DateOnly.FromDateTime( ClubTime.Now( time ) ) ).ToListAsync() );
+		await db.SaveChangesAsync();
+
+		return LocalRedirect( "~/" );
+	}
+
+	private IQueryable<SiteException> RainPlanQuery( DateOnly today ) =>
+		db.SiteExceptions.Where( e => e.Site.Code == Admin.AdminSite.Outdoor && e.FirstDate == today && e.Reason == RainPlanDemoReason );
+
 	/// <summary>Admin changes bookings on any past day; other staff only in the last <see cref="BookingDialog.StaffPastDays"/>.</summary>
 	private bool IsAdmin => User.IsInRole( nameof( StaffRole.Admin ) );
 
@@ -377,6 +422,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		{
 			CanReopen = await CloseNow.IsClosedAsync( db, row.Id, today );
 			CanCloseNow = !CanReopen && day.Hours.Ranges.Any( r => r.Closes > TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( BookingDialog.CurrentSlot( now ) ) ) );
+			RainPlanOn = row.Code == Admin.AdminSite.Indoor && await RainPlanQuery( today ).AnyAsync();
 		}
 		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
 

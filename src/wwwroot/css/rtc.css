@@ -1190,6 +1190,75 @@ a.rtc-di-act:hover,
 	height: 1.05rem;
 }
 
+/* Demo hack: rain alert icon, remove with the real Rain plan (RTC-11 "Rain plan") */
+.rtc-alert .rtc-alert-rain {
+	position: relative;
+	display: inline-block;
+	flex: none;
+	width: 1.7rem;
+	height: 1.7rem;
+	background: var(--rtc-navy);
+	border-radius: .4rem;
+	--rtc-icon-cloud: #b8c0c8;
+	--rtc-icon-rain: #4da6ff;
+	--rtc-icon-bolt: #ffd400;
+}
+
+.rtc-alert .rtc-alert-rain svg {
+	position: absolute;
+	inset: .2rem;
+	width: 1.3rem;
+	height: 1.3rem;
+}
+
+.rtc-alert .rtc-alert-rain .is-cloud {
+	--rtc-icon-rain: transparent;
+}
+
+.rtc-alert .rtc-alert-rain .is-drops {
+	--rtc-icon-cloud: transparent;
+	opacity: 0;
+}
+
+.rtc-alert .rtc-alert-rain .is-bolt {
+	opacity: 0;
+}
+
+/* !important beats the global prefers-reduced-motion rule, so the demo always animates. */
+.rtc-alert .rtc-alert-rain .is-cloud {
+	animation: rtc-rain-cloud 16s step-end infinite !important;
+}
+
+.rtc-alert .rtc-alert-rain .is-drops {
+	animation: rtc-rain-drops 16s step-end infinite !important;
+}
+
+.rtc-alert .rtc-alert-rain .is-bolt {
+	animation: rtc-rain-bolt 16s step-end infinite !important;
+}
+
+@keyframes rtc-rain-cloud {
+	0% { opacity: 1; }
+	62.5% { opacity: 0; }
+	75% { opacity: 1; }
+	87.5%, 100% { opacity: 0; }
+}
+
+@keyframes rtc-rain-drops {
+	0% { opacity: 0; clip-path: inset(0 62.5% 0 0); }
+	12.5% { opacity: 1; clip-path: inset(0 62.5% 0 0); }
+	25% { opacity: 1; clip-path: inset(0 38% 0 0); }
+	37.5% { opacity: 1; clip-path: inset(0); }
+	50%, 100% { opacity: 0; clip-path: inset(0); }
+}
+
+@keyframes rtc-rain-bolt {
+	0% { opacity: 0; }
+	62.5% { opacity: 1; }
+	75% { opacity: 0; }
+	87.5%, 100% { opacity: 1; }
+}
+
 .rtc-announce.rtc-alert > .rtc-announce-line {
 	background: var(--rtc-optic);
 }

@@ -2,8 +2,17 @@
 <div class="rtc-announce rtc-alert" role="region" aria-label="Schedule alerts">
 	@foreach ( var line in Model )
 	{
+		@* Demo hack, remove with the real Rain plan (RTC-11 "Rain plan"). *@
+		var rain = System.Text.RegularExpressions.Regex.IsMatch( $"{line.Title} {line.Text}", @"\brain\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase );
 		<div class="rtc-announce-line">
-			<span class="rtc-alert-lead"><svg aria-hidden="true"><use href="#rtc-i-calendar" /></svg>Alert:</span>
+			@if ( rain )
+			{
+				<span class="rtc-alert-lead"><span class="rtc-alert-rain" aria-hidden="true"><svg class="is-cloud"><use href="#rtc-i-cloud-rain" /></svg><svg class="is-drops"><use href="#rtc-i-cloud-rain" /></svg><svg class="is-bolt"><use href="#rtc-i-cloud-bolt" /></svg></span>Alert:</span>
+			}
+			else
+			{
+				<span class="rtc-alert-lead"><svg aria-hidden="true"><use href="#rtc-i-calendar" /></svg>Alert:</span>
+			}
 			<div class="rtc-announce-text">
 				<strong>@line.Title</strong>
 				@if ( line.Text is not null )
