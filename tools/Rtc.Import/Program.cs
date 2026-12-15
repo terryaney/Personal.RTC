@@ -32,8 +32,8 @@ using var scope = host.Services.CreateScope();
 
 if ( closureOnly )
 {
-	var dates = await BookingClosureDemo.SeedAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
-	Console.WriteLine( $"Bookings CSV demo: Indoor, {string.Join( ", ", dates.Select( date => $"{date:yyyy-MM-dd}" ) )}." );
+	await BookingClosureDemo.SeedAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
+	Console.WriteLine( "Demo reservations added at Indoor." );
 }
 else if ( householdsOnly )
 {

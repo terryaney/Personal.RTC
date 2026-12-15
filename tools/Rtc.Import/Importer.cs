@@ -46,6 +46,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		UpdateImport.Import( source, events, media, db, report );
 		WhatsNewImport.Import( importOptions.Value.WhatsNewPhotosPath, importOptions.Value.FlyersPath, dataPath, db, report );
 		SiteProgramImport.Import( source, sites, db, report );
+		BigCatsGroupSeed.Seed( sites, db, report );
 		ClubSettingsSeed.Seed( db, report );
 		PageTextSeed.Seed( sites, db, report );
 
@@ -73,9 +74,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 			}
 			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
-			var closureDates = await BookingClosureDemo.SeedAsync( db, cancellationToken );
-			var closureReport = report.Table( "Bookings CSV demo", closureDates.Count, "Site", "Date", "Status" );
-			foreach ( var date in closureDates ) closureReport.Row( "Indoor", date, "Cancelled by closure" );
+			await BookingClosureDemo.SeedAsync( db, cancellationToken );
 		}
 
 		var reportPath = Path.Combine( dataPath, "import-report.md" );

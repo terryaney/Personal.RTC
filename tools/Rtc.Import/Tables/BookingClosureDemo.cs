@@ -4,28 +4,23 @@ namespace Rtc.Import.Tables;
 
 internal static class BookingClosureDemo
 {
-	private const string Reason = "Court maintenance";
-
 	/// <summary>The club presentation's day, when bookings can be made (Terry, 2026-12-13).</summary>
 	internal static readonly DateOnly DemoDate = new( 2026, 12, 15 );
 
-	/// <summary>The day after the presentation, closed 8:00-9:00am over a sample reservation (Terry, 2026-12-13).</summary>
+	/// <summary>The day after the presentation; Terry adds an 8:00-9:00am closure over its sample reservation live in the demo (2026-12-14).</summary>
 	private static readonly DateOnly ClosureDate = DemoDate.AddDays( 1 );
 
 	private static readonly TimeOnly Opens = new( 8, 0 );
-	private static readonly TimeOnly Closes = new( 9, 0 );
 	private static readonly TimeOnly GuestStart = new( 10, 0 );
 
 	/// <summary>Presentation demo: reservations in later weeks of Drill and Play Session 4 (Tue Court 3, Wed Court 4), so Schedule Session lists conflicts while the first week's courts stay open to pick (Terry, 2026-12-14).</summary>
 	private static readonly (DateOnly Date, int Court)[] Conflicts = [ ( new( 2027, 1, 19 ), 3 ), ( new( 2027, 1, 27 ), 4 ) ];
 	private static readonly TimeOnly ConflictStart = new( 18, 0 );
 
-	/// <returns>The closure's date.</returns>
-	internal static async Task<IReadOnlyList<DateOnly>> SeedAsync( RtcDbContext db, CancellationToken token )
+	internal static async Task SeedAsync( RtcDbContext db, CancellationToken token )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync( token );
 		var site = await db.Sites.SingleAsync( s => s.Code == "indoor", token );
-		if ( await db.SiteExceptions.AnyAsync( e => e.SiteId == site.Id && e.Reason == Reason && e.FirstDate == ClosureDate, token ) ) return [ ClosureDate ];
 
 		var now = ClubTime.Now( TimeProvider.System );
 		var courts = await db.Courts.Where( c => c.SiteId == site.Id && c.Active ).OrderBy( c => c.Number ).ToListAsync( token );
@@ -55,15 +50,13 @@ internal static class BookingClosureDemo
 		}
 
 		guests[ 0 ].Phone ??= "507-555-0142";
-		await AddAsync( ClosureDate, Opens, guests[ 0 ], true, "Sample reservation left in closed time." );
+		await AddAsync( ClosureDate, Opens, guests[ 0 ], true, "Sample reservation for the closure demo." );
 		await AddAsync( ClosureDate, GuestStart, guests[ 1 % guests.Count ], false, "Sample guest fee to collect." );
 		await AddAsync( DemoDate, GuestStart, guests[ 2 % guests.Count ], false, "Sample guest fee to collect." );
 		foreach ( var (date, court) in Conflicts )
 			await AddAsync( date, ConflictStart, member, false, "Demo: conflicts with Drill and Play Session 4.", court, true );
-		db.SiteExceptions.Add( new SiteException { Site = site, FirstDate = ClosureDate, LastDate = ClosureDate, Opens = Opens, Closes = Closes, Kind = SiteExceptionKind.Closed, Reason = Reason } );
 
 		await db.SaveChangesAsync( token );
 		await transaction.CommitAsync( token );
-		return [ ClosureDate ];
 	}
 }

@@ -10,10 +10,10 @@ Tuesday, Dec 15. One hour: about 48 minutes of demo, 12 of questions. Audience: 
 3. **Phone:** open the printed **Add a Club Photo** URL, sign in as Admin, then add `?occurrence=10` (the Christmas party) to it.
 4. **Screens:** old site on the USB monitor ([old Home](https://www.rochestertennis.com/rtc), its APD page), new site on the laptop.
 5. **Laptop, signed in as Admin, tabs in order:** [Home](http://localhost:5064/), [APD](http://localhost:5064/indoor/programs/advanced-player-development), admin What's New, admin Events, [Full Schedule](http://localhost:5064/courts/indoor/schedule), a second browser profile (or private window) for the member sign-in.
-6. **Have ready:** the Fall Shout Out text from `.vscode\DemoScript\FallShoutOut.md`, the APD banner text from `.vscode\DemoScript\APD-DropIn.md`, and the flyer `.vscode\PhotoImports\Flyers\Christmas-2026.jpg`.
+6. **Have ready:** the Fall Shout Out text from `.vscode\DemoScript\FallShoutOut.md`, and the APD banner text from `.vscode\DemoScript\APD-DropIn.md`.
 7. **Banner and alert strips** change every 10 seconds only with Windows Animation effects On; keep the mouse off them.
 
-**What the import gives you:** the Christmas Tennis Party on Dec 18 with no promotion, the Fall Shout Out images in Media with no update, the ADP Drop Ins flyer with no banner, a guest fee to collect today and tomorrow, a "Court maintenance" closure 8:00-9:00am tomorrow over a sample reservation, demo reservations 6:00-7:00pm on Court 3 Tue Jan 19 and Court 4 Wed Jan 27 for the Drill and Play Session 4 conflicts, Boot Camp with Maximum Drop-Ins 8, and members Terry Aney and Tom Aney (tom.aney@gmail.com), No Charge at both sites.
+**What the import gives you:** the Christmas Tennis Party on Dec 18 with its thumbnail and a Flyer that opens the event promotion (Dec 14-18, first in What's New), the Fall Shout Out images in Media with no update, the ADP Drop Ins flyer with no banner, a guest fee to collect today and tomorrow, a sample reservation 8:00-9:00am tomorrow for the court maintenance closure you add live, demo reservations 6:00-7:00pm on Court 3 Tue Jan 19 and Court 4 Wed Jan 27 for the Drill and Play Session 4 conflicts, Boot Camp with Maximum Drop-Ins 8, Big Cat's Group (Indoor Sundays 2:30-4:00pm on Courts 3-4, $15 per visit, no membership, Maximum Drop-Ins 12), and members Terry Aney and Tom Aney (tom.aney@gmail.com), No Charge at both sites.
 
 ## Running order
 | Clock | Min | Segment |
@@ -72,11 +72,10 @@ Old APD page on the USB monitor, new [APD](http://localhost:5064/indoor/programs
 - Then, APD Drop Ins row menu: **Show On Banner**: paste the text, link text and `tel:` link from `APD-DropIn.md`. 
 - Refresh Home: two new banners take turns, and the APD one dials the desk from a phone.
 
-**c. Promote the Christmas party (3 min), Say:** "Let's add promotion for the Christmas party.  All promotions automatically turn off the day before the event, when the event gets its own Today and Tomorrow card."
+**c. Christmas party promotion (3 min), Say:** "Here's the promotion for the Christmas party.  All promotions automatically turn off the day before the event, when the event gets its own Today and Tomorrow card."
 
-- Upload `Christmas-2026.jpg`
-- Pick: **Flyer that opens the event**
-- Save. Home: the flyer is in What's New and opens the event.
+- Home: the `Christmas-2026.jpg` flyer is first in What's New and opens the event.
+- What's New admin: open the promotion to show **Flyer that opens the event**.
 
 **d. Tomorrow and Today (3 min).** Signed-in staff can preview any public page on another date:
 - [/?date=2026-12-17](http://localhost:5064/?date=2026-12-17): the **Tomorrow** card for the Christmas party, and its What's New promotion is gone.
@@ -167,5 +166,5 @@ Ask first; these decide what gets built next.
 Every demo-only difference. Each stays until you tell Claude to remove it.
 - **Timers:** banner and alert strips change every 10 seconds, normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`); court page refresh and member reservation alerts every minute, normal is 2 (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
 - **Presentation menu** (Admin, per browser): **User Merge Support** and **Full Membership**: ship on, ship off, or remove the switch.
-- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:SampleData` (mock members, 14 days of bookings, Boot Camp's Maximum Drop-Ins 8, the court maintenance closure, the Drill and Play Session 4 conflicts, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
+- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:SampleData` (mock members, 14 days of bookings, Boot Camp's Maximum Drop-Ins 8, the reservation for the live court maintenance closure, the Drill and Play Session 4 conflicts, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
 - Ask the club for the final member file (RTC-10). When all of these are done, re-import once.

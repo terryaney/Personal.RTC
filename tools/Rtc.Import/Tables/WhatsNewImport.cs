@@ -34,6 +34,13 @@ public static class WhatsNewImport
 	private static readonly Added[] fromTerry =
 	[
 		new(
+			EventImport.ChristmasPartyTitle,
+			new DateOnly( 2026, 12, 14 ),
+			EventImport.ChristmasPartyDate,
+			[ new( "Christmas-2026.jpg", MediaFolder.FlyersCode, EventImport.ChristmasPartyTitle, EventFlyer: true ) ],
+			UpdateImageStyle.FlyerLink,
+			Promotes: ( EventImport.ChristmasPartyTitle, EventImport.ChristmasPartyDate ) ),
+		new(
 			"Legend Alert!",
 			new DateOnly( 2026, 11, 30 ),
 			new DateOnly( 2026, 12, 30 ),
@@ -93,6 +100,7 @@ public static class WhatsNewImport
 	/// <summary>What's New's order as Terry dragged it; an update not named keeps the import's order after these.</summary>
 	private static readonly string[] order =
 	[
+		EventImport.ChristmasPartyTitle,
 		"ADP Drop Ins",
 		"State Champs!!!!",
 		"Court Reservations",
@@ -169,6 +177,10 @@ public static class WhatsNewImport
 			file.Focus = image.Focus;
 			table.Moved( image.File, image.Caption ?? image.File, "Media only: Terry adds its update in the club presentation (Terry, 2026-12-13)" );
 		}
+
+		var party = db.EventOccurrences.Local.Single( o => o.Event.Title == EventImport.ChristmasPartyTitle && o.FirstDate == EventImport.ChristmasPartyDate );
+		party.Image = MediaImport.AddFile( "Christmas-2026.Thumb.jpg", folders[ MediaFolder.FlyersCode ], EventImport.ChristmasPartyTitle, flyersPath, dataPath, db, media );
+		table.Moved( "Christmas-2026.Thumb.jpg", EventImport.ChristmasPartyTitle, "The party's thumbnail (Terry, 2026-12-14)" );
 
 		var ordered = db.Updates.Local
 			.OrderBy( u => Array.IndexOf( order, u.Title ) is var i and >= 0 ? i : order.Length )
