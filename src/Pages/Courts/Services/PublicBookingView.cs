@@ -11,7 +11,9 @@ namespace Rtc.Web.Pages.Courts;
 /// <param name="Reason">A Closed court's reason; null otherwise.</param>
 /// <param name="Display">A Class / Program's Court Display line; null otherwise.</param>
 /// <param name="BallMachine">A reservation using a ball machine.</param>
-public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, string? Reason, string? Display = null, bool BallMachine = false )
+/// <param name="Spots">A drop-in class with a Maximum Drop-Ins: "3 of 8 spots filled"; null otherwise.</param>
+/// <param name="DropIn">A class of a program that records drop-in names.</param>
+public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, string? Reason, string? Display = null, bool BallMachine = false, string? Spots = null, bool DropIn = false )
 {
 	/// <returns>The site's bookings holding a court on <paramref name="date"/>, by court and start; cancelled and moved-inside bookings are left out.</returns>
 	public static async Task<IReadOnlyList<PublicBookingView>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
@@ -31,7 +33,10 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 				s.Booking.CourtDisplay,
 				s.Booking.Instructor,
 				s.Booking.Reason,
-				s.Booking.BallMachine
+				s.Booking.BallMachine,
+				DropIn = s.Booking.Type == BookingType.Program && s.Booking.SiteProgram != null && s.Booking.SiteProgram.RecordDropInNames,
+				Cap = s.Booking.SiteProgram != null ? s.Booking.SiteProgram.MaxDropIns : null,
+				Count = s.Booking.Players.Count
 			} )
 			.ToListAsync();
 
@@ -54,7 +59,9 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 			r.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( r.Instructor ) ? r.Instructor : null,
 			r.Type == BookingType.Closed && !string.IsNullOrWhiteSpace( r.Reason ) ? r.Reason : null,
 			r.Type == BookingType.Program && !string.IsNullOrWhiteSpace( r.CourtDisplay ) ? r.CourtDisplay : null,
-			r.Type == BookingType.Reservation && r.BallMachine
+			r.Type == BookingType.Reservation && r.BallMachine,
+			r.DropIn && r.Cap is { } cap ? $"{r.Count} of {cap} spots filled" : null,
+			r.DropIn
 		) ) ];
 	}
 }

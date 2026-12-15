@@ -57,9 +57,22 @@ function place( submenu: HTMLElement ): void {
 	if ( !panel || !isFlyout( panel ) ) return;
 
 	submenu.classList.remove( "is-left" );
-	if ( panel.offsetParent !== null && panel.getBoundingClientRect().right > document.documentElement.clientWidth ) {
-		submenu.classList.add( "is-left" );
+	panel.style.removeProperty( "translate" );
+	panel.style.removeProperty( "max-height" );
+	panel.style.removeProperty( "overflow-y" );
+	if ( panel.offsetParent === null ) return;
+
+	if ( panel.getBoundingClientRect().right > document.documentElement.clientWidth ) submenu.classList.add( "is-left" );
+
+	const gap = 8;
+	const room = document.documentElement.clientHeight - gap * 2;
+	const rect = panel.getBoundingClientRect();
+	if ( rect.height > room ) {
+		panel.style.maxHeight = `${ room }px`;
+		panel.style.overflowY = "auto";
 	}
+	const below = rect.top + Math.min( rect.height, room ) - ( document.documentElement.clientHeight - gap );
+	if ( below > 0 ) panel.style.translate = `0 -${ Math.min( below, rect.top - gap ) }px`;
 }
 
 function panelOf( submenu: HTMLElement ): HTMLElement | null {

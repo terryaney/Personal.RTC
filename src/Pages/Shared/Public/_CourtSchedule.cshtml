@@ -30,7 +30,7 @@
 		}
 		@foreach ( var block in Model.Blocks )
 		{
-			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.CutTop ? "is-cut-top" : null ) @( block.CutBottom ? "is-cut-bottom" : null ) @( block.Covered ? "is-covered" : null ) @( block.Shade ? "is-shade" : null ) @( block.Part ? "is-part" : null ) @( block.Part && block.ColumnEnd < Model.Courts.Count + 2 ? "is-part-r" : null ) @( block.RowEnd - block.Row == 1 ? "is-short" : null ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null ) @( block.AttendId is null ? null : "has-attend" )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.BallMachine ? " · w/ball machine" : "" )@( block.Repeats ? " · repeats weekly" : "" )">
+			<div class="rtc-bk rtc-bk--@block.Kind @( block.Booking is null ? null : "is-open" ) @( block.CutTop ? "is-cut-top" : null ) @( block.CutBottom ? "is-cut-bottom" : null ) @( block.Covered ? "is-covered" : null ) @( block.Shade ? "is-shade" : null ) @( block.Part ? "is-part" : null ) @( block.Part && block.ColumnEnd < Model.Courts.Count + 2 ? "is-part-r" : null ) @( block.RowEnd - block.Row == 1 ? "is-short" : null ) @( block.Names ? "has-names" : null ) @( block.Drags ? "is-drag" : null ) @( block.AttendId is null && !( block.Call && Model.Call is not null ) ? null : "has-attend" )" data-drag="@block.Booking" data-book-say="@block.Say" style="--court-start:@block.Column;--court-end:@block.ColumnEnd;grid-row:@block.Row / @block.RowEnd" title="@block.Title@( block.Who is null ? "" : $" - {block.Who}" ), @block.Times@( block.BallMachine ? " · w/ball machine" : "" )@( block.Repeats ? " · repeats weekly" : "" )">
 				@if ( block.Shade )
 				{
 				}
@@ -60,6 +60,10 @@
 						_ => ( "I Am Coming", "rtc-i-join" )
 					};
 					<button type="button" class="rtc-bk-edit rtc-bk-attend" data-attend="@attend" data-attend-state="@block.Attend" data-attend-title="@block.Title" data-attend-times="@block.Times" data-attend-counts="@( block.AttendCounts ? "1" : "0" )" disabled="@( block.Attend == Rtc.Web.Pages.Courts.MemberBookings.AttendFull )" aria-label="@attendLabel: @block.Title, @block.Times" title="@attendLabel"><svg class="@attendIcon" aria-hidden="true"><use href="#@attendIcon" /></svg></button>
+				}
+				else if ( block.Call && Model.Call is { } call && !block.Shade )
+				{
+					<a class="rtc-bk-edit rtc-bk-attend" href="@call" aria-label="Call the desk: @block.Title, @block.Times" title="Call the Desk"><svg class="rtc-i-phone" aria-hidden="true"><use href="#rtc-i-phone" /></svg></a>
 				}
 				@if ( !block.Shade )
 				{

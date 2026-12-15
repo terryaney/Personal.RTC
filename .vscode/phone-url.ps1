@@ -26,6 +26,6 @@ if ( ( Get-NetConnectionProfile -InterfaceIndex $net.InterfaceIndex ).NetworkCat
 $url = "http://$($net.IPv4Address.IPAddress | Select-Object -First 1):$Port"
 Write-Host ''
 Write-Host 'PHONE URL (phone on the same Wi-Fi as this laptop):' -ForegroundColor Green
-Write-Host "$url/" -ForegroundColor Green
+Write-Host "$url/?date=2026-12-18" -ForegroundColor Green
 Write-Host "Add a Club Photo: $url/admin/club/media/add" -ForegroundColor Green
 Write-Host ''

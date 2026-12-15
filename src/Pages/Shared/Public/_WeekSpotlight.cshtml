@@ -6,24 +6,33 @@
 }
 <div class="rtc-head rtc-week-sub"><h2>@Model.Heading</h2></div>
 <article class="rtc-ev-tile rtc-week-spot @( tile.Theme == EventTheme.None ? null : $"rtc-theme-{EventThemeArt.Slug( tile.Theme )}" )" aria-labelledby="@id">
-	<figure class="rtc-ev-photo">
-		@if ( tile.SiteTag is not null )
-		{
-			<span class="rtc-ev-site"><span class="rtc-site-tag @( tile.IsIndoor ? null : "rtc-site-tag--outdoor" )">@tile.SiteTag</span></span>
-		}
-		@if ( tile.Photo is not null )
-		{
-			<img src="@Url.Content( tile.Photo.ThumbUrl )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( tile.Photo.Focus )" />
-		}
-		else
-		{
-			<partial name="Public/_EventCourt" model="@( new EventCourt( tile.IsIndoor, false ) )" />
-		}
-	</figure>
+	@if ( Model.Shot is { } shot )
+	{
+		<div class="rtc-week-recap-photo">
+			<partial name="Public/_PhotoShot" model="shot" />
+			@if ( shot.Count > 1 )
+			{
+				<span class="rtc-week-recap-more" aria-hidden="true">+@( shot.Count - 1 )</span>
+			}
+		</div>
+	}
+	else
+	{
+		<figure class="rtc-ev-photo">
+			@if ( tile.Photo is not null )
+			{
+				<img src="@Url.Content( tile.Photo.ThumbUrl )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( tile.Photo.Focus )" />
+			}
+			else
+			{
+				<partial name="Public/_EventCourt" model="@( new EventCourt( tile.IsIndoor, false ) )" />
+			}
+		</figure>
+	}
 	<div class="rtc-week-spot-body">
 		@EventThemeArt.TitleRule( tile.Theme )
 		<h4 id="@id">@EventThemeArt.Icon( tile.Theme )<a href="@Url.Content( tile.Path )">@tile.Title</a></h4>
-		<p class="rtc-ev-tile-when">@tile.Flag.Days &middot; @( tile.When ?? tile.Flag.Weekdays )</p>
+		<p class="rtc-ev-tile-when">@tile.Flag.Days &middot; @( tile.When ?? tile.Flag.Weekdays )@if ( tile.SiteTag is not null ) {<text> &middot; @tile.SiteTag Site</text>}</p>
 		@if ( tile.Who is not null )
 		{
 			<p>For @tile.Who</p>

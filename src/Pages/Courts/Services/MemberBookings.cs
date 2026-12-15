@@ -80,7 +80,6 @@ public static class MemberBookings
 			if ( !mine.TryGetValue( item.BookingId, out var b ) ) return item;
 
 			var open = NotStarted( day.Date, b.Start, now );
-			var spots = b.DropIn && b.Cap is { } cap ? b.Count >= cap ? "Group Full" : $"{b.Count} of {cap} spots filled" : null;
 			var attend = !b.DropIn || !open ? null
 				: b.Playing ? AttendLeave
 				: b.Cap is { } most && b.Count >= most ? AttendFull
@@ -88,7 +87,7 @@ public static class MemberBookings
 
 			return item with
 			{
-				Who = CourtSchedule.Join( item.Who, b.Playing ? member.Name : null, spots ),
+				Who = CourtSchedule.Join( item.Who, b.Playing ? member.Name : null ),
 				Mine = b.Created && b.Type == BookingType.Reservation && open,
 				Attend = attend,
 				AttendCounts = attend == AttendLeave && MemberBooking.CancelCounts( b.Added, day.Date, b.Start, now ),

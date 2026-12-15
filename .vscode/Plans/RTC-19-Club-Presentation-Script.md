@@ -13,7 +13,7 @@ Tuesday, Dec 15. One hour: about 48 minutes of demo, 12 of questions. Audience: 
 6. **Have ready:** the Fall Shout Out text from `.vscode\DemoScript\FallShoutOut.md`, the APD banner text from `.vscode\DemoScript\APD-DropIn.md`, and the flyer `.vscode\PhotoImports\Flyers\Christmas-2026.jpg`.
 7. **Banner and alert strips** change every 10 seconds only with Windows Animation effects On; keep the mouse off them.
 
-**What the import gives you:** the Christmas Tennis Party on Dec 18 with no promotion, the Fall Shout Out images in Media with no update, the ADP Drop Ins flyer with no banner, a guest fee to collect today and tomorrow, a "Court maintenance" closure 8:00-9:00am tomorrow over a sample reservation, John's 4.5 Group (Demo) Tuesdays 5:30pm, and members Terry Aney and Tom Aney (tom.aney@gmail.com), No Charge at both sites.
+**What the import gives you:** the Christmas Tennis Party on Dec 18 with no promotion, the Fall Shout Out images in Media with no update, the ADP Drop Ins flyer with no banner, a guest fee to collect today and tomorrow, a "Court maintenance" closure 8:00-9:00am tomorrow over a sample reservation, demo reservations 6:00-7:00pm on Court 3 Tue Jan 19 and Court 4 Wed Jan 27 for the Drill and Play Session 4 conflicts, Boot Camp with Maximum Drop-Ins 8, and members Terry Aney and Tom Aney (tom.aney@gmail.com), No Charge at both sites.
 
 ## Running order
 | Clock | Min | Segment |
@@ -48,55 +48,97 @@ Scroll the new Home once, old Home beside it. Then top to bottom, sorting each p
 
 ### 3. Programs (4 min)
 Old APD page on the USB monitor, new [APD](http://localhost:5064/indoor/programs/advanced-player-development) on the laptop.
-- Prices on the page, sessions with their breaks, levels, weekly times.
-- **APD Special Days** (Saturday Afternoon Live) under the weekly times.
-- The drop-in banner ("Drop in even if not scheduled for current session!") with a tap-to-call link.
 
-**Say:** "Every program page reads from one place. Click around the rest when it's published."
+- Improvements - basically everything in cleaner fashion with less clicking to find stuff, but simply scrolling through the page.
+	- Prices on the page, sessions with their breaks, levels, weekly times
+	- **APD Special Days** (Saturday Afternoon Live) under the weekly times.
+- Home Page: The drop-in banner ("Drop in even if not scheduled for current session!") with a tap-to-call link.
+
+**Say:** "Every program page reads its information from one place. After site is published, you can explore the rest."
 
 ### 4. Keeping it fresh, live (14 min)
-**a. Post an update (4 min).** Admin, What's New, **Add Update**: title, paste the Fall Shout Out text, dates Nov 27-Dec 27, add the two Shout-Out images from Media. Show the live preview and Show More. Save, then the row menu, **Show On Banner** (banner text and the Facebook link). Refresh Home.
-**Say:** "Same effort as a Facebook post."
-Then **ADP Drop Ins**, row menu, **Show On Banner**: paste the text, link text and `tel:` link from `APD-DropIn.md`. Refresh Home: two new banners take turns, and the APD one dials the desk from a phone.
-Crop: if a photo cuts off faces, Media, the photo, **Crop**, slide it. No re-upload.
+**a. Post Fall Shout Out (4 min), Say:** "Same effort as a Facebook post."
 
-**b. Promote the Christmas party (3 min).** Admin Events, the party's row menu, **Promote Event**. Upload `Christmas-2026.jpg`, Image Shown As **Flyer that opens the event**. Save. Home: the flyer is in What's New and opens the event.
-**Say:** "It comes down by itself the day before the party, when the party gets its own Today and Tomorrow card."
+- Paste the Fall Shout Out title and text
+- Dates Nov 27-Dec 27
+- Select the two Shout-Out images from Media. 
+	- Crop: if a photo cuts off faces, open it in Media and set Crop (Top through Bottom); the previews show the result, and every page using it follows. No re-upload.
+- Show the live preview and Show More. Save
 
-**c. Photos from a phone (4 min).** Phone, **Add a Club Photo**: take a picture of the room, caption it, **Goes To** the Christmas Tennis Party (open [Add a Club Photo for the party](http://localhost:5064/admin/club/media/add?occurrence=10) on the phone, with your phone address in place of localhost; a future event is only listed through that link), **Publish**. Laptop: refresh the [party](http://localhost:5064/events/christmas-tennis-party), the photo is in its album.
-**Say:** "Walk the courts for ten minutes during a tournament and send a few shots up. That's the whole job."
-If the phone won't connect: laptop, F12 then Ctrl+Shift+M, [Add a Club Photo](http://localhost:5064/admin/club/media/add).
+**b. Banner Posts (2 min), Say:** "Banners allow you to highlight information at the top of the home page."
 
-**d. Seeing another day (3 min).** Signed-in staff can preview any public page on another date:
+- Show What's New Dashboard with one banner, then show the banner on site
+- Fall Shout Out row menu: **Show On Banner** (banner text and the Facebook link). Refresh Home.
+- Then, APD Drop Ins row menu: **Show On Banner**: paste the text, link text and `tel:` link from `APD-DropIn.md`. 
+- Refresh Home: two new banners take turns, and the APD one dials the desk from a phone.
+
+**c. Promote the Christmas party (3 min), Say:** "Let's add promotion for the Christmas party.  All promotions automatically turn off the day before the event, when the event gets its own Today and Tomorrow card."
+
+- Upload `Christmas-2026.jpg`
+- Pick: **Flyer that opens the event**
+- Save. Home: the flyer is in What's New and opens the event.
+
+**d. Tomorrow and Today (3 min).** Signed-in staff can preview any public page on another date:
 - [/?date=2026-12-17](http://localhost:5064/?date=2026-12-17): the **Tomorrow** card for the Christmas party, and its What's New promotion is gone.
 - [/?date=2026-12-18](http://localhost:5064/?date=2026-12-18): the party's **Today** card.
+
+**e. Photos from a phone (4 min), Say:** "During any event, walk the courts for ten minutes snapping pics and send a few shots up. That's the whole job."
+
+- Take a 2 pictures of the room, caption them
+- Publish from phone, then on the laptop refresh the home and it becomes 'We're Having a Blast!' and the photos are available.
+- Button Available - Today (on day of event), Event Page (on day of event), Admin Dashboard (day of event), Media button on occurrence (any time)
+- Show Edit Link at bottom of public page, then go to media and drag two photos in as well.
 - [/?date=2026-12-19](http://localhost:5064/?date=2026-12-19): **We Had a Blast!** for the party, with the photo just taken.
 
-**Say:** "This is how you check what the site will look like before it happens."
+- If the phone won't connect: F12 then mobile mode to show it
 
 ### 5. Court bookings, staff (9 min)
+
 [Full Schedule](http://localhost:5064/courts/indoor/schedule), signed in.
-**Say:** "Live court availability, for everyone, on the front page and on their phones."
-1. **Book one (3 min):** tap an open half hour, add a member and a new guest ("Use '...' as a guest"), rates fill in, Save, read **Booking Saved** to the caller. Drag it to another court.
+
+**Say:** "Live court availability, for everyone, on the front page and on their phones.  Scheduling is as easy as iCloud or Google Calendar which I'd assume most if not all of staff is already familiar with."
+
+1. **Book one (3 min):** tap an open half hour, add a member and a new guest, rates fill in, Save, 
+	- Since this is via phone, read **Booking Saved** to the caller
+	- Discuss 'Type' (hard coded) and 'Rate Time' for each player (via brochure data)
+	- Drag it to another court.
+
 2. **The red box (3 min):**
    - **Guest Payment Needed:** tap the guest, **Cash** or **Credit**; it drops off.
    - Go to tomorrow: **Closing Notifications** lists the reservation inside the court maintenance closure, with who to call. Open or cancel it from there.
+
 3. **Public view (1 min):** in the member window, signed out: labels only (Reservation, class, PCT), never names.
+
 4. **Download the CSV (2 min):** Club, Reports, Bookings CSV, open in Excel. "One row per player, for auditing."
 
 ### 6. Court bookings, members (8 min)
+
 Member window: sign in as **Tom Aney** (code in the Debug Console).
-1. **Book:** Tom books a reservation and adds Terry. He sees what he owes, not Terry's rate.
-   **Say:** "No Charge players are never shown as No Charge to other members. Only staff and that member see it."
-2. **Limit:** Tom books a second; a third shows the limit notice (2 active, per site).
+Admin window: sitting on Court Availability (which is basically the 'home' at desk for staff)
+
+1. **Book:** Tom books a reservation and adds Terry. He sees what he owes, not Terry's rate.  
+   **Say:** "No Charge players are never shown as No Charge to other members. Only staff and that member see it."  
+   **Admin:** Notification/Chime appears for the new booking and the 'Confirm' to view rates.  Will stay until confirmed by staff.  
+   **Admin:** Open Presentation > Booking Email - shows them what a sample emails might look like.  
+   **Say:** RAC supports this but way worse.  Could do something like RAC where drop ins and reservations - excluding NC ;) - get points or something to encourage more?  
+
+2. **Limit:** Tom books a second with Terry and Abby DURING PRIME TIME (note the rate display); a third shows the limit notice (2 active, per site).
 3. **Change, drag, cancel:** Tom drags his booking, then opens **Cancel Booking** and reads the late-cancel warning.
-4. **Other member:** sign in as Terry. My Bookings lists Tom's reservation; the chip menu offers Cancel Booking (or Remove Me From Booking with three or more players).
-5. **Staff side:** back on the staff tab, the toast and chime. **Confirm Member Reservations** in the red box, **Confirm Booking**.
-6. **Drop-in:** John's 4.5 Group, **I Am Coming**, spots filled goes up.
+4. **My Bookings:** My Bookings lists his reservations, showing dates, times, courts, and players.
+5. **Other member:** sign in as Terry. My Bookings lists Tom's reservation; the chip menu offers Cancel Booking (or Remove Me From Booking with three or more players).
+6. **Drop-in:** Boot Camp, **I Am Coming**, spots filled goes up.
+	- Show adding a guest to boot camp and Guest Payment needed
 
 ### 7. Quick mentions (3 min)
-- **Scheduling classes:** admin, Indoor, Programs, Live Ball Games, `...`, **Schedule Session**: a whole session booked at once, conflicts listed.
-- **Prices typed once:** change the guest fee and every page follows.
+
+- **Scheduling Indoor Programs:** 
+	**Say:** This is a HELPER.  Same thing can be done by creating a 'series' manually on bookings page like any calendar app.  
+	**Live Ball Games > Schedule Session**: choose crts 4-5, a whole session booked at once, show Thur of this week with reservations.  
+	**Say:** Let's do one more.  May not need, but I did auto scheduling per session in case sessions add/drop based on capacity?  But this will show conflicts too, even though I expect them to be rare.  
+	**Drill and Play > Schedule Session 4**: MULTI DAY, Court 2, 3, 4...show conflicts  
+
+- **Prices typed once:** change the guest fee and every page follows.  BRIEFLY show the 'value' feature?  Saying more training later.
+
 - **Sign-in** is an emailed code; no passwords.
 
 ## Questions (12 min)
@@ -125,5 +167,5 @@ Ask first; these decide what gets built next.
 Every demo-only difference. Each stays until you tell Claude to remove it.
 - **Timers:** banner and alert strips change every 10 seconds, normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`); court page refresh and member reservation alerts every minute, normal is 2 (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
 - **Presentation menu** (Admin, per browser): **User Merge Support** and **Full Membership**: ship on, ship off, or remove the switch.
-- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:SampleData` (mock members, 14 days of bookings, John's 4.5 Group (Demo), the court maintenance closure, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
+- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:SampleData` (mock members, 14 days of bookings, Boot Camp's Maximum Drop-Ins 8, the court maintenance closure, the Drill and Play Session 4 conflicts, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
 - Ask the club for the final member file (RTC-10). When all of these are done, re-import once.

@@ -9,7 +9,7 @@ namespace Rtc.Import.Tables;
 /// With <c>Import:SampleData</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
 /// Indoor from Terry's sheets (RTC-04), Outdoor a summer guess, each date cut to its site's hours; players are the seeded made-up members only.
 /// Classes and PCT are weekly series, one per template and weekday; program bookings run to the end of each site's current season, everything else to the last sample date.
-/// A template court that another import step already holds, or that the drop-in demo keeps free, is left out.
+/// A template court that another import step already holds is left out.
 /// </summary>
 public static class SampleBookingImport
 {
@@ -72,7 +72,7 @@ public static class SampleBookingImport
 		T( "18:00", "20:30", BookingType.Program, "USTA League", 1, 2, 3, 4, 5, 6 )
 	];
 
-	public static async Task ImportAsync( IReadOnlyList<SeededMember> members, IReadOnlyDictionary<string, PctGroup> groups, IEnumerable<(int CourtId, DateOnly Date, int Slot)> keepFree, RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
+	public static async Task ImportAsync( IReadOnlyList<SeededMember> members, IReadOnlyDictionary<string, PctGroup> groups, RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
 	{
 		var table = report.Table( "Booking (sample)", sourceRows: null, "Site", "Date", "Start", "End", "Type", "Shown As", "Courts", "Players" );
 
@@ -90,7 +90,6 @@ public static class SampleBookingImport
 		var courts = await db.Courts.Where( c => c.Active ).ToListAsync( cancellationToken );
 		var held = ( await db.BookingSlots.Where( s => s.Date >= first && s.Date <= programLast ).Select( s => new { s.CourtId, s.Date, s.Slot } ).ToListAsync( cancellationToken ) )
 			.Select( s => ( s.CourtId, s.Date, s.Slot ) ).ToHashSet();
-		held.UnionWith( keepFree );
 		var rates = await db.CourtRates.Where( r => !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync( cancellationToken );
 		var instructors = await db.Pros.Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync( cancellationToken );
 		var programs = await db.SitePrograms.Where( p => !p.IsDeleted ).ToListAsync( cancellationToken );

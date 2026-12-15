@@ -592,7 +592,7 @@
 	border-color: var(--rtc-green-ink, #2a7a18);
 }
 
-.rtc-paid-menu {
+.dropdown-menu.rtc-paid-menu {
 	--bs-dropdown-min-width: 8.5rem;
 }
 

@@ -707,6 +707,8 @@ body.admin-dragging {
 .admin-auto-day-check.is-set { visibility: visible; }
 .admin-auto-hours > tbody > tr { cursor: pointer; outline: 0; }
 .admin-auto-hours > tbody > tr:is(:hover, :focus-visible, [aria-current="true"]) > td { background-color: var(--rtc-blue-tint, #e8eefb); }
+.admin-auto-hours > tbody > tr.is-none { cursor: default; }
+.admin-auto-hours > tbody > tr.is-none > td { color: var(--bs-secondary-color); background-color: transparent; }
 
 /* A list of steps, all shown at once, with the steps bar's dots (the AI Brochure Import dialog). */
 .admin-step-list { margin: 0; padding: 0; list-style: none; }

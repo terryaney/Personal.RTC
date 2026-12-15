@@ -18,9 +18,10 @@ public static class ThisWeek
 	public sealed record Day( DateOnly Date, bool IsToday, IReadOnlyList<Item> Items );
 
 	/// <summary>An event on today or tomorrow, shown large under the week.</summary>
-	/// <param name="Heading">"Today" or "Tomorrow".</param>
+	/// <param name="Heading">"Today", "We're Having a Blast!" or "Tomorrow".</param>
 	/// <param name="AddPhotosTo">Today's occurrence, which staff can add photos to; null for Tomorrow.</param>
-	public sealed record Spotlight( string Heading, EventTile Tile, int? AddPhotosTo = null );
+	/// <param name="Shot">Today's first gallery photo, opening the photo viewer in place of the tile's photo; null with none or for Tomorrow.</param>
+	public sealed record Spotlight( string Heading, EventTile Tile, int? AddPhotosTo = null, PhotoViewer.Shot? Shot = null, PhotoViewer.Gallery? Gallery = null );
 
 	/// <summary>An event that ended in the last week with photos or a Closing Summary, under We Had a Blast!</summary>
 	/// <param name="Shot">The gallery's first photo, opening the photo viewer; null with no photos.</param>
@@ -35,8 +36,10 @@ public static class ThisWeek
 
 		public bool IsEmpty => !HasDays && Spotlights.Count == 0 && Recaps.Count == 0;
 
-		/// <summary>The recaps' galleries for the page's photo viewer.</summary>
-		public IEnumerable<PhotoViewer.Gallery> Galleries => Recaps.Where( r => r.Shot is not null ).Select( r => r.Gallery );
+		/// <summary>Today's and the recaps' galleries for the page's photo viewer.</summary>
+		public IEnumerable<PhotoViewer.Gallery> Galleries =>
+			Spotlights.Where( s => s.Shot is not null ).Select( s => s.Gallery! )
+				.Concat( Recaps.Where( r => r.Shot is not null ).Select( r => r.Gallery ) );
 	}
 
 	/// <param name="hours">Covering this week's Monday to next week's Sunday.</param>
@@ -74,7 +77,7 @@ public static class ThisWeek
 			days.Add( new Day( date, date == today, items ) );
 		}
 
-		var spotlights = atSite.Where( d => d.Status == EventList.Status.Now ).Select( d => new Spotlight( "Today", EventTile.For( d, today ), d.Occurrence.Id ) )
+		var spotlights = atSite.Where( d => d.Status == EventList.Status.Now ).Select( TodayOf )
 			.Concat( atSite.Where( d => d.First == tomorrow ).Select( d => new Spotlight( "Tomorrow", EventTile.For( d, today ) ) ) )
 			.ToList();
 
@@ -85,6 +88,11 @@ public static class ThisWeek
 			.ToList();
 
 		return new View( Dates( monday, sunday ), site.Name, days, spotlights, recaps );
+
+		Spotlight TodayOf( EventList.Dated date ) => date.Photos.Count == 0
+			? new Spotlight( "Today", EventTile.For( date, today ), date.Occurrence.Id )
+			: new Spotlight( "We're Having a Blast!", EventTile.For( date, today ), date.Occurrence.Id,
+				new PhotoViewer.Shot( date.GalleryKey, 0, date.Photos.Count, date.Photos[ 0 ] ), date.Gallery );
 	}
 
 	private static Recap RecapOf( EventList.Dated date ) => new(

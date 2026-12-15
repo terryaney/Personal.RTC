@@ -38,15 +38,17 @@ public static class CourtSchedule
 	/// <param name="Shade">Only a Closed block's hatching; its label is a separate block on the courts no covered booking sits on.</param>
 	/// <param name="Part">A Closed label narrower than its hatching.</param>
 	/// <param name="Attend">See <see cref="Item.Attend"/>; <paramref name="AttendId"/> is the class's booking.</param>
+	/// <param name="Call">A drop-in class on the public schedule: its chip links to <see cref="View.Call"/>.</param>
 	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null, bool Names = false, bool Ended = false,
-		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false, string? Attend = null, int? AttendId = null, bool AttendCounts = false, string? Menu = null, bool CancelCounts = false, bool BallMachine = false );
+		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false, string? Attend = null, int? AttendId = null, bool AttendCounts = false, string? Menu = null, bool CancelCounts = false, bool BallMachine = false, bool Call = false );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
 	/// <param name="Opens">The first row's start, minutes after midnight; each cell carries its own start for the booking dialog.</param>
 	/// <param name="Deletes">Staff who may edit on this day: the solid blocks can be dragged.</param>
 	/// <param name="Earliest">The earliest start a drag may land on, minutes after midnight (the current half hour, for staff who can't book earlier today); null for any.</param>
-	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens, bool Deletes, int? Earliest = null );
+	/// <param name="Call">The site's <c>tel:</c> link for public drop-in chips; null when no one may see it.</param>
+	public sealed record View( IReadOnlyList<int> Courts, IReadOnlyList<string> Rows, IReadOnlyList<Block> Blocks, string? Now, string NowLabel, int Opens, bool Deletes, int? Earliest = null, string? Call = null );
 
 	/// <returns>The public's items: the label, an instructor as "with {name}", a Closed court's reason, and the names the public may see.</returns>
 	public static IReadOnlyList<Item> Public( CourtDay day ) => [ .. day.Bookings.Select( b => new Item(
@@ -56,8 +58,9 @@ public static class CourtSchedule
 		b.Start,
 		b.End,
 		b.Label,
-		Join( b.Display, b.Instructor is null ? null : $"with {b.Instructor}", b.Reason ),
+		Join( b.Display, b.Instructor is null ? null : $"with {b.Instructor}", b.Reason, b.Spots ),
 		false,
+		b.DropIn,
 		BallMachine: b.BallMachine
 	) ) ];
 
@@ -69,7 +72,8 @@ public static class CourtSchedule
 	/// <param name="today">The club's date; with it, a booking that's over is marked <see cref="Block.Ended"/>.</param>
 	/// <param name="member">A signed-in member is looking: their <see cref="Item.Mine"/> bookings open and drag, no earlier than <paramref name="earliest"/>.</param>
 	/// <returns>Null when the site has no hours that day (closed for the season). A day an exception closes keeps its usual rows, under a Closed block.</returns>
-	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false, int? earliest = null, bool names = false, DateOnly? today = null, bool member = false )
+	/// <param name="call">See <see cref="View.Call"/>.</param>
+	public static View? For( CourtDay day, IReadOnlyList<Item> items, TimeOnly? now, bool staff = false, bool deletes = false, int? earliest = null, bool names = false, DateOnly? today = null, bool member = false, string? call = null )
 	{
 		var span = day.Hours.Span;
 		if ( span.Count == 0 ) return null;
@@ -132,7 +136,7 @@ public static class CourtSchedule
 				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats,
 					says.ContainsKey( first.BookingId ) ? first.BookingId : null, says.GetValueOrDefault( first.BookingId ), drags.Contains( first.BookingId ) && !cutTop && !cutBottom, Names: staff && names && first.DropIn,
 						Ended: staff && today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ),
-						CutTop: cutTop, CutBottom: cutBottom, Covered: covered, Attend: first.Attend, AttendId: first.Attend is null ? null : first.BookingId, AttendCounts: first.AttendCounts, Menu: first.Menu, CancelCounts: first.CancelCounts, BallMachine: first.BallMachine ) );
+						CutTop: cutTop, CutBottom: cutBottom, Covered: covered, Attend: first.Attend, AttendId: first.Attend is null ? null : first.BookingId, AttendCounts: first.AttendCounts, Menu: first.Menu, CancelCounts: first.CancelCounts, BallMachine: first.BallMachine, Call: call is not null && first.DropIn ) );
 				k = run + 1;
 			}
 		}
@@ -168,7 +172,8 @@ public static class CourtSchedule
 			showNow ? Availability.Short( nowMinute ) : "",
 			opens,
 			staff && deletes,
-			staff && deletes || member ? earliest : null
+			staff && deletes || member ? earliest : null,
+			call
 		);
 	}
 

@@ -64,12 +64,14 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 			var householdMembers = await MemberSeed.SeedHouseholdsAsync( db, cancellationToken );
 			report.Table( "Sample households", householdMembers, "Members added" ).Row( householdMembers );
 			var groups = PctGroupSeed.Seed( members, await db.Sites.ToListAsync( cancellationToken ), db, report );
-			// Must run before the sample bookings, which leave out court times the demo already holds.
-			var dropInSlots = new HashSet<(int CourtId, DateOnly Date, int Slot)>();
-			var demoBookings = await DropInDemo.SeedAsync( db, cancellationToken, dropInSlots );
-			report.Table( "Indoor drop-in demo", null, "Program", "Source", "Schedule", "Bookings added" )
-				.Row( "John's 4.5 Group (Demo)", "Indoor Live Ball Games", "Tuesday 5:30pm, Indoor Courts 4-5 through the Indoor season, Maximum Drop-Ins 8", demoBookings );
-			await SampleBookingImport.ImportAsync( members, groups, dropInSlots, db, report, cancellationToken );
+			var bootCamps = await db.SitePrograms.Include( p => p.Site ).Where( p => p.Slug == "boot-camp" && !p.IsDeleted ).ToListAsync( cancellationToken );
+			var dropInTable = report.Table( "Drop-in demo", bootCamps.Count, "Site", "Program", "Maximum Drop-Ins" );
+			foreach ( var bootCamp in bootCamps )
+			{
+				bootCamp.MaxDropIns = 8;
+				dropInTable.Row( bootCamp.Site.Name, bootCamp.Name, bootCamp.MaxDropIns );
+			}
+			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
 			var closureDates = await BookingClosureDemo.SeedAsync( db, cancellationToken );
 			var closureReport = report.Table( "Bookings CSV demo", closureDates.Count, "Site", "Date", "Status" );

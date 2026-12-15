@@ -352,7 +352,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 				: Member is { } member ? await MemberBookings.ItemsAsync( db, day, row, member, now )
 				: CourtSchedule.Public( day );
 			var earliest = Member is not null && IsToday ? BookingDialog.CurrentSlot( now ) : (int?)null;
-			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && CanBook, earliest, Staff && BookingDialog.CanRecord( chosen, now, IsAdmin ), today, Member is not null );
+			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && CanBook, earliest, Staff && BookingDialog.CanRecord( chosen, now, IsAdmin ), today, Member is not null, Staff || Member is not null ? null : Site.PhoneHref );
 		}
 		else Open = OpenTimes.For( day, IsToday ? timeOfDay : null );
 

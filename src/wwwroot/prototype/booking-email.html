@@ -41,10 +41,10 @@
 			<div class="letter">
 				<div class="brand">Rochester Tennis Connection</div>
 				<div class="body">
-					<p>Hi Morgan,</p>
-					<p id="message">We've reserved Indoor Court 4 for you on Saturday, December 5.</p>
+					<p>Hi Tom,</p>
+					<p id="message">We've reserved Indoor Court 4 for you on Tuesday, December 15.</p>
 					<dl>
-						<dt>Date</dt><dd>Saturday, December 5, 2026</dd>
+						<dt>Date</dt><dd>Tuesday, December 15, 2026</dd>
 						<dt id="time-label">Time</dt><dd id="time">4:00pm-5:30pm</dd>
 						<dt>Court</dt><dd>Indoor Court 4</dd>
 					</dl>
@@ -56,10 +56,10 @@
 	</main>
 	<script>
 		const messages = {
-			confirmed: ["Court reservation confirmed", "We've reserved Indoor Court 4 for you on Saturday, December 5.", "Time", "4:00pm-5:30pm", "If you need to change your reservation, please call the Indoor desk."],
+			confirmed: ["Court reservation confirmed", "We've reserved Indoor Court 4 for you on Tuesday, December 15.", "Time", "4:00pm-5:30pm", "If you need to change your reservation, please call the Indoor desk."],
 			shortened: ["Your court time has been shortened", "Indoor Court 4 will close at 5:00pm for maintenance. Your reservation originally ended at 5:30pm.", "New time", "4:00pm-5:00pm", "You can still play during the time above. Please call the Indoor desk if you need another time."],
-			"drop-in": ["Thanks for joining Live Ball Games", "It was great having you at Live Ball Games on Saturday, December 5. We hope you got a good workout and played a few points worth remembering.", "Class time", "4:00pm-5:30pm", "We hope to see you at another drop-in soon!"],
-			cancelled: ["Your court reservation has been cancelled", "Indoor Court 4 will be closed for maintenance throughout your reserved time on Saturday, December 5.", "Cancelled time", "4:00pm-5:30pm", "Please call the Indoor desk to find another court time."]
+			"drop-in": ["Thanks for joining Live Ball Games", "It was great having you at Live Ball Games on Tuesday, December 15. We hope you got a good workout and played a few points worth remembering.", "Class time", "4:00pm-5:30pm", "We hope to see you at another drop-in soon!"],
+			cancelled: ["Your court reservation has been cancelled", "Indoor Court 4 will be closed for maintenance throughout your reserved time on Tuesday, December 15.", "Cancelled time", "4:00pm-5:30pm", "Please call the Indoor desk to find another court time."]
 		};
 		function readMessage() {
 			const key = Object.hasOwn(messages, location.hash.slice(1)) ? location.hash.slice(1) : "confirmed";

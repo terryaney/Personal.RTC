@@ -16,10 +16,11 @@ public sealed class PreviewClock( IHttpContextAccessor accessor ) : TimeProvider
 		var request = context.Request;
 		var query = request.Query;
 
-		// Courts has its own ?date= (the day picked) and the display its own preview; staff pages and posts always use the real time.
+		// Courts has its own ?date= (the day picked) and the display its own preview; staff pages but the dashboard, and posts, always use the real time.
 		// Sign-in reads the clock before User is set, so this can't be cached per request.
+		var dashboard = request.Path.Equals( "/admin", StringComparison.OrdinalIgnoreCase ) || request.Path.Equals( "/admin/", StringComparison.OrdinalIgnoreCase );
 		if ( !HttpMethods.IsGet( request.Method ) || !( query.ContainsKey( "date" ) || query.ContainsKey( "at" ) )
-			|| request.Path.StartsWithSegments( "/admin" ) || request.Path.StartsWithSegments( "/courts" )
+			|| request.Path.StartsWithSegments( "/admin" ) && !dashboard || request.Path.StartsWithSegments( "/courts" )
 			|| !context.User.EditsContent() ) return null;
 
 		var now = ClubTime.Now( System );

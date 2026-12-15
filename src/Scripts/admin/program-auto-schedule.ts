@@ -181,7 +181,11 @@ function startScheduler( root: HTMLElement ): void {
 		sessions.querySelectorAll<HTMLElement>( "[data-auto-hours-days]" ).forEach( row => {
 			const set = row.dataset.autoHoursDays!.split( "," ).every( d => hasCourts( Number( d ) ) );
 			row.querySelector( ".admin-auto-day-check" )?.classList.toggle( "is-set", set );
-			row.ariaCurrent = row.dataset.autoHoursDays === String( day ) ? "true" : null;
+			row.ariaCurrent = row.dataset.autoHoursDays!.split( "," ).includes( String( day ) ) ? "true" : null;
+			const none = !row.dataset.autoHoursDays!.split( "," ).some( d => days.some( s => s.day === Number( d ) ) );
+			row.classList.toggle( "is-none", none );
+			row.tabIndex = none ? -1 : 0;
+			row.title = none ? "No classes left to schedule on this day" : "";
 		} );
 		submit.disabled = busy || !ready();
 	};
@@ -270,8 +274,10 @@ function startScheduler( root: HTMLElement ): void {
 	} );
 	const pickRow = ( target: EventTarget | null ) => {
 		const row = closest<HTMLElement>( target, "[data-auto-hours-days]" );
-		const next = Number( row?.dataset.autoHoursDays );
-		if ( row && !busy && days.some( d => d.day === next ) ) pickDay( next );
+		if ( !row || busy ) return;
+		const rowDays = row.dataset.autoHoursDays!.split( "," ).map( Number ).filter( d => days.some( s => s.day === d ) );
+		const next = rowDays[ ( rowDays.indexOf( day ?? -1 ) + 1 ) % rowDays.length ];
+		if ( next !== undefined ) pickDay( next );
 	};
 	sessions.addEventListener( "click", event => pickRow( event.target ) );
 	sessions.addEventListener( "keydown", event => {

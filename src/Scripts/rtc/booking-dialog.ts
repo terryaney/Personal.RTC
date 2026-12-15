@@ -1729,7 +1729,7 @@ export function startBookingDialog(): void {
 			void openEdit( Number( reschedule.dataset.rescheduleBooking ), "one" );
 		}
 		else if ( record ) void openEdit( Number( record.dataset.openNames ), null, true );
-		else if ( open && !member && open.dataset.openEnded === "true" ) void openEdit( Number( open.dataset.openBooking ) );
+		else if ( open && ( !open.dataset.menu || !member && open.dataset.openEnded === "true" ) ) void openEdit( Number( open.dataset.openBooking ) );
 		else if ( open ) openSeriesMenu( open );
 		else if ( limit ) showNotice( LimitTitle, limit );
 		else if ( quick ) void openBook( null, Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );
