@@ -301,15 +301,13 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 	public const string RainPlanDemoReason = "All lessons moved to Indoor Site due to rain.";
 
-	public const string RainPlanUpdateTitle = "Rain Plan";
-
-	/// <summary>The Rain Plan flyer in Media's Misc folder, shown by the What's New update the Rain Plan adds.</summary>
+	/// <summary>The Rain Plan flyer in Media's Misc folder, shown in Home's Rain Plan box.</summary>
 	public const string RainPlanImage = "RainPlan.Thumb.jpg";
 
 	/// <summary>Demo only: today's Rain Plan closure is saved, so the staff menu offers End Rain Plan.</summary>
 	public bool RainPlanOn { get; private set; }
 
-	/// <summary>Demo only (RTC-11 "Rain plan"): closes Outdoor 8am-12pm today with the rain reason, puts the Rain Plan flyer first in What's New, then shows Home.</summary>
+	/// <summary>Demo only (RTC-11 "Rain plan"): closes Outdoor 8am-12pm today with the rain reason, then shows Home.</summary>
 	public async Task<IActionResult> OnPostRainPlanAsync( string site )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
@@ -317,7 +315,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 		var today = DateOnly.FromDateTime( ClubTime.Now( time ) );
 
-		if ( !await RainPlanQuery( today ).AnyAsync() )
+		if ( !await RainPlanQuery( db, today ).AnyAsync() )
 		{
 			db.SiteExceptions.Add( new SiteException
 			{
@@ -329,46 +327,25 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 				Closes = new TimeOnly( 12, 0 ),
 				Reason = RainPlanDemoReason
 			} );
+			await db.SaveChangesAsync();
 		}
-
-		if ( !await db.Updates.AnyAsync( u => u.Title == RainPlanUpdateTitle ) )
-		{
-			var update = new Update
-			{
-				Title = RainPlanUpdateTitle,
-				ShowFrom = today,
-				ImageShownAs = UpdateImageStyle.Flyer,
-				FlyerShowPercent = 100
-			};
-
-			var image = await db.MediaFiles.FirstOrDefaultAsync( m => m.Folder!.Code == MediaFolder.MiscCode && m.FileName == RainPlanImage );
-			if ( image is not null )
-			{
-				update.Photos.Add( new Photo { MediaFile = image, List = PhotoList.Update, Sort = 1, Active = true } );
-			}
-
-			db.Updates.Add( update );
-			Admin.WhatsNew.UpdateOrder.Place( await Admin.WhatsNew.UpdateOrder.CurrentAsync( db, today ), update, Admin.WhatsNew.UpdateOrder.First );
-		}
-
-		await db.SaveChangesAsync();
 
 		return LocalRedirect( "~/" );
 	}
 
-	/// <summary>Demo only: deletes today's Rain Plan closure and the Rain Plan What's New update, then shows Home.</summary>
+	/// <summary>Demo only: deletes today's Rain Plan closure, then shows Home.</summary>
 	public async Task<IActionResult> OnPostEndRainPlanAsync( string site )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 
-		db.SiteExceptions.RemoveRange( await RainPlanQuery( DateOnly.FromDateTime( ClubTime.Now( time ) ) ).ToListAsync() );
-		db.Updates.RemoveRange( await db.Updates.Where( u => u.Title == RainPlanUpdateTitle ).ToListAsync() );
+		db.SiteExceptions.RemoveRange( await RainPlanQuery( db, DateOnly.FromDateTime( ClubTime.Now( time ) ) ).ToListAsync() );
 		await db.SaveChangesAsync();
 
 		return LocalRedirect( "~/" );
 	}
 
-	private IQueryable<SiteException> RainPlanQuery( DateOnly today ) =>
+	/// <returns>Today's demo Rain Plan closure, if the Rain Plan is on.</returns>
+	public static IQueryable<SiteException> RainPlanQuery( RtcDbContext db, DateOnly today ) =>
 		db.SiteExceptions.Where( e => e.Site.Code == Admin.AdminSite.Outdoor && e.FirstDate == today && e.Reason == RainPlanDemoReason );
 
 	/// <summary>Admin changes bookings on any past day; other staff only in the last <see cref="BookingDialog.StaffPastDays"/>.</summary>
@@ -449,7 +426,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		{
 			CanReopen = await CloseNow.IsClosedAsync( db, row.Id, today );
 			CanCloseNow = !CanReopen && day.Hours.Ranges.Any( r => r.Closes > TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( BookingDialog.CurrentSlot( now ) ) ) );
-			RainPlanOn = row.Code == Admin.AdminSite.Indoor && await RainPlanQuery( today ).AnyAsync();
+			RainPlanOn = row.Code == Admin.AdminSite.Indoor && await RainPlanQuery( db, today ).AnyAsync();
 		}
 		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
 

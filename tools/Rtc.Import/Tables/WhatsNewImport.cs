@@ -212,7 +212,7 @@ public static class WhatsNewImport
 		}
 
 		MediaImport.AddFile( Rtc.Web.Pages.Courts.CourtsModel.RainPlanImage, folders[ MediaFolder.MiscCode ], null, flyersPath, dataPath, db, media );
-		table.Moved( Rtc.Web.Pages.Courts.CourtsModel.RainPlanImage, "Rain Plan", "Media only: the Rain Plan button adds its What's New update (Terry, 2026-12-15)" );
+		table.Moved( Rtc.Web.Pages.Courts.CourtsModel.RainPlanImage, "Rain Plan", "Media only: Home's Rain Plan box shows it (Terry, 2026-12-15)" );
 
 		var party = db.EventOccurrences.Local.Single( o => o.Event.Title == EventImport.ChristmasPartyTitle && o.FirstDate == EventImport.ChristmasPartyDate );
 		party.Image = MediaImport.AddFile( "Christmas-2026.Thumb.jpg", folders[ MediaFolder.FlyersCode ], EventImport.ChristmasPartyTitle, flyersPath, dataPath, db, media );

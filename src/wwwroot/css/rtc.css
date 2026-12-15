@@ -1283,6 +1283,103 @@ a.rtc-di-act:hover,
 	margin-bottom: 1rem;
 }
 
+/* Demo hack: Rain Plan box, remove with the real Rain plan (RTC-11 "Rain plan") */
+.rtc-rain {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 1.5rem 2rem;
+	align-items: start;
+	margin-bottom: 1.75rem;
+	padding: 1.25rem 1.5rem;
+	background: var(--rtc-white);
+	border: 1px solid var(--rtc-line);
+}
+
+.rtc-rain-img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+}
+
+.rtc-rain-classes {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.25rem 2rem;
+}
+
+.rtc-rain-title {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 800;
+	font-stretch: 112%;
+	line-height: 1.2;
+}
+
+.rtc-rain-title small {
+	display: block;
+	font-size: .78rem;
+	font-weight: 700;
+	font-stretch: 87.5%;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--rtc-green-ink);
+}
+
+.rtc-rain-classes h3 {
+	margin: 0 0 .5rem;
+	font-size: .7rem;
+	font-weight: 800;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.rtc-rain-classes ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-rain-classes li {
+	display: grid;
+	grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: .75rem;
+	padding: .5rem 0;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-rain-classes li strong {
+	font-stretch: 95%;
+}
+
+.rtc-rain-classes li .t,
+.rtc-rain-classes li .c {
+	font-size: .85rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.rtc-rain-classes li .c.is-tbd {
+	font-weight: 700;
+	color: var(--rtc-ochre);
+}
+
+@media (max-width: 991.98px) {
+	.rtc-rain {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 575.98px) {
+	.rtc-rain-classes {
+		grid-template-columns: 1fr;
+	}
+}
+
 .rtc-week-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);

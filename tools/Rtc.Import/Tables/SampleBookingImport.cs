@@ -20,6 +20,16 @@ public static class SampleBookingImport
 	private sealed record Template( TimeOnly Start, TimeOnly End, BookingType Type, string? Name, int[] Courts, ClassLink? Class = null, string? CourtDisplay = null );
 	private sealed record ClassLink( SiteProgram Program, ProgramSchedule Schedule, ProgramLevel Level, HoursRow? Special );
 
+	/// <summary>Who teaches the sample private lessons, in tenths of them (Terry, 2026-12-15).</summary>
+	private static readonly (string Pro, int Tenths)[] lessonPros =
+	[
+		( "Korni Staniszewska", 6 ),
+		( "Dang Lee", 1 ),
+		( "John Kauss", 1 ),
+		( "Erich Grabowski", 1 ),
+		( "Ani Bulbulian", 1 )
+	];
+
 	private static readonly Template[] IndoorWeekday =
 	[
 		T( "8:00", "9:30", BookingType.Pct, "Morning Regulars", 4, 5 ),
@@ -92,7 +102,8 @@ public static class SampleBookingImport
 		var held = ( await db.BookingSlots.Where( s => s.Date >= first && s.Date <= programLast ).Select( s => new { s.CourtId, s.Date, s.Slot } ).ToListAsync( cancellationToken ) )
 			.Select( s => ( s.CourtId, s.Date, s.Slot ) ).ToHashSet();
 		var rates = await db.CourtRates.Where( r => !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync( cancellationToken );
-		var instructors = await db.Pros.Where( p => p.Active ).OrderBy( p => p.Sort ).Select( p => p.Name ).ToListAsync( cancellationToken );
+		var activePros = await db.Pros.Where( p => p.Active ).Select( p => p.Name ).ToListAsync( cancellationToken );
+		var instructors = lessonPros.Where( p => activePros.Contains( p.Pro ) ).SelectMany( p => Enumerable.Repeat( p.Pro, p.Tenths ) ).ToList();
 		var programs = await db.SitePrograms.Where( p => !p.IsDeleted ).ToListAsync( cancellationToken );
 
 		var random = new Random( 2026 );

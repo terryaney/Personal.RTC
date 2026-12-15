@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home: Rain Plan box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<style>
+	:root {
+		--rtc-navy: #0b1a3a;
+		--rtc-green: #3bab23;
+		--rtc-green-ink: #2a7a18;
+		--rtc-mist: #f2f5fa;
+		--rtc-line: #d5dce8;
+		--rtc-muted: #4a5670;
+		--rtc-ochre: #9a6512;
+		--rtc-white: #fff;
+	}
+	*, *::before, *::after { box-sizing: border-box; }
+	body { margin: 0; font-family: 'Archivo', system-ui, sans-serif; font-stretch: 100%; color: var(--rtc-navy); background: var(--rtc-white); -webkit-font-smoothing: antialiased; line-height: 1.5; }
+	.container { max-width: 1320px; margin: 0 auto; padding: 0 12px; }
+	h2, h3 { font-stretch: 118%; font-weight: 800; letter-spacing: -.015em; line-height: 1.02; }
+	h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+	p { margin: 0; }
+	.text-secondary { color: var(--rtc-muted); }
+	.rtc-week { padding: 1.75rem 0 2rem; background: var(--rtc-mist); border-bottom: 1px solid var(--rtc-line); }
+	.rtc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; margin-bottom: 1rem; padding-top: .9rem; border-top: 4px solid var(--rtc-navy); }
+	.rtc-head h2 { margin: 0; }
+
+	.rtc-rain {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: 1.5rem 2rem;
+		align-items: start;
+		margin-bottom: 1.75rem;
+		padding: 1.25rem 1.5rem;
+		background: var(--rtc-white);
+		border: 1px solid var(--rtc-line);
+	}
+
+	.rtc-rain-img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+	}
+
+	.rtc-rain-classes {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.25rem 2rem;
+	}
+
+	.rtc-rain-classes h3 {
+		margin: 0 0 .5rem;
+		font-size: .7rem;
+		font-weight: 800;
+		letter-spacing: .1em;
+		text-transform: uppercase;
+		color: var(--rtc-muted);
+	}
+
+	.rtc-rain-classes ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rtc-rain-classes li {
+		display: grid;
+		grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+		align-items: baseline;
+		gap: .75rem;
+		padding: .5rem 0;
+		border-top: 1px solid var(--rtc-line);
+	}
+
+	.rtc-rain-classes li strong {
+		font-stretch: 95%;
+	}
+
+	.rtc-rain-classes li .t,
+	.rtc-rain-classes li .c {
+		font-size: .85rem;
+		font-stretch: 87.5%;
+		font-variant-numeric: tabular-nums;
+		color: var(--rtc-muted);
+	}
+
+	.rtc-rain-classes li .c.is-tbd {
+		font-weight: 700;
+		color: var(--rtc-ochre);
+	}
+
+	.rtc-rain-title {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: 1.35rem;
+		font-weight: 800;
+		font-stretch: 112%;
+	}
+
+	.rtc-rain-title small {
+		display: block;
+		font-size: .78rem;
+		font-weight: 700;
+		font-stretch: 87.5%;
+		letter-spacing: .09em;
+		text-transform: uppercase;
+		color: var(--rtc-green-ink);
+	}
+
+	@media (max-width: 991.98px) {
+		.rtc-rain { grid-template-columns: 1fr; }
+	}
+
+	@media (max-width: 575.98px) {
+		.rtc-rain-classes { grid-template-columns: 1fr; }
+	}
+
+	.proto-ghost { height: 220px; border: 1px dashed var(--rtc-line); display: grid; place-items: center; color: var(--rtc-muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<section class="rtc-week">
+	<div class="container">
+		<article class="rtc-rain" aria-label="Rain Plan in effect">
+			<img class="rtc-rain-img" src="img/RainPlan.Thumb.jpg" alt="Rain Plan in effect: Junior Development and APD classes have moved to the Indoor Site until further notice.">
+			<div class="rtc-rain-classes">
+				<p class="rtc-rain-title"><small>Indoor Site &middot; Today</small>Court Assignments</p>
+				<div>
+					<h3>Happening Now</h3>
+					<ul>
+						<li><span class="t">11am</span><strong>JD Beginners</strong><span class="c">Courts 1, 2</span></li>
+						<li><span class="t">11am</span><strong>Korni's Privates</strong><span class="c">Court 3</span></li>
+						<li><span class="t">11am</span><strong>JD Adv Beginners</strong><span class="c">Court 4</span></li>
+						<li><span class="t">11:30am</span><strong>APD - Tourney Group</strong><span class="c">Courts 5-6</span></li>
+					</ul>
+				</div>
+				<div>
+					<h3>Watching The Weather</h3>
+					<ul>
+						<li><span class="t">12pm</span><strong>APD - Excellence</strong><span class="c is-tbd">TBD</span></li>
+						<li><span class="t">1:30pm</span><strong>APD - Big Dog</strong><span class="c is-tbd">TBD</span></li>
+					</ul>
+				</div>
+			</div>
+		</article>
+
+		<div class="rtc-head"><h2>This Week at RTC</h2><span class="text-secondary">Dec 15-21 &middot; Indoor Site</span></div>
+		<div class="proto-ghost">Today card and the week's days, as now</div>
+	</div>
+</section>
+</body>
+</html>

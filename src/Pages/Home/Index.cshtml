@@ -71,11 +71,40 @@
 	</div>
 }
 
-@if ( !Model.Week.IsEmpty || Model.NextWeek.HasDays )
+@if ( !Model.Week.IsEmpty || Model.NextWeek.HasDays || Model.RainPlanOn )
 {
 	var chevron = "M6 3.5 10.5 8 6 12.5";
 	<section class="rtc-week" id="week" aria-labelledby="week-title" data-week-pick>
 		<div class="container">
+			@if ( Model.RainPlanOn )
+			{
+				@* Demo hack, remove with the real Rain plan (RTC-11 "Rain plan"). *@
+				<article class="rtc-rain" aria-label="Rain Plan in effect">
+					@if ( Model.RainPlanImageUrl is { } rainImage )
+					{
+						<img class="rtc-rain-img" src="@Url.Content( rainImage )" alt="Rain Plan in effect: Junior Development and APD classes have moved to the Indoor Site until further notice." />
+					}
+					<div class="rtc-rain-classes">
+						<p class="rtc-rain-title"><small>Indoor Site &middot; Today</small>Court Assignments</p>
+						<div>
+							<h3>Happening Now</h3>
+							<ul>
+								<li><span class="t">11am</span><strong>JD Beginners</strong><span class="c">Courts 1, 2</span></li>
+								<li><span class="t">11am</span><strong>Korni&rsquo;s Privates</strong><span class="c">Court 3</span></li>
+								<li><span class="t">11am</span><strong>JD Adv Beginners</strong><span class="c">Court 4</span></li>
+								<li><span class="t">11:30am</span><strong>APD - Tourney Group</strong><span class="c">Courts 5-6</span></li>
+							</ul>
+						</div>
+						<div>
+							<h3>Watching The Weather</h3>
+							<ul>
+								<li><span class="t">12pm</span><strong>APD - Excellence</strong><span class="c is-tbd">TBD</span></li>
+								<li><span class="t">1:30pm</span><strong>APD - Big Dog</strong><span class="c is-tbd">TBD</span></li>
+							</ul>
+						</div>
+					</div>
+				</article>
+			}
 			@foreach ( var spotlight in Model.Week.Spotlights )
 			{
 				<partial name="Public/_WeekSpotlight" model="spotlight" />

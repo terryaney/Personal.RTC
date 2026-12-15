@@ -34,6 +34,12 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	/// <summary>At the Club's photos, in the Home Page list's order (<c>Public/_ClubAlbum</c>).</summary>
 	public IReadOnlyList<ClubPhoto> Photos { get; private set; } = [];
 
+	/// <summary>Demo only (RTC-11 "Rain plan"): today's Rain Plan closure is saved, so This Week at RTC opens with the Rain Plan box.</summary>
+	public bool RainPlanOn { get; private set; }
+
+	/// <summary>App-relative; null when the Rain Plan flyer isn't in Media's Misc folder.</summary>
+	public string? RainPlanImageUrl { get; private set; }
+
 	/// <summary>The photo viewer's gallery key for At the Club.</summary>
 	public const string ClubGallery = "club";
 
@@ -70,6 +76,15 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		NextWeek = await ThisWeek.LoadAsync( db, current, hours, programs, dates, now, next: true );
 		Programs = await FindAProgram.LoadAsync( db, current, programs );
 		Sites = await SiteCards.LoadAsync( db, sites, values, Request.PathBase, today );
+
+		RainPlanOn = await Courts.CourtsModel.RainPlanQuery( db, today ).AnyAsync();
+		if ( RainPlanOn )
+		{
+			RainPlanImageUrl = await db.MediaFiles.AsNoTracking()
+				.Where( m => m.Folder!.Code == MediaFolder.MiscCode && m.FileName == Courts.CourtsModel.RainPlanImage )
+				.Select( m => "~/" + m.FilePath )
+				.FirstOrDefaultAsync();
+		}
 
 		Photos = await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.Home && p.Active )
