@@ -301,10 +301,15 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 	public const string RainPlanDemoReason = "All lessons moved to Indoor Site due to rain.";
 
+	public const string RainPlanUpdateTitle = "Rain Plan";
+
+	/// <summary>The Rain Plan flyer in Media's Misc folder, shown by the What's New update the Rain Plan adds.</summary>
+	public const string RainPlanImage = "RainPlan.Thumb.jpg";
+
 	/// <summary>Demo only: today's Rain Plan closure is saved, so the staff menu offers End Rain Plan.</summary>
 	public bool RainPlanOn { get; private set; }
 
-	/// <summary>Demo only (RTC-11 "Rain plan"): closes Outdoor 8am-12pm today with the rain reason, then shows Home.</summary>
+	/// <summary>Demo only (RTC-11 "Rain plan"): closes Outdoor 8am-12pm today with the rain reason, puts the Rain Plan flyer first in What's New, then shows Home.</summary>
 	public async Task<IActionResult> OnPostRainPlanAsync( string site )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
@@ -324,18 +329,40 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 				Closes = new TimeOnly( 12, 0 ),
 				Reason = RainPlanDemoReason
 			} );
-			await db.SaveChangesAsync();
 		}
+
+		if ( !await db.Updates.AnyAsync( u => u.Title == RainPlanUpdateTitle ) )
+		{
+			var update = new Update
+			{
+				Title = RainPlanUpdateTitle,
+				ShowFrom = today,
+				ImageShownAs = UpdateImageStyle.Flyer,
+				FlyerShowPercent = 100
+			};
+
+			var image = await db.MediaFiles.FirstOrDefaultAsync( m => m.Folder!.Code == MediaFolder.MiscCode && m.FileName == RainPlanImage );
+			if ( image is not null )
+			{
+				update.Photos.Add( new Photo { MediaFile = image, List = PhotoList.Update, Sort = 1, Active = true } );
+			}
+
+			db.Updates.Add( update );
+			Admin.WhatsNew.UpdateOrder.Place( await Admin.WhatsNew.UpdateOrder.CurrentAsync( db, today ), update, Admin.WhatsNew.UpdateOrder.First );
+		}
+
+		await db.SaveChangesAsync();
 
 		return LocalRedirect( "~/" );
 	}
 
-	/// <summary>Demo only: deletes today's Rain Plan closure, then shows Home.</summary>
+	/// <summary>Demo only: deletes today's Rain Plan closure and the Rain Plan What's New update, then shows Home.</summary>
 	public async Task<IActionResult> OnPostEndRainPlanAsync( string site )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 
 		db.SiteExceptions.RemoveRange( await RainPlanQuery( DateOnly.FromDateTime( ClubTime.Now( time ) ) ).ToListAsync() );
+		db.Updates.RemoveRange( await db.Updates.Where( u => u.Title == RainPlanUpdateTitle ).ToListAsync() );
 		await db.SaveChangesAsync();
 
 		return LocalRedirect( "~/" );

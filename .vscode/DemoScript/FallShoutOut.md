@@ -18,7 +18,9 @@ Level 5 Open: Baseline Fall Cup (Boys 14s/18s); Minneapolis, MN; September 11-13
 
 Level 3 Open: Rochester, MN; September 12-14, 2026.
 1. Mia Huang - runner up, south draw, Girls’ 12 & under singles
+
 [Show More...](show-more)
+
 Level 5 Open: Baseline Fall Cup (Boys 12s/16s); Minneapolis, MN; September 18-20, 2026.
 1. Otto Miller - 1st place; Boys’ 12 & under singles
 2. Otto Miller/Landon Crossley - 3rd place, Boys’ 12 & under doubles

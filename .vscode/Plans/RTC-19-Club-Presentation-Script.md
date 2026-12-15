@@ -30,13 +30,22 @@ Tuesday, Dec 15. One hour: about 48 minutes of demo, 12 of questions. Audience: 
 ## The walkthrough
 
 ### 1. Why a new site (2 min)
-**Say:** "The old site went stale. Every change went through me, photos were hard to get in, and old news stayed up. This one is built so it stays fresh: much of it fills itself in, and the rest you update yourselves in a few minutes."
+
+**Say:** "There are three main reasons for the new site."
+
+**Say:** "First, the current site was built ten years ago and it was due for a refresh to make it more modern and user-friendly."
+
+**Say:** "Second, the old site went stale. Every change went through Terry, photo updates weren't allowed, and the site wasn't much more than a digital brochure. New site is built so it stays fresh: much of it fills itself in, and the rest you update yourselves in a few minutes."
+
+**Say:** "Finally, the new site has a feature set that users of any tennis club web site would expect: court availability, drop-in class enrollment, email confirmations, etc."
 
 ### 2. Admin Dashboard (8 min)
+
 **Say:** "Let's start with the Admin Dashboard. This is where staff manage the site content, from banners to programs to events."
 **Show:** Show RTC > What's New that lists all the current and expired site updates  
-  - Clicking one allows editing.
-  - Dashboard - Drag 'APD' below 'Court Reservations' and see in live preview.
+  - Clicking 'State Champs' allows editing - lets set date for today and check live preview
+  - Dashboard - Drag 'Court Reservations' to the end.
+  - Promote Christmas Party by uploading image, 100% height click on navigate
 
 ### 3. Home (8 min)
 
