@@ -43,9 +43,9 @@
 		}
 		<div class="rtc-week-spot-foot">
 			<a href="@Url.Content( tile.Path )" aria-describedby="@id">See Details &rsaquo;</a>
-			@if ( Model.AddPhotosTo is { } occurrenceId )
+			@if ( Model.AddPhotos is { } addPhotos )
 			{
-				<partial name="_AddPhotosButton" model="@( new Rtc.Web.Pages.Shared.AddPhotosButton( occurrenceId ) )" />
+				<partial name="_AddPhotosButton" model="addPhotos" />
 			}
 			@if ( tile.Line is not null )
 			{

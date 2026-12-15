@@ -11,8 +11,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 	public DateOnly Today { get; private set; }
 
-	/// <param name="Id">The occurrence's id, which Add Photos opens Add a Club Photo on.</param>
-	public sealed record EventToday( int Id, string Title );
+	/// <param name="Id">The occurrence's id, which Add Photos opens the gallery of.</param>
+	public sealed record EventToday( int EventId, int Id, string Title );
 
 	/// <summary>Events running today, each with an Add Photos button; empty unless the user edits content.</summary>
 	public IReadOnlyList<EventToday> EventsToday { get; private set; } = [];
@@ -65,7 +65,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			EventsToday = await db.EventOccurrences.AsNoTracking()
 				.Where( o => !o.Event.IsDeleted && o.FirstDate <= today && ( o.LastDate ?? o.FirstDate ) >= today )
 				.OrderBy( o => o.StartTime )
-				.Select( o => new EventToday( o.Id, o.Title ?? o.Event.Title ) )
+				.Select( o => new EventToday( o.EventId, o.Id, o.Title ?? o.Event.Title ) )
 				.ToListAsync();
 		}
 

@@ -1,5 +1,7 @@
 @model Rtc.Web.Pages.Shared.AddPhotosButton
 @if ( User.EditsContent() )
 {
-	<a class="btn btn-primary rtc-add-photos" href="@Url.Page( "/Admin/Media/Add", new { site = Rtc.Web.Pages.Admin.AdminSite.Club, occurrence = Model.OccurrenceId } )"><svg aria-hidden="true"><use href="#rtc-i-camera" /></svg>@Model.Label</a>
+	var site = Rtc.Web.Pages.Admin.AdminSite.Club;
+	<a class="btn btn-primary rtc-add-photos is-desk" href="@Url.Page( Rtc.Web.Pages.Admin.Events.GalleryModel.PageName, new { site, eventId = Model.EventId, id = Model.OccurrenceId } )"><svg aria-hidden="true"><use href="#rtc-i-camera" /></svg>@Model.Label</a>
+	<a class="btn btn-primary rtc-add-photos is-phone" href="@Url.Page( "/Admin/Media/Add", new { site, occurrence = Model.OccurrenceId } )"><svg aria-hidden="true"><use href="#rtc-i-camera" /></svg>@Model.Label</a>
 }

@@ -66,7 +66,7 @@ Most of the public site builds itself from data staff already keep (hours, progr
 - **Caption** is the one caption every list shows. **Crop** sets which part of the photo shows wherever it's cropped.
 - Removing a photo from a list keeps it in the library. Deleting an image from the library removes it from every list and clears any field using it.
 - **Documents** are public PDFs at `/documents/{File Name}`. Updating the file keeps the same link, so printed and old links keep working.
-- **Add a Club Photo** (from Media) is the quick way to post photos from a phone, straight into today's event gallery or a folder. While an event is on, signed-in content staff also see an **Add Photos** button on the event's page, its Today card on Home and the top of the dashboard, which opens it with that event picked.
+- **Add a Club Photo** (from Media) is the quick way to post photos from a phone, straight into today's event gallery or a folder. While an event is on, signed-in content staff also see an **Add Photos** button on the event's page, its Today card on Home and the top of the dashboard, which opens it with that event picked on a phone or tablet, and the occurrence's admin Gallery on a desktop.
 
 ## Error pages
 - A missing page (404) suggests up to three pages that match words in the address, and explains that old links didn't all survive the rebuild.

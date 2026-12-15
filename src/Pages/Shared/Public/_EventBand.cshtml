@@ -84,9 +84,9 @@
 						@EventThemeArt.Pumpkin
 					}
 				</div>
-				@if ( Model.AddPhotosTo is { } occurrenceId )
+				@if ( Model.AddPhotos is { } addPhotos )
 				{
-					<partial name="_AddPhotosButton" model="@( new Rtc.Web.Pages.Shared.AddPhotosButton( occurrenceId ) )" />
+					<partial name="_AddPhotosButton" model="addPhotos" />
 				}
 			</div>
 			<figure class="rtc-ev-photo rtc-courtframe">

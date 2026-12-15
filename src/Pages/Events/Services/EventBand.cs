@@ -4,10 +4,10 @@ namespace Rtc.Web.Pages.Events;
 
 /// <summary>An event page's navy band (<c>Shared/Public/_EventBand</c>): title, Who, the details between white court lines with the date flag, and the photo.</summary>
 /// <param name="Photo">Null draws the court.</param>
-/// <param name="AddPhotosTo">The occurrence running today, which staff can add photos to; null otherwise.</param>
+/// <param name="AddPhotos">The occurrence running today, which staff can add photos to; null otherwise.</param>
 public sealed record EventBand(
 	IReadOnlyList<PageHead.Crumb> Crumbs, string Title, string? Who, IReadOnlyList<EventBand.Fact> Facts, EventWhen.Flag Flag,
-	PhotoViewer.Photo? Photo, bool IsIndoor, EventTheme Theme, string Slug, int Year, int? AddPhotosTo = null )
+	PhotoViewer.Photo? Photo, bool IsIndoor, EventTheme Theme, string Slug, int Year, AddPhotosButton? AddPhotos = null )
 {
 	/// <param name="Href">App-relative link on the value; null for text.</param>
 	/// <param name="Note">A smaller line under the value.</param>
@@ -46,7 +46,7 @@ public sealed record EventBand(
 		return new EventBand(
 			[ new( "Home", "~/" ), new( "Events", "~/events" ), new( date.Title ) ],
 			date.Title, date.Who, facts, EventWhen.FlagFor( date, withYear: true ), date.Lead, date.IsIndoor, date.Event.Theme, date.Event.Slug, date.Year,
-			date.Status == EventList.Status.Now ? occurrence.Id : null
+			date.Status == EventList.Status.Now ? new AddPhotosButton( occurrence.EventId, occurrence.Id ) : null
 		);
 	}
 

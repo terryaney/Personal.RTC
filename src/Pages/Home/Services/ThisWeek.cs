@@ -27,9 +27,9 @@ public static class ThisWeek
 
 	/// <summary>An event on today or tomorrow, shown large under the week.</summary>
 	/// <param name="Heading">"Today", "We're Having a Blast!" or "Tomorrow".</param>
-	/// <param name="AddPhotosTo">Today's occurrence, which staff can add photos to; null for Tomorrow.</param>
+	/// <param name="AddPhotos">Today's occurrence, which staff can add photos to; null for Tomorrow.</param>
 	/// <param name="Shot">Today's first gallery photo, opening the photo viewer in place of the tile's photo; null with none or for Tomorrow.</param>
-	public sealed record Spotlight( string Heading, EventTile Tile, int? AddPhotosTo = null, PhotoViewer.Shot? Shot = null, PhotoViewer.Gallery? Gallery = null );
+	public sealed record Spotlight( string Heading, EventTile Tile, AddPhotosButton? AddPhotos = null, PhotoViewer.Shot? Shot = null, PhotoViewer.Gallery? Gallery = null );
 
 	/// <summary>An event that ended in the last week with photos or a Closing Summary, under We Had a Blast!</summary>
 	/// <param name="Shot">The gallery's first photo, opening the photo viewer; null with no photos.</param>
@@ -102,9 +102,11 @@ public static class ThisWeek
 		return new View( Dates( first, last ), site.Name, days, spotlights, recaps, TimeOnly.FromDateTime( now ) );
 
 		Spotlight TodayOf( EventList.Dated date ) => date.Photos.Count == 0
-			? new Spotlight( "Today", EventTile.For( date, today ), date.Occurrence.Id )
-			: new Spotlight( "We're Having a Blast!", EventTile.For( date, today ), date.Occurrence.Id,
+			? new Spotlight( "Today", EventTile.For( date, today ), AddPhotosOf( date ) )
+			: new Spotlight( "We're Having a Blast!", EventTile.For( date, today ), AddPhotosOf( date ),
 				new PhotoViewer.Shot( date.GalleryKey, 0, date.Photos.Count, date.Photos[ 0 ] ), date.Gallery );
+
+		static AddPhotosButton AddPhotosOf( EventList.Dated date ) => new( date.Occurrence.EventId, date.Occurrence.Id );
 	}
 
 	private static Recap RecapOf( EventList.Dated date ) => new(
