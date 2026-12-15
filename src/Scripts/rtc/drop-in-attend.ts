@@ -1,7 +1,7 @@
 import { refreshCourts } from "./court-refresh.js";
 import { showNotice } from "./notice.js";
 
-/* A signed-in member's I Am Coming and I Have to Cancel on a drop-in class: Courts/Index.cshtml's #rtcAttend confirm and CourtsModel's Attend handler. */
+/* A signed-in member's I Am Coming and I Have to Cancel on a drop-in class: Courts/_AttendDialog.cshtml's #rtcAttend confirm, on Court Availability and Home, and CourtsModel's Attend handler. */
 
 interface Attended { problem: string | null; message: string | null; }
 
@@ -16,6 +16,7 @@ export function startDropInAttend(): void {
 	const no = root.querySelector<HTMLButtonElement>( "[data-attend-no]" )!;
 	const logged = root.querySelector<HTMLElement>( "[data-attend-logged]" )!;
 	let bookingId = 0;
+	let url = root.dataset.attendUrl!;
 	let coming = true;
 	let saving = false;
 
@@ -24,6 +25,7 @@ export function startDropInAttend(): void {
 		if ( !button || button.disabled ) return;
 
 		bookingId = Number( button.dataset.attend );
+		url = button.dataset.attendUrl ?? root.dataset.attendUrl!;
 		coming = button.dataset.attendState !== "leave";
 		const what = `${ button.dataset.attendTitle }, ${ button.dataset.attendTimes?.split( " · " )[ 0 ] }`;
 
@@ -44,7 +46,7 @@ export function startDropInAttend(): void {
 
 		let result: Attended;
 		try {
-			const response = await fetch( root.dataset.attendUrl!, {
+			const response = await fetch( url, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",

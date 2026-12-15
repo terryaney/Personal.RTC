@@ -13,10 +13,9 @@ public static class Availability
 	/// <param name="Starts">The next three start times with a reservation free; empty when none are left that day.</param>
 	public sealed record Column( int Minutes, IReadOnlyList<StartTime> Starts );
 
-	/// <param name="Bookable">Each line is a button that opens the booking dialog, followed by Book Other Time.</param>
-	/// <param name="AnyOpen">Some court has some open time left that day, which turns Book Other Time on.</param>
+	/// <param name="Bookable">Each line is a button that opens the booking dialog.</param>
 	/// <param name="Link">Home's hero for a sign-in that books: each line links to this Court Availability page, which opens the dialog at that start.</param>
-	public sealed record Lines( IReadOnlyList<Column> Columns, bool Bookable, bool AnyOpen, string? Link = null );
+	public sealed record Lines( IReadOnlyList<Column> Columns, bool Bookable, string? Link = null );
 
 	/// <param name="from">The time of day to start looking from, on whichever date <paramref name="day"/> is; rounded up to a half hour.</param>
 	/// <returns>The 60-min and 90-min columns; empty when the site is closed that day.</returns>
@@ -41,22 +40,6 @@ public static class Availability
 
 			return new Column( minutes, starts );
 		} ) ];
-	}
-
-	/// <returns>Some court has at least one open half hour from <paramref name="from"/> to close (RTC-04, Book Other Time).</returns>
-	public static bool AnyOpen( CourtDay day, TimeOnly from )
-	{
-		if ( !day.Hours.IsOpen ) return false;
-
-		var closes = day.Hours.Ranges.Max( r => Minutes( r.Closes ) );
-		var first = Minutes( from ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
-
-		for ( var slot = first; slot < closes; slot += CourtDay.SlotMinutes )
-		{
-			if ( day.Courts.Any( court => day.IsFree( court, slot ) ) ) return true;
-		}
-
-		return false;
 	}
 
 	/// <returns>"4pm", "4:30pm".</returns>

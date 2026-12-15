@@ -1,8 +1,9 @@
+using System.Diagnostics;
 using System.Globalization;
 
 namespace Rtc.Web.Infrastructure;
 
-/// <summary>The site's clock: real time, except that signed-in content staff may view a public page as of <c>?date=yyyy-MM-dd</c> and <c>?at=HH:mm</c> (club time).</summary>
+/// <summary>The site's clock: real time, except that signed-in content staff, or anyone while a debugger is attached, may view a public page as of <c>?date=yyyy-MM-dd</c> and <c>?at=HH:mm</c> (club time).</summary>
 public sealed class PreviewClock( IHttpContextAccessor accessor ) : TimeProvider
 {
 	public override DateTimeOffset GetUtcNow() =>
@@ -21,7 +22,7 @@ public sealed class PreviewClock( IHttpContextAccessor accessor ) : TimeProvider
 		var dashboard = request.Path.Equals( "/admin", StringComparison.OrdinalIgnoreCase ) || request.Path.Equals( "/admin/", StringComparison.OrdinalIgnoreCase );
 		if ( !HttpMethods.IsGet( request.Method ) || !( query.ContainsKey( "date" ) || query.ContainsKey( "at" ) )
 			|| request.Path.StartsWithSegments( "/admin" ) && !dashboard || request.Path.StartsWithSegments( "/courts" )
-			|| !context.User.EditsContent() ) return null;
+			|| !context.User.EditsContent() && !Debugger.IsAttached ) return null;
 
 		var now = ClubTime.Now( System );
 		var day = DateOnly.TryParseExact( query[ "date" ], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var picked ) ? picked : DateOnly.FromDateTime( now );

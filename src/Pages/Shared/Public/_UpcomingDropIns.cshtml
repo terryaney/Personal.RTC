@@ -1,0 +1,46 @@
+@model Rtc.Web.Pages.Courts.UpcomingDropIns.View
+@using Rtc.Web.Pages.Courts
+@* Scripts/rtc/court-refresh.ts redraws this markup from the Refresh handler; change both together. *@
+@if ( Model.Items.Count > 0 )
+{
+	var site = new { site = Model.SiteCode };
+	<div class="rtc-di" role="region" aria-label="Upcoming drop-ins">
+		<div class="rtc-av-h">Upcoming Drop Ins</div>
+		<ul>
+			@foreach ( var item in Model.Items )
+			{
+				var say = $"{item.Title}, {item.Day} {item.Date}, {item.Times}";
+				<li>
+					<span class="txt">
+						<span class="n">@item.Title</span>
+						<span class="d">@item.Day<span class="dt">, @item.Date</span> &middot; @item.Times</span>
+						@if ( item.Spots != "" )
+						{
+							<span class="s">@item.Spots</span>
+						}
+					</span>
+					@if ( item.Names )
+					{
+						<button type="button" class="rtc-di-act" data-open-names="@item.BookingId"
+							data-names-dialog="@Url.Page( "/Courts/Index", "Dialog", site )" data-names-members="@Url.Page( "/Courts/Index", "Members", site )" data-names-attendance="@Url.Page( "/Courts/Index", "Attendance", site )"
+							aria-label="Record Who Showed Up: @say" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>
+					}
+					else if ( item.Attend is { } attend )
+					{
+						var (label, icon) = attend switch
+						{
+							MemberBookings.AttendLeave => ( "I Have to Cancel", "rtc-i-leave" ),
+							MemberBookings.AttendFull => ( "Group Full", "rtc-i-join" ),
+							_ => ( "I Am Coming", "rtc-i-join" )
+						};
+						<button type="button" class="rtc-di-act" data-attend="@item.BookingId" data-attend-url="@Url.Page( "/Courts/Index", "Attend", site )" data-attend-state="@attend" data-attend-title="@item.Title" data-attend-times="@item.Times" data-attend-counts="@( item.AttendCounts ? "1" : "0" )" disabled="@( attend == MemberBookings.AttendFull )" aria-label="@label: @say" title="@label"><svg class="@icon" aria-hidden="true"><use href="#@icon" /></svg></button>
+					}
+					else if ( Model.Call is { } call )
+					{
+						<a class="rtc-di-act" href="@call" aria-label="Call the desk: @say" title="Call the Desk"><svg class="rtc-i-phone" aria-hidden="true"><use href="#rtc-i-phone" /></svg></a>
+					}
+				</li>
+			}
+		</ul>
+	</div>
+}

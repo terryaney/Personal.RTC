@@ -18,7 +18,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
 	/// <param name="MemberText">A signed-in member's line under the lede; null for anyone else.</param>
 	/// <param name="LimitText">A member at their limit: what booking shows instead of the dialog.</param>
-	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberBookings.Mine> Mine );
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberBookings.Mine> Mine, UpcomingDropIns.View? DropIns );
 
 	public sealed record ConfirmInput( int BookingId );
 
@@ -44,7 +44,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 
 	public bool IsToday { get; private set; }
 
-	/// <summary>Staff on a day they can still change (see <see cref="BookingDialog.CanChange"/>), or a member of the site: quick-book, Book Other Time and the Full Schedule's open slots open the booking dialog.</summary>
+	/// <summary>Staff on a day they can still change (see <see cref="BookingDialog.CanChange"/>), or a member of the site: quick-book and the Full Schedule's open slots open the booking dialog.</summary>
 	public bool CanBook { get; private set; }
 
 	/// <summary>A signed-in member (not staff): their reservations at this site; null for anyone else.</summary>
@@ -73,6 +73,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public string? Closed { get; private set; }
 
 	public CourtSchedule.View? Schedule { get; private set; }
+
+	/// <summary>Upcoming Drop Ins under the 60/90-Min lines, for the day shown: today's not yet ended, any later day's, and for staff who may record names a past day's; null otherwise.</summary>
+	public UpcomingDropIns.View? DropIns { get; private set; }
 
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
 	public IReadOnlyList<PaymentNeeded.Item> Payments { get; private set; } = [];
@@ -111,7 +114,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, Mine ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, Mine, DropIns ) );
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
@@ -342,15 +345,22 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		IsToday = chosen == today;
 		CanBook = Staff ? BookingDialog.CanChange( chosen, now, IsAdmin ) : Member is { SiteMember: true };
 		View = view?.ToLowerInvariant() switch { OpenView => OpenView, ScheduleView => ScheduleView, _ => null };
-		Lines = chosen < today && !CanBook ? new Availability.Lines( [], CanBook, false ) : new Availability.Lines( Availability.Columns( day, from ), CanBook, CanBook && Availability.AnyOpen( day, from ) );
+		Lines = chosen < today && !CanBook ? new Availability.Lines( [], CanBook ) : new Availability.Lines( Availability.Columns( day, from ), CanBook );
 
 		if ( !day.Hours.Ranges.Any( r => r.Closes > from ) ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
 
+		var names = Staff && BookingDialog.CanRecord( chosen, now, IsAdmin );
+		var listsDropIns = chosen >= today || names;
+		var items = ShowsSchedule || listsDropIns
+			? Staff ? await StaffBookings.ListAsync( db, row.Id, chosen )
+				: Member is { } member ? await MemberBookings.ItemsAsync( db, day, row, member, now )
+				: CourtSchedule.Public( day )
+			: [];
+
+		if ( listsDropIns ) DropIns = new UpcomingDropIns.View( row.Code, UpcomingDropIns.For( day, items, IsToday ? timeOfDay : TimeOnly.MinValue, names ), Staff || Member is not null ? null : Site.PhoneHref );
+
 		if ( ShowsSchedule )
 		{
-			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen )
-				: Member is { } member ? await MemberBookings.ItemsAsync( db, day, row, member, now )
-				: CourtSchedule.Public( day );
 			var earliest = Member is not null && IsToday ? BookingDialog.CurrentSlot( now ) : (int?)null;
 			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && CanBook, earliest, Staff && BookingDialog.CanRecord( chosen, now, IsAdmin ), today, Member is not null, Staff || Member is not null ? null : Site.PhoneHref );
 		}

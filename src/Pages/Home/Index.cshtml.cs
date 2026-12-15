@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Account;
 using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Home;
@@ -11,6 +12,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	public sealed record ClubPhoto( string Url, string ThumbUrl, string? Caption, int? Focus = null );
 
 	public HomeHero.View Hero { get; private set; } = null!;
+
+	public DateOnly Today { get; private set; }
 
 	public ThisWeek.View Week { get; private set; } = null!;
 
@@ -45,6 +48,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 	{
 		var now = ClubTime.Now( time );
 		var today = DateOnly.FromDateTime( now );
+		Today = today;
 		var snapshot = valuesCache.Get( db );
 		var values = snapshot.Texts( null );
 
@@ -58,7 +62,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 			.OrderBy( p => p.Sort )
 			.ToListAsync();
 
-		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now );
+		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), User.MemberId() );
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
 		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
 		var dates = await Events.EventList.LoadAsync( db, snapshot, Request.PathBase, today );

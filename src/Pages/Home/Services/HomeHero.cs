@@ -18,8 +18,9 @@ public static class HomeHero
 	/// <param name="CourtsPath">The site's courts page, app-relative; null when it has no open hours in the next <see cref="CourtsLeadDays"/> days.</param>
 	/// <param name="CourtsFrom">With no <paramref name="CourtsPath"/>, the day it gets one; null when no reopening is known.</param>
 	/// <param name="Detail">The address's first line and the current junior session or season.</param>
-	/// <param name="OffSeason">Closed for the season: phones leave the panel out.</param>
-	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail, bool OffSeason = false );
+	/// <param name="OffSeason">Closed for the season: Home leaves the panel out.</param>
+	/// <param name="DropIns">Upcoming Drop Ins under the lines; null when the site is closed today.</param>
+	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail, bool OffSeason = false, UpcomingDropIns.View? DropIns = null );
 
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
 	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
@@ -28,7 +29,9 @@ public static class HomeHero
 
 	/// <param name="sites">The current season's site first.</param>
 	/// <param name="hours">Covering today to <see cref="LookAheadDays"/> ahead.</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now )
+	/// <param name="staff">Signed in with the Bookings policy: drop-ins offer Record Who Showed Up.</param>
+	/// <param name="memberId">A signed-in member (not staff): drop-ins offer I Am Coming or I Have to Cancel; null for anyone else.</param>
+	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null )
 	{
 		var today = DateOnly.FromDateTime( now );
 		var current = sites[ 0 ];
@@ -47,6 +50,7 @@ public static class HomeHero
 			var day = hours.For( site.Id, today );
 			var reopens = day.IsOpen ? today : NextOpen( hours, site.Id, today );
 			var courtsFrom = reopens?.AddDays( -CourtsLeadDays );
+			var courtDay = day.IsOpen ? await CourtDay.LoadAsync( db, site, today ) : null;
 
 			panels.Add( new Panel(
 				site.Code,
@@ -56,11 +60,12 @@ public static class HomeHero
 				PublicLayout.PhoneHref( site.Phone ),
 				site.MapUrl,
 				Status( day, reopens is { } date ? hours.For( site.Id, date ) : null, today ),
-				day.IsOpen ? Availability.Columns( await CourtDay.LoadAsync( db, site, today ), TimeOnly.FromDateTime( now ) ) : [],
+				courtDay is null ? [] : Availability.Columns( courtDay, TimeOnly.FromDateTime( now ) ),
 				courtsFrom <= today ? CourtsPath( site.Code ) : null,
 				courtsFrom > today ? courtsFrom : null,
 				Detail( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
-				!day.InSeason
+				!day.InSeason,
+				courtDay is null ? null : await DropInsAsync( db, site, courtDay, now, staff, memberId )
 			) );
 		}
 
@@ -73,6 +78,15 @@ public static class HomeHero
 	}
 
 	public static string CourtsPath( string siteCode ) => $"~/courts/{siteCode}";
+
+	private static async Task<UpcomingDropIns.View> DropInsAsync( RtcDbContext db, Site site, CourtDay day, DateTime now, bool staff, int? memberId )
+	{
+		var member = !staff && memberId is { } id ? await MemberBookings.StatusAsync( db, site, id, now ) : null;
+		var items = member is null ? CourtSchedule.Public( day ) : await MemberBookings.ItemsAsync( db, day, site, member, now );
+		var dropIns = UpcomingDropIns.For( day, items, TimeOnly.FromDateTime( now ), staff );
+
+		return new UpcomingDropIns.View( site.Code, dropIns, staff || member is not null ? null : PublicLayout.PhoneHref( site.Phone ) );
+	}
 
 	public static DateOnly? NextOpen( SiteHours hours, int siteId, DateOnly today )
 	{

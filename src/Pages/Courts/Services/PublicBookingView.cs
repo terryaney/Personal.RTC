@@ -13,7 +13,8 @@ namespace Rtc.Web.Pages.Courts;
 /// <param name="BallMachine">A reservation using a ball machine.</param>
 /// <param name="Spots">A drop-in class with a Maximum Drop-Ins: "3 of 8 spots filled"; null otherwise.</param>
 /// <param name="DropIn">A class of a program that records drop-in names.</param>
-public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, string? Reason, string? Display = null, bool BallMachine = false, string? Spots = null, bool DropIn = false )
+/// <param name="Players">A drop-in class's players so far; 0 otherwise.</param>
+public sealed record PublicBookingView( int BookingId, BookingType Type, int Court, TimeOnly Start, TimeOnly End, string Label, string? Instructor, string? Reason, string? Display = null, bool BallMachine = false, string? Spots = null, bool DropIn = false, int Players = 0 )
 {
 	/// <returns>The site's bookings holding a court on <paramref name="date"/>, by court and start; cancelled and moved-inside bookings are left out.</returns>
 	public static async Task<IReadOnlyList<PublicBookingView>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
@@ -61,7 +62,8 @@ public sealed record PublicBookingView( int BookingId, BookingType Type, int Cou
 			r.Type == BookingType.Program && !string.IsNullOrWhiteSpace( r.CourtDisplay ) ? r.CourtDisplay : null,
 			r.Type == BookingType.Reservation && r.BallMachine,
 			r.DropIn && r.Cap is { } cap ? $"{r.Count} of {cap} spots filled" : null,
-			r.DropIn
+			r.DropIn,
+			r.DropIn ? r.Count : 0
 		) ) ];
 	}
 }

@@ -149,11 +149,11 @@
 		var afternoon = new TimeOnly( 15, 40 );
 	}
 	<section class="rtc-kit-item rtc-courts" id="kit-courts">
-		<h2 class="rtc-kit-name"><b>.rtc-weeknav</b>, <b>.rtc-av</b>, <b>.rtc-ctl</b>, <b>.rtc-court-grid</b> &middot; <code>Public/_WeekStrip</code>, <code>_AvailLines</code> (Home&rsquo;s hero too), <code>_OpenTimes</code>, <code>_CourtSchedule</code> &middot; Court Availability on a made-up Indoor day: the week with today and the next 7 days, the lines from 3:40pm as the public sees them and as staff links with Book Other Time, Open Times from 3:40pm and from opening, the public&rsquo;s Full Schedule (built, not shown on the site yet) with a closed court</h2>
+		<h2 class="rtc-kit-name"><b>.rtc-weeknav</b>, <b>.rtc-av</b>, <b>.rtc-ctl</b>, <b>.rtc-court-grid</b> &middot; <code>Public/_WeekStrip</code>, <code>_AvailLines</code> (Home&rsquo;s hero too), <code>_OpenTimes</code>, <code>_CourtSchedule</code> &middot; Court Availability on a made-up Indoor day: the week with today and the next 7 days, the lines from 3:40pm as the public sees them and as staff links, Open Times from 3:40pm and from opening, the public&rsquo;s Full Schedule (built, not shown on the site yet) with a closed court</h2>
 		<div class="rtc-week-row mt-0">
 			<div class="rtc-week-main"><partial name="Public/_WeekStrip" model="@( WeekStrip.For( "indoor", Model.Today, Model.Today, 7 ) )" /></div>
-			<div class="rtc-qb"><partial name="Public/_AvailLines" model="@( new Availability.Lines( Availability.Columns( courtDay, afternoon ), false, false ) )" /></div>
-			<div class="rtc-qb"><partial name="Public/_AvailLines" model="@( new Availability.Lines( Availability.Columns( courtDay, afternoon ), true, true ) )" /></div>
+			<div class="rtc-qb"><partial name="Public/_AvailLines" model="@( new Availability.Lines( Availability.Columns( courtDay, afternoon ), false ) )" /></div>
+			<div class="rtc-qb"><partial name="Public/_AvailLines" model="@( new Availability.Lines( Availability.Columns( courtDay, afternoon ), true ) )" /></div>
 		</div>
 		<div class="rtc-open-list mt-4"><partial name="Public/_OpenTimes" model="OpenTimes.For( courtDay, afternoon )!" /></div>
 		<div class="rtc-open-list mt-4"><partial name="Public/_OpenTimes" model="OpenTimes.For( courtDay, null )!" /></div>

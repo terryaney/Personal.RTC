@@ -68,8 +68,16 @@
 				</div>
 				<partial name="Public/_WeekStrip" model="Model.Week" />
 			</div>
-			<div class="rtc-qb" data-court-lines aria-label="@( Model.CanBook ? "Quick book" : "Reservations available" )" role="region" hidden="@( Model.Lines.Columns.Count == 0 )">
-				<partial name="Public/_AvailLines" model="Model.Lines" />
+			<div class="rtc-qb">
+				<div data-court-lines aria-label="@( Model.CanBook ? "Quick book" : "Reservations available" )" role="region" hidden="@( Model.Lines.Columns.Count == 0 )">
+					<partial name="Public/_AvailLines" model="Model.Lines" />
+				</div>
+				<div data-court-dropins>
+					@if ( Model.DropIns is not null )
+					{
+						<partial name="Public/_UpcomingDropIns" model="Model.DropIns" />
+					}
+				</div>
 			</div>
 		</div>
 
@@ -129,17 +137,7 @@
 }
 @if ( Model.Member is { SiteMember: true } )
 {
-	<div class="modal fade" id="rtcAttend" tabindex="-1" aria-labelledby="rtcAttendTitle" aria-hidden="true" data-attend-url="@Url.Page( "/Courts/Index", "Attend", new { site = site.Code } )">
-		@Html.AntiForgeryToken()
-		<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-			<div class="modal-header"><h2 id="rtcAttendTitle" class="modal-title fs-5" data-attend-heading>I Am Coming</h2></div>
-			<div class="modal-body"><p class="mb-0" data-attend-text></p><p class="fw-bold text-danger mt-2 mb-0" data-attend-logged hidden>Cancelling reservations is logged on your account for the club's review.</p></div>
-			<div class="modal-footer justify-content-between">
-				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-attend-no>Not Now</button>
-				<button type="button" class="btn btn-primary" data-attend-yes>I Am Coming</button>
-			</div>
-		</div></div>
-	</div>
+	<partial name="_AttendDialog" model="site.Code" />
 }
 @if ( Model.CanCloseNow || Model.CanReopen )
 {

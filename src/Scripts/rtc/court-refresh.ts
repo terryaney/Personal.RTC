@@ -5,7 +5,7 @@ import { onPoll } from "../shared/poll.js";
 
 interface StartTime { count: number; start: number; times: string; }
 interface Column { minutes: number; starts: StartTime[]; }
-interface Lines { columns: Column[]; bookable: boolean; anyOpen: boolean; }
+interface Lines { columns: Column[]; bookable: boolean; }
 interface Tick { left: string; label: string; edge: string | null; minor: boolean; }
 interface Bar { left: string; width: string; times: string; start: string; size: string; }
 interface Row { court: number; bars: Bar[]; say: string; }
@@ -13,7 +13,9 @@ interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: R
 interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; }
 interface Closing { bookingId: number; title: string; where: string; call: string | null; }
 interface Confirm { bookingId: number; title: string; players: string; }
-interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; mine: Mine[]; }
+interface DropIn { bookingId: number; title: string; day: string; date: string; times: string; spots: string; attend: string | null; attendCounts: boolean; names: boolean; }
+interface DropIns { items: DropIn[]; call: string | null; }
+interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; mine: Mine[]; dropIns: DropIns | null; }
 
 const text = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
@@ -33,9 +35,30 @@ const linesHtml = ( lines: Lines ): string => {
 		<ul>${ column.starts.length === 0 ? "<li class=\"is-none\"><b>0</b> available until close</li>" : column.starts.map( s => line( column, s ) ).join( "" ) }</ul>
 	</div>` ).join( "" );
 
-	const other = lines.bookable ? `<button type="button" class="rtc-action rtc-qb-other" data-book-other${ lines.anyOpen ? "" : " disabled" }>Book Other Time</button>` : "";
+	return `<div class="rtc-av">${ columns }</div>`;
+};
 
-	return `<div class="rtc-av">${ columns }</div>${ other }`;
+/* Mirrors Shared/Public/_UpcomingDropIns.cshtml without its per-site URLs, which only Home needs. */
+const dropInsHtml = ( view: DropIns | null ): string => {
+	if ( !view || view.items.length === 0 ) return "";
+
+	const svg = ( icon: string ): string => `<svg class="${ icon }" aria-hidden="true"><use href="#${ icon }" /></svg>`;
+	const action = ( d: DropIn ): string => {
+		const say = text( `${ d.title }, ${ d.day } ${ d.date }, ${ d.times }` );
+		if ( d.names ) return `<button type="button" class="rtc-di-act" data-open-names="${ d.bookingId }" aria-label="Record Who Showed Up: ${ say }" title="Record Who Showed Up">${ svg( "rtc-i-people" ) }</button>`;
+		if ( d.attend ) {
+			const [ label, icon ] = d.attend === "leave" ? [ "I Have to Cancel", "rtc-i-leave" ] : d.attend === "full" ? [ "Group Full", "rtc-i-join" ] : [ "I Am Coming", "rtc-i-join" ];
+			return `<button type="button" class="rtc-di-act" data-attend="${ d.bookingId }" data-attend-state="${ text( d.attend ) }" data-attend-title="${ text( d.title ) }" data-attend-times="${ text( d.times ) }" data-attend-counts="${ d.attendCounts ? "1" : "0" }"${ d.attend === "full" ? " disabled" : "" } aria-label="${ label }: ${ say }" title="${ label }">${ svg( icon ) }</button>`;
+		}
+		return view.call ? `<a class="rtc-di-act" href="${ text( view.call ) }" aria-label="Call the desk: ${ say }" title="Call the Desk">${ svg( "rtc-i-phone" ) }</a>` : "";
+	};
+
+	const rows = view.items.map( d => `<li>
+		<span class="txt"><span class="n">${ text( d.title ) }</span> <span class="d">${ text( d.day ) }<span class="dt">, ${ text( d.date ) }</span> &middot; ${ text( d.times ) }</span>${ d.spots ? ` <span class="s">${ text( d.spots ) }</span>` : "" }</span>
+		${ action( d ) }
+	</li>` ).join( "" );
+
+	return `<div class="rtc-di" role="region" aria-label="Upcoming drop-ins"><div class="rtc-av-h">Upcoming Drop Ins</div><ul>${ rows }</ul></div>`;
 };
 
 /* Mirrors Shared/Public/_OpenTimes.cshtml. */
@@ -122,6 +145,25 @@ export function startCourtRefresh(): void {
 	} );
 	const board = document.querySelector<HTMLElement>( "[data-court-board]" );
 	const lines = document.querySelector<HTMLElement>( "[data-court-lines]" );
+	const homeDropIns = [ ...document.querySelectorAll<HTMLElement>( "[data-home-dropins]" ) ];
+	if ( !board && homeDropIns.length > 0 ) {
+		refreshNow = async () => {
+			try {
+				const response = await fetch( location.href, { headers: { Accept: "text/html" } } );
+				if ( !response.ok ) return;
+
+				const page = new DOMParser().parseFromString( await response.text(), "text/html" );
+				for ( const slot of homeDropIns ) {
+					const fresh = page.querySelector( `[data-home-dropins="${ CSS.escape( slot.dataset.homeDropins! ) }"]` );
+					if ( fresh ) slot.innerHTML = fresh.innerHTML;
+				}
+			}
+			catch {
+				// Offline or the server restarting: a reload catches up.
+			}
+		};
+		return;
+	}
 	if ( !board || !lines ) return;
 
 	const open = board.querySelector<HTMLElement>( "[data-court-open]" );
@@ -133,6 +175,7 @@ export function startCourtRefresh(): void {
 	const payLink = document.querySelector<HTMLElement>( "[data-court-pay-link]" );
 	const memberLine = document.querySelector<HTMLElement>( "[data-court-member]" );
 	const mine = document.querySelector<HTMLElement>( "[data-my-bookings]" );
+	const dropIns = document.querySelector<HTMLElement>( "[data-court-dropins]" );
 
 	const refresh = async (): Promise<void> => {
 
@@ -143,6 +186,7 @@ export function startCourtRefresh(): void {
 			const data = await response.json() as Refresh;
 			lines.hidden = data.lines.columns.length === 0;
 			lines.innerHTML = linesHtml( data.lines );
+			if ( dropIns ) dropIns.innerHTML = dropInsHtml( data.dropIns );
 			if ( memberLine && data.memberText ) memberLine.textContent = data.memberText;
 			if ( mine ) mine.innerHTML = myBookingsHtml( data.mine );
 			if ( data.limitText ) board.dataset.bookLimit = data.limitText;

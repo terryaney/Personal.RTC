@@ -29,7 +29,3 @@
 		</div>
 	}
 </div>
-@if ( Model.Bookable && Model.Link is null )
-{
-	<button type="button" class="rtc-action rtc-qb-other" data-book-other disabled="@( !Model.AnyOpen )">Book Other Time</button>
-}

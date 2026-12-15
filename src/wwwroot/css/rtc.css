@@ -1060,6 +1060,96 @@ li:first-child > .rtc-menu-group {
 	}
 }
 
+/* Upcoming Drop Ins: under the availability lines on Home's hero and Court Availability */
+
+.rtc-di {
+	margin-top: .6rem;
+	padding-top: .5rem;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-di ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* One line: name, weekday and time, then spots; the icon on the right. Phones stack them under the name with the date. */
+.rtc-di li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: .75rem;
+	padding: .3rem 0;
+	font-size: .92rem;
+	line-height: 1.3;
+	font-variant-numeric: tabular-nums;
+}
+
+.rtc-di .n {
+	font-weight: 750;
+}
+
+.rtc-di .d,
+.rtc-di .s {
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+.rtc-di .dt {
+	display: none;
+}
+
+.rtc-di .s::before {
+	content: "\00b7  ";
+}
+
+.rtc-di-act {
+	display: grid;
+	place-items: center;
+	width: 1.6rem;
+	height: 1.6rem;
+	padding: 0;
+	color: var(--rtc-navy);
+	background: transparent;
+	border: 1px solid transparent;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-di li {
+		padding: .4rem 0;
+	}
+
+	.rtc-di li + li {
+		border-top: 1px solid rgba(11, 26, 58, .1);
+	}
+
+	.rtc-di .txt > * {
+		display: block;
+	}
+
+	.rtc-di .dt {
+		display: inline;
+	}
+
+	.rtc-di .s::before {
+		content: none;
+	}
+}
+
+a.rtc-di-act:hover,
+.rtc-di-act:not(:disabled):hover,
+.rtc-di-act:focus-visible {
+	color: #fff;
+	background: var(--rtc-navy);
+	border-color: var(--rtc-navy);
+}
+
+.rtc-di-act:disabled {
+	opacity: .45;
+	cursor: not-allowed;
+}
+
 /* Home banner strip: full width under the hero, its lines on the page's container */
 
 .rtc-home-announce {
@@ -2414,6 +2504,72 @@ li:first-child > .rtc-menu-group {
 	.rtc-timetable th:first-child,
 	.rtc-timetable td:first-child {
 		width: 6.5rem;
+	}
+}
+
+/* My Bookings on phones: each row a card, read top to bottom */
+@media (max-width: 575.98px) {
+	.rtc-timetable-wrap:has(> .rtc-mine) {
+		overflow: visible;
+		border-bottom: 0;
+	}
+
+	.rtc-timetable.rtc-mine,
+	.rtc-timetable.rtc-mine tbody {
+		display: block;
+		min-width: 0;
+		margin: 0;
+	}
+
+	.rtc-timetable.rtc-mine thead {
+		display: none;
+	}
+
+	.rtc-timetable.rtc-mine tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: .2rem .75rem;
+		margin-top: .5rem;
+		padding: .6rem .75rem;
+		background: var(--rtc-white);
+		border: 1px solid var(--rtc-line);
+		border-left: 4px solid var(--rtc-blue);
+	}
+
+	.rtc-timetable.rtc-mine tr > * {
+		position: static;
+		width: auto;
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	.rtc-timetable.rtc-mine th:first-child {
+		grid-column: 1 / -1;
+		white-space: normal;
+	}
+
+	.rtc-timetable.rtc-mine td > span {
+		display: inline;
+	}
+
+	.rtc-timetable.rtc-mine td > span + span::before {
+		content: " \00b7  ";
+	}
+
+	.rtc-timetable.rtc-mine td:nth-child(3) {
+		justify-self: end;
+		color: var(--rtc-muted);
+		white-space: nowrap;
+	}
+
+	.rtc-timetable.rtc-mine td:nth-child(4) {
+		grid-column: 1 / -1;
+	}
+
+	.rtc-timetable.rtc-mine td:nth-child(4):has(> .rtc-with:empty) {
+		display: none;
 	}
 }
 
@@ -5442,10 +5598,10 @@ a.rtc-wk-step:hover {
 	opacity: .6;
 }
 
-.rtc-qb .rtc-qb-other {
-	display: block;
-	margin: .45rem auto 0;
-	font-size: .92rem;
+.rtc-qb .rtc-di {
+	padding-bottom: .45rem;
+	border-top: 0;
+	border-bottom: 1px solid var(--rtc-line);
 }
 
 @media (max-width: 575.98px) {

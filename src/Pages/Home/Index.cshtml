@@ -42,7 +42,7 @@
 			<h1>&hellip;where tennis <em>and fun</em> connect.</h1>
 		</div>
 		<div class="rtc-hero-panels">
-			@foreach ( var panel in Model.Hero.Panels )
+			@foreach ( var panel in Model.Hero.Panels.Where( p => !p.OffSeason ) )
 			{
 				<partial name="Public/_HeroPanel" model="panel" />
 			}
@@ -166,3 +166,11 @@
 </section>
 
 <partial name="Public/_PhotoViewer" model="Model.Viewer" />
+@if ( Model.Hero.Panels.FirstOrDefault( p => p.DropIns?.Items.Any( i => i.Names ) == true ) is { } namesPanel )
+{
+	<partial name="/Pages/Courts/_BookingDialog.cshtml" model="@( new Rtc.Web.Pages.Courts.BookingDialog.Host( namesPanel.Code, Model.Today, Model.Today ) )" />
+}
+@if ( Model.Hero.Panels.FirstOrDefault( p => p.DropIns?.Items.Any( i => i.Attend is not null ) == true ) is { } attendPanel )
+{
+	<partial name="/Pages/Courts/_AttendDialog.cshtml" model="attendPanel.Code" />
+}

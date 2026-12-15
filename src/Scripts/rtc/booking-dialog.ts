@@ -1393,7 +1393,7 @@ export function startBookingDialog(): void {
 		pSearch.value = "";
 	};
 
-	/** @param court a court to start on (an open slot on the Full Schedule); @param start minutes after midnight, none for Book Other Time; @param minutes 60 or 90. */
+	/** @param court a court to start on (an open slot on the Full Schedule); @param start minutes after midnight; @param minutes 60 or 90. */
 	const openBook = async ( court: number | null, start: number | null, minutes: number ): Promise<void> => {
 		const url = new URL( root.dataset.bookDialog!, location.href );
 
@@ -1720,20 +1720,22 @@ export function startBookingDialog(): void {
 		const open = target.closest<HTMLElement>( "[data-open-booking]" )
 			?? ( record || target.closest( "button, a" ) ? null : target.closest( ".rtc-bk" )?.querySelector<HTMLElement>( ".rtc-bk-edit[data-open-booking]" ) ?? null );
 		const quick = target.closest<HTMLElement>( "[data-book-start]" );
-		const other = target.closest<HTMLElement>( "[data-book-other]" );
 		const cell = target.closest<HTMLElement>( "[data-bookable] .rtc-cg-cell[data-start]" );
-		const limit = member && ( quick || other || cell ) ? board?.dataset.bookLimit : undefined;
+		const limit = member && ( quick || cell ) ? board?.dataset.bookLimit : undefined;
 
 		if ( reschedule && !dateRequest && !saving ) {
 			rescheduleTrigger = reschedule;
 			void openEdit( Number( reschedule.dataset.rescheduleBooking ), "one" );
 		}
-		else if ( record ) void openEdit( Number( record.dataset.openNames ), null, true );
+		else if ( record ) {
+			// Home's Upcoming Drop Ins share one dialog across both sites, so each button points it at its own site.
+			if ( record.dataset.namesDialog ) Object.assign( root.dataset, { bookDialog: record.dataset.namesDialog, bookMembers: record.dataset.namesMembers, bookAttendance: record.dataset.namesAttendance } );
+			void openEdit( Number( record.dataset.openNames ), null, true );
+		}
 		else if ( open && ( !open.dataset.menu || !member && open.dataset.openEnded === "true" ) ) void openEdit( Number( open.dataset.openBooking ) );
 		else if ( open ) openSeriesMenu( open );
 		else if ( limit ) showNotice( LimitTitle, limit );
 		else if ( quick ) void openBook( null, Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );
-		else if ( other ) void openBook( null, null, 60 );
 		else if ( cell ) void openBook( Number( cell.dataset.court ), Number( cell.dataset.start ), 60 );
 	} );
 
