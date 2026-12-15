@@ -49,6 +49,17 @@ A PowerShell script Terry schedules daily that saves the previous day's day shee
 
 # Low
 
+## More series repeat patterns (Terry, 2026-12-15)
+**Stored, not offered.** Repeat offers only "Every Week on {weekday}" and "First {weekday} of Every Month" (shown only on a first-week date). `BookingSeries` already holds `Frequency` (Weekly, Monthly), `Interval` and `WeekOfMonth`, and `BookingRepeat.Later` and `Say` already build and word these patterns:
+- Every 2 (or N) weeks: `Interval`.
+- Several days a week (Mon, Wed and Fri): `Weekdays` flags.
+- Second, third or fourth {weekday} of the month: `WeekOfMonth` 2-4, from the date (`BookingRepeat.WeekOfMonth`).
+- Last {weekday} of the month: `WeekOfMonth` -1. A date in days 22-28 is both the fourth and possibly the last, so the UI must offer both there.
+- The same day number each month (the 15th): Monthly with `WeekOfMonth` null; a month without that day (the 31st in April) is skipped.
+- End after N times: UI only; the dates are created up front, so `LastDate` covers it.
+
+**Bring back when** staff ask for one. It takes a Repeat option, the matching value in `BookingRepeat.Rule`, and the count and Until check in `booking-dialog.ts`.
+
 ## Court display: Court Floor style (Terry, 2026-12-13)
 The first built Court display drew each court as a floor (what's on now left of the net, Later and open times right of it, open in optic yellow), with **Outdoor Scroll** for Outdoor's 14 courts (six on screen, a row of three every 30 seconds, a pager). Replaced by the Day Sheet. Bringing it back: restore `Scripts/court-display.ts`, its `rtc.css` block and `CourtDisplay.View.Scroll` from the commit before the Day Sheet; the design is style A in `Prototypes/court-display.html`.
 

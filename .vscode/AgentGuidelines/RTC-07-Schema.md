@@ -139,6 +139,9 @@ erDiagram
     int Id PK
     int SiteId FK
     string Weekdays "RateDays"
+    string Frequency "Weekly or Monthly"
+    int Interval "weeks or months between dates"
+    int WeekOfMonth "1-4, -1 last; null = day number"
     time Start
     time End
     date FirstDate
@@ -535,7 +538,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 ### Reservations
 | Table | Notes |
 |---|---|
-| `BookingSeries` | A weekly repeat's rule; each date is its own `Booking` row pointing back. A series is only `SeriesId` on its bookings: no planned courts or skipped dates |
+| `BookingSeries` | A repeat's rule (weekly, or monthly on a weekday of the month or a day number); each date is its own `Booking` row pointing back. A series is only `SeriesId` on its bookings: no planned courts or skipped dates |
 | `Booking` | `Program*Key` columns link to a level, schedule or special day inside the program's JSON; the `Program*` name columns keep the names as saved, shown for a typed name or a level since deleted. `BallMachineFeeCents` snapshots the site fee; a reservation owes it once, only when no player is a member at the site. `MovedInside` frees the outdoor courts; the indoor booking made for it points back with `RainFromBookingId`. A delete removes the row (no cancelled flag). `Status` is Staff for staff-made bookings, Member while a member's new or changed reservation waits for staff, then Confirmed; `CreatedByMemberId` is the member who booked it online (Merge moves it) |
 | `BookingSegment` | One court for one stretch: two courts make two segments, and so does a move from Court 4 to Court 3 |
 | `BookingSlot` | The backstop: one row per court per half hour, unique on (`CourtId`, `Date`, `Slot`), written with each segment and removed when the booking stops holding the court. Two bookings can never hold the same half hour even if the conflict check is bypassed |

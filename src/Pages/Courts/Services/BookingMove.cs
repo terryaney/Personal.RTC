@@ -19,7 +19,7 @@ public static class BookingMove
 	{
 		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is null ) return Fail( "This booking was deleted meanwhile. The schedule shows what's booked now." );
-		if ( booking.SeriesId is not null ) return Fail( "A booking in a weekly series can't be dragged. Open it to change this date." );
+		if ( booking.SeriesId is not null ) return Fail( "A booking in a series can't be dragged. Open it to change this date." );
 
 		var day = await CourtDay.LoadAsync( db, site, booking.Date );
 		var start = Minutes( booking.Start );

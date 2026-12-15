@@ -13,7 +13,7 @@ public static class CourtSchedule
 
 	/// <summary>One court's stretch of a booking, worded for whoever is looking.</summary>
 	/// <param name="Who">The players, instructor or notes under the title; null with none.</param>
-	/// <param name="Repeats">Part of a weekly series.</param>
+	/// <param name="Repeats">Part of a series.</param>
 	/// <param name="DropIn">A class of a program that records drop-in names.</param>
 	/// <param name="Mine">A signed-in member's own upcoming reservation: its chip opens it and drags.</param>
 	/// <param name="Attend">A drop-in class a signed-in member can join ("join"), leave ("leave"), or can't join while full ("full"); null otherwise.</param>

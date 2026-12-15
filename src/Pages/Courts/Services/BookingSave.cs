@@ -22,7 +22,7 @@ public static class BookingSave
 	/// <param name="Reason">Closed's public reason; required for Closed.</param>
 	/// <param name="Confirmed">Staff answered Save's confirm, so players already booked and guests to add or with the fee waived are accepted.</param>
 	/// <param name="BookingId">The booking Edit Booking changes; null for a new one. A <paramref name="Date"/> other than its own moves it there in place, keeping its id, players and series.</param>
-	/// <param name="RepeatUntil">"yyyy-MM-dd": a new booking repeats weekly through this date; null for no repeat.</param>
+	/// <param name="RepeatUntil">"yyyy-MM-dd": a new booking repeats through this date; null for no repeat.</param>
 	/// <param name="Scope">Editing a series date: "following" changes only Court Display and Desk Notes, on this date and every later one; anything else is this one.</param>
 	/// <param name="ProgramId">Class / Program's picked program; null for an event or a typed name.</param>
 	/// <param name="ScheduleKey">The picked program's schedule, when it has several.</param>
@@ -31,7 +31,8 @@ public static class BookingSave
 	/// <param name="CourtDisplay">Class / Program's public line under its name; blank for none.</param>
 	/// <param name="SpecialKey">The picked program's special day; null for a regular class.</param>
 	/// <param name="Reschedule">The save comes from Reschedule, the only way a booking's <paramref name="Date"/> changes.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, string? MachinePayment = null, string? SpecialKey = null, bool Reschedule = false );
+	/// <param name="Repeat">With <paramref name="RepeatUntil"/>: "monthly" for this date's weekday of the month (the first Monday); "weekly" or null for every week.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, string? MachinePayment = null, string? SpecialKey = null, bool Reschedule = false, string? Repeat = null );
 
 	/// <param name="BookingId">The booking to delete.</param>
 	/// <param name="Scope">A series date: "one" or "following".</param>
@@ -143,10 +144,13 @@ public static class BookingSave
 
 		// Only a new booking repeats; a series date is edited on its own and stays in its series.
 		DateOnly? until = null;
+		BookingSeries? repeat = null;
 
 		if ( existing is null && !string.IsNullOrWhiteSpace( input.RepeatUntil ) )
 		{
 			if ( !BookingRepeat.Repeats( type ) ) return Fail( $"A {TypeName( type )} doesn't repeat. Choose Does Not Repeat.", "repeat" );
+			repeat = BookingRepeat.Rule( input.Repeat, date );
+			if ( repeat is null ) return Fail( "Choose how the booking repeats.", "repeat" );
 
 			var parsed = DateOnly.TryParseExact( input.RepeatUntil, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var last );
 			if ( !parsed || last <= date ) return Fail( $"Choose an Until date after {Long( date )}.", "until" );
@@ -242,7 +246,7 @@ public static class BookingSave
 			return Fail( "This program does not record drop-in names. Reopen the booking before saving.", "program" );
 		}
 
-		List<DateOnly> later = until is { } through ? BookingRepeat.Later( date, through ) : [];
+		List<DateOnly> later = until is { } through ? BookingRepeat.Later( repeat!, date, through ) : [];
 
 		if ( !input.Confirmed )
 		{
@@ -427,7 +431,7 @@ public static class BookingSave
 		{
 			if ( existing is not null || until is null ) return null;
 
-			var series = new BookingSeries { SiteId = site.Id, Weekdays = BookingDialog.DayFlag( date ), FirstDate = date, LastDate = later.Count > 0 ? later[ ^1 ] : date, CreatedBy = staff, CreatedAt = now };
+			var series = new BookingSeries { SiteId = site.Id, Weekdays = repeat!.Weekdays, Frequency = repeat.Frequency, Interval = repeat.Interval, WeekOfMonth = repeat.WeekOfMonth, FirstDate = date, LastDate = later.Count > 0 ? later[ ^1 ] : date, CreatedBy = staff, CreatedAt = now };
 			Rule( series );
 			db.BookingSeries.Add( series );
 			booking.Series = series;

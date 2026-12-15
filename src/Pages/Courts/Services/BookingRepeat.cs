@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>Weekly series (RTC-04 "Series"): the rule in <see cref="BookingSeries"/>, one <see cref="Booking"/> row per date, the dates a series can't take, and how a series reads.</summary>
+/// <summary>Series (RTC-04 "Series"): the rule in <see cref="BookingSeries"/>, one <see cref="Booking"/> row per date, the dates a series can't take, and how a series reads.</summary>
 public static class BookingRepeat
 {
 	/// <summary>What a change or delete on a series date covers.</summary>
@@ -28,26 +28,55 @@ public static class BookingRepeat
 	/// <returns>"Dec 22, Dec 29".</returns>
 	public static string Dates( IEnumerable<DateOnly> dates ) => string.Join( ", ", dates.Order().Select( d => d.ToString( "MMM d", CultureInfo.InvariantCulture ) ) );
 
-	/// <returns>The last date the series actually runs: a delete from a date ends it the day before, not on its weekday.</returns>
+	/// <returns>The last date the series actually runs: a delete from a date ends it the day before, not on a series date.</returns>
 	public static DateOnly LastRun( BookingSeries series )
 	{
-		var last = series.LastDate;
-		while ( last > series.FirstDate && !series.Weekdays.HasFlag( BookingDialog.DayFlag( last ) ) ) last = last.AddDays( -1 );
+		var dates = Later( series, series.FirstDate, series.LastDate );
 
-		return last;
+		return dates.Count > 0 ? dates[ ^1 ] : series.FirstDate;
 	}
 
-	/// <returns>Every seventh day after <paramref name="first"/>, through <paramref name="until"/>.</returns>
-	public static List<DateOnly> Later( DateOnly first, DateOnly until )
+	/// <returns>The rule for Repeat's "weekly" (or none given) or "monthly" from <paramref name="first"/>; null for anything else.</returns>
+	public static BookingSeries? Rule( string? repeat, DateOnly first ) => repeat switch
 	{
+		null or "" or "weekly" => new BookingSeries { Weekdays = BookingDialog.DayFlag( first ), CreatedBy = "" },
+		"monthly" => new BookingSeries { Weekdays = BookingDialog.DayFlag( first ), Frequency = RepeatFrequency.Monthly, WeekOfMonth = WeekOfMonth( first ), CreatedBy = "" },
+		_ => null
+	};
+
+	/// <returns>1 for the first Monday of its month through 4, -1 for a fifth.</returns>
+	public static int WeekOfMonth( DateOnly date ) => ( date.Day - 1 ) / 7 + 1 is var week and < 5 ? week : -1;
+
+	/// <returns>The dates of <paramref name="rule"/> after <paramref name="first"/>, through <paramref name="until"/>.</returns>
+	public static List<DateOnly> Later( BookingSeries rule, DateOnly first, DateOnly until )
+	{
+		var interval = Math.Max( 1, rule.Interval );
+		var days = rule.Weekdays == RateDays.None ? BookingDialog.DayFlag( first ) : rule.Weekdays;
 		var dates = new List<DateOnly>();
 
-		for ( var date = first.AddDays( 7 ); date <= until; date = date.AddDays( 7 ) ) dates.Add( date );
+		if ( rule.Frequency == RepeatFrequency.Weekly )
+		{
+			var monday = first.AddDays( -( ( (int)first.DayOfWeek + 6 ) % 7 ) );
+
+			for ( var date = first.AddDays( 1 ); date <= until; date = date.AddDays( 1 ) )
+			{
+				if ( days.HasFlag( BookingDialog.DayFlag( date ) ) && ( date.DayNumber - monday.DayNumber ) / 7 % interval == 0 ) dates.Add( date );
+			}
+
+			return dates;
+		}
+
+		var month = new DateOnly( first.Year, first.Month, 1 );
+
+		for ( var k = 0; month.AddMonths( k ) <= until; k += interval )
+		{
+			if ( InMonth( rule, days, first, month.AddMonths( k ) ) is { } date && date > first && date <= until ) dates.Add( date );
+		}
 
 		return dates;
 	}
 
-	/// <returns>"Every Wednesday, until May 12", with the year when it isn't the first date's.</returns>
+	/// <returns>"Every Wednesday, until May 12", "First Monday of every month, until May 3", with the year when it isn't the first date's.</returns>
 	public static string Say( BookingSeries series )
 	{
 		var days = Enumerable.Range( 0, 7 )
@@ -55,11 +84,21 @@ public static class BookingRepeat
 			.Where( d => series.Weekdays.HasFlag( BookingDialog.DayFlag( d ) ) )
 			.Select( d => d.DayOfWeek.ToString() )
 			.ToList();
+		var day = days.Count == 0 ? series.FirstDate.DayOfWeek.ToString() : And( days );
 
 		var last = LastRun( series );
 		var until = last.ToString( last.Year == series.FirstDate.Year ? "MMMM d" : "MMMM d, yyyy", CultureInfo.InvariantCulture );
+		var months = series.Interval > 1 ? $"every {series.Interval} months" : "every month";
 
-		return $"Every {( days.Count == 0 ? series.FirstDate.DayOfWeek.ToString() : And( days ) )}, until {until}";
+		var rule = series switch
+		{
+			{ Frequency: RepeatFrequency.Monthly, WeekOfMonth: { } week } => $"{Ordinal( week )} {day} of {months}",
+			{ Frequency: RepeatFrequency.Monthly } => $"The {Nth( series.FirstDate.Day )} of {months}",
+			{ Interval: > 1 } => $"Every {series.Interval} weeks on {day}",
+			_ => $"Every {day}"
+		};
+
+		return $"{rule}, until {until}";
 	}
 
 	/// <returns>"Wednesday, December 23: closed".</returns>
@@ -122,6 +161,22 @@ public static class BookingRepeat
 
 		return open ? null : $"open only {SiteHours.Format( day.Ranges )}";
 	}
+
+	/// <returns>Null when the month has no such date: no fifth day 31 in April.</returns>
+	private static DateOnly? InMonth( BookingSeries rule, RateDays days, DateOnly first, DateOnly month )
+	{
+		var length = DateTime.DaysInMonth( month.Year, month.Month );
+
+		if ( rule.WeekOfMonth is not { } week ) return first.Day <= length ? month.AddDays( first.Day - 1 ) : null;
+
+		var dates = Enumerable.Range( 0, length ).Select( month.AddDays ).Where( d => days.HasFlag( BookingDialog.DayFlag( d ) ) ).ToList();
+
+		return week == -1 ? dates[ ^1 ] : week <= dates.Count ? dates[ week - 1 ] : null;
+	}
+
+	private static string Ordinal( int week ) => week switch { 1 => "First", 2 => "Second", 3 => "Third", 4 => "Fourth", _ => "Last" };
+
+	private static string Nth( int day ) => day % 10 == 1 && day != 11 ? $"{day}st" : day % 10 == 2 && day != 12 ? $"{day}nd" : day % 10 == 3 && day != 13 ? $"{day}rd" : $"{day}th";
 
 	private static string And(IReadOnlyList<string> names ) => names.Count == 1 ? names[ 0 ] : $"{string.Join( ", ", names.Take( names.Count - 1 ) )} and {names[ ^1 ]}";
 

@@ -61,6 +61,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<PaymentMethod>().HaveConversion<string>();
 		configurationBuilder.Properties<BookingAuditAction>().HaveConversion<string>();
 		configurationBuilder.Properties<RateDays>().HaveConversion<string>();
+		configurationBuilder.Properties<RepeatFrequency>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )

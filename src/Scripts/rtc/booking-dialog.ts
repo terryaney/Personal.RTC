@@ -914,9 +914,25 @@ export function startBookingDialog(): void {
 	};
 
 	/** Repeat is for a new PCT, Class / Program or Private Lesson; a series can't be changed into another once saved (RTC-18). */
-	const repeats = (): boolean => !editing && !$( "[data-book-repeat-wrap]" ).hidden && repeatSel.value === "weekly";
+	const repeats = (): boolean => !editing && !$( "[data-book-repeat-wrap]" ).hidden && repeatSel.value !== "";
+	const monthly = (): boolean => repeatSel.value === "monthly";
+
+	/** "yyyy-MM-dd" of the loaded day's weekday in each month from its own, through Until. */
+	const monthDates = (): string[] => {
+		const [ y, m, dd ] = d().date.split( "-" ).map( Number );
+		const weekday = new Date( Date.UTC( y, m - 1, dd ) ).getUTCDay();
+		const dates: string[] = [];
+		for ( let k = 0; ; k++ ) {
+			const first = new Date( Date.UTC( y, m - 1 + k, 1 ) );
+			first.setUTCDate( 1 + ( weekday - first.getUTCDay() + 7 ) % 7 );
+			const iso = first.toISOString().slice( 0, 10 );
+			if ( !until.value || iso > until.value ) return dates;
+			dates.push( iso );
+		}
+	};
 
 	const weeks = (): number => {
+		if ( monthly() ) return monthDates().length;
 		const day = ( iso: string ): number => { const [ y, m, dd ] = iso.split( "-" ).map( Number ); return Date.UTC( y, m - 1, dd ) / 86400000; };
 		return until.value && until.value > d().date ? Math.floor( ( day( until.value ) - day( d().date ) ) / 7 ) + 1 : 0;
 	};
@@ -931,7 +947,7 @@ export function startBookingDialog(): void {
 		const count = on ? weeks() : 0;
 
 		$( "[data-book-until-wrap]" ).hidden = !on;
-		$( "[data-book-until-count]" ).textContent = count > 1 ? `Creates ${ count } weekly bookings. Each one can be changed or deleted on its own later.` : "";
+		$( "[data-book-until-count]" ).textContent = count > 1 ? `Creates ${ count } ${ monthly() ? "monthly" : "weekly" } bookings. Each one can be changed or deleted on its own later.` : "";
 	};
 
 	/** The chain is rebuilt when the window changes, or when Closed is picked or left, since Closed offers every court. */
@@ -1223,7 +1239,7 @@ export function startBookingDialog(): void {
 		if ( checks && type() === "Reservation" && !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
 		if ( checks && type() === "Program" && !programSel.value.trim() ) return showProblem( "Choose a class or program, or type its name.", "program" );
 		if ( checks && type() === "Closed" && !reason.value.trim() ) return showProblem( "Type why the court is closed, e.g. Net repair.", "reason" );
-		if ( repeats() && weeks() < 2 ) return showProblem( "Choose an Until date at least a week after this one.", "until" );
+		if ( repeats() && weeks() < 2 ) return showProblem( monthly() ? `Choose an Until date that includes next month's first ${ d().weekday }.` : "Choose an Until date at least a week after this one.", "until" );
 
 		const players = takesPlayers() ? picked : [];
 		const custom = !checks || dropIn() || type() === "PrivateLesson" ? -1 : players.findIndex( p => rateById( p.rate ).kind === "custom" && !price( p.custom ) );
@@ -1253,6 +1269,7 @@ export function startBookingDialog(): void {
 			confirmed,
 			bookingId: editing?.id ?? null,
 			repeatUntil: repeats() ? until.value : null,
+			repeat: repeats() ? repeatSel.value : null,
 			scope: editing?.series ? scope : null,
 			reschedule: !!rescheduleTrigger
 		};
@@ -1382,6 +1399,8 @@ export function startBookingDialog(): void {
 		showDay();
 		endSel.innerHTML = "";
 		repeatSel.options[ 1 ].textContent = `Every Week on ${ d().weekday }`;
+		repeatSel.options[ 2 ].textContent = `First ${ d().weekday } of Every Month`;
+		repeatSel.options[ 2 ].hidden = Number( d().date.slice( 8 ) ) > 7;
 		until.value = d().repeatUntil;
 		until.min = d().date;
 		until.max = d().repeatMax;

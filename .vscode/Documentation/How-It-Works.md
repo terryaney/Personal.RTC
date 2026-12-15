@@ -208,7 +208,7 @@ The dialog always loads the latest bookings when it opens. Then:
 4. **Players** (Reservations and Private Lessons). Search by name. If the person isn't found, choose **Use '{name}' as a guest** and type their first and last name; they're added to the member list when you save, so next time you can just pick them.
 5. **Rate** for each player is chosen for you (No Charge members get No Charge on Reservations; otherwise Court Time or Prime-Time by the start time). Change it if needed. **Custom** lets you type an hourly price.
 6. **Ball Machine** (Reservations): shows how many are free at that time.
-7. **Repeat** (PCT, classes, lessons): every week on that day, until a date within the season.
+7. **Repeat** (PCT, classes, lessons): every week on that day, or on the first of that weekday each month (offered on a date in the month's first week), until a date within the season.
 8. **Desk Notes** are for staff only. **Court Display** (classes) is a short public line shown under the class name.
 9. **Save.** You may be asked to confirm:
    - a player is already booked at that time (it's allowed: say yes if that's right);
