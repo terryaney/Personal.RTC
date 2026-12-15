@@ -547,6 +547,23 @@
 	width: 6.5rem;
 }
 
+/* Stretched to the rate picker's height, so they must stay shorter than it on their own. */
+.rtc-pick-rate > .rtc-custom {
+	align-self: stretch;
+	height: auto;
+	min-height: 0;
+	padding-block: 0;
+}
+
+.rtc-pick-rate:has(> .rtc-pick, > .form-select) > .rtc-paid {
+	display: flex;
+	align-self: stretch;
+}
+
+.rtc-pick-rate:has(> .rtc-pick, > .form-select) > .rtc-paid > .rtc-paid-btn.rtc-icon-btn {
+	height: auto;
+}
+
 /* The players popover, as admin's list popovers */
 .rtc-pop {
 	--bs-popover-max-width: 26rem;

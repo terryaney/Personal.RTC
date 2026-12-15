@@ -59,7 +59,7 @@ export const publicLook: PickerLook = {
 };
 
 export interface PickerOptions {
-	/** HTML for a control at the right of the first column's header (data-picker-columns); clicks on it leave the menu open. */
+	/** HTML for a control at the right of the last column's header (data-picker-columns); clicks on it leave the menu open. */
 	headControl?: ( select: HTMLSelectElement ) => string;
 }
 
@@ -210,7 +210,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		if ( columns ) {
 			const groups = [ ...select.children ].filter( ( g ): g is HTMLOptGroupElement => g instanceof HTMLOptGroupElement && g.children.length > 0 );
 			const control = options.headControl?.( select ) ?? "";
-			const head = ( group: HTMLOptGroupElement, i: number ) => i === 0 && control
+			const head = ( group: HTMLOptGroupElement, i: number ) => i === groups.length - 1 && control
 				? `<div class="dropdown-header ${ look.head }" role="presentation"><span>${ esc( group.label ) }</span><span data-picker-control>${ control }</span></div>`
 				: header( group );
 

@@ -566,7 +566,7 @@ export function startBookingDialog(): void {
 		const rates = d().rates.filter( r => r.kind !== "promotion" && ( r.kind !== "nocharge" || type() === "Reservation" || r.id === selected ) );
 		const promotions = d().rates.filter( r => r.kind === "promotion" );
 
-		return `<optgroup label="Rates">${ rates.map( option ).join( "" ) }</optgroup>${ promotions.length ? `<optgroup label="Promotions">${ promotions.map( option ).join( "" ) }</optgroup>` : "" }`;
+		return `${ promotions.length ? `<optgroup label="Promotions">${ promotions.map( option ).join( "" ) }</optgroup>` : "" }<optgroup label="Rates">${ rates.map( option ).join( "" ) }</optgroup>`;
 	};
 
 	/* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it. */
@@ -753,7 +753,9 @@ export function startBookingDialog(): void {
 	pSearch.addEventListener( "input", () => { search(); renderPlayerMenu(); } );
 	pSearch.addEventListener( "focus", markEnter );
 	pItems.addEventListener( "focusin", e => {
-		const option = ( e.target as Element ).closest<HTMLButtonElement>( "[role=option]" );
+		const target = e.target as Element;
+		if ( target.closest( ".rtc-pick-rate" ) ) return;
+		const option = target.closest<HTMLButtonElement>( "[role=option]" );
 		if ( option && !option.disabled ) markOn( option, option.getAttribute( "aria-selected" ) === "true" ? "Remove" : "Add" );
 	} );
 	pSearch.addEventListener( "keydown", e => {
