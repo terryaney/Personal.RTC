@@ -1112,7 +1112,7 @@ li:first-child > .rtc-menu-group {
 	color: #000;
 }
 
-/* This Week at RTC: a column per day, a row per day below lg */
+/* This Week at RTC: Today's card beside the next six days; the seven after as a column each; one row per day below lg */
 
 .rtc-week {
 	padding: 1.75rem 0 2rem;
@@ -1124,18 +1124,173 @@ li:first-child > .rtc-menu-group {
 	margin-bottom: 1rem;
 }
 
+.rtc-week-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 1.5rem;
+	align-items: start;
+}
+
+.rtc-week-today {
+	padding: 1.35rem 1.5rem 1.25rem;
+	background: var(--rtc-white);
+	border: 1px solid var(--rtc-line);
+	box-shadow: inset 0 5px 0 var(--rtc-green);
+}
+
+.rtc-week-today .d {
+	display: flex;
+	align-items: center;
+	gap: .85rem;
+	margin-bottom: 1.1rem;
+}
+
+.rtc-week-today .d b {
+	font-size: 3.6rem;
+	font-stretch: 125%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: .85;
+}
+
+.rtc-week-today .d span {
+	font-size: .78rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-today .d em {
+	display: block;
+	font-size: 1.1rem;
+	font-style: normal;
+	font-weight: 800;
+	letter-spacing: .06em;
+	color: var(--rtc-green-ink);
+}
+
+.rtc-week-notice {
+	margin: 0 0 1rem;
+	font-size: .95rem;
+}
+
+.rtc-week-notice strong {
+	display: flex;
+	align-items: center;
+}
+
+.rtc-week-notice small {
+	display: block;
+	font-size: .85rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-kick {
+	margin: 0 0 .4rem;
+	font-size: .7rem;
+	font-weight: 800;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-times {
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+.rtc-week-times li {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	gap: .75rem;
+	padding: .45rem 0;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-week-times .t {
+	padding-top: .08rem;
+	font-size: .85rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-times strong {
+	font-stretch: 95%;
+}
+
+.rtc-week-times small {
+	display: block;
+	font-size: .8rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-times li.is-now {
+	margin: 0 -.65rem;
+	padding-inline: .65rem;
+	background: var(--rtc-green-tint);
+	border-top-color: transparent;
+}
+
+.rtc-week-times li.is-now .t {
+	font-weight: 700;
+	color: var(--rtc-green-ink);
+}
+
+.rtc-week-live {
+	display: inline-block;
+	width: .55rem;
+	height: .55rem;
+	margin-right: .4rem;
+	vertical-align: .05em;
+	background: var(--rtc-green);
+	border-radius: 50%;
+	box-shadow: 0 0 0 0 rgb(59 171 35 / .55);
+	animation: rtc-week-live 1.8s infinite;
+}
+
+@keyframes rtc-week-live {
+	70% { box-shadow: 0 0 0 .45rem rgb(59 171 35 / 0); }
+	100% { box-shadow: 0 0 0 0 rgb(59 171 35 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rtc-week-live {
+		animation: none;
+	}
+}
+
+.rtc-week-wrap {
+	margin: 0 0 1rem;
+	font-size: .95rem;
+}
+
+.rtc-week-earlier {
+	margin: 0;
+	font-size: .8rem;
+	color: var(--rtc-muted);
+}
+
 .rtc-week-days {
 	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	margin: 0;
 	padding: 0;
 	list-style: none;
 	border-left: 1px solid var(--rtc-line);
 }
 
+.rtc-week-days.is-week {
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
 .rtc-week-days > li {
 	min-width: 0;
-	padding: .35rem .85rem .5rem;
+	padding: .35rem .9rem .5rem;
 	border-right: 1px solid var(--rtc-line);
 }
 
@@ -1143,11 +1298,11 @@ li:first-child > .rtc-menu-group {
 	display: flex;
 	align-items: baseline;
 	gap: .4rem;
-	margin-bottom: .45rem;
+	margin-bottom: .5rem;
 }
 
 .rtc-week-days .d b {
-	font-size: 1.85rem;
+	font-size: 1.5rem;
 	font-stretch: 125%;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
@@ -1155,7 +1310,7 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-week-days .d span {
-	font-size: .74rem;
+	font-size: .72rem;
 	font-stretch: 87.5%;
 	font-weight: 700;
 	letter-spacing: .09em;
@@ -1163,37 +1318,47 @@ li:first-child > .rtc-menu-group {
 	color: var(--rtc-muted);
 }
 
-.rtc-week-days .is-today {
-	background: var(--rtc-white);
-	box-shadow: inset 0 4px 0 var(--rtc-green);
-}
-
-.rtc-week-days .is-today .d span::after {
-	content: ' · Today';
-	color: var(--rtc-green-ink);
-}
-
 .rtc-week-days p {
-	margin: 0 0 .55rem;
-	font-size: .88rem;
-	line-height: 1.35;
+	margin: 0 0 .35rem;
+	font-size: .86rem;
+	line-height: 1.3;
 }
 
 .rtc-week-days p strong {
-	display: block;
 	font-stretch: 95%;
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .rtc-week-days p small {
-	font-size: .8rem;
+	font-size: .76rem;
 	font-stretch: 87.5%;
 	font-variant-numeric: tabular-nums;
 	color: var(--rtc-muted);
 }
 
+.rtc-week-days p.is-event strong,
+.rtc-week-days p.is-closure strong {
+	font-weight: 800;
+}
+
+.rtc-week-days p.is-empty {
+	color: var(--rtc-muted);
+}
+
+@media (min-width: 992px) {
+	.rtc-week-days:not(.is-week) > li:nth-child(n + 4) {
+		padding-top: 1rem;
+		border-top: 1px solid var(--rtc-line);
+	}
+}
+
 @media (max-width: 991.98px) {
-	.rtc-week-days {
+	.rtc-week-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.rtc-week-days,
+	.rtc-week-days.is-week {
 		grid-template-columns: 1fr;
 		border-top: 1px solid var(--rtc-line);
 		border-left: 0;
@@ -1201,9 +1366,9 @@ li:first-child > .rtc-menu-group {
 
 	.rtc-week-days > li {
 		display: grid;
-		grid-template-columns: 5rem 1fr;
-		gap: .25rem 1rem;
-		padding: .75rem .5rem;
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		gap: .2rem 1rem;
+		padding: .7rem .4rem;
 		border-right: 0;
 		border-bottom: 1px solid var(--rtc-line);
 	}
@@ -1213,13 +1378,9 @@ li:first-child > .rtc-menu-group {
 		gap: 0;
 		margin: 0;
 	}
-
-	.rtc-week-days .is-today {
-		box-shadow: inset 4px 0 0 var(--rtc-green);
-	}
 }
 
-/* This Week's items: an event's icon at the text's size with See Details under it; a closure's calendar on an optic square */
+/* This Week's items: an event's icon at the text's size; a closure's calendar on an optic square */
 
 .rtc-week-days .th-icon {
 	height: 1.05em;
@@ -1259,18 +1420,9 @@ li:first-child > .rtc-menu-group {
 	transform: scaleX(-1);
 }
 
-.rtc-week-days p.is-closure strong {
-	display: flex;
-	align-items: center;
-}
-
-.rtc-week-days p.is-closure .rtc-week-cal {
-	flex: none;
-	vertical-align: 0;
-}
-
 .rtc-week-cal {
 	display: inline-grid;
+	flex: none;
 	place-items: center;
 	width: 1.35em;
 	height: 1.35em;
@@ -1286,13 +1438,13 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-week-days .rtc-week-link {
-	display: block;
-	margin-top: .1rem;
-	font-size: .8rem;
+	margin-left: .15rem;
+	font-size: .76rem;
 	font-weight: 700;
+	white-space: nowrap;
 }
 
-/* Today / Tomorrow and We Had a Blast!: one event a card, its photo on the left and what to know on the right */
+/* Tomorrow / Today and We Had a Blast!: a full-width white card per event, the theme's rule along its top, a small photo, then what to know */
 
 .rtc-week-sub {
 	margin: 2.25rem 0 1.5rem;
@@ -1313,50 +1465,151 @@ li:first-child > .rtc-menu-group {
 }
 
 .rtc-week-spot {
+	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr);
+	grid-template-columns: 11rem minmax(0, 1fr);
+	gap: 1.4rem;
 	align-items: start;
+	padding: 1.4rem 1.4rem 1.25rem;
 	background: var(--rtc-white);
 	border: 1px solid var(--rtc-line);
 }
 
+.rtc-week-spot.has-rule {
+	padding-top: 1.9rem;
+}
+
+.rtc-week-spot.is-text {
+	grid-template-columns: minmax(0, 1fr);
+}
+
 .rtc-week-spot + .rtc-week-spot {
-	margin-top: 1.25rem;
+	margin-top: 1rem;
+}
+
+.rtc-week-spot-photo {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	margin: 0;
+	overflow: hidden;
+	background: var(--rtc-line);
+}
+
+.rtc-week-spot-photo > img,
+.rtc-week-spot-photo > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+	object-fit: cover;
+}
+
+.rtc-week-recap-more {
+	position: absolute;
+	right: .4rem;
+	bottom: .4rem;
+	padding: .15rem .55rem;
+	font-size: .85rem;
+	font-weight: 800;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+	pointer-events: none;
 }
 
 .rtc-week-spot-body {
-	display: flex;
-	flex-direction: column;
-	gap: .35rem;
 	min-width: 0;
-	padding: 1.25rem 1.25rem 1.4rem;
-}
-
-.rtc-week-spot-body > .th-rule.th-rule--title {
-	margin: 0 0 .4rem;
 }
 
 .rtc-week-spot h4 {
 	display: flex;
 	align-items: center;
-	margin: 0;
-	font-size: 1.6rem;
+	margin: 0 0 .25rem;
+	font-size: 1.3rem;
+	font-weight: 800;
 	text-wrap: balance;
+}
+
+.rtc-week-spot h4 a {
+	color: var(--th-title, var(--rtc-navy));
+	text-decoration: none;
+}
+
+.rtc-week-spot h4 a:hover {
+	text-decoration: underline;
 }
 
 .rtc-week-spot h4 > .th-icon {
 	flex: none;
+	height: 1.25em;
+	margin-right: .45rem;
 }
 
-.rtc-week-spot.rtc-ev-tile p.rtc-ev-tile-when {
-	font-size: 1.05rem;
+.rtc-week-spot-meta {
+	margin: 0;
+	font-size: .9rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
 }
 
-.rtc-week-spot .rtc-ev-tile-text {
+.rtc-week-spot-meta b {
+	font-weight: 700;
+	color: var(--th-ink, var(--rtc-navy));
+}
+
+.rtc-week-spot-text {
 	display: -webkit-box;
 	overflow: hidden;
-	-webkit-line-clamp: 4;
+	margin-top: .65rem;
+	font-size: .92rem;
+	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
+}
+
+.rtc-week-spot-text > * {
+	margin: 0 0 .25rem;
+}
+
+.rtc-week-spot-text h1,
+.rtc-week-spot-text h2,
+.rtc-week-spot-text h3,
+.rtc-week-spot-text h4 {
+	display: block;
+	font-size: inherit;
+}
+
+.rtc-week-spot-summary {
+	margin-top: .75rem;
+	font-size: .95rem;
+	line-height: 1.55;
+}
+
+.rtc-week-spot-summary .rtc-ev-summary > :last-child {
+	margin-bottom: 0;
+}
+
+.rtc-week-spot-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1.25rem;
+	margin-top: .85rem;
+}
+
+.rtc-week-spot-foot > a:not(.btn) {
+	font-size: .88rem;
+	font-weight: 700;
+}
+
+.rtc-week-spot-foot > p {
+	margin: 0;
+	font-size: .88rem;
+	color: var(--rtc-muted);
+}
+
+.rtc-week-spot-foot .rtc-add-photos {
+	--bs-btn-padding-y: .3rem;
+	--bs-btn-padding-x: .75rem;
+	--bs-btn-font-size: .85rem;
 }
 
 .rtc-add-photos {
@@ -1384,93 +1637,20 @@ li:first-child > .rtc-menu-group {
 	--bs-btn-active-color: var(--rtc-navy);
 }
 
-.rtc-week-spot-foot {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: .5rem 1rem;
-	margin-top: auto;
-	padding-top: .75rem;
-}
-
-.rtc-week-recap-photo {
-	aspect-ratio: 3 / 2;
-	background: var(--rtc-line);
-}
-
-.rtc-week-recap-photo > img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-.rtc-week-recap-photo {
-	position: relative;
-}
-
-.rtc-week-recap-more {
-	position: absolute;
-	right: .6rem;
-	bottom: .6rem;
-	padding: .15rem .55rem;
-	font-size: .95rem;
-	font-weight: 800;
-	color: var(--rtc-navy);
-	background: var(--rtc-optic);
-	pointer-events: none;
-}
-
-.rtc-week-recap-head {
-	display: flex;
-	align-items: center;
-	margin-bottom: .35rem;
-}
-
-.rtc-week-recap-head > .th-icon {
-	flex: none;
-}
-
-.rtc-week-recap-head > div {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: .2rem 1rem;
-	min-width: 0;
-}
-
-.rtc-week-recap-head .rtc-num {
-	font-weight: 700;
-	color: var(--rtc-muted);
-}
-
-.rtc-week-recap .rtc-ev-summary {
-	font-size: 1.02rem;
-	line-height: 1.55;
-}
-
-.rtc-week-recap .rtc-ev-summary > :last-child {
-	margin-bottom: 0;
-}
-
-@media (min-width: 768px) {
+@media (max-width: 767.98px) {
 	.rtc-week-spot {
-		grid-template-columns: minmax(0, 5fr) minmax(0, 19fr);
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-inline: 1rem;
 	}
 
-	.rtc-week-spot.is-text {
-		grid-template-columns: minmax(0, 1fr);
+	.rtc-week-spot h4 {
+		font-size: 1.1rem;
 	}
 
-	.rtc-week-spot-body {
-		padding: 1.5rem 1.75rem 1.6rem;
+	.rtc-week-spot-text {
+		-webkit-line-clamp: 4;
 	}
-
-	.rtc-week-spot .rtc-ev-photo,
-	.rtc-week-recap-photo {
-		margin: 1.5rem 0 1.5rem 1.75rem;
-	}
-
 }
 
 /* Price list: name, dotted leader, price */

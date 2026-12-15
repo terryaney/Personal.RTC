@@ -1,23 +1,87 @@
 @model Rtc.Web.Pages.Home.ThisWeek.View
 @using Rtc.Web.Pages.Events
 @using Rtc.Web.Pages.Home
-@* Word joiners around the dash keep a time range from breaking there. *@
-<ol class="rtc-week-days">
-	@foreach ( var day in Model.Days )
+@{
+	var today = Model.Days.Count > 0 && Model.Days[ 0 ].IsToday ? Model.Days[ 0 ] : null;
+	var days = today is null ? Model.Days : Model.Days.Skip( 1 ).ToList();
+
+	@* Word joiners around the dash keep a time range from breaking there. *@
+	static string Joined( string text ) => text.Replace( "-", "⁠-⁠" );
+}
+<div class="@( today is null ? null : "rtc-week-grid" )">
+@if ( today is not null )
+{
+	var times = today.Items
+		.Where( i => i.Kind != ThisWeek.ItemKind.Event )
+		.SelectMany( i => i.Times.Select( t => ( Item: i, Time: t, Progress: Model.ProgressOf( t ) ) ) )
+		.OrderBy( r => r.Time.Start )
+		.ToList();
+	var notices = today.Items.Where( i => i.Kind != ThisWeek.ItemKind.Event && i.Times.Count == 0 ).ToList();
+	var onNow = times.Where( r => r.Progress == ThisWeek.Progress.Now ).ToList();
+	var later = times.Where( r => r.Progress == ThisWeek.Progress.Later ).ToList();
+	var done = times.Where( r => r.Progress == ThisWeek.Progress.Done ).Select( r => r.Item.Title ).Distinct().ToList();
+
+	<article class="rtc-week-today" aria-label="Today, @today.Date.ToString( "dddd" )" aria-current="date">
+		<div class="d"><b>@today.Date.Day</b><span><em>Today</em>@today.Date.ToString( "dddd" )</span></div>
+		@foreach ( var notice in notices )
+		{
+			<p class="rtc-week-notice @( notice.Kind == ThisWeek.ItemKind.Closure ? "is-closure" : null )">
+				<strong>@if ( notice.Kind == ThisWeek.ItemKind.Closure ) {<span class="rtc-week-cal" aria-hidden="true"><svg><use href="#rtc-i-calendar" /></svg></span>}@notice.Title</strong>
+				@if ( notice.Detail is not null ) {<small>@Joined( notice.Detail )</small>}
+			</p>
+		}
+		@foreach ( var (label, rows) in new[] { ( "On Court Now", onNow ), ( "Later Today", later ) } )
+		{
+			if ( rows.Count == 0 ) continue;
+			<p class="rtc-week-kick">@label</p>
+			<ul class="rtc-week-times">
+				@foreach ( var row in rows )
+				{
+					<li class="@( row.Progress == ThisWeek.Progress.Now ? "is-now" : null )">
+						<span class="t">@if ( row.Progress == ThisWeek.Progress.Now ) {<span class="rtc-week-live" aria-hidden="true"></span>}@Joined( ThisWeek.Span( row.Time.Start, row.Time.End ) )</span>
+						<span><strong>@row.Item.Title</strong>@if ( row.Item.Note is not null ) {<small>@row.Item.Note</small>}</span>
+					</li>
+				}
+			</ul>
+		}
+		@if ( times.Count > 0 && onNow.Count == 0 && later.Count == 0 && !today.Items.Any( i => i.Kind == ThisWeek.ItemKind.Event ) )
+		{
+			<p class="rtc-week-wrap">That's a wrap for today. See you tomorrow!</p>
+		}
+		else if ( times.Count == 0 && notices.Count == 0 )
+		{
+			<p class="rtc-week-wrap">Nothing on the schedule today.</p>
+		}
+		@if ( done.Count > 0 )
+		{
+			<p class="rtc-week-earlier">Earlier today: @string.Join( ", ", done )</p>
+		}
+	</article>
+}
+<ol class="rtc-week-days @( today is null ? "is-week" : null )">
+	@foreach ( var day in days )
 	{
-		<li class="@( day.IsToday ? "is-today" : null )" aria-current="@( day.IsToday ? "date" : null )">
-			<div class="d"><b>@day.Date.Day</b><span>@day.Date.ToString( "ddd" )</span></div>
+		<li>
+			<div class="d"><b>@day.Date.Day</b><span>@( today is not null && day.Date == today.Date.AddDays( 1 ) ? "Tomorrow" : day.Date.ToString( "ddd" ) )</span></div>
 			<div>
 				@foreach ( var item in day.Items )
 				{
+					var detail = item.Times.Count > 0
+						? string.Join( ", ", item.Times.Select( t => ThisWeek.Short( t.Start ) ) ) + ( item.Note is null ? "" : $" · {item.Note}" )
+						: item.Detail is null ? null : Joined( item.Detail );
 					<p class="@( item.Kind == ThisWeek.ItemKind.Plain ? null : $"is-{item.Kind.ToString().ToLowerInvariant()}" )">
 						<strong>@if ( item.Kind == ThisWeek.ItemKind.Event ) {@EventThemeArt.IconOrBall( item.Theme )}
 							else if ( item.Kind == ThisWeek.ItemKind.Closure ) {<span class="rtc-week-cal" aria-hidden="true"><svg><use href="#rtc-i-calendar" /></svg></span>}@item.Title</strong>
-						@if ( item.Detail is not null ) {<small>@item.Detail.Replace( "-", "⁠-⁠" )</small>}
-						@if ( item.Path is not null ) {<a class="rtc-week-link" href="@Url.Content( item.Path )">See Details</a>}
+						@if ( detail is not null ) {<small>@detail</small>}
+						@if ( item.Path is not null ) {<a class="rtc-week-link" href="@Url.Content( item.Path )">Details</a>}
 					</p>
+				}
+				@if ( day.Items.Count == 0 )
+				{
+					<p class="is-empty">Nothing scheduled</p>
 				}
 			</div>
 		</li>
 	}
 </ol>
+</div>

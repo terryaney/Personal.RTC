@@ -5,7 +5,7 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Home;
 
-/// <summary>This Week at RTC: the current season site's Monday-to-Sunday week, from its closures, events, session starts and class times inside running sessions (RTC-07).</summary>
+/// <summary>This Week at RTC: the current season site's seven days from today, from its closures, events, session starts and class times inside running sessions (RTC-07).</summary>
 public static class ThisWeek
 {
 	public enum ItemKind { Plain, Closure, Event }
@@ -13,7 +13,15 @@ public static class ThisWeek
 	/// <param name="Detail">Times or a short note; null with none.</param>
 	/// <param name="Theme">An event's theme, for its icon.</param>
 	/// <param name="Path">An event's page.</param>
-	public sealed record Item( string Title, string? Detail, ItemKind Kind = ItemKind.Plain, EventTheme Theme = EventTheme.None, string? Path = null );
+	/// <param name="Times">A program's class times that day, for Today's card and the start times in a day's column; empty with none.</param>
+	/// <param name="Note">What <paramref name="Detail"/> says besides <paramref name="Times"/>, e.g. "Session 3 begins"; null with nothing.</param>
+	public sealed record Item( string Title, string? Detail, ItemKind Kind = ItemKind.Plain, EventTheme Theme = EventTheme.None, string? Path = null, IReadOnlyList<TimeRange>? Times = null, string? Note = null )
+	{
+		public IReadOnlyList<TimeRange> Times { get; init; } = Times ?? [];
+	}
+
+	/// <summary>One class time on Today's card.</summary>
+	public enum Progress { Done, Now, Later }
 
 	public sealed record Day( DateOnly Date, bool IsToday, IReadOnlyList<Item> Items );
 
@@ -30,8 +38,11 @@ public static class ThisWeek
 	public sealed record Recap( string Path, string Title, string Days, EventTheme Theme, PhotoViewer.Shot? Shot, PhotoViewer.Photo? Thumbnail, int PhotoCount, string SummaryHtml, PhotoViewer.Gallery Gallery );
 
 	/// <param name="Dates">"November 23-29", "November 30 - December 6".</param>
-	public sealed record View( string Dates, string SiteName, IReadOnlyList<Day> Days, IReadOnlyList<Spotlight> Spotlights, IReadOnlyList<Recap> Recaps )
+	/// <param name="Now">The club's time of day, splitting Today's class times into earlier, on court now and later.</param>
+	public sealed record View( string Dates, string SiteName, IReadOnlyList<Day> Days, IReadOnlyList<Spotlight> Spotlights, IReadOnlyList<Recap> Recaps, TimeOnly Now = default )
 	{
+		public Progress ProgressOf( TimeRange time ) => time.End <= Now ? Progress.Done : time.Start <= Now ? Progress.Now : Progress.Later;
+
 		public bool HasDays => Days.Any( d => d.Items.Count > 0 );
 
 		public bool IsEmpty => !HasDays && Spotlights.Count == 0 && Recaps.Count == 0;
@@ -42,27 +53,28 @@ public static class ThisWeek
 				.Concat( Recaps.Where( r => r.Shot is not null ).Select( r => r.Gallery ) );
 	}
 
-	/// <param name="hours">Covering this week's Monday to next week's Sunday.</param>
+	/// <param name="hours">Covering today to thirteen days ahead.</param>
 	/// <param name="dates">Every event date, from <see cref="EventList.LoadAsync"/>.</param>
-	/// <param name="next">Shows next week's days; Today, Tomorrow and We Had a Blast! stay about today.</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, Site site, SiteHours hours, IReadOnlyList<SiteProgram> programs, IReadOnlyList<EventList.Dated> dates, DateOnly today, bool next = false )
+	/// <param name="next">Shows the seven days after these; Today, Tomorrow and We Had a Blast! stay about today.</param>
+	public static async Task<View> LoadAsync( RtcDbContext db, Site site, SiteHours hours, IReadOnlyList<SiteProgram> programs, IReadOnlyList<EventList.Dated> dates, DateTime now, bool next = false )
 	{
-		var monday = Monday( today ).AddDays( next ? 7 : 0 );
-		var sunday = monday.AddDays( 6 );
+		var today = DateOnly.FromDateTime( now );
+		var first = today.AddDays( next ? 7 : 0 );
+		var last = first.AddDays( 6 );
 		var tomorrow = today.AddDays( 1 );
 
 		var exceptions = await db.SiteExceptions.AsNoTracking()
-			.Where( e => e.SiteId == site.Id && e.FirstDate <= sunday && e.LastDate >= monday )
+			.Where( e => e.SiteId == site.Id && e.FirstDate <= last && e.LastDate >= first )
 			.OrderBy( e => e.FirstDate )
 			.ToListAsync();
 
 		var atSite = dates.Where( d => d.Event.SiteId == null || d.Event.SiteId == site.Id ).ToList();
-		var events = atSite.Where( d => d.First <= sunday && d.Last >= monday ).ToList();
+		var events = atSite.Where( d => d.First <= last && d.Last >= first ).ToList();
 
 		var ofSite = programs.Where( p => p.SiteId == site.Id ).ToList();
 		var days = new List<Day>();
 
-		for ( var date = monday; date <= sunday; date = date.AddDays( 1 ) )
+		for ( var date = first; date <= last; date = date.AddDays( 1 ) )
 		{
 			var open = hours.For( site.Id, date );
 			var items = new List<Item>();
@@ -77,8 +89,8 @@ public static class ThisWeek
 			days.Add( new Day( date, date == today, items ) );
 		}
 
-		var spotlights = atSite.Where( d => d.Status == EventList.Status.Now ).Select( TodayOf )
-			.Concat( atSite.Where( d => d.First == tomorrow ).Select( d => new Spotlight( "Tomorrow", EventTile.For( d, today ) ) ) )
+		var spotlights = atSite.Where( d => d.First == tomorrow ).Select( d => new Spotlight( "Tomorrow", EventTile.For( d, today ) ) )
+			.Concat( atSite.Where( d => d.Status == EventList.Status.Now ).Select( TodayOf ) )
 			.ToList();
 
 		var recaps = atSite
@@ -87,7 +99,7 @@ public static class ThisWeek
 			.Select( RecapOf )
 			.ToList();
 
-		return new View( Dates( monday, sunday ), site.Name, days, spotlights, recaps );
+		return new View( Dates( first, last ), site.Name, days, spotlights, recaps, TimeOnly.FromDateTime( now ) );
 
 		Spotlight TodayOf( EventList.Dated date ) => date.Photos.Count == 0
 			? new Spotlight( "Today", EventTile.For( date, today ), date.Occurrence.Id )
@@ -146,7 +158,7 @@ public static class ThisWeek
 			var times = Merge( special.SelectMany( h => h.Cells.SelectMany( c => c.Times ) ) );
 			if ( times.Count == 0 ) continue;
 
-			lines.Add( ( new Item( special.Key, string.Join( " · ", times.Select( t => Span( t.Start, t.End ) ) ) ), times[ 0 ].Start.Hour * 60 + times[ 0 ].Start.Minute ) );
+			lines.Add( ( new Item( special.Key, string.Join( " · ", times.Select( t => Span( t.Start, t.End ) ) ), Times: times ), times[ 0 ].Start.Hour * 60 + times[ 0 ].Start.Minute ) );
 		}
 
 		return lines;
@@ -173,7 +185,9 @@ public static class ThisWeek
 		var parts = starting.Select( name => $"{name} begins" ).Concat( times.Select( t => Span( t.Start, t.End ) ) );
 		var starts = times.Count == 0 ? -1 : times[ 0 ].Start.Hour * 60 + times[ 0 ].Start.Minute;
 
-		return ( new Item( program.MediumName ?? program.Name, string.Join( " · ", parts ) ), starts );
+		var note = starting.Count == 0 ? null : string.Join( " · ", starting.Select( name => $"{name} begins" ) );
+
+		return ( new Item( program.MediumName ?? program.Name, string.Join( " · ", parts ), Times: times, Note: note ), starts );
 	}
 
 	private static bool Runs( ProgramSession session, DateOnly date ) =>
@@ -198,8 +212,12 @@ public static class ThisWeek
 		return merged;
 	}
 
+	/// <returns>"9a", "10:30a", "4p": a start time in a day's column.</returns>
+	public static string Short( TimeOnly time ) =>
+		$"{( time.Hour % 12 == 0 ? 12 : time.Hour % 12 )}{( time.Minute == 0 ? "" : $":{time.Minute:00}" )}{( time.Hour < 12 ? "a" : "p" )}";
+
 	/// <returns>"9:00-11:00am", "11:30am-1:00pm".</returns>
-	private static string Span( TimeOnly start, TimeOnly end )
+	public static string Span( TimeOnly start, TimeOnly end )
 	{
 		var first = SiteHours.Clock( start );
 		var last = SiteHours.Clock( end );

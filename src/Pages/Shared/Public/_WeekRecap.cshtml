@@ -3,11 +3,13 @@
 @{
 	var id = $"recap-{Model.Gallery.Key}";
 	var hasPhoto = Model.Shot is not null || Model.Thumbnail is not null;
+	var classes = string.Join( " ", new[] { "rtc-week-spot", hasPhoto ? null : "is-text", Model.Theme == EventTheme.None ? null : $"has-rule rtc-theme-{EventThemeArt.Slug( Model.Theme )}" }.Where( c => c is not null ) );
 }
-<article class="rtc-week-spot rtc-week-recap @( hasPhoto ? null : "is-text" )" aria-labelledby="@id">
+<article class="@classes" aria-labelledby="@id">
+	@EventThemeArt.Rule( Model.Theme )
 	@if ( Model.Shot is { } shot )
 	{
-		<div class="rtc-week-recap-photo">
+		<div class="rtc-week-spot-photo">
 			<partial name="Public/_PhotoShot" model="shot" />
 			@if ( Model.PhotoCount > 1 )
 			{
@@ -17,21 +19,20 @@
 	}
 	else if ( Model.Thumbnail is { } thumbnail )
 	{
-		<div class="rtc-week-recap-photo"><img src="@Url.Content( thumbnail.Url )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( thumbnail.Focus )" /></div>
+		<div class="rtc-week-spot-photo"><img src="@Url.Content( thumbnail.Url )" alt="" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( thumbnail.Focus )" /></div>
 	}
 	<div class="rtc-week-spot-body">
-		@EventThemeArt.TitleRule( Model.Theme )
-		<div class="rtc-week-recap-head">
-			@EventThemeArt.Icon( Model.Theme )
-			<div>
-				<h4 id="@id"><a href="@Url.Content( Model.Path )">@Model.Title</a></h4>
-				<span class="rtc-num">@Model.Days</span>
-			</div>
-		</div>
+		<h4 id="@id">@EventThemeArt.Icon( Model.Theme )<a href="@Url.Content( Model.Path )">@Model.Title</a></h4>
+		<p class="rtc-week-spot-meta"><b>@Model.Days</b></p>
 		@if ( Model.SummaryHtml != "" )
 		{
-			<span class="rtc-label">How It Turned Out&hellip;</span>
-			<div class="rtc-ev-summary rtc-text">@Html.Raw( Model.SummaryHtml )</div>
+			<div class="rtc-week-spot-summary">
+				<span class="rtc-label">How It Turned Out&hellip;</span>
+				<div class="rtc-ev-summary rtc-text">@Html.Raw( Model.SummaryHtml )</div>
+			</div>
 		}
+		<div class="rtc-week-spot-foot">
+			<a href="@Url.Content( Model.Path )" aria-describedby="@id">@( Model.PhotoCount switch { 0 => "See Details", 1 => "See the Photo", var count => $"See All {count} Photos" } ) &rsaquo;</a>
+		</div>
 	</div>
 </article>

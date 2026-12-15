@@ -14,7 +14,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 	public ThisWeek.View Week { get; private set; } = null!;
 
-	/// <summary>Next week's days, swapped in by This Week at RTC's › without a round trip.</summary>
+	/// <summary>The seven days after <see cref="Week"/>'s, swapped in by This Week at RTC's › without a round trip.</summary>
 	public ThisWeek.View NextWeek { get; private set; } = null!;
 
 	/// <summary>What's New, and the banner strip under the hero.</summary>
@@ -62,8 +62,8 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
 		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
 		var dates = await Events.EventList.LoadAsync( db, snapshot, Request.PathBase, today );
-		Week = await ThisWeek.LoadAsync( db, current, hours, programs, dates, today );
-		NextWeek = await ThisWeek.LoadAsync( db, current, hours, programs, dates, today, next: true );
+		Week = await ThisWeek.LoadAsync( db, current, hours, programs, dates, now );
+		NextWeek = await ThisWeek.LoadAsync( db, current, hours, programs, dates, now, next: true );
 		Programs = await FindAProgram.LoadAsync( db, current, programs );
 		Sites = await SiteCards.LoadAsync( db, sites, values, Request.PathBase, today );
 

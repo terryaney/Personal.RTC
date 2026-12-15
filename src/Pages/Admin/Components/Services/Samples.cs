@@ -68,25 +68,26 @@ public static class Samples
 
 	public static ThisWeek.View Week( DateOnly today )
 	{
-		var monday = ThisWeek.Monday( today );
+		static TimeRange[] At( int start, int end ) => [ new() { Start = new( start / 100, start % 100 ), End = new( end / 100, end % 100 ) } ];
 
 		IReadOnlyList<ThisWeek.Item>[] items =
 		[
-			[ new( "Junior Development", "4:00-7:30pm" ), new( "Live Ball Games", "7:00-8:30pm" ) ],
-			[ new( "Quickstart", "4:00-5:00pm" ) ],
-			[ new( "Closed 5:00-10:00pm", "Club holiday party", ThisWeek.ItemKind.Closure ), new( "Junior Development", "4:00-5:00pm" ) ],
+			[ new( "Junior Development", "4:00-7:30pm", Times: At( 1600, 1930 ) ), new( "Live Ball Games", "7:00-8:30pm", Times: At( 1900, 2030 ) ), new( "Senior Doubles", "9:00-11:00am", Times: At( 900, 1100 ) ) ],
+			[ new( "Quickstart", "4:00-5:00pm", Times: At( 1600, 1700 ) ) ],
+			[ new( "Closed 5:00-10:00pm", "Club holiday party", ThisWeek.ItemKind.Closure ), new( "Junior Development", "4:00-5:00pm", Times: At( 1600, 1700 ) ) ],
 			[],
 			[ new( "Adult Doubles Round Robin", "Adults · 6:00-9:00pm", ThisWeek.ItemKind.Event, Path: "~/events" ) ],
-			[ new( "Session 3 begins", "Junior Development" ), new( "Junior Development", "9:00am-2:00pm" ) ],
+			[ new( "Junior Development", "Session 3 begins · 9:00am-2:00pm", Times: At( 900, 1400 ), Note: "Session 3 begins" ) ],
 			[]
 		];
 
 		return new ThisWeek.View(
-			$"{monday:MMMM d} - {monday.AddDays( 6 ):MMMM d}",
+			$"{today:MMMM d} - {today.AddDays( 6 ):MMMM d}",
 			"Indoor Site",
-			[ .. items.Select( ( list, i ) => new ThisWeek.Day( monday.AddDays( i ), monday.AddDays( i ) == today, list ) ) ],
+			[ .. items.Select( ( list, i ) => new ThisWeek.Day( today.AddDays( i ), i == 0, list ) ) ],
 			[],
-			[]
+			[],
+			new TimeOnly( 17, 15 )
 		);
 	}
 

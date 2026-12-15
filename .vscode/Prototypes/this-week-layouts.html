@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>This Week Layouts · Rochester Tennis Connection</title>
+<link rel="stylesheet" href="../../src/wwwroot/lib/bootstrap/css/bootstrap.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<link rel="stylesheet" href="../../src/wwwroot/css/rtc.css">
+
+<style>
+body {
+	background: #fff;
+}
+
+/* Prototype chrome */
+
+.pt-bar {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	padding: .55rem 0;
+	font-size: .8rem;
+	color: #fff;
+	background: var(--rtc-navy);
+}
+
+.pt-bar .container {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1.5rem;
+}
+
+.pt-bar .pt-k {
+	margin-right: .45rem;
+	font-size: .68rem;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: #c9d3e6;
+}
+
+.pt-seg {
+	display: inline-flex;
+	border: 1px solid #34456b;
+}
+
+.pt-seg button {
+	padding: .22rem .55rem;
+	font: inherit;
+	color: #fff;
+	background: none;
+	border: 0;
+	border-left: 1px solid #34456b;
+}
+
+.pt-seg button:first-child {
+	border-left: 0;
+}
+
+.pt-seg button:hover {
+	background: #1b2c55;
+}
+
+.pt-seg button.is-on {
+	font-weight: 700;
+	color: var(--rtc-navy);
+	background: var(--rtc-optic);
+}
+
+.pt-jump {
+	margin-left: auto;
+}
+
+.pt-jump a {
+	margin-left: .9rem;
+	color: #fff;
+}
+
+.pt-jump a:hover {
+	color: var(--rtc-optic);
+}
+
+.pt-label {
+	padding: 1.1rem 0 1rem;
+	border-top: 6px solid var(--rtc-navy);
+}
+
+.pt-label .container {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .25rem 1rem;
+}
+
+.pt-label b {
+	font-size: .72rem;
+	font-weight: 800;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	color: var(--rtc-green-ink);
+}
+
+.pt-label h2 {
+	margin: 0;
+	font-size: 1.3rem;
+}
+
+.pt-label p {
+	flex-basis: 100%;
+	max-width: 52rem;
+	margin: .15rem 0 0;
+	font-size: .9rem;
+	color: var(--rtc-muted);
+}
+
+.pt-current > summary {
+	padding: 1rem 0;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+/* The On Court Now dot */
+
+.wk-dot {
+	display: inline-block;
+	width: .55rem;
+	height: .55rem;
+	margin-right: .4rem;
+	vertical-align: .05em;
+	background: var(--rtc-green);
+	border-radius: 50%;
+	box-shadow: 0 0 0 0 rgb(59 171 35 / .55);
+	animation: wk-pulse 1.8s infinite;
+}
+
+@keyframes wk-pulse {
+	70% { box-shadow: 0 0 0 .45rem rgb(59 171 35 / 0); }
+	100% { box-shadow: 0 0 0 0 rgb(59 171 35 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wk-dot { animation: none; }
+}
+
+.wk-kick {
+	margin: 0 0 .4rem;
+	font-size: .7rem;
+	font-weight: 800;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+/* Today large on the left, the next six days on the right; the following week is seven equal columns */
+
+.i1 {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 1.5rem;
+	align-items: start;
+}
+
+.i1-today {
+	padding: 1.35rem 1.5rem 1.25rem;
+	background: #fff;
+	border: 1px solid var(--rtc-line);
+	box-shadow: inset 0 5px 0 var(--rtc-green);
+}
+
+.i1-date {
+	display: flex;
+	align-items: center;
+	gap: .85rem;
+	margin-bottom: 1.1rem;
+}
+
+.i1-date b {
+	font-size: 3.6rem;
+	font-stretch: 125%;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: .85;
+}
+
+.i1-date span {
+	font-size: .78rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.i1-date em {
+	display: block;
+	font-size: 1.1rem;
+	font-style: normal;
+	font-weight: 800;
+	letter-spacing: .06em;
+	color: var(--rtc-green-ink);
+}
+
+.i1-list {
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+.i1-list li {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	gap: .75rem;
+	padding: .45rem 0;
+	border-top: 1px solid var(--rtc-line);
+}
+
+.i1-list time {
+	padding-top: .08rem;
+	font-size: .85rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.i1-list strong {
+	font-stretch: 95%;
+}
+
+.i1-list li.is-now {
+	margin: 0 -.65rem;
+	padding-inline: .65rem;
+	background: var(--rtc-green-tint);
+	border-top-color: transparent;
+}
+
+.i1-list li.is-now time {
+	color: var(--rtc-green-ink);
+	font-weight: 700;
+}
+
+.i1-earlier {
+	margin: 0;
+	font-size: .8rem;
+	color: var(--rtc-muted);
+}
+
+.i1-wrap {
+	margin: 0 0 1rem;
+	font-size: .95rem;
+}
+
+.i1-next {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	border-left: 1px solid var(--rtc-line);
+}
+
+.i1-next.is-week {
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.i1-day {
+	min-width: 0;
+	padding: .35rem .9rem .5rem;
+	border-right: 1px solid var(--rtc-line);
+}
+
+.i1-day .d {
+	display: flex;
+	align-items: baseline;
+	gap: .4rem;
+	margin-bottom: .5rem;
+}
+
+.i1-day .d b {
+	font-size: 1.5rem;
+	font-stretch: 125%;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.i1-day .d span {
+	font-size: .72rem;
+	font-stretch: 87.5%;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: var(--rtc-muted);
+}
+
+.i1-day p {
+	margin: 0 0 .35rem;
+	font-size: .86rem;
+	line-height: 1.3;
+}
+
+.i1-day p strong {
+	font-stretch: 95%;
+	font-weight: 600;
+}
+
+.i1-day p small {
+	font-size: .76rem;
+	font-stretch: 87.5%;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+	white-space: nowrap;
+}
+
+.i1-day p.is-event strong {
+	font-weight: 800;
+}
+
+.i1-day .th-icon {
+	height: 1.05em;
+	margin-right: .3rem;
+	vertical-align: -.15em;
+}
+
+.i1-day .is-empty {
+	color: var(--rtc-muted);
+}
+
+@media (min-width: 992px) {
+	.i1-next:not(.is-week) > .i1-day:nth-child(n + 4) {
+		padding-top: 1rem;
+		border-top: 1px solid var(--rtc-line);
+	}
+}
+
+@media (max-width: 991.98px) {
+	.i1 {
+		grid-template-columns: 1fr;
+	}
+
+	.i1-next,
+	.i1-next.is-week {
+		grid-template-columns: 1fr;
+		border-top: 1px solid var(--rtc-line);
+		border-left: 0;
+	}
+
+	.i1-day {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		gap: .2rem 1rem;
+		padding: .7rem .4rem;
+		border-right: 0;
+		border-bottom: 1px solid var(--rtc-line);
+	}
+
+	.i1-day .d {
+		flex-direction: column;
+		gap: 0;
+		margin: 0;
+	}
+}
+
+/* Today / Tomorrow and We Had a Blast!: a full-width white card, the theme's rule along its top */
+
+.sp-card {
+	position: relative;
+	display: grid;
+	grid-template-columns: 11rem minmax(0, 1fr);
+	gap: 1.4rem;
+	align-items: start;
+	padding: 1.4rem 1.4rem 1.25rem;
+	background: #fff;
+	border: 1px solid var(--rtc-line);
+}
+
+.sp-card.has-rule {
+	padding-top: 1.9rem;
+}
+
+.sp-card.is-text {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.sp-card + .sp-card {
+	margin-top: 1rem;
+}
+
+.sp-photo {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--rtc-line);
+}
+
+.sp-photo > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.sp-photo .rtc-week-recap-more {
+	right: .4rem;
+	bottom: .4rem;
+	font-size: .85rem;
+}
+
+.sp-card h4 {
+	display: flex;
+	align-items: center;
+	margin: 0 0 .25rem;
+	font-size: 1.3rem;
+	font-weight: 800;
+	text-wrap: balance;
+}
+
+.sp-card h4 a {
+	color: var(--th-title, var(--rtc-navy));
+	text-decoration: none;
+}
+
+.sp-card h4 a:hover {
+	text-decoration: underline;
+}
+
+.sp-card h4 .th-icon {
+	flex: none;
+	height: 1.25em;
+	margin-right: .45rem;
+}
+
+.sp-meta {
+	margin: 0;
+	font-size: .9rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--rtc-muted);
+}
+
+.sp-meta b {
+	font-weight: 700;
+	color: var(--th-ink, var(--rtc-navy));
+}
+
+.sp-text {
+	display: -webkit-box;
+	overflow: hidden;
+	margin-top: .65rem;
+	font-size: .92rem;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+}
+
+.sp-text > * {
+	margin: 0 0 .25rem;
+}
+
+.sp-text h4 {
+	display: block;
+	font-size: inherit;
+}
+
+.sp-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem 1.25rem;
+	margin-top: .85rem;
+}
+
+.sp-foot > a:not(.btn) {
+	font-size: .88rem;
+	font-weight: 700;
+}
+
+.sp-foot .rtc-add-photos {
+	--bs-btn-padding-y: .3rem;
+	--bs-btn-padding-x: .75rem;
+	--bs-btn-font-size: .85rem;
+}
+
+.sp-summary {
+	margin-top: .75rem;
+	font-size: .95rem;
+	line-height: 1.55;
+}
+
+.sp-summary > :last-child {
+	margin-bottom: 0;
+}
+
+.rtc-week-sub.is-after {
+	margin-top: 2.25rem;
+}
+
+@media (max-width: 767.98px) {
+	.sp-card {
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-inline: 1rem;
+	}
+
+	.sp-card h4 {
+		font-size: 1.1rem;
+	}
+
+	.sp-text {
+		-webkit-line-clamp: 4;
+	}
+}
+</style>
+</head>
+<body>
+
+<div class="pt-bar">
+	<div class="container">
+		<div><span class="pt-k">Pretend today is</span><span class="pt-seg" id="pick-day"></span></div>
+		<div><span class="pt-k">Time</span><span class="pt-seg" id="pick-now"></span></div>
+		<div><span class="pt-k">Staff</span><span class="pt-seg" id="pick-staff"></span></div>
+		<div><span class="pt-k">Party Photos</span><span class="pt-seg" id="pick-photos"></span></div>
+		<div><span class="pt-k">Closing Summary</span><span class="pt-seg" id="pick-summary"></span></div>
+		<nav class="pt-jump"><a href="#idea-1">Idea 1</a><a href="#current">Current</a></nav>
+	</div>
+</div>
+
+<div class="pt-label" id="idea-1">
+	<div class="container">
+		<b>Idea 1</b><h2>Today, then the Next Six Days</h2>
+		<p>A rolling seven days that always starts with Today, so past days never show. Today is a big card: what's on court now, what's later, and finished sessions folded into one muted line. The arrow shows the seven days after that, as equal columns, and the back arrow returns. Above the week, an event Today or Tomorrow gets a full-width white card with its theme's rule along the top (Thu 17 and Fri 18); staff see Add Photos on Today's, and once photos are posted it reads "We're Having a Blast!" with the first photo. Below the week, We Had a Blast! shows it for a week after (Sat 19, Sun 20) when it has photos or a Closing Summary. Dec 28 onward and the Closing Summary are sample data.</p>
+	</div>
+</div>
+<section class="rtc-week">
+	<div class="container">
+		<div id="spotlights"></div>
+		<div class="rtc-head">
+			<h2 id="week-title"></h2>
+			<span class="rtc-week-nav text-secondary" id="week-nav"></span>
+		</div>
+		<div id="idea1"></div>
+		<div id="recaps"></div>
+	</div>
+</section>
+
+<div class="pt-label" id="current">
+	<div class="container">
+		<details class="pt-current w-100">
+			<summary>Current layout, for comparison</summary>
+		</details>
+	</div>
+</div>
+<section class="rtc-week" id="current-week" hidden>
+	<div class="container">
+		<div class="rtc-head"><h2>This Week at RTC</h2><span class="text-secondary">December 14-20 &middot; Indoor Site</span></div>
+		<div id="current-days"></div>
+	</div>
+</section>
+
+<script>
+const TREE = `<svg class="th-icon" viewBox="0 0 48 60" aria-hidden="true"><path d="M20 49h8v9h-8z" fill="#845539"/><path d="M24 10c3 8 6 13 12 18l-5 1c3 5 6 9 11 12l-6 1 9 10c-14 3-28 3-42 0l9-10-6-1c5-3 8-7 11-12l-5-1c6-5 9-10 12-18Z" fill="#167247" stroke="#12442d" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 38q12 4 22-4M9 49q14 5 30-3M17 26q8 2 14-3" fill="none" stroke="#fce9b1" stroke-width="1.4" stroke-linecap="round"/><path d="m24 1 2 4 5 .5-3.5 3 .8 4.5-4.3-2.4-4.3 2.4.8-4.5L17 5.5l5-.5z" fill="#ffc448" stroke="#a85b16" stroke-width=".65" stroke-linejoin="round"/><circle cx="20" cy="23" r="2.6" fill="#f12a37" stroke="#a80e21" stroke-width=".7"/><circle cx="34" cy="44" r="3.2" fill="#f12a37" stroke="#a80e21" stroke-width=".7"/><circle cx="14" cy="46" r="3.3" fill="#d2ea4c" stroke="#537129" stroke-width=".7"/></svg>`;
+const BALL = `<svg class="th-icon th-icon--ball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="#d8f13a" stroke="#0b1a3a" stroke-width="1.4"/><path d="M4.3 4.9c3.7 3.9 3.7 10.3 0 14.2M19.7 4.9c-3.7 3.9-3.7 10.3 0 14.2" fill="none" stroke="#0b1a3a" stroke-width="1.4"/></svg>`;
+const CHEVRON = 'M6 3.5 10.5 8 6 12.5';
+
+const CAMERA = `<svg aria-hidden="true" viewBox="0 0 640 640"><path d="M213.1 128.8L202.7 160L128 160C92.7 160 64 188.7 64 224L64 480C64 515.3 92.7 544 128 544L512 544C547.3 544 576 515.3 576 480L576 224C576 188.7 547.3 160 512 160L437.3 160L426.9 128.8C420.4 109.2 402.1 96 381.4 96L258.6 96C237.9 96 219.6 109.2 213.1 128.8zM320 256C373 256 416 299 416 352C416 405 373 448 320 448C267 448 224 405 224 352C224 299 267 256 320 256z"/></svg>`;
+const LIGHTS = id => `<span class="th-rule th-rule--christmas" aria-hidden="true"><svg width="100%" height="100%" aria-hidden="true"><defs><pattern id="${id}" width="132" height="36" patternUnits="userSpaceOnUse" patternTransform="scale(0.4)"><path d="M0 5C34 5 33 19 66 19S99 5 132 5" fill="none" stroke="#16573a" stroke-width="1.8"/><path d="M20 7v5m28 4v5m36-5v5m27-13v5" stroke="#16573a" stroke-width="2.5"/><path d="M20 11c4 0 5 6 3 9s-6 2-7-1 0-8 4-8Zm91 1c4 0 5 6 3 9s-6 2-7-1 0-8 4-8Z" fill="#df1b2e"/><path d="M48 20c4 0 5 6 3 9s-6 2-7-1 0-8 4-8Z" fill="#f4b732" stroke="#aa681a" stroke-width=".8"/><path d="M84 20c4 0 5 6 3 9s-6 2-7-1 0-8 4-8Z" fill="#218255"/><path d="m18 15-.8 2m29 7-.8 2m36-2-.8 2m27-10-.8 2" stroke="#fff9df" stroke-width="1.2" stroke-linecap="round"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg></span>`;
+
+const PARTY = {
+	ev: TREE, t: 'Christmas Ugly Sweater Tennis Party', who: 'Drill & Play and up', time: '7:00-10:00pm', href: '#',
+	theme: 'christmas', rule: LIGHTS, day: 4, when: 'Friday, 7:00-10:00pm', site: 'Indoor Site',
+	flyer: 'img/Christmas-2026.Thumb.jpg', shot: 'img/Gallery.HomeImage1.jpg', photoCount: 12,
+	text: `<p>Play tennis games from 7-9 PM, then stay for social time from 9-10 PM.</p><h4><span style="color: #F11112"><strong>Wear your ugliest Christmas sweater for the contest and a chance to win prizes!!</strong></span></h4><p>BYOB and bring a snack to share. Sign up at the front desk.</p>`,
+	summary: `<p>Thirty-two players filled all six courts for King of the Court and a glow-ball finale. Linda took Ugliest Sweater with a light-up reindeer that actually played music.</p><p>Thanks to everyone who brought snacks, and to Coach Mike for running the games. See you at the Holiday Cup!</p>`
+};
+const CUP = { ev: BALL, t: 'Holiday Cup Tennis', who: 'Juniors and Adults', time: null, href: '#' };
+
+const RAW = [
+	[ ['Instructional Leagues', '9:00-10:30am'], ['Senior Doubles', '9:00-11:00am'], ['Boot Camp', '10:30-11:30am · 8:00-9:00pm'], ['Junior Development', '4:00-6:00pm'], ['Advanced Player Development', '4:00-5:30pm'], ['Quickstart', '5:30-7:00pm'], ['Group Lessons', '6:00-7:00pm'], ['Drill and Play', '6:00-7:00pm'] ],
+	[ ['Cardio-Tennis', '12:00-1:00pm'], ['Junior Development', '4:00-7:00pm'], ['Advanced Player Development', '4:00-5:30pm'], ['Group Lessons', '6:00-7:00pm'], ['Drill and Play', '6:00-7:00pm'], ['Instructional Leagues', '7:00-8:30pm'] ],
+	[ ['Senior Doubles', '9:00-11:00am'], ['Instructional Leagues', '10:30am-12:00pm · 7:00-8:30pm'], ['Junior Development', '4:00-7:00pm'], ['Advanced Player Development', '4:30-6:00pm'], ['Group Lessons', '6:00-7:00pm'], ['Drill and Play', '6:00-7:00pm'] ],
+	[ ['Live Ball Games', '9:30-11:00am'], ['Group Lessons', '10:00-11:00am'], ['Advanced Player Development', '4:00-7:00pm'], ['Junior Development', '5:00-7:00pm'], ['Instructional Leagues', '7:00-8:30pm'] ],
+	[ PARTY, ['Senior Doubles', '9:00-11:00am'], ['Cardio-Tennis', '12:00-1:00pm'], ['Junior Development', '4:00-7:00pm'], ['Advanced Player Development', '4:30-6:00pm'] ],
+	[ ['Group Lessons', '8:00-9:00am'], ['Quickstart', '9:00-10:30am'], ['Junior Development', '9:00-11:00am'], ['Advanced Player Development', '11:00am-2:00pm'], ['Advanced Saturday Match Play', '2:00-3:30pm'], ['Saturday Afternoon Live', '2:00-3:30pm'] ],
+	[ ["Big Cat's Group", '2:30-4:00pm'] ],
+	[ ['Senior Doubles', '9:00-11:00am'], ['Boot Camp', '10:30-11:30am · 8:00-9:00pm'] ],
+	[ ['Cardio-Tennis', '12:00-1:00pm'] ],
+	[ ['Senior Doubles', '9:00-11:00am'] ],
+	[ ['Live Ball Games', '9:30-11:00am'] ],
+	[ ['Senior Doubles', '9:00-11:00am'], ['Cardio-Tennis', '12:00-1:00pm'] ],
+	[ CUP ],
+	[ CUP, ["Big Cat's Group", '2:30-4:00pm'] ]
+];
+for ( let i = 7; i < 14; i++ ) RAW.push( RAW[i].filter( Array.isArray ) );
+
+const toMin = s => { const m = s.match( /(\d+):(\d+)(am|pm)/ ); return ( +m[1] % 12 + ( m[3] === 'pm' ? 12 : 0 ) ) * 60 + +m[2]; };
+const span = r => { const [a, b] = r.split( '-' ); return [ /[ap]m$/.test( a ) ? toMin( a ) : toMin( a + b.slice( -2 ) ), toMin( b ) ]; };
+const pad = n => String( n ).padStart( 2, '0' );
+const hm = ( m, suffix, short ) => {
+	const h = Math.floor( m / 60 ) % 12 || 12, mi = m % 60, ap = m >= 720 ? 'pm' : 'am';
+	return ( short && !mi ? `${h}` : `${h}:${pad( mi )}` ) + ( suffix ? ( short ? ap[0] : ap ) : '' );
+};
+const range = ( s, e, short ) => `${hm( s, ( s >= 720 ) !== ( e >= 720 ), short )}⁠-⁠${hm( e, true, short )}`;
+const status = ( x, isToday ) => !isToday ? '' : x.e <= state.now ? 'is-done' : x.s <= state.now ? 'is-now' : '';
+
+const DAYS = RAW.map( ( items, i ) => {
+	const date = new Date( 2026, 11, 14 + i );
+	const plain = items.filter( Array.isArray );
+	return {
+		i, date,
+		events: items.filter( x => !Array.isArray( x ) ),
+		sessions: plain.flatMap( ( [t, times] ) => times.split( ' · ' ).map( r => { const [s, e] = span( r ); return { t, s, e }; } ) ).sort( ( a, b ) => a.s - b.s ),
+		programs: plain.map( ( [t, times] ) => { const spans = times.split( ' · ' ).map( span ); return { t, s: spans[0][0], spans }; } ).sort( ( a, b ) => a.s - b.s ),
+		num: date.getDate(),
+		dow: date.toLocaleDateString( 'en-US', { weekday: 'short' } ),
+		weekday: date.toLocaleDateString( 'en-US', { weekday: 'long' } ),
+		month: date.toLocaleDateString( 'en-US', { month: 'long' } )
+	};
+} );
+
+const state = { today: 0, now: 1035, next: false, staff: true, photos: false, summary: true };
+const NOWS = [ [480, '8:00am'], [750, '12:30pm'], [1035, '5:15pm'], [1290, '9:30pm'] ];
+
+const dates = ( a, b ) => a.month === b.month ? `${a.month} ${a.num}-${b.num}` : `${a.month} ${a.num} - ${b.month} ${b.num}`;
+
+function dayColumn( n, label ) {
+	const body = n.events.map( e => `<p class="is-event"><strong>${e.ev}${e.t}</strong> <small>${e.time ? e.time.replace( '-', '⁠-⁠' ) : e.who}</small> <a href="${e.href}" class="small fw-bold">Details</a></p>` ).join( '' )
+		+ n.programs.map( p => `<p><strong>${p.t}</strong> <small>${p.spans.map( ( [s] ) => hm( s, true, true ) ).join( ', ' )}</small></p>` ).join( '' );
+	return `<section class="i1-day"><div class="d"><b>${n.num}</b><span>${label}</span></div><div>${body || '<p class="is-empty">Nothing scheduled</p>'}</div></section>`;
+}
+
+function todayCard( d ) {
+	const done = d.sessions.filter( x => x.e <= state.now );
+	const on = d.sessions.filter( x => x.s <= state.now && x.e > state.now );
+	const later = d.sessions.filter( x => x.s > state.now );
+	const row = ( x, now ) => `<li class="${now ? 'is-now' : ''}"><time>${now ? '<span class="wk-dot"></span>' : ''}${range( x.s, x.e )}</time><strong>${x.t}</strong></li>`;
+	let html = `<div class="i1-date"><b>${d.num}</b><span><em>Today</em>${d.weekday}</span></div>`;
+	if ( on.length ) html += `<p class="wk-kick">On Court Now</p><ul class="i1-list">${on.map( x => row( x, true ) ).join( '' )}</ul>`;
+	if ( later.length ) html += `<p class="wk-kick">Later Today</p><ul class="i1-list">${later.map( x => row( x, false ) ).join( '' )}</ul>`;
+	if ( !on.length && !later.length ) html += `<p class="i1-wrap">That's a wrap for today. See you tomorrow!</p>`;
+	if ( done.length ) html += `<p class="i1-earlier">Earlier today: ${[ ...new Set( done.map( x => x.t ) ) ].join( ', ' )}</p>`;
+	return `<article class="i1-today">${html}</article>`;
+}
+
+function idea1() {
+	const first = state.today + ( state.next ? 7 : 0 );
+	const days = DAYS.slice( first, first + 7 );
+	const thisRange = dates( DAYS[state.today], DAYS[state.today + 6] );
+	const nextRange = dates( DAYS[state.today + 7], DAYS[state.today + 13] );
+
+	document.getElementById( 'week-title' ).textContent = state.next ? 'Next Week at RTC' : 'This Week at RTC';
+	document.getElementById( 'week-nav' ).innerHTML = state.next
+		? `<button type="button" data-week-go="this" aria-label="Show this week, ${thisRange}"><svg class="is-back" viewBox="0 0 16 16" aria-hidden="true"><path d="${CHEVRON}" /></svg><span>${nextRange} &middot; Indoor Site</span></button>`
+		: `<button type="button" data-week-go="next" aria-label="Show next week, ${nextRange}"><span>${thisRange} &middot; Indoor Site</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${CHEVRON}" /></svg></button>`;
+
+	document.getElementById( 'idea1' ).innerHTML = state.next
+		? `<div class="i1-next is-week">${days.map( n => dayColumn( n, n.dow ) ).join( '' )}</div>`
+		: `<div class="i1">${todayCard( days[0] )}<div class="i1-next">${days.slice( 1 ).map( ( n, k ) => dayColumn( n, k === 0 ? 'Tomorrow' : n.dow ) ).join( '' )}</div></div>`;
+}
+
+const allEvents = () => [ ...new Set( DAYS.flatMap( d => d.events ) ) ].filter( e => e.theme );
+const dayLabel = d => `${d.date.toLocaleDateString( 'en-US', { month: 'short' } )} ${d.num}`;
+const photosOf = e => state.photos && state.today >= e.day;
+
+function photo( e, live ) {
+	return live
+		? `<div class="sp-photo"><img src="${e.shot}" alt="">${e.photoCount > 1 ? `<span class="rtc-week-recap-more" aria-hidden="true">+${e.photoCount - 1}</span>` : ''}</div>`
+		: `<div class="sp-photo"><img src="${e.flyer}" alt=""></div>`;
+}
+
+function spotlights() {
+	const html = allEvents().flatMap( e => {
+		const isToday = e.day === state.today, isTomorrow = e.day === state.today + 1;
+		if ( !isToday && !isTomorrow ) return [];
+		const live = isToday && photosOf( e );
+		const head = isTomorrow ? 'Tomorrow' : live ? "We're Having a Blast!" : 'Today';
+		return `
+			<div class="rtc-head rtc-week-sub"><h2>${head}</h2></div>
+			<article class="sp-card has-rule rtc-theme-${e.theme}">
+				${e.rule( 'lights-spot' )}
+				${photo( e, live )}
+				<div>
+					<h4>${e.ev}<a href="${e.href}">${e.t}</a></h4>
+					<p class="sp-meta"><b>${dayLabel( DAYS[e.day] )}</b> &middot; ${e.when} &middot; ${e.site}</p>
+					<p class="sp-meta">For ${e.who}</p>
+					<div class="sp-text rtc-text">${e.text}</div>
+					<div class="sp-foot">
+						<a href="${e.href}">See Details &rsaquo;</a>
+						${isToday && state.staff ? `<a class="btn btn-primary rtc-add-photos" href="#">${CAMERA}Add Photos</a>` : ''}
+					</div>
+				</div>
+			</article>`;
+	} ).join( '' );
+	document.getElementById( 'spotlights' ).innerHTML = html ? html + '<div class="mb-4"></div>' : '';
+}
+
+function recaps() {
+	const html = allEvents().filter( e => e.day < state.today && state.today - e.day <= 7 && ( photosOf( e ) || state.summary ) ).map( e => {
+		const live = photosOf( e );
+		return `
+			<article class="sp-card has-rule rtc-theme-${e.theme}">
+				${e.rule( 'lights-recap' )}
+				${photo( e, live )}
+				<div>
+					<h4>${e.ev}<a href="${e.href}">${e.t}</a></h4>
+					<p class="sp-meta"><b>${dayLabel( DAYS[e.day] )}</b> &middot; ${e.site}</p>
+					${state.summary ? `<div class="sp-summary rtc-text"><span class="rtc-label">How It Turned Out&hellip;</span>${e.summary}</div>` : ''}
+					<div class="sp-foot"><a href="${e.href}">${live ? `See all ${e.photoCount} photos` : 'See Details'} &rsaquo;</a></div>
+				</div>
+			</article>`;
+	} ).join( '' );
+	document.getElementById( 'recaps' ).innerHTML = html ? `<div class="rtc-head rtc-week-sub is-after"><h3>We Had a Blast!</h3></div>${html}` : '';
+}
+
+function current() {
+	const items = d => [
+		...d.events.map( e => `<p class="is-event"><strong>${e.ev}${e.t}</strong><small>${e.who}${e.time ? ' · ' + e.time : ''}</small><a class="rtc-week-link" href="#">See Details</a></p>` ),
+		...RAW[d.i].filter( Array.isArray ).map( ( [t, times] ) => `<p><strong>${t}</strong><small>${times}</small></p>` )
+	].join( '' );
+	document.getElementById( 'current-days' ).innerHTML = `<ol class="rtc-week-days">${DAYS.slice( 0, 7 ).map( d =>
+		`<li class="${d.i === state.today ? 'is-today' : ''}"><div class="d"><b>${d.num}</b><span>${d.dow}</span></div><div>${items( d )}</div></li>` ).join( '' )}</ol>`;
+}
+
+function controls() {
+	document.getElementById( 'pick-day' ).innerHTML = DAYS.slice( 0, 7 ).map( d =>
+		`<button type="button" data-today="${d.i}" class="${d.i === state.today ? 'is-on' : ''}">${d.dow} ${d.num}</button>` ).join( '' );
+	document.getElementById( 'pick-now' ).innerHTML = NOWS.map( ( [m, l] ) =>
+		`<button type="button" data-now="${m}" class="${m === state.now ? 'is-on' : ''}">${l}</button>` ).join( '' );
+	for ( const [key, off, on] of [ ['staff', 'Public', 'Staff'], ['photos', 'None', '12 Posted'], ['summary', 'None', 'Written'] ] )
+		document.getElementById( 'pick-' + key ).innerHTML = [ [false, off], [true, on] ].map( ( [v, l] ) =>
+			`<button type="button" data-flag="${key}" data-value="${v}" class="${state[key] === v ? 'is-on' : ''}">${l}</button>` ).join( '' );
+}
+
+function render() {
+	controls(); spotlights(); idea1(); recaps(); current();
+}
+
+document.addEventListener( 'click', ev => {
+	const b = ev.target.closest( 'button' );
+	if ( !b ) return;
+	if ( b.dataset.today ) { state.today = +b.dataset.today; render(); }
+	else if ( b.dataset.now ) { state.now = +b.dataset.now; render(); }
+	else if ( b.dataset.flag ) { state[b.dataset.flag] = b.dataset.value === 'true'; render(); }
+	else if ( b.dataset.weekGo ) { state.next = b.dataset.weekGo === 'next'; idea1(); }
+} );
+
+document.querySelector( '.pt-current' ).addEventListener( 'toggle', e => document.getElementById( 'current-week' ).hidden = !e.target.open );
+
+render();
+</script>
+</body>
+</html>
