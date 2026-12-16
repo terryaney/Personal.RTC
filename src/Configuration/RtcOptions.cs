@@ -10,8 +10,21 @@ public sealed class RtcOptions
 	/// <summary>Everyone who can sign in; reloaded when appsettings changes.</summary>
 	public List<StaffMember> Staff { get; set; } = [];
 
-	/// <summary>Staff address blind-copied on member booking emails; blank sends none.</summary>
+	public EmailOptions Email { get; set; } = new EmailOptions();
+}
+
+public class EmailOptions
+{
+	/// <summary>
+	/// Staff address blind-copied on member booking emails; blank sends none.
+	/// </summary>
 	public string BookingsBcc { get; set; } = "";
+
+	/// <summary>
+	/// Every email goes to this address instead, with no Bcc, so development never mails members; blank sends to the real
+	/// recipient.
+	/// </summary>
+	public string RedirectAddress { get; set; } = "";
 }
 
 /// <summary>Bookings makes bookings; Content edits every admin page and uploads media; Admin does everything.</summary>

@@ -223,13 +223,18 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		const rest = ( node: Element ): node is HTMLOptionElement => node instanceof HTMLOptionElement && node.value !== "" && node !== picked && !node.hidden;
 		let html = top.map( item ).join( "" ) + ( top.length > 0 && shown.length > top.length ? divider : "" );
 
+		let split = false;
 		for ( const child of select.children ) {
-			if ( child instanceof HTMLOptGroupElement ) {
+			if ( child instanceof HTMLHRElement ) {
+				split = html !== "";
+			}
+			else if ( child instanceof HTMLOptGroupElement ) {
 				const list = [ ...child.children ].filter( rest );
 				if ( list.length ) html += header( child ) + list.map( item ).join( "" );
 			}
 			else if ( rest( child ) ) {
-				html += item( child );
+				html += ( split ? divider : "" ) + item( child );
+				split = false;
 			}
 		}
 

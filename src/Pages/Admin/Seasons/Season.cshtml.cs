@@ -8,7 +8,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Seasons;
 
-public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class SeasonModel( RtcDbContext db, TimeProvider time, IEmailSender email ) : PageModel
 {
 	public const string AddHeading = "Add Season";
 	public const string EditHeading = "Edit Season";
@@ -218,7 +218,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time ) : PageMode
 		if ( db.DraftSite is not null ) return BadRequest();
 
 		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
-		var ( message, problem ) = await OutsideHours.CancelAsync( db, site, pick( Outside ), User.FindFirstValue( ClaimTypes.Email )!, Courts.BookingAudits.Account( User ), ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), season.Name );
+		var ( message, problem ) = await OutsideHours.CancelAsync( db, email, site, pick( Outside ), User.FindFirstValue( ClaimTypes.Email )!, Courts.BookingAudits.Account( User ), ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), season.Name );
 		TempData[ "Message" ] = message;
 		if ( problem is not null ) TempData[ "Error" ] = problem;
 

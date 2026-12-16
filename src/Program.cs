@@ -8,9 +8,17 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICult
 
 var builder = WebApplication.CreateBuilder( args );
 
+builder.Configuration[ "TheKeep:SecretsPath" ] = Environment.GetEnvironmentVariable( "CAMELOT_CONFIGURATION_PATH" ) ?? @"C:\BTR\GlobalConfiguration";
+builder.Configuration.AddJsonFile(Path.Combine((string)builder.Configuration["TheKeep:SecretsPath"]!, "Camelot.Secrets.json"), optional: true, reloadOnChange: true);
+
 builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddRtcSignIn( builder.Configuration );
-builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
+builder.Services.Configure<SmtpOptions>( builder.Configuration.GetSection( SmtpOptions.SectionName ) );
+builder.Services.AddSingleton<LogEmailSender>();
+builder.Services.AddSingleton<SmtpEmailSender>();
+builder.Services.AddSingleton<QueuedEmailSender>();
+builder.Services.AddSingleton<IEmailSender>( sp => sp.GetRequiredService<QueuedEmailSender>() );
+builder.Services.AddHostedService( sp => sp.GetRequiredService<QueuedEmailSender>() );
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<TimeProvider, PreviewClock>();
 builder.Services.Configure<RouteOptions>( options =>

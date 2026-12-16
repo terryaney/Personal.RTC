@@ -49,6 +49,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		BigCatsGroupSeed.Seed( sites, db, report );
 		ClubSettingsSeed.Seed( db, report );
 		PageTextSeed.Seed( sites, db, report );
+		NotificationSeed.Seed( db, report );
 
 		await db.SaveChangesAsync( cancellationToken );
 
@@ -56,7 +57,9 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		await db.SaveChangesAsync( cancellationToken );
 		await MemberSeed.SeedTerryAsync( db, report, cancellationToken );
 
-		if ( importOptions.Value.SampleData )
+		if ( importOptions.Value.Data == ImportData.Programs ) await ProgramScheduleImport.ImportAsync( db, report, cancellationToken );
+
+		if ( importOptions.Value.Data == ImportData.Sample )
 		{
 			var members = MemberSeed.Seed( importOptions.Value.MembersPath, db, report );
 			await db.SaveChangesAsync( cancellationToken );

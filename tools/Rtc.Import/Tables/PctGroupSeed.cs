@@ -2,7 +2,7 @@ using Rtc.Import.Report;
 
 namespace Rtc.Import.Tables;
 
-/// <summary>With <c>Import:SampleData</c> on, made-up PCT groups for the sample bookings, each of four seeded members who aren't guests (RTC-04 "PCT groups").</summary>
+/// <summary>With <c>Import:Data</c> set to Sample, made-up PCT groups for the sample bookings, each of four seeded members who aren't guests (RTC-04 "PCT groups").</summary>
 public static class PctGroupSeed
 {
 	/// <param name="WithGuest">Also holds one guest, as a member whose membership was removed outside the member editor would be; for testing the PCT editor's non-member warning.</param>

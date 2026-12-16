@@ -39,6 +39,7 @@ public static class SiteSections
 		new( "/Admin/HomePage/Index", HomePage.IndexModel.Title, [ nameof( Rtc.Web.Data.Photo ) ], Icon: "admin-i-house" ),
 		new( "/Admin/Pros/Index", Pros.IndexModel.Title, [ nameof( Rtc.Web.Data.Pro ) ], Icon: "admin-i-circle-user" ),
 		new( "/Admin/Members/Index", Members.IndexModel.Title, [ nameof( Rtc.Web.Data.Member ) ], Icon: "admin-i-address-book" ),
+		new( "/Admin/Notifications/Index", Notifications.IndexModel.Title, [ nameof( Rtc.Web.Data.Notification ) ], Icon: "admin-i-envelope" ),
 		new( "/Admin/Reports/Index", Reports.IndexModel.Title, [], Icon: "admin-i-list" )
 	];
 

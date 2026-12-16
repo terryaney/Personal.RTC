@@ -701,6 +701,10 @@
 	border-top: 6px solid var(--rtc-green-ink, #2a7a18);
 }
 
+#rtcBookDone {
+	--bs-modal-width: 650px;
+}
+
 .rtc-done-say {
 	position: relative;
 	margin: .6rem 0 1rem;

@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
@@ -16,7 +14,8 @@ public static class BookingClose
 	public sealed record Effect( Booking Booking, string Say, string Where, Outcome Outcome, int Start, int End, IReadOnlyList<(BookingSegment Segment, int Start, int End)> Keep, IReadOnlyList<int> Lost );
 
 	/// <param name="Email">Null when the player has none, so staff call them.</param>
-	public sealed record Player( string Name, string? Email );
+	/// <param name="Phone">Null when the player has none.</param>
+	public sealed record Player( string Name, string? Email, string? Phone );
 
 	/// <summary>What Save's confirm lists and Booking Saved repeats.</summary>
 	/// <param name="Affected">"Reservation, Court 4, 4pm-5pm: cancelled", one per booking.</param>
@@ -97,7 +96,7 @@ public static class BookingClose
 			.Where( e => e.Booking.Type == BookingType.Reservation )
 			.SelectMany( e => e.Booking.Players.OrderBy( p => p.Sort ) )
 			.DistinctBy( p => p.MemberId )
-			.Select( p => new Player( p.Name, string.IsNullOrWhiteSpace( p.Member.Email ) ? null : p.Member.Email.Trim() ) )
+			.Select( p => new Player( p.Name, string.IsNullOrWhiteSpace( p.Member.Email ) ? null : p.Member.Email.Trim(), string.IsNullOrWhiteSpace( p.Member.Phone ) ? null : p.Member.Phone.Trim() ) )
 			.ToList();
 
 		return new Closing(
@@ -120,7 +119,7 @@ public static class BookingClose
 		foreach ( var effect in effects.Where( e => e.Outcome != Outcome.Cancelled ) )
 		{
 			var booking = effect.Booking;
-			var charges = BookingAudits.ChargesOf( booking );
+			var before = BookingAudits.Take( booking );
 
 			db.BookingSlots.RemoveRange( booking.Segments.SelectMany( s => s.Slots ) );
 			booking.UpdatedBy = staff;
@@ -140,7 +139,7 @@ public static class BookingClose
 
 			booking.Start = Time( effect.Start );
 			booking.End = Time( effect.End );
-			if ( BookingAudits.ChargeReduced( charges, booking, account, now, reason, byClosure: true ) is { } reduced ) db.BookingAudits.Add( reduced );
+			BookingAudits.AddChanged( db, before, booking, account, now, reason, byClosure: true );
 		}
 
 		await db.SaveChangesAsync();
@@ -152,65 +151,14 @@ public static class BookingClose
 		}
 	}
 
-	/// <returns>Booking Saved's facts for a closing: what changed and who staff still need to tell.</returns>
+	/// <returns>Booking Saved's facts for a closing: what changed and who staff still need to tell; players without email are under No Email Sent.</returns>
 	public static IEnumerable<BookingSave.Fact> Facts( Closing closing )
 	{
 		if ( closing.Affected.Count > 0 ) yield return new BookingSave.Fact( "Bookings Changed", closing.Affected );
 
-		var emailed = closing.Players.Where( p => p.Email is not null ).Select( p => p.Name ).ToList();
-		var call = closing.Players.Where( p => p.Email is null ).Select( p => p.Name ).ToList();
-
-		if ( emailed.Count > 0 ) yield return new BookingSave.Fact( "Emailed", [ string.Join( ", ", emailed ) ] );
-		if ( call.Count > 0 ) yield return new BookingSave.Fact( "Call (No Email)", [ string.Join( ", ", call ) ] );
 		if ( closing.Groups.Count > 0 ) yield return new BookingSave.Fact( "PCT Groups to Tell", [ string.Join( ", ", closing.Groups ) ] );
 		if ( closing.Pros.Count > 0 ) yield return new BookingSave.Fact( "Pros to Tell", [ $"Let {And( closing.Pros )} know the court is closed." ] );
 		if ( closing.Classes.Count > 0 ) yield return new BookingSave.Fact( "Classes Cancelled", [ $"The following classes were cancelled: {string.Join( ", ", closing.Classes )}." ] );
-	}
-
-	/// <param name="To">The player's email.</param>
-	public sealed record Letter( string To, string Subject, string Body );
-
-	/// <returns>A plain-text email to each cancelled or changed Reservation's players who have an email. Built before <see cref="ApplyAsync"/>, which deletes the cancelled bookings' players.</returns>
-	/// <param name="courts">The courts closed.</param>
-	public static IReadOnlyList<Letter> Letters( Site site, DateOnly date, int start, int end, IReadOnlyList<int> courts, string reason, IReadOnlyList<Effect> effects )
-	{
-		var day = date.ToString( "dddd, MMMM d", CultureInfo.InvariantCulture );
-		var letters = new List<Letter>();
-
-		foreach ( var effect in effects.Where( e => e.Booking.Type == BookingType.Reservation ) )
-		{
-			var what = effect.Outcome switch
-			{
-				Outcome.Cancelled => "was cancelled",
-				Outcome.Shortened => $"was shortened to {OpenTimes.Range( effect.Start, effect.End )}",
-				_ => $"no longer includes {CourtsSay( effect.Lost )}"
-			};
-
-			foreach ( var player in effect.Booking.Players.OrderBy( p => p.Sort ).Where( p => !string.IsNullOrWhiteSpace( p.Member.Email ) ).DistinctBy( p => p.MemberId ) )
-			{
-				var body = new StringBuilder()
-					.AppendLine( $"Hi {player.Member.FirstName}," )
-					.AppendLine()
-					.AppendLine( $"{CourtsSay( courts )} at the {site.Name} {( courts.Count == 1 ? "is" : "are" )} closed {day}, {OpenTimes.Range( start, end )}: {reason}." )
-					.AppendLine()
-					.AppendLine( $"Your reservation ({effect.Where}) {what}." )
-					.AppendLine()
-					.AppendLine( string.IsNullOrWhiteSpace( site.Phone ) ? "We're sorry for the trouble." : $"We're sorry for the trouble. To book another time, call us at {site.Phone}." )
-					.AppendLine()
-					.AppendLine( Shared.PublicLayout.ClubName );
-
-				var subject = effect.Outcome == Outcome.Cancelled ? $"Court reservation cancelled: {day}" : $"Court reservation changed: {day}";
-
-				letters.Add( new Letter( player.Member.Email!.Trim(), subject, body.ToString() ) );
-			}
-		}
-
-		return letters;
-	}
-
-	public static async Task SendAsync( IEmailSender email, IReadOnlyList<Letter> letters )
-	{
-		foreach ( var letter in letters ) await email.SendAsync( letter.To, letter.Subject, letter.Body, CancellationToken.None );
 	}
 
 	/// <returns>Who the desk tells about a booking it can't keep: each player with a phone or email ("Pat Quinlan 507-555-0100"), "PCT group Monday 3.5s", "Tell John Kauss"; empty when there's nobody. Needs <see cref="BookingParts.WithParts"/>.</returns>

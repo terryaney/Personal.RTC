@@ -176,7 +176,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
 		if ( input?.Players is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
-		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ), IsAdmin ) );
+		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ), IsAdmin, email ) );
 	}
 
 	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
@@ -206,7 +206,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 			return await ActorAsync( row, now ) is { } actor ? new JsonResult( await MemberBooking.CancelAsync( db, email, Bcc, row, input.BookingId, actor, now ) ) : StatusCode( StatusCodes.Status403Forbidden );
 		}
 
-		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), input.Reason ) );
+		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), input.Reason, email: email ) );
 	}
 
 	/// <summary>A member's I Am Coming or I Have to Cancel on a drop-in class.</summary>
@@ -219,8 +219,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( User.MakesBookings() || await MemberAsync( row, now ) is not { } member ) return StatusCode( StatusCodes.Status403Forbidden );
 
 		return new JsonResult( input.Coming
-			? await MemberBooking.JoinAsync( db, row, input.BookingId, member, now )
-			: await MemberBooking.LeaveAsync( db, row, input.BookingId, member, BookingAudits.Account( User ), now ) );
+			? await MemberBooking.JoinAsync( db, email, Bcc, row, input.BookingId, member, BookingAudits.Account( User ), now )
+			: await MemberBooking.LeaveAsync( db, email, Bcc, row, input.BookingId, member, BookingAudits.Account( User ), now ) );
 	}
 
 	/// <summary>A member's Remove Me From Booking on someone else's reservation.</summary>
@@ -232,7 +232,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		var now = ClubTime.Now( time );
 		if ( User.MakesBookings() || await MemberAsync( row, now ) is not { } member ) return StatusCode( StatusCodes.Status403Forbidden );
 
-		return new JsonResult( await MemberBooking.RemoveMeAsync( db, row, input.BookingId, member, BookingAudits.Account( User ), now ) );
+		return new JsonResult( await MemberBooking.RemoveMeAsync( db, email, Bcc, row, input.BookingId, member, BookingAudits.Account( User ), now ) );
 	}
 
 	/// <summary>Closing Notifications' Cancel Booking: deletes that date of the booking, no confirm, with the closure reason on its audit row.</summary>
@@ -242,7 +242,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), ClosingNotices.CancelReason, byClosure: true ) );
+		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), ClosingNotices.CancelReason, byClosure: true, email: email ) );
 	}
 
 	/// <summary>Confirm Member Reservations' Confirm Booking.</summary>
@@ -252,7 +252,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
-		return await MemberNotices.ConfirmAsync( db, row.Id, input.BookingId, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) ) ? new NoContentResult() : NotFound();
+		return await MemberNotices.ConfirmAsync( db, row.Id, input.BookingId, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ) ) ? new NoContentResult() : NotFound();
 	}
 
 	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>
@@ -264,8 +264,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		var staff = User.FindFirstValue( ClaimTypes.Email )!;
 		var now = ClubTime.Now( time );
 		var set = input.MachineBookingId is { } bookingId
-			? await PaymentNeeded.SetMachineAsync( db, site.ToLowerInvariant(), bookingId, paidBy, staff, now )
-			: await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId!.Value, paidBy, staff, now );
+			? await PaymentNeeded.SetMachineAsync( db, site.ToLowerInvariant(), bookingId, paidBy, staff, BookingAudits.Account( User ), now )
+			: await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId!.Value, paidBy, staff, BookingAudits.Account( User ), now );
 
 		return set ? new NoContentResult() : NotFound();
 	}
@@ -351,7 +351,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	/// <summary>Admin changes bookings on any past day; other staff only in the last <see cref="BookingDialog.StaffPastDays"/>.</summary>
 	private bool IsAdmin => User.IsInRole( nameof( StaffRole.Admin ) );
 
-	private string Bcc => options.CurrentValue.BookingsBcc;
+	private string Bcc => options.CurrentValue.Email.BookingsBcc;
 
 	private async Task<MemberBookings.Status?> MemberAsync( Site row, DateTime now ) =>
 		User.MemberId() is { } id ? await MemberBookings.StatusAsync( db, row, id, now ) : null;

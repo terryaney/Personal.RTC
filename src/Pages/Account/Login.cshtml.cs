@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -36,7 +37,10 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Rtc
 			return Page();
 		}
 
-		var address = StaffPrincipal.Find( options.CurrentValue, Email )?.Email ?? ( await MemberPrincipal.FindAsync( db, Email, cancellationToken ) )?.Email?.Trim();
+		var staff = StaffPrincipal.Find( options.CurrentValue, Email );
+		var member = staff is null ? await MemberPrincipal.FindAsync( db, Email, cancellationToken ) : null;
+		var address = staff?.Email ?? member?.Email?.Trim();
+		var firstName = member?.FirstName ?? staff?.Name.Split( ' ', StringSplitOptions.RemoveEmptyEntries ).FirstOrDefault();
 
 		if ( address is null )
 		{
@@ -48,11 +52,26 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Rtc
 		}
 		else
 		{
+			var subject = $"Your RTC sign-in code: {code}";
+			var greeting = string.IsNullOrWhiteSpace( firstName ) ? "Hi," : $"Hi {firstName},";
+			var p = EmailLetter.Paragraph;
+
 			await emailSender.SendAsync(
 				address,
-				$"Your RTC sign-in code: {code}",
-				$"Your sign-in code is {code}. It works for 10 minutes.\n\nIf you didn't ask for it, you can ignore this email.",
-				cancellationToken
+				subject,
+				$"{greeting}\n\nYour sign-in code is {code}. It works for 10 minutes.\n\nIf you didn't ask for it, you can ignore this email.\n\nSee you on court,\nThe RTC Front Desk Staff",
+				cancellationToken,
+				html: EmailLetter.Html(
+					subject,
+					$"""
+					<p style="{p}">{WebUtility.HtmlEncode( greeting )}</p>
+					<p style="{p}">Here is your sign-in code. It works for 10 minutes.</p>
+					<p style="{p}padding:16px 0;border-top:1px solid #d2d8de;border-bottom:1px solid #d2d8de;font-size:32px;line-height:1.2;font-weight:bold;letter-spacing:6px;">{code}</p>
+					<p style="{p}">If you didn't ask for it, you can ignore this email.</p>
+					<p style="{p}">See you on court,<br>The RTC Front Desk Staff</p>
+					"""
+				),
+				toName: staff?.Name ?? ( member is null ? null : $"{member.FirstName} {member.LastName}" )
 			);
 		}
 

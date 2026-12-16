@@ -265,7 +265,7 @@ Each pattern below is approved; build anything like it the same way and ask befo
 ## 40. Bookings: tables, the public projection and sample data
 - A `BookingSegment` writes one `BookingSlot` per half hour (`FillSlots`), unique on court, date and slot, so the database refuses a double booking. Anything that frees a court deletes its slots.
 - Public pages read bookings only through `PublicBookingView.ListAsync`; staff screens query the tables.
-- Importer sample data sits behind `Import:SampleData` (off in production) with a fixed random seed.
+- Importer extras sit behind `Import:Data`: `Sample` (made-up members and bookings, with a fixed random seed), `Programs` (every Indoor program scheduled for the current season by Schedule Session) or `None` (the default, and production). The Import Database task asks which.
 
 **Files:** `Data/Models/Booking.cs`, `BookingSegment.cs`, `BookingPlayer.cs`, `BookingSeries.cs`, `BookingAudit.cs`, `Member.cs`, `Pages/Courts/Services/PublicBookingView.cs`, `CourtDay.cs`, `tools/Rtc.Import/Tables/MemberSeed.cs`, `SampleBookingImport.cs`
 

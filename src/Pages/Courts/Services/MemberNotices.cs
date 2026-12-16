@@ -35,14 +35,17 @@ public static class MemberNotices
 
 	/// <summary>Confirm Booking: staff accept a member's reservation as it is.</summary>
 	/// <returns>False when it's gone or already confirmed.</returns>
-	public static async Task<bool> ConfirmAsync( RtcDbContext db, int siteId, int bookingId, string staff, DateTime now )
+	/// <param name="account">The staff member for the audit row, as <see cref="BookingAudits.Account"/> words it.</param>
+	public static async Task<bool> ConfirmAsync( RtcDbContext db, int siteId, int bookingId, string staff, string account, DateTime now )
 	{
-		var booking = await db.Bookings.SingleOrDefaultAsync( b => b.Id == bookingId && b.SiteId == siteId && b.Status == BookingStatus.Member );
+		var booking = await BookingParts.WithParts( db ).SingleOrDefaultAsync( b => b.Id == bookingId && b.SiteId == siteId && b.Status == BookingStatus.Member );
 		if ( booking is null ) return false;
 
+		var before = BookingAudits.Take( booking );
 		booking.Status = BookingStatus.Confirmed;
 		booking.UpdatedBy = staff;
 		booking.UpdatedAt = now;
+		BookingAudits.AddChanged( db, before, booking, account, now );
 		await db.SaveChangesAsync();
 
 		return true;

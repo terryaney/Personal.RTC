@@ -15,9 +15,19 @@
 							"type": "string",
 							"description": "Folder holding rtc.db, media/, keys/ and logs/. Kept outside the deploy folder. Required: startup fails when empty."
 						},
-						"BookingsBcc": {
-							"type": "string",
-							"description": "Staff address blind-copied on every member booking email (made, changed, cancelled). Blank sends no copy."
+						"Email": {
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"BookingsBcc": {
+									"type": "string",
+									"description": "Staff address blind-copied on every member booking email (made, changed, cancelled). Blank sends no copy."
+								},
+								"RedirectAddress": {
+									"type": "string",
+									"description": "Development only: every email goes to this address instead (still showing the real recipient's name), with no Bcc, so testing never mails members. Leave blank in production."
+								}
+							}
 						},
 						"Staff": {
 							"type": "array",
@@ -87,11 +97,11 @@
 						},
 						"MembersPath": {
 							"type": "string",
-							"description": "The court availability v2 prototype, whose memberData block holds the made-up members; read only when SampleData is on."
+							"description": "The court availability v2 prototype, whose memberData block holds the made-up members; read only when Data is Sample."
 						},
-						"SampleData": {
-							"type": "boolean",
-							"description": "Seeds the made-up members and two weeks of bookings for them; false for the production import."
+						"Data": {
+							"enum": [ "Sample", "Programs", "None" ],
+							"description": "What the import adds after the club data: Sample seeds made-up members and two weeks of bookings, Programs schedules every Indoor program for the current season, None adds nothing (the production import, and the default)."
 						}
 					}
 				}

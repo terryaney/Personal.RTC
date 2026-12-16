@@ -43,7 +43,8 @@ public static class PaymentNeeded
 		return $"{court}, {OpenTimes.Range( booking.Start.Hour * 60 + booking.Start.Minute, booking.End.Hour * 60 + booking.End.Minute )}";
 	}
 
-	public static async Task<bool> SetMachineAsync( RtcDbContext db, string siteCode, int bookingId, PaymentMethod paidBy, string by, DateTime now )
+	/// <param name="account">The staff member for the audit row, as <see cref="BookingAudits.Account"/> words it.</param>
+	public static async Task<bool> SetMachineAsync( RtcDbContext db, string siteCode, int bookingId, PaymentMethod paidBy, string by, string account, DateTime now )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var booking = await BookingParts.WithParts( db ).Include( b => b.Site )
@@ -53,17 +54,20 @@ public static class PaymentNeeded
 		if ( booking.Segments.Any( s => !hours.Covers( s.Start, s.End ) ) ) return false;
 		if ( booking.BallMachinePaidBy is { } previous ) return previous == paidBy;
 
+		var before = BookingAudits.Take( booking );
 		booking.BallMachineFeeCents ??= booking.Site.BallMachineFeeCents;
 		booking.BallMachinePaidBy = paidBy;
 		booking.UpdatedBy = by;
 		booking.UpdatedAt = now;
+		BookingAudits.AddChanged( db, before, booking, account, now );
 		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
 		return true;
 	}
 
 	/// <returns>False when the player isn't on a live Reservation or Private Lesson at the site (cancelled meanwhile, say).</returns>
-	public static async Task<bool> SetAsync( RtcDbContext db, string siteCode, int playerId, PaymentMethod paidBy, string by, DateTime now )
+	/// <param name="account">The staff member for the audit row, as <see cref="BookingAudits.Account"/> words it.</param>
+	public static async Task<bool> SetAsync( RtcDbContext db, string siteCode, int playerId, PaymentMethod paidBy, string by, string account, DateTime now )
 	{
 		var booking = await BookingParts.WithParts( db )
 			.SingleOrDefaultAsync( b => b.Players.Any( p => p.Id == playerId )
@@ -72,10 +76,11 @@ public static class PaymentNeeded
 
 		if ( booking is null ) return false;
 
-
+		var before = BookingAudits.Take( booking );
 		booking.Players.Single( p => p.Id == playerId ).PaidBy = paidBy;
 		booking.UpdatedBy = by;
 		booking.UpdatedAt = now;
+		BookingAudits.AddChanged( db, before, booking, account, now );
 		await db.SaveChangesAsync();
 
 		return true;

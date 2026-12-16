@@ -23,12 +23,14 @@ builder.Services.AddOptions<ImportOptions>()
 	.Validate( o => Directory.Exists( o.WhatsNewPhotosPath ), "Import:WhatsNewPhotosPath must point to Terry's What's New photos folder." )
 	.Validate( o => Directory.Exists( o.FlyersPath ), "Import:FlyersPath must point to Terry's event flyers folder." )
 	.Validate( o => Directory.Exists( o.ProPhotosPath ), "Import:ProPhotosPath must point to the stock pro photos folder." )
-	.Validate( o => !o.SampleData || File.Exists( o.MembersPath ), "Import:MembersPath must point to the court availability v2 prototype when Import:SampleData is on." )
+	.Validate( o => Enum.IsDefined( o.Data ), "Import:Data must be Sample, Programs or None." )
+	.Validate( o => o.Data != ImportData.Sample || File.Exists( o.MembersPath ), "Import:MembersPath must point to the court availability v2 prototype when Import:Data is Sample." )
 	.ValidateOnStart();
 builder.Services.AddScoped<Importer>();
 
 using var host = builder.Build();
 using var scope = host.Services.CreateScope();
+scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>().AuditExempt = true;
 
 if ( closureOnly )
 {

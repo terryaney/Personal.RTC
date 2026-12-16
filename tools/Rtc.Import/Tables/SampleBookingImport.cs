@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Courts;
 namespace Rtc.Import.Tables;
 
 /// <summary>
-/// With <c>Import:SampleData</c> on, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
+/// With <c>Import:Data</c> set to Sample, a typical week of bookings for the next 14 days so the booking pages have something to show (RTC-07, 2026-11-28):
 /// Indoor from Terry's sheets (RTC-04), Outdoor a summer guess, each date cut to its site's hours; players are the seeded made-up members only.
 /// Classes and PCT are weekly series, one per template and weekday; program bookings run to the end of each site's current season, everything else to the last sample date.
 /// A template court that another import step already holds is left out.

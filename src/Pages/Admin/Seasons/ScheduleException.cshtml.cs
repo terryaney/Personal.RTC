@@ -8,7 +8,7 @@ using Rtc.Web.Pages.Admin.Forms;
 namespace Rtc.Web.Pages.Admin.Seasons;
 
 /// <summary>One exception to a season's hours; always saved to live, even while the site has a draft (<see cref="SiteSections.LivePages"/>).</summary>
-public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time, IEmailSender email ) : PageModel
 {
 	public const string PageName = "/Admin/Seasons/ScheduleException";
 	public const string AddHeading = "Add Schedule Exception";
@@ -191,7 +191,7 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 		if ( await LoadAsync() is not { } exception ) return NotFound();
 
 		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
-		var ( message, problem ) = await OutsideHours.CancelAsync( db, site, OutsideHours.InGroup( Outside, group ), User.FindFirstValue( ClaimTypes.Email )!, Courts.BookingAudits.Account( User ), ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), CrumbFor( exception ) );
+		var ( message, problem ) = await OutsideHours.CancelAsync( db, email, site, OutsideHours.InGroup( Outside, group ), User.FindFirstValue( ClaimTypes.Email )!, Courts.BookingAudits.Account( User ), ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), CrumbFor( exception ) );
 		TempData[ "Message" ] = message;
 		if ( problem is not null ) TempData[ "Error" ] = problem;
 
@@ -203,7 +203,7 @@ public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time )
 	private async Task<Courts.BookingSave.Deleted> CancelAsync( int bookingId, string from )
 	{
 		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == SiteCode );
-		return await Courts.BookingSave.DeleteAsync( db, site, bookingId, Courts.BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), Courts.BookingAudits.Account( User ), from, byClosure: true );
+		return await Courts.BookingSave.DeleteAsync( db, site, bookingId, Courts.BookingRepeat.Scope.One, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), User.IsInRole( nameof( StaffRole.Admin ) ), Courts.BookingAudits.Account( User ), from, byClosure: true, email: email );
 	}
 
 	/// <returns>Bookings left outside open hours on the exception's days, from today on.</returns>

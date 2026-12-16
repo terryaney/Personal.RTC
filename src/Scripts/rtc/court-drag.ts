@@ -2,6 +2,7 @@ import { esc } from "../shared/dom.js";
 import { refreshCourts } from "./court-refresh.js";
 import { courtEnd, courtPage, courtStart, placeCourts, shiftCourts } from "./court-pager.js";
 import { showNotice } from "./notice.js";
+import { whileBusy } from "../shared/busy.js";
 
 const Step = 30;
 const Slop = 6;
@@ -79,7 +80,7 @@ export function startCourtDrag(): void {
 
 	const post = async ( body: object ): Promise<Result> => {
 		try {
-			const response = await fetch( moveRoot.dataset.bookMove!, {
+			const response = await whileBusy( fetch( moveRoot.dataset.bookMove!, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -87,7 +88,7 @@ export function startCourtDrag(): void {
 					RequestVerificationToken: document.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
 				body: JSON.stringify( body )
-			} );
+			} ), 300 );
 
 			if ( !response.ok ) return { problem: { message: response.status === 403 ? "Your sign-in no longer makes bookings. Sign in again to move it." : "The booking couldn't be moved. Try again." }, check: null, moved: null };
 

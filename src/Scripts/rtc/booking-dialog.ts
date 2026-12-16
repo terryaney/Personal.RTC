@@ -1,6 +1,7 @@
 import { publicDateLook, startDateBoxes, syncDateBoxes } from "../shared/date-picker.js";
 import { esc } from "../shared/dom.js";
 import { blockEnterSubmit } from "../shared/enter-keys.js";
+import { whileBusy } from "../shared/busy.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 import { placeCourts } from "./court-pager.js";
@@ -60,14 +61,14 @@ interface Segment { c: number; a: number; b: number; }
 interface Plan { segs: Segment[]; also: number[]; }
 interface Problem { message: string; field: string | null; }
 interface CheckGuest { name: string; toAdd: boolean; feeWaived: boolean; }
-interface ClosingPlayer { name: string; email: string | null; }
+interface ClosingPlayer { name: string; email: string | null; phone: string | null; }
 /** A Closed booking's cancelled and shortened bookings, and who staff tell. */
 interface Closing { affected: string[]; players: ClosingPlayer[]; groups: string[]; pros: string[]; classes: string[]; }
 interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; skipped: string[] | null; full: string | null; }
 /** A series date opens as Edit This One or Edit This and All That Follow (RTC-18). */
 type SeriesScope = "one" | "following";
 interface Fact { label: string; lines: string[]; }
-interface Saved { lead: string; moves: string[]; facts: Fact[]; }
+interface Saved { lead: string; moves: string[]; facts: Fact[]; noCaller: boolean; }
 interface Result { problem: Problem | null; check: Check | null; saved: Saved | null; }
 
 const Step = 30;
@@ -898,6 +899,17 @@ export function startBookingDialog(): void {
 		delBox.hidden = !visible;
 		lockForm( visible );
 	};
+	// The first shown [data-ctrl-enter] wins: an inline confirm sits above the locked footer's Save Booking.
+	document.addEventListener( "keydown", event => {
+		if ( event.key !== "Enter" || !( event.ctrlKey || event.metaKey ) ) return;
+
+		const button = [ ...document.querySelectorAll<HTMLButtonElement>( ".modal.show [data-ctrl-enter]" ) ].find( b => b.offsetParent !== null && !b.disabled );
+		if ( !button ) return;
+
+		event.preventDefault();
+		button.click();
+	} );
+
 	root.addEventListener( "keydown", event => {
 		const confirm = !checkBox.hidden ? "[data-book-check-no]" : !delBox.hidden ? "[data-book-del-no]" : null;
 
@@ -1071,7 +1083,8 @@ export function startBookingDialog(): void {
 
 		if ( cl ) {
 			html += `<h4>Bookings Cancelled or Shortened</h4>${ list( cl.affected ) }`;
-			if ( cl.players.length ) html += `<h4>Players to Contact</h4><ul>${ cl.players.map( p => `<li><b>${ esc( p.name ) }</b><span>${ p.email ? `emailed at ${ esc( p.email ) }` : "no email: call them" }</span></li>` ).join( "" ) }</ul>`;
+			const call = cl.players.filter( p => !p.email );
+			if ( call.length ) html += `<h4>Players to Contact (others will be emailed)</h4><ul>${ call.map( p => `<li><b>${ esc( p.name ) }</b><span>${ p.phone ? `call ${ esc( p.phone ) }` : "no email or phone on file" }</span></li>` ).join( "" ) }</ul>`;
 			if ( cl.groups.length ) html += `<h4>PCT Groups to Tell</h4>${ list( cl.groups ) }`;
 			if ( cl.pros.length ) html += `<h4>Pros to Tell</h4><p class="mb-1">Let ${ esc( and( cl.pros ) ) } know the court is closed.</p>`;
 			if ( cl.classes.length ) html += `<h4>Classes</h4><p class="mb-1">The following classes will be cancelled: ${ esc( cl.classes.join( ", " ) ) }.</p>`;
@@ -1094,7 +1107,8 @@ export function startBookingDialog(): void {
 	/** Booking Saved, Booking Updated, or a booking the sign-in may only look at ("Booking", with no Tell the Caller). */
 	const showDone = ( saved: Saved, heading: string ): void => {
 		doneRoot.querySelector( "#rtcBookDoneTitle" )!.textContent = heading;
-		doneRoot.querySelector<HTMLElement>( "[data-done-tell]" )!.hidden = member || heading === "Booking";
+		doneRoot.querySelector<HTMLElement>( "[data-done-tell]" )!.hidden = member || heading === "Booking" || saved.noCaller;
+		doneRoot.querySelector<HTMLElement>( "[data-done-say]" )!.hidden = saved.noCaller;
 		doneRoot.querySelector( "[data-done-lead]" )!.textContent = saved.lead;
 
 		const moves = doneRoot.querySelector<HTMLElement>( "[data-done-moves]" )!;
@@ -1116,7 +1130,7 @@ export function startBookingDialog(): void {
 	/** A member's Remove Me From Booking; the answer has the same shape as a delete's. */
 	const removeMeFrom = async ( id: number ): Promise<Deleted> => {
 		try {
-			const response = await fetch( root.dataset.bookRemoveMe!, {
+			const response = await whileBusy( fetch( root.dataset.bookRemoveMe!, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -1124,7 +1138,7 @@ export function startBookingDialog(): void {
 					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
 				body: JSON.stringify( { bookingId: id } )
-			} );
+			} ) );
 
 			if ( !response.ok ) return { problem: response.status === 403 ? "Your sign-in ended. Sign in again to change it." : "You couldn't be removed. Try again.", message: null };
 
@@ -1138,7 +1152,7 @@ export function startBookingDialog(): void {
 	/** Deletes a booking; the server's answer says why it couldn't, or what was deleted. */
 	const remove = async ( id: number, scope: string, reason: string ): Promise<Deleted> => {
 		try {
-			const response = await fetch( root.dataset.bookRemove!, {
+			const response = await whileBusy( fetch( root.dataset.bookRemove!, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -1146,7 +1160,7 @@ export function startBookingDialog(): void {
 					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
 				body: JSON.stringify( { bookingId: id, scope, reason } )
-			} );
+			} ) );
 
 			if ( !response.ok ) return { problem: response.status === 403 ? `Your sign-in ended. Sign in again to ${ member ? "cancel" : "delete" }.` : `The ${ noun.toLowerCase() } couldn't be ${ member ? "cancelled" : "deleted" }. Try again.`, message: null };
 
@@ -1281,7 +1295,7 @@ export function startBookingDialog(): void {
 		confirmed = false;
 
 		try {
-			const response = await fetch( names ? root.dataset.bookAttendance! : root.dataset.bookSave!, {
+			const response = await whileBusy( fetch( names ? root.dataset.bookAttendance! : root.dataset.bookSave!, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -1289,7 +1303,7 @@ export function startBookingDialog(): void {
 					RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
 				},
 				body: JSON.stringify( names ? { bookingId: body.bookingId, players: body.players, confirmed: body.confirmed } : body )
-			} );
+			} ) );
 
 			if ( !response.ok ) return showProblem( response.status === 403 ? ( member ? "Your sign-in ended. Sign in again to save." : "Your sign-in no longer makes bookings. Sign in again to save." ) : `The ${ noun.toLowerCase() } couldn't be saved. Try again.`, null );
 

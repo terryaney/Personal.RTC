@@ -1,0 +1,119 @@
+@page "/admin/{site:adminclub}/reports/booking-audit"
+@model Rtc.Web.Pages.Admin.Reports.BookingAuditModel
+@using Rtc.Web.Pages.Admin.Reports
+@{
+	ViewData[ "Title" ] = BookingAuditModel.Title;
+}
+@if ( Model.BookingId is { } bookingId )
+{
+	<p><a href="@Model.ListUrl">Back to all changes</a></p>
+	<p class="small text-body-secondary">Every change to booking @bookingId, oldest first.</p>
+}
+else
+{
+	<form method="get" class="row g-3 align-items-end mb-4">
+		<div class="col-sm-auto">
+			<label class="form-label" for="audit-location">Site</label>
+			<select class="form-select" id="audit-location" name="location">
+				<option value="">Both Sites</option>
+				@foreach ( var site in Model.Sites )
+				{
+					<option value="@site.Code" selected="@( site.Code == Model.Location )">@site.Name</option>
+				}
+			</select>
+		</div>
+		<div class="col-sm-auto">
+			<label class="form-label" for="audit-from">From</label>
+			<input class="form-control" id="audit-from" name="from" type="date" value="@Model.FromDate.ToString( "yyyy-MM-dd" )" />
+		</div>
+		<div class="col-sm-auto">
+			<label class="form-label" for="audit-through">Through</label>
+			<input class="form-control" id="audit-through" name="through" type="date" value="@Model.ThroughDate.ToString( "yyyy-MM-dd" )" />
+		</div>
+		<div class="col-sm-auto">
+			<label class="form-label" for="audit-action">Action</label>
+			<select class="form-select" id="audit-action" name="action">
+				<option value="">All Actions</option>
+				@foreach ( var (action, label) in BookingAuditReport.Actions )
+				{
+					<option value="@action" selected="@( action.ToString() == Model.ActionName )">@label</option>
+				}
+			</select>
+		</div>
+		<div class="col-sm-auto">
+			<label class="form-label" for="audit-who">Staff or Member</label>
+			<input class="form-control" id="audit-who" name="who" value="@Model.Who" placeholder="Name or Email" />
+		</div>
+		<div class="col-sm-auto">
+			<div class="form-check form-switch mb-2">
+				<input class="form-check-input" type="checkbox" role="switch" id="audit-lowered" name="lowered" value="true" checked="@Model.Lowered" />
+				<label class="form-check-label" for="audit-lowered">Lowered charges only</label>
+			</div>
+		</div>
+		<div class="col-sm-auto">
+			<button class="btn btn-primary" type="submit">Show</button>
+		</div>
+	</form>
+}
+<p class="small text-body-secondary">@Model.Total @( Model.Total == 1 ? "change" : "changes" ) found.</p>
+@if ( Model.Rows.Count == 0 )
+{
+	<p class="text-body-secondary">No booking changes match this filter.</p>
+}
+else
+{
+	<div class="admin-table-card">
+		<table class="admin-table">
+			<thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Booking</th><th scope="col">Details</th></tr></thead>
+			<tbody>
+				@foreach ( var row in Model.Rows )
+				{
+					var lines = BookingAuditReport.Lines( row );
+					<tr>
+						<td class="text-nowrap" data-label="When">@row.ActionAt.ToString( "MMM d, yyyy" )<span class="d-block small text-body-secondary">@row.ActionAt.ToString( "h:mmtt" ).ToLowerInvariant()</span></td>
+						<td data-label="Who">@row.Account</td>
+						<td data-label="Action">
+							@BookingAuditReport.Label( row.Action )
+							@if ( row.ReducesCharge )
+							{
+								<span class="badge rounded-pill admin-chip admin-chip-warning d-table mt-1">Lowered charge</span>
+							}
+							@if ( row.ByClosure )
+							{
+								<span class="badge rounded-pill admin-chip admin-chip-neutral d-table mt-1">Closure</span>
+							}
+						</td>
+						<td data-label="Booking">
+							@row.Type@( row.GroupProgramInstructor is { } detail ? $": {detail}" : "" )
+							<span class="d-block small text-body-secondary">@BookingAuditReport.Dates( row ), @BookingAuditReport.Times( row )</span>
+							<span class="d-block small text-body-secondary">@Model.SiteName( row.SiteId ), @( row.Courts.Contains( ',' ) ? "Courts" : "Court" ) @row.Courts</span>
+							@if ( row.BookingId is { } id && Model.BookingId is null )
+							{
+								<a class="small" href="@Model.TrailUrl( id )">Booking trail</a>
+							}
+						</td>
+						<td data-label="Details">
+							@if ( row.Reason is { } reason )
+							{
+								<div class="small">Reason: @reason</div>
+							}
+							@if ( lines.Count > 0 )
+							{
+								<details>
+									<summary class="small">@lines.Count @( lines.Count == 1 ? "line" : "lines" )</summary>
+									<ul class="small mb-0 ps-3">
+										@foreach ( var line in lines )
+										{
+											<li>@line</li>
+										}
+									</ul>
+								</details>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+}

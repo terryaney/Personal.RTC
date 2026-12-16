@@ -494,6 +494,13 @@ erDiagram
     string BlockKey
     string Body "markdown"
   }
+  Notification {
+    int Id PK
+    string Kind "NotificationKind, unique"
+    string Subject "tokens; empty for Signature"
+    string Intro "markdown; the signature itself for Signature"
+    string Closing "markdown, nullable"
+  }
   MaintenanceCheck {
     int Id PK
     int SiteId FK "unique with Page"
@@ -557,6 +564,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `Document` | Public PDFs only. `/documents/{FileName}` keeps the old site's URLs and matches in any case. Replacing the file keeps the row and URL, writing the new file beside the old. Never drafted, like `MediaFile` |
 | `Pro` | `Active` shows a pro publicly (a new pro starts disabled). Programs hold instructors as text, so nothing points at a pro |
 | `PageText` | Editable copy blocks, listed in code (`PageBlocks`) and seeded by the importer. None are listed today, so the table is empty and the admin section is hidden |
+| `Notification` | Staff wording of each booking email and the signature they all end with (Notifications, club area). One row per `NotificationKind`, seeded from `NotificationTexts.Defaults`; a missing row falls back to its default. Subject and text use Page Text's `[Name](value)` tokens, filled per email (`NotificationTexts.Tokens`) |
 | `MaintenanceCheck` | A ticked item on a site's Seasonal Maintenance checklist (items fixed in code, `SiteSections`). Exists only while the site is in the mode; cleared on entering or leaving it. Always on live, never in a draft |
 
 ### Brochure drafts
@@ -576,7 +584,7 @@ A brochure draft is a whole copy of the database, `rtc.draft.{site}.db` beside `
 
 ## Import mapping
 The importer (`tools/Rtc.Import`) builds the whole database from `RTCData.xlsx` and files committed under `.vscode`, so a fresh clone imports with nothing else: `.vscode/rtcsettings.json`, and under `.vscode/PhotoImports` the old site's kept images (`SitePhotos`, the Pro Shop's renamed `ProShop.Racquets/Apparel/Strings.jpg`), pages (`OldSitePages`) and documents (`Documents`), plus event photos, What's New photos, flyers and stock pro photos. Its appsettings paths are relative to the repository folder. `Importer.cs` has the order. Every run drops and recreates the database.
-- **Production versus sample:** `Import:SampleData` seeds made-up members, households, PCT groups and about two weeks of bookings (class and PCT bookings as weekly series; Junior Development, Advanced Player Development, QuickStart and Cardio Tennis come from their program schedules, Cardio Tennis on Court 2). Off for production, which imports no other members or bookings; the club's member list comes from a one-time CSV import before go-live.
+- **Production versus sample:** `Import:Data` picks what follows the club data. `Sample` seeds made-up members, households, PCT groups and about two weeks of bookings (class and PCT bookings as weekly series; Junior Development, Advanced Player Development, QuickStart and Cardio Tennis come from their program schedules, Cardio Tennis on Court 2). `Programs` runs Schedule Session for every Indoor program level, special day and session in the current season, one court a class, the lowest free on its first date, with no members. `None`, the default, is for production, which imports no other members or bookings; the club's member list comes from a one-time CSV import before go-live.
 - **Terry as a member:** every import, sample or not, adds Terry Aney (the same email as his staff sign-in, and his phone) and Tom Aney (tom.aney@gmail.com, for showing another member), both with No Charge memberships at Indoor (Individual) and Outdoor (Adult, its only individual due), until Terry says otherwise (2026-12-14).
 - **Workbook shape:** one sheet per program, each with Outdoor and Indoor blocks (Registration Date, Cost, Sessions, Schedules, Notes), which is why `SiteProgram` is one row per site. Levels come from the Description row's `<b>Name</b> - text`; a program with none gets levels from its old column headings. Item Costs become typed `Site` columns and `CourtRate` rows.
 - **Text:** only `<b>` and `<br>` become markdown; `<u>`, `<i>` and colour spans become link-shaped commands; other tags are removed and reported. Kept typos are kept as typed. Seeded text uses hyphens, never en or em dashes.

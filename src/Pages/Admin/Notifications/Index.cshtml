@@ -1,0 +1,23 @@
+@page "/admin/{site:adminclub}/notifications"
+@model Rtc.Web.Pages.Admin.Notifications.IndexModel
+@{
+	ViewData[ "Title" ] = IndexModel.Title;
+}
+<div class="admin-table-card">
+	<table class="admin-table">
+		<thead><tr><th scope="col">Booking Confirmation</th><th scope="col">Description</th></tr></thead>
+		@foreach ( var ( name, emails ) in NotificationTexts.Groups )
+		{
+			<tbody>
+				<tr class="admin-group-row"><th colspan="2" scope="rowgroup">@name</th></tr>
+				@foreach ( var ( kind, label ) in emails )
+				{
+					<tr>
+						<td><a asp-page="/Admin/Notifications/Edit" asp-route-site="club" asp-route-kind="@kind" class="admin-row-link">@label</a></td>
+						<td>@NotificationTexts.For( kind ).When</td>
+					</tr>
+				}
+			</tbody>
+		}
+	</table>
+</div>

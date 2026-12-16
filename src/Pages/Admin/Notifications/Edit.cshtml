@@ -1,0 +1,63 @@
+@page "/admin/{site:adminclub}/notifications/{kind}"
+@model Rtc.Web.Pages.Admin.Notifications.EditModel
+@{
+	ViewData[ "Title" ] = $"Edit {Model.Info.Title}";
+	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Notifications/Index", new { site = AdminSite.Club } );
+}
+
+<p class="text-body-secondary mb-3">@Model.Info.When</p>
+
+<form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
+	@if ( !Model.IsSignature )
+	{
+		<div class="mb-4">
+			<label asp-for="Input.Subject" class="form-label fw-bold"></label>
+			<input asp-for="Input.Subject" class="form-control" maxlength="200" />
+			<span asp-validation-for="Input.Subject"></span>
+		</div>
+	}
+
+	<div class="mb-4">
+		<div class="admin-text-head">
+			<h2 class="h5"><label asp-for="Input.Intro">@( Model.IsSignature ? "Signature" : "Intro" )</label></h2>
+			<partial name="_PanelButton" model="PanelButton.Formatting" />
+		</div>
+		<textarea asp-for="Input.Intro" class="form-control" rows="@( Model.IsSignature ? 3 : 4 )"></textarea>
+		<span asp-validation-for="Input.Intro"></span>
+	</div>
+
+	@if ( !Model.IsSignature )
+	{
+		<div class="mb-2">
+			<div class="admin-text-head">
+				<h2 class="h5"><label asp-for="Input.Closing">Closing (Optional)</label></h2>
+				<partial name="_PanelButton" model="PanelButton.Formatting" />
+			</div>
+			<textarea asp-for="Input.Closing" class="form-control" rows="3"></textarea>
+			<span asp-validation-for="Input.Closing"></span>
+		</div>
+	}
+
+	<p class="form-text mb-4">
+		Values filled in for each email: <code>@EditModel.TokenList</code>. The email adds the greeting@( Model.IsSignature ? "" : ", the details table with its Court Availability link, and the signature" ) itself.
+	</p>
+
+	<section class="mb-4" aria-labelledby="email-preview-title">
+		<h2 class="h5 border-bottom pb-2" id="email-preview-title">Email Preview</h2>
+		<div class="admin-email-preview">
+			<iframe srcdoc="@Model.Letter.Html" title="Email preview" data-email-live="@Url.Page( "/Admin/Notifications/Edit", "Letter", new { site = AdminSite.Club, kind = Model.Kind } )"></iframe>
+		</div>
+		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-email-problems>
+			@foreach ( var problem in Model.Letter.Problems )
+			{
+				<li class="@( problem.Blocks ? "admin-text-problem" : "admin-text-reminder" )">@problem.Message</li>
+			}
+		</ul>
+	</section>
+
+	<partial name="_FormButtons" />
+</form>
+
+@section Panels {
+	<partial name="_FormattingPane" />
+}

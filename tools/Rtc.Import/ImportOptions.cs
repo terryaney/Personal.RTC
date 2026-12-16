@@ -1,5 +1,8 @@
 namespace Rtc.Import;
 
+/// <summary>What the import adds after the club data: made-up members and bookings, every Indoor program scheduled for the season, or nothing.</summary>
+public enum ImportData { None, Sample, Programs }
+
 public sealed class ImportOptions
 {
 	public const string SectionName = "Import";
@@ -14,10 +17,9 @@ public sealed class ImportOptions
 	public string FlyersPath { get; set; } = "";
 	/// <summary>Stock pro photos (the silhouettes), each added to the Pros media folder.</summary>
 	public string ProPhotosPath { get; set; } = "";
-	/// <summary>The approved court availability prototype, whose <c>memberData</c> block holds the made-up members; read only with <see cref="SampleData"/> on.</summary>
+	/// <summary>The approved court availability prototype, whose <c>memberData</c> block holds the made-up members; read only when <see cref="Data"/> is Sample.</summary>
 	public string MembersPath { get; set; } = "";
-	/// <summary>Seeds the made-up members and two weeks of bookings for them; off for the production import.</summary>
-	public bool SampleData { get; set; }
+	public ImportData Data { get; set; }
 
 	/// <summary>Makes each relative path absolute from <paramref name="root"/>, the repository's folder, so a fresh clone imports from its own <c>.vscode</c>.</summary>
 	public void ResolveFrom( string root )

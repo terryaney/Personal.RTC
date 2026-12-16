@@ -35,6 +35,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<EventOccurrence> EventOccurrences => Set<EventOccurrence>();
 	public DbSet<Pro> Pros => Set<Pro>();
 	public DbSet<PageText> PageTexts => Set<PageText>();
+	public DbSet<Notification> Notifications => Set<Notification>();
 	public DbSet<MaintenanceCheck> MaintenanceChecks => Set<MaintenanceCheck>();
 	public DbSet<Member> Members => Set<Member>();
 	public DbSet<Membership> Memberships => Set<Membership>();
@@ -46,6 +47,50 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<BookingSlot> BookingSlots => Set<BookingSlot>();
 	public DbSet<BookingPlayer> BookingPlayers => Set<BookingPlayer>();
 	public DbSet<BookingAudit> BookingAudits => Set<BookingAudit>();
+
+	/// <summary>Booking changes may save without a <see cref="BookingAudit"/> row: the importer and test tools.</summary>
+	public bool AuditExempt { get; set; }
+
+	/// <summary>The next save needs no audit row: one step of a change whose row comes with a later save, or a save that changed nothing a reader would see.</summary>
+	public bool AuditSkipped { get; private set; }
+
+	public void SkipAuditOnce() => AuditSkipped = true;
+
+	/// <summary>Saves one step of a booking change before its audit row is added; call it inside the change's transaction.</summary>
+	public async Task SaveAuditStepAsync()
+	{
+		SkipAuditOnce();
+		await SaveChangesAsync();
+	}
+
+	public override async Task<int> SaveChangesAsync( bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default )
+	{
+		try { return await SaveWithAuditIdsAsync( acceptAllChangesOnSuccess, cancellationToken ); }
+		finally { AuditSkipped = false; }
+	}
+
+	private async Task<int> SaveWithAuditIdsAsync( bool acceptAllChangesOnSuccess, CancellationToken cancellationToken )
+	{
+		var waiting = ChangeTracker.Entries<BookingAudit>()
+			.Where( e => e.State == EntityState.Added && e.Entity.Subject is { } subject && ( e.Entity.BookingId is null || e.Entity.SeriesId is null && subject.Series is not null ) )
+			.Select( e => e.Entity )
+			.ToList();
+		if ( waiting.Count == 0 ) return await base.SaveChangesAsync( acceptAllChangesOnSuccess, cancellationToken );
+
+		// New bookings get their ids only from this save, so the audit rows take them in a second save, in the same transaction.
+		await using var own = Database.CurrentTransaction is null ? await Database.BeginTransactionAsync( cancellationToken ) : null;
+		var count = await base.SaveChangesAsync( acceptAllChangesOnSuccess, cancellationToken );
+		foreach ( var audit in waiting )
+		{
+			audit.BookingId ??= audit.Subject!.Id;
+			audit.SeriesId ??= audit.Subject!.SeriesId;
+			audit.Subject = null;
+		}
+		count += await base.SaveChangesAsync( acceptAllChangesOnSuccess, cancellationToken );
+		if ( own is not null ) await own.CommitAsync( cancellationToken );
+
+		return count;
+	}
 
 	protected override void ConfigureConventions( ModelConfigurationBuilder configurationBuilder )
 	{
@@ -62,6 +107,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<BookingAuditAction>().HaveConversion<string>();
 		configurationBuilder.Properties<RateDays>().HaveConversion<string>();
 		configurationBuilder.Properties<RepeatFrequency>().HaveConversion<string>();
+		configurationBuilder.Properties<NotificationKind>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -71,6 +117,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<Pro>().HasIndex( p => p.Slug ).IsUnique();
 		modelBuilder.Entity<Event>().HasIndex( e => e.Slug ).IsUnique();
 		modelBuilder.Entity<PageText>().HasIndex( p => new { p.SiteId, p.Page, p.BlockKey } ).IsUnique();
+		modelBuilder.Entity<Notification>().HasIndex( n => n.Kind ).IsUnique();
 		modelBuilder.Entity<MaintenanceCheck>().HasIndex( c => new { c.SiteId, c.Page } ).IsUnique();
 		modelBuilder.Entity<PriceGroup>( b =>
 		{
@@ -187,15 +234,20 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 			b.HasIndex( k => k.CreatedByMemberId );
 		} );
 
-		modelBuilder.Entity<BookingAudit>().Property( a => a.Details ).HasConversion(
-			details => JsonSerializer.Serialize( details, BookingAuditDetails.Json ),
-			json => JsonSerializer.Deserialize<BookingAuditDetails>( json, BookingAuditDetails.Json )!,
-			new ValueComparer<BookingAuditDetails>(
-				( x, y ) => JsonSerializer.Serialize( x, BookingAuditDetails.Json ) == JsonSerializer.Serialize( y, BookingAuditDetails.Json ),
-				details => JsonSerializer.Serialize( details, BookingAuditDetails.Json ).GetHashCode(),
-				details => details
-			)
-		);
+		modelBuilder.Entity<BookingAudit>( b =>
+		{
+			b.HasIndex( a => new { a.SiteId, a.ActionAt } );
+			b.HasIndex( a => a.BookingId );
+			b.Property( a => a.Details ).HasConversion(
+				details => JsonSerializer.Serialize( details, BookingAuditDetails.Json ),
+				json => JsonSerializer.Deserialize<BookingAuditDetails>( json, BookingAuditDetails.Json )!,
+				new ValueComparer<BookingAuditDetails>(
+					( x, y ) => JsonSerializer.Serialize( x, BookingAuditDetails.Json ) == JsonSerializer.Serialize( y, BookingAuditDetails.Json ),
+					details => JsonSerializer.Serialize( details, BookingAuditDetails.Json ).GetHashCode(),
+					details => details
+				)
+			);
+		} );
 
 		modelBuilder.Entity<BookingSeries>( b =>
 		{

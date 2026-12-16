@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Rtc.Import" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Update="Configuration\rtc-schema.json" CopyToPublishDirectory="Never" />
     <Content Update="Scripts\tsconfig.json" CopyToPublishDirectory="Never" />
   </ItemGroup>

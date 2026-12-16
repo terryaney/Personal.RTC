@@ -1,6 +1,6 @@
 namespace Rtc.Web.Data;
 
-public enum BookingType { Reservation, Pct, Program, PrivateLesson, Closed }
+public enum BookingType { Reservation, PrivateLesson, Pct, Program, Closed }
 
 /// <summary>Staff: made by staff. Member: made or last changed by a member, waiting for staff to confirm. Confirmed: a member's booking staff have confirmed or saved.</summary>
 public enum BookingStatus { Staff, Member, Confirmed }

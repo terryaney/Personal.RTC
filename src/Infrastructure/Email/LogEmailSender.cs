@@ -4,7 +4,7 @@ namespace Rtc.Web.Infrastructure;
 
 public sealed partial class LogEmailSender( ILogger<LogEmailSender> logger, IHostEnvironment environment ) : IEmailSender
 {
-	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken, string? bcc = null )
+	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken, string? bcc = null, string? html = null, string? toName = null )
 	{
 		LogEmailNotSent( to, bcc ?? "" );
 

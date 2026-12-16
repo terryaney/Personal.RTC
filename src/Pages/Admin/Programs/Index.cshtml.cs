@@ -151,7 +151,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		var (program, schedule, choice) = target;
 		var courts = input.Courts?.GroupBy( c => c.Day ).ToDictionary( g => g.Key, g => g.SelectMany( c => c.Courts ?? [] ).ToArray() );
 		var result = await AutoSchedule.RunAsync( db, program, schedule, choice, input.Session, courts, input.First, input.Last, input.Confirmed,
-			User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ) );
+			User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ) );
 		return new JsonResult( new { result.Booked, result.Conflicts, result.Error, result.RequiresConfirmation } );
 	}
 

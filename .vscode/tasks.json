@@ -9,6 +9,27 @@
         "Debug",
         "Release"
       ]
+    },
+    {
+      "id": "importData",
+      "type": "pickString",
+      "description": "What to import with the club data (rtc.db and media are replaced).",
+      "options": [
+        { "label": "Sample Data", "value": "Sample" },
+        { "label": "Programs Only", "value": "Programs" },
+        { "label": "No Data", "value": "None" }
+      ],
+      "default": "Sample"
+    },
+    {
+      "id": "importLocation",
+      "type": "pickString",
+      "description": "Which data folder to import into (rtc.db and media there are replaced).",
+      "options": [
+        { "label": "Local", "value": "C:\\BTR.Databases\\RTC" },
+        { "label": "Deployment", "value": "C:\\BTR.Databases\\RTC.Deploy" }
+      ],
+      "default": "C:\\BTR.Databases\\RTC"
     }
   ],
   "tasks": [
@@ -38,6 +59,7 @@
       "type": "process",
       "command": "dotnet",
       "args": [
+		
         "build",
         "${workspaceFolder}/tools/Rtc.Import/Rtc.Import.csproj",
         "-c",
@@ -54,13 +76,33 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "publish RTC",
+      "detail": "Publish Release to deploy\\dist (cleared first) for copying to the server.",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$dist = '${workspaceFolder}\\deploy\\dist'; if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }; dotnet publish '${workspaceFolder}\\src\\Rtc.Web.csproj' -c Release -o $dist /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary; exit $LASTEXITCODE"
+      ],
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "showReuseMessage": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
       "label": "Import Database",
       "type": "process",
       "command": "dotnet",
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/tools/Rtc.Import"
+        "${workspaceFolder}/tools/Rtc.Import",
+        "--Rtc:DataPath=${input:importLocation}",
+        "--Import:Data=${input:importData}"
       ],
       "presentation": {
         "reveal": "always",

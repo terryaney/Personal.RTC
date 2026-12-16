@@ -172,8 +172,9 @@ internal static class AutoSchedule
 	}
 
 	/// <param name="courtsByDay">The courts picked for each weekday; every weekday the plan books needs at least one.</param>
+	/// <param name="account">The staff member for the audit rows, as <see cref="BookingAudits.Account"/> words it.</param>
 	internal static async Task<Result> RunAsync( RtcDbContext db, SiteProgram program, ProgramSchedule schedule, Choice choice, int? sessionIndex,
-		IReadOnlyDictionary<DayOfWeek, int[]>? courtsByDay, DateOnly? first, DateOnly? last, bool confirmed, string staff, DateTime now )
+		IReadOnlyDictionary<DayOfWeek, int[]>? courtsByDay, DateOnly? first, DateOnly? last, bool confirmed, string staff, string account, DateTime now )
 	{
 		var level = choice.Level;
 		var today = DateOnly.FromDateTime( now );
@@ -235,7 +236,9 @@ internal static class AutoSchedule
 				run.FirstDate = free[ 0 ];
 				run.LastDate = free[ ^1 ];
 				db.BookingSeries.Add( run );
-				added.AddRange( free.Select( d => MakeBooking( run, d, picked[ d.DayOfWeek ], courts, staff, now ) ) );
+				var dates = free.Select( d => MakeBooking( run, d, picked[ d.DayOfWeek ], courts, staff, now ) ).ToList();
+				added.AddRange( dates );
+				db.BookingAudits.Add( BookingAudits.Created( dates, account, now ) );
 			}
 			db.Bookings.AddRange( added );
 			await db.SaveChangesAsync();

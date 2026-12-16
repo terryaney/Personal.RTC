@@ -160,6 +160,7 @@ Ask first; these decide what gets built next.
 | 15-minute times (Quickstart's 45-minute classes): needed? For whom? | RTC-10 q13 |
 | A title and start year for every pro | RTC-10 q9 |
 | Please check every page: prices, programs, dates, wording | RTC-10 q1 |
+| Courts everything is currently scheduled on?
 
 **If asked**
 - "What if you're unavailable?" Staff do everything in forms; only code changes need a developer.
@@ -194,7 +195,7 @@ Admin window: sitting on Court Availability (which is basically the 'home' at de
 Every demo-only difference. Each stays until you tell Claude to remove it.
 - **Timers:** banner and alert strips change every 10 seconds, normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`); court page refresh and member reservation alerts every minute, normal is 2 (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
 - **Presentation menu** (Admin, per browser): **User Merge Support** and **Full Membership**: ship on, ship off, or remove the switch.
-- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:SampleData` (mock members, 14 days of bookings, Boot Camp's Maximum Drop-Ins 8, the reservation for the live court maintenance closure, the Drill and Play Session 4 conflicts, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
+- **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:Data=Sample` (mock members, 14 days of bookings, Boot Camp's Maximum Drop-Ins 8, the reservation for the live court maintenance closure, the Drill and Play Session 4 conflicts, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
 - Ask the club for the final member file (RTC-10). When all of these are done, re-import once.
 
 **What the import gives you:** the Christmas Tennis Party on Dec 18 with its thumbnail and a Flyer that opens the event promotion (Dec 14-18, first in What's New), the Fall Shout Out images in Media with no update, the ADP Drop Ins flyer with no banner, a guest fee to collect today and tomorrow, a sample reservation 8:00-9:00am tomorrow for the court maintenance closure you add live, demo reservations 6:00-7:00pm on Court 3 Tue Jan 19 and Court 4 Wed Jan 27 for the Drill and Play Session 4 conflicts, Boot Camp with Maximum Drop-Ins 8, Big Cat's Group (Indoor Sundays 2:30-4:00pm on Courts 3-4, $15 per visit, no membership, Maximum Drop-Ins 12), and members Terry Aney and Tom Aney (tom.aney@gmail.com), No Charge at both sites.

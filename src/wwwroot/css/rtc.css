@@ -238,6 +238,98 @@ h3 {
 	color: var(--rtc-white);
 }
 
+.btn-primary:focus-visible {
+	background: var(--rtc-navy);
+	border-color: var(--rtc-navy);
+	box-shadow: inset 0 0 0 2px var(--rtc-white) !important;
+}
+
+.btn-outline-secondary {
+	--bs-btn-bg: var(--rtc-white);
+}
+
+.btn-outline-secondary:focus-visible {
+	background: var(--bs-secondary);
+	border-color: var(--bs-secondary);
+	color: var(--rtc-white);
+	outline-color: var(--bs-secondary);
+	box-shadow: inset 0 0 0 2px var(--rtc-white) !important;
+}
+
+.rtc-busy {
+	position: fixed;
+	inset: 0;
+	z-index: 2000;
+	display: grid;
+	place-items: center;
+	background: transparent;
+	transition: background-color .2s;
+}
+
+.rtc-busy[hidden] {
+	display: none;
+}
+
+.rtc-busy--shown {
+	background: rgb(255 255 255 / .45);
+	cursor: progress;
+}
+
+.rtc-busy-chip {
+	display: flex;
+	align-items: center;
+	gap: .6rem;
+	padding: .55rem 1.1rem .55rem .8rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 999px;
+	background: var(--rtc-white);
+	box-shadow: 0 .5rem 1.5rem rgb(11 26 58 / .2);
+	color: var(--rtc-navy);
+	font-weight: 600;
+	opacity: 0;
+	transform: translateY(.25rem);
+	transition: opacity .2s, transform .2s;
+}
+
+.rtc-busy--shown .rtc-busy-chip {
+	opacity: 1;
+	transform: none;
+}
+
+/* Four balls follow each other round a ring of six spots, two wide and three tall, a step apart, so they snake rather than turn as one. */
+.rtc-busy-balls {
+	--rtc-busy-step: .6rem;
+	position: relative;
+	width: calc(var(--rtc-busy-step) + .4rem);
+	height: calc(var(--rtc-busy-step) * 2 + .4rem);
+}
+
+.rtc-busy-balls i {
+	position: absolute;
+	inset: 0 auto auto 0;
+	width: .4rem;
+	height: .4rem;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #f1ff9a, var(--rtc-optic) 55%, #a9c21c);
+	box-shadow: 0 0 0 1px rgb(11 26 58 / .25);
+	animation: rtc-busy-snake 1.5s ease-in-out infinite;
+	animation-delay: calc(var(--rtc-busy-ball) * -.25s);
+}
+
+.rtc-busy-balls i:nth-child(1) { --rtc-busy-ball: 0; }
+.rtc-busy-balls i:nth-child(2) { --rtc-busy-ball: 1; }
+.rtc-busy-balls i:nth-child(3) { --rtc-busy-ball: 2; }
+.rtc-busy-balls i:nth-child(4) { --rtc-busy-ball: 3; }
+
+@keyframes rtc-busy-snake {
+	0%, 100% { translate: 0 0; }
+	16.667% { translate: var(--rtc-busy-step) 0; }
+	33.333% { translate: var(--rtc-busy-step) var(--rtc-busy-step); }
+	50% { translate: var(--rtc-busy-step) calc(var(--rtc-busy-step) * 2); }
+	66.667% { translate: 0 calc(var(--rtc-busy-step) * 2); }
+	83.333% { translate: 0 var(--rtc-busy-step); }
+}
+
 .btn-danger {
 	--bs-btn-bg: var(--rtc-danger);
 	--bs-btn-border-color: var(--rtc-danger);

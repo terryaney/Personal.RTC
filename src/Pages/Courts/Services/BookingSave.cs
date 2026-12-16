@@ -66,7 +66,8 @@ public static class BookingSave
 	/// <param name="Lead">The sentence staff read to the caller.</param>
 	/// <param name="Moves">"At 4:00pm, use Court 4" per stretch when the booking changes courts; empty otherwise.</param>
 	/// <param name="Following">How many later series dates changed with this one.</param>
-	public sealed record Saved( string Lead, IReadOnlyList<string> Moves, IReadOnlyList<Fact> Facts, int Following = 0 );
+	/// <param name="NoCaller">Not a reservation still to come, so there's no caller to tell: Date, Time and Court lead the facts instead.</param>
+	public sealed record Saved( string Lead, IReadOnlyList<string> Moves, IReadOnlyList<Fact> Facts, int Following = 0, bool NoCaller = false );
 
 	/// <summary>Exactly one is set: why it can't save, what staff must confirm first, or what was saved.</summary>
 	public sealed record Result( Problem? Problem, Check? Check, Saved? Saved );
@@ -82,7 +83,7 @@ public static class BookingSave
 	/// <param name="email">Emails the Reservation players a Closed booking cancels or shortens.</param>
 	/// <param name="account">The staff member for audit rows, as <see cref="BookingAudits.Account"/> words it; null uses <paramref name="staff"/>.</param>
 	/// <param name="byMember">The signed-in member saving their own reservation (<see cref="MemberBooking.SaveAsync"/> checks it first); null for staff, whose save confirms a member's booking.</param>
-	public static async Task<Result> SaveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null )
+	public static async Task<Result> SaveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null )
 	{
 		Booking? existing = null;
 		DateOnly date;
@@ -97,7 +98,7 @@ public static class BookingSave
 			date = existing.Date;
 			if ( !BookingDialog.CanChange( date, now, admin ) ) return Fail( PastLimit( "change a booking on" ), null );
 			if ( Ended( date, Minutes( existing.End ), now ) && ( input.Type ?? nameof( BookingType.Reservation ) ) != existing.Type.ToString() ) return Fail( "A booking that's already over keeps its type.", null );
-			if ( existing.SeriesId is not null && BookingRepeat.ParseScope( input.Scope ) == BookingRepeat.Scope.Following ) return await SaveFollowingAsync( db, existing, input, staff, now );
+			if ( existing.SeriesId is not null && BookingRepeat.ParseScope( input.Scope ) == BookingRepeat.Scope.Following ) return await SaveFollowingAsync( db, existing, input, staff, who, now );
 
 			if ( DateOnly.TryParseExact( input.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var moveTo ) && moveTo != date )
 			{
@@ -116,7 +117,8 @@ public static class BookingSave
 		}
 
 		var movedFrom = moving ? $"{Say( existing! )}, {Long( existing!.Date )}." : null;
-		var charges = existing is null ? null : BookingAudits.ChargesOf( existing );
+		var emailed = existing is null ? null : BookingEmails.Take( existing );
+		var audited = existing is null ? null : BookingAudits.Take( existing );
 
 		if ( !Enum.TryParse<BookingType>( input.Type ?? nameof( BookingType.Reservation ), out var type ) || !Enum.IsDefined( type ) ) return Fail( "Choose a type for the booking.", null );
 
@@ -281,6 +283,7 @@ public static class BookingSave
 			}
 		}
 
+		var outbox = new BookingEmails.Outbox( db, email, site, now, bcc );
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var effects = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, except ) : [];
 
@@ -307,7 +310,7 @@ public static class BookingSave
 		try
 		{
 			var closing = effects.Count > 0 ? BookingClose.Describe( effects ) : null;
-			var letters = effects.Count > 0 ? BookingClose.Letters( site, date, input.Start, input.End, closedCourts, details.Reason!, effects ) : [];
+			if ( effects.Count > 0 ) BookingEmails.Closure( outbox, effects, details.Reason! );
 			if ( effects.Count > 0 ) await BookingClose.ApplyAsync( db, effects, staff, who, details.Reason!, now );
 
 			if ( existing is not null )
@@ -315,7 +318,7 @@ public static class BookingSave
 				// The old slots go first, so the unique slot index never sees the old and new rows of the same court at once.
 				db.BookingSlots.RemoveRange( existing.Segments.SelectMany( s => s.Slots ) );
 				db.BookingSegments.RemoveRange( existing.Segments );
-				await db.SaveChangesAsync();
+				await db.SaveAuditStepAsync();
 
 				existing.Segments.Clear();
 
@@ -336,15 +339,19 @@ public static class BookingSave
 
 			if ( existing is null ) db.Bookings.Add( booking );
 			db.Bookings.AddRange( created );
-			if ( charges is not null && BookingAudits.ChargeReduced( charges, booking, who, now ) is { } reduced ) db.BookingAudits.Add( reduced );
+			if ( audited is not null ) BookingAudits.AddChanged( db, audited, booking, who, now );
+			else db.BookingAudits.Add( BookingAudits.Created( [ booking, .. created ], who, now ) );
 
 			await db.SaveChangesAsync();
 			await transaction.CommitAsync();
 
-			await BookingClose.SendAsync( email, letters );
+			var by = byMember is { } self && members.TryGetValue( self, out var actor ) ? $"{actor.FirstName} {actor.LastName}" : null;
+			BookingEmails.Saved( outbox, emailed, BookingEmails.Take( booking ), by );
+			await outbox.SendAsync();
 
 			var done = Done( now, date, input, type, details, ballMachine, stretches, lines, added, closing, RepeatFacts( series ) );
 			if ( movedFrom is not null ) done = done with { Facts = [ .. done.Facts, new Fact( "Moved From", [ movedFrom ] ) ] };
+			done = done with { Facts = [ .. done.Facts, .. outbox.Facts() ] };
 			return new Result( null, null, WithPaymentDetails( done, booking ) );
 		}
 		catch ( DbUpdateException )
@@ -476,22 +483,36 @@ public static class BookingSave
 	}
 
 	/// <summary>Edit This and All That Follow (RTC-18 decision 17): only Court Display and Desk Notes change, on this date and every later one in its series.</summary>
-	private static async Task<Result> SaveFollowingAsync( RtcDbContext db, Booking booking, Input input, string staff, DateTime now )
+	private static async Task<Result> SaveFollowingAsync( RtcDbContext db, Booking booking, Input input, string staff, string account, DateTime now )
 	{
 		var program = booking.Type == BookingType.Program;
 		var display = string.IsNullOrWhiteSpace( input.CourtDisplay ) ? null : input.CourtDisplay.Trim();
 		if ( program && display?.Length > TextLimit ) return Fail( $"Keep the Court Display to {TextLimit} characters or fewer.", "display" );
 
 		var notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim();
-		var rows = await db.Bookings.Where( b => b.SeriesId == booking.SeriesId && b.Date >= booking.Date ).ToListAsync();
+		var rows = await db.Bookings.Where( b => b.SeriesId == booking.SeriesId && b.Date >= booking.Date ).OrderBy( b => b.Date ).ToListAsync();
+		var displays = new List<string?>();
+		var noteChanges = new List<string?>();
+		var changedRows = new List<Booking>();
 
 		foreach ( var row in rows )
 		{
-			if ( program && row.Type == BookingType.Program ) row.CourtDisplay = display;
+			var showsDisplay = program && row.Type == BookingType.Program;
+			if ( showsDisplay && row.CourtDisplay != display ) displays.Add( row.CourtDisplay );
+			if ( row.Notes != notes ) noteChanges.Add( row.Notes );
+			if ( ( showsDisplay && row.CourtDisplay != display ) || row.Notes != notes ) changedRows.Add( row );
+
+			if ( showsDisplay ) row.CourtDisplay = display;
 			row.Notes = notes;
 			row.UpdatedBy = staff;
 			row.UpdatedAt = now;
 		}
+
+		var changes = new List<Change>();
+		if ( displays.Count > 0 ) changes.Add( new Change( "Court Display", null, Was( displays ), display ) );
+		if ( noteChanges.Count > 0 ) changes.Add( new Change( "Desk Notes", null, Was( noteChanges ), notes ) );
+		if ( changedRows.Count == 0 ) db.SkipAuditOnce();
+		else db.BookingAudits.Add( BookingAudits.ChangedSeries( booking, changedRows[ ^1 ].Date, changedRows.Count, changes, account, now ) );
 
 		await db.SaveChangesAsync();
 
@@ -501,6 +522,8 @@ public static class BookingSave
 		var repeats = new Fact( "Repeats", [ $"{BookingRepeat.Say( booking.Series! )}. Changed this date{rest}." ] );
 
 		return new Result( null, null, saved with { Facts = [ .. saved.Facts.Select( f => f.Label == "Repeats" ? repeats : f ) ], Following = following } );
+
+		static string? Was( List<string?> values ) => values.Distinct().Count() == 1 ? values[ 0 ] : "Various";
 	}
 
 	/// <summary>Deletes a booking with its segments, slots and players, freeing its courts, and writes its audit row; for a series date, also every later date, with one audit row for them all.</summary>
@@ -508,7 +531,9 @@ public static class BookingSave
 	/// <param name="account">The staff member for the audit row, as <see cref="BookingAudits.Account"/> words it; null uses <paramref name="staff"/>.</param>
 	/// <param name="reason">The delete confirm's Reason, or the closure's name; blank for none.</param>
 	/// <param name="byClosure">Cancelled because a closure left it outside open hours.</param>
-	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, BookingRepeat.Scope scope, string staff, DateTime now, bool admin, string? account = null, string? reason = null, bool byClosure = false )
+	/// <param name="email">Emails each Reservation player; null sends none.</param>
+	/// <param name="by">The member cancelling their own reservation; null for staff.</param>
+	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, BookingRepeat.Scope scope, string staff, DateTime now, bool admin, string? account = null, string? reason = null, bool byClosure = false, IEmailSender? email = null, string? by = null, string? bcc = null )
 	{
 		if ( reason?.Trim().Length > ReasonLimit ) return new Deleted( $"Keep the reason to {ReasonLimit} characters or fewer.", null );
 
@@ -536,8 +561,12 @@ public static class BookingSave
 		var more = others switch { 0 => "", 1 => ", and 1 later date in the series", _ => $", and {others} later dates in the series" };
 		var message = $"Deleted: {Say( booking )}, {Long( booking.Date )}{more}.";
 
+		var outbox = email is null ? null : new BookingEmails.Outbox( db, email, site, now, bcc );
+		if ( outbox is not null ) foreach ( var row in rows ) BookingEmails.Deleted( outbox, row, reason, byClosure, by );
+
 		await BookingAudits.RemoveAsync( db, rows );
 		await db.SaveChangesAsync();
+		if ( outbox is not null ) await outbox.SendAsync();
 
 		return new Deleted( null, message );
 	}
@@ -592,20 +621,31 @@ public static class BookingSave
 
 	/// <summary>Record Who Showed Up: replaces one drop-in class date's names. Staff may on the class day and the day after, Admin on any day.</summary>
 	/// <param name="account">The staff member for an audit row, as <see cref="BookingAudits.Account"/> words it.</param>
-	public static async Task<Result> RecordNamesAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, string account, DateTime now, bool admin )
+	public static async Task<Result> RecordNamesAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, string account, DateTime now, bool admin, IEmailSender? email = null )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var booking = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is not { IsDropIn: true } ) return Fail( "This class doesn't record who showed up. Close the dialog to see the schedule now.", null );
 		if ( !BookingDialog.CanRecord( booking.Date, now, admin ) ) return Fail( booking.Date > DateOnly.FromDateTime( now ) ? "Who showed up can only be recorded once the class day comes." : PastLimit( "record who showed up on" ), null );
 
-		var charges = BookingAudits.ChargesOf( booking );
+		var before = BookingAudits.Take( booking );
+		var emailed = BookingEmails.Take( booking );
+		var had = booking.Players.ToList();
 		if ( await ApplyAttendanceAsync( db, booking, booking.SiteProgram!, input.Players, [], input.Confirmed, now ) is { } issue ) return issue;
-		if ( BookingAudits.ChargeReduced( charges, booking, account, now ) is { } reduced ) db.BookingAudits.Add( reduced );
+
+		BookingAudits.AddAttendance( db, before, had, booking, account, now );
 		booking.UpdatedAt = now;
 		booking.UpdatedBy = staff;
 		await db.SaveChangesAsync();
 		await transaction.CommitAsync();
+
+		if ( email is not null )
+		{
+			var outbox = new BookingEmails.Outbox( db, email, site, now );
+			BookingEmails.Attendance( outbox, emailed, BookingEmails.Take( booking ) );
+			await outbox.SendAsync();
+		}
+
 		return new Result( null, null, Describe( booking, now ) );
 	}
 
@@ -890,7 +930,7 @@ public static class BookingSave
 		BookingType.Pct => "Permanent Court Time",
 		BookingType.Program => "Class / Program",
 		BookingType.PrivateLesson => "Private Lesson",
-		BookingType.Closed => "Closed",
+		BookingType.Closed => "Closing",
 		_ => "Reservation"
 	};
 
@@ -901,12 +941,20 @@ public static class BookingSave
 		var first = stretches[ 0 ];
 		var verb = type == BookingType.Closed ? "closed" : "booked";
 		var past = Ended( date, input.End, now );
+		var noCaller = past || type != BookingType.Reservation;
 
 		var lead = stretches.Count == 1
 			? $"{CourtsSay( first.Courts )} {( first.Courts.Count == 1 ? ( past ? "was" : "is" ) : ( past ? "were" : "are" ) )} {verb} {when}."
 			: $"{char.ToUpperInvariant( verb[ 0 ] )}{verb[ 1.. ]} {when}, changing courts:";
 
-		var facts = new List<Fact> { new( "Type", [ TypeName( type ) ] ) };
+		var facts = new List<Fact>();
+		if ( noCaller )
+		{
+			facts.Add( new Fact( "Date", [ Long( date ) ] ) );
+			facts.Add( new Fact( "Time", [ Range( input.Start, input.End ) ] ) );
+			facts.Add( stretches.Count == 1 ? new Fact( first.Courts.Count == 1 ? "Court" : "Courts", [ CourtsSay( first.Courts ) ] ) : new Fact( "Courts", [ .. stretches.Select( s => $"{Range( s.Start, s.End )}: {CourtsSay( s.Courts )}" ) ] ) );
+		}
+		facts.Add( new Fact( "Type", [ TypeName( type ) ] ) );
 
 		switch ( type )
 		{
@@ -930,8 +978,9 @@ public static class BookingSave
 
 		return new Saved(
 			lead,
-			stretches.Count == 1 ? [] : [ .. stretches.Select( s => $"At {Clock( s.Start )}, use {CourtsSay( s.Courts )}" ) ],
-			facts
+			stretches.Count == 1 || noCaller ? [] : [ .. stretches.Select( s => $"At {Clock( s.Start )}, use {CourtsSay( s.Courts )}" ) ],
+			facts,
+			NoCaller: noCaller
 		);
 
 		string RateLine( Line l )

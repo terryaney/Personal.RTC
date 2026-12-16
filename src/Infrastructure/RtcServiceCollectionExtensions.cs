@@ -21,6 +21,7 @@ public static class RtcServiceCollectionExtensions
 		services.AddSingleton<SiteValuesCache>();
 		services.TryAddSingleton( TimeProvider.System );
 		services.AddSingleton<BrochureDrafts>();
+		services.AddSingleton<BookingAuditCheck>();
 		services.AddHttpContextAccessor();
 		services.AddDbContext<RtcDbContext>( ( sp, options ) =>
 		{
@@ -29,7 +30,7 @@ public static class RtcServiceCollectionExtensions
 
 			options
 				.UseSqlite( drafts.ConnectionString( http is null ? null : DraftPages.SiteFor( http, drafts ) ) )
-				.AddInterceptors( sp.GetRequiredService<SiteValuesCache>() );
+				.AddInterceptors( sp.GetRequiredService<SiteValuesCache>(), sp.GetRequiredService<BookingAuditCheck>() );
 		} );
 		services.AddScoped<SiteValues>();
 		services.AddScoped<MediaLibrary>();
