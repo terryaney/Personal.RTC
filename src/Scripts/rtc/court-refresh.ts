@@ -47,7 +47,7 @@ const dropInsHtml = ( view: DropIns | null ): string => {
 	const svg = ( icon: string ): string => `<svg class="${ icon }" aria-hidden="true"><use href="#${ icon }" /></svg>`;
 	const action = ( d: DropIn ): string => {
 		const say = text( `${ d.title }, ${ d.day } ${ d.date }, ${ d.times }` );
-		if ( d.names ) return `<button type="button" class="rtc-di-act" data-open-names="${ d.bookingId }" aria-label="Record Who Showed Up: ${ say }" title="Record Who Showed Up">${ svg( "rtc-i-people" ) }</button>`;
+		if ( d.names ) return `<button type="button" class="rtc-di-act rtc-di-text" data-open-names="${ d.bookingId }" aria-label="Record Who Showed Up: ${ say }" title="Record Who Showed Up">Attendance${ svg( "rtc-i-people" ) }</button>`;
 		if ( d.attend ) {
 			const [ label, icon ] = d.attend === "leave" ? [ "I Have to Cancel", "rtc-i-leave" ] : d.attend === "full" ? [ "Group Full", "rtc-i-join" ] : [ "I Am Coming", "rtc-i-join" ];
 			return `<button type="button" class="rtc-di-act" data-attend="${ d.bookingId }" data-attend-state="${ text( d.attend ) }" data-attend-title="${ text( d.title ) }" data-attend-times="${ text( d.times ) }" data-attend-counts="${ d.attendCounts ? "1" : "0" }"${ d.attend === "full" ? " disabled" : "" } aria-label="${ label }: ${ say }" title="${ label }">${ svg( icon ) }</button>`;

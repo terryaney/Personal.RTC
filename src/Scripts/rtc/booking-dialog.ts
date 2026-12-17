@@ -64,9 +64,10 @@ interface Segment { c: number; a: number; b: number; }
 interface Plan { segs: Segment[]; also: number[]; }
 interface Problem { message: string; field: string | null; }
 interface CheckGuest { name: string; toAdd: boolean; feeWaived: boolean; }
-interface ClosingPlayer { name: string; email: string | null; phone: string | null; }
+interface ClosingPlayer { name: string; email: string | null; phone: string | null; booking: string; }
 /** A Closed booking's cancelled and shortened bookings, and who staff tell. */
-interface Closing { affected: string[]; players: ClosingPlayer[]; groups: string[]; pros: string[]; classes: string[]; }
+interface ClosingAffected { say: string; action: string; }
+interface Closing { affected: ClosingAffected[]; players: ClosingPlayer[]; classes: boolean; }
 interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; skipped: string[] | null; full: string | null; }
 /** A series date opens as Edit This One or Edit This and All That Follow (RTC-18). */
 type SeriesScope = "one" | "following";
@@ -630,9 +631,15 @@ export function startBookingDialog(): void {
 		return `${ promotions.length ? `<optgroup label="Promotions">${ promotions.map( option ).join( "" ) }</optgroup>` : "" }<optgroup label="Rates">${ rates.map( option ).join( "" ) }</optgroup>`;
 	};
 
-	/* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it. */
-	const paidHtml = ( p: Pick<Picked, "name" | "paid"> & { guest?: boolean }, k: number | "machine" ): string => `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ p.paid ? PAY[ p.paid ] : "not paid" }" title="${ p.paid ? `Paid by ${ PAY[ p.paid ] }` : p.guest === undefined ? "Not paid" : p.guest ? "Not paid. Collect before court time." : "Not paid. Account will be charged." }">${ p.paid === "Credit" ? CARD : BILL }</button>
-		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ ( Object.keys( PAY ) as Exclude<Paid, "">[] ).map( v => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v }" data-paid="${ v }" data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ PAY[ v ] }</span></button>` ).join( "" ) }</div></div>`;
+	/* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it. A guest on a court rate also gets Waive Fee, which toggles. */
+	const paidHtml = ( p: Pick<Picked, "name" | "paid"> & { guest?: boolean; feeWaived?: boolean }, k: number | "machine", waivable = false ): string => {
+		const waived = waivable && p.feeWaived ? " Guest fee waived." : "";
+		const waive = waivable ? `<hr class="dropdown-divider"><button type="button" class="dropdown-item" role="option" aria-selected="${ !!p.feeWaived }" data-waive="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Waive Fee</span></button>` : "";
+		return `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }${ waived ? " is-waived" : "" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ p.paid ? PAY[ p.paid ] : "not paid" }${ waived ? ", guest fee waived" : "" }" title="${ p.paid ? `Paid by ${ PAY[ p.paid ] }.` : p.guest === undefined ? "Not paid." : p.guest ? "Not paid. Collect before court time." : "Not paid. Account will be charged." }${ waived }">${ p.paid === "Credit" ? CARD : BILL }</button>
+		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ ( Object.keys( PAY ) as Exclude<Paid, "">[] ).map( v => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v }" data-paid="${ v }" data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ PAY[ v ] }</span></button>` ).join( "" ) }${ waive }</div></div>`;
+	};
+	/** A guest on a court rate owes the guest fee, so staff may waive it. */
+	const waivable = ( p: Picked ): boolean => p.guest && type() !== "PrivateLesson" && !dropIn();
 	const makePaid = ( scope: ParentNode ): void => scope.querySelectorAll( "[data-paid-btn]" ).forEach( b => bootstrap.Dropdown.getOrCreateInstance( b, { popperConfig: pickerPopper( true ) } ) );
 	const customBox = ( p: Picked, k: number ): string => `<input class="form-control form-control-sm rtc-num rtc-custom" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="$ per hour" aria-label="Custom hourly price for ${ esc( p.name ) }" data-k="${ k }" value="${ esc( p.custom ) }"${ rateById( p.rate ).kind === "custom" ? "" : " hidden" }>`;
 
@@ -654,20 +661,11 @@ export function startBookingDialog(): void {
 		if ( type() === "PrivateLesson" ) {
 			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate"><select class="form-select form-select-sm" disabled aria-label="Rate for ${ esc( p.name ) }"><option>Private Lesson</option></select>${ paidHtml( p, k ) }</div></div>`;
 		}
-		const fee = p.guest ? ` data-guest-fee="${ p.feeWaived ? "off" : "on" }"` : "";
 		if ( dropIn() ) {
 			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ visitAmount( p ) } per visit ${ paidHtml( p, k ) }</div></div>`;
 		}
 
-		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-picker data-picker-columns${ fee }>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k ) }</div></div>`;
-	};
-
-	/** A guest's Guest Fee switch in the Rates header of their rate picker. */
-	const guestFeeSwitch = ( select: HTMLSelectElement ): string => {
-		const fee = select.dataset.guestFee;
-		const k = select.dataset.k;
-
-		return !fee ? "" : `<span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="rtcBookGf${ k }" data-gf="${ k }"${ fee === "on" ? " checked" : "" }><label class="form-check-label" for="rtcBookGf${ k }">Guest Fee</label></span>`;
+		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-picker data-picker-columns>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k, waivable( p ) ) }</div></div>`;
 	};
 
 	const words = (): string[] => pSearch.value.trim().toLowerCase().split( /\s+/ ).filter( Boolean );
@@ -709,7 +707,7 @@ export function startBookingDialog(): void {
 		const empty = tooShort ? "" : waiting || "<div class=\"rtc-pick-foot border-0 mt-0\">No matches.</div>";
 		const foot = member ? "Members of this site only. Type 2 or more letters of a name to find someone." : "Busiest reservers first, up to 100, guests (G) included. Type to search everyone.";
 		pItems.innerHTML = ( top + ( top && rest ? "<hr class=\"dropdown-divider\">" : "" ) + rest || empty ) + `<div class="rtc-pick-foot">${ foot }</div>`;
-		pItems.querySelectorAll<HTMLSelectElement>( "select[data-picker]" ).forEach( s => makePicker( s, publicLook, { headControl: guestFeeSwitch } ) );
+		pItems.querySelectorAll<HTMLSelectElement>( "select[data-picker]" ).forEach( s => makePicker( s, publicLook ) );
 		makePaid( pItems );
 		syncPickers();
 		markEnter();
@@ -861,19 +859,22 @@ export function startBookingDialog(): void {
 	} );
 
 	pItems.addEventListener( "click", e => {
-		const option = ( e.target as Element ).closest<HTMLElement>( "[data-paid]" );
+		const option = ( e.target as Element ).closest<HTMLElement>( "[data-paid], [data-waive]" );
 		if ( !option ) return;
 
-		const k = Number( option.dataset.k );
+		const k = Number( option.dataset.k ?? option.dataset.waive );
 		const p = picked[ k ];
 		const holder = option.closest<HTMLElement>( ".rtc-paid" )!;
-		const value = option.dataset.paid as Exclude<Paid, "">;
 
-		p.paid = p.paid === value ? "" : value;
+		if ( option.dataset.waive !== undefined ) p.feeWaived = !p.feeWaived;
+		else {
+			const value = option.dataset.paid as Exclude<Paid, "">;
+			p.paid = p.paid === value ? "" : value;
+		}
 		bootstrap.Dropdown.getOrCreateInstance( holder.querySelector( "[data-paid-btn]" )! ).hide();
 
 		const fresh = document.createElement( "div" );
-		fresh.innerHTML = paidHtml( p, k );
+		fresh.innerHTML = paidHtml( p, k, waivable( p ) );
 		holder.replaceWith( fresh.firstElementChild! );
 
 		const placed = pItems.querySelector<HTMLElement>( `[data-paid-btn="${ k }"]` )!;
@@ -883,15 +884,6 @@ export function startBookingDialog(): void {
 	} );
 
 	pItems.addEventListener( "change", e => {
-		const gf = ( e.target as Element ).closest<HTMLInputElement>( "[data-gf]" );
-
-		if ( gf ) {
-			picked[ Number( gf.dataset.gf ) ].feeWaived = !gf.checked;
-			pItems.querySelector<HTMLSelectElement>( `select[data-k="${ gf.dataset.gf }"]` )!.dataset.guestFee = gf.checked ? "on" : "off";
-			renderPlayerText();
-			return;
-		}
-
 		const select = ( e.target as Element ).closest<HTMLSelectElement>( "select[data-k]" );
 		if ( !select ) return;
 
@@ -1154,29 +1146,29 @@ export function startBookingDialog(): void {
 	};
 
 	const showCheck = ( check: Check ): void => {
-		let html = "";
+		const parts: string[] = [];
 
 		const cl = check.closing;
 		const list = ( items: string[] ): string => `<ul>${ items.map( t => `<li><span>${ esc( t ) }</span></li>` ).join( "" ) }</ul>`;
-		const and = ( names: string[] ): string => names.length === 1 ? names[ 0 ] : `${ names.slice( 0, -1 ).join( ", " ) } and ${ names[ names.length - 1 ] }`;
-
 		if ( cl ) {
-			html += `<h4>Bookings Cancelled or Shortened</h4>${ list( cl.affected ) }`;
+			parts.push( `<h4>${ cl.classes ? "Bookings / Classes" : "Bookings" } Cancelled or Shortened</h4><ul>${ cl.affected.map( a => `<li><span>${ esc( a.say ) }: <b>${ esc( a.action ) }</b></span></li>` ).join( "" ) }</ul>` );
 			const call = cl.players.filter( p => !p.email );
-			if ( call.length ) html += `<h4>Players to Contact (others will be emailed)</h4><ul>${ call.map( p => `<li><b>${ esc( p.name ) }</b><span>${ p.phone ? `call ${ esc( p.phone ) }` : "no email or phone on file" }</span></li>` ).join( "" ) }</ul>`;
-			if ( cl.groups.length ) html += `<h4>PCT Groups to Tell</h4>${ list( cl.groups ) }`;
-			if ( cl.pros.length ) html += `<h4>Pros to Tell</h4><p class="mb-1">Let ${ esc( and( cl.pros ) ) } know the court is closed.</p>`;
-			if ( cl.classes.length ) html += `<h4>Classes</h4><p class="mb-1">The following classes will be cancelled: ${ esc( cl.classes.join( ", " ) ) }.</p>`;
+			if ( call.length ) parts.push( `<h4>Players to Contact (No Email on File)</h4><ul>${ call.map( p => `<li><span><b>${ esc( p.name ) }</b>, ${ esc( p.booking ) }, ${ p.phone ? `call ${ esc( p.phone ) }` : "no phone on file" }</span></li>` ).join( "" ) }</ul>${ call.length < cl.players.length ? `<p class="mb-1 text-muted small">The remaining reservation and lesson players will be emailed.</p>` : "" }` );
+			else if ( cl.players.length ) parts.push( `<h4>Players</h4><p class="mb-1">Every reservation and lesson player will be emailed.</p>` );
 		}
 
-		if ( check.full ) html += `<h4>Over Maximum Drop-Ins</h4><p class="mb-1">${ esc( check.full ) }. Record them anyway?</p>`;
-		if ( check.skipped?.length ) html += `<h4>Dates Skipped</h4><p class="mb-1">The series can't be booked on these dates, so they'll be left out:</p>${ list( check.skipped ) }`;
-		if ( check.booked.length ) html += `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>`;
-		if ( check.guests.length ) html += `<h4>Guests</h4><p class="mb-1">The following guest actions will be taken. Please confirm the information is correct.</p><ul>${ check.guests.map( g =>
-			`<li><b>${ esc( g.name ) }</b>${ g.toAdd ? "<span class=\"badge rounded-pill admin-chip\">To Add</span>" : "" }${ g.feeWaived ? "<span class=\"badge rounded-pill admin-chip admin-chip-warning\">Fee Waived</span>" : "" }</li>` ).join( "" ) }</ul>`;
+		if ( check.full ) parts.push( `<h4>Over Maximum Drop-Ins</h4><p class="mb-1">${ esc( check.full ) }. Record them anyway?</p>` );
+		if ( check.skipped?.length ) parts.push( `<h4>Dates Skipped</h4><p class="mb-1">The series can't be booked on these dates, so they'll be left out:</p>${ list( check.skipped ) }` );
+		if ( check.booked.length ) parts.push( `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>` );
+		if ( check.guests.length ) {
+			const listUrl = root.dataset.bookMemberList;
+			const look = listUrl ? ` <a href="${ esc( listUrl ) }" target="_blank" rel="noopener">Check member listing</a>.` : "";
+			parts.push( `<h4>Guest Actions To Perform</h4><p class="rtc-check-intro">The following guest actions will be taken. Please confirm the information is correct and players to add as guests are not already in the system under a different name.${ look }</p><ul>${ check.guests.map( g =>
+				`<li><b>${ esc( g.name ) }</b>${ g.toAdd ? "<span class=\"badge rounded-pill admin-chip\">To Add</span>" : "" }${ g.feeWaived ? "<span class=\"badge rounded-pill admin-chip admin-chip-warning rtc-chip-waived\">Fee Waived</span>" : "" }</li>` ).join( "" ) }</ul>` );
+		}
 
-		$( "[data-book-check-body]" ).innerHTML = html;
-		$( "[data-book-check-yes]" ).textContent = cl ? "Close and Notify" : editing ? "Save Changes" : "Save Booking";
+		$( "[data-book-check-body]" ).innerHTML = parts.map( p => `<div class="rtc-check-part">${ p }</div>` ).join( "" );
+		$( "[data-book-check-yes]" ).textContent = cl ? "Close and Notify" : editing ? "Save Changes" : check.skipped?.length ? "Book the Rest" : "Save Booking";
 		$( "[data-book-check-yes]" ).className = `btn ${ cl ? "btn-danger" : "btn-primary" }`;
 		setConfirm( true );
 		$<HTMLButtonElement>( "[data-book-check-yes]" ).focus();
@@ -1509,6 +1501,7 @@ export function startBookingDialog(): void {
 		const names = d().namesOnly;
 		scope = booking?.series && !names && !booking.ended ? opened ?? "one" : null;
 		setHeading();
+		root.querySelector( ".modal-dialog" )!.classList.toggle( "modal-dialog-centered", names );
 		trash.hidden = !booking || !!rescheduleTrigger;
 		dateField.hidden = !booking || names || !rescheduleTrigger || scope === "following";
 		$( "[data-book-date]" ).hidden = !dateField.hidden || scope !== null;

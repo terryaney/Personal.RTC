@@ -16,6 +16,7 @@
 	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.SiteCode } )"
 	data-book-hold="@Url.Page( "/Courts/Index", "Hold", new { site = Model.SiteCode } )"
 	data-book-unhold="@Url.Page( "/Courts/Index", "Unhold", new { site = Model.SiteCode } )"
+	data-book-member-list="@( member ? null : Url.Page( "/Admin/Members/Index", new { site = Rtc.Web.Pages.Admin.AdminSite.Club } ) )"
 	data-book-member="@( member ? "true" : null )">
 	<div class="modal-dialog modal-lg">
 		<form class="modal-content" data-book-form novalidate>
@@ -90,6 +91,7 @@
 					</div>
 					<div class="col-12" data-book-player-field>
 						<label class="form-label" id="rtcBookPlayersLabel" for="rtcBookPlayers">Players</label>
+						<span class="rtc-spots" data-book-spots aria-live="polite" hidden></span>
 						<div class="dropdown rtc-pick rtc-players" data-book-players>
 							<button type="button" class="form-select rtc-pick-toggle is-empty" id="rtcBookPlayers" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rtcBookPlayersLabel rtcBookPlayers"><span class="rtc-players-txt" data-book-players-text>Choose Players</span></button>
 							<div class="dropdown-menu rtc-pick-menu" role="listbox" aria-multiselectable="true" aria-labelledby="rtcBookPlayersLabel">
@@ -97,7 +99,6 @@
 								<div data-book-players-items></div>
 							</div>
 						</div>
-						<div class="form-text rtc-spots" data-book-spots aria-live="polite" hidden></div>
 					</div>
 					<div class="col-sm-6" data-book-for="Pct Program PrivateLesson" data-book-repeat-wrap hidden>
 						<label class="form-label" for="rtcBookRepeat">Repeat</label>
@@ -146,7 +147,7 @@
 			</div>
 			<div class="rtc-check-layer" data-book-check hidden>
 				<div class="rtc-check" role="alertdialog" aria-labelledby="rtcBookCheckTitle">
-					<h3 class="h5 mb-2" id="rtcBookCheckTitle">Please Confirm</h3>
+					<h3 class="h5 rtc-check-title" id="rtcBookCheckTitle">Please Confirm</h3>
 					<div data-book-check-body></div>
 					<div class="d-flex justify-content-between gap-3 mt-3">
 						<button type="button" class="btn btn-outline-secondary" data-book-check-no>Go Back</button>

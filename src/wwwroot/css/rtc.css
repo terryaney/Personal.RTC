@@ -1316,6 +1316,18 @@ a.rtc-di-call:focus-visible {
 	border: 1px solid transparent;
 }
 
+.rtc-di-act.rtc-di-text {
+	display: inline-flex;
+	align-items: center;
+	gap: .3rem;
+	width: auto;
+	height: auto;
+	padding: .2rem .4rem;
+	font-size: .82rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
 @media (max-width: 575.98px) {
 	.rtc-di li {
 		padding: .25rem 0;

@@ -158,14 +158,15 @@ public static class BookingAudits
 
 	/// <summary>One Created row for a new booking, or for every date of a new series.</summary>
 	/// <param name="rows">The booking first; a series' other dates after it. Not saved yet is fine.</param>
-	public static BookingAudit Created( IReadOnlyList<Booking> rows, string account, DateTime now )
+	/// <param name="reason">The closure's name when a closure split the booking off another.</param>
+	public static BookingAudit Created( IReadOnlyList<Booking> rows, string account, DateTime now, string? reason = null, bool byClosure = false )
 	{
 		var first = rows[ 0 ];
 		var last = rows.Max( r => r.Date );
 		var fields = Take( first ).Fields.Where( f => !InColumns.Contains( f.Key ) ).Select( f => new Change( f.Key, null, null, f.Value ) ).ToList();
 		var players = first.Players.OrderBy( p => p.Sort ).Select( p => new AuditPlayer( p.Name, MemberOrGuest( p ), RateType( first, p ), p.PaidBy?.ToString() ) ).ToList();
 
-		var row = Row( first, BookingAuditAction.Created, account, now, null, false, Courts( rows ), new CreatedDetails( rows.Count, players, fields ) );
+		var row = Row( first, BookingAuditAction.Created, account, now, reason, byClosure, Courts( rows ), new CreatedDetails( rows.Count, players, fields ) );
 		if ( last > first.Date ) row.ThroughDate = last;
 
 		return row;

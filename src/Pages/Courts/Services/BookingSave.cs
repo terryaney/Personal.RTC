@@ -313,7 +313,10 @@ public static class BookingSave
 		{
 			var closing = effects.Count > 0 ? BookingClose.Describe( effects ) : null;
 			if ( effects.Count > 0 ) outbox.Closure( effects, details.Reason! );
-			if ( effects.Count > 0 ) await BookingClose.ApplyAsync( db, effects, staff, who, details.Reason!, now );
+			if ( effects.Count > 0 )
+			{
+				foreach ( var split in await BookingClose.ApplyAsync( db, effects, staff, who, details.Reason!, now ) ) outbox.Saved( split.Id, null, BookingEmails.Take( split ), null );
+			}
 
 			if ( existing is not null )
 			{

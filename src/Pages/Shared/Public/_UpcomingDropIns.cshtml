@@ -27,9 +27,9 @@
 					</span>
 					@if ( item.Names )
 					{
-						<button type="button" class="rtc-di-act" data-open-names="@item.BookingId"
+						<button type="button" class="rtc-di-act rtc-di-text" data-open-names="@item.BookingId"
 							data-names-dialog="@Url.Page( "/Courts/Index", "Dialog", site )" data-names-members="@Url.Page( "/Courts/Index", "Members", site )" data-names-attendance="@Url.Page( "/Courts/Index", "Attendance", site )"
-							aria-label="Record Who Showed Up: @say" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>
+							aria-label="Record Who Showed Up: @say" title="Record Who Showed Up">Attendance<svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>
 					}
 					else if ( item.Attend is { } attend )
 					{

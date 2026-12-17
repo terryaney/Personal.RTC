@@ -11,19 +11,27 @@ public static class BookingClose
 	/// <param name="Start">The booking's start after the change, minutes after midnight; its old start when cancelled.</param>
 	/// <param name="Keep">The segments left, with their new times; empty when cancelled.</param>
 	/// <param name="Lost">The courts a booking on several courts at once gives up.</param>
-	public sealed record Effect( Booking Booking, string Say, string Where, Outcome Outcome, int Start, int End, IReadOnlyList<(BookingSegment Segment, int Start, int End)> Keep, IReadOnlyList<int> Lost );
+	/// <param name="Title">"Reservation", "Hanson Group", or a class's short name.</param>
+	/// <param name="Split">Lost courts still open before or after the closure: each becomes its own booking for that time.</param>
+	public sealed record Effect( Booking Booking, string Say, string Where, Outcome Outcome, int Start, int End, IReadOnlyList<(BookingSegment Segment, int Start, int End)> Keep, IReadOnlyList<int> Lost, string Title = "", IReadOnlyList<Piece>? Split = null );
+
+	/// <param name="Start">Minutes after midnight.</param>
+	public sealed record Piece( IReadOnlyList<BookingSegment> Segments, int Start, int End );
+
+	/// <param name="Say">"Reservation, Court 4, 4pm-5pm".</param>
+	/// <param name="Action">"cancelled", "now 4pm-4:30pm", "lost Court 2" or "lost Court 2 10am-11am".</param>
+	public sealed record Affected( string Say, string Action );
 
 	/// <param name="Email">Null when the player has none, so staff call them.</param>
 	/// <param name="Phone">Null when the player has none.</param>
-	public sealed record Player( string Name, string? Email, string? Phone );
+	/// <param name="Booking">"Reservation 11am-12:30pm": the booking's type and time before the closure.</param>
+	public sealed record Player( string Name, string? Email, string? Phone, string Booking );
 
 	/// <summary>What Save's confirm lists and Booking Saved repeats.</summary>
-	/// <param name="Affected">"Reservation, Court 4, 4pm-5pm: cancelled", one per booking.</param>
-	/// <param name="Players">Each cancelled or changed Reservation's players, once each.</param>
-	/// <param name="Groups">The PCT bookings' group names; a booking with No Group is only under <paramref name="Affected"/>.</param>
-	/// <param name="Pros">The instructors of the Private Lessons changed.</param>
-	/// <param name="Classes">The Class / Program bookings cancelled.</param>
-	public sealed record Closing( IReadOnlyList<string> Affected, IReadOnlyList<Player> Players, IReadOnlyList<string> Groups, IReadOnlyList<string> Pros, IReadOnlyList<string> Classes );
+	/// <param name="Affected">One per booking.</param>
+	/// <param name="Players">Each cancelled or changed Reservation's and Private Lesson's players, once each: the ones the closure emails.</param>
+	/// <param name="Classes">A Class / Program booking is among <paramref name="Affected"/>.</param>
+	public sealed record Closing( IReadOnlyList<Affected> Affected, IReadOnlyList<Player> Players, bool Classes );
 
 	/// <returns>Every booking at the site that day holding one of <paramref name="courts"/> between <paramref name="start"/> and <paramref name="end"/>, with what closing does to it; tracked for a save.</returns>
 	/// <param name="except">The Closed booking being edited.</param>
@@ -42,14 +50,17 @@ public static class BookingClose
 		if ( ids.Count == 0 ) return [];
 
 		var bookings = await BookingParts.WithParts( db ).Where( b => ids.Contains( b.Id ) ).OrderBy( b => b.Start ).ToListAsync();
+		var names = bookings.Any( b => b.Type == BookingType.Program ) ? await ProgramNames.LoadAsync( db, siteId ) : null;
 
-		return [ .. bookings.Select( b => Plan( b, start, end, courts ) ).OfType<Effect>() ];
+		return [ .. bookings.Select( b => Plan( b, start, end, courts, names ) ).OfType<Effect>() ];
 	}
 
-	/// <returns>Wholly inside the window, cancelled; over one end, shortened; through the whole window, cancelled, since a booking can't be split in two. A booking on several courts at once only gives up the closed ones.</returns>
-	private static Effect? Plan( Booking booking, int start, int end, IReadOnlyList<int> courts )
+	/// <returns>Wholly inside the window, cancelled; over one end, shortened; through the whole window, cancelled, since a booking can't be split in two. A booking on several courts at once only gives up the closed ones, and a closed court still open before or after the closure is split off as its own booking.</returns>
+	private static Effect? Plan( Booking booking, int start, int end, IReadOnlyList<int> courts, ProgramNames? names )
 	{
-		var say = BookingSave.Say( booking );
+		var title = booking.Type == BookingType.Program && names?.For( ProgramNames.Of( booking ) ).BookingTitle is { } program ? program
+			: booking.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( booking.Instructor ) ? $"Private Lesson with {booking.Instructor.Trim()}"
+			: BookingSave.Title( booking );
 		var segments = booking.Segments.Select( s => ( Segment: s, Court: s.Court.Number, Start: Minutes( s.Start ), End: Minutes( s.End ) ) ).ToList();
 		bool Hit( (BookingSegment Segment, int Court, int Start, int End) s ) => courts.Contains( s.Court ) && s.Start < end && s.End > start;
 
@@ -60,11 +71,18 @@ public static class BookingClose
 		var bookingEnd = Minutes( booking.End );
 		var first = segments.Where( s => s.Start == bookingStart ).Select( s => s.Court ).Distinct().Order().ToList();
 		var where = $"{CourtsSay( first )}, {OpenTimes.Range( bookingStart, bookingEnd )}";
-		Effect Cancel() => new( booking, say, where, Outcome.Cancelled, bookingStart, bookingEnd, [], [] );
+		var say = $"{title}, {where}";
+		Effect Cancel() => new( booking, say, where, Outcome.Cancelled, bookingStart, bookingEnd, [], [], title );
 
 		if ( segments.Select( s => ( s.Start, s.End ) ).Distinct().Count() == 1 && segments.Any( s => !Hit( s ) ) )
 		{
-			return new Effect( booking, say, where, Outcome.LosesCourts, bookingStart, bookingEnd, [ .. segments.Where( s => !Hit( s ) ).Select( s => ( s.Segment, s.Start, s.End ) ) ], [ .. hit.Select( s => s.Court ).Distinct().Order() ] );
+			var before = start > bookingStart && end >= bookingEnd;
+			var after = end < bookingEnd && start <= bookingStart;
+			List<Piece> split = before || after
+				? [ new Piece( [ .. hit.Select( s => s.Segment ) ], before ? bookingStart : end, before ? start : bookingEnd ) ]
+				: [];
+
+			return new Effect( booking, say, where, Outcome.LosesCourts, bookingStart, bookingEnd, [ .. segments.Where( s => !Hit( s ) ).Select( s => ( s.Segment, s.Start, s.End ) ) ], [ .. hit.Select( s => s.Court ).Distinct().Order() ], title, split );
 		}
 
 		var keep = new List<(BookingSegment Segment, int Start, int End)>();
@@ -80,37 +98,35 @@ public static class BookingClose
 		var times = keep.Select( k => ( k.Start, k.End ) ).Distinct().OrderBy( t => t.Start ).ToList();
 		if ( times.Count == 0 || times.Zip( times.Skip( 1 ) ).Any( p => p.First.End != p.Second.Start ) ) return Cancel();
 
-		return new Effect( booking, say, where, Outcome.Shortened, times[ 0 ].Start, times[ ^1 ].End, keep, [] );
+		return new Effect( booking, say, where, Outcome.Shortened, times[ 0 ].Start, times[ ^1 ].End, keep, [], title );
 	}
 
 	public static Closing Describe( IReadOnlyList<Effect> effects )
 	{
-		var affected = effects.Select( e => $"{e.Say}: {e.Outcome switch
+		var affected = effects.Select( e => new Affected( e.Say, e.Outcome switch
 		{
 			Outcome.Cancelled => "cancelled",
-			Outcome.Shortened => $"shortened to {OpenTimes.Range( e.Start, e.End )}",
-			_ => $"loses {CourtsSay( e.Lost )}"
-		}}" ).ToList();
+			Outcome.Shortened => $"now {OpenTimes.Range( e.Start, e.End )}",
+			_ when e.Split is [ var piece ] => $"lost {CourtsSay( e.Lost )} {OpenTimes.Range( piece.Start == e.Start ? piece.End : e.Start, piece.Start == e.Start ? e.End : piece.Start )}",
+			_ => $"lost {CourtsSay( e.Lost )}"
+		} ) ).ToList();
 
 		var players = effects
-			.Where( e => e.Booking.Type == BookingType.Reservation )
-			.SelectMany( e => e.Booking.Players.OrderBy( p => p.Sort ) )
-			.DistinctBy( p => p.MemberId )
-			.Select( p => new Player( p.Name, string.IsNullOrWhiteSpace( p.Member.Email ) ? null : p.Member.Email.Trim(), string.IsNullOrWhiteSpace( p.Member.Phone ) ? null : p.Member.Phone.Trim() ) )
+			.Where( e => e.Booking.Type is BookingType.Reservation or BookingType.PrivateLesson )
+			.SelectMany( e => e.Booking.Players.OrderBy( p => p.Sort ).DistinctBy( p => p.MemberId ).Select( p => new Player(
+				p.Name,
+				string.IsNullOrWhiteSpace( p.Member.Email ) ? null : p.Member.Email.Trim(),
+				string.IsNullOrWhiteSpace( p.Member.Phone ) ? null : p.Member.Phone.Trim(),
+				$"{BookingSave.TypeName( e.Booking.Type )} {OpenTimes.Range( Minutes( e.Booking.Start ), Minutes( e.Booking.End ) )}" ) ) )
 			.ToList();
 
-		return new Closing(
-			affected,
-			players,
-			[ .. effects.Where( e => e.Booking.Type == BookingType.Pct && e.Booking.PctGroup is not null ).Select( e => e.Booking.PctGroup!.Name ).Distinct() ],
-			[ .. effects.Where( e => e.Booking.Type == BookingType.PrivateLesson && !string.IsNullOrWhiteSpace( e.Booking.Instructor ) ).Select( e => e.Booking.Instructor! ).Distinct() ],
-			[ .. effects.Where( e => e.Booking.Type == BookingType.Program && e.Outcome == Outcome.Cancelled ).Select( e => BookingSave.ProgramTitle( e.Booking.ProgramName, e.Booking.ProgramLevel ) ?? "Class" ).Distinct() ]
-		);
+		return new Closing( affected, players, effects.Any( e => e.Booking.Type == BookingType.Program ) );
 	}
 
-	/// <summary>Frees the closed half hours: deletes each booking wholly closed over, with its audit row, and trims the rest. Saves once so the Closed booking's slots can be added next.</summary>
+	/// <summary>Frees the closed half hours: deletes each booking wholly closed over, with its audit row, trims the rest, and adds each split-off booking. Saves so the Closed booking's slots can be added next.</summary>
 	/// <param name="reason">The Closed booking's reason, the closure's name on the audit rows.</param>
-	public static async Task ApplyAsync( RtcDbContext db, IReadOnlyList<Effect> effects, string staff, string account, string reason, DateTime now )
+	/// <returns>The split-off bookings, saved.</returns>
+	public static async Task<IReadOnlyList<Booking>> ApplyAsync( RtcDbContext db, IReadOnlyList<Effect> effects, string staff, string account, string reason, DateTime now )
 	{
 		var deleted = effects.Where( e => e.Outcome == Outcome.Cancelled ).Select( e => e.Booking ).ToList();
 		foreach ( var booking in deleted ) db.BookingAudits.Add( BookingAudits.Deleted( booking, account, now, reason, byClosure: true ) );
@@ -147,18 +163,76 @@ public static class BookingClose
 		foreach ( var effect in effects.Where( e => e.Outcome != Outcome.Cancelled ) )
 		{
 			foreach ( var segment in effect.Booking.Segments ) segment.FillSlots( effect.Booking.Date );
-
 		}
+
+		var splits = effects.SelectMany( e => ( e.Split ?? [] ).Select( piece => SplitOff( e.Booking, piece, staff, now ) ) ).ToList();
+		if ( splits.Count == 0 ) return [];
+
+		db.Bookings.AddRange( splits );
+		foreach ( var split in splits ) db.BookingAudits.Add( BookingAudits.Created( [ split ], account, now, reason, byClosure: true ) );
+		await db.SaveChangesAsync();
+
+		return splits;
 	}
 
-	/// <returns>Booking Saved's facts for a closing: what changed and who staff still need to tell; players without email are under No Email Sent.</returns>
+	/// <summary>A lost court's open time as its own one-off booking: the same type, group, class, pro and players. A guest's fee is charged on the original only, and the ball machine stays with it.</summary>
+	private static Booking SplitOff( Booking booking, Piece piece, string staff, DateTime now )
+	{
+		var split = new Booking
+		{
+			SiteId = booking.SiteId,
+			Date = booking.Date,
+			Start = Time( piece.Start ),
+			End = Time( piece.End ),
+			Type = booking.Type,
+			PctGroupId = booking.PctGroupId,
+			PctGroup = booking.PctGroup,
+			SiteProgramId = booking.SiteProgramId,
+			SiteProgram = booking.SiteProgram,
+			ProgramLevelKey = booking.ProgramLevelKey,
+			ProgramScheduleKey = booking.ProgramScheduleKey,
+			ProgramSpecialKey = booking.ProgramSpecialKey,
+			EventId = booking.EventId,
+			ProgramName = booking.ProgramName,
+			ProgramSchedule = booking.ProgramSchedule,
+			ProgramLevel = booking.ProgramLevel,
+			ProgramSpecial = booking.ProgramSpecial,
+			CourtDisplay = booking.CourtDisplay,
+			Instructor = booking.Instructor,
+			Reason = booking.Reason,
+			BringingGuest = booking.BringingGuest,
+			Notes = booking.Notes,
+			Status = booking.Status,
+			CreatedByMemberId = booking.CreatedByMemberId,
+			CreatedBy = staff,
+			CreatedAt = now,
+			Players = [ .. booking.Players.Select( p => new BookingPlayer
+			{
+				MemberId = p.MemberId,
+				Member = p.Member,
+				Name = p.Name,
+				IsMember = p.IsMember,
+				GuestFeeWaived = p.GuestFeeWaived,
+				GuestFeeCents = p.IsMember ? p.GuestFeeCents : 0,
+				PaidBy = p.PaidBy,
+				CourtRateId = p.CourtRateId,
+				CourtRate = p.CourtRate,
+				RateCents = p.RateCents,
+				Sort = p.Sort,
+				MemberAddedAt = p.MemberAddedAt
+			} ) ],
+			Segments = [ .. piece.Segments.Select( s => new BookingSegment { CourtId = s.CourtId, Court = s.Court, Start = Time( piece.Start ), End = Time( piece.End ) } ) ]
+		};
+
+		foreach ( var segment in split.Segments ) segment.FillSlots( split.Date );
+
+		return split;
+	}
+
+	/// <returns>Booking Saved's facts for a closing: what changed; players without email are under No Email Sent.</returns>
 	public static IEnumerable<BookingSave.Fact> Facts( Closing closing )
 	{
-		if ( closing.Affected.Count > 0 ) yield return new BookingSave.Fact( "Bookings Changed", closing.Affected );
-
-		if ( closing.Groups.Count > 0 ) yield return new BookingSave.Fact( "PCT Groups to Tell", [ string.Join( ", ", closing.Groups ) ] );
-		if ( closing.Pros.Count > 0 ) yield return new BookingSave.Fact( "Pros to Tell", [ $"Let {And( closing.Pros )} know the court is closed." ] );
-		if ( closing.Classes.Count > 0 ) yield return new BookingSave.Fact( "Classes Cancelled", [ $"The following classes were cancelled: {string.Join( ", ", closing.Classes )}." ] );
+		if ( closing.Affected.Count > 0 ) yield return new BookingSave.Fact( "Bookings Changed", [ .. closing.Affected.Select( a => $"{a.Say}: {a.Action}" ) ] );
 	}
 
 	/// <returns>Who the desk tells about a booking it can't keep: each player with a phone or email ("Pat Quinlan 507-555-0100"), "PCT group Monday 3.5s", "Tell John Kauss"; empty when there's nobody. Needs <see cref="BookingParts.WithParts"/>.</returns>
@@ -178,7 +252,6 @@ public static class BookingClose
 		? $"Court {courts[ 0 ]}"
 		: $"Courts {string.Join( ", ", courts.Take( courts.Count - 1 ) )} and {courts[ ^1 ]}";
 
-	private static string And( IReadOnlyList<string> names ) => names.Count == 1 ? names[ 0 ] : $"{string.Join( ", ", names.Take( names.Count - 1 ) )} and {names[ ^1 ]}";
 
 	private static TimeOnly Time( int minutes ) => new( minutes / 60 % 24, minutes % 60 );
 

@@ -220,7 +220,7 @@ If someone else booked the same court a moment before you, the save says so and 
 
 ## Guests, fees and payment
 - A player is a **member** for a booking only if they have a membership at that site. Everyone else is a **guest** and owes the guest fee.
-- To waive the guest fee for one booking (for example, a new member not yet in the list), turn off **Guest Fee** in that player's rate menu.
+- To waive the guest fee for one booking (for example, a new member not yet in the list), open the bill icon beside that guest and choose **Waive Fee** (choose it again to charge the fee).
 - Mark how someone paid with the **Paid** button beside their rate: **Cash** or **Credit**. Members who don't pay at the desk are charged to their account.
 - **Guest Payment Needed**, in the red box (**Staff Actions Needed**) above the schedule, lists every guest still to pay that day (and guest ball machine fees, and drop-in visitors who owe). Tap a name and choose Cash or Credit; the name drops off the list. It works on any day, so you can catch up later. A red number on Home's **See Court Availability** and after **Court Availability** in the menu counts today's items in the red box at the current season's site.
 - The court fee is shared equally among the players; the ball machine is free when any player is a member at that site.
@@ -240,10 +240,10 @@ If someone else booked the same court a moment before you, the save says so and 
 
 ### One court (repairs)
 Book it as **Closed** with a reason. The dialog warns when the court already has bookings: those are cancelled, or shortened if they overlap the edge. If you can, reschedule reservations first. When you save (**Close and Notify**), it lists:
-- the bookings cancelled or shortened;
-- the players to contact: those with an email are emailed, the rest you call;
-- the PCT groups to tell (by name: look up who to call);
-- the pros to tell about their lessons, and the classes cancelled.
+- the bookings cancelled, shortened or losing a court, with what happens in bold, naming each PCT group, class and lesson pro so you know who to tell. A booking on several courts keeps its other courts; if a closed court is still open before or after the closure, that time becomes its own booking for the same group or players;
+- the reservation and lesson players to call because they have no email; everyone else on those is emailed.
+
+The Bookings download (Reports) has a **Closure Change** column for PCT bookings and bookings someone already paid for, so you can credit or refund them: what the closure changed, or "Cancelled" on rows for the bookings it cancelled.
 
 ### A whole site for the rest of today: Close Now
 From your name menu, **Close Now** closes the site from the current half hour to closing. Give a reason (it shows on the Home page). It lists the bookings in that time and who to tell, but **does not cancel them**. **Reopen** undoes it.
@@ -280,7 +280,7 @@ Each site has seasons (for example Fall-Spring and Summer) with weekly open hour
 
 ## Classes
 - **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
-- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Under the availability lines on Home and Court Availability, **Today's Drop Ins** lists every drop-in class today with the same icon; members and the public see **Upcoming Drop Ins** there instead, the next 4 classes within a week. Each attendee owes the class's per-visit price, and guests appear in Guest Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
+- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Under the availability lines on Home and Court Availability, **Today's Drop Ins** lists every drop-in class today with an **Attendance** link that opens the same dialog; members and the public see **Upcoming Drop Ins** there instead, the next 4 classes within a week. Each attendee owes the class's per-visit price, and guests appear in Guest Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
 
 ## PCT groups
 Each site's **PCT Groups** page lists groups with their members and upcoming bookings. A group needs a name and at least 2 members, each with a membership at that site; the group won't save otherwise, and that membership can't be removed while the person is in the group. Turn on **Display Name in Bookings** to show the group's name to the public; otherwise the public sees "PCT". PCT is paid for the season, so PCT bookings have no players or charges.

@@ -375,8 +375,11 @@
 }
 
 .rtc-spots {
+	margin-left: .5rem;
+	font-size: .875em;
 	font-weight: 650;
 	font-variant-numeric: tabular-nums;
+	color: var(--bs-secondary-color);
 }
 
 .rtc-spots.is-over {
@@ -615,6 +618,21 @@
 	border-color: var(--rtc-green-ink, #2a7a18);
 }
 
+/* A guest's fee waived: a solid border and a hatched face, under any paid color */
+.rtc-paid-btn.is-waived {
+	border-style: solid;
+	background: repeating-linear-gradient(135deg, var(--rtc-white) 0 3px, #c9d0dd 3px 4.5px);
+}
+
+.rtc-paid-btn.is-waived.is-unpaid {
+	color: var(--rtc-navy);
+	border-color: var(--rtc-navy);
+}
+
+.rtc-paid-btn.is-waived svg {
+	opacity: 1;
+}
+
 .dropdown-menu.rtc-paid-menu {
 	--bs-dropdown-min-width: 8.5rem;
 }
@@ -696,14 +714,32 @@
 	box-shadow: 0 .75rem 2rem rgb(11 26 58 / .25);
 }
 
+.rtc-check-title {
+	padding-bottom: .35rem;
+	margin: 0 0 .6rem;
+	border-bottom: 2px solid var(--rtc-ochre, #9a6512);
+}
+
+.rtc-check-part + .rtc-check-part {
+	padding-top: .6rem;
+	margin-top: .6rem;
+	border-top: 1px solid var(--rtc-ochre, #9a6512);
+}
+
+.rtc-check-intro {
+	padding-bottom: .4rem;
+	margin-bottom: .4rem;
+	border-bottom: 1px solid var(--rtc-ochre, #9a6512);
+}
+
 .rtc-check h4 {
-	margin: .75rem 0 .35rem;
+	margin: 0 0 .35rem;
 	font-size: .95rem;
 	font-weight: 750;
 }
 
-.rtc-check h4:first-of-type {
-	margin-top: 0;
+.rtc-check .admin-chip.rtc-chip-waived {
+	border-color: currentColor;
 }
 
 .rtc-check ul {
