@@ -26,36 +26,37 @@
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
-				<div class="rtc-check rtc-del-check" data-book-del role="alertdialog" aria-labelledby="rtcBookDelTitle" hidden>
-					<h3 class="h5 mb-2" id="rtcBookDelTitle" data-book-del-title>Delete This Booking?</h3>
-					<p class="mb-0" data-book-del-text></p>
-					@if ( member )
-					{
-						<p class="fw-bold text-danger mt-2 mb-0" data-book-del-logged hidden>Cancelling reservations is logged on your account for the club's review.</p>
-					}
-					<div class="mt-2" data-book-del-loses hidden>
-						<p class="fw-semibold mb-1">Deleting also loses what was recorded on a past day:</p>
-						<ul class="mb-0" data-book-del-lines></ul>
-					</div>
-					<div class="mt-3" hidden="@member">
-						<label class="form-label" for="rtcBookDelReason">Reason</label>
-						<input class="form-control" id="rtcBookDelReason" data-book-del-reason maxlength="@BookingSave.ReasonLimit" placeholder="(optional)" autocomplete="off">
-					</div>
-					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
-						<button type="button" class="btn btn-danger btn-sm" data-book-del-yes data-ctrl-enter>Delete Booking</button>
-						<button type="button" class="rtc-action" data-book-del-no>Keep It</button>
-					</div>
-				</div>
-				<div class="rtc-check" data-book-check role="alertdialog" aria-labelledby="rtcBookCheckTitle" hidden>
-					<h3 class="h5 mb-2" id="rtcBookCheckTitle">Please Confirm</h3>
-					<div data-book-check-body></div>
-					<div class="d-flex flex-wrap gap-3 align-items-center mt-2">
-						<button type="button" class="btn btn-primary btn-sm" data-book-check-yes data-ctrl-enter>Save Booking</button>
-						<button type="button" class="rtc-action" data-book-check-no>Go Back</button>
-					</div>
-				</div>
 				<p data-book-attendance-summary hidden></p>
 				<div class="row g-3" data-book-fields>
+					<div class="col-sm-6" hidden="@member">
+						<label class="form-label" for="rtcBookType">Type</label>
+						<select id="rtcBookType" data-picker data-book-type>
+							@foreach ( var type in Enum.GetValues<BookingType>() )
+							{
+								if ( type is BookingType.Pct or BookingType.Closed )
+								{
+									<hr>
+								}
+								<option value="@type" selected="@( type == BookingType.Reservation )">@BookingSave.TypeName( type )</option>
+							}
+						</select>
+					</div>
+					<div class="col-sm-6" data-book-for="Pct" hidden>
+						<label class="form-label" for="rtcBookGroup">Group <span class="text-secondary fw-normal" data-book-group-help></span></label>
+						<select id="rtcBookGroup" data-picker="optional" data-book-group></select>
+					</div>
+					<div class="col-sm-6" data-book-for="Program" hidden>
+						<label class="form-label" for="rtcBookProgram">Class or Program</label>
+						<select id="rtcBookProgram" data-picker data-picker-search="Search programs, or type a new name" data-picker-typed data-book-program></select>
+					</div>
+					<div class="col-sm-6" data-book-for="PrivateLesson" hidden>
+						<label class="form-label" for="rtcBookInstructor">Instructor <span class="text-secondary fw-normal">(Optional)</span></label>
+						<select id="rtcBookInstructor" data-picker="optional" data-book-instructor></select>
+					</div>
+					<div class="col-sm-6" data-book-for="Closed" hidden>
+						<label class="form-label" for="rtcBookReason">Reason</label>
+						<input class="form-control" id="rtcBookReason" data-book-reason maxlength="@BookingSave.TextLimit" placeholder="e.g. Net repair" autocomplete="off">
+					</div>
 					<div class="col-12">
 						<div class="rtc-bk-when">
 							<div class="rtc-bk-date" data-book-date-field hidden>
@@ -77,44 +78,12 @@
 						<div data-book-suggest aria-live="polite"></div>
 						<div class="rtc-chain" data-book-chain></div>
 						<div class="mt-3">
-							<div class="form-label mb-1">Full Schedule</div>
 							<div class="rtc-schedule-preview" data-book-grid></div>
 						</div>
 						<div class="rtc-conflict mt-2" data-book-close-warn role="alert" hidden><b>Bookings on these courts in this time will be cancelled or shortened when you save.</b> If you can, reschedule any reservations before closing the court.</div>
 					</div>
-					<div class="col-sm-6" hidden="@member">
-						<label class="form-label" for="rtcBookType">Type</label>
-						<select id="rtcBookType" data-picker data-book-type>
-							@foreach ( var type in Enum.GetValues<BookingType>() )
-							{
-								if ( type is BookingType.Pct or BookingType.Closed )
-								{
-									<hr>
-								}
-								<option value="@type" selected="@( type == BookingType.Reservation )">@BookingSave.TypeName( type )</option>
-							}
-						</select>
-					</div>
-					<div class="col-sm-6 rtc-ball-col" data-book-for="Reservation">
+					<div class="col-12 rtc-ball-col" data-book-for="Reservation">
 						<span class="text-secondary" data-book-no-machines hidden>No Ball Machines Available</span><div class="form-check form-switch" data-book-machine-switch><input class="form-check-input" type="checkbox" role="switch" id="rtcBookBall" data-book-ball><label class="form-check-label" for="rtcBookBall" data-book-ball-label>@( member ? "I Want to Use a Ball Machine" : "Ball Machine" )</label><div class="rtc-machine-payment" data-book-machine-payment hidden></div></div>
-					</div>
-					<div class="col-sm-6" data-book-for="Pct" hidden>
-						<label class="form-label" for="rtcBookGroup">Group</label>
-						<select id="rtcBookGroup" data-picker="optional" data-book-group aria-describedby="rtcBookGroupHelp"></select>
-						<div class="form-text" id="rtcBookGroupHelp" data-book-group-help></div>
-					</div>
-					<div class="col-sm-6" data-book-for="Program" hidden>
-						<label class="form-label" for="rtcBookProgram">Class or Program</label>
-						<select id="rtcBookProgram" data-picker data-picker-search="Search programs, or type a new name" data-picker-typed data-book-program></select>
-					</div>
-					<div class="col-sm-6" data-book-for="PrivateLesson" hidden>
-						<label class="form-label" for="rtcBookInstructor">Instructor <span class="text-secondary fw-normal">(Optional)</span></label>
-						<select id="rtcBookInstructor" data-picker="optional" data-book-instructor></select>
-					</div>
-					<div class="col-sm-6" data-book-for="Closed" hidden>
-						<label class="form-label" for="rtcBookReason">Reason</label>
-						<input class="form-control" id="rtcBookReason" data-book-reason maxlength="@BookingSave.TextLimit" placeholder="e.g. Net repair" autocomplete="off" aria-describedby="rtcBookReasonHelp">
-						<div class="form-text" id="rtcBookReasonHelp">Shown on the public schedule under "Closed".</div>
 					</div>
 					<div class="col-12" data-book-player-field>
 						<label class="form-label" id="rtcBookPlayersLabel" for="rtcBookPlayers">Players</label>
@@ -149,6 +118,38 @@
 			<div class="modal-footer justify-content-between">
 				<button type="submit" class="btn btn-primary" data-book-submit data-ctrl-enter>Save Booking</button>
 				<button type="button" class="btn btn-outline-secondary order-first" data-bs-dismiss="modal">Cancel</button>
+			</div>
+			<div class="rtc-check-layer" data-book-del hidden>
+				<div class="rtc-check rtc-del-check" role="alertdialog" aria-labelledby="rtcBookDelTitle">
+					<h3 class="h5 mb-2" id="rtcBookDelTitle" data-book-del-title>Delete This Booking?</h3>
+					<p class="mb-0" data-book-del-text></p>
+					@if ( member )
+					{
+						<p class="fw-bold text-danger mt-2 mb-0" data-book-del-logged hidden>Cancelling reservations is logged on your account for the club's review.</p>
+					}
+					<div class="mt-2" data-book-del-loses hidden>
+						<p class="fw-semibold mb-1">Deleting also loses what was recorded on a past day:</p>
+						<ul class="mb-0" data-book-del-lines></ul>
+					</div>
+					<div class="mt-3" hidden="@member">
+						<label class="form-label" for="rtcBookDelReason">Reason</label>
+						<input class="form-control" id="rtcBookDelReason" data-book-del-reason maxlength="@BookingSave.ReasonLimit" placeholder="(optional)" autocomplete="off">
+					</div>
+					<div class="d-flex justify-content-between gap-3 mt-3">
+						<button type="button" class="btn btn-outline-secondary" data-book-del-no>Keep It</button>
+						<button type="button" class="btn btn-danger" data-book-del-yes data-ctrl-enter>Delete Booking</button>
+					</div>
+				</div>
+			</div>
+			<div class="rtc-check-layer" data-book-check hidden>
+				<div class="rtc-check" role="alertdialog" aria-labelledby="rtcBookCheckTitle">
+					<h3 class="h5 mb-2" id="rtcBookCheckTitle">Please Confirm</h3>
+					<div data-book-check-body></div>
+					<div class="d-flex justify-content-between gap-3 mt-3">
+						<button type="button" class="btn btn-outline-secondary" data-book-check-no>Go Back</button>
+						<button type="button" class="btn btn-primary" data-book-check-yes data-ctrl-enter>Save Booking</button>
+					</div>
+				</div>
 			</div>
 		</form>
 	</div>

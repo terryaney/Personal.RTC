@@ -71,6 +71,12 @@
 	outline: none;
 }
 
+.rtc-book .rtc-pick-toggle:focus {
+	border-color: var(--rtc-navy);
+	outline: 3px solid var(--rtc-green);
+	outline-offset: 0;
+}
+
 .rtc-pick-toggle.is-empty {
 	color: color-mix(in srgb, var(--bs-secondary-color) 55%, transparent);
 }
@@ -666,6 +672,28 @@
 	.rtc-display-col:not([hidden]) + .rtc-notes-col {
 		width: 50%;
 	}
+}
+
+/* Please Confirm floats over the locked dialog: centered, or at the top when it needs the room */
+.rtc-check-layer {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	padding: 1rem;
+	overflow-y: auto;
+}
+
+.rtc-check-layer[hidden] {
+	display: none;
+}
+
+.rtc-check-layer > .rtc-check {
+	width: 100%;
+	max-width: 38rem;
+	margin: auto;
+	box-shadow: 0 .75rem 2rem rgb(11 26 58 / .25);
 }
 
 .rtc-check h4 {

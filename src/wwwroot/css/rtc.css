@@ -6258,6 +6258,13 @@ a.rtc-wk-step:hover {
 	pointer-events: none;
 }
 
+.rtc-selecting,
+.rtc-selecting * {
+	cursor: cell !important;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
 .rtc-bk-ghost.is-bad {
 	color: var(--rtc-danger);
 	background: #fdecea;

@@ -33,35 +33,82 @@ const pendingBlocks = ( view: ScheduleView, chips: PendingChip[] ): Block[] => {
 	return blocks;
 };
 
-/** Makes a preview's court columns clickable; `canPick` says which courts take a click. */
-export interface CourtPick { canPick: ( court: number ) => boolean; onPick: ( court: number ) => void; }
+/** Where a click on a court would put the booking: minutes after midnight, and the ghost's label. */
+export interface PickGhost { start: number; end: number; text: string; }
+
+/** Makes a preview's court columns clickable; `canPick` says which courts take a click, and `ghost` draws where it would go instead of tinting the column.
+ * `onPick` gets the half hour under the pointer, and `chip` when the click was on the booking being made, which any court takes. */
+export interface CourtPick { canPick: ( court: number ) => boolean; onPick: ( court: number, at: number | null, chip: boolean ) => void; ghost?: ( court: number ) => PickGhost | null; }
+
+// A pick redraws the preview under a still pointer, so the next court's ghost shows without waiting for a move.
+const pointers = new WeakMap<HTMLElement, { x: number; y: number }>();
 
 const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void => {
 	host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell[data-court]" ).forEach( el =>
 		el.classList.toggle( "is-pickable", !!pick && pick.canPick( Number( el.dataset.court ) ) ) );
 	host.querySelectorAll( ".rtc-bk--pending" ).forEach( el => el.classList.toggle( "is-pickable", !!pick ) );
-	const courtAt = ( event: MouseEvent ): number | null => {
-		if ( !pick || !( event.target as Element ).closest( ".is-pickable" ) ) return null;
+	const courtAt = ( target: Element | null, x: number ): { court: number; chip: boolean } | null => {
+		if ( !pick || !target || !host.contains( target ) || !target.closest( pick.ghost ? ".is-pickable, .rtc-bk" : ".is-pickable" ) ) return null;
 		const head = [ ...host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court]" ) ].find( h => {
 			const box = h.getBoundingClientRect();
-			return box.width > 0 && event.clientX >= box.left && event.clientX < box.right;
+			return box.width > 0 && x >= box.left && x < box.right;
 		} );
+		const chip = !!target.closest( ".rtc-bk--pending" );
 		const court = Number( head?.dataset.court );
-		return head && pick.canPick( court ) ? court : null;
+		return head && ( chip || pick.canPick( court ) ) ? { court, chip } : null;
+	};
+	const minuteAt = ( court: number, y: number ): number | null => {
+		const cell = [ ...host.querySelectorAll<HTMLElement>( `.rtc-cg-cell[data-court="${ court }"]` ) ].find( c => {
+			const box = c.getBoundingClientRect();
+			return y >= box.top && y < box.bottom;
+		} );
+		return cell ? Number( cell.dataset.start ) : null;
+	};
+	const showGhost = ( court: number | null ): void => {
+		host.querySelector( ".rtc-bk-ghost" )?.remove();
+		const ghost = court === null ? null : pick!.ghost!( court );
+		const grid = host.querySelector<HTMLElement>( ".rtc-court-grid" );
+		if ( !ghost || !grid ) return;
+
+		const opens = Number( grid.dataset.opens );
+		const column = [ ...grid.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court]" ) ].findIndex( h => Number( h.dataset.court ) === court );
+		const row = Math.max( 0, Math.floor( ( ghost.start - opens ) / 30 ) );
+		const rowEnd = Math.min( Number( grid.style.getPropertyValue( "--rows" ) ), Math.ceil( ( ghost.end - opens ) / 30 ) );
+		if ( column < 0 || row >= rowEnd ) return;
+
+		const el = document.createElement( "div" );
+		el.className = "rtc-bk-ghost";
+		el.setAttribute( "aria-hidden", "true" );
+		el.style.setProperty( "--court-start", String( column + 2 ) );
+		el.style.setProperty( "--court-end", String( column + 3 ) );
+		el.style.gridRow = `${ row + 2 } / ${ rowEnd + 2 }`;
+		el.textContent = ghost.text;
+		grid.append( el );
 	};
 	let hovered: number | null = null;
 	const hover = ( court: number | null ) => {
+		if ( court !== null && !pick?.canPick( court ) ) court = null;
 		if ( court === hovered ) return;
 		hovered = court;
+		if ( pick?.ghost ) return showGhost( court );
 		host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell[data-court]" ).forEach( el =>
 			el.classList.toggle( "is-col-hover", court !== null && Number( el.dataset.court ) === court ) );
 	};
 	host.onclick = !pick ? null : event => {
-		const court = courtAt( event );
-		if ( court !== null ) pick.onPick( court );
+		const at = courtAt( event.target as Element, event.clientX );
+		if ( at ) pick.onPick( at.court, minuteAt( at.court, event.clientY ), at.chip );
 	};
-	host.onmousemove = !pick ? null : event => hover( courtAt( event ) );
-	host.onmouseleave = !pick ? null : () => hover( null );
+	host.onmousemove = !pick ? null : event => {
+		pointers.set( host, { x: event.clientX, y: event.clientY } );
+		hover( courtAt( event.target as Element, event.clientX )?.court ?? null );
+	};
+	host.onmouseleave = !pick ? null : () => {
+		pointers.delete( host );
+		hover( null );
+	};
+
+	const last = pick && pointers.get( host );
+	if ( last ) hover( courtAt( document.elementFromPoint( last.x, last.y ), last.x )?.court ?? null );
 };
 
 export function renderSchedulePreview( host: HTMLElement, view: ScheduleView | null, from: number, until: number, pending: PendingChip[] = [], pick?: CourtPick ): void {

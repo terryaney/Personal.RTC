@@ -5,7 +5,8 @@ import { whileBusy } from "../shared/busy.js";
 import { makePicker, pickerPopper, publicLook, startPickers, syncPickers } from "../shared/picker.js";
 import { refreshCourts } from "./court-refresh.js";
 import { placeCourts } from "./court-pager.js";
-import { kindOf, renderSchedulePreview, type PendingChip, type ScheduleView } from "./court-schedule.js";
+import { startCourtSelect } from "./court-select.js";
+import { kindOf, renderSchedulePreview, type CourtPick, type PendingChip, type PickGhost, type ScheduleView } from "./court-schedule.js";
 import { showFetchProblem, showNotice } from "./notice.js";
 
 /* The staff booking dialog, every booking type (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
@@ -154,6 +155,7 @@ export function startBookingDialog(): void {
 	let rows = 0;
 	let chain: Row[] = [];
 	let chainWindow = "";
+	let lengthPicked = true;
 	let picked: Picked[] = [];
 	let machinePaid: Paid = "";
 	let machinePaymentChanged = false;
@@ -416,7 +418,12 @@ export function startBookingDialog(): void {
 		}
 	} );
 
-	root.addEventListener( "shown.bs.modal", () => placeCourts( root ) );
+	root.addEventListener( "shown.bs.modal", () => {
+		placeCourts( root );
+		if ( d().namesOnly ) pBtn.focus();
+		else if ( editing?.series && scope === "following" ) courtDisplay.focus();
+		else document.getElementById( member ? "rtcBookStart" : "rtcBookType" )?.focus();
+	} );
 
 	const renderAvail = (): void => {
 		const w = windowOf();
@@ -450,7 +457,56 @@ export function startBookingDialog(): void {
 			untilMinute = toMinute( ei ) + 60;
 		}
 
-		renderSchedulePreview( $( "[data-book-grid]" ), d().schedule, fromMinute, untilMinute, pendingChips( w ) );
+		const picks = !!w && !d().namesOnly && !( editing?.series && scope === "following" );
+		renderSchedulePreview( $( "[data-book-grid]" ), d().schedule, fromMinute, untilMinute, pendingChips( w ), picks ? slicePick : undefined );
+	};
+
+	/** The chain row a click in the slice fills: the first without a court, else the first row while it's the only one; null when every row is set. */
+	const sliceRow = (): number | null => {
+		const open = chain.findIndex( r => r.c.length === 0 );
+		return open >= 0 ? open : chain.length === 1 ? 0 : null;
+	};
+
+	/** The courts list's rules for that row, plus: a second court in the first row must be free the whole time. */
+	const sliceGhost = ( court: number ): PickGhost | null => {
+		const w = windowOf();
+		const k = sliceRow();
+		const c = d().courts.indexOf( court );
+		if ( !w || k === null || c < 0 ) return null;
+
+		const f = freeMap();
+		const ei = w[ 1 ];
+		const row = chain[ k ];
+		const run = runFrom( f, c, row.a );
+		if ( !plan( f, row.a, ei - row.a ) || !canUse( f, c, row.a, ei ) || chain[ k - 1 ]?.c.includes( c ) || row.c.includes( c ) ) return null;
+		if ( row.c.length && run < ei - row.a ) return null;
+
+		const end = Math.min( ei, row.a + run );
+		return { start: toMinute( row.a ), end: toMinute( end ), text: `Court ${ court }, ${ label( row.a ) }-${ label( end ) }` };
+	};
+
+	const slicePick: CourtPick = {
+		canPick: court => sliceGhost( court ) !== null,
+		ghost: sliceGhost,
+		onPick: ( court, at, chip ) => {
+			const c = d().courts.indexOf( court );
+
+			if ( chip ) {
+				const k = at === null ? -1 : chain.findIndex( ( r, j ) => r.c.includes( c ) && toMinute( r.a ) <= at && at < toMinute( rowEnd( j ) ) );
+				if ( k < 0 ) return;
+
+				chain[ k ].c = chain[ k ].c.filter( x => x !== c );
+				chain = chain.slice( 0, k + 1 );
+			}
+			else {
+				const k = sliceRow();
+				if ( k === null || !sliceGhost( court ) ) return;
+
+				pickCourt( k, c );
+			}
+
+			syncForm();
+		}
 	};
 
 	/** The booking being made, a chip on each picked court. */
@@ -891,19 +947,22 @@ export function startBookingDialog(): void {
 			section.classList.toggle( "rtc-confirm-locked", locked );
 		}
 	};
-	const setConfirm = ( visible: boolean ): void => {
-		checkBox.hidden = !visible;
+	/** Shows or hides a confirm floating over the locked form, scrolled into view. */
+	const setLayer = ( layer: HTMLElement, visible: boolean ): void => {
+		layer.hidden = !visible;
 		lockForm( visible );
+		if ( !visible ) return;
+
+		const box = layer.querySelector<HTMLElement>( ".rtc-check" )!;
+		box.scrollIntoView( { block: box.offsetHeight > window.innerHeight ? "start" : "center" } );
 	};
-	const setDelete = ( visible: boolean ): void => {
-		delBox.hidden = !visible;
-		lockForm( visible );
-	};
-	// The first shown [data-ctrl-enter] wins: an inline confirm sits above the locked footer's Save Booking.
+	const setConfirm = ( visible: boolean ): void => setLayer( checkBox, visible );
+	const setDelete = ( visible: boolean ): void => setLayer( delBox, visible );
+	// The first shown [data-ctrl-enter] outside a locked section wins, so a confirm's button beats the footer's Save Booking.
 	document.addEventListener( "keydown", event => {
 		if ( event.key !== "Enter" || !( event.ctrlKey || event.metaKey ) ) return;
 
-		const button = [ ...document.querySelectorAll<HTMLButtonElement>( ".modal.show [data-ctrl-enter]" ) ].find( b => b.offsetParent !== null && !b.disabled );
+		const button = [ ...document.querySelectorAll<HTMLButtonElement>( ".modal.show [data-ctrl-enter]" ) ].find( b => b.offsetParent !== null && !b.disabled && !b.closest( "[inert]" ) );
 		if ( !button ) return;
 
 		event.preventDefault();
@@ -1012,6 +1071,8 @@ export function startBookingDialog(): void {
 	}
 
 	form.addEventListener( "change", e => {
+		if ( lengths.includes( e.target as HTMLInputElement ) || e.target === endSel ) lengthPicked = true;
+		if ( e.target === typeSel && !editing && !lengthPicked ) lengths.forEach( option => option.checked = option.value === typeLength() );
 		if ( e.target === typeSel || e.target === programSel ) {
 			if ( picked.some( p => ( p.rate === 0 ) !== dropIn() ) ) picked = [];
 		}
@@ -1033,7 +1094,7 @@ export function startBookingDialog(): void {
 
 	const syncGroupHelp = (): void => {
 		const shown = d().groups.find( g => String( g.id ) === groupSel.value )?.shown ?? "PCT";
-		groupHelp.textContent = `Shown publicly as "${ shown }".`;
+		groupHelp.textContent = `(Shown publicly as "${ shown }")`;
 	};
 	groupSel.addEventListener( "change", syncGroupHelp );
 
@@ -1098,9 +1159,8 @@ export function startBookingDialog(): void {
 
 		$( "[data-book-check-body]" ).innerHTML = html;
 		$( "[data-book-check-yes]" ).textContent = cl ? "Close and Notify" : editing ? "Save Changes" : "Save Booking";
-		$( "[data-book-check-yes]" ).className = `btn btn-sm ${ cl ? "btn-danger" : "btn-primary" }`;
+		$( "[data-book-check-yes]" ).className = `btn ${ cl ? "btn-danger" : "btn-primary" }`;
 		setConfirm( true );
-		checkBox.scrollIntoView( { block: "nearest" } );
 		$<HTMLButtonElement>( "[data-book-check-yes]" ).focus();
 	};
 
@@ -1476,8 +1536,11 @@ export function startBookingDialog(): void {
 		pSearch.value = "";
 	};
 
-	/** @param court a court to start on (an open slot on the Full Schedule); @param start minutes after midnight; @param minutes 60 or 90. */
-	const openBook = async ( court: number | null, start: number | null, minutes: number ): Promise<void> => {
+	/** The Length a new booking gets when it was opened without one, until a length is picked. */
+	const typeLength = (): string => type() === "Reservation" ? "3" : "2";
+
+	/** @param courts courts to start on (open slots on the Full Schedule); @param start minutes after midnight; @param minutes Other when it isn't one of the buttons; null for the type's length. */
+	const openBook = async ( courts: number[], start: number | null, minutes: number | null ): Promise<void> => {
 		const url = new URL( root.dataset.bookDialog!, location.href );
 
 		if ( !await load( url.toString() ) ) return;
@@ -1487,11 +1550,20 @@ export function startBookingDialog(): void {
 
 		startSel.value = start !== null && start >= d().opens && start < d().closes ? String( Math.min( start, toMinute( rows - 1 ) ) ) : "";
 
+		lengthPicked = minutes !== null;
+		minutes ??= Number( typeLength() ) * Step;
 		const length = String( minutes / Step );
-		lengths.forEach( option => option.checked = option.value === length );
+		const fixed = lengths.some( option => option.value === length );
+		lengths.forEach( option => option.checked = option.value === ( fixed ? length : "other" ) );
 
-		const column = court === null ? -1 : d().courts.indexOf( court );
-		chain = column >= 0 ? [ { a: 0, c: [ column ] } ] : [];
+		if ( !fixed && startSel.value !== "" ) {
+			const end = Math.min( Number( startSel.value ) + minutes, d().closes );
+			endSel.innerHTML = `<option value="${ end }"></option>`;
+			endSel.value = String( end );
+		}
+
+		const columns = courts.map( n => d().courts.indexOf( n ) ).filter( j => j >= 0 );
+		chain = columns.length ? [ { a: 0, c: columns } ] : [];
 
 		renderPlayerText();
 		syncForm();
@@ -1819,20 +1891,26 @@ export function startBookingDialog(): void {
 		else if ( open && ( !open.dataset.menu || !member && open.dataset.openEnded === "true" ) ) void openEdit( Number( open.dataset.openBooking ) );
 		else if ( open ) openSeriesMenu( open );
 		else if ( limit ) showNotice( LimitTitle, limit );
-		else if ( quick ) void openBook( null, Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );
-		else if ( cell ) void openBook( Number( cell.dataset.court ), Number( cell.dataset.start ), 60 );
+		else if ( quick ) void openBook( [], Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );
+		else if ( cell ) void openBook( [ Number( cell.dataset.court ) ], Number( cell.dataset.start ), null );
+	} );
+
+	startCourtSelect( ( courts, start, minutes ) => {
+		const limit = member ? board?.dataset.bookLimit : undefined;
+		if ( limit ) showNotice( LimitTitle, limit );
+		else void openBook( courts, start, minutes );
 	} );
 
 	// Home's 60/90-Min lines link here with ?book=start&minutes=length.
 	const params = new URLSearchParams( location.search );
 	const bookAt = params.get( "book" );
 	if ( bookAt !== null && board?.dataset.bookable ) {
-		const minutes = Number( params.get( "minutes" ) ) || 60;
+		const minutes = Number( params.get( "minutes" ) ) || null;
 		params.delete( "book" );
 		params.delete( "minutes" );
 		history.replaceState( history.state, "", `${ location.pathname }${ params.size ? `?${ params }` : "" }${ location.hash }` );
 		const limit = member ? board.dataset.bookLimit : undefined;
 		if ( limit ) showNotice( LimitTitle, limit );
-		else void openBook( null, Number( bookAt ), minutes );
+		else void openBook( [], Number( bookAt ), minutes );
 	}
 }

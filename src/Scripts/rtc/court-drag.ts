@@ -48,7 +48,7 @@ interface Pending { id: number; to: Place; }
 const phone = window.matchMedia( "(max-width: 575.98px)" );
 
 /** "5pm", "5:30pm". */
-const clock = ( minutes: number ): string => {
+export const clock = ( minutes: number ): string => {
 	const h = Math.floor( minutes / 60 ) % 24;
 	const m = minutes % 60;
 

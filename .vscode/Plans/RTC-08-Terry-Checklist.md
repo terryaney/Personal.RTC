@@ -14,7 +14,7 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 
 ## Waiting on you
 
-Nothing waiting.
+1. **Court picking by click and drag to select** (built 2026-12-16, rules in RTC-04 "Booking dialog (staff)" and "Drag to select"): in F5, check the dialog's ghost and clicks (a court that runs out adding a move, a chip click taking it off) and a desktop drag on the Full Schedule, as staff and as a member. Approval or changes go to RTC-04. →
 
 ## Later from Claude (in this order)
 
