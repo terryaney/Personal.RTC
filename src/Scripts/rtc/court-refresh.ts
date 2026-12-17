@@ -16,7 +16,7 @@ interface Closing { bookingId: number; title: string; where: string; call: strin
 interface Confirm { bookingId: number; title: string; players: string; }
 interface Guest { bookingId: number; title: string; phone: string | null; players: string; }
 interface DropIn { bookingId: number; title: string; day: string; date: string; times: string; spots: string; attend: string | null; attendCounts: boolean; names: boolean; }
-interface DropIns { items: DropIn[]; call: string | null; }
+interface DropIns { items: DropIn[]; call: string | null; title: string; }
 interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; mine: Mine[]; dropIns: DropIns | null; guests: Guest[]; }
 
 const text = ( value: string ): string =>
@@ -52,15 +52,16 @@ const dropInsHtml = ( view: DropIns | null ): string => {
 			const [ label, icon ] = d.attend === "leave" ? [ "I Have to Cancel", "rtc-i-leave" ] : d.attend === "full" ? [ "Group Full", "rtc-i-join" ] : [ "I Am Coming", "rtc-i-join" ];
 			return `<button type="button" class="rtc-di-act" data-attend="${ d.bookingId }" data-attend-state="${ text( d.attend ) }" data-attend-title="${ text( d.title ) }" data-attend-times="${ text( d.times ) }" data-attend-counts="${ d.attendCounts ? "1" : "0" }"${ d.attend === "full" ? " disabled" : "" } aria-label="${ label }: ${ say }" title="${ label }">${ svg( icon ) }</button>`;
 		}
-		return view.call ? `<a class="rtc-di-act" href="${ text( view.call ) }" aria-label="Call the desk: ${ say }" title="Call the Desk">${ svg( "rtc-i-phone" ) }</a>` : "";
+		return "";
 	};
+	const call = view.call ? `<a class="rtc-di-call" href="${ text( view.call ) }" aria-label="Call to Attend a drop-in">Call to Attend${ svg( "rtc-i-phone" ) }</a>` : "";
 
 	const rows = view.items.map( d => `<li>
 		<span class="txt"><span class="n">${ text( d.title ) }</span> <span class="d">${ text( d.day ) }<span class="dt">, ${ text( d.date ) }</span> &middot; ${ text( d.times ) }</span>${ d.spots ? ` <span class="s">${ text( d.spots ) }</span>` : "" }</span>
 		${ action( d ) }
 	</li>` ).join( "" );
 
-	return `<div class="rtc-di" role="region" aria-label="Upcoming drop-ins"><div class="rtc-av-h">Upcoming Drop Ins</div><ul>${ rows }</ul></div>`;
+	return `<div class="rtc-di" role="region" aria-label="${ text( view.title ) }"><div class="rtc-di-head"><div class="rtc-av-h">${ text( view.title ) }</div>${ call }</div><ul>${ rows }</ul></div>`;
 };
 
 /* Mirrors Shared/Public/_OpenTimes.cshtml. */

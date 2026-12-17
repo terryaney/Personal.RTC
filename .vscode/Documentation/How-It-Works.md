@@ -123,7 +123,7 @@ On the Dashboard's Rochester Tennis Connection row, **Current Season** decides w
 
 ## What's New
 - The list shows current updates in the order they appear on Home (drag to reorder), then the expired ones, newest first. Chips show whether each is live, scheduled or expired, and whether it's on the banner or featured.
-- **Add Update** writes your own update: title, label, dates, images and text. **Promote Event** promotes one date of an event; its title comes from the event, and a blank Show Until ends it on the event's last day.
+- **Add Update** writes your own update: title, label, dates, images and text. **Promote Event** promotes one date of an event; its title comes from the event. It stays in What's New through the day before the event (even while This Week shows it as Tomorrow), and on the banner through the event's last day.
 - **Show After** chooses where a new update goes in the list.
 - From a row's menu: **Show On Banner** puts it in the strip across the top of Home (several banners take turns every 30 seconds), and **Feature On Home Page** makes it the large lead card. Only one update is featured at a time; featuring one replaces the other.
 - **Images:** add one or more; the first is the card's picture and clicking it opens all of them. **Image Shown As:** Thumbnail (a cropped picture above the text), Flyer (the whole picture, then the text), or for a promotion, Flyer that opens the event page. **Flyer Show %** sets how much of a tall flyer shows before it fades.
@@ -189,6 +189,8 @@ For front desk staff (the Bookings role) and Admins.
 - Tap the date to open a calendar, or use the week strip: ‹ and › move a week (or swipe sideways). **Today** brings you back.
 - The schedule refreshes itself (every minute for now), so you don't need to reload.
 - On a phone you see two courts at a time; use ‹ › above the grid or swipe to see the others.
+- Bookings that are already over are drawn lighter, for everyone.
+- Members and the public can look a month ahead; members can book only as far as the booking window.
 
 ## Booking a court
 There are three ways to start:
@@ -278,7 +280,7 @@ Each site has seasons (for example Fall-Spring and Summer) with weekly open hour
 
 ## Classes
 - **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
-- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Each attendee owes the class's per-visit price, and guests appear in Guest Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
+- **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Under the availability lines on Home and Court Availability, **Today's Drop Ins** lists every drop-in class today with the same icon; members and the public see **Upcoming Drop Ins** there instead, the next 4 classes within a week. Each attendee owes the class's per-visit price, and guests appear in Guest Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
 
 ## PCT groups
 Each site's **PCT Groups** page lists groups with their members and upcoming bookings. A group needs a name and at least 2 members, each with a membership at that site; the group won't save otherwise, and that membership can't be removed while the person is in the group. Turn on **Display Name in Bookings** to show the group's name to the public; otherwise the public sees "PCT". PCT is paid for the season, so PCT bookings have no players or charges.
@@ -295,4 +297,4 @@ Each site's **PCT Groups** page lists groups with their members and upcoming boo
 - **Booking Audit**, **CSV Export to Square** and **CSV Export to QuickBooks** are listed but not built yet.
 
 ## Court display
-A full-screen board for a desk monitor: today's full schedule, courts across and the day down, with earlier bookings faded and a green line at the current time. It never shows players' names. Open it from **Court Display** on the dashboard or the Home page, drag it to the monitor and choose Full Screen. It updates itself, needs no sign-in, and shows only what the public may see.
+A full-screen board for a desk monitor: today's full schedule, courts across and the day down, with earlier bookings faded and a green line at the current time. Reservations and private lessons show their players' names, so members can find their court, and PCT bookings always show the group's name. Staff alerts never pop up on it. Open it from **Court Display** on the dashboard or the Home page, signed in with Bookings rights, drag it to the monitor and choose Full Screen. It updates itself, and its sign-in renews while it runs.

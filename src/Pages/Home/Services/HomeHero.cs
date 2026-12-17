@@ -20,7 +20,7 @@ public static class HomeHero
 	/// <param name="Address">The address's first line; null with none.</param>
 	/// <param name="Sessions">The running junior sessions, one line per session: "Quickstart Session 3 runs Nov 9 - Dec 19"; else the next season or session; empty for none.</param>
 	/// <param name="OffSeason">Closed for the season: Home leaves the panel out.</param>
-	/// <param name="DropIns">Upcoming Drop Ins under the lines; null when the site is closed today.</param>
+	/// <param name="DropIns">Upcoming Drop Ins under the lines, or Today's Drop Ins for staff; null when the site is out of season.</param>
 	/// <param name="Mine">A signed-in member's upcoming bookings at the site; empty for anyone else.</param>
 	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string? Address, IReadOnlyList<string> Sessions, bool OffSeason = false, UpcomingDropIns.View? DropIns = null, IReadOnlyList<MemberBookings.Mine>? Mine = null );
 
@@ -70,7 +70,7 @@ public static class HomeHero
 				site.Address?.Split( '\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ).FirstOrDefault(),
 				Sessions( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
 				!day.InSeason,
-				courtDay is null ? null : await DropInsAsync( db, site, courtDay, now, staff, memberId ),
+				day.InSeason ? await DropInsAsync( db, site, now, staff, memberId ) : null,
 				bookingsOf is { } member && day.InSeason ? await MemberBookings.MineAsync( db, [ site ], site.Id, member, now ) : null
 			) );
 		}
@@ -86,13 +86,13 @@ public static class HomeHero
 
 	public static string CourtsPath( string siteCode ) => $"~/courts/{siteCode}";
 
-	private static async Task<UpcomingDropIns.View> DropInsAsync( RtcDbContext db, Site site, CourtDay day, DateTime now, bool staff, int? memberId )
+	private static async Task<UpcomingDropIns.View> DropInsAsync( RtcDbContext db, Site site, DateTime now, bool staff, int? memberId )
 	{
-		var member = !staff && memberId is { } id ? await MemberBookings.StatusAsync( db, site, id, now ) : null;
-		var items = member is null ? CourtSchedule.Public( day ) : await MemberBookings.ItemsAsync( db, day, site, member, now );
-		var dropIns = UpcomingDropIns.For( day, items, TimeOnly.FromDateTime( now ), staff );
+		if ( staff ) return await UpcomingDropIns.TodayAsync( db, site, now );
 
-		return new UpcomingDropIns.View( site.Code, dropIns, staff || member is not null ? null : PublicLayout.PhoneHref( site.Phone ) );
+		var member = memberId is { } id ? await MemberBookings.StatusAsync( db, site, id, now ) : null;
+
+		return await UpcomingDropIns.UpcomingAsync( db, site, now, member, member is null ? PublicLayout.PhoneHref( site.Phone ) : null );
 	}
 
 	public static DateOnly? NextOpen( SiteHours hours, int siteId, DateOnly today )

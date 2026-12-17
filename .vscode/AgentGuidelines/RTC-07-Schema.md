@@ -76,7 +76,7 @@ erDiagram
     date RegistrationOpens
     date RegistrationCloses
     int BrochureDocumentId FK "Document, null"
-    int BookingWindowDays "how far ahead the public sees"
+    int BookingWindowDays "how far ahead members book"
     int MaxActivePublicBookings "a member's upcoming reservations"
     int GuestFeeCents
     int BallMachineFeeCents "public fee per booking"

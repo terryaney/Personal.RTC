@@ -30,7 +30,7 @@ public static class CourtSchedule
 	/// <param name="Booking">The booking whose menu a click opens, for staff or a member with a <see cref="Item.Menu"/>; null for the public.</param>
 	/// <param name="Say">With <paramref name="Booking"/>: the whole booking for the cancel confirm, "Reservation, Court 4, 4pm-5pm".</param>
 	/// <param name="Names">Staff who may record who showed up on this day, and it's a drop-in class: its chip shows the people icon (RTC-18 decision 22).</param>
-	/// <param name="Ended">Staff: the booking is already over, so its pencil opens the billing-only edit with no series choice.</param>
+	/// <param name="Ended">The booking is already over: drawn lighter, and for staff its pencil opens the billing-only edit with no series choice.</param>
 	/// <param name="Drags">Staff who may change it, and it's a single booking (not a series date) in one solid block on side-by-side courts, so it can be dragged (RTC-04).</param>
 	/// <param name="CutTop">A Closed block covers the booking's start, so the block starts below it.</param>
 	/// <param name="CutBottom">A Closed block covers the booking's end, so the block ends above it.</param>
@@ -135,7 +135,7 @@ public static class CourtSchedule
 
 				blocks.Add( new Block( columns[ k ] + 2, columns[ run ] + 3, row, rowEnd, Kind( first.Type ), first.Title, first.Who, times, first.Repeats,
 					says.ContainsKey( first.BookingId ) ? first.BookingId : null, says.GetValueOrDefault( first.BookingId ), drags.Contains( first.BookingId ) && !cutTop && !cutBottom, Names: staff && names && first.DropIn,
-						Ended: staff && today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ),
+						Ended: today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ),
 						CutTop: cutTop, CutBottom: cutBottom, Covered: covered, Attend: first.Attend, AttendId: first.Attend is null ? null : first.BookingId, AttendCounts: first.AttendCounts, Menu: first.Menu, CancelCounts: first.CancelCounts, BallMachine: first.BallMachine, Call: call is not null && first.DropIn ) );
 				k = run + 1;
 			}

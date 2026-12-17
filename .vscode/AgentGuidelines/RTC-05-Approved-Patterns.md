@@ -298,7 +298,7 @@ Each pattern below is approved; build anything like it the same way and ask befo
 
 ## 45. Court display: a full-screen page drawn from JSON
 - A page that fits itself to the screen is drawn by script from JSON (initial and `Refresh` every 2 minutes), not server HTML with mirrored templates.
-- Public data only (`PublicBookingView`, without players' names), no sign-in; the clock is the club's server time. `?date=`/`?at=` previews only for Bookings staff.
+- `PublicBookingView` plus reservation and private lesson players' names, behind the Bookings policy; the clock is the club's server time. `?date=`/`?at=` previews.
 
 **Files:** `Pages/Courts/Display.cshtml(.cs)`, `Pages/Courts/Services/CourtDisplay.cs`, `Scripts/court-display.ts`
 

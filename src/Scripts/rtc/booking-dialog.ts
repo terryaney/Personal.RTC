@@ -1901,7 +1901,7 @@ export function startBookingDialog(): void {
 		const open = target.closest<HTMLElement>( "[data-open-booking]" )
 			?? ( record || target.closest( "button, a" ) ? null : target.closest( ".rtc-bk" )?.querySelector<HTMLElement>( ".rtc-bk-edit[data-open-booking]" ) ?? null );
 		const quick = target.closest<HTMLElement>( "[data-book-start]" );
-		const cell = target.closest<HTMLElement>( "[data-bookable] .rtc-cg-cell[data-start]" );
+		const cell = target.closest<HTMLElement>( "[data-bookable=true] .rtc-cg-cell[data-start]" );
 		const limit = member && ( quick || cell ) ? board?.dataset.bookLimit : undefined;
 
 		if ( reschedule && !dateRequest && !saving ) {
@@ -1929,7 +1929,7 @@ export function startBookingDialog(): void {
 	// Home's 60/90-Min lines link here with ?book=start&minutes=length.
 	const params = new URLSearchParams( location.search );
 	const bookAt = params.get( "book" );
-	if ( bookAt !== null && board?.dataset.bookable ) {
+	if ( bookAt !== null && board?.dataset.bookable === "true" ) {
 		const minutes = Number( params.get( "minutes" ) ) || null;
 		params.delete( "book" );
 		params.delete( "minutes" );

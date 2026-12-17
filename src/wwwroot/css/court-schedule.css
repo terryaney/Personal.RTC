@@ -160,6 +160,10 @@
 	color: #e3e8f0;
 }
 
+.rtc-bk.is-ended {
+	opacity: .45;
+}
+
 .rtc-bk--pending {
 	z-index: 2;
 	border-style: dashed dashed dashed solid;

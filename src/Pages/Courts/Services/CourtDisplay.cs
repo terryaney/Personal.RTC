@@ -5,13 +5,13 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>The Court display (RTC-04): today's courts for a monitor at the desk, each as open and booked stretches from opening to close, labelled with no players' names.</summary>
+/// <summary>The Court display (RTC-04): today's courts for a monitor at the desk, each as open and booked stretches from opening to close, with the players on reservations and private lessons and every PCT group's name.</summary>
 public static class CourtDisplay
 {
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Kind">"open"; a booking's "member", "pct", "class", "private" or "closed"; or "closed" between two of the day's open ranges.</param>
 	/// <param name="Title">Null while open.</param>
-	/// <param name="Who">Lines under the title: "with {instructor}" or a Closed court's reason; never players' names. Empty with none.</param>
+	/// <param name="Who">Lines under the title: a reservation's or lesson's players, "with {instructor}", or a Closed court's reason. Empty with none.</param>
 	/// <param name="Display">A class's Court Display line; null otherwise.</param>
 	/// <param name="Booking">The booking, so the script can tell when what's on now changes; null when not booked.</param>
 	public sealed record Part( int Start, int End, string Kind, string? Title, IReadOnlyList<string> Who, string? Display, int? Booking );
@@ -39,6 +39,15 @@ public static class CourtDisplay
 		var hours = await SiteHours.LoadAsync( db, today, today.AddDays( HomeHero.LookAheadDays ) );
 		var next = HomeHero.NextOpen( hours, site.Id, today ) is { } date ? hours.For( site.Id, date ) : null;
 
+		var players = await db.Bookings.AsNoTracking()
+			.Where( b => b.SiteId == site.Id && b.Date == today && ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson ) )
+			.Select( b => new { b.Id, Names = b.Players.OrderBy( p => p.Sort ).Select( p => p.Member.FirstName + " " + p.Member.LastName ).ToList() } )
+			.ToDictionaryAsync( b => b.Id, b => string.Join( ", ", b.Names ) );
+		var groups = await db.Bookings.AsNoTracking()
+			.Where( b => b.SiteId == site.Id && b.Date == today && b.Type == BookingType.Pct && b.PctGroup != null )
+			.Select( b => new { b.Id, b.PctGroup!.Name } )
+			.ToDictionaryAsync( b => b.Id, b => b.Name );
+
 		var ranges = day.Hours.Ranges.Select( r => ( Opens: Minutes( r.Opens ), Closes: Minutes( r.Closes ) ) ).ToList();
 		var opens = ranges.Count == 0 ? 0 : ranges.Min( r => r.Opens );
 		var closes = ranges.Count == 0 ? 0 : ranges.Max( r => r.Closes );
@@ -52,12 +61,12 @@ public static class CourtDisplay
 			closes,
 			day.Hours.IsOpen ? null : day.Hours.InSeason ? "Closed Today" : "Closed for the Season",
 			NextText( next, today ),
-			[ .. day.Courts.Select( number => new Court( number, Parts( day.Bookings.Where( b => b.Court == number ), ranges ) ) ) ]
+			[ .. day.Courts.Select( number => new Court( number, Parts( day.Bookings.Where( b => b.Court == number ), ranges, players, groups ) ) ) ]
 		);
 	}
 
 	/// <returns>The court's day from opening to close: its bookings, open time between them, and "closed" between two open ranges.</returns>
-	private static List<Part> Parts( IEnumerable<PublicBookingView> bookings, List<(int Opens, int Closes)> ranges )
+	private static List<Part> Parts( IEnumerable<PublicBookingView> bookings, List<(int Opens, int Closes)> ranges, Dictionary<int, string> players, Dictionary<int, string> groups )
 	{
 		var parts = new List<Part>();
 		var booked = bookings.OrderBy( b => b.Start ).ToList();
@@ -73,7 +82,7 @@ public static class CourtDisplay
 				var start = Math.Max( Minutes( b.Start ), from );
 				var end = Math.Min( Minutes( b.End ), to );
 				if ( start > at ) parts.Add( Open( at, start ) );
-				parts.Add( new Part( start, end, CourtSchedule.Kind( b.Type ), b.Label, Who( b ), b.Display, b.BookingId ) );
+				parts.Add( new Part( start, end, CourtSchedule.Kind( b.Type ), groups.GetValueOrDefault( b.BookingId ) ?? b.Label, Who( b, players.GetValueOrDefault( b.BookingId ) ), b.Display, b.BookingId ) );
 				at = Math.Max( at, end );
 			}
 
@@ -85,9 +94,10 @@ public static class CourtDisplay
 		static Part Open( int start, int end ) => new( start, end, "open", null, [], null, null );
 	}
 
-	private static List<string> Who( PublicBookingView b )
+	private static List<string> Who( PublicBookingView b, string? players )
 	{
 		var who = new List<string>();
+		if ( !string.IsNullOrEmpty( players ) ) who.Add( players );
 		if ( b.Instructor is not null ) who.Add( $"with {b.Instructor}" );
 		if ( b.Reason is not null ) who.Add( b.Reason );
 

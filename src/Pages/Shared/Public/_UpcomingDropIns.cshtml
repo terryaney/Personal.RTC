@@ -4,8 +4,14 @@
 @if ( Model.Items.Count > 0 )
 {
 	var site = new { site = Model.SiteCode };
-	<div class="rtc-di" role="region" aria-label="Upcoming drop-ins">
-		<div class="rtc-av-h">Upcoming Drop Ins</div>
+	<div class="rtc-di" role="region" aria-label="@Model.Title">
+		<div class="rtc-di-head">
+			<div class="rtc-av-h">@Model.Title</div>
+			@if ( Model.Call is { } call )
+			{
+				<a class="rtc-di-call" href="@call" aria-label="Call to Attend a drop-in">Call to Attend<svg class="rtc-i-phone" aria-hidden="true"><use href="#rtc-i-phone" /></svg></a>
+			}
+		</div>
 		<ul>
 			@foreach ( var item in Model.Items )
 			{
@@ -34,10 +40,6 @@
 							_ => ( "I Am Coming", "rtc-i-join" )
 						};
 						<button type="button" class="rtc-di-act" data-attend="@item.BookingId" data-attend-url="@Url.Page( "/Courts/Index", "Attend", site )" data-attend-state="@attend" data-attend-title="@item.Title" data-attend-times="@item.Times" data-attend-counts="@( item.AttendCounts ? "1" : "0" )" disabled="@( attend == MemberBookings.AttendFull )" aria-label="@label: @say" title="@label"><svg class="@icon" aria-hidden="true"><use href="#@icon" /></svg></button>
-					}
-					else if ( Model.Call is { } call )
-					{
-						<a class="rtc-di-act" href="@call" aria-label="Call the desk: @say" title="Call the Desk"><svg class="rtc-i-phone" aria-hidden="true"><use href="#rtc-i-phone" /></svg></a>
 					}
 				</li>
 			}

@@ -16,12 +16,14 @@ public static class WeekStrip
 	/// <param name="NextHref">Monday of the week after; null when this week holds the last day that can be picked.</param>
 	public sealed record View( IReadOnlyList<Day> Days, string? PreviousHref, string? NextHref );
 
-	/// <param name="windowDays">How many days past today the public can pick (<see cref="Site.BookingWindowDays"/>).</param>
+	/// <returns>The last day members and the public can see; members book only within <see cref="Site.BookingWindowDays"/>.</returns>
+	public static DateOnly PublicLastDate( DateOnly today ) => today.AddMonths( 1 );
+
 	/// <param name="staff">Staff can pick any day, before today too.</param>
-	public static View For( string siteCode, DateOnly selected, DateOnly today, int windowDays, bool staff = false, string? view = null )
+	public static View For( string siteCode, DateOnly selected, DateOnly today, bool staff = false, string? view = null )
 	{
 		var first = staff ? FirstDate : today;
-		var last = staff ? LastDate : today.AddDays( windowDays );
+		var last = staff ? LastDate : PublicLastDate( today );
 		var monday = Monday( selected );
 		string Link( DateOnly date ) => Path( siteCode, date, today, view );
 		string? Href( DateOnly date ) => date < first || date > last ? null : Link( date );

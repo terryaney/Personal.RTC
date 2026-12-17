@@ -1236,6 +1236,39 @@ li:first-child > .rtc-menu-group {
 	border-top: 1px solid var(--rtc-line);
 }
 
+.rtc-di-head {
+	display: flex;
+	align-items: center;
+	gap: .4rem;
+	margin-bottom: .2rem;
+}
+
+.rtc-di-head .rtc-av-h {
+	margin-bottom: 0;
+}
+
+a.rtc-di-call {
+	display: inline-flex;
+	align-items: center;
+	gap: .3rem;
+	margin-left: auto;
+	font-size: .82rem;
+	font-weight: 700;
+	padding: .2rem .4rem;
+	line-height: 1;
+	color: var(--rtc-navy);
+	text-decoration: none;
+	border: 1px solid transparent;
+}
+
+a.rtc-di-call:hover,
+a.rtc-di-call:focus-visible {
+	color: #fff;
+	text-decoration: none;
+	background: var(--rtc-navy);
+	border-color: var(--rtc-navy);
+}
+
 .rtc-di ul {
 	margin: 0;
 	padding: 0;
@@ -6095,11 +6128,11 @@ a.rtc-wk-step:hover {
 }
 
 /* An open slot on the staff Full Schedule opens the dialog on that court and time */
-[data-bookable] .rtc-cg-cell {
+[data-bookable=true] .rtc-cg-cell {
 	cursor: pointer;
 }
 
-[data-bookable] .rtc-cg-cell:hover {
+[data-bookable=true] .rtc-cg-cell:hover {
 	background: var(--rtc-blue-tint);
 }
 

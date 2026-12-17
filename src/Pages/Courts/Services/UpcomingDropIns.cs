@@ -1,8 +1,9 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>Upcoming Drop Ins under the 60/90-Min lines on Home's hero and Court Availability: a shortcut to a day's drop-in classes that haven't ended, and for staff the ended ones too.</summary>
+/// <summary>The drop-in list under the 60/90-Min lines on Home's hero and Court Availability: Upcoming Drop Ins for members and the public, Today's Drop Ins for staff.</summary>
 public static class UpcomingDropIns
 {
 	/// <param name="Day">"Sun".</param>
@@ -15,17 +16,66 @@ public static class UpcomingDropIns
 
 	/// <param name="Call">The public's phone icon, the site's <c>tel:</c> link; null for staff and members.</param>
 	/// <param name="SiteCode">Each icon carries its site's URLs, so Home's one dialog serves both sites.</param>
-	public sealed record View( string SiteCode, IReadOnlyList<Item> Items, string? Call );
+	/// <param name="Title">"Upcoming Drop Ins", or "Today's Drop Ins" for staff.</param>
+	public sealed record View( string SiteCode, IReadOnlyList<Item> Items, string? Call, string Title );
 
-	/// <param name="items">The schedule's items for whoever is looking (staff, member or public).</param>
-	/// <param name="names">Staff who may record who showed up today: ended drop-ins stay listed.</param>
-	public static IReadOnlyList<Item> For( CourtDay day, IReadOnlyList<CourtSchedule.Item> items, TimeOnly now, bool names )
+	/// <summary>Members and the public see at most this many upcoming drop-ins.</summary>
+	public const int Shown = 4;
+
+	/// <summary>Members and the public see drop-ins starting within this many days of now.</summary>
+	public const int AheadDays = 7;
+
+	public const string UpcomingTitle = "Upcoming Drop Ins";
+	public const string TodayTitle = "Today's Drop Ins";
+
+	/// <returns>Staff: every drop-in class at the site today, ended ones too, each offering Record Who Showed Up.</returns>
+	public static async Task<View> TodayAsync( RtcDbContext db, Site site, DateTime now )
+	{
+		var day = await CourtDay.LoadAsync( db, site, DateOnly.FromDateTime( now ) );
+
+		return new View( site.Code, For( day, CourtSchedule.Public( day ), null, null, true ), null, TodayTitle );
+	}
+
+	/// <param name="member">A signed-in member (not staff): each class offers I Am Coming or I Have to Cancel; null for the public.</param>
+	/// <param name="call">The public's phone icon; null for members.</param>
+	/// <returns>The next <see cref="Shown"/> drop-in classes at the site that haven't started and start within <see cref="AheadDays"/>, soonest first.</returns>
+	public static async Task<View> UpcomingAsync( RtcDbContext db, Site site, DateTime now, MemberBookings.Status? member, string? call )
+	{
+		var today = DateOnly.FromDateTime( now );
+		var time = TimeOnly.FromDateTime( now );
+		var last = today.AddDays( AheadDays );
+
+		var dates = await db.Bookings.AsNoTracking()
+			.Where( b => b.SiteId == site.Id && !b.MovedInside && b.Type == BookingType.Program && b.SiteProgram != null && b.SiteProgram.RecordDropInNames
+				&& b.Date >= today && b.Date <= last && ( b.Date > today || b.Start > time ) && ( b.Date < last || b.Start < time ) )
+			.Select( b => b.Date )
+			.Distinct()
+			.OrderBy( d => d )
+			.ToListAsync();
+
+		var shown = new List<Item>();
+
+		foreach ( var date in dates )
+		{
+			var day = await CourtDay.LoadAsync( db, site, date );
+			var items = member is null ? CourtSchedule.Public( day ) : await MemberBookings.ItemsAsync( db, day, site, member, now );
+			shown.AddRange( For( day, items, date == today ? time : null, date == last ? time : null, false ) );
+			if ( shown.Count >= Shown ) break;
+		}
+
+		return new View( site.Code, [ .. shown.Take( Shown ) ], call, UpcomingTitle );
+	}
+
+	/// <param name="after">Leaves out classes starting at or before it; null for none.</param>
+	/// <param name="before">Leaves out classes starting at or after it; null for none.</param>
+	/// <param name="names">Staff: each class offers Record Who Showed Up.</param>
+	private static IReadOnlyList<Item> For( CourtDay day, IReadOnlyList<CourtSchedule.Item> items, TimeOnly? after, TimeOnly? before, bool names )
 	{
 		var players = day.Bookings.Where( b => b.DropIn ).GroupBy( b => b.BookingId ).ToDictionary( g => g.Key, g => g.First() );
 
 		return [ .. items.Where( i => i.DropIn ).GroupBy( i => i.BookingId )
 			.Select( g => ( First: g.First(), Start: g.Min( i => i.Start ), End: g.Max( i => i.End ) ) )
-			.Where( b => names || b.End > now )
+			.Where( b => ( after is null || b.Start > after ) && ( before is null || b.Start < before ) )
 			.OrderBy( b => b.Start ).ThenBy( b => b.First.Title )
 			.Select( b => new Item(
 				b.First.BookingId,

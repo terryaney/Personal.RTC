@@ -147,7 +147,7 @@ export function startCourtSelect( open: ( courts: number[], start: number, minut
 	};
 
 	document.addEventListener( "pointerdown", e => {
-		const cell = ( e.target as Element ).closest<HTMLElement>( "[data-bookable] .rtc-cg-cell[data-start]" );
+		const cell = ( e.target as Element ).closest<HTMLElement>( "[data-bookable=true] .rtc-cg-cell[data-start]" );
 		if ( !cell || select || phone.matches || e.pointerType !== "mouse" || e.button !== 0 ) return;
 
 		e.preventDefault();

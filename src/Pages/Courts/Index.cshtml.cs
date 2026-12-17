@@ -68,7 +68,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	public bool ShowsSchedule => View != OpenView;
 	public DateOnly Today { get; private set; }
 	public DateOnly FirstDate => Staff ? WeekStrip.FirstDate : Today;
-	public DateOnly LastDate => Staff ? WeekStrip.LastDate : Today.AddDays( BookingWindowDays );
+	public DateOnly LastDate => Staff ? WeekStrip.LastDate : WeekStrip.PublicLastDate( Today );
 
 	public WeekStrip.View Week { get; private set; } = null!;
 
@@ -82,7 +82,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 
 	public CourtSchedule.View? Schedule { get; private set; }
 
-	/// <summary>Upcoming Drop Ins under the 60/90-Min lines, for the day shown: today's not yet ended, any later day's, and for staff who may record names a past day's; null otherwise.</summary>
+	/// <summary>Under the 60/90-Min lines whatever day is shown: Upcoming Drop Ins, or Today's Drop Ins for staff.</summary>
 	public UpcomingDropIns.View? DropIns { get; private set; }
 
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
@@ -427,24 +427,19 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		Courts = counts.GetValueOrDefault( row.Id );
 		Date = chosen;
 		IsToday = chosen == today;
-		CanBook = Staff ? BookingDialog.CanChange( chosen, now, IsAdmin ) : Member is { SiteMember: true };
+		CanBook = Staff ? BookingDialog.CanChange( chosen, now, IsAdmin ) : Member is { SiteMember: true } && chosen <= today.AddDays( row.BookingWindowDays );
 		View = view?.ToLowerInvariant() switch { OpenView => OpenView, ScheduleView => ScheduleView, _ => null };
 		Lines = chosen < today && !CanBook ? new Availability.Lines( [], CanBook ) : new Availability.Lines( Availability.Columns( day, from ), CanBook );
 
 		if ( !day.Hours.Ranges.Any( r => r.Closes > from ) ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
 
-		var names = Staff && BookingDialog.CanRecord( chosen, now, IsAdmin );
-		var listsDropIns = chosen >= today || names;
-		var items = ShowsSchedule || listsDropIns
-			? Staff ? await StaffBookings.ListAsync( db, row.Id, chosen )
-				: Member is { } member ? await MemberBookings.ItemsAsync( db, day, row, member, now )
-				: CourtSchedule.Public( day )
-			: [];
-
-		if ( listsDropIns ) DropIns = new UpcomingDropIns.View( row.Code, UpcomingDropIns.For( day, items, IsToday ? timeOfDay : TimeOnly.MinValue, names ), Staff || Member is not null ? null : Site.PhoneHref );
+		DropIns = Staff ? await UpcomingDropIns.TodayAsync( db, row, now ) : await UpcomingDropIns.UpcomingAsync( db, row, now, Member, Member is null ? Site.PhoneHref : null );
 
 		if ( ShowsSchedule )
 		{
+			var items = Staff ? await StaffBookings.ListAsync( db, row.Id, chosen )
+				: Member is { } member ? await MemberBookings.ItemsAsync( db, day, row, member, now )
+				: CourtSchedule.Public( day );
 			var earliest = Member is not null && IsToday ? BookingDialog.CurrentSlot( now ) : (int?)null;
 			Schedule = CourtSchedule.For( day, items, IsToday ? timeOfDay : null, Staff, Staff && CanBook, earliest, Staff && BookingDialog.CanRecord( chosen, now, IsAdmin ), today, Member is not null, Staff || Member is not null ? null : Site.PhoneHref );
 		}
@@ -464,7 +459,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 			CanCloseNow = !CanReopen && day.Hours.Ranges.Any( r => r.Closes > TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( BookingDialog.CurrentSlot( now ) ) ) );
 			RainPlanOn = row.Code == Admin.AdminSite.Indoor && await RainPlanQuery( db, today ).AnyAsync();
 		}
-		Week = WeekStrip.For( row.Code, chosen, today, row.BookingWindowDays, Staff, View );
+		Week = WeekStrip.For( row.Code, chosen, today, Staff, View );
 
 		return true;
 	}

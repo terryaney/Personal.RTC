@@ -13,7 +13,7 @@
 		: Url.Page( "/Courts/Index", "Refresh", new { site = site.Code, date = refreshDate, view = Model.View } );
 
 	ViewData[ "Title" ] = $"{site.ShortName} Court Availability";
-	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the next {Model.BookingWindowDays} days.";
+	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the coming month.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Courts;
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Booking Details", Url.Page( "/Admin/BookingDetails/Index", new { site = site.Code } )! );
 	ViewData[ PublicLayout.CourtClosureViewData ] = Model.CanCloseNow ? "Close Now" : Model.CanReopen ? "Reopen" : null;
@@ -83,7 +83,7 @@
 			</div>
 		</div>
 
-		<div class="rtc-court-board" data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : null )" data-book-limit="@Model.LimitText">
+		<div class="rtc-court-board" data-court-board="@refresh" data-bookable="@( Model.CanBook ? "true" : "false" )" data-book-limit="@Model.LimitText">
 			<p class="rtc-callout rtc-callout--info fw-semibold" role="status" data-court-closed hidden="@( Model.Closed is null )">@Model.Closed</p>
 			@if ( Model.Staff && Model.ShowsSchedule )
 			{
