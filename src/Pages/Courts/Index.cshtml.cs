@@ -10,7 +10,7 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Courts;
 
-public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSender email, IOptionsMonitor<RtcOptions> options ) : PageModel
+public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox email, IOptionsMonitor<RtcOptions> options ) : PageModel
 {
 	public const string ScheduleView = "schedule";
 	public const string OpenView = "open";
@@ -21,6 +21,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberBookings.Mine> Mine, UpcomingDropIns.View? DropIns );
 
 	public sealed record ConfirmInput( int BookingId );
+
+	public sealed record HoldInput( int BookingId, bool Saved, IReadOnlyList<BookingEmails.Paused>? Paused );
 
 	/// <param name="Coming">I Am Coming; false is I Have to Cancel.</param>
 	public sealed record AttendInput( int BookingId, bool Coming );
@@ -144,6 +146,27 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, IEmailSende
 		var chosen = DateOnly.TryParseExact( date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed ) ? parsed : DateOnly.FromDateTime( now );
 
 		return new JsonResult( await BookingDialog.LoadAsync( db, row, chosen, now ) );
+	}
+
+	/// <summary>Staff's Edit Booking opened: its booking's emails wait while it's open.</summary>
+	public async Task<IActionResult> OnPostHoldAsync( string site, [FromBody] ConfirmInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input is null ) return BadRequest();
+		if ( await SiteAsync( site ) is null ) return NotFound();
+
+		return new JsonResult( await BookingEmails.PauseAsync( db, input.BookingId, ClubTime.Now( time ) ) );
+	}
+
+	/// <summary>Staff's Edit Booking closed, saved or not.</summary>
+	public async Task<IActionResult> OnPostUnholdAsync( string site, [FromBody] HoldInput? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input?.Paused is null ) return BadRequest();
+		if ( await SiteAsync( site ) is null ) return NotFound();
+
+		if ( await BookingEmails.ResumeAsync( db, input.BookingId, input.Paused, input.Saved, ClubTime.Now( time ) ) ) email.Wake();
+		return new NoContentResult();
 	}
 
 	/// <summary>The Players picker's search, busiest first.</summary>

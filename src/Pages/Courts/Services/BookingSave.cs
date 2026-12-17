@@ -83,7 +83,7 @@ public static class BookingSave
 	/// <param name="email">Emails the Reservation players a Closed booking cancels or shortens.</param>
 	/// <param name="account">The staff member for audit rows, as <see cref="BookingAudits.Account"/> words it; null uses <paramref name="staff"/>.</param>
 	/// <param name="byMember">The signed-in member saving their own reservation (<see cref="MemberBooking.SaveAsync"/> checks it first); null for staff, whose save confirms a member's booking.</param>
-	public static async Task<Result> SaveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null )
+	public static async Task<Result> SaveAsync( RtcDbContext db, EmailOutbox email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null )
 	{
 		Booking? existing = null;
 		DateOnly date;
@@ -310,7 +310,7 @@ public static class BookingSave
 		try
 		{
 			var closing = effects.Count > 0 ? BookingClose.Describe( effects ) : null;
-			if ( effects.Count > 0 ) BookingEmails.Closure( outbox, effects, details.Reason! );
+			if ( effects.Count > 0 ) outbox.Closure( effects, details.Reason! );
 			if ( effects.Count > 0 ) await BookingClose.ApplyAsync( db, effects, staff, who, details.Reason!, now );
 
 			if ( existing is not null )
@@ -343,11 +343,12 @@ public static class BookingSave
 			else db.BookingAudits.Add( BookingAudits.Created( [ booking, .. created ], who, now ) );
 
 			await db.SaveChangesAsync();
-			await transaction.CommitAsync();
 
 			var by = byMember is { } self && members.TryGetValue( self, out var actor ) ? $"{actor.FirstName} {actor.LastName}" : null;
-			BookingEmails.Saved( outbox, emailed, BookingEmails.Take( booking ), by );
-			await outbox.SendAsync();
+			outbox.Saved( booking.Id, emailed, BookingEmails.Take( booking ), by );
+			await outbox.HoldAsync();
+			await db.SaveChangesAsync();
+			await transaction.CommitAsync();
 
 			var done = Done( now, date, input, type, details, ballMachine, stretches, lines, added, closing, RepeatFacts( series ) );
 			if ( movedFrom is not null ) done = done with { Facts = [ .. done.Facts, new Fact( "Moved From", [ movedFrom ] ) ] };
@@ -533,7 +534,7 @@ public static class BookingSave
 	/// <param name="byClosure">Cancelled because a closure left it outside open hours.</param>
 	/// <param name="email">Emails each Reservation player; null sends none.</param>
 	/// <param name="by">The member cancelling their own reservation; null for staff.</param>
-	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, BookingRepeat.Scope scope, string staff, DateTime now, bool admin, string? account = null, string? reason = null, bool byClosure = false, IEmailSender? email = null, string? by = null, string? bcc = null )
+	public static async Task<Deleted> DeleteAsync( RtcDbContext db, Site site, int id, BookingRepeat.Scope scope, string staff, DateTime now, bool admin, string? account = null, string? reason = null, bool byClosure = false, EmailOutbox? email = null, string? by = null, string? bcc = null )
 	{
 		if ( reason?.Trim().Length > ReasonLimit ) return new Deleted( $"Keep the reason to {ReasonLimit} characters or fewer.", null );
 
@@ -562,11 +563,14 @@ public static class BookingSave
 		var message = $"Deleted: {Say( booking )}, {Long( booking.Date )}{more}.";
 
 		var outbox = email is null ? null : new BookingEmails.Outbox( db, email, site, now, bcc );
-		if ( outbox is not null ) foreach ( var row in rows ) BookingEmails.Deleted( outbox, row, reason, byClosure, by );
+		if ( outbox is not null ) foreach ( var row in rows ) outbox.Deleted( row, reason, byClosure, by );
 
+		// The holds are read and written under one write lock, so the outbox can't release one between.
+		await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
 		await BookingAudits.RemoveAsync( db, rows );
+		if ( outbox is not null ) await outbox.HoldAsync();
 		await db.SaveChangesAsync();
-		if ( outbox is not null ) await outbox.SendAsync();
+		if ( transaction is not null ) await transaction.CommitAsync();
 
 		return new Deleted( null, message );
 	}
@@ -621,7 +625,7 @@ public static class BookingSave
 
 	/// <summary>Record Who Showed Up: replaces one drop-in class date's names. Staff may on the class day and the day after, Admin on any day.</summary>
 	/// <param name="account">The staff member for an audit row, as <see cref="BookingAudits.Account"/> words it.</param>
-	public static async Task<Result> RecordNamesAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, string account, DateTime now, bool admin, IEmailSender? email = null )
+	public static async Task<Result> RecordNamesAsync( RtcDbContext db, Site site, AttendanceInput input, string staff, string account, DateTime now, bool admin, EmailOutbox? email = null )
 	{
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var booking = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
@@ -637,14 +641,15 @@ public static class BookingSave
 		booking.UpdatedAt = now;
 		booking.UpdatedBy = staff;
 		await db.SaveChangesAsync();
-		await transaction.CommitAsync();
 
 		if ( email is not null )
 		{
 			var outbox = new BookingEmails.Outbox( db, email, site, now );
-			BookingEmails.Attendance( outbox, emailed, BookingEmails.Take( booking ) );
-			await outbox.SendAsync();
+			outbox.Attendance( booking.Id, emailed, BookingEmails.Take( booking ) );
+			await outbox.HoldAsync();
+			await db.SaveChangesAsync();
 		}
+		await transaction.CommitAsync();
 
 		return new Result( null, null, Describe( booking, now ) );
 	}

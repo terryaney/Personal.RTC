@@ -244,6 +244,41 @@ erDiagram
     string GroupProgramInstructor
     json Details "record named by Kind"
   }
+  EmailHold {
+    int Id PK
+    int SiteId "no FK"
+    int BookingId "no FK; unique with MemberId"
+    int MemberId "no FK"
+    string Flow "Booking, DropIn"
+    json Before "Snapshot as the member last heard; null for new"
+    json After "Snapshot now; null once deleted"
+    string By "member who made the change"
+    string Reason
+    bool ByClosure
+    string Bcc
+    string Root "site address for links"
+    datetime ChangedAt
+    datetime HoldUntil
+  }
+  OutboxEmail {
+    int Id PK
+    int SiteId "no FK"
+    int BookingId "no FK"
+    int MemberId "no FK"
+    string Kind "NotificationKind"
+    string To
+    string ToName
+    string Bcc
+    string Subject
+    string Text
+    string Html
+    string Status "Pending, Sent, Failed"
+    int Attempts
+    datetime NextTry
+    string LastError
+    datetime CreatedAt
+    datetime SentAt
+  }
 ```
 
 ### Members, memberships and PCT groups
@@ -551,6 +586,8 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | `BookingSlot` | The backstop: one row per court per half hour, unique on (`CourtId`, `Date`, `Slot`), written with each segment and removed when the booking stops holding the court. Two bookings can never hold the same half hour even if the conflict check is bypassed |
 | `BookingPlayer` | `RateCents` is copied when booked so a later price change doesn't rewrite past reports: cents per court hour, per program visit, or the full private lesson before splitting by student count. A player's share is `RateCents` × hours × courts ÷ players. "Busiest first" is a query, not a column. `MemberAddedAt` is set only when a member adds themselves to a drop-in online |
 | `BookingAudit` | One row per booking delete or charge reduction, with no foreign keys; readable with SQLite's `json_extract` |
+| `EmailHold` | A booking email waiting `BookingEmails.Hold` (2 minutes) for further changes, one row per booking and member, written in the same save as the change. Each further change emailing that member updates `After` and restarts the wait; `Before` stays as the member last heard it. When due, `EmailOutbox` turns it into the `OutboxEmail` rows for what changed between the two (none when nothing did, or a booking made and deleted), then deletes it. Shutdown releases every hold at once. No foreign keys: it outlives a deleted booking to send its Cancelled |
+| `OutboxEmail` | One booking email to one member, written Pending and sent by `EmailOutbox` (a background service polling every 15 seconds). A failed send is tried once more a minute later, then marked Failed for the Booking Emails report's Retry. `NextTry` is pushed 5 minutes out while sending, so a second process skips it. Sent and Failed rows are deleted after 60 days. Sign-in codes don't use it |
 
 ### Content and files
 | Table | Notes |
@@ -580,6 +617,7 @@ A brochure draft is a whole copy of the database, `rtc.draft.{site}.db` beside `
   - A schedule's sessions can't overlap; checked on the schedule's Save.
 - **Keys:** levels "L", schedules "S", special days "D", each followed by `SiteProgram.NextKey`, which only goes up, so a key is never reused. Keys never change once saved; bookings point at them.
 - **`CourtRate.Windows`:** `[{ Days, From, Until }]`, `Days` a `RateDays` flags value.
+- **`EmailHold.Before` and `After`:** a `BookingEmails.Snapshot`: `{ date, start, end, courts, ballMachine, players: [{ memberId, name, firstName, email, phone }], type, title, instructor }`, minutes after midnight, enums as names.
 - **`BookingAudit.Details`:** a record named by its `Kind`: `DeletedBooking` (players, ball machines, ball machine paid), `DeletedSeries` (count, first, last, players once each, ball machines) or `ChargeReduced` (a list of reductions, each a kind, player, before and after). `BookingAuditDetails` in `Data/Models/BookingAudit.cs` has the fields.
 
 ## Import mapping

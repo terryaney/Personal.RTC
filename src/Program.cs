@@ -19,6 +19,8 @@ builder.Services.AddSingleton<SmtpEmailSender>();
 builder.Services.AddSingleton<QueuedEmailSender>();
 builder.Services.AddSingleton<IEmailSender>( sp => sp.GetRequiredService<QueuedEmailSender>() );
 builder.Services.AddHostedService( sp => sp.GetRequiredService<QueuedEmailSender>() );
+builder.Services.AddSingleton<EmailOutbox>();
+builder.Services.AddHostedService( sp => sp.GetRequiredService<EmailOutbox>() );
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<TimeProvider, PreviewClock>();
 builder.Services.Configure<RouteOptions>( options =>

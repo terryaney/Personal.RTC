@@ -47,6 +47,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<BookingSlot> BookingSlots => Set<BookingSlot>();
 	public DbSet<BookingPlayer> BookingPlayers => Set<BookingPlayer>();
 	public DbSet<BookingAudit> BookingAudits => Set<BookingAudit>();
+	public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
+	public DbSet<EmailHold> EmailHolds => Set<EmailHold>();
 
 	/// <summary>Booking changes may save without a <see cref="BookingAudit"/> row: the importer and test tools.</summary>
 	public bool AuditExempt { get; set; }
@@ -108,6 +110,8 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<RateDays>().HaveConversion<string>();
 		configurationBuilder.Properties<RepeatFrequency>().HaveConversion<string>();
 		configurationBuilder.Properties<NotificationKind>().HaveConversion<string>();
+		configurationBuilder.Properties<OutboxStatus>().HaveConversion<string>();
+		configurationBuilder.Properties<EmailFlow>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -247,6 +251,18 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 					details => details
 				)
 			);
+		} );
+
+		modelBuilder.Entity<OutboxEmail>( b =>
+		{
+			b.HasIndex( e => new { e.Status, e.NextTry } );
+			b.HasIndex( e => e.CreatedAt );
+		} );
+
+		modelBuilder.Entity<EmailHold>( b =>
+		{
+			b.HasIndex( h => new { h.BookingId, h.MemberId } ).IsUnique();
+			b.HasIndex( h => h.HoldUntil );
 		} );
 
 		modelBuilder.Entity<BookingSeries>( b =>

@@ -8,7 +8,7 @@ using Rtc.Web.Pages.Admin.Forms;
 namespace Rtc.Web.Pages.Admin.Seasons;
 
 /// <summary>One exception to a season's hours; always saved to live, even while the site has a draft (<see cref="SiteSections.LivePages"/>).</summary>
-public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time, IEmailSender email ) : PageModel
+public sealed class ScheduleExceptionModel( RtcDbContext db, TimeProvider time, EmailOutbox email ) : PageModel
 {
 	public const string PageName = "/Admin/Seasons/ScheduleException";
 	public const string AddHeading = "Add Schedule Exception";

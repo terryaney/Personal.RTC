@@ -54,7 +54,7 @@ public static class OutsideHours
 	/// <summary>Deletes each booking, one date each, with an audit row naming the closure.</summary>
 	/// <param name="from">The season's or exception's name.</param>
 	/// <returns>A message for the page, and the problems when some couldn't be cancelled.</returns>
-	public static async Task<(string Message, string? Problem)> CancelAsync( RtcDbContext db, IEmailSender email, Site site, IReadOnlyList<Row> rows, string staff, string account, DateTime now, bool admin, string from )
+	public static async Task<(string Message, string? Problem)> CancelAsync( RtcDbContext db, EmailOutbox email, Site site, IReadOnlyList<Row> rows, string staff, string account, DateTime now, bool admin, string from )
 	{
 		var problems = 0;
 

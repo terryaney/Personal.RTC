@@ -8,7 +8,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Seasons;
 
-public sealed class SeasonModel( RtcDbContext db, TimeProvider time, IEmailSender email ) : PageModel
+public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox email ) : PageModel
 {
 	public const string AddHeading = "Add Season";
 	public const string EditHeading = "Edit Season";

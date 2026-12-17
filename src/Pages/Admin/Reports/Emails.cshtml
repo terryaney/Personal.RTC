@@ -1,0 +1,130 @@
+@page "/admin/{site:adminclub}/reports/emails"
+@model Rtc.Web.Pages.Admin.Reports.EmailsModel
+@using Rtc.Web.Pages.Admin.Reports
+@{
+	ViewData[ "Title" ] = EmailsModel.Title;
+}
+<form method="get" class="row g-3 align-items-end mb-4">
+	<div class="col-sm-auto">
+		<label class="form-label" for="email-status">Status</label>
+		<select class="form-select" id="email-status" name="status">
+			<option value="">All</option>
+			<option value="@EmailsModel.HeldStatus" selected="@Model.HeldOnly">@EmailsModel.HeldStatus</option>
+			@foreach ( var status in Enum.GetValues<OutboxStatus>() )
+			{
+				<option value="@status" selected="@( status.ToString() == Model.StatusName )">@status</option>
+			}
+		</select>
+	</div>
+	<div class="col-sm-auto">
+		<label class="form-label" for="email-who">To or Subject</label>
+		<input class="form-control" id="email-who" name="who" value="@Model.Who" placeholder="Name, Email or Subject" />
+	</div>
+	<div class="col-sm-auto">
+		<button class="btn btn-primary" type="submit">Show</button>
+	</div>
+</form>
+<p class="small text-body-secondary">
+	@if ( !Model.HeldOnly )
+	{
+		<span>@Model.Total @( Model.Total == 1 ? "email" : "emails" ) found.</span>
+	}
+	@if ( Model.Failed > 0 )
+	{
+		<span>@Model.Failed failed.</span>
+	}
+	@if ( Model.Held > 0 )
+	{
+		<span>@Model.Held held: a booking's emails wait @Rtc.Web.Pages.Courts.BookingEmails.Hold.TotalMinutes minutes after its last change, then each member gets one email for the net change, or none if nothing changed.</span>
+	}
+	Emails are kept @EmailOutbox.KeepFor.Days days.
+</p>
+@if ( Model.Rows.Count == 0 && Model.HeldRows.Count == 0 )
+{
+	<p class="text-body-secondary">No booking emails match this filter.</p>
+}
+else
+{
+	<div class="admin-table-card">
+		<table class="admin-table">
+			<thead><tr><th scope="col">Created</th><th scope="col">To</th><th scope="col">Email</th><th scope="col">Status</th></tr></thead>
+			<tbody>
+				@foreach ( var held in Model.HeldRows )
+				{
+					<tr>
+						<td class="text-nowrap" data-label="Changed">@held.ChangedAt.ToString( "MMM d, yyyy" )<span class="d-block small text-body-secondary">@held.ChangedAt.ToString( "h:mmtt" ).ToLowerInvariant()</span></td>
+						<td data-label="To">
+							@held.Name
+							<span class="d-block small text-body-secondary">@( held.Email ?? "No email" )</span>
+						</td>
+						<td data-label="Email">
+							@( held.Deleted ? "Booking deleted" : "Booking changed" )
+							<span class="d-block small text-body-secondary">@Model.SiteName( held.SiteId )</span>
+							<a class="small" href="@Model.TrailUrl( held.BookingId )">Booking trail</a>
+						</td>
+						<td data-label="Status">
+							<span class="badge rounded-pill admin-chip admin-chip-neutral">Held</span>
+							<span class="d-block small text-body-secondary">Until @held.HoldUntil.ToString( "h:mmtt" ).ToLowerInvariant()</span>
+							<form method="post" asp-page-handler="SendNow" asp-route-site="@AdminSite.Club" asp-route-id="@held.Id" asp-route-status="@Model.StatusName" asp-route-who="@Model.Who" asp-route-p="@( Model.PageNumber == 1 ? null : Model.PageNumber )" class="mt-1">
+								<button class="btn btn-sm btn-outline-primary" type="submit">Send Now</button>
+							</form>
+						</td>
+					</tr>
+				}
+				@foreach ( var row in Model.Rows )
+				{
+					<tr>
+						<td class="text-nowrap" data-label="Created">@row.CreatedAt.ToString( "MMM d, yyyy" )<span class="d-block small text-body-secondary">@row.CreatedAt.ToString( "h:mmtt" ).ToLowerInvariant()</span></td>
+						<td data-label="To">
+							@( row.ToName ?? row.To )
+							<span class="d-block small text-body-secondary">@row.To</span>
+							@if ( row.Bcc is { } bcc )
+							{
+								<span class="d-block small text-body-secondary">Bcc @bcc</span>
+							}
+						</td>
+						<td data-label="Email">
+							@row.Subject
+							<span class="d-block small text-body-secondary">@Model.SiteName( row.SiteId )</span>
+							<a class="small" href="@Model.TrailUrl( row.BookingId )">Booking trail</a>
+							<details>
+								<summary class="small">Text</summary>
+								<pre class="small mb-0 text-wrap">@row.Text</pre>
+							</details>
+						</td>
+						<td data-label="Status">
+							@switch ( row.Status )
+							{
+								case OutboxStatus.Sent:
+									<span class="badge rounded-pill admin-chip admin-chip-success">Sent</span>
+									<span class="d-block small text-body-secondary">@row.SentAt?.ToString( "MMM d, h:mmtt" ).Replace( "AM", "am" ).Replace( "PM", "pm" )</span>
+									break;
+								case OutboxStatus.Failed:
+									<span class="badge rounded-pill admin-chip admin-chip-danger">Failed</span>
+									break;
+								default:
+									<span class="badge rounded-pill admin-chip admin-chip-neutral">Pending</span>
+									break;
+							}
+							@if ( row.Attempts > 1 || row.Status != OutboxStatus.Sent && row.Attempts > 0 )
+							{
+								<span class="d-block small text-body-secondary">@row.Attempts @( row.Attempts == 1 ? "try" : "tries" )</span>
+							}
+							@if ( row.LastError is { } error )
+							{
+								<span class="d-block small text-danger">@error</span>
+							}
+							@if ( row.Status == OutboxStatus.Failed )
+							{
+								<form method="post" asp-page-handler="Retry" asp-route-site="@AdminSite.Club" asp-route-id="@row.Id" asp-route-status="@Model.StatusName" asp-route-who="@Model.Who" asp-route-p="@( Model.PageNumber == 1 ? null : Model.PageNumber )" class="mt-1">
+									<button class="btn btn-sm btn-outline-primary" type="submit">Retry</button>
+								</form>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+}

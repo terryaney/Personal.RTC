@@ -34,6 +34,9 @@ builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddRtcSignIn( builder.Configuration );
 builder.Services.AddSingleton<TimeProvider>( new FixedTime() );
 builder.Services.AddSingleton<IEmailSender, NoEmail>();
+builder.Services.AddSingleton<LogEmailSender>();
+builder.Services.AddSingleton<SmtpEmailSender>();
+builder.Services.AddSingleton<EmailOutbox>();
 builder.Services.AddAuthentication( "Verification" ).AddScheme<AuthenticationSchemeOptions, VerificationAuth>( "Verification", _ => { } );
 builder.Services.Configure<RouteOptions>( options =>
 {
@@ -48,6 +51,7 @@ builder.Services.AddRazorPages( options =>
 } ).AddApplicationPart( typeof( MemberModel ).Assembly );
 
 await using var app = builder.Build();
+Mail.Outbox = app.Services.GetRequiredService<EmailOutbox>();
 app.UsePathBase( "/rtc" );
 app.UseStaticFiles();
 app.UseAuthentication();
@@ -246,7 +250,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		"The booking picker lists only scheduled levels for a multi-level program and the program name for a single level." );
 	var parentClass = new BookingSave.Input( "2026-12-03", 570, 660, "Program", [ new( 570, [ otherCourt.Number ] ) ], [], false, null, juniors.Name,
 		null, null, null, false, ProgramId: juniors.Id );
-	var parentResult = await BookingSave.SaveAsync( db, new NoEmail(), site, parentClass, "verify", now, true );
+	var parentResult = await BookingSave.SaveAsync( db, Mail.Outbox, site, parentClass, "verify", now, true );
 	Check( parentResult.Problem?.Message == "Choose a level for this program.", "A new linked booking must choose a level for a multi-level program." );
 
 	using var client = new HttpClient { BaseAddress = new Uri( address ) };
@@ -394,7 +398,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		"After its bookings are deleted, the session books every date but the skip in one series on the chosen courts." );
 	var edit = new BookingSave.Input( "2026-12-03", 570, 660, "Program", [ new( 570, [ court.Number, otherCourt.Number ] ) ], [], false, null, program.Name,
 		null, null, "Series update", true, BookingId: rows[ 0 ].Id, Scope: "following", ProgramId: program.Id, ScheduleKey: schedule.Key );
-	var edited = await BookingSave.SaveAsync( db, new NoEmail(), site, edit, "verify", now, true );
+	var edited = await BookingSave.SaveAsync( db, Mail.Outbox, site, edit, "verify", now, true );
 	var updated = await db.Bookings.AsNoTracking().CountAsync( b => b.SeriesId == run.Id && b.Notes == "Series update" );
 	Check( edited.Saved?.Following == 2 && updated == 3, $"Edit This and All That Follow reaches every scheduled date. Updated {updated}: {JsonSerializer.Serialize( edited )}" );
 
@@ -443,7 +447,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 
 	var manual = new BookingSave.Input( "2026-12-03", 720, 780, "Program", [ new( 720, [ quickstartCourt.Number ] ) ], [], false, null, gapped.Name,
 		null, null, null, true, ProgramId: gapped.Id, ScheduleKey: schedule.Key, LevelKey: "L1" );
-	var manualResult = await BookingSave.SaveAsync( db, new NoEmail(), site, manual, "verify", now, true );
+	var manualResult = await BookingSave.SaveAsync( db, Mail.Outbox, site, manual, "verify", now, true );
 	Check( manualResult.Saved is not null && !( await client.GetStringAsync( path ) ).Contains( quarterWarning ),
 		"A linked manual booking covering the first unaligned class removes the program warning." );
 
@@ -597,7 +601,7 @@ static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
 	var siteMember = await db.Members.Where( m => m.MergedIntoMemberId == null && m.Memberships.Any( s => s.SiteId == booking.SiteId ) ).FirstAsync();
 	var lessonInput = new BookingSave.Input( "2026-12-11", 720, 780, "PrivateLesson", [ new( 720, [ 1 ] ) ],
 		[ new( siteMember.Id, null, 0, null, false, null ), new( null, "Lesson Guest", 0, null, false, null ) ], false, null, null, "Tim", null, null, true );
-	var lessonResult = await BookingSave.SaveAsync( db, new NoEmail(), booking.Site, lessonInput, "desk", new DateTime( 2026, 12, 1 ), true );
+	var lessonResult = await BookingSave.SaveAsync( db, Mail.Outbox, booking.Site, lessonInput, "desk", new DateTime( 2026, 12, 1 ), true );
 	Check( lessonResult.Saved is not null, "Save a mixed private lesson: " + lessonResult.Problem?.Message );
 	var lessonBooking = await db.Bookings.SingleAsync( b => b.Date == new DateOnly( 2026, 12, 11 ) && b.Instructor == "Tim" );
 	var students = await Export( lessonBooking );
@@ -788,9 +792,9 @@ static async Task BookingChecksAsync( RtcDbContext db )
 	var rate = await db.CourtRates.SingleAsync( r => r.SiteId == 1 );
 	var now = new DateTime( 2026, 12, 1, 12, 0, 0 );
 	var input = new BookingSave.Input( "2026-12-01", 780, 840, null, [ new( 780, [ 1 ] ) ], [ new( 102, null, rate.Id, null, false, null ) ], false, null, null, null, null, null, true );
-	var invalid = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { Players = [ new( 102, null, -1, null, false, null ) ] }, "verify@example.test", now, true );
+	var invalid = await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { Players = [ new( 102, null, -1, null, false, null ) ] }, "verify@example.test", now, true );
 	Check( invalid.Saved is null && !await db.Memberships.AnyAsync( m => m.MemberId == 102 && m.SiteId == 1 ), "A failed booking does not create the missing site row." );
-	var saved = await BookingSave.SaveAsync( db, new NoEmail(), site, input, "verify@example.test", now, true );
+	var saved = await BookingSave.SaveAsync( db, Mail.Outbox, site, input, "verify@example.test", now, true );
 	Check( saved.Saved is not null, "Save an Outdoor-only member's Indoor booking: " + saved.Problem?.Message );
 	var player = await db.BookingPlayers.SingleAsync( p => p.MemberId == 102 && p.Booking.Date == new DateOnly( 2026, 12, 1 ) );
 	Check( !player.IsMember && player.GuestFeeCents == 1000, "Booking saves site-based guest status and fee." );
@@ -799,21 +803,21 @@ static async Task BookingChecksAsync( RtcDbContext db )
 	Check( loaded!.Booking!.Players.Single().NoCharge == false, "Editing a booking uses No Charge at its own site." );
 	site.GuestFeeCents = 1500;
 	await db.SaveChangesAsync();
-	var edited = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { BookingId = player.BookingId, Notes = "Unrelated edit" }, "verify@example.test", now, true );
+	var edited = await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { BookingId = player.BookingId, Notes = "Unrelated edit" }, "verify@example.test", now, true );
 	Check( edited.Saved is not null && player.GuestFeeCents == 1000, "Editing a guest booking preserves its fee snapshot after prices change." );
 	var machine = input with { BookingId = player.BookingId, BallMachine = true, MachinePayment = "Credit" };
-	var paid = await BookingSave.SaveAsync( db, new NoEmail(), site, machine, "desk", now, true );
+	var paid = await BookingSave.SaveAsync( db, Mail.Outbox, site, machine, "desk", now, true );
 	Check( paid.Saved is not null && player.Booking.BallMachinePaidBy == PaymentMethod.Credit && player.PaidBy is null && player.Booking.BallMachineFeeCents == 500,
 		"The booking dialog records the machine payment separately at the reserved price." );
 	var mixed = machine with { Players = [ .. input.Players, new( 100, null, rate.Id, null, false, null ) ] };
-	var withMember = await BookingSave.SaveAsync( db, new NoEmail(), site, mixed, "desk", now, true );
+	var withMember = await BookingSave.SaveAsync( db, Mail.Outbox, site, mixed, "desk", now, true );
 	Check( withMember.Saved is not null && player.Booking.BallMachinePaidBy is null && player.Booking.MachineCharge( 500 ) == 0, "Adding a member removes the machine fee and ignores a stale payment control." );
 	var alerts = ( await PaymentNeeded.ListAsync( db, site.Id, player.Booking.Date ) ).Where( p => p.BookingId == player.BookingId ).ToList();
 	Check( alerts.Count == 1 && alerts[0].Id == player.Id, $"A mixed reservation should list only its guest; Payment Needed listed: {string.Join( ", ", alerts.Select( p => p.Name ) )}." );
 	Check( await PaymentNeeded.SetAsync( db, site.Code, player.Id, PaymentMethod.Cash, "desk", "Desk (desk@example.test)", now )
 		&& !( await PaymentNeeded.ListAsync( db, site.Id, player.Booking.Date ) ).Any( p => p.BookingId == player.BookingId ),
 		"Collecting the guest's payment clears the reservation alert without collecting from the member." );
-	var guestsAgain = await BookingSave.SaveAsync( db, new NoEmail(), site, machine with { MachinePayment = null }, "desk", now, true );
+	var guestsAgain = await BookingSave.SaveAsync( db, Mail.Outbox, site, machine with { MachinePayment = null }, "desk", now, true );
 	Check( guestsAgain.Saved is not null && player.Booking.BallMachinePaidBy is null && player.Booking.MachineCharge( 500 ) == 500, "Removing the member restores an unpaid guest rental." );
 	Console.WriteLine( "PASS: booking saves preserve site guest status and historical fees." );
 }
@@ -834,7 +838,7 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	async Task<string> Json( int id ) => await db.Database.SqlQuery<string>( $"SELECT Details AS Value FROM BookingAudit WHERE Id = {id}" ).SingleAsync();
 	var mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
 
-	Check( ( await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check reservation saves." );
+	Check( ( await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check reservation saves." );
 	var single = await Latest();
 	db.ChangeTracker.Clear();
 	var deleted = await BookingSave.DeleteAsync( db, site, single.Id, BookingRepeat.Scope.One, "desk@example.test", now, false, account, "  Rain  " );
@@ -853,11 +857,11 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account );
+	await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation, "desk@example.test", now, true, account );
 	var waived = await Latest();
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	var waive = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, null ) ] }, "desk@example.test", now, true, account );
+	var waive = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, null ) ] }, "desk@example.test", now, true, account );
 	audits = await AuditsAfter( mark );
 	Check( waive.Saved is not null && audits.Count == 1 && audits[0] is { Action: BookingAuditAction.Changed, ReducesCharge: true } && audits[0].BookingId == waived.Id
 		&& await Json( audits[0].Id ) == """{"Kind":"Changed","Changes":[{"Field":"Guest Fee","Player":"Outdoor Only","Before":"$15","After":"Waived"},{"Field":"Paid","Player":"Outdoor Only","Before":"Cash"}],"Reductions":[{"Kind":"FeeWaived","Player":"Outdoor Only","Before":"$15","After":"$0"}],"Count":1}"""
@@ -865,18 +869,18 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 		"Waiving a guest fee writes a Changed row that lowers the charge: " + ( audits.Count == 1 ? await Json( audits[0].Id ) : audits.Count.ToString() ) );
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	var raised = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, "Credit" ), new( 100, null, rate.Id, null, false, null ) ] }, "desk@example.test", now, true, account );
+	var raised = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, "Credit" ), new( 100, null, rate.Id, null, false, null ) ] }, "desk@example.test", now, true, account );
 	audits = await AuditsAfter( mark );
 	Check( raised.Saved is not null && audits.Count == 1 && audits[0] is { Action: BookingAuditAction.Changed, ReducesCharge: false }
 		&& audits[0].Details is ChangedDetails { Changes: [ { Field: "Paid", After: "Credit" }, { Field: "Player", Before: null } ] },
 		"Adding a player or a payment writes a Changed row that lowers nothing: " + ( audits.Count == 1 ? await Json( audits[0].Id ) : audits.Count.ToString() ) );
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	var unchanged = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, "Credit" ), new( 100, null, rate.Id, null, false, null ) ] }, "desk@example.test", now, true, account );
+	var unchanged = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { BookingId = waived.Id, Players = [ new( 102, null, rate.Id, null, true, "Credit" ), new( 100, null, rate.Id, null, false, null ) ] }, "desk@example.test", now, true, account );
 	Check( unchanged.Saved is not null && ( await AuditsAfter( mark ) ).Count == 0, "A save that changes nothing writes no row." );
 
 	db.ChangeTracker.Clear();
-	var rescheduled = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-21", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], BookingId = waived.Id, Reschedule = true }, "desk@example.test", now, true, account );
+	var rescheduled = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { Date = "2026-12-21", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], BookingId = waived.Id, Reschedule = true }, "desk@example.test", now, true, account );
 	var moved = await db.Bookings.AsNoTracking().Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleOrDefaultAsync( b => b.Id == waived.Id );
 	Check( rescheduled.Saved is not null && moved is { Date.Day: 21, Start.Hour: 11 } && moved.Segments.SelectMany( s => s.Slots ).All( s => s.Date == moved.Date )
 		&& !await db.Bookings.AnyAsync( b => b.Date == new DateOnly( 2026, 12, 20 ) && b.Segments.Any( s => s.Court.Number == 950 ) ),
@@ -893,40 +897,40 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
 	var weekly = new BookingSave.Input( "2026-12-06", 600, 660, "Pct", [ new( 600, [ 950 ] ) ], [], false, null, null, null, null, null, true, RepeatUntil: "2026-12-27" );
-	Check( ( await BookingSave.SaveAsync( db, new NoEmail(), site, weekly, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check series saves." );
+	Check( ( await BookingSave.SaveAsync( db, Mail.Outbox, site, weekly, "desk@example.test", now, true, account ) ).Saved is not null, "Audit check series saves." );
 	var series = await db.Bookings.AsNoTracking().Where( b => b.SeriesId != null && b.Segments.Any( s => s.Court.Number == 950 ) ).OrderBy( b => b.Date ).ToListAsync();
 
 	db.ChangeTracker.Clear();
-	var one = await BookingSave.SaveAsync( db, new NoEmail(), site, weekly with { Date = "2026-12-13", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], Notes = "This one", BookingId = series[1].Id, Scope = "one", RepeatUntil = null }, "desk@example.test", now, true, account );
+	var one = await BookingSave.SaveAsync( db, Mail.Outbox, site, weekly with { Date = "2026-12-13", Start = 660, End = 720, Segments = [ new( 660, [ 950 ] ) ], Notes = "This one", BookingId = series[1].Id, Scope = "one", RepeatUntil = null }, "desk@example.test", now, true, account );
 	var afterOne = await db.Bookings.AsNoTracking().Where( b => b.SeriesId == series[0].SeriesId ).OrderBy( b => b.Date ).ToListAsync();
 	Check( one.Saved is not null && afterOne.Count == 4 && afterOne[1] is { Start.Hour: 11, Notes: "This one" } && afterOne.Where( b => b.Id != series[1].Id ).All( b => b.Start.Hour == 10 && b.Notes is null ),
 		"Edit This One changes only that date, which stays in its series: " + one.Problem?.Message );
 	db.ChangeTracker.Clear();
-	var follow = await BookingSave.SaveAsync( db, new NoEmail(), site, weekly with { Date = "2026-12-20", Start = 780, End = 840, Segments = [ new( 780, [ 950 ] ) ], Notes = "From here", BookingId = series[2].Id, Scope = "following", RepeatUntil = null }, "desk@example.test", now, true, account );
+	var follow = await BookingSave.SaveAsync( db, Mail.Outbox, site, weekly with { Date = "2026-12-20", Start = 780, End = 840, Segments = [ new( 780, [ 950 ] ) ], Notes = "From here", BookingId = series[2].Id, Scope = "following", RepeatUntil = null }, "desk@example.test", now, true, account );
 	var afterFollow = await db.Bookings.AsNoTracking().Where( b => b.SeriesId == series[0].SeriesId ).OrderBy( b => b.Date ).ToListAsync();
 	Check( follow.Saved is { Following: 1 } && afterFollow.Select( b => b.Notes ).SequenceEqual( [ null, "This one", "From here", "From here" ] ) && afterFollow[2].Start.Hour == 10 && afterFollow[3].Start.Hour == 10,
 		"Edit This and All That Follow changes only Desk Notes from that date on: " + follow.Problem?.Message );
 	db.ChangeTracker.Clear();
-	var dragged = await BookingMove.MoveAsync( db, new NoEmail(), site, new BookingMove.Input( series[0].Id, 720, [ 950 ], true ), "desk@example.test", now, true, account );
+	var dragged = await BookingMove.MoveAsync( db, Mail.Outbox, site, new BookingMove.Input( series[0].Id, 720, [ 950 ], true ), "desk@example.test", now, true, account );
 	Check( dragged.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[0].Id ) ).Start.Hour == 10, "A series booking can't be dragged." );
 
 	db.ChangeTracker.Clear();
 	var dated = weekly with { Start = 600, End = 660, Segments = [ new( 600, [ 950 ] ) ], Notes = "From here", Scope = "one", RepeatUntil = null };
-	var seriesMoved = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-28", BookingId = series[3].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	var seriesMoved = await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2026-12-28", BookingId = series[3].Id, Reschedule = true }, "desk@example.test", now, true, account );
 	var movedDate = await db.Bookings.AsNoTracking().Include( b => b.Series ).SingleAsync( b => b.Id == series[3].Id );
 	Check( seriesMoved.Saved is not null && movedDate.Date == new DateOnly( 2026, 12, 28 ) && movedDate.SeriesId == series[0].SeriesId && movedDate.Series!.LastDate == new DateOnly( 2026, 12, 28 ),
 		"Edit This One moves one date of a series to another day, keeping its id and series: " + seriesMoved.Problem?.Message );
 	db.ChangeTracker.Clear();
-	var taken = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-28", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	var taken = await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2026-12-28", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
 	Check( taken.Problem is { Field: "courts" } && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "A move onto a court that's taken is refused and changes nothing." );
 	db.ChangeTracker.Clear();
-	var editMove = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-29", BookingId = series[2].Id }, "desk@example.test", now, true, account );
+	var editMove = await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2026-12-29", BookingId = series[2].Id }, "desk@example.test", now, true, account );
 	db.ChangeTracker.Clear();
 	Check( editMove.Problem is { } && editMove.Problem.Message.Contains( "only with Reschedule" ) && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "An Edit save that changes the date is refused, even for Admin: " + editMove.Problem?.Message );
-	var pastMove = await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2020-01-06", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	var pastMove = await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2020-01-06", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
 	Check( pastMove.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "A date change onto a past day is refused, even for Admin." );
 	db.ChangeTracker.Clear();
-	await BookingSave.SaveAsync( db, new NoEmail(), site, dated with { Date = "2026-12-27", BookingId = series[3].Id, Reschedule = true }, "desk@example.test", now, true, account );
+	await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2026-12-27", BookingId = series[3].Id, Reschedule = true }, "desk@example.test", now, true, account );
 
 	db.ChangeTracker.Clear();
 	await BookingSave.DeleteAsync( db, site, series[1].Id, BookingRepeat.Scope.Following, "desk@example.test", now, false, account, "Season ends early" );
@@ -949,22 +953,22 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	Check( !await db.BookingSeries.AnyAsync( s => s.Id == series[0].SeriesId ), "A series goes with its last booking." );
 
 	db.ChangeTracker.Clear();
-	await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-23" }, "desk@example.test", now, true, account );
+	await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { Date = "2026-12-23" }, "desk@example.test", now, true, account );
 	var loose = await Latest();
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	var drop = await BookingMove.MoveAsync( db, new NoEmail(), site, new BookingMove.Input( loose.Id, 720, [ 950 ], true ), "desk@example.test", now, true, account );
+	var drop = await BookingMove.MoveAsync( db, Mail.Outbox, site, new BookingMove.Input( loose.Id, 720, [ 950 ], true ), "desk@example.test", now, true, account );
 	Check( drop.Moved is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == loose.Id ) ).Start.Hour == 12, "A single booking still drags: " + drop.Problem?.Message );
 	audits = await AuditsAfter( mark );
 	Check( audits.Count == 1 && audits[0] is { Action: BookingAuditAction.Moved, ReducesCharge: false } && audits[0].Details is ChangedDetails { Changes: [ { Field: "Time", Before: "10am-11am", After: "12pm-1pm" } ] },
 		"A drag writes a Moved row: " + ( audits.Count == 1 ? await Json( audits[0].Id ) : audits.Count.ToString() ) );
 
 	db.ChangeTracker.Clear();
-	await BookingSave.SaveAsync( db, new NoEmail(), site, reservation, "desk@example.test", now, true, account );
+	await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation, "desk@example.test", now, true, account );
 	var closedOver = await Latest();
 	db.ChangeTracker.Clear();
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	var closing = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Type = "Closed", Players = [], Reason = "Net repair" }, "desk@example.test", now, true, account );
+	var closing = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { Type = "Closed", Players = [], Reason = "Net repair" }, "desk@example.test", now, true, account );
 	audits = ( await AuditsAfter( mark ) ).Where( a => a.Action != BookingAuditAction.Created ).ToList();
 	Check( closing.Saved is not null && !await db.Bookings.AnyAsync( b => b.Id == closedOver.Id ) && audits.Count == 1
 		&& audits[0] is { Action: BookingAuditAction.Deleted, ByClosure: true, Reason: "Net repair", Type: "Reservation" },
@@ -973,13 +977,13 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	db.ChangeTracker.Clear();
 	var pastNow = new DateTime( 2026, 12, 25, 12, 0, 0 );
 	var farNow = new DateTime( 2026, 12, 29, 12, 0, 0 );
-	var overSaved = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-24" }, "desk@example.test", now, true, account );
+	var overSaved = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { Date = "2026-12-24" }, "desk@example.test", now, true, account );
 	Check( overSaved.Saved is not null, "A booking to end saves: " + overSaved.Problem?.Message );
 	var over = await Latest();
 	var overInput = reservation with { Date = "2026-12-24", BookingId = over.Id };
 	db.ChangeTracker.Clear();
 
-	var retyped = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Type = "PrivateLesson" }, "desk@example.test", pastNow, false, account );
+	var retyped = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Type = "PrivateLesson" }, "desk@example.test", pastNow, false, account );
 	db.ChangeTracker.Clear();
 	Check( retyped.Problem is { } && retyped.Problem.Message.Contains( "keeps its type" ) && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == over.Id ) ).Type == BookingType.Reservation,
 		"A booking that's already over keeps its type: " + retyped.Problem?.Message );
@@ -1002,22 +1006,22 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 	foreach ( var (saved, changed, says) in lockRefusals )
 	{
 		db.ChangeTracker.Clear();
-		var made = await BookingSave.SaveAsync( db, new NoEmail(), site, saved, "desk@example.test", now, true, account );
+		var made = await BookingSave.SaveAsync( db, Mail.Outbox, site, saved, "desk@example.test", now, true, account );
 		var row = await Latest();
 		db.ChangeTracker.Clear();
-		var refused = await BookingSave.SaveAsync( db, new NoEmail(), site, changed with { BookingId = row.Id }, "desk@example.test", pastNow, false, account );
+		var refused = await BookingSave.SaveAsync( db, Mail.Outbox, site, changed with { BookingId = row.Id }, "desk@example.test", pastNow, false, account );
 		db.ChangeTracker.Clear();
 		var kept = await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == row.Id );
 		Check( made.Saved is not null && refused.Problem is { } && refused.Problem.Message.Contains( says ) && kept.PctGroupId == saved.GroupId &&kept.Instructor == saved.Instructor && kept.ProgramName == saved.ProgramName,
 			$"A booking that's already over {says}: " + ( refused.Problem?.Message ?? made.Problem?.Message ) );
 
-		var same = await BookingSave.SaveAsync( db, new NoEmail(), site, saved with { BookingId = row.Id, Notes = "Same pick" }, "desk@example.test", pastNow, false, account );
+		var same = await BookingSave.SaveAsync( db, Mail.Outbox, site, saved with { BookingId = row.Id, Notes = "Same pick" }, "desk@example.test", pastNow, false, account );
 		db.ChangeTracker.Clear();
 		Check( same.Saved is not null, $"An ended booking can still be saved with the same {says.Replace( "keeps its ", "" )}: " + same.Problem?.Message );
 	}
 
 	mark = await db.BookingAudits.MaxAsync( a => (int?)a.Id ) ?? 0;
-	var billing = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Players = [ new( 102, null, rate.Id, null, true, null ), new( 100, null, rate.Id, null, false, "Cash" ) ], BallMachine = true, Notes = "Billing fix" }, "desk@example.test", pastNow, false, account );
+	var billing = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Players = [ new( 102, null, rate.Id, null, true, null ), new( 100, null, rate.Id, null, false, "Cash" ) ], BallMachine = true, Notes = "Billing fix" }, "desk@example.test", pastNow, false, account );
 	db.ChangeTracker.Clear();
 	var billed = await db.Bookings.AsNoTracking().Include( b => b.Players ).Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleAsync( b => b.Id == over.Id );
 	audits = await AuditsAfter( mark );
@@ -1025,30 +1029,30 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 		&& audits.Count == 1 && audits[0] is { Action: BookingAuditAction.Changed, ReducesCharge: true },
 		"Staff take players, ball machine and desk notes on a booking one day past, with the charge-reduction row: " + billing.Problem?.Message );
 
-	var reTimed = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ], Players = [ new( 100, null, rate.Id, null, false, "Cash" ) ] }, "desk@example.test", pastNow, false, account );
+	var reTimed = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ], Players = [ new( 100, null, rate.Id, null, false, "Cash" ) ] }, "desk@example.test", pastNow, false, account );
 	db.ChangeTracker.Clear();
 	var retimed = await db.Bookings.AsNoTracking().Include( b => b.Segments ).ThenInclude( s => s.Slots ).SingleAsync( b => b.Id == over.Id );
 	Check( reTimed.Saved is not null && retimed.Start.Hour == 12 && retimed.Segments.Count == 1 && retimed.Segments.Sum( s => s.Slots.Count ) == 2, "Staff change the time of a booking one day past: " + reTimed.Problem?.Message );
 
-	var early = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-25", Start = 480, End = 540, Segments = [ new( 480, [ 950 ] ) ] }, "desk@example.test", pastNow, false, account );
+	var early = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { Date = "2026-12-25", Start = 480, End = 540, Segments = [ new( 480, [ 950 ] ) ] }, "desk@example.test", pastNow, false, account );
 	Check( early.Saved is not null, "Staff book a start already past today: " + early.Problem?.Message );
 	db.ChangeTracker.Clear();
 
 	var edge = new DateTime( 2026, 12, 28, 12, 0, 0 );
-	var atEdge = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Edge" }, "desk@example.test", edge, false, account );
+	var atEdge = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Edge" }, "desk@example.test", edge, false, account );
 	db.ChangeTracker.Clear();
 	Check( atEdge.Saved is not null, "Staff change a booking on the fourth day back: " + atEdge.Problem?.Message );
 
-	var staffEdit = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Staff" }, "desk@example.test", farNow, false, account );
-	var staffNew = await BookingSave.SaveAsync( db, new NoEmail(), site, reservation with { Date = "2026-12-22", Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ] }, "desk@example.test", farNow, false, account );
+	var staffEdit = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Staff" }, "desk@example.test", farNow, false, account );
+	var staffNew = await BookingSave.SaveAsync( db, Mail.Outbox, site, reservation with { Date = "2026-12-22", Start = 720, End = 780, Segments = [ new( 720, [ 950 ] ) ] }, "desk@example.test", farNow, false, account );
 	db.ChangeTracker.Clear();
 	var staffDelete = await BookingSave.DeleteAsync( db, site, over.Id, BookingRepeat.Scope.One, "desk@example.test", farNow, false, account );
 	Check( new[] { staffEdit.Problem?.Message, staffNew.Problem?.Message, staffDelete.Problem }.All( m => m is not null && m.Contains( "Only an Admin" ) ) && await db.Bookings.AnyAsync( b => b.Id == over.Id ),
 		"Staff can't change, book or delete five days back; the booking stays." );
-	var endedMove = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Date = "2026-12-30", Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Reschedule = true }, "admin@example.test", pastNow, true, account );
+	var endedMove = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Date = "2026-12-30", Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Reschedule = true }, "admin@example.test", pastNow, true, account );
 	db.ChangeTracker.Clear();
 	Check( endedMove.Problem is not null && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == over.Id ) ).Date == new DateOnly( 2026, 12, 24 ), "A date change on an ended booking is refused, even for Admin." );
-	var adminEdit = await BookingSave.SaveAsync( db, new NoEmail(), site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Admin" }, "admin@example.test", farNow, true, account );
+	var adminEdit = await BookingSave.SaveAsync( db, Mail.Outbox, site, overInput with { Start = 900, End = 960, Segments = [ new( 900, [ 950 ] ) ], Notes = "Admin" }, "admin@example.test", farNow, true, account );
 	Check( adminEdit.Saved is not null, "Admin changes a booking any number of days back: " + adminEdit.Problem?.Message );
 
 	var staffDeleted = await BookingSave.DeleteAsync( db, site, over.Id, BookingRepeat.Scope.One, "desk@example.test", edge, false, account );
@@ -1081,7 +1085,7 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	db.SitePrograms.Add( program );
 	await db.SaveChangesAsync();
 	var input = new BookingSave.Input( "2026-12-08", 1050, 1140, "Program", [ new( 1050, [ 1 ] ) ], [], false, null, null, null, null, null, true, ProgramId: program.Id, RepeatUntil: "2026-12-22" );
-	var created = await BookingSave.SaveAsync( db, new NoEmail(), site, input, "admin", now, true );
+	var created = await BookingSave.SaveAsync( db, Mail.Outbox, site, input, "admin", now, true );
 	Check( created.Saved != null, "Reserve a recurring drop-in without players: " + created.Problem?.Message );
 	var classes = await db.Bookings.Where( b => b.SiteProgramId == program.Id ).OrderBy( b => b.Date ).ToListAsync();
 	BookingSave.PlayerInput Person( int id, string? paid = null ) => new( id, null, 0, null, false, paid );
@@ -1101,10 +1105,10 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	var items = await StaffBookings.ListAsync( db, site.Id, classes[0].Date );
 	Check( items.Where( i => i.BookingId == classes[0].Id ).All( i => i.DropIn ), "A drop-in class's chips carry the Record Who Showed Up flag." );
 
-	var main = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Players = [], Notes = "Main dialog" }, "admin", now, true );
+	var main = await BookingSave.SaveAsync( db, Mail.Outbox, site, edit with { Players = [], Notes = "Main dialog" }, "admin", now, true );
 	db.ChangeTracker.Clear();
 	Check( main.Saved != null && await db.BookingPlayers.CountAsync( p => p.BookingId == classes[0].Id ) == 2, "Editing the class in the main dialog leaves who showed up alone: " + main.Problem?.Message );
-	var pickerOnSeries = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Players = [ Person( member.Id ) ], Scope = "following" }, "admin", now, true );
+	var pickerOnSeries = await BookingSave.SaveAsync( db, Mail.Outbox, site, edit with { Players = [ Person( member.Id ) ], Scope = "following" }, "admin", now, true );
 	db.ChangeTracker.Clear();
 	Check( await db.BookingPlayers.CountAsync( p => p.Booking.SiteProgramId == program.Id && p.BookingId != classes[0].Id ) == 0 && pickerOnSeries.Problem is null, "Edit This and All That Follow never copies names to later dates." );
 
@@ -1125,7 +1129,7 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	Check( early.Problem != null && !await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[1].Id ), "Staff are refused before the class day." );
 	var lateView = await BookingDialog.LoadBookingAsync( db, site, classes[0].Id, tooLate, false, true );
 	Check( lateView?.ReadOnly is not null && lateView.NamesOnly == false, "Staff see the class read-only five days after." );
-	var pastEdit = await BookingSave.SaveAsync( db, new NoEmail(), site, edit with { Notes = "Denied" }, "desk", tooLate, false );
+	var pastEdit = await BookingSave.SaveAsync( db, Mail.Outbox, site, edit with { Notes = "Denied" }, "desk", tooLate, false );
 	Check( pastEdit.Problem != null, "Past desk staff cannot change booking fields." );
 	var removed = await BookingSave.RecordNamesAsync( db, site, new( classes[0].Id, [], true ), "admin", "Desk (desk@example.test)", tooLate, true );
 	Check( removed.Saved != null && !await db.BookingPlayers.AnyAsync( p => p.BookingId == classes[0].Id ), "Admin records or clears names on any day." );
@@ -1226,16 +1230,16 @@ static async Task TypedGuestChecksAsync( RtcDbContext db )
 	var rate = await db.CourtRates.SingleAsync( r => r.SiteId == 1 );
 	var now = new DateTime( 2026, 12, 1, 12, 0, 0 );
 	var input = new BookingSave.Input( "2026-12-01", 900, 960, null, [ new( 900, [ 1 ] ) ], [ new( null, "Typed Guest", rate.Id, null, false, null ) ], false, null, null, null, null, null, false );
-	var confirmation = await BookingSave.SaveAsync( db, new NoEmail(), site, input, "verify@example.test", now, true );
+	var confirmation = await BookingSave.SaveAsync( db, Mail.Outbox, site, input, "verify@example.test", now, true );
 	Check( confirmation.Saved is null && !await db.Members.AnyAsync( m => m.FirstName == "Typed" ), "Declining a typed-guest confirmation creates neither a person nor memberships." );
-	var failed = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { Confirmed = true, Start = 780, End = 840, Segments = [ new( 780, [ 1 ] ) ] }, "verify@example.test", now, true );
+	var failed = await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { Confirmed = true, Start = 780, End = 840, Segments = [ new( 780, [ 1 ] ) ] }, "verify@example.test", now, true );
 	Check( failed.Problem is not null && !await db.Members.AnyAsync( m => m.FirstName == "Typed" ), "A conflicting booking cannot leave a typed guest behind." );
-	var saved = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { Confirmed = true }, "verify@example.test", now, true );
+	var saved = await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { Confirmed = true }, "verify@example.test", now, true );
 	Check( saved.Saved is not null, "Typed guest booking saves: " + saved.Problem?.Message );
 	var guest = await db.Members.Include( m => m.Memberships ).SingleAsync( m => m.FirstName == "Typed" );
 	Check( guest.Memberships.Count == 0, "A typed guest is saved without site memberships." );
 	Check( guest.CreatedAt == now, "A guest created by a booking save gets a created date." );
-	var reused = await BookingSave.SaveAsync( db, new NoEmail(), site, input with { Confirmed = true, Start = 840, End = 900, Segments = [ new( 840, [ 1 ] ) ] }, "verify@example.test", now, true );
+	var reused = await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { Confirmed = true, Start = 840, End = 900, Segments = [ new( 840, [ 1 ] ) ] }, "verify@example.test", now, true );
 	Check( reused.Saved is not null && await db.Members.CountAsync( m => m.FirstName == "Typed" ) == 1
 		&& !await db.Memberships.AnyAsync( m => m.MemberId == guest.Id ), "Reusing a typed guest neither duplicates the person nor creates memberships." );
 	Console.WriteLine( "PASS: typed guests are created only with successful bookings and have no memberships." );
@@ -1942,6 +1946,11 @@ static async Task SimpleMembershipChecksAsync( string address, IServiceProvider 
 sealed class FixedTime : TimeProvider
 {
 	public override DateTimeOffset GetUtcNow() => new( 2026, 12, 1, 18, 0, 0, TimeSpan.Zero );
+}
+
+static class Mail
+{
+	public static EmailOutbox Outbox { get; set; } = null!;
 }
 
 sealed class NoEmail : IEmailSender

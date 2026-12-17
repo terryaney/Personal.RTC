@@ -15,6 +15,9 @@
 		</tr><tr>
 			<td><a asp-page="/Admin/Reports/BookingAudit" asp-route-site="club" class="admin-row-link">Booking Audit</a></td>
 			<td>Every change to a booking or drop-in class: who made it, when, and what changed.</td>
+		</tr><tr>
+			<td><a asp-page="/Admin/Reports/Emails" asp-route-site="club" class="admin-row-link">Booking Emails</a></td>
+			<td>Every booking email sent in the last @EmailOutbox.KeepFor.Days days, and any that failed, with Retry.</td>
 		</tr>
 		</tbody>
 	</table>

@@ -15,7 +15,7 @@ public static class BookingMove
 	/// <summary>Exactly one is set, as <see cref="BookingSave.Result"/>.</summary>
 	public sealed record Result( BookingSave.Problem? Problem, BookingSave.Check? Check, Moved? Moved );
 
-	public static async Task<Result> MoveAsync( RtcDbContext db, IEmailSender email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null )
+	public static async Task<Result> MoveAsync( RtcDbContext db, EmailOutbox email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null )
 	{
 		var booking = await BookingParts.WithParts( db ).AsNoTracking().SingleOrDefaultAsync( b => b.Id == input.BookingId && b.SiteId == site.Id );
 		if ( booking is null ) return Fail( "This booking was deleted meanwhile. The schedule shows what's booked now." );

@@ -1171,6 +1171,51 @@ export function startBookingDialog(): void {
 		}
 	};
 
+	/* ---------- staff's open Edit Booking holds its booking's emails ---------- */
+	type Paused = { id: number; was: string; set: string };
+	type Held = { bookingId: number; paused: Paused[] | null; saved: boolean; open: boolean };
+	let held: Held | null = null;
+
+	const holdPost = ( url: string, body: object ): Promise<Response> => fetch( url, {
+		method: "POST",
+		// Close still reaches the server when the page is leaving.
+		keepalive: true,
+		headers: {
+			"Content-Type": "application/json",
+			Accept: "application/json",
+			RequestVerificationToken: form.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value
+		},
+		body: JSON.stringify( body )
+	} );
+
+	const unhold = ( h: Held ): void => {
+		if ( h.paused?.length ) void holdPost( root.dataset.bookUnhold!, { bookingId: h.bookingId, saved: h.saved, paused: h.paused } ).catch( () => undefined );
+	};
+
+	const startHold = async ( bookingId: number ): Promise<void> => {
+		endHold();
+		const h: Held = held = { bookingId, paused: null, saved: false, open: true };
+		try {
+			const response = await holdPost( root.dataset.bookHold!, { bookingId } );
+			if ( !response.ok ) return;
+			h.paused = await response.json() as Paused[];
+		}
+		catch {
+			return;
+		}
+		if ( !h.open ) unhold( h );
+	};
+
+	const endHold = (): void => {
+		if ( !held ) return;
+		const h = held;
+		held = null;
+		h.open = false;
+		unhold( h );
+	};
+
+	window.addEventListener( "pagehide", endHold );
+
 	/* ---------- delete: Edit Booking's trash can with its inline confirm ---------- */
 	const delReason = $<HTMLInputElement>( "[data-book-del-reason]" );
 	const delLoses = $( "[data-book-del-loses]" );
@@ -1222,6 +1267,7 @@ export function startBookingDialog(): void {
 			return;
 		}
 
+		if ( held ) held.saved = true;
 		modal.hide();
 		if ( member && result.message ) showNotice( "Reservation Cancelled", result.message );
 		void refreshCourts();
@@ -1312,6 +1358,7 @@ export function startBookingDialog(): void {
 			if ( result.problem ) showProblem( result.problem.message, result.problem.field );
 			else if ( result.check ) showCheck( result.check );
 			else if ( result.saved ) {
+				if ( held ) held.saved = true;
 				showDone( result.saved, names ? "Who Showed Up Saved" : editing ? `${ noun } Updated` : `${ noun } Saved` );
 				if ( rescheduleTrigger && editing ) void refreshOutsideHours( editing.id );
 				else void refreshCourts();
@@ -1328,6 +1375,7 @@ export function startBookingDialog(): void {
 
 	doneRoot.addEventListener( "shown.bs.modal", () => doneRoot.querySelector<HTMLElement>( "[data-done-ok]" )!.focus() );
 	root.addEventListener( "hidden.bs.modal", () => {
+		endHold();
 		dateRequest?.abort();
 		rescheduleTrigger?.focus();
 		rescheduleTrigger = null;
@@ -1581,6 +1629,7 @@ export function startBookingDialog(): void {
 		syncForm();
 		syncDateBoxes( root );
 		modal.show();
+		if ( !member ) void startHold( b.id );
 		return true;
 	};
 

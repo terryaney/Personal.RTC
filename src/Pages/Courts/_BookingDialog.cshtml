@@ -14,6 +14,8 @@
 	data-book-save="@Url.Page( "/Courts/Index", "Save", new { site = Model.SiteCode } )"
 	data-book-attendance="@Url.Page( "/Courts/Index", "Attendance", new { site = Model.SiteCode } )"
 	data-book-remove="@Url.Page( "/Courts/Index", "Delete", new { site = Model.SiteCode } )"
+	data-book-hold="@Url.Page( "/Courts/Index", "Hold", new { site = Model.SiteCode } )"
+	data-book-unhold="@Url.Page( "/Courts/Index", "Unhold", new { site = Model.SiteCode } )"
 	data-book-member="@( member ? "true" : null )">
 	<div class="modal-dialog modal-lg">
 		<form class="modal-content" data-book-form novalidate>
