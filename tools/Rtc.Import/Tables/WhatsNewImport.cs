@@ -105,8 +105,8 @@ public static class WhatsNewImport
 			UpdateImageStyle.Flyer ),
 		new(
 			"State Champs!!!!",
-			new DateOnly( 2026, 12, 20 ),
-			new DateOnly( 2026, 12, 25 ),
+			new DateOnly( 2026, 12, 1 ),
+			new DateOnly( 2026, 12, 31 ),
 			[
 				new( "StateChamps-01.jpg", MediaFolder.ShoutOutsCode, "Mayo Girls" ),
 				new( "StateChamps-02.jpg", MediaFolder.ShoutOutsCode, "Malea Diehn" ),
@@ -134,12 +134,21 @@ public static class WhatsNewImport
 			Thérèse Bauer and Rylee Thieren made it to the championship finals but ended up losing to Abbey Perry from Breck and Addie Berman 6-3, 6-2 in the Class A Doubles Championship, receiving 2nd place.
 
 			**Congratulations to all players and coaches on a great season!** 🎾
-			""" )
+			""" ),
+		new(
+			EventImport.ChristmasPartyTitle,
+			new DateOnly( 2026, 12, 14 ),
+			EventImport.ChristmasPartyDate,
+			[ new( "Christmas-2026.jpg", MediaFolder.FlyersCode, EventImport.ChristmasPartyTitle, EventFlyer: true ) ],
+			UpdateImageStyle.FlyerLink,
+			FlyerShowPercent: 100,
+			Promotes: ( EventImport.ChristmasPartyTitle, EventImport.ChristmasPartyDate ) )
 	];
 
 	/// <summary>What's New's order as Terry dragged it; an update not named keeps the import's order after these.</summary>
 	private static readonly string[] order =
 	[
+		EventImport.ChristmasPartyTitle,
 		"State Champs!!!!",
 		"APD Drop Ins",
 		"Court Reservations",

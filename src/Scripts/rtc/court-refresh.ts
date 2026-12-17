@@ -188,7 +188,8 @@ export function startCourtRefresh(): void {
 			lines.innerHTML = linesHtml( data.lines );
 			if ( dropIns ) dropIns.innerHTML = dropInsHtml( data.dropIns );
 			if ( memberLine && data.memberText ) memberLine.textContent = data.memberText;
-			if ( mine ) mine.innerHTML = myBookingsHtml( data.mine );
+			if ( mine ) mine.innerHTML = myBookingsHtml( data.mine, mine.dataset.mineSites === "true", mine.dataset.mineFolds === "true" );
+			document.querySelectorAll<HTMLElement>( "[data-mine-count]" ).forEach( count => count.textContent = count.dataset.mineCount === "text" ? `${ data.mine.length } Bookings` : String( data.mine.length ) );
 			if ( data.limitText ) board.dataset.bookLimit = data.limitText;
 			else delete board.dataset.bookLimit;
 

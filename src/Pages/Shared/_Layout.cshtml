@@ -57,6 +57,10 @@
 							@if ( User.MakesBookings() )
 							{
 								<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Members</a>
+								@foreach ( var site in chrome.InSeason )
+								{
+									<a class="dropdown-item" href="@Url.Content( $"~/courts/{site.Code}/display" )" target="_blank">@site.ShortName Court Display</a>
+								}
 							}
 							@if ( edit is not null && User.EditsContent() )
 							{

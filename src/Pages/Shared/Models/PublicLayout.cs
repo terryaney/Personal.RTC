@@ -54,6 +54,9 @@ public sealed class PublicLayout
 	/// <summary>"Indoor open today 8:00am-10:00pm", for the current season's site.</summary>
 	public required string TodayStatus { get; init; }
 
+	/// <summary>The sites whose season covers today, Indoor first, for the staff menu's Court Display links.</summary>
+	public required IReadOnlyList<SiteInfo> InSeason { get; init; }
+
 	public required int Year { get; init; }
 
 	public static async Task<PublicLayout> LoadAsync( RtcDbContext db, TimeProvider time )
@@ -94,6 +97,7 @@ public sealed class PublicLayout
 			TodayStatus = day.IsOpen ? $"{shortName} open today {SiteHours.Format( day.Ranges )}"
 				: day.InSeason ? $"{shortName} closed today"
 				: $"{shortName} closed for the season",
+			InSeason = [ .. sites.Where( s => hours.For( s.Id, today ).InSeason ).Select( Info ) ],
 			Year = today.Year
 		};
 	}

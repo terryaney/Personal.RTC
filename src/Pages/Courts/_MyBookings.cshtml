@@ -1,20 +1,30 @@
-@model IReadOnlyList<Rtc.Web.Pages.Courts.MemberBookings.Mine>
+@model Rtc.Web.Pages.Courts.MemberBookings.MineTable
 @* Scripts/rtc/my-bookings.ts redraws this markup from the Refresh handler; change both together. *@
-@if ( Model.Count > 0 )
+@if ( Model.Rows.Count > 0 )
 {
-	<h2 class="rtc-mine-title">My Bookings</h2>
+	<h2 class="rtc-mine-title">
+		My Bookings
+		@if ( Model.Folds )
+		{
+			<button type="button" class="rtc-mine-fold" data-mine-fold aria-label="Fold My Bookings into the site tabs" title="Fold Into Tabs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg></button>
+		}
+	</h2>
 	<div class="rtc-timetable-wrap">
-		<table class="table rtc-timetable rtc-mine" style="--rtc-cols: 3">
+		<table class="table rtc-timetable rtc-mine @( Model.Sites ? "has-site" : null )">
 			<thead>
 				<tr>
 					<th scope="col">Type</th>
-					<th scope="col">When</th>
-					<th scope="col">Court</th>
+					@if ( Model.Sites )
+					{
+						<th scope="col" class="rtc-mine-site">Site</th>
+					}
+					<th scope="col" class="rtc-mine-when">When</th>
+					<th scope="col" class="rtc-mine-court">Court</th>
 					<th scope="col">With Who</th>
 				</tr>
 			</thead>
 			<tbody>
-				@foreach ( var row in Model )
+				@foreach ( var row in Model.Rows )
 				{
 					<tr>
 						<th scope="row">
@@ -23,13 +33,21 @@
 								<button type="button" class="rtc-bk-edit rtc-mine-edit" data-open-booking="@row.BookingId" data-open-series="@( row.Series ? "true" : "false" )" data-open-ended="false" data-menu="@row.Menu" data-cancel-counts="@( row.CancelCounts ? "1" : "0" )" data-say="@row.Say" data-drop-title="@row.Title" data-drop-times="@row.Time" aria-label="Change or cancel @row.Say" title="Change or Cancel" aria-haspopup="menu"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>
 							}
 							@row.Type
+							@if ( row.Repeats is not null )
+							{
+								<small class="rtc-mine-rep">@row.Repeats</small>
+							}
 						</th>
-						<td><span>@row.When</span><span>@row.Time</span></td>
-						<td>@row.Courts</td>
-						<td>
+						@if ( Model.Sites )
+						{
+							<td class="rtc-mine-site">@row.Site</td>
+						}
+						<td class="rtc-mine-when"><a href="@Url.Content( row.Path )"><span>@row.When</span><span>@row.Time</span></a></td>
+						<td class="rtc-mine-court">@if ( Model.Sites ) {<span class="rtc-mine-at">@row.Site &middot; </span>}@row.Courts</td>
+						<td class="rtc-mine-with">
 							@{
 								List<string> with = [ .. row.Instructor is null ? [] : new[] { $"<span class=\"rtc-with-i\"><svg aria-hidden=\"true\"><use href=\"#rtc-i-user\" /></svg>{Html.Encode( row.Instructor )}</span>" },
-									.. row.Players.Select( p => Html.Encode( p ) ),
+									.. row.Players.Select( p => $"<span class=\"rtc-with-i\">{Html.Encode( p )}</span>" ),
 									.. row.BallMachine ? new[] { "<span class=\"rtc-with-i\"><svg aria-hidden=\"true\"><use href=\"#rtc-i-ball\" /></svg>Ball Machine</span>" } : [] ];
 							}
 							<div class="rtc-with">@Html.Raw( string.Join( ", ", with ) )</div>

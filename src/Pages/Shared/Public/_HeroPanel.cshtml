@@ -2,19 +2,13 @@
 @using Rtc.Web.Pages.Account
 @{
 	var bookLink = Model.CourtsPath is not null && ( User.MakesBookings() || User.MemberId() is not null ) ? Url.Content( Model.CourtsPath ) : null;
+	var mine = Model.Mine ?? [];
+	const int MinePanelRows = 3;
 }
 <div class="rtc-panel rtc-panel--@Model.Code @( Model.IsOpen ? null : "is-closed" )">
 	<div class="rtc-panel-top">
 		<span class="rtc-site-tag rtc-site-tag--@Model.Code @( Model.IsOpen ? null : "is-closed" )">@Model.Name@( Model.IsOpen ? "" : " · Closed" )</span>
-		@if ( Model.PhoneHref is not null )
-		{
-			<a class="rtc-phone" href="@Model.PhoneHref">@Model.Phone</a>
-		}
-		<div class="rtc-panel-status">@Model.Status</div>
-		@if ( Model.MapUrl is not null )
-		{
-			<a class="rtc-panel-directions" href="@Model.MapUrl" target="_blank" rel="noopener">Directions</a>
-		}
+		<span class="rtc-panel-status">@Model.Status</span>
 	</div>
 	@if ( Model.IsOpen && Model.Columns.All( c => c.Starts.Count == 0 ) )
 	{
@@ -24,23 +18,63 @@
 	{
 		<partial name="Public/_AvailLines" model="@( new Rtc.Web.Pages.Courts.Availability.Lines( Model.Columns, false, bookLink ) )" />
 	}
-	@if ( Model.DropIns is not null )
+	@if ( Model.CourtsPath is null && Model.CourtsFrom is { } from )
 	{
-		<div data-home-dropins="@Model.Code"><partial name="Public/_UpcomingDropIns" model="Model.DropIns" /></div>
+		<div class="rtc-panel-avail"><span class="is-off">Courts available on @from.ToString( "MMMM d" )</span></div>
 	}
-	<div class="rtc-panel-avail">
-		@if ( Model.CourtsPath is not null )
-		{
-			<a class="rtc-action" href="@Url.Content( Model.CourtsPath )"><span class="rtc-dot" aria-hidden="true"></span>See Court Availability</a>
-			@if ( User.MakesBookings() )
+	@if ( Model.DropIns is not null || mine.Count > 0 )
+	{
+		<div data-home-dropins="@Model.Code">
+			@if ( Model.DropIns is not null )
 			{
-				<a class="rtc-action rtc-display-link" href="@Url.Content( $"~/courts/{Model.Code}/display" )" target="_blank"><svg aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Display</a>
+				<partial name="Public/_UpcomingDropIns" model="Model.DropIns" />
 			}
-		}
-		else if ( Model.CourtsFrom is { } from )
-		{
-			<span class="is-off">Courts available on @from.ToString( "MMMM d" )</span>
-		}
+			@if ( mine.Count > 0 )
+			{
+				<div class="rtc-di rtc-panel-mine" role="region" aria-label="My bookings">
+					<div class="rtc-av-h">My Bookings</div>
+					<ul>
+						@foreach ( var (booking, i) in mine.Take( MinePanelRows ).Select( ( b, i ) => ( b, i ) ) )
+						{
+							<li>
+								<a href="@Url.Content( booking.Path )"><span class="n">@booking.Type</span> <span class="d">@booking.When &middot; @booking.Time</span></a>
+								@if ( i == MinePanelRows - 1 && mine.Count > MinePanelRows )
+								{
+									<a class="rtc-panel-more" href="@Url.Content( $"~/courts/{Model.Code}#my-bookings" )" aria-label="All @mine.Count of my bookings">more&hellip;</a>
+								}
+							</li>
+						}
+					</ul>
+				</div>
+			}
+		</div>
+	}
+	<div class="rtc-panel-foot">
+		<div class="rtc-panel-sessions">
+			@foreach ( var line in Model.Sessions )
+			{
+				<span>@line</span>
+			}
+		</div>
+		<div class="rtc-panel-contact">
+			@if ( Model.Address is not null )
+			{
+				<span>
+					@Model.Address
+					@if ( Model.MapUrl is not null )
+					{
+						<a class="rtc-icon-link" href="@Model.MapUrl" target="_blank" rel="noopener" aria-label="Directions to the @Model.Name" title="Directions"><svg aria-hidden="true"><use href="#rtc-i-directions" /></svg></a>
+					}
+				</span>
+			}
+			else if ( Model.MapUrl is not null )
+			{
+				<a href="@Model.MapUrl" target="_blank" rel="noopener">Directions</a>
+			}
+			@if ( Model.PhoneHref is not null )
+			{
+				<a class="rtc-phone" href="@Model.PhoneHref">@Model.Phone</a>
+			}
+		</div>
 	</div>
-	<div class="rtc-panel-detail">@Model.Detail</div>
 </div>

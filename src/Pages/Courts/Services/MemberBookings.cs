@@ -13,11 +13,11 @@ public static class MemberBookings
 	{
 		public bool CanBook => SiteMember && Active < Max;
 
-		/// <returns>The line under the page's lede: how many reservations they hold, or why they can't book here.</returns>
-		public string Text( string siteName ) =>
+		/// <returns>The line under the page's lede when they can't book here, and why; null while they can.</returns>
+		public string? Text( string siteName ) =>
 			!SiteMember ? $"You aren't a member at the {siteName}, so call the desk to book here."
 			: Active >= Max ? $"You have {Active} of {Max} upcoming reservations, the most you can hold."
-			: $"You have {Active} of {Max} upcoming reservations. Pick a time to book.";
+			: null;
 
 		/// <returns>What booking shows instead of the dialog once they hold <see cref="Max"/>; null while they can book.</returns>
 		public string? Limit( string siteName ) => SiteMember && Active >= Max
@@ -106,24 +106,42 @@ public static class MemberBookings
 	/// <param name="Menu">As <see cref="CourtSchedule.Item.Menu"/>, or <see cref="MenuDropIn"/> for I Have to Cancel; null when the member can't change it.</param>
 	/// <param name="Title">The booking's title, for the drop-in confirm.</param>
 	/// <param name="Series">A repeating booking, for the staff menu.</param>
-	public sealed record Mine( int BookingId, string Type, string When, string Time, string Courts, string? Instructor, IReadOnlyList<string> Players, bool BallMachine, string? Menu, bool CancelCounts, string Say, string Title, bool Series = false );
+	/// <param name="Site">The site's short name, "Indoor".</param>
+	/// <param name="Path">Court Availability at the booking's site and date, app-relative.</param>
+	/// <param name="Repeats">A series' later dates folded into this row, "Weekly, 6 more"; null for none.</param>
+	public sealed record Mine( int BookingId, string Type, string When, string Time, string Courts, string? Instructor, IReadOnlyList<string> Players, bool BallMachine, string? Menu, bool CancelCounts, string Say, string Title, bool Series, string Site, string Path, string? Repeats );
 
-	/// <returns>The member's upcoming reservations, drop-in classes and private lessons at the site that haven't ended, soonest first.</returns>
+	/// <param name="Sites">Shows the Site column.</param>
+	/// <param name="Folds">The heading gets a chevron that folds the list back into its site tab.</param>
+	public sealed record MineTable( IReadOnlyList<Mine> Rows, bool Sites, bool Folds );
+
+	/// <summary>Court Availability folds My Bookings into a site tab of its own from this many rows.</summary>
+	public const int TabRows = 3;
+
+	/// <returns>The member's upcoming reservations, drop-in classes and private lessons at <paramref name="sites"/> that haven't ended, soonest first, each series as its next date only.</returns>
+	/// <param name="current">The site whose page shows the list: other sites' rows get no menu, as the booking dialog belongs to this one.</param>
 	/// <param name="staff">Staff who are also members: rows get the staff menu, or none on a drop-in class or without <paramref name="staffEdits"/>.</param>
-	public static async Task<IReadOnlyList<Mine>> MineAsync( RtcDbContext db, Site site, int memberId, DateTime now, bool staff = false, bool staffEdits = false )
+	public static async Task<IReadOnlyList<Mine>> MineAsync( RtcDbContext db, IReadOnlyList<Site> sites, int current, int memberId, DateTime now, bool staff = false, bool staffEdits = false )
 	{
 		var today = DateOnly.FromDateTime( now );
 		var time = TimeOnly.FromDateTime( now );
+		var siteIds = sites.Select( s => s.Id ).ToList();
 
-		var bookings = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).AsNoTracking()
-			.Where( b => b.SiteId == site.Id && !b.MovedInside && ( b.Date > today || b.Date == today && b.End > time )
+		var bookings = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).Include( b => b.Series ).AsNoTracking()
+			.Where( b => siteIds.Contains( b.SiteId ) && !b.MovedInside && ( b.Date > today || b.Date == today && b.End > time )
 				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program && b.SiteProgram != null && b.SiteProgram.RecordDropInNames )
 				&& ( b.CreatedByMemberId == memberId || b.Players.Any( p => p.MemberId == memberId ) ) )
 			.OrderBy( b => b.Date ).ThenBy( b => b.Start ).ThenBy( b => b.Id )
 			.ToListAsync();
 
-		return [ .. bookings.Select( b =>
+		var nexts = bookings
+			.GroupBy( b => b.SeriesId is { } seriesId ? ( seriesId, 0 ) : ( 0, b.Id ) )
+			.Select( g => ( Booking: g.First(), More: g.Count() - 1 ) );
+
+		return [ .. nexts.Select( next =>
 		{
+			var b = next.Booking;
+			var site = sites.Single( s => s.Id == b.SiteId );
 			var open = NotStarted( b.Date, b.Start, now );
 			var me = b.Players.FirstOrDefault( p => p.MemberId == memberId );
 			var range = OpenTimes.Range( b.Start.Hour * 60 + b.Start.Minute, b.End.Hour * 60 + b.End.Minute );
@@ -141,9 +159,22 @@ public static class MemberBookings
 				_ => ( "Private", (string?)null, false )
 			};
 			if ( staff ) menu = staffEdits && b.Type != BookingType.Program ? MenuStaff : null;
+			if ( b.SiteId != current ) menu = null;
 
-			return new Mine( b.Id, type, b.Date.ToString( "ddd, MMM d", CultureInfo.InvariantCulture ), range, courts, instructor, b.Type == BookingType.Reservation ? others : [], b.Type == BookingType.Reservation && b.BallMachine, menu, counts, BookingSave.Say( b ), title, b.SeriesId is not null );
+			return new Mine( b.Id, type, b.Date.ToString( "ddd, MMM d", CultureInfo.InvariantCulture ), range, courts, instructor, b.Type == BookingType.Reservation ? others : [], b.Type == BookingType.Reservation && b.BallMachine, menu, counts, BookingSave.Say( b ), title, b.SeriesId is not null,
+				Shared.PublicLayout.ShortName( site ), WeekStrip.Path( site.Code, b.Date, today ), Repeats( b.Series, next.More ) );
 		} ) ];
+	}
+
+	/// <returns>"Weekly, 6 more", "Every 2 weeks, 3 more"; null with no later dates.</returns>
+	private static string? Repeats( BookingSeries? series, int more )
+	{
+		if ( series is null || more == 0 ) return null;
+
+		var every = series.Interval == 1 ? series.Frequency.ToString()
+			: $"Every {series.Interval} {( series.Frequency == RepeatFrequency.Weekly ? "weeks" : "months" )}";
+
+		return $"{every}, {more} more";
 	}
 
 	public const string MenuDropIn = "dropin";

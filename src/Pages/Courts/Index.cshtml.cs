@@ -52,8 +52,14 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <summary>A signed-in member (not staff): their reservations at this site; null for anyone else.</summary>
 	public MemberBookings.Status? Member { get; private set; }
 
-	/// <summary>A signed-in member's My Bookings at this site; empty for staff and the public.</summary>
+	/// <summary>A signed-in member's My Bookings at every site; empty for the public and staff who aren't members.</summary>
 	public IReadOnlyList<MemberBookings.Mine> Mine { get; private set; } = [];
+
+	/// <summary>My Bookings is the first site tab rather than a table above them.</summary>
+	public bool MineTab => Mine.Count >= MemberBookings.TabRows;
+
+	/// <summary>My Bookings shows a Site column: more than one site is open or listed.</summary>
+	public bool MineSites { get; private set; }
 
 	/// <summary>A member at the site already holding <see cref="Site.MaxActivePublicBookings"/>: booking shows this instead of the dialog.</summary>
 	public string? LimitText => Member?.Limit( Site.Name );
@@ -116,7 +122,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, Mine, DropIns ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, [ .. Mine.Select( m => m with { Path = Url.Content( m.Path ) } ) ], DropIns ) );
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
@@ -396,9 +402,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 
 		Staff = User.MakesBookings();
 		Member = Staff ? null : await MemberAsync( row, now );
-		if ( Member is { } signedIn ) Mine = await MemberBookings.MineAsync( db, row, signedIn.MemberId, now );
+		if ( Member is { } signedIn ) Mine = await MemberBookings.MineAsync( db, sites, row.Id, signedIn.MemberId, now );
 		else if ( User.Identity?.IsAuthenticated == true && await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) is { } alsoMember )
-			Mine = await MemberBookings.MineAsync( db, row, alsoMember.Id, now, staff: true, staffEdits: Staff );
+			Mine = await MemberBookings.MineAsync( db, sites, row.Id, alsoMember.Id, now, staff: true, staffEdits: Staff );
 		Today = today;
 		BookingWindowDays = row.BookingWindowDays;
 
@@ -410,7 +416,10 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		var timeOfDay = TimeOnly.FromDateTime( now );
 		var from = chosen == today ? timeOfDay : TimeOnly.MinValue;
 
-		Tabs = [ .. sites.Select( s => ( PublicLayout.Info( s ), counts.GetValueOrDefault( s.Id ) ) ) ];
+		var soon = await SiteHours.LoadAsync( db, today, today.AddDays( HomeHero.CourtsLeadDays ) );
+		var open = sites.Where( s => soon.For( s.Id, today ).InSeason || Enumerable.Range( 0, HomeHero.CourtsLeadDays + 1 ).Any( d => soon.For( s.Id, today.AddDays( d ) ).IsOpen ) ).ToList();
+		Tabs = [ .. sites.Where( s => s == row || Staff || open.Contains( s ) ).Select( s => ( PublicLayout.Info( s ), counts.GetValueOrDefault( s.Id ) ) ) ];
+		MineSites = open.Count > 1 || Mine.Select( m => m.Site ).Distinct().Count() > 1;
 		Site = PublicLayout.Info( row );
 		Courts = counts.GetValueOrDefault( row.Id );
 		Date = chosen;

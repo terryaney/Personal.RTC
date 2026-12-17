@@ -16,6 +16,7 @@ import { startTitleFits } from "./rtc/title-fit.js";
 import { startWeekPick } from "./rtc/week-pick.js";
 import { startDropInAttend } from "./rtc/drop-in-attend.js";
 import { startMemberAlerts } from "./shared/member-alerts.js";
+import { startMineTab } from "./rtc/my-bookings.js";
 
 startSubmenus();
 startBanners();
@@ -36,3 +37,4 @@ startTitleFits();
 startWeekPick();
 startDropInAttend();
 startMemberAlerts();
+startMineTab();

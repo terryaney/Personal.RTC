@@ -21,12 +21,16 @@ public static class Samples
 				new( 60, [ new( 3, 960, "4pm-5pm" ), new( 2, 990, "4:30pm-5:30pm" ), new( 1, 1020, "5pm-6pm" ) ] ),
 				new( 90, [] )
 			],
-			"#", null, $"2700 Country Club Road SW · Junior Session 2 runs {today.AddDays( -21 ):MMM d} - {today.AddDays( 35 ):MMM d}" ),
+			"#", null, "2700 Country Club Road SW", [ $"Quickstart Session 3 runs {today.AddDays( -14 ):MMM d} - {today.AddDays( 7 ):MMM d}", $"JD & APD Session 2 runs {today.AddDays( -21 ):MMM d} - {today.AddDays( 35 ):MMM d}" ],
+			Mine: [ SampleMine( "Reservation", today.AddDays( 1 ), "6pm-7:30pm" ), SampleMine( "Boot Camp", today.AddDays( 3 ), "8pm-9pm" ), SampleMine( "Private", today.AddDays( 4 ), "4pm-5pm" ), SampleMine( "Reservation", today.AddDays( 6 ), "7pm-8:30pm" ) ] ),
 		new( "outdoor", "Outdoor Site", true, "(507) 281-6176", "tel:+15072816176", "#", "Open today 7:00am-9:00pm", [ new( 60, [] ), new( 90, [] ) ],
-			"#", null, "Kutzky Park, 13th Ave. & 2nd St. NW" ),
+			"#", null, "Kutzky Park, 13th Ave. & 2nd St. NW", [] ),
 		new( "outdoor", "Outdoor Site", false, "(507) 281-6176", "tel:+15072816176", "#", "Closed for the season · reopens May 16", [],
-			null, new DateOnly( today.Year + 1, 5, 2 ), "Soldiers Field Park · Season May 16 - Sep 15" )
+			null, new DateOnly( today.Year + 1, 5, 2 ), "Soldiers Field Park", [ "Season May 16 - Sep 15" ] )
 	];
+
+	private static MemberBookings.Mine SampleMine( string type, DateOnly date, string time ) =>
+		new( 0, type, date.ToString( "ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture ), time, "Court 4", null, [], false, null, false, "", type, false, "Indoor", "#", null );
 
 	/// <summary>A made-up Indoor day, 8am to 10pm on six courts, for Court Availability's components.</summary>
 	public static CourtDay Courts( DateOnly today )

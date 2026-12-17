@@ -129,7 +129,11 @@ h3 {
 }
 
 .rtc-timetable.rtc-mine {
-	min-width: 48rem;
+	min-width: 52rem;
+}
+
+.rtc-timetable.rtc-mine.has-site {
+	min-width: 58rem;
 }
 
 .rtc-timetable.rtc-mine th:first-child {
@@ -137,12 +141,69 @@ h3 {
 	white-space: nowrap;
 }
 
-.rtc-mine thead th:nth-child(2) {
-	width: 8.5rem;
+.rtc-mine .rtc-mine-site {
+	width: 6rem;
 }
 
-.rtc-mine thead th:nth-child(3) {
+.rtc-mine .rtc-mine-when {
+	width: 17rem;
+}
+
+.rtc-mine .rtc-mine-court {
 	width: 6.5rem;
+}
+
+.rtc-mine td.rtc-mine-when span {
+	white-space: nowrap;
+}
+
+.rtc-mine td.rtc-mine-when span + span::before {
+	content: " \00b7  ";
+}
+
+.rtc-mine-at {
+	display: none;
+}
+
+.rtc-mine-rep {
+	display: block;
+	font-size: .8rem;
+	font-stretch: 100%;
+	font-weight: 600;
+	color: var(--rtc-muted);
+}
+
+[data-my-bookings] {
+	scroll-margin-top: 5rem;
+}
+
+.rtc-mine-fold {
+	display: inline-grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	margin-left: .35rem;
+	padding: 0;
+	color: var(--rtc-navy);
+	vertical-align: middle;
+	background: none;
+	border: 0;
+}
+
+.rtc-mine-fold svg {
+	width: 1rem;
+	height: 1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.rtc-mine-fold:hover,
+.rtc-mine-fold:focus-visible {
+	color: #fff;
+	background: var(--rtc-navy);
 }
 
 .rtc-with-i {
@@ -679,9 +740,19 @@ h3 {
 	margin: 0 0 .5em;
 }
 
-.rtc-nav .nav-link .rtc-dot {
-	margin-right: .075rem;
-	margin-bottom: .4em;
+.rtc-nav-court {
+	flex: none;
+	width: 1.05em;
+	height: 1.05em;
+}
+
+.rtc-nav .nav-link .rtc-nav-court {
+	margin-bottom: .08em;
+}
+
+.dropdown-item .rtc-nav-court {
+	margin-right: .4rem;
+	vertical-align: -.17em;
 }
 
 .rtc-nav .nav-link.active {
@@ -691,10 +762,6 @@ h3 {
 /* A menu holding the current page: the accent, fainter. */
 .rtc-nav .nav-link.is-parent {
 	border-bottom-color: color-mix(in srgb, var(--rtc-green) 45%, transparent);
-}
-
-.rtc-nav-cta {
-	color: var(--rtc-blue) !important;
 }
 
 .rtc-dot {
@@ -1014,60 +1081,76 @@ li:first-child > .rtc-menu-group {
 	border-top-color: #6b7487;
 }
 
-/* Tag and phone on the first row; the status and Directions share the second, so Directions takes no row of its own. */
 .rtc-panel-top {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	column-gap: 1rem;
-}
-
-.rtc-panel-top .rtc-site-tag {
-	grid-area: 1 / 1;
-	justify-self: start;
-}
-
-.rtc-panel-top .rtc-phone {
-	grid-area: 1 / 2;
-	justify-self: end;
-}
-
-.rtc-panel-top .rtc-panel-status {
-	grid-area: 2 / 1;
-}
-
-.rtc-panel-directions {
-	grid-area: 2 / 2;
-	align-self: start;
-	justify-self: end;
+	justify-content: space-between;
+	gap: .35rem 1rem;
+	margin-bottom: .7rem;
 }
 
 .rtc-panel-status {
-	margin: .5rem 0 .55rem;
-	font-size: 1.15rem;
+	font-size: 1.05rem;
 	font-stretch: 105%;
 	font-weight: 750;
 	font-variant-numeric: tabular-nums;
 }
 
+.rtc-panel.is-closed .rtc-panel-top {
+	margin-bottom: .35rem;
+}
+
 .rtc-panel.is-closed .rtc-panel-status {
-	margin: .35rem 0 .1rem;
-	font-size: 1rem;
+	font-size: .95rem;
 }
 
 .rtc-panel-avail {
 	display: flex;
 	flex-wrap: wrap;
 	column-gap: 1.25rem;
-	margin: .5rem 0 .15rem;
+	margin: .5rem 0 0;
 }
 
-/* Bookings staff only: the Court display, beside See Court Availability */
-.rtc-display-link svg {
-	width: 1.05em;
-	height: 1.05em;
-	margin-right: .35rem;
-	vertical-align: -.17em;
+.rtc-panel-mine a {
+	color: var(--rtc-navy);
+	text-decoration: none;
+}
+
+.rtc-panel-mine a:hover .n,
+.rtc-panel-mine a:focus-visible .n {
+	text-decoration: underline;
+}
+
+.rtc-panel-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: .35rem 1rem;
+	margin-top: .6rem;
+	padding-top: .55rem;
+	font-size: .9rem;
+	line-height: 1.4;
+	color: var(--rtc-muted);
+	border-top: 1px solid var(--rtc-line);
+}
+
+.rtc-panel-sessions,
+.rtc-panel-contact {
+	display: flex;
+	flex-direction: column;
+}
+
+.rtc-panel-contact {
+	align-items: flex-end;
+	margin-left: auto;
+	text-align: right;
+}
+
+.rtc-panel-mine .rtc-panel-more {
+	font-weight: 700;
+	color: var(--rtc-blue);
+	white-space: nowrap;
 }
 
 .rtc-panel.is-closed .rtc-panel-avail {
@@ -1076,11 +1159,6 @@ li:first-child > .rtc-menu-group {
 
 .rtc-panel-avail .is-off {
 	font-weight: 600;
-	color: var(--rtc-muted);
-}
-
-.rtc-panel-detail {
-	font-size: .9rem;
 	color: var(--rtc-muted);
 }
 
@@ -1172,7 +1250,7 @@ li:first-child > .rtc-menu-group {
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	column-gap: .75rem;
-	padding: .3rem 0;
+	padding: .05rem 0;
 	font-size: .92rem;
 	line-height: 1.3;
 	font-variant-numeric: tabular-nums;
@@ -1200,7 +1278,7 @@ li:first-child > .rtc-menu-group {
 	display: grid;
 	place-items: center;
 	width: 1.6rem;
-	height: 1.6rem;
+	height: 1.35rem;
 	padding: 0;
 	color: var(--rtc-navy);
 	background: transparent;
@@ -1209,7 +1287,7 @@ li:first-child > .rtc-menu-group {
 
 @media (max-width: 575.98px) {
 	.rtc-di li {
-		padding: .4rem 0;
+		padding: .25rem 0;
 	}
 
 	.rtc-di li + li {
@@ -2822,25 +2900,25 @@ a.rtc-di-act:hover,
 		white-space: normal;
 	}
 
-	.rtc-timetable.rtc-mine td > span {
+	.rtc-timetable.rtc-mine .rtc-mine-site {
+		display: none;
+	}
+
+	.rtc-timetable.rtc-mine .rtc-mine-at {
 		display: inline;
 	}
 
-	.rtc-timetable.rtc-mine td > span + span::before {
-		content: " \00b7  ";
-	}
-
-	.rtc-timetable.rtc-mine td:nth-child(3) {
+	.rtc-timetable.rtc-mine td.rtc-mine-court {
 		justify-self: end;
 		color: var(--rtc-muted);
 		white-space: nowrap;
 	}
 
-	.rtc-timetable.rtc-mine td:nth-child(4) {
+	.rtc-timetable.rtc-mine td.rtc-mine-with {
 		grid-column: 1 / -1;
 	}
 
-	.rtc-timetable.rtc-mine td:nth-child(4):has(> .rtc-with:empty) {
+	.rtc-timetable.rtc-mine td.rtc-mine-with:has(> .rtc-with:empty) {
 		display: none;
 	}
 }
@@ -5674,6 +5752,38 @@ a.rtc-ev-year:hover .rtc-ev-year-pic {
 
 .rtc-loc .nav-link[data-loc=outdoor].active {
 	border-bottom-color: var(--rtc-green);
+}
+
+.rtc-loc-count {
+	display: none;
+}
+
+@media (max-width: 575.98px) {
+	.rtc-loc.nav-tabs {
+		gap: 1rem;
+	}
+
+	.rtc-loc.nav-tabs .nav-link {
+		font-size: 1.1rem;
+		font-stretch: 105%;
+		white-space: nowrap;
+	}
+
+	.rtc-loc.nav-tabs .nav-link small {
+		display: none;
+	}
+
+	.rtc-loc-count {
+		display: inline-block;
+		margin-left: .35rem;
+		padding: .2em .55em;
+		font-size: .72rem;
+		font-weight: 700;
+		color: var(--rtc-navy);
+		vertical-align: .15em;
+		background: #e8ecf3;
+		border-radius: 999px;
+	}
 }
 
 .rtc-week-row {

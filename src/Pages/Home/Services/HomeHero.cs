@@ -17,10 +17,12 @@ public static class HomeHero
 	/// <param name="Columns">The 60-min and 90-min columns; empty when the site is closed today.</param>
 	/// <param name="CourtsPath">The site's courts page, app-relative; null when it has no open hours in the next <see cref="CourtsLeadDays"/> days.</param>
 	/// <param name="CourtsFrom">With no <paramref name="CourtsPath"/>, the day it gets one; null when no reopening is known.</param>
-	/// <param name="Detail">The address's first line and the current junior session or season.</param>
+	/// <param name="Address">The address's first line; null with none.</param>
+	/// <param name="Sessions">The running junior sessions, one line per session: "Quickstart Session 3 runs Nov 9 - Dec 19"; else the next season or session; empty for none.</param>
 	/// <param name="OffSeason">Closed for the season: Home leaves the panel out.</param>
 	/// <param name="DropIns">Upcoming Drop Ins under the lines; null when the site is closed today.</param>
-	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string Detail, bool OffSeason = false, UpcomingDropIns.View? DropIns = null );
+	/// <param name="Mine">A signed-in member's upcoming bookings at the site; empty for anyone else.</param>
+	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string? Address, IReadOnlyList<string> Sessions, bool OffSeason = false, UpcomingDropIns.View? DropIns = null, IReadOnlyList<MemberBookings.Mine>? Mine = null );
 
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
 	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
@@ -31,7 +33,8 @@ public static class HomeHero
 	/// <param name="hours">Covering today to <see cref="LookAheadDays"/> ahead.</param>
 	/// <param name="staff">Signed in with the Bookings policy: drop-ins offer Record Who Showed Up.</param>
 	/// <param name="memberId">A signed-in member (not staff): drop-ins offer I Am Coming or I Have to Cancel; null for anyone else.</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null )
+	/// <param name="bookingsOf">Whose My Bookings the panels list: a signed-in member, or staff who are also members; null lists none.</param>
+	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null, int? bookingsOf = null )
 	{
 		var today = DateOnly.FromDateTime( now );
 		var current = sites[ 0 ];
@@ -63,9 +66,11 @@ public static class HomeHero
 				courtDay is null ? [] : Availability.Columns( courtDay, TimeOnly.FromDateTime( now ) ),
 				courtsFrom <= today ? CourtsPath( site.Code ) : null,
 				courtsFrom > today ? courtsFrom : null,
-				Detail( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
+				site.Address?.Split( '\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ).FirstOrDefault(),
+				Sessions( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
 				!day.InSeason,
-				courtDay is null ? null : await DropInsAsync( db, site, courtDay, now, staff, memberId )
+				courtDay is null ? null : await DropInsAsync( db, site, courtDay, now, staff, memberId ),
+				bookingsOf is { } member && day.InSeason ? await MemberBookings.MineAsync( db, [ site ], site.Id, member, now ) : null
 			) );
 		}
 
@@ -116,25 +121,47 @@ public static class HomeHero
 		return $"{closed} · reopens {when}";
 	}
 
-	private static string Detail( Site site, bool inSeason, SiteSeason? nextSeason, IReadOnlyList<SiteProgram> programs, DateOnly today )
+	private static IReadOnlyList<string> Sessions( Site site, bool inSeason, SiteSeason? nextSeason, IReadOnlyList<SiteProgram> programs, DateOnly today )
 	{
 		var sessions = programs
 			.Where( p => p.SiteId == site.Id && p.Group == ProgramGroup.Junior )
-			.SelectMany( p => p.Schedules.SelectMany( s => s.Sessions ) )
-			.Where( s => s.Ranges.Count > 0 )
-			.Select( s => new { s.Name, First = s.Ranges.Min( r => r.First ), Last = s.Ranges.Max( r => r.Last ) } )
+			.SelectMany( p => p.Schedules.SelectMany( s => s.Sessions )
+				.Where( s => s.Ranges.Count > 0 )
+				.Select( s => new Run( p, s.Name, s.Ranges.Min( r => r.First ), s.Ranges.Max( r => r.Last ) ) ) )
+			.ToList();
+		var juniors = sessions.Select( s => s.Program.Id ).Distinct().Count();
+
+		var running = sessions.Where( s => s.First <= today && s.Last >= today ).ToList();
+		if ( running.Count > 0 ) return Lines( running, juniors, s => $"runs {s.First:MMM d} - {s.Last:MMM d}" );
+
+		if ( !inSeason && nextSeason is not null ) return [ $"Season {nextSeason.FirstDate:MMM d} - {nextSeason.LastDate:MMM d}" ];
+
+		var next = sessions.Where( s => s.First > today ).ToList();
+		if ( next.Count == 0 ) return [];
+
+		var first = next.Min( s => s.First );
+		return Lines( [ .. next.Where( s => s.First == first ) ], juniors, s => $"starts {s.First:MMM d}" );
+	}
+
+	private sealed record Run( SiteProgram Program, string Name, DateOnly First, DateOnly Last );
+
+	/// <param name="juniors">The site's junior programs with sessions: one line naming them all says "Junior".</param>
+	/// <returns>One line per session name and dates: "Quickstart Session 3 runs ...", "JD &amp; APD Session 2 runs ...".</returns>
+	private static IReadOnlyList<string> Lines( IReadOnlyList<Run> runs, int juniors, Func<Run, string> when )
+	{
+		var groups = runs
+			.GroupBy( r => ( r.Name, r.First, r.Last ) )
+			.Select( g => ( Run: g.First(), Programs: g.Select( r => r.Program ).DistinctBy( p => p.Id ).OrderBy( p => p.Sort ).ToList() ) )
+			.OrderBy( g => g.Run.First ).ThenBy( g => g.Programs[ 0 ].Sort )
 			.ToList();
 
-		var running = sessions.Where( s => s.First <= today && s.Last >= today ).MinBy( s => s.First );
-		var next = sessions.Where( s => s.First > today ).MinBy( s => s.First );
+		return [ .. groups.Select( g =>
+		{
+			var who = groups.Count == 1 && g.Programs.Count == juniors && juniors > 1 ? "Junior"
+				: g.Programs.Count == 1 ? g.Programs[ 0 ].Name
+				: string.Join( " & ", g.Programs.Select( p => p.ShortName ?? p.MediumName ?? p.Name ) );
 
-		var note = running is not null ? $"Junior {running.Name} runs {running.First:MMM d} - {running.Last:MMM d}"
-			: !inSeason && nextSeason is not null ? $"Season {nextSeason.FirstDate:MMM d} - {nextSeason.LastDate:MMM d}"
-			: next is not null ? $"Junior {next.Name} starts {next.First:MMM d}"
-			: null;
-
-		var address = site.Address?.Split( '\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ).FirstOrDefault();
-
-		return string.Join( " · ", new[] { address, note }.Where( part => !string.IsNullOrEmpty( part ) ) );
+			return $"{who} {g.Run.Name} {when( g.Run )}";
+		} ) ];
 	}
 }

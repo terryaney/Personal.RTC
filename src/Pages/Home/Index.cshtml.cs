@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Account;
@@ -68,7 +69,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 			.OrderBy( p => p.Sort )
 			.ToListAsync();
 
-		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), User.MemberId() );
+		var bookingsOf = User.MemberId()
+			?? ( User.Identity?.IsAuthenticated == true ? ( await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) )?.Id : null );
+		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), User.MemberId(), bookingsOf );
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
 		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
 		var dates = await Events.EventList.LoadAsync( db, snapshot, Request.PathBase, today );
