@@ -187,6 +187,7 @@ erDiagram
     bool BallMachine
     int BallMachineFeeCents "snapshot"
     string BallMachinePaidBy "Cash, Credit"
+    bool BringingGuest "member brings guests; staff turn off"
     bool MovedInside
     string MovedInsideBy
     datetime MovedInsideAt
@@ -581,7 +582,7 @@ Pages built from these tables show every row grouped by site, with no hard-coded
 | Table | Notes |
 |---|---|
 | `BookingSeries` | A repeat's rule (weekly, or monthly on a weekday of the month or a day number); each date is its own `Booking` row pointing back. A series is only `SeriesId` on its bookings: no planned courts or skipped dates |
-| `Booking` | `Program*Key` columns link to a level, schedule or special day inside the program's JSON; the `Program*` name columns keep the names as saved, shown for a typed name or a level since deleted. `BallMachineFeeCents` snapshots the site fee; a reservation owes it once, only when no player is a member at the site. `MovedInside` frees the outdoor courts; the indoor booking made for it points back with `RainFromBookingId`. A delete removes the row (no cancelled flag). `Status` is Staff for staff-made bookings, Member while a member's new or changed reservation waits for staff, then Confirmed; `CreatedByMemberId` is the member who booked it online (Merge moves it) |
+| `Booking` | `Program*Key` columns link to a level, schedule or special day inside the program's JSON; the `Program*` name columns keep the names as saved, shown for a typed name or a level since deleted. `BallMachineFeeCents` snapshots the site fee; a reservation owes it once, only when no player is a member at the site. `MovedInside` frees the outdoor courts; the indoor booking made for it points back with `RainFromBookingId`. A delete removes the row (no cancelled flag). `Status` is Staff for staff-made bookings, Member while a member's new or changed reservation waits for staff, then Confirmed; `CreatedByMemberId` is the member who booked it online (Merge moves it). `BringingGuest` is a member's Reservation whose member brings guests who check in and pay at the desk, listed under Members Bringing Guests until staff turn it off |
 | `BookingSegment` | One court for one stretch: two courts make two segments, and so does a move from Court 4 to Court 3 |
 | `BookingSlot` | The backstop: one row per court per half hour, unique on (`CourtId`, `Date`, `Slot`), written with each segment and removed when the booking stops holding the court. Two bookings can never hold the same half hour even if the conflict check is bypassed |
 | `BookingPlayer` | `RateCents` is copied when booked so a later price change doesn't rewrite past reports: cents per court hour, per program visit, or the full private lesson before splitting by student count. A player's share is `RateCents` × hours × courts ÷ players. "Busiest first" is a query, not a column. `MemberAddedAt` is set only when a member adds themselves to a drop-in online |

@@ -39,6 +39,8 @@ interface Editing {
 	cancelCounts: boolean;
 	/** The same for deleting this and all that follow, each line starting with its date. */
 	losesFollowing: string[] | null;
+	/** "Terry Aney" when the member who made it is bringing guests. */
+	bringingGuestBy: string | null;
 }
 interface Day {
 	date: string; dateLabel: string; day: number; opens: number; closes: number; now: number;
@@ -118,6 +120,8 @@ export function startBookingDialog(): void {
 	const lengths = [ ...form.querySelectorAll<HTMLInputElement>( "input[name=rtcBookLen]" ) ];
 	const selectedLength = () => lengths.find( option => option.checked );
 	const ball = $<HTMLInputElement>( "[data-book-ball]" );
+	const guest = $<HTMLInputElement>( "[data-book-guest]" );
+	const guestWrap = $( "[data-book-guest-wrap]" );
 	const notes = $<HTMLInputElement>( "[data-book-notes]" );
 	const typeSel = $<HTMLSelectElement>( "[data-book-type]" );
 	const groupSel = $<HTMLSelectElement>( "[data-book-group]" );
@@ -1034,6 +1038,9 @@ export function startBookingDialog(): void {
 		endSel.disabled = !has || length !== "other";
 		form.querySelectorAll<HTMLElement>( "[data-book-for]" ).forEach( el => el.hidden = !el.dataset.bookFor!.split( " " ).includes( type() ) );
 		$( "[data-book-player-field]" ).hidden = !takesPlayers();
+		// Staff see the switch only on a member's reservation that has it on, and can only turn it off.
+		guestWrap.hidden = type() !== "Reservation" || !member && !editing?.bringingGuestBy;
+		if ( !member && editing?.bringingGuestBy ) $( "[data-book-guest-label]" ).textContent = `${ editing.bringingGuestBy } Is Bringing Guest(s)`;
 		$( "#rtcBookPlayersLabel" ).textContent = dropIn() ? "Who Showed Up" : "Players";
 		renderPlayerText();
 		if ( d().namesOnly ) { hideMessages(); return; }
@@ -1133,6 +1140,17 @@ export function startBookingDialog(): void {
 			setTimeout( () => pItems.querySelector<HTMLElement>( `.rtc-custom[data-k="${ field.slice( 7 ) }"]` )?.focus(), 50 );
 		}
 		else problemBox.scrollIntoView( { block: "nearest" } );
+	};
+
+	/** A court was taken meanwhile: the day reloads, so the slice and court pickers show it, and every court row is cleared. */
+	const reloadCourts = async ( message: string ): Promise<void> => {
+		if ( loadedUrl && await load( loadedUrl ) ) {
+			chain = [];
+			chainWindow = "";
+			syncForm();
+			void refreshCourts();
+		}
+		showProblem( message, "courts" );
 	};
 
 	const showCheck = ( check: Check ): void => {
@@ -1359,6 +1377,7 @@ export function startBookingDialog(): void {
 		const empty = segs.find( s => !s.c.length );
 		if ( checks && empty ) return showProblem( `Choose a court for ${ label( empty.a ) }-${ label( empty.b ) }.`, "courts" );
 		if ( checks && type() === "Reservation" && !picked.length ) return showProblem( "Add at least one player to save a reservation.", "players" );
+		if ( checks && member && picked.length < 2 && !ball.checked && !guest.checked ) return showProblem( "Add another player, use a ball machine, or say you'll bring a guest.", "players" );
 		if ( checks && type() === "Program" && !programSel.value.trim() ) return showProblem( "Choose a class or program, or type its name.", "program" );
 		if ( checks && type() === "Closed" && !reason.value.trim() ) return showProblem( "Type why the court is closed, e.g. Net repair.", "reason" );
 		if ( repeats() && weeks() < 2 ) return showProblem( monthly() ? `Choose an Until date that includes next month's first ${ d().weekday }.` : "Choose an Until date at least a week after this one.", "until" );
@@ -1376,6 +1395,7 @@ export function startBookingDialog(): void {
 			segments: segs.map( s => ( { start: toMinute( s.a ), courts: s.c.map( j => d().courts[ j ] ) } ) ),
 			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
 			ballMachine: type() === "Reservation" && ball.checked,
+			bringingGuest: type() === "Reservation" && !guestWrap.hidden && guest.checked,
 			machinePayment: !machinePayment.hidden && machinePaymentChanged ? machinePaid || "Unpaid" : null,
 			groupId: type() === "Pct" && groupSel.value ? Number( groupSel.value ) : null,
 			programName: type() === "Program" ? prog.name : null,
@@ -1415,7 +1435,8 @@ export function startBookingDialog(): void {
 
 			const result = await response.json() as Result;
 
-			if ( result.problem ) showProblem( result.problem.message, result.problem.field );
+			if ( result.problem?.field === "clash" ) await reloadCourts( result.problem.message );
+			else if ( result.problem ) showProblem( result.problem.message, result.problem.field );
 			else if ( result.check ) showCheck( result.check );
 			else if ( result.saved ) {
 				if ( held ) held.saved = true;
@@ -1442,6 +1463,8 @@ export function startBookingDialog(): void {
 	} );
 
 	/* ---------- opening it ---------- */
+	let loadedUrl = "";
+
 	/** @returns False when it couldn't load; a booking deleted meanwhile says so and redraws the page. */
 	const load = async ( url: string, signal?: AbortSignal ): Promise<boolean> => {
 		let status: number | null = null;
@@ -1460,6 +1483,7 @@ export function startBookingDialog(): void {
 			const loaded = await response.json() as Day;
 			if ( signal?.aborted ) return false;
 			day = loaded;
+			loadedUrl = url;
 			return true;
 		}
 		catch {
@@ -1646,6 +1670,7 @@ export function startBookingDialog(): void {
 		reason.value = b.reason ?? "";
 		notes.value = b.notes ?? "";
 		ball.checked = b.ballMachine;
+		guest.checked = !!b.bringingGuestBy;
 
 		picked = b.players.map( p => ( {
 			id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge,

@@ -24,6 +24,11 @@
 		<li><a class="dropdown-item @( isHere ? "is-current" : null )" aria-current="@( isHere ? "page" : null )" href="@Url.Content( path )">@if ( isHere ) {<span class="rtc-dot" aria-hidden="true"></span>}@text</a></li>
 	}
 
+	void ActionsBadge()
+	{
+		if ( Model.StaffActions is { } n ) {<span class="badge rounded-pill text-bg-danger rtc-nav-badge" data-staff-actions title="Staff actions needed today" hidden="@( n == 0 )"><span data-staff-actions-count>@n</span><span class="visually-hidden"> staff actions needed today</span></span>}
+	}
+
 	void ParentDot( bool on )
 	{
 		if ( on ) {<span class="rtc-dot rtc-dot--parent" aria-hidden="true"></span>}
@@ -95,7 +100,7 @@
 			</li>
 			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
 			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
-			<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability</a></li>
+			<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability@{ ActionsBadge(); }</a></li>
 		</ul>
 
 		<div class="dropdown d-xl-none ms-auto rtc-menu">
@@ -118,7 +123,7 @@
 				</li>
 				<li><a class="dropdown-item @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
 				<li><a class="dropdown-item @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
-				<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability</a></li>
+				<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability@{ ActionsBadge(); }</a></li>
 			</ul>
 		</div>
 	</div>

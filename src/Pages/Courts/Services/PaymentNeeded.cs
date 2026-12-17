@@ -6,8 +6,24 @@ public static class PaymentNeeded
 {
 	public sealed record Item( int? Id, int BookingId, string Name, string Where );
 
-	/// <summary>The one danger callout: Confirm Member Reservations, Guest Payment Needed, then Closing Notifications, each shown when it has rows.</summary>
-	public sealed record Callout( IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
+	/// <summary>The one danger callout, Staff Actions Needed: Confirm Member Reservations, Members Bringing Guests, Guest Payment Needed, then Closing Notifications, each shown when it has rows.</summary>
+	public sealed record Callout( IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberNotices.Guest> Guests, IReadOnlyList<Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
+
+	/// <returns>How many rows Staff Actions Needed shows for the site on the day, for the red badges on Home's See Court Availability and the nav's Court Availability.</returns>
+	public static async Task<int> StaffActionsAsync( RtcDbContext db, int siteId, DateOnly date ) =>
+		( await MemberNotices.ListAsync( db, siteId, date ) ).Count
+		+ ( await MemberNotices.GuestsAsync( db, siteId, date ) ).Count
+		+ ( await ListAsync( db, siteId, date ) ).Count
+		+ ( await ClosingNotices.ListAsync( db, siteId, date ) ).Count;
+
+	/// <returns>Today's <see cref="StaffActionsAsync"/> at the current season's site, which the badges' links open.</returns>
+	public static async Task<int> StaffActionsTodayAsync( RtcDbContext db, DateOnly today )
+	{
+		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
+		var code = await CurrentSeason.TodayAsync( db, sites, today );
+
+		return await StaffActionsAsync( db, sites.Single( s => s.Code == code ).Id, today );
+	}
 
 	public static async Task<IReadOnlyList<Item>> ListAsync( RtcDbContext db, int siteId, DateOnly date )
 	{

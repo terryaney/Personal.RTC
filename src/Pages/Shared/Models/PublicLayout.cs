@@ -59,7 +59,11 @@ public sealed class PublicLayout
 
 	public required int Year { get; init; }
 
-	public static async Task<PublicLayout> LoadAsync( RtcDbContext db, TimeProvider time )
+	/// <summary>Staff who make bookings: today's Staff Actions Needed rows at the current season's site, for the Court Availability badge; null for anyone else.</summary>
+	public int? StaffActions { get; init; }
+
+	/// <param name="staff">Signed in with the Bookings policy: <see cref="StaffActions"/> is counted.</param>
+	public static async Task<PublicLayout> LoadAsync( RtcDbContext db, TimeProvider time, bool staff = false )
 	{
 		var today = ClubTime.Today( time );
 
@@ -98,7 +102,8 @@ public sealed class PublicLayout
 				: day.InSeason ? $"{shortName} closed today"
 				: $"{shortName} closed for the season",
 			InSeason = [ .. sites.Where( s => hours.For( s.Id, today ).InSeason ).Select( Info ) ],
-			Year = today.Year
+			Year = today.Year,
+			StaffActions = staff ? await Courts.PaymentNeeded.StaffActionsAsync( db, current.Id, today ) : null
 		};
 	}
 

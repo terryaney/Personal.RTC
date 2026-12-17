@@ -178,32 +178,30 @@ h3 {
 }
 
 .rtc-mine-fold {
-	display: inline-grid;
-	place-items: center;
-	width: 1.75rem;
-	height: 1.75rem;
-	margin-left: .35rem;
+	display: inline-flex;
+	align-items: center;
+	gap: .4rem;
 	padding: 0;
-	color: var(--rtc-navy);
-	vertical-align: middle;
+	font: inherit;
+	color: inherit;
 	background: none;
 	border: 0;
 }
 
 .rtc-mine-fold svg {
-	width: 1rem;
-	height: 1rem;
+	width: 1.1rem;
+	height: 1.1rem;
+	color: #b3bccd;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 2;
+	stroke-width: 2.75;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
-.rtc-mine-fold:hover,
-.rtc-mine-fold:focus-visible {
-	color: #fff;
-	background: var(--rtc-navy);
+.rtc-mine-fold:hover svg,
+.rtc-mine-fold:focus-visible svg {
+	color: var(--rtc-navy);
 }
 
 .rtc-with-i {
@@ -6276,12 +6274,25 @@ a.rtc-wk-step:hover {
 }
 
 /* Payment Needed, above the staff's Open Times or Full Schedule: _PaymentNeeded.cshtml and Scripts/rtc/payment-needed.ts */
+.row > .rtc-guest-col {
+	margin-top: .25rem;
+}
+
 .rtc-pay {
 	padding: .6rem .8rem;
 	margin-bottom: .75rem;
 	font-size: .92rem;
 	background: #fdecea;
 	border-left: 4px solid #b42318;
+}
+
+.rtc-pay-title {
+	border-bottom: 2px solid #f3c2bc;
+	padding-bottom: .35rem;
+	margin: 0 0 .5rem;
+	font-size: 1.05rem;
+	font-weight: 700;
+	color: #8a1c12;
 }
 
 .rtc-pay ul {
@@ -6317,6 +6328,17 @@ a.rtc-wk-step:hover {
 
 .rtc-pay .rtc-action:hover {
 	text-decoration: underline;
+}
+
+.rtc-pay-phone {
+	font-weight: 600;
+	color: #5c2a24;
+}
+
+.rtc-nav-badge {
+	margin-left: .35rem;
+	font-size: .7em;
+	vertical-align: .15em;
 }
 
 .rtc-pay small {

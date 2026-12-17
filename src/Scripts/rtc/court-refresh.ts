@@ -1,6 +1,7 @@
 import { placeCourts } from "./court-pager.js";
 import { scheduleHtml, type ScheduleView } from "./court-schedule.js";
-import { myBookingsHtml, type Mine } from "./my-bookings.js";
+import { showMine, type Mine } from "./my-bookings.js";
+import { checkMemberAlerts } from "../shared/member-alerts.js";
 import { onPoll } from "../shared/poll.js";
 
 interface StartTime { count: number; start: number; times: string; }
@@ -13,9 +14,10 @@ interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: R
 interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; }
 interface Closing { bookingId: number; title: string; where: string; call: string | null; }
 interface Confirm { bookingId: number; title: string; players: string; }
+interface Guest { bookingId: number; title: string; phone: string | null; players: string; }
 interface DropIn { bookingId: number; title: string; day: string; date: string; times: string; spots: string; attend: string | null; attendCounts: boolean; names: boolean; }
 interface DropIns { items: DropIn[]; call: string | null; }
-interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; mine: Mine[]; dropIns: DropIns | null; }
+interface Refresh { lines: Lines; open: OpenView | null; closed: string | null; schedule: ScheduleView | null; payments: PayPlayer[]; closings: Closing[]; memberText: string | null; limitText: string | null; confirms: Confirm[]; mine: Mine[]; dropIns: DropIns | null; guests: Guest[]; }
 
 const text = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
@@ -80,8 +82,8 @@ const openHtml = ( view: OpenView ): string => {
 };
 
 /* Mirrors Pages/Courts/_PaymentNeeded.cshtml. */
-const paymentHtml = ( confirms: Confirm[], players: PayPlayer[], closings: Closing[] ): string => {
-	if ( confirms.length === 0 && players.length === 0 && closings.length === 0 ) return "";
+const paymentHtml = ( confirms: Confirm[], guests: Guest[], players: PayPlayer[], closings: Closing[] ): string => {
+	if ( confirms.length === 0 && guests.length === 0 && players.length === 0 && closings.length === 0 ) return "";
 
 	const confirmRows = confirms.map( c => `<li>
 		<div class="dropdown d-inline-block">
@@ -94,6 +96,17 @@ const paymentHtml = ( confirms: Confirm[], players: PayPlayer[], closings: Closi
 	const confirm = confirms.length === 0 ? "" : `<div class="rtc-pay-part">
 		<strong>Confirm Member Reservations</strong> <span class="text-secondary">(${ confirms.length } ${ confirms.length === 1 ? "reservation" : "reservations" }; select one to open or confirm it)</span>
 		<ul class="rtc-pay-list">${ confirmRows }</ul>
+	</div>`;
+
+	const guestRows = guests.map( g => `<li>
+		<button type="button" class="rtc-action" data-open-booking="${ g.bookingId }">${ text( g.title ) }</button>
+		<span class="rtc-pay-phone">(${ text( g.phone ?? "no phone available" ) })</span>
+		<small>${ text( g.players ) }</small>
+	</li>` ).join( "" );
+
+	const guest = guests.length === 0 ? "" : `<div class="rtc-pay-part">
+		<strong>Members Bringing Guests</strong> <span class="text-secondary">(contact member before or at check-in for guest names, click each to open and confirm)</span>
+		<ul class="rtc-pay-list">${ guestRows }</ul>
 	</div>`;
 
 	const item = ( p: PayPlayer, paid: string ): string =>
@@ -125,13 +138,16 @@ const paymentHtml = ( confirms: Confirm[], players: PayPlayer[], closings: Closi
 		<ul class="rtc-pay-list">${ closingRows }</ul>
 	</div>`;
 
-	return `<div class="rtc-pay" role="region" aria-label="Member reservations, guest payments and closing notifications">${ confirm }${ pay }${ close }</div>`;
+	return `<div class="rtc-pay" role="region" aria-labelledby="rtcPayTitle"><h2 class="rtc-pay-title" id="rtcPayTitle">Staff Actions Needed</h2>${ confirm }${ guest }${ pay }${ close }</div>`;
 };
 
 let refreshNow: () => Promise<void> = async () => { };
 
-/** Redraws the 60/90-Min lines and the board now, e.g. after a booking saves. */
-export const refreshCourts = (): Promise<void> => refreshNow();
+/** Redraws the 60/90-Min lines, the board and the staff badges now, e.g. after a booking saves. */
+export const refreshCourts = async (): Promise<void> => {
+	await refreshNow();
+	await checkMemberAlerts();
+};
 
 export function startCourtRefresh(): void {
 	const closure = document.getElementById( "rtcSiteClosure" );
@@ -174,7 +190,6 @@ export function startCourtRefresh(): void {
 	const payCount = document.querySelector<HTMLElement>( "[data-court-pay-count]" );
 	const payLink = document.querySelector<HTMLElement>( "[data-court-pay-link]" );
 	const memberLine = document.querySelector<HTMLElement>( "[data-court-member]" );
-	const mine = document.querySelector<HTMLElement>( "[data-my-bookings]" );
 	const dropIns = document.querySelector<HTMLElement>( "[data-court-dropins]" );
 
 	const refresh = async (): Promise<void> => {
@@ -188,8 +203,7 @@ export function startCourtRefresh(): void {
 			lines.innerHTML = linesHtml( data.lines );
 			if ( dropIns ) dropIns.innerHTML = dropInsHtml( data.dropIns );
 			if ( memberLine && data.memberText ) memberLine.textContent = data.memberText;
-			if ( mine ) mine.innerHTML = myBookingsHtml( data.mine, mine.dataset.mineSites === "true", mine.dataset.mineFolds === "true" );
-			document.querySelectorAll<HTMLElement>( "[data-mine-count]" ).forEach( count => count.textContent = count.dataset.mineCount === "text" ? `${ data.mine.length } Bookings` : String( data.mine.length ) );
+			showMine( data.mine );
 			if ( data.limitText ) board.dataset.bookLimit = data.limitText;
 			else delete board.dataset.bookLimit;
 
@@ -203,7 +217,7 @@ export function startCourtRefresh(): void {
 			}
 
 			// Redrawing would close a name's menu under the pointer; the next turn catches up.
-			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.confirms, data.payments, data.closings );
+			if ( pay && !pay.querySelector( ".dropdown-menu.show" ) ) pay.innerHTML = paymentHtml( data.confirms, data.guests, data.payments, data.closings );
 
 			// Mirrors CourtsModel.PaymentsTip.
 			const unpaid = data.payments.length;

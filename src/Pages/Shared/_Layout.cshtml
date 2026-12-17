@@ -3,7 +3,7 @@
 @inject RtcDbContext Db
 @inject TimeProvider Time
 @{
-	var chrome = await PublicLayout.LoadAsync( Db, Time );
+	var chrome = await PublicLayout.LoadAsync( Db, Time, User.MakesBookings() );
 	var title = ViewData[ "Title" ] as string;
 	var signedIn = User.IsStaff();
 	var memberName = User.MemberId() is null ? null : User.Identity!.Name;

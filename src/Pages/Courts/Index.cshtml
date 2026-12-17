@@ -33,17 +33,14 @@
 				@count @site.ShortName.ToLowerInvariant() courts, in half-hour slots. To book, call the desk@( site.PhoneHref is null ? "" : " at " )@if ( site.PhoneHref is not null ) {<a href="@site.PhoneHref">@site.Phone</a>}. You can reserve up to @Model.BookingWindowDays days ahead.
 			</p>
 		}
-		<div id="my-bookings" data-my-bookings data-mine-sites="@( Model.MineSites ? "true" : "false" )" data-mine-folds="@( Model.MineTab ? "true" : null )" hidden="@Model.MineTab"><partial name="_MyBookings" model="@( new MemberBookings.MineTable( Model.Mine, Model.MineSites, Model.MineTab ) )" /></div>
+		<div id="my-bookings" data-my-bookings data-mine-sites="@( Model.MineSites ? "true" : "false" )" data-mine-folds="@( Model.MineTab ? "true" : "false" )" data-mine-tab-rows="@MemberBookings.TabRows" hidden="@Model.MineTab"><partial name="_MyBookings" model="@( new MemberBookings.MineTable( Model.Mine, Model.MineSites, Model.MineTab ) )" /></div>
 		@if ( Model.Member?.Text( site.Name ) is { } memberText )
 		{
 			<p class="rtc-member-status mb-0" data-court-member role="status">@memberText</p>
 		}
 
 		<ul class="nav nav-tabs rtc-loc mt-4" aria-label="Site">
-			@if ( Model.MineTab )
-			{
-				<li class="nav-item"><button type="button" class="nav-link rtc-loc-mine" data-mine-tab aria-controls="my-bookings" aria-expanded="false">My Bookings <small data-mine-count="text">@Model.Mine.Count Bookings</small><span class="badge rtc-loc-count" data-mine-count>@Model.Mine.Count</span></button></li>
-			}
+			<li class="nav-item" hidden="@( !Model.MineTab )"><button type="button" class="nav-link rtc-loc-mine" data-mine-tab aria-controls="my-bookings" aria-expanded="false">My Bookings <small data-mine-count="text">@Model.Mine.Count Bookings</small><span class="badge rtc-loc-count" data-mine-count>@Model.Mine.Count</span></button></li>
 			@foreach ( var (tab, courts) in Model.Tabs )
 			{
 				var on = tab.Code == site.Code;
@@ -92,7 +89,7 @@
 			{
 				<div data-court-pay="@Url.Page( "/Courts/Index", "Paid", new { site = site.Code } )" data-court-cancel="@Url.Page( "/Courts/Index", "ClosingCancel", new { site = site.Code } )" data-court-confirm="@Url.Page( "/Courts/Index", "Confirm", new { site = site.Code } )">
 					@Html.AntiForgeryToken()
-					<div data-court-pay-list><partial name="_PaymentNeeded" model="new Rtc.Web.Pages.Courts.PaymentNeeded.Callout( Model.Confirms, Model.Payments, Model.Closings )" /></div>
+					<div data-court-pay-list><partial name="_PaymentNeeded" model="new Rtc.Web.Pages.Courts.PaymentNeeded.Callout( Model.Confirms, Model.Guests, Model.Payments, Model.Closings )" /></div>
 				</div>
 			}
 			@if ( Model.ShowsSchedule )

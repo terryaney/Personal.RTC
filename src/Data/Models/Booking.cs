@@ -48,6 +48,8 @@ public class Booking
 	public bool BallMachine { get; set; }
 	public int? BallMachineFeeCents { get; set; }
 	public PaymentMethod? BallMachinePaidBy { get; set; }
+	/// <summary>A member's Reservation where the member brings guests who check in and pay at the desk; staff contact the member for their names, then turn it off.</summary>
+	public bool BringingGuest { get; set; }
 	public int MachineCharge( int? siteFeeCents ) =>
 		Type == BookingType.Reservation && BallMachine && Players.Count > 0 && Players.All( p => !p.IsMember )
 			? BallMachineFeeCents ?? siteFeeCents ?? 0 : 0;

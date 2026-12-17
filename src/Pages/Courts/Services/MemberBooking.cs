@@ -102,15 +102,17 @@ public static class MemberBooking
 		if ( input.Start < Earliest( date, now ) ) return Fail( "That time has already started. Choose a later start.", "start" );
 
 		var ids = input.Players.Select( p => p.MemberId ).ToList();
-		if ( ids.Any( p => p is null ) ) return Fail( "Find each player by name. Only members can be added here; call the desk to bring a guest.", "players" );
+		if ( ids.Any( p => p is null ) ) return Fail( "Find each player by name. Only members can be added here; to bring a guest, turn on I Will Bring a Guest.", "players" );
 
 		List<int> playerIds = [ member.MemberId, .. ids.OfType<int>().Where( p => p != member.MemberId ).Distinct() ];
+		if ( playerIds.Count == 1 && !input.BallMachine && !input.BringingGuest ) return Fail( NoPartner, "players" );
 		var siteMembers = await db.Memberships.AsNoTracking()
 			.Where( m => m.SiteId == site.Id && playerIds.Contains( m.MemberId ) && m.Member.MergedIntoMemberId == null )
 			.GroupBy( m => m.MemberId )
 			.Select( g => new { Id = g.Key, NoCharge = g.Any( m => m.NoCharge ) } )
 			.ToDictionaryAsync( m => m.Id, m => m.NoCharge );
-		if ( playerIds.Any( p => !siteMembers.ContainsKey( p ) ) ) return Fail( $"Every player must be a member at the {site.Name}. Find them again, or call the desk.", "players" );
+		var staffGuests = existing?.Players.Where( p => !p.IsMember ).Select( p => p.MemberId ).ToHashSet() ?? [];
+		if ( playerIds.Any( p => !siteMembers.ContainsKey( p ) && !staffGuests.Contains( p ) ) ) return Fail( $"Every player must be a member at the {site.Name}. Find them again, or call the desk.", "players" );
 
 		var rates = await RatesAsync( db, site );
 		if ( rates.Count == 0 ) return Fail( "Booking isn't open yet: the club hasn't set its court rates. Call the desk.", null );
@@ -125,7 +127,7 @@ public static class MemberBooking
 			if ( before?.CourtRate is { Kind: CourtRateKind.Promotion or CourtRateKind.Custom } kept )
 				return new BookingSave.PlayerInput( pid, null, kept.Id, kept.Kind == CourtRateKind.Custom ? ( before.RateCents / 100m ).ToString( CultureInfo.InvariantCulture ) : null, before.GuestFeeWaived, before.PaidBy?.ToString() );
 
-			var rate = siteMembers[ pid ] ? DefaultRate( rates, true, date, input.Start ) : standard;
+			var rate = siteMembers.GetValueOrDefault( pid ) ? DefaultRate( rates, true, date, input.Start ) : standard;
 			return new BookingSave.PlayerInput( pid, null, rate.Id, null, before?.GuestFeeWaived ?? false, before?.PaidBy?.ToString() );
 		} ).ToList();
 
@@ -141,7 +143,8 @@ public static class MemberBooking
 			existing?.Notes,
 			input.Confirmed,
 			existing?.Id,
-			MachinePayment: existing?.BallMachinePaidBy?.ToString()
+			MachinePayment: existing?.BallMachinePaidBy?.ToString(),
+			BringingGuest: input.BringingGuest
 		);
 
 		var result = await BookingSave.SaveAsync( db, email, site, save, actor.Email, now, false, actor.Account, member.MemberId, bcc );
@@ -273,6 +276,7 @@ public static class MemberBooking
 		await outbox.HoldAsync();
 	}
 
+	private const string NoPartner = "Add another player, use a ball machine, or say you'll bring a guest.";
 	public const string LeaveReason = "Left the class online.";
 	public const string RemoveMeReason = "Removed themselves online.";
 

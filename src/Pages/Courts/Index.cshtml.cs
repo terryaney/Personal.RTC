@@ -18,7 +18,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <summary>What the page's 2-minute timer redraws: the 60/90-Min lines, and Open Times (or why there are none) or the Full Schedule.</summary>
 	/// <param name="MemberText">A signed-in member's line under the lede; null for anyone else.</param>
 	/// <param name="LimitText">A member at their limit: what booking shows instead of the dialog.</param>
-	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberBookings.Mine> Mine, UpcomingDropIns.View? DropIns );
+	public sealed record Refresh( Availability.Lines Lines, OpenTimes.View? Open, string? Closed, CourtSchedule.View? Schedule, IReadOnlyList<PaymentNeeded.Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings, string? MemberText, string? LimitText, IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberBookings.Mine> Mine, UpcomingDropIns.View? DropIns, IReadOnlyList<MemberNotices.Guest> Guests );
 
 	public sealed record ConfirmInput( int BookingId );
 
@@ -91,6 +91,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <summary>Staff only: the day's member reservations not yet confirmed; empty for anyone else.</summary>
 	public IReadOnlyList<MemberNotices.Item> Confirms { get; private set; } = [];
 
+	/// <summary>Staff only: the day's reservations whose member is bringing guests; empty for anyone else.</summary>
+	public IReadOnlyList<MemberNotices.Guest> Guests { get; private set; } = [];
+
 	/// <summary>Staff only: the day's bookings a closure left outside open hours; empty for the public.</summary>
 	public IReadOnlyList<ClosingNotices.Item> Closings { get; private set; } = [];
 
@@ -122,7 +125,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();
 
-		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, [ .. Mine.Select( m => m with { Path = Url.Content( m.Path ) } ) ], DropIns ) );
+		return new JsonResult( new Refresh( Lines, Open, Closed, Schedule, Payments, Closings, Member?.Text( Site.Name ), LimitText, Confirms, [ .. Mine.Select( m => m with { Path = Url.Content( m.Path ) } ) ], DropIns, Guests ) );
 	}
 
 	/// <summary>The booking dialog's day: open and booked half hours, rates, ball machines and the busiest members; with <paramref name="booking"/>, that booking for Edit Booking, or read-only.</summary>
@@ -450,6 +453,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		if ( Staff )
 		{
 			Confirms = await MemberNotices.ListAsync( db, row.Id, chosen );
+			Guests = await MemberNotices.GuestsAsync( db, row.Id, chosen );
 			Payments = await PaymentNeeded.ListAsync( db, row.Id, chosen );
 			Closings = await ClosingNotices.ListAsync( db, row.Id, chosen );
 		}

@@ -47,7 +47,13 @@ app.UseRateLimiter();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 app.MapRtcDocuments();
-app.MapGet( "/courts/member-alerts", async ( RtcDbContext db, TimeProvider time ) => TypedResults.Ok( await Rtc.Web.Pages.Courts.MemberNotices.AlertsAsync( db, ClubTime.Now( time ) ) ) )
+app.MapGet( "/courts/member-alerts", async ( RtcDbContext db, TimeProvider time ) =>
+{
+	var now = ClubTime.Now( time );
+	return TypedResults.Ok( new Rtc.Web.Pages.Courts.MemberNotices.Poll(
+		await Rtc.Web.Pages.Courts.MemberNotices.AlertsAsync( db, now ),
+		await Rtc.Web.Pages.Courts.PaymentNeeded.StaffActionsTodayAsync( db, DateOnly.FromDateTime( now ) ) ) );
+} )
 	.RequireAuthorization( StaffPolicies.Bookings );
 
 app.Run();

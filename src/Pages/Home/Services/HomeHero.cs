@@ -27,7 +27,8 @@ public static class HomeHero
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
 	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
 	/// <param name="PhotoFocus">The photo's <see cref="MediaFile.Focus"/>.</param>
-	public sealed record View( string? PhotoUrl, string CourtsPath, IReadOnlyList<Panel> Panels, int? PhotoFocus = null );
+	/// <param name="StaffActions">Staff who make bookings: today's Staff Actions Needed rows at the current season's site, for the button's badge; null for anyone else.</param>
+	public sealed record View( string? PhotoUrl, string CourtsPath, IReadOnlyList<Panel> Panels, int? PhotoFocus = null, int? StaffActions = null );
 
 	/// <param name="sites">The current season's site first.</param>
 	/// <param name="hours">Covering today to <see cref="LookAheadDays"/> ahead.</param>
@@ -78,7 +79,8 @@ public static class HomeHero
 			photo is null ? null : $"~/{photo.FilePath}",
 			CourtsPath( current.Code ),
 			panels,
-			photo?.Focus
+			photo?.Focus,
+			staff ? await PaymentNeeded.StaffActionsAsync( db, current.Id, today ) : null
 		);
 	}
 

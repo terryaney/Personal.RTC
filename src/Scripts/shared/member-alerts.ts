@@ -1,11 +1,22 @@
 import { esc } from "./dom.js";
 import { onPoll } from "./poll.js";
 
-/* Staff who make bookings, on any page: on the shared poll, even in a background tab, a toast and a chime for member reservations made or changed for today or tomorrow that this browser hasn't shown yet. */
+/* Staff who make bookings, on any page: on the shared poll, even in a background tab, a toast and a chime for member reservations made or changed for today or tomorrow that this browser hasn't shown yet, and the Staff Actions Needed badges kept current. */
 
 interface Alert { bookingId: number; day: string; site: string; title: string; players: string; path: string; key: string; }
+interface Poll { alerts: Alert[]; staffActions: number; }
 
 const SeenKey = "rtc-member-alerts-seen";
+
+let checkNow: () => Promise<void> = async () => { };
+
+/** Checks now instead of at the next tick, e.g. after a booking saves, so the badges catch up. */
+export const checkMemberAlerts = (): Promise<void> => checkNow();
+
+const showStaffActions = ( count: number ): void => document.querySelectorAll<HTMLElement>( "[data-staff-actions]" ).forEach( badge => {
+	badge.hidden = count === 0;
+	badge.querySelector( "[data-staff-actions-count]" )!.textContent = String( count );
+} );
 
 const seenKeys = (): Set<string> => {
 	try {
@@ -78,7 +89,9 @@ export function startMemberAlerts(): void {
 			const response = await fetch( host.dataset.memberAlerts!, { headers: { Accept: "application/json" }, redirect: "manual" } );
 			if ( !response.ok ) return;
 
-			const alerts = await response.json() as Alert[];
+			const poll = await response.json() as Poll;
+			const alerts = poll.alerts;
+			showStaffActions( poll.staffActions );
 			const seen = seenKeys();
 			const fresh = alerts.filter( a => !seen.has( a.key ) );
 
@@ -91,6 +104,7 @@ export function startMemberAlerts(): void {
 		}
 	};
 
+	checkNow = check;
 	void check();
 	onPoll( () => void check(), true );
 }

@@ -32,7 +32,8 @@ public static class BookingSave
 	/// <param name="SpecialKey">The picked program's special day; null for a regular class.</param>
 	/// <param name="Reschedule">The save comes from Reschedule, the only way a booking's <paramref name="Date"/> changes.</param>
 	/// <param name="Repeat">With <paramref name="RepeatUntil"/>: "monthly" for this date's weekday of the month (the first Monday); "weekly" or null for every week.</param>
-	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, string? MachinePayment = null, string? SpecialKey = null, bool Reschedule = false, string? Repeat = null );
+	/// <param name="BringingGuest">A member's Reservation: the member brings guests who check in and pay at the desk. Staff can only turn it off.</param>
+	public sealed record Input( string Date, int Start, int End, string? Type, IReadOnlyList<SegmentInput> Segments, IReadOnlyList<PlayerInput> Players, bool BallMachine, int? GroupId, string? ProgramName, string? Instructor, string? Reason, string? Notes, bool Confirmed, int? BookingId = null, string? RepeatUntil = null, string? Scope = null, int? ProgramId = null, string? ScheduleKey = null, string? LevelKey = null, int? EventId = null, string? CourtDisplay = null, string? MachinePayment = null, string? SpecialKey = null, bool Reschedule = false, string? Repeat = null, bool BringingGuest = false );
 
 	/// <param name="BookingId">The booking to delete.</param>
 	/// <param name="Scope">A series date: "one" or "following".</param>
@@ -49,7 +50,7 @@ public static class BookingSave
 
 	public const int TextLimit = 100;
 
-	/// <param name="Field">What the dialog focuses: "start", "courts", "players", "custom:{player index}", "group", "program", "instructor" or "reason"; null for none.</param>
+	/// <param name="Field">What the dialog focuses: "start", "courts", "players", "custom:{player index}", "group", "program", "instructor", "reason", or <see cref="ClashField"/>; null for none.</param>
 	public sealed record Problem( string Message, string? Field );
 
 	/// <param name="Name">"Quinlan, Pat".</param>
@@ -167,6 +168,7 @@ public static class BookingSave
 		var lines = new List<Line>();
 		var players = TakesPlayers( type ) ? input.Players : [];
 		var ballMachine = type == BookingType.Reservation && input.BallMachine;
+		input = input with { BringingGuest = type == BookingType.Reservation && input.BringingGuest && ( byMember is not null || existing?.BringingGuest == true ) };
 		if ( input.MachinePayment is not (null or "Unpaid" or "Cash" or "Credit") ) return Fail( "Choose Cash, Credit or Unpaid for the ball machine.", null );
 		var had = existing?.Players.GroupBy( p => p.MemberId ).ToDictionary( g => g.Key, g => g.First() ) ?? [];
 		var hadRates = had.Values.Select( p => p.CourtRateId ).ToList();
@@ -287,7 +289,7 @@ public static class BookingSave
 		await using var transaction = await db.Database.BeginTransactionAsync();
 		var effects = type == BookingType.Closed ? await BookingClose.FindAsync( db, site.Id, date, input.Start, input.End, closedCourts, except ) : [];
 
-		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, except, byMember is null ) is { } clash ) return Fail( clash, "courts" );
+		if ( type != BookingType.Closed && await ClashAsync( db, site, date, stretches, except, byMember is null ) is { } clash ) return Fail( clash, ClashField );
 		if ( ballMachine && await MachineProblemAsync( db, site, date, input, except ) is { } machines ) return Fail( machines, null );
 
 		var skips = await BookingRepeat.SkipsAsync( db, site, later, input.Start, input.End, stretches, [] );
@@ -357,7 +359,7 @@ public static class BookingSave
 		}
 		catch ( DbUpdateException )
 		{
-			return Fail( "Someone else just booked one of these courts. Court Availability above shows what's free now.", "courts" );
+			return Fail( $"Someone else just booked one of these courts. {ClashAfter}", ClashField );
 		}
 
 		// Only the date open in the dialog takes its Paid; other dates keep their own, so a later lesson isn't marked paid.
@@ -383,6 +385,7 @@ public static class BookingSave
 			row.Reason = details.Reason;
 
 			row.BallMachine = ballMachine;
+			row.BringingGuest = input.BringingGuest;
 			row.BallMachineFeeCents = ballMachine ? row.BallMachineFeeCents ?? site.BallMachineFeeCents ?? 0 : null;
 			if ( !ballMachine || row.BallMachineFeeCents == 0 || lines.Any( l => !l.Guest ) ) row.BallMachinePaidBy = null;
 			else if ( edited && input.MachinePayment is not null )
@@ -606,7 +609,7 @@ public static class BookingSave
 			.Select( p => new Line( p.Member, p.Name, p.CourtRate!, p.RateCents, !p.IsMember, p.GuestFeeWaived, p.PaidBy ) )
 			.ToList();
 
-		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false );
+		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false, BringingGuest: booking.BringingGuest );
 		var details = new Detail( null, booking.PctGroup, booking.ProgramName, booking.Instructor, booking.Reason, booking.ProgramSchedule, booking.ProgramLevel, booking.CourtDisplay, ProgramSpecial: booking.ProgramSpecial );
 		List<Fact> repeat = booking.Series is { } series ? [ new( "Repeats", [ BookingRepeat.Say( series ) ] ) ] : [];
 
@@ -866,7 +869,11 @@ public static class BookingSave
 
 	/// <returns>The first chosen court another booking holds, naming that booking; null when every court is free.</returns>
 	private static async Task<string?> ClashAsync( RtcDbContext db, Site site, DateOnly date, List<Stretch> stretches, int? except, bool staff ) =>
-		ClashText( await StaffBookings.ListAsync( db, site.Id, date, except ), stretches, staff ) is { } clash ? $"{clash}. Court Availability above shows what's free." : null;
+		ClashText( await StaffBookings.ListAsync( db, site.Id, date, except ), stretches, staff ) is { } clash ? $"{clash}. {ClashAfter}" : null;
+
+	/// <summary>The problem field for a court taken meanwhile: the dialog reloads its day and clears the courts.</summary>
+	public const string ClashField = "clash";
+	private const string ClashAfter = "The schedule now shows what's free; choose the courts again.";
 
 	/// <returns>"Court 5 is already booked 4pm-5pm: Reservation (Pat Quinlan)" for the first chosen court one of <paramref name="items"/> holds; null when none does.</returns>
 	/// <param name="staff">Names what holds it; a member is told only the court and time.</param>
@@ -975,6 +982,7 @@ public static class BookingSave
 		if ( lines.Count > 0 ) facts.Add( new Fact( lines.Count == 1 ? "Player" : "Players", [ .. lines.Select( RateLine ) ] ) );
 		if ( added.Count > 0 ) facts.Add( new Fact( "Guests Added", [ $"{string.Join( "; ", added )} (found by name next time)" ] ) );
 		if ( type == BookingType.Reservation ) facts.Add( new Fact( "Ball Machine", [ ballMachine ? "Yes" : "No" ] ) );
+		if ( input.BringingGuest ) facts.Add( new Fact( "Guests", [ "Bringing guests, who check in and pay at the desk beforehand" ] ) );
 
 		facts.AddRange( repeat );
 

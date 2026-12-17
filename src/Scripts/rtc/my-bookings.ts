@@ -9,7 +9,7 @@ const withHtml = ( r: Mine ): string => [
 ].join( ", " );
 
 /* Mirrors Courts/_MyBookings.cshtml. */
-export const myBookingsHtml = ( rows: Mine[], sites: boolean, folds: boolean ): string => rows.length === 0 ? "" : `<h2 class="rtc-mine-title">My Bookings${ folds ? "<button type=\"button\" class=\"rtc-mine-fold\" data-mine-fold aria-label=\"Fold My Bookings into the site tabs\" title=\"Fold Into Tabs\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3.5 6 8 10.5 12.5 6\" /></svg></button>" : "" }</h2>
+export const myBookingsHtml = ( rows: Mine[], sites: boolean, folds: boolean ): string => rows.length === 0 ? "" : `<h2 class="rtc-mine-title">${ folds ? "<button type=\"button\" class=\"rtc-mine-fold\" data-mine-fold aria-label=\"My Bookings: fold into the site tabs\" title=\"Fold Into Tabs\"><span>My Bookings</span><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3.5 6 8 10.5 12.5 6\" /></svg></button>" : "My Bookings" }</h2>
 	<div class="rtc-timetable-wrap"><table class="table rtc-timetable rtc-mine${ sites ? " has-site" : "" }">
 		<thead><tr><th scope="col">Type</th>${ sites ? "<th scope=\"col\" class=\"rtc-mine-site\">Site</th>" : "" }<th scope="col" class="rtc-mine-when">When</th><th scope="col" class="rtc-mine-court">Court</th><th scope="col">With Who</th></tr></thead>
 		<tbody>${ rows.map( r => `<tr>
@@ -21,17 +21,40 @@ export const myBookingsHtml = ( rows: Mine[], sites: boolean, folds: boolean ): 
 		</tr>` ).join( "" ) }</tbody>
 	</table></div>`;
 
-export const startMineTab = (): void => {
+const mineParts = () => {
 	const tab = document.querySelector<HTMLButtonElement>( "[data-mine-tab]" );
 	const list = document.querySelector<HTMLElement>( "[data-my-bookings]" );
 	const item = tab?.closest( "li" );
-	if ( !tab || !list || !item ) return;
+	return tab && list && item ? { tab, list, item } : null;
+};
 
-	const open = ( out: boolean ): void => {
-		list.hidden = !out;
-		item.hidden = out;
-		tab.setAttribute( "aria-expanded", String( out ) );
-	};
+const openMine = ( out: boolean ): void => {
+	const parts = mineParts();
+	if ( !parts ) return;
+	parts.list.hidden = !out;
+	parts.item.hidden = out;
+	parts.tab.setAttribute( "aria-expanded", String( out ) );
+};
+
+/** Redraws My Bookings from a refresh: reaching the fold count adds the V and leaves the table out; dropping below it unfolds the table. */
+export const showMine = ( rows: Mine[] ): void => {
+	const parts = mineParts();
+	if ( !parts ) return;
+	const { list } = parts;
+	const folds = rows.length >= Number( list.dataset.mineTabRows );
+	const sites = list.dataset.mineSites === "true" || new Set( rows.map( r => r.site ) ).size > 1;
+	list.dataset.mineSites = String( sites );
+	list.dataset.mineFolds = String( folds );
+	list.innerHTML = myBookingsHtml( rows, sites, folds );
+	if ( !folds ) openMine( true );
+	document.querySelectorAll<HTMLElement>( "[data-mine-count]" ).forEach( count => count.textContent = count.dataset.mineCount === "text" ? `${ rows.length } Bookings` : String( rows.length ) );
+};
+
+export const startMineTab = (): void => {
+	const parts = mineParts();
+	if ( !parts ) return;
+	const { tab, list } = parts;
+	const open = openMine;
 
 	tab.addEventListener( "click", () => {
 		open( true );

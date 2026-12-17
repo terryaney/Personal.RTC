@@ -1,8 +1,9 @@
 @model Rtc.Web.Pages.Courts.PaymentNeeded.Callout
 @* Scripts/rtc/court-refresh.ts mirrors this markup (paymentHtml). *@
-@if ( Model.Confirms.Count > 0 || Model.Payments.Count > 0 || Model.Closings.Count > 0 )
+@if ( Model.Confirms.Count > 0 || Model.Guests.Count > 0 || Model.Payments.Count > 0 || Model.Closings.Count > 0 )
 {
-	<div class="rtc-pay" role="region" aria-label="Member reservations, guest payments and closing notifications">
+	<div class="rtc-pay" role="region" aria-labelledby="rtcPayTitle">
+		<h2 class="rtc-pay-title" id="rtcPayTitle">Staff Actions Needed</h2>
 		@if ( Model.Confirms.Count > 0 )
 		{
 			<div class="rtc-pay-part">
@@ -20,6 +21,22 @@
 								</div>
 							</div>
 							<small>@confirm.Players</small>
+						</li>
+					}
+				</ul>
+			</div>
+		}
+		@if ( Model.Guests.Count > 0 )
+		{
+			<div class="rtc-pay-part">
+				<strong>Members Bringing Guests</strong> <span class="text-secondary">(contact member before or at check-in for guest names, click each to open and confirm)</span>
+				<ul class="rtc-pay-list">
+					@foreach ( var guest in Model.Guests )
+					{
+						<li>
+							<button type="button" class="rtc-action" data-open-booking="@guest.BookingId">@guest.Title</button>
+							<span class="rtc-pay-phone">(@( guest.Phone ?? "no phone available" ))</span>
+							<small>@guest.Players</small>
 						</li>
 					}
 				</ul>

@@ -67,7 +67,8 @@ public static class BookingDialog
 	/// <param name="NeedsConfirm">A member made or changed it and staff haven't confirmed it: Save reads Confirm and Save.</param>
 	/// <param name="CancelCounts">For the member who made it: cancelling now adds to their cancel count.</param>
 	/// <param name="LosesFollowing">The same for deleting this and all that follow, each line starting with its date; null for an upcoming booking, empty when not a series.</param>
-	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false, bool NeedsConfirm = false, bool CancelCounts = false );
+	/// <param name="BringingGuestBy">"Terry Aney" when the member who made it is bringing guests (<see cref="Booking.BringingGuest"/>); null otherwise.</param>
+	public sealed record Editing( int Id, int Start, int End, string Type, IReadOnlyList<EditSegment> Segments, IReadOnlyList<EditPlayer> Players, bool BallMachine, int? GroupId, ProgramChoice? Program, string? Instructor, string? Reason, string? Notes, string Say, string Title, string? Series, int SeriesCount, string? CourtDisplay, string? MachinePaidBy, int? MachineFeeCents, IReadOnlyList<string>? Loses = null, IReadOnlyList<string>? LosesFollowing = null, bool Ended = false, bool NeedsConfirm = false, bool CancelCounts = false, string? BringingGuestBy = null );
 
 	/// <returns>The start of the half hour under way, minutes after midnight.</returns>
 	public static int CurrentSlot( DateTime now ) => ( now.Hour * 60 + now.Minute ) / CourtDay.SlotMinutes * CourtDay.SlotMinutes;
@@ -148,7 +149,10 @@ public static class BookingDialog
 			booking.Series is { } series ? BookingRepeat.Say( series ) : null,
 			booking.SeriesId is { } seriesId ? await db.Bookings.CountAsync( b => b.SeriesId == seriesId && b.Date >= booking.Date ) : 0,
 			booking.CourtDisplay, booking.BallMachinePaidBy?.ToString(), booking.BallMachineFeeCents,
-			NeedsConfirm: booking.Status == BookingStatus.Member
+			NeedsConfirm: booking.Status == BookingStatus.Member,
+			BringingGuestBy: booking.BringingGuest
+				? await db.Members.Where( m => m.Id == booking.CreatedByMemberId ).Select( m => m.FirstName + " " + m.LastName ).SingleOrDefaultAsync() ?? "The member"
+				: null
 		);
 	}
 
