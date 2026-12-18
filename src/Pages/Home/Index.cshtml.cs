@@ -89,10 +89,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 				.FirstOrDefaultAsync();
 		}
 
-		Photos = await db.Photos.AsNoTracking()
+		Photos = await ClubPhotosAsync( db );
+	}
+
+	/// <returns>At the Club's photos, in the Home Page list's order.</returns>
+	public static async Task<IReadOnlyList<ClubPhoto>> ClubPhotosAsync( RtcDbContext db ) =>
+		await db.Photos.AsNoTracking()
 			.Where( p => p.List == PhotoList.Home && p.Active )
 			.OrderBy( p => p.Sort )
 			.Select( p => new ClubPhoto( "~/" + p.MediaFile.FilePath, "~/" + ( p.MediaFile.ThumbPath ?? p.MediaFile.FilePath ), p.MediaFile.Caption, p.MediaFile.Focus ) )
 			.ToListAsync();
-	}
 }

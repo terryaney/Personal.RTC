@@ -1,0 +1,30 @@
+@model Rtc.Web.Pages.Shared.SitePreviewDocument
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	@* Links open in a new tab, so the preview never leaves the editor. *@
+	<base target="_blank" />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
+	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/rtc.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/whats-new.css" asp-append-version="true" />
+</head>
+<body class="rtc-preview-doc">
+	<partial name="_RtcIcons" />
+	<main id="main">
+		@if ( Model.Model is null )
+		{
+			<div class="container py-5 text-secondary">@Model.Empty</div>
+		}
+		else
+		{
+			<partial name="@Model.Partial" model="Model.Model" />
+		}
+	</main>
+	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+	<script type="importmap" asp-importmap="@RootedImportMap.For( Context )"></script>
+	<script type="module" src="~/js/rtc.js" asp-append-version="true"></script>
+</body>
+</html>

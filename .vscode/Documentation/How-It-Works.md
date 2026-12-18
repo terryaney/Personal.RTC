@@ -98,7 +98,8 @@ A person can hold more than one role.
 - Each area page has its own address, so bookmarks always open the same page.
 
 ## Editing a page
-- Each page is a plain form. Longer text boxes take simple formatting (markdown) and show a live preview beside or under them; sample text in each box shows how. The page also previews the public piece you're editing (an update card, an event row) as you type.
+- Each page is a plain form. Longer text boxes take simple formatting (markdown); each has a **Data Values** and a **Formatting** button, and any problem with the text shows right under the box.
+- Pages for things the public site shows end with a **Preview** of that page (or section) as it will look, updated as you type: an event's page, a pro's page, At the Club on Home, a program's page, the Lessons, Parties and Pro Shop pages, and Court Time & Fees. Links in it open in a new tab. Nothing in it is saved until you Save. A program's preview shows it as saved, except on Details, which follows your typing.
 - Nothing saves until **Save**; **Cancel** goes back up one level. Pressing Enter in a field doesn't save. Saving with nothing changed says "Nothing changed."
 - Leaving a page with unsaved changes (a link, Back or Sign out) asks first: **Stay on this page** or **Leave without saving**.
 - If something is wrong, the field turns red with a "!" and a message saying what it needs, and a red box under Save lists every problem with a link to each.
@@ -114,9 +115,11 @@ A person can hold more than one role.
 - Updates and events have **Show From** and **Show Until** dates, so they appear and disappear on their own; lists mark them Scheduled, Live or Expired.
 
 ## Prices and values in text
-- Staff text can show a live value such as a court rate or the guest fee with `[name](value)` (for example `[indoor.site.guest-fee](value)`). **Insert** in the **Data Values** pane writes it for you. The text always shows today's value, so changing a price updates every page that mentions it.
+- Staff text can show a live value such as a court rate or the guest fee with `[name](value)` (for example `[indoor.site.guest-fee](value)`). Search the **Data Values** pane (for example "guest" or "prime", or `*` for all) and **Insert** writes it for you. The text always shows today's value, so changing a price updates every page that mentions it.
+- Each site's own values (fees, phone, booking window, max active bookings, ball machines and the program dates) are always there. Rows in a list (dues, court rates, price groups and their items) appear only once they have a **Data Value Key**, and an item also needs its group's key.
+- Notification emails can use these values too, plus their own: `[Court](value)`, `[Date](value)`, `[Time](value)`, `[Site](value)`, `[Program](value)`, `[Reason](value)` and `[Instructor](value)`.
 - A **Used in N Locations** chip beside a field shows where its value appears, and the **Usage** button lists them all. A value that's in use can't have its key changed, and deleting its row warns that those places will show nothing.
-- Formatting: `#` starts a section heading; `[text](bold; italics; underline; color: red)` styles words; lines starting with `>` become a green callout box. The **Formatting** pane lists the rest. Unknown names, styles or links block Save and are marked in the preview.
+- Formatting: `#` starts a section heading; `[text](bold; italics; underline; color: red)` styles words; lines starting with `>` become a green callout box. The **Formatting** pane lists every format with how it looks: **Insert** adds a sample to change, and **Apply** formats the words you've selected. Unknown names, styles or links block Save and are listed under the box.
 
 ## Current Season
 On the Dashboard's Rochester Tennis Connection row, **Current Season** decides which site's programs the public site shows first. **Auto** switches on its own a set number of days before each site's registration opens (the **?** shows the real dates); pick Indoor or Outdoor to override. It saves as soon as you pick.
@@ -157,6 +160,8 @@ The list shows each pro with their photo; drag to order. **Enabled** in the row 
 
 ## Home Page photos
 Choose and order the photos in the home page's **At the Club** carousel.
+
+Every photo list (Home, a site's hero and page photos, the Pro Shop, a service, an update's images) shows cards like an event's Gallery: pick a photo from Media (or **Upload New** to drop in a new one), drag the grip to order, **Edit** opens the photo in Media, and **Remove** takes it off the list but keeps it in Media.
 
 ## Media
 - **Media** holds every photo and document. **Show** picks a folder (Indoor, Outdoor, Pros, Pro Shop, Flyers, Shout-Outs, Miscellaneous), Events, or Documents.

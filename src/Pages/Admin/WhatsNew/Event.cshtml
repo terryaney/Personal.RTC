@@ -64,11 +64,6 @@
 			<div class="form-text">Optional. Shows under the event's own text, or alone under a Flyer. Left blank, the card says &ldquo;View event details.&rdquo; with a link to the event&rsquo;s page.</div>
 			<span asp-validation-for="Input.Body"></span>
 			<p class="small fw-bold text-warning-emphasis mt-2 mb-0">Long text? Put <code class="fw-normal">[Show More](show-more)</code> on its own line where the card should stop; the rest opens from that link.</p>
-		</div>
-
-		<div class="admin-text-preview">
-			<div class="admin-text-head"><h2 class="h5" id="preview-label">Preview</h2></div>
-			<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-staff-text-preview>@Html.Raw( Model.Preview.Html )</div>
 			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 				@foreach ( var problem in Model.Preview.Problems )
 				{

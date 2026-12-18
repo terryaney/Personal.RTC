@@ -1005,17 +1005,13 @@ body.admin-dragging {
 	font-weight: 700;
 }
 
-@media (min-width: 992px) {
-	.admin-text-editor {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		align-items: start;
-	}
-
-	/* Fills the grid gap, so the two headings' borders read as one line. */
-	.admin-text-input > .admin-text-head {
-		margin-right: -1.5rem;
-		padding-right: 1.5rem;
-	}
+.admin-site-preview iframe {
+	display: block;
+	width: 100%;
+	height: 24rem;
+	background: #fff;
+	border: 1px solid var(--bs-border-color);
+	border-radius: .5rem;
 }
 
 .admin-panel-btn {
@@ -1358,53 +1354,52 @@ main h2.h5 {
 	grid-row: 1 / span 2;
 }
 
-.admin-fmt {
-	display: grid;
-	gap: .5rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+/* A search with nothing found yet leaves no empty box. */
+.admin-values:not(:has(:is([data-pane-group], [data-pane-none]):not([hidden]))) {
+	display: none;
 }
 
-.admin-fmt > li {
-	padding: .5rem .625rem;
-	border: 1px solid var(--bs-border-color);
-	border-radius: .5rem;
-	font-size: .875rem;
-}
-
-.admin-fmt-title {
-	margin-bottom: .25rem;
-	font-weight: 600;
-}
-
-.admin-fmt code {
-	overflow-wrap: anywhere;
-}
-
-.admin-fmt pre {
-	margin: 0 0 .375rem;
-	padding: .375rem .5rem;
+.admin-fmt-code {
+	margin: .125rem 0 0;
+	padding: .25rem .375rem;
+	font-size: .8125rem;
+	white-space: pre-wrap;
 	border-radius: .375rem;
 	background: var(--bs-tertiary-bg);
 }
 
-.admin-fmt-shows {
-	margin-top: .375rem;
-	color: var(--bs-secondary-color);
+.admin-fmt-render :is(ul, p, h3, blockquote) {
+	margin: 0 0 .25rem;
 }
 
-.admin-fmt-shows ul {
-	margin: 0;
-	padding-left: 1.25rem;
+.admin-fmt-render ul {
+	padding-left: 1.125rem;
 }
 
-.admin-fmt-shows p {
-	margin: 0 0 .375rem;
+.admin-fmt-render h3 {
+	font-size: .875rem;
+	font-weight: 700;
+	color: var(--rtc-navy);
 }
 
-.admin-fmt-shows > :last-child {
+.admin-fmt-render blockquote.rtc-callout {
+	padding: .25rem .5rem;
+	background: #e4f3df;
+	border-left: 4px solid var(--rtc-green);
+}
+
+.admin-fmt-render blockquote > :last-child {
 	margin-bottom: 0;
+}
+
+/* The samples only show what a link looks like. */
+.admin-fmt-render a {
+	pointer-events: none;
+}
+
+.admin-fmt-note {
+	margin-top: .125rem;
+	color: var(--bs-secondary-color);
 }
 
 .admin-filter-chip {
@@ -1493,14 +1488,6 @@ main h2.h5 {
 	to { box-shadow: 0 0 0 .25rem transparent; }
 }
 
-.admin-text-preview-body {
-	min-height: 8rem;
-	padding: .75rem 1rem;
-	border: 1px solid var(--bs-border-color);
-	border-radius: .5rem;
-	background-color: var(--bs-body-bg);
-}
-
 .admin-email-preview iframe {
 	display: block;
 	width: 100%;
@@ -1508,33 +1495,29 @@ main h2.h5 {
 	border: 0;
 }
 
-.admin-text-preview-body > :last-child {
-	margin-bottom: 0;
-}
-
-:is(.admin-text-preview-body, .admin-history-preview) :is(h3, h4, h5, h6) {
+.admin-history-preview :is(h3, h4, h5, h6) {
 	margin: 1rem 0 .5rem;
 	font-size: 1.0625rem;
 	font-weight: 700;
 	color: var(--rtc-navy);
 }
 
-:is(.admin-text-preview-body, .admin-history-preview) :is(h4, h5, h6) {
+.admin-history-preview :is(h4, h5, h6) {
 	font-size: 1rem;
 }
 
-:is(.admin-text-preview-body, .admin-history-preview) > :is(h3, h4, h5, h6):first-child {
+.admin-history-preview > :is(h3, h4, h5, h6):first-child {
 	margin-top: 0;
 }
 
-:is(.admin-text-preview-body, .admin-history-preview) blockquote.rtc-callout {
+.admin-history-preview blockquote.rtc-callout {
 	margin: 0 0 1rem;
 	padding: 1rem 1.25rem;
 	background: #e4f3df;
 	border-left: 6px solid var(--rtc-green);
 }
 
-:is(.admin-text-preview-body, .admin-history-preview) blockquote.rtc-callout > :last-child {
+.admin-history-preview blockquote.rtc-callout > :last-child {
 	margin-bottom: 0;
 }
 
@@ -2143,7 +2126,7 @@ thead.admin-locked { opacity: 1; }
 }
 
 /* Text links: rtc-blue and bold, lighter navy on hover, no underline; grid row names keep their own look (Terry, 2026-11-23) */
-main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link, .admin-action-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a),
+main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link, .admin-action-link):not(:is(.admin-whats-new-frame, .admin-history-preview) a),
 .admin-title-parent {
 	color: var(--rtc-blue);
 	font-weight: 700;
@@ -2151,7 +2134,7 @@ main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step
 	cursor: pointer;
 }
 
-main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link, .admin-action-link):not(:is(.admin-text-preview-body, .admin-whats-new-frame, .admin-history-preview) a):hover,
+main a:not(.btn, .dropdown-item, .nav-link, .alert-link, .page-link, .admin-step-link, .admin-row-link, .admin-action-link):not(:is(.admin-whats-new-frame, .admin-history-preview) a):hover,
 .admin-title-parent:hover {
 	color: #1d3266;
 	text-decoration: none;

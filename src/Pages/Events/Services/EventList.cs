@@ -40,8 +40,9 @@ public static partial class EventList
 		public PhotoViewer.Gallery Gallery => new( GalleryKey, $"{Title}, {Year}", Photos );
 	}
 
+	/// <param name="edited">An unsaved version of one of an event's dates (Id 0 when adding), with its Image and EntryFormDocument; it replaces the saved one, for the admin's live preview.</param>
 	/// <returns>Dates by first day, then title.</returns>
-	public static async Task<IReadOnlyList<Dated>> LoadAsync( RtcDbContext db, SiteValuesCache.Snapshot values, string pathBase, DateOnly today )
+	public static async Task<IReadOnlyList<Dated>> LoadAsync( RtcDbContext db, SiteValuesCache.Snapshot values, string pathBase, DateOnly today, EventOccurrence? edited = null )
 	{
 		var events = await db.Events.AsNoTracking()
 			.Include( e => e.Site )
@@ -55,6 +56,17 @@ public static partial class EventList
 			.OrderBy( m => m.Sort ).ThenBy( m => m.Id )
 			.ToListAsync() )
 			.ToLookup( m => m.EventOccurrenceId!.Value );
+
+		if ( edited is not null && events.SingleOrDefault( e => e.Id == edited.EventId ) is { } owner )
+		{
+			owner.Occurrences.RemoveAll( o => o.Id == edited.Id );
+			edited.Event = owner;
+
+			if ( edited.FirstDate is not null )
+			{
+				owner.Occurrences.Add( edited );
+			}
+		}
 
 		var dates = new List<Dated>();
 

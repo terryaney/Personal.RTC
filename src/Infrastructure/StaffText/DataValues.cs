@@ -45,7 +45,9 @@ public static class DataValues
 	/// <summary>Every value in both sites, in the order the editor lists them.</summary>
 	public static async Task<IReadOnlyList<Value>> LoadAsync( RtcDbContext db )
 	{
+		var today = ClubTime.Today( TimeProvider.System );
 		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
+		var seasons = await db.SiteSeasons.AsNoTracking().Where( s => s.LastDate >= today ).OrderBy( s => s.FirstDate ).ToListAsync();
 		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.Key != null ).OrderBy( d => d.Sort ).ToListAsync();
 		var rates = await db.CourtRates.AsNoTracking().Where( r => !r.IsDeleted && r.Key != null ).OrderBy( r => r.Sort ).ToListAsync();
 		var groups = await db.PriceGroups.AsNoTracking().Where( g => g.Key != null ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
@@ -78,6 +80,12 @@ public static class DataValues
 				site.BookingWindowDays == 1 ? "1 day" : $"{site.BookingWindowDays} days",
 				ValueKind.Number, site.BookingWindowDays
 			) );
+			values.Add( new( $"{prefix}max-active-bookings", heading, "Max Active Public Bookings",
+				site.MaxActivePublicBookings.ToString( CultureInfo.InvariantCulture ), ValueKind.Number, site.MaxActivePublicBookings
+			) );
+
+			var machines = seasons.FirstOrDefault( s => s.SiteId == site.Id )?.BallMachineCount;
+			values.Add( new( $"{prefix}ball-machines", heading, "Ball Machines", machines?.ToString( CultureInfo.InvariantCulture ), ValueKind.Number, machines ) );
 			AddText( $"{prefix}phone", heading, "Phone", site.Phone );
 
 			foreach ( var due in dues.Where( d => d.SiteId == site.Id ) )
@@ -167,6 +175,7 @@ public static class DataValues
 			.Where( p => p.Bio != null && p.Bio != "" )
 			.Select( p => new { p.Id, p.Name, Bio = p.Bio! } )
 			.ToListAsync();
+		var notifications = await db.Notifications.AsNoTracking().ToListAsync();
 		var siteCodes = await db.Sites.AsNoTracking().Select( s => s.Code ).ToListAsync();
 
 		IEnumerable<string> FullNames( string name ) =>
@@ -204,6 +213,12 @@ public static class DataValues
 			{
 				var location = new UseLocation( $"pro:{p.Id}", ProKind, p.Name, "Bio", p.Bio, null );
 				return StaffText.TokenNames( p.Bio ).Distinct().Select( name => new Use( name, location ) );
+			} ),
+			.. notifications.SelectMany( n =>
+			{
+				var markdown = string.Join( "\n\n", new[] { n.Intro, n.Closing }.Where( t => !string.IsNullOrWhiteSpace( t ) ) );
+				var location = new UseLocation( $"notification:{n.Kind}", NotificationUseKind, NotificationTexts.For( n.Kind ).Title, null, markdown, null );
+				return StaffText.TokenNames( $"{n.Subject}\n{n.Intro}\n{n.Closing}" ).Distinct().Select( name => new Use( name, location ) );
 			} ),
 			.. CodeValueUses.All.SelectMany( use => FullNames( use.Name ).Select( name => new Use( name, codeLocations[ use.Block ] ) ) ),
 			.. await ProgramUsesAsync( db ),
@@ -290,6 +305,8 @@ public static class DataValues
 	public const string EventKind = "Event";
 
 	public const string ProKind = "Pro";
+
+	public const string NotificationUseKind = "Notification";
 
 	public const string ValueUsedNote ="Changing it changes what these show.";
 

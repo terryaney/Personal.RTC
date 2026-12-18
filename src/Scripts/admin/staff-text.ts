@@ -2,135 +2,134 @@ import { closest, postJson } from "./dom.js";
 import { closePanelOnPhone } from "./side-panel.js";
 
 interface PreviewResult {
-	html: string;
 	problems: { message: string; blocks: boolean }[];
 }
 
-interface Editor {
-	input: HTMLTextAreaElement;
-	preview: HTMLElement;
-	problems: HTMLElement;
+// Data Values' Insert and Formatting's Insert and Apply act on the text box used last.
+let lastInput: HTMLTextAreaElement | null = null;
+const targetListeners: ( () => void )[] = [];
+
+const targetChanged = () => targetListeners.forEach( run => run() );
+
+/** Runs now and whenever the text box Insert and Apply act on, or its selection, changes. */
+export function onTargetChange( run: () => void ): void {
+	targetListeners.push( run );
+	run();
 }
 
-// Insert goes to the text box used last; with several boxes on the page, the Data Values pane's title names it.
-let lastInput: HTMLTextAreaElement | null = null;
-const inputs = new Set<HTMLTextAreaElement>();
+/** True when the text box Apply acts on has words selected. */
+export const hasSelection = (): boolean => !!lastInput && lastInput.selectionStart !== lastInput.selectionEnd;
 
-const editorIn = ( box: Element ) => ( {
-	input: box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" ),
-	preview: box.querySelector<HTMLElement>( "[data-staff-text-preview]" ),
-	problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
-} );
+const watched = new WeakSet<HTMLTextAreaElement>();
 
-const valuesPane = () => document.querySelector<HTMLElement>( "[data-panel-pane=values]" );
+const watch = ( input: HTMLTextAreaElement ) => {
+	if ( watched.has( input ) ) return;
+	watched.add( input );
 
-const setTarget = ( input: HTMLTextAreaElement ) => {
-	lastInput = input;
-
-	const pane = valuesPane();
-	if ( !pane ) return;
-
-	pane.dataset.panelPlainTitle ??= pane.dataset.panelTitle ?? "";
-	const label = input.labels?.[ 0 ]?.textContent?.trim();
-	const title = inputs.size > 1 && label ? `${label} ${pane.dataset.panelPlainTitle}` : pane.dataset.panelPlainTitle;
-	pane.dataset.panelTitle = title;
-
-	// The panel writes its title when it opens, so an open pane needs its text swapped here.
-	const shown = document.querySelector( "#admin-panel-title" );
-	if ( !pane.hidden && shown?.lastChild?.nodeType === Node.TEXT_NODE ) shown.lastChild.textContent = title;
+	if ( !lastInput && input.checkVisibility() ) lastInput = input;
+	input.addEventListener( "focus", () => {
+		lastInput = input;
+		targetChanged();
+	} );
+	for ( const type of [ "select", "keyup", "mouseup", "input" ] ) {
+		input.addEventListener( type, () => {
+			if ( input === lastInput ) targetChanged();
+		} );
+	}
 };
 
-const watch = ( url: string, form: HTMLFormElement, editor: Editor ) => {
-	startPreview( url, form, editor );
-	inputs.add( editor.input );
-	if ( !lastInput && editor.input.checkVisibility() ) setTarget( editor.input );
-	else if ( lastInput ) setTarget( lastInput );
-	editor.input.addEventListener( "focus", () => setTarget( editor.input ) );
-};
-
-// An .admin-text-editor added to a data-staff-text form after the page loaded (a schedule added on the page).
+// An .admin-text-editor added after the page loaded (a schedule added on the page).
 export function addStaffTextEditor( box: Element ): void {
+	const input = box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" );
+	if ( !input ) return;
+
+	watch( input );
 	const form = box.closest<HTMLFormElement>( "form[data-staff-text]" );
-	const editor = editorIn( box );
-	if ( form?.dataset.staffText && editor.input && editor.preview && editor.problems ) {
-		watch( form.dataset.staffText, form, editor as Editor );
+	const problems = box.querySelector<HTMLElement>( "[data-staff-text-problems]" );
+	if ( form?.dataset.staffText && problems ) {
+		startProblems( form.dataset.staffText, form, input, problems );
 	}
 }
 
-// A form with data-staff-text (the Preview handler's URL) re-renders each .admin-text-editor's preview on the server as staff type, so it matches the public page.
+// Every text box ([data-staff-text-input]) can take Insert and Apply; in a form with data-staff-text (the Preview handler's URL),
+// the server checks its text as staff type and lists unknown values and the like under it.
 export function startStaffText(): void {
-	const editors = [ ...document.querySelectorAll<HTMLFormElement>( "form[data-staff-text]" ) ].flatMap( form => {
-		const url = form.dataset.staffText;
-		if ( !url ) return [];
+	const boxes = [ ...document.querySelectorAll<HTMLElement>( ".admin-text-editor" ) ];
+	if ( boxes.length === 0 ) return;
 
-		const found = [ ...form.querySelectorAll<HTMLElement>( ".admin-text-editor" ) ]
-			.map( box => ( {
-				input: box.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" ),
-				preview: box.querySelector<HTMLElement>( "[data-staff-text-preview]" ),
-				problems: box.querySelector<HTMLElement>( "[data-staff-text-problems]" )
-			} ) )
-			.filter( ( editor ): editor is Editor => !!editor.input && !!editor.preview && !!editor.problems );
-		found.forEach( editor => watch( url, form, editor ) );
-		return found;
+	boxes.forEach( addStaffTextEditor );
+	targetChanged();
+	document.addEventListener( "selectionchange", () => {
+		if ( lastInput && document.activeElement === lastInput ) targetChanged();
 	} );
-	if ( editors.length === 0 ) return;
 
-	// Capture runs this before the side panel opens and reads the pane's title.
+	// Capture runs this before the side panel opens, so a pane opened from a text box's heading row acts on that box.
 	document.addEventListener( "click", e => {
-		const button = closest( e.target, "[data-panel-open=values]" );
+		const button = closest( e.target, "[data-panel-open]" );
 		const input = button?.closest( ".admin-text-editor" )?.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" );
-		if ( input && inputs.has( input ) ) setTarget( input );
+		if ( input ) {
+			lastInput = input;
+			targetChanged();
+		}
 	}, true );
 
 	// The Data Values pane sits in the side panel, outside the form.
-	document.addEventListener( "click", async e => {
+	document.addEventListener( "click", e => {
 		const button = closest( e.target, "[data-insert]" );
-		const input = lastInput;
-		if ( !button || !input ) return;
-
-		input.setRangeText( `[${button.dataset.insert}](value)`, input.selectionStart, input.selectionEnd, "end" );
-		input.dispatchEvent( new Event( "input", { bubbles: true } ) );
-
-		await closePanelOnPhone();
-		input.focus();
-		input.classList.remove( "admin-inserted" );
-		void input.offsetWidth;
-		input.classList.add( "admin-inserted" );
-	} );
-
-	const filter = document.querySelector<HTMLInputElement>( "[data-values-filter]" );
-	filter?.addEventListener( "input", () => {
-		const words = filter.value.toLowerCase().split( /\s+/ ).filter( Boolean );
-		let shown = 0;
-		document.querySelectorAll<HTMLElement>( "[data-values-group]" ).forEach( group => {
-			let groupShown = 0;
-			group.querySelectorAll<HTMLElement>( "[data-values-row]" ).forEach( row => {
-				const text = `${group.querySelector( "h3" )?.textContent} ${row.textContent}`.toLowerCase();
-				const match = words.every( word => text.includes( word ) );
-				row.hidden = !match;
-				groupShown += match ? 1 : 0;
-			} );
-			group.hidden = groupShown === 0;
-			shown += groupShown;
-		} );
-		const none = document.querySelector<HTMLElement>( "[data-values-none]" );
-		if ( none ) {
-			none.hidden = shown > 0;
-		}
-	} );
-	filter?.addEventListener( "keydown", e => {
-		if ( e.key === "Enter" ) {
-			e.preventDefault();
-		}
+		if ( button ) void insertText( `[${button.dataset.insert}](value)` );
 	} );
 }
 
-function startPreview( url: string, form: HTMLFormElement, { input, preview, problems }: Editor ): void {
+/** Puts text at the cursor of the text box used last, in place of any selection; a block gets lines of its own and stays selected, so staff can type over it. */
+export async function insertText( text: string, block = false ): Promise<void> {
+	const input = lastInput;
+	if ( !input ) return;
+
+	const start = input.selectionStart;
+	const end = input.selectionEnd;
+
+	if ( block ) {
+		const before = input.value.slice( 0, start );
+		const after = input.value.slice( end );
+		const lead = before === "" || before.endsWith( "\n\n" ) ? "" : before.endsWith( "\n" ) ? "\n" : "\n\n";
+		const tail = after === "" || after.startsWith( "\n\n" ) ? "" : after.startsWith( "\n" ) ? "\n" : "\n\n";
+		input.setRangeText( lead + text + tail, start, end, "end" );
+		input.setSelectionRange( start + lead.length, start + lead.length + text.length );
+	}
+	else {
+		input.setRangeText( text, start, end, "end" );
+	}
+
+	await changedText( input );
+}
+
+/** Formats the words selected in the text box used last: <paramref name="wrap"/> gets them and returns the text that replaces them, which stays selected. */
+export async function wrapSelection( wrap: ( text: string ) => string ): Promise<void> {
+	const input = lastInput;
+	if ( !input || input.selectionStart === input.selectionEnd ) return;
+
+	const text = input.value.slice( input.selectionStart, input.selectionEnd );
+	input.setRangeText( wrap( text ), input.selectionStart, input.selectionEnd, "select" );
+
+	await changedText( input );
+}
+
+async function changedText( input: HTMLTextAreaElement ): Promise<void> {
+	input.dispatchEvent( new Event( "input", { bubbles: true } ) );
+
+	await closePanelOnPhone();
+	input.focus();
+	input.classList.remove( "admin-inserted" );
+	void input.offsetWidth;
+	input.classList.add( "admin-inserted" );
+	targetChanged();
+}
+
+function startProblems( url: string, form: HTMLFormElement, input: HTMLTextAreaElement, problems: HTMLElement ): void {
 	let timer = 0;
 	let sent = 0;
-	const syncHeights = startHeightSync( input, preview );
 
-	// data-staff-text-before (a schedule's Take Note List) previews the text after the program's own notes.
+	// data-staff-text-before (a schedule's Take Note List) checks the text after the program's own notes.
 	const before = input.dataset.staffTextBefore;
 	const refresh = async () => {
 		const request = ++sent;
@@ -141,8 +140,6 @@ function startPreview( url: string, form: HTMLFormElement, { input, preview, pro
 		// A slower earlier reply mustn't replace a newer one.
 		if ( !result || request !== sent ) return;
 
-		preview.innerHTML = result.html;
-		syncHeights( true );
 		problems.replaceChildren( ...result.problems.map( problem => {
 			const item = document.createElement( "li" );
 			item.className = problem.blocks ? "admin-text-problem" : "admin-text-reminder";
@@ -156,40 +153,3 @@ function startPreview( url: string, form: HTMLFormElement, { input, preview, pro
 		timer = setTimeout( refresh, 400 );
 	} );
 }
-
-// Side by side (from lg), the preview is at least the textarea's height, and a new preview grows the textarea to fit it, so their bottoms line up.
-// Only a new preview grows the textarea: a min-height on it would stop staff dragging it smaller.
-function startHeightSync( input: HTMLTextAreaElement, preview: HTMLElement ): ( grow?: boolean ) => void {
-	const wide = matchMedia( "(min-width: 992px)" );
-	let frame = 0;
-	let growing = false;
-
-	const sync = ( grow = false ) => {
-		growing ||= grow;
-		cancelAnimationFrame( frame );
-		frame = requestAnimationFrame( () => {
-			// A hidden editor (another view of the page) keeps its heights, so showing it again doesn't shift the page.
-			if ( input.offsetParent === null ) return;
-
-			preview.style.minHeight = "";
-			if ( !wide.matches ) {
-				growing = false;
-				return;
-			}
-
-			if ( growing && preview.offsetHeight > input.offsetHeight ) {
-				input.style.height = `${preview.offsetHeight}px`;
-			}
-			growing = false;
-			preview.style.minHeight = `${input.offsetHeight}px`;
-		} );
-	};
-
-	new ResizeObserver( () => sync() ).observe( input );
-	wide.addEventListener( "change", () => sync( true ) );
-	input.addEventListener( "blur", () => sync() );
-	sync( true );
-
-	return sync;
-}
-

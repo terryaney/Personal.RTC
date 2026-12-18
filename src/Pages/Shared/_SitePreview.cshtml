@@ -1,0 +1,9 @@
+@model Rtc.Web.Pages.Admin.SitePreview
+<section class="admin-site-preview mt-5" aria-labelledby="site-preview-title">
+	<h2 class="h5 border-bottom pb-2" id="site-preview-title">@Model.Title</h2>
+	@if ( Model.Note is not null )
+	{
+		<p class="small text-body-secondary">@Model.Note</p>
+	}
+	<iframe title="@Model.Title" data-site-preview="@Model.Url" data-site-preview-post="@( Model.Post ? "true" : "false" )"></iframe>
+</section>

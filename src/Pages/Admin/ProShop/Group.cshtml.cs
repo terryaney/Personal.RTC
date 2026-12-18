@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.ServicePages;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.ProShop;
@@ -152,6 +154,52 @@ public sealed class GroupModel( RtcDbContext db, MediaLibrary media ) : PageMode
 		var result = Render( request.Text );
 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	/// <summary>The public page the group is on; null until it's saved.</summary>
+	public SitePreview? SitePreview => Id is null
+		? null
+		: new( GroupCode switch
+		{
+			PriceGroup.PrivatesCode => "Lessons Page Preview",
+			PriceGroup.PartiesCode or PriceGroup.BirthdaysCode => "Parties Page Preview",
+			_ => "Pro Shop Page Preview"
+		}, Url.Page( "/Admin/ProShop/Group", "SitePreview", new { site = SiteCode, id = Id } )!, Post: true, IsBuiltIn ? null : "This group's section on the Pro Shop page." );
+
+	/// <summary>The group's public page, or its Pro Shop section, with the Name and Text as the form now reads; nothing is saved.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync( [FromServices] SiteValuesCache valuesCache )
+	{
+		if ( await LoadAsync() is not { } group ) return NotFound();
+
+		var snapshot = valuesCache.Get( db );
+		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Id == group.SiteId );
+		var texts = snapshot.Texts( site.Code );
+		string pathBase = Request.PathBase;
+		var body = Text( Input.Body );
+		var name = Text( Input.Name ) ?? group.Name;
+
+		PriceGroups.Group Edit( PriceGroups.Group shown ) => shown.Id != group.Id ? shown : shown with
+		{
+			Name = name,
+			BodyHtml = body is null ? "" : StaffText.Render( body, texts, false, pathBase ).Html
+		};
+
+		if ( site.Code != "indoor" ) return SitePreviewDocument.Nothing( this, "The public site shows only the Indoor Site's price groups." );
+
+		if ( group.Code is null )
+		{
+			var groups = await PriceGroups.LoadAsync( db, site, texts, pathBase );
+			var index = groups.ToList().FindIndex( g => g.Id == group.Id );
+
+			return SitePreviewDocument.Result( this, "Public/_GroupSection", GroupSection.ForShop( Edit( groups[ index ] ), index ) );
+		}
+
+		if ( group.Code != PriceGroup.PrivatesCode )
+		{
+			return SitePreviewDocument.Result( this, "Public/_PartiesPage", await PartiesPage.LoadAsync( db, snapshot, pathBase, Edit ) );
+		}
+
+		return SitePreviewDocument.Result( this, "Public/_LessonsPage", await LessonsPage.LoadAsync( db, snapshot, pathBase, Edit ) );
 	}
 
 	public async Task<IActionResult> OnPostSortItemsAsync( [FromBody] int[] ids )

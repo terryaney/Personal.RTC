@@ -1,0 +1,5 @@
+@model IReadOnlyList<Rtc.Web.Pages.Home.IndexModel.ClubPhoto>
+@using Rtc.Web.Pages.Home
+@using Rtc.Web.Pages.Shared
+<partial name="Public/_AtTheClub" model="Model" />
+<partial name="Public/_PhotoViewer" model="@( new PhotoViewer( [ IndexModel.ClubGalleryFor( Model ) ] ) )" />

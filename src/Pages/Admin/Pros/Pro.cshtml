@@ -78,10 +78,6 @@
 			<textarea asp-for="Input.Bio" class="form-control" rows="12" data-staff-text-input></textarea>
 			<div class="form-text">The pro's page. Start a section with <code># Teaching Experience</code>.</div>
 			<span asp-validation-for="Input.Bio"></span>
-		</div>
-		<div class="admin-text-preview">
-			<div class="admin-text-head"><h2 class="h5" id="bio-preview">Preview</h2></div>
-			<div class="admin-text-preview-body" role="region" aria-labelledby="bio-preview" data-staff-text-preview>@Html.Raw( Model.BioPreview.Html )</div>
 			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 				@foreach ( var problem in Model.BioPreview.Problems )
 				{
@@ -93,6 +89,8 @@
 
 	<partial name="_FormButtons" />
 </form>
+
+<partial name="_SitePreview" model="Model.SitePreview" />
 
 @section Panels {
 	<partial name="_DataValuesPane" model="Model.Values" />

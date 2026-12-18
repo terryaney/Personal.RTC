@@ -165,18 +165,8 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 			Db.SitePrograms.Add( program );
 		}
 
-		program.Name = name;
-		program.MediumName = Text( Input.MediumName );
-		program.ShortName = Text( Input.ShortName );
-		program.PriceCents = Cents( Input.Price );
-		program.PublicPriceCents = Cents( Input.PublicPrice );
-		program.PriceUnit = Text( Input.PriceUnit );
-		program.Membership = Input.Membership!.Value;
-		program.RecordDropInNames = Input.RecordDropInNames;
-		program.MaxDropIns = Input.RecordDropInNames ? Input.MaxDropIns : null;
-		program.Hidden = Input.Hidden;
-		program.Lede = Text( Input.Lede );
-		program.Notes = notes;
+		Apply( program );
+
 
 		if ( adding )
 		{
@@ -197,6 +187,36 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		var result = Render( request.Text );
 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	public override SitePreview? SitePreview => Current is null
+		? null
+		: new( "Program Page Preview", Url.Page( "/Admin/Programs/Program", "SitePreview", new { site = SiteCode, id = Current.Id } )!, Post: true );
+
+	/// <summary>The program's public page with the Details as the form now reads; nothing is saved.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync( [FromServices] SiteValuesCache valuesCache, [FromServices] TimeProvider time )
+	{
+		if ( await LoadAsync() is not { } program ) return NotFound();
+
+		Apply( program );
+
+		return await SitePreviewAsync( program, valuesCache, time );
+	}
+
+	private void Apply( SiteProgram program )
+	{
+		program.Name = Input.Name?.Trim() ?? "";
+		program.MediumName = Text( Input.MediumName );
+		program.ShortName = Text( Input.ShortName );
+		program.PriceCents = Cents( Input.Price );
+		program.PublicPriceCents = Cents( Input.PublicPrice );
+		program.PriceUnit = Text( Input.PriceUnit );
+		program.Membership = Input.Membership ?? program.Membership;
+		program.RecordDropInNames = Input.RecordDropInNames;
+		program.MaxDropIns = Input.RecordDropInNames ? Input.MaxDropIns : null;
+		program.Hidden = Input.Hidden;
+		program.Lede = Text( Input.Lede );
+		program.Notes = Text( Input.Notes );
 	}
 
 	private PageResult PageWithForm()

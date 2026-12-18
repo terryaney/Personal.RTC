@@ -10,7 +10,7 @@ public sealed record DataKeyUsage( string PageTitle, IReadOnlyList<DataKeyUsage.
 	public static async Task<DataKeyUsage> LoadAsync( RtcDbContext db, IEnumerable<DataValues.Use> uses, string pageTitle, IReadOnlyCollection<string> names, string pathBase )
 	{
 		var locations = DataValues.UsedIn( uses, names );
-		var values = locations.Any( l => l.Markdown is not null ) ? DataValues.ByName( await DataValues.LoadAsync( db ) ) : null;
+		var values = locations.Any( l => l.Markdown is not null ) ? NotificationTexts.SampleValues( DataValues.ByName( await DataValues.LoadAsync( db ) ) ) : null;
 
 		return new( pageTitle,
 		[

@@ -54,6 +54,11 @@
 	<partial name="_StepButtons" />
 </form>
 
+@if ( Model.SitePreview is { } sitePreview )
+{
+	<partial name="_SitePreview" model="sitePreview" />
+}
+
 <template data-schedule-template>
 	<partial name="_SchedulePane" model="@( new SchedulesModel.SchedulePane( "__i__", new SchedulesModel.ScheduleInput(), new( "", [] ), true, Model.Current!.Notes ) )" />
 </template>

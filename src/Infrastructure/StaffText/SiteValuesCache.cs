@@ -3,11 +3,12 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Rtc.Web.Infrastructure;
 
-/// <summary>Every data value, loaded on first use and dropped by any database save, so <see cref="SiteValues"/> adds no queries.</summary>
+/// <summary>Every data value, loaded on first use each day and dropped by any database save, so <see cref="SiteValues"/> adds no queries.</summary>
 public sealed class SiteValuesCache : SaveChangesInterceptor
 {
 	private readonly Lock gate = new();
 	private Snapshot? snapshot;
+	private DateOnly snapshotDay;
 	private int version;
 
 	public sealed class Snapshot( IReadOnlyList<DataValues.Value> values )
@@ -42,11 +43,14 @@ public sealed class SiteValuesCache : SaveChangesInterceptor
 		if ( db.DraftSite is not null ) return new Snapshot( DataValues.LoadAsync( db ).GetAwaiter().GetResult() );
 
 		int started;
+		var today = ClubTime.Today( TimeProvider.System );
 
+		// Ball Machines reads the season on today, so a new day loads again.
 		lock ( gate )
 		{
-			if ( snapshot is not null ) return snapshot;
+			if ( snapshot is not null && snapshotDay == today ) return snapshot;
 
+			snapshot = null;
 			started = version;
 		}
 
@@ -56,9 +60,10 @@ public sealed class SiteValuesCache : SaveChangesInterceptor
 		lock ( gate )
 		{
 			// A save during the load bumps the version, so its stale result isn't kept.
-			if ( version == started )
+			if ( version == started && snapshot is null )
 			{
-				snapshot ??= loaded;
+				snapshot = loaded;
+				snapshotDay = today;
 			}
 		}
 

@@ -75,11 +75,6 @@
 		<label asp-for="Body" class="form-label visually-hidden"></label>
 		<textarea asp-for="Body" class="form-control" rows="10" data-staff-text-input></textarea>
 		<span asp-validation-for="Body"></span>
-	</div>
-
-	<div class="admin-text-preview">
-		<div class="admin-text-head"><h2 class="h5" id="preview-label">Preview</h2></div>
-		<div class="admin-text-preview-body" role="region" aria-labelledby="preview-label" data-staff-text-preview>@Html.Raw( form.Preview.Html )</div>
 		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 			@foreach ( var problem in form.Preview.Problems )
 			{
@@ -99,11 +94,6 @@
 		<textarea asp-for="ClosingSummary" class="form-control" rows="5" data-staff-text-input></textarea>
 		<div class="form-text">A few lines on how it went, shown under How It Turned Out&hellip; once the last day has passed.</div>
 		<span asp-validation-for="ClosingSummary"></span>
-	</div>
-
-	<div class="admin-text-preview">
-		<div class="admin-text-head"><h2 class="h5" id="summary-preview">Preview</h2></div>
-		<div class="admin-text-preview-body" role="region" aria-labelledby="summary-preview" data-staff-text-preview>@Html.Raw( form.SummaryPreview.Html )</div>
 		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 			@foreach ( var problem in form.SummaryPreview.Problems )
 			{

@@ -1,91 +1,73 @@
+@using Rtc.Web.Pages.Admin
+@inject SiteValuesCache ValuesCache
+@inject RtcDbContext Db
 @{
-	var button = Rtc.Web.Pages.Admin.PanelButton.Formatting;
+	var button = PanelButton.Formatting;
+	var values = ValuesCache.Get( Db ).Texts( null );
+	string pathBase = Context.Request.PathBase;
 }
 <section data-panel-pane="@button.Pane" data-panel-title="@button.Label" data-panel-icon="@button.Icon" hidden>
-	<ul class="admin-fmt">
-		<li>
-			<div class="admin-fmt-title">Bold</div>
-			<code>**Bold**</code> or <code>[Bold](bold)</code>
-			<div class="admin-fmt-shows"><strong>Bold</strong></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Italics</div>
-			<code>*Italics*</code> or <code>[Italics](italics)</code>
-			<div class="admin-fmt-shows"><em>Italics</em></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Underline</div>
-			<code>[Underlined](underline)</code>
-			<div class="admin-fmt-shows"><span style="text-decoration: underline">Underlined</span></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Color</div>
-			<code>[In red](color: red)</code>
-			<div class="admin-fmt-shows"><span style="color: red">In red</span></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Several at Once</div>
-			<code>[Both](bold; color: #032d91)</code>
-			<div class="admin-fmt-shows"><strong><span style="color: #032d91">Both</span></strong></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Section Heading</div>
-			<pre><code># Teaching Experience</code></pre>
-			<div class="admin-fmt-shows"><strong>Teaching Experience</strong><p class="mb-0">On its own line, with a blank line before it.</p></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">List Items</div>
-			<pre><code>- Courts are open daily
-- Bring water</code></pre>
-			<div class="admin-fmt-shows"><ul><li>Courts are open daily</li><li>Bring water</li></ul></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Multi-Line List Item</div>
-			<pre><code>- Indoor courts \
-  open at 6:00 AM
-- Bring water</code></pre>
-			<div class="admin-fmt-shows">
-				<ul><li>Indoor courts<br />open at 6:00 AM</li><li>Bring water</li></ul>
-				<p>End the line with <code>\</code> and start the next with two spaces.</p>
-			</div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Callout</div>
-			<pre><code>> **Bring water.** Courts get warm
-> in July.</code></pre>
-			<div class="admin-fmt-shows"><div style="padding: .5rem .75rem; background: #e4f3df; border-left: 4px solid #3bab23"><strong>Bring water.</strong> Courts get warm in July.</div><p class="mb-0 mt-1">Start each line with <code>&gt;</code>; a blank line ends it.</p></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Blank Line Between Paragraphs</div>
-			<pre><code>Registration opens August 10.
-
-Call the desk to sign up.</code></pre>
-			<div class="admin-fmt-shows"><p>Registration opens August 10.</p><p>Call the desk to sign up.</p></div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Link to a Site Page</div>
-			<code>[Click for more details](/events/adult-doubles-tournament)</code>
-			<div class="admin-fmt-shows">Copy and paste everything in the page's url after <code>www.rochestertennis.com</code>. Opens in the same tab.</div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Link to a PDF or Another Site</div>
-			<code>[Indoor Brochure](/documents/Indoor_Brochure.pdf)</code>
-			<div class="admin-fmt-shows">PDFs and other sites open in a new tab.</div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Phone or Email Link</div>
-			<code>[Call us](tel:5072884851)</code>, <code>[Email](mailto:…)</code>
-			<div class="admin-fmt-shows">Opens the phone or email app.</div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Data Value</div>
-			<code>&#91;indoor.site.guest-fee](value)</code>
-			<div class="admin-fmt-shows">A value filled in from the admin pages; Data Values inserts one.</div>
-		</li>
-		<li>
-			<div class="admin-fmt-title">Link With a Data Value</div>
-			<code>[Only &#91;indoor.site.guest-fee](value) a visit](/indoor)</code>
-			<div class="admin-fmt-shows"><span class="link-primary text-decoration-underline">Only $10 a visit</span></div>
-		</li>
-	</ul>
+	<p class="form-text mt-0 mb-2">Text boxes understand a few simple formatting codes (called Markdown) for links, page elements such as headings and lists, and fonts such as bold, italics, underline or color.</p>
+	<p class="form-text mt-0 mb-2"><strong>Insert</strong> adds a format's sample at the cursor for you to change. <strong>Apply</strong> formats the words you've selected in the text box.</p>
+	<div class="form-text mt-0 mb-2">
+		<b>Formatting Example</b>
+		<div class="admin-values mt-1">
+			<section data-pane-group data-pane-example>
+				<ul class="list-unstyled mb-0">
+					<li class="admin-value admin-fmt-row" data-pane-row>
+						<div class="admin-value-text">
+							<div class="small fw-semibold">Bold</div>
+							<code class="small">**Bold**</code>
+						</div>
+						<div class="admin-value-now admin-fmt-shows small">
+							<div class="admin-fmt-render">@Html.Raw( StaffText.Render( "**Bold**", values, preview: false, pathBase ).Html )</div>
+						</div>
+					</li>
+				</ul>
+			</section>
+		</div>
+	</div>
+	<input type="search" class="form-control form-control-sm mb-2" placeholder="Search for a format, e.g. link, list, or * for all" aria-label="Search for a format" autocomplete="off" data-pane-search="none" />
+	<div class="admin-values admin-fmt-groups">
+		@foreach ( var group in FormatSamples.All )
+		{
+			<section data-pane-group hidden>
+				<h3 class="admin-values-heading">@group.Title</h3>
+				<ul class="list-unstyled mb-0">
+					@foreach ( var format in group.Formats )
+					{
+						<li class="admin-value admin-fmt-row" data-pane-row data-pane-tags="@format.Tags" hidden>
+							<div class="admin-value-text">
+								<div class="small fw-semibold">@format.Title</div>
+								@if ( format.Code.Contains( '\n' ) )
+								{
+									<pre class="admin-fmt-code"><code>@format.Code</code></pre>
+								}
+								else
+								{
+									<code class="small">@format.Code</code>
+								}
+							</div>
+							<div class="admin-value-now admin-fmt-shows small">
+								<div class="admin-fmt-render">@Html.Raw( StaffText.Render( format.Code, values, preview: false, pathBase ).Html )</div>
+								@if ( format.Note is not null )
+								{
+									<div class="admin-fmt-note">@format.Note</div>
+								}
+							</div>
+							@if ( format.Apply is not null )
+							{
+								<button type="button" class="btn btn-sm btn-outline-primary" data-format-apply="@format.Apply" data-format-name="@format.Title" disabled>Apply</button>
+							}
+							else
+							{
+								<button type="button" class="btn btn-sm btn-outline-primary" data-format-insert="@format.Code" data-format-block="@( format.Block ? "true" : "false" )" aria-label="Insert @format.Title" title="Insert @format.Title">Insert</button>
+							}
+						</li>
+					}
+				</ul>
+			</section>
+		}
+		<p class="text-body-secondary small m-2" data-pane-none hidden>No formats match.</p>
+	</div>
 </section>

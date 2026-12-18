@@ -65,7 +65,7 @@
 
 @for ( var i = 0; i < Model.Groups.Count; i++ )
 {
-	<partial name="Public/_GroupSection" model="@( new GroupSection( Model.Groups[ i ], $"group-{i + 1}", "Prices don’t include sales tax", BodyFirst: false, ShowPhotos: false, Mist: i % 2 == 1, First: i == 0 ) )" />
+	<partial name="Public/_GroupSection" model="@GroupSection.ForShop( Model.Groups[ i ], i )" />
 }
 
 <section class="rtc-section @( Model.Groups.Count % 2 == 1 ? "rtc-section--mist" : null )" id="shop" aria-labelledby="shop-title">

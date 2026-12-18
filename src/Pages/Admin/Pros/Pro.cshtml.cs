@@ -5,12 +5,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Pros;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Pros;
 
-public sealed partial class ProModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts ) : PageModel
+public sealed partial class ProModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts, SiteValuesCache valuesCache ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
@@ -80,6 +81,8 @@ public sealed partial class ProModel( RtcDbContext db, MediaLibrary media, Broch
 	public string PublicPathPrefix => $"{Request.PathBase}/pros/";
 
 	public string PreviewUrl => Url.Page( "/Admin/Pros/Pro", "Preview", new { site = AdminSite.Club } )!;
+
+	public SitePreview SitePreview => new( "Pro Page Preview", ( Id is null ? Url.Page( "/Admin/Pros/Pro", "SitePreview", new { site = AdminSite.Club } ) : Url.Page( "/Admin/Pros/Pro", "SitePreview", new { site = AdminSite.Club, id = Id } ) )!, Post: true );
 
 	public async Task<IActionResult> OnGetAsync()
 	{
@@ -179,6 +182,36 @@ public sealed partial class ProModel( RtcDbContext db, MediaLibrary media, Broch
 		var result = Render( request.Text );
 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	/// <summary>The pro's public page as the form now reads, for the live preview.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync()
+	{
+		var saved = Id is null ? null : await db.Pros.AsNoTracking().SingleOrDefaultAsync( p => p.Id == Id );
+		var photo = Input.PhotoId is { } photoId ? await db.MediaFiles.AsNoTracking().SingleOrDefaultAsync( m => m.Id == photoId ) : null;
+
+		if ( photo is not null && PhotoFocus.IsStep( Input.Crop ) )
+		{
+			photo.Focus = Input.Crop;
+		}
+
+		var pro = new Pro
+		{
+			Id = saved?.Id ?? 0,
+			Slug = saved?.Slug ?? Input.Slug?.Trim() ?? "",
+			Name = Input.Name?.Trim() ?? "",
+			Role = Text( Input.Role ),
+			Birthplace = Text( Input.Birthplace ),
+			Resides = Text( Input.Resides ),
+			Education = Text( Input.Education ),
+			StartYear = Input.StartYear,
+			PhotoId = photo?.Id,
+			Photo = photo,
+			Bio = Text( Input.Bio )
+		};
+		var page = await ProPage.LoadAsync( db, valuesCache.Get( db ), Request.PathBase, pro, await ProCards.ActiveAsync( db ) );
+
+		return SitePreviewDocument.Result( this, "Public/_ProPage", page );
 	}
 
 	private void AddError( string property, string message ) =>

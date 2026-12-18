@@ -37,10 +37,6 @@
 			</div>
 			<textarea asp-for="Input.Description" class="form-control" rows="4" data-staff-text-input></textarea>
 			<span asp-validation-for="Input.Description"></span>
-		</div>
-		<div class="admin-text-preview">
-			<div class="admin-text-head"><h2 class="h5" id="description-preview">Preview</h2></div>
-			<div class="admin-text-preview-body" role="region" aria-labelledby="description-preview" data-staff-text-preview>@Html.Raw( Model.DescriptionPreview.Html )</div>
 			<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 				@foreach ( var problem in Model.DescriptionPreview.Problems )
 				{
@@ -136,6 +132,8 @@
 
 	<partial name="_FormButtons" />
 </form>
+
+<partial name="_SitePreview" model="Model.SitePreview" />
 
 @section Panels {
 	<partial name="_DataValuesPane" model="Model.Values" />

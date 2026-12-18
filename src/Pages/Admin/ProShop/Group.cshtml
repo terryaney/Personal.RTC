@@ -50,10 +50,6 @@
 				</div>
 				<textarea asp-for="Input.Body" class="form-control" rows="8" data-staff-text-input></textarea>
 				<span asp-validation-for="Input.Body"></span>
-			</div>
-			<div class="admin-text-preview">
-				<div class="admin-text-head"><h2 class="h5" id="body-preview">Preview</h2></div>
-				<div class="admin-text-preview-body" role="region" aria-labelledby="body-preview" data-staff-text-preview>@Html.Raw( Model.BodyPreview.Html )</div>
 				<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 					@foreach ( var problem in Model.BodyPreview.Problems )
 					{
@@ -66,6 +62,11 @@
 
 	<partial name="_FormButtons" />
 </form>
+
+@if ( Model.SitePreview is { } sitePreview )
+{
+	<partial name="_SitePreview" model="sitePreview" />
+}
 
 @if ( Model.Id is null )
 {

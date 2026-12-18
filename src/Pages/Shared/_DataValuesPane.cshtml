@@ -1,36 +1,59 @@
 @model IReadOnlyList<DataValues.Value>
-<section data-panel-pane="@Rtc.Web.Pages.Admin.PanelButton.DataValues.Pane" data-panel-title="@Rtc.Web.Pages.Admin.PanelButton.DataValues.Label" data-panel-icon="@Rtc.Web.Pages.Admin.PanelButton.DataValues.Icon" hidden>
-	<p class="form-text mt-0 mb-2">Insert puts the value's name in the text at the cursor; the page shows the value as it is when someone views it. A due, rate, price group or item is listed once it has a Data Value Key (a price item needs its group's key too).</p>
-	<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter, e.g. guest or prime" aria-label="Filter data values" data-values-filter />
-	<div class="admin-values" data-values>
-		@foreach ( var group in Model.GroupBy( v => v.Group ) )
-		{
-			<section data-values-group>
-				<h3 class="admin-values-heading">@group.Key</h3>
+@{
+	var button = Rtc.Web.Pages.Admin.PanelButton.DataValues;
+	var emailValues = Model.Where( v => v.Group == NotificationTexts.PaneGroup ).ToList();
+}
+<section data-panel-pane="@button.Pane" data-panel-title="@button.Label" data-panel-icon="@button.Icon" hidden>
+	<p class="form-text mt-0 mb-2">Data Values let you place value tokens in any text box. When the text shows on the site, each token is replaced with the <strong>real data</strong> from your Admin Dashboard. For lists you build in the Dashboard (e.g. Membership Dues), each item needs its Data Value Key filled in before it shows here.</p>
+	<div class="form-text mt-0 mb-2">
+		<b>Data Value Keys Example</b><br/>
+		The syntax is <code>&#91;data.value.key](value)</code>.<br />
+
+		<div class="admin-values">
+			<section data-pane-group data-pane-example>
 				<ul class="list-unstyled mb-0">
-					@foreach ( var value in group )
-					{
-						<li class="admin-value" data-values-row>
-							<div class="admin-value-text">
-								<div class="small fw-semibold">@value.Label</div>
-								<code class="small">@value.Name</code>
-							</div>
-							<div class="admin-value-now small">
-								@if ( value.Text is null )
-								{
-									<span class="text-body-secondary fst-italic">(blank now)</span>
-								}
-								else
-								{
-									@value.Text
-								}
-							</div>
-							<button type="button" class="btn btn-sm btn-outline-primary" data-insert="@value.Name" aria-label="Insert @value.Name" title="Insert @value.Name">Insert</button>
-						</li>
-					}
+					<li class="admin-value" data-pane-row>
+						<div class="admin-value-text">
+							<div class="small fw-semibold">Guest Fee</div>
+							<code class="small">indoor.site.guest-fee</code>
+						</div>
+						<div class="admin-value-now small">@(Model.Where( i => i.Name == "indoor.site.guest-fee" ).FirstOrDefault()?.Text ?? "(blank now)" )</div>
+					</li>
 				</ul>
 			</section>
-		}
-		<p class="text-body-secondary small m-2" data-values-none hidden>No data values match.</p>
+		</div>
+	</div>
+	@if ( emailValues.Count > 0 )
+	{
+		<p class="form-text mt-0 mb-2">In addition to Dashboard Data Value Keys, notifications support @Html.Raw( string.Join( ", ", emailValues.Select( v => $"<code>&#91;{v.Name}](value)</code>" ) ) ).</p>
+	}
+	<input type="search" class="form-control form-control-sm mb-2" placeholder="Search for key, e.g. guest or prime" aria-label="Search for a data value key" autocomplete="off" data-pane-search="none" />
+	<div class="admin-values">
+		<section data-pane-group hidden>
+			<h3 class="admin-values-heading">Data Value Keys</h3>
+			<ul class="list-unstyled mb-0">
+				@foreach ( var value in Model )
+				{
+					<li class="admin-value" data-pane-row data-pane-tags="@value.Group" hidden>
+						<div class="admin-value-text">
+							<div class="small fw-semibold">@value.Label</div>
+							<code class="small">@value.Name</code>
+						</div>
+						<div class="admin-value-now small">
+							@if ( value.Text is null )
+							{
+								<span class="text-body-secondary fst-italic">(blank now)</span>
+							}
+							else
+							{
+								@value.Text
+							}
+						</div>
+						<button type="button" class="btn btn-sm btn-outline-primary" data-insert="@value.Name" aria-label="Insert @value.Name" title="Insert @value.Name">Insert</button>
+					</li>
+				}
+			</ul>
+		</section>
+		<p class="text-body-secondary small m-2" data-pane-none hidden>No data value keys match.</p>
 	</div>
 </section>

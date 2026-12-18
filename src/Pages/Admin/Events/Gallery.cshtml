@@ -22,7 +22,10 @@
 	<div class="admin-grid-head mt-4">
 		<div class="admin-grid-count">
 			<h2 class="h6" data-media-count="@Model.Total" data-media-found="@found">@Model.Total @noun@found</h2>
-			<span class="small text-body-secondary">@( Model.Sortable ? "Drag to order" : "Clear the search to drag" )</span>
+			@if ( !Model.Sortable )
+			{
+				<span class="small text-body-secondary">Clear the search to drag</span>
+			}
 		</div>
 		<form method="get" class="input-group input-group-sm admin-grid-search" role="search">
 			<input class="form-control" name="q" value="@Model.Query" placeholder="Search the Gallery" aria-label="Search the Gallery" />

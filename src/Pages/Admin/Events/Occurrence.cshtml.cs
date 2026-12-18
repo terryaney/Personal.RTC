@@ -2,12 +2,14 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Events;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Events;
 
 /// <summary>One occurrence of an event; a new one starts with the previous occurrence's text and times.</summary>
-public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts ) : PageModel
+public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, BrochureDrafts drafts, SiteValuesCache valuesCache, TimeProvider time ) : PageModel
 {
 	public sealed record PreviewRequest( string? Text );
 
@@ -42,6 +44,8 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 
 	/// <summary>The saved occurrence's year, so the crumb names it.</summary>
 	public string CrumbTitle => Current?.FirstDate is { } first ? $"{first.Year}" : Heading;
+
+	public SitePreview SitePreview( IUrlHelper url ) => new( "Event Page Preview", HandlerUrl( url, "SitePreview" ), Post: true );
 
 	public string EventUrl( IUrlHelper url ) => url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = EventId } )!;
 
@@ -114,6 +118,30 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 		var result = Render( request.Text );
 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	/// <summary>The event's page for this date as the form now reads: the event's own when it's the latest date, else its year's.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync()
+	{
+		if ( !await LoadAsync() ) return NotFound();
+		if ( Occurrence.FirstDate is null ) return SitePreviewDocument.Nothing( this, "Enter the First Day to see this date's page." );
+
+		var edited = new EventOccurrence { Id = Current?.Id ?? 0, EventId = EventId };
+		Occurrence.ApplyTo( edited );
+		edited.Image = Occurrence.ImageId is { } imageId ? await db.MediaFiles.AsNoTracking().SingleOrDefaultAsync( m => m.Id == imageId ) : null;
+		edited.EntryFormDocument = Occurrence.EntryFormDocumentId is { } documentId ? await db.Documents.AsNoTracking().SingleOrDefaultAsync( d => d.Id == documentId ) : null;
+
+		if ( edited.Image is not null && PhotoFocus.IsStep( Occurrence.Crop ) )
+		{
+			edited.Image.Focus = Occurrence.Crop;
+		}
+
+		var today = ClubTime.Today( time );
+		var values = valuesCache.Get( db );
+		var all = await EventList.LoadAsync( db, values, Request.PathBase, today, edited );
+		var date = all.Single( d => d.Occurrence == edited );
+
+		return SitePreviewDocument.Result( this, "Public/_EventPage", EventPage.For( all, date, values, Request.PathBase, today ) );
 	}
 
 	private StaffText.Result Render( string? body ) =>

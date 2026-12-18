@@ -127,6 +127,11 @@
 	<partial name="_StepButtons" />
 </form>
 
+@if ( Model.SitePreview is { } sitePreview )
+{
+	<partial name="_SitePreview" model="sitePreview" />
+}
+
 @section Panels {
 	<partial name="_DataValuesPane" model="Model.Values" />
 	<partial name="_FormattingPane" />

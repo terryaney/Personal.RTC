@@ -18,13 +18,22 @@ export function startCardSort(): void {
 		card.addEventListener( "animationend", () => card.classList.remove( "admin-is-arrived" ), { once: true } );
 		card.querySelector<HTMLElement>( "[data-drag]" )?.focus( { preventScroll: true } );
 
+		// An empty data-card-sort is a list its form saves, so nothing posts; either way admin:sorted tells the page.
+		const url = grid.dataset.cardSort;
+		if ( !url ) {
+			grid.dispatchEvent( new CustomEvent( "admin:sorted", { bubbles: true } ) );
+			return;
+		}
+
 		// Quick moves would otherwise race, and an earlier order could be saved last.
 		const order = cards.map( c => Number( c.dataset.id ) );
 		saving = saving.then( async () => {
-			const saved = await postJson( grid.dataset.cardSort ?? "", order ).then( response => response.ok, () => false );
+			const saved = await postJson( url, order ).then( response => response.ok, () => false );
 			if ( !saved ) {
 				location.reload();
+				return;
 			}
+			grid.dispatchEvent( new CustomEvent( "admin:sorted", { bubbles: true } ) );
 		} );
 	};
 

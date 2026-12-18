@@ -1,0 +1,72 @@
+@model Rtc.Web.Pages.Events.EventPage
+@using Rtc.Web.Pages.Events
+@{
+	var linked = Model.Date.Event;
+	var title = Model.Date.Title;
+	var textTheme = linked.Theme == EventTheme.None ? null : $" is-themed-text rtc-theme-{EventThemeArt.Slug( linked.Theme )}";
+}
+@if ( linked.Theme == EventTheme.Halloween )
+{
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Knewave&family=Rubik+Wet+Paint&display=swap" />
+}
+
+<partial name="Public/_EventBand" model="Model.Band" />
+
+@if ( Model.Date.SummaryHtml != "" )
+{
+	<section class="rtc-section rtc-section--mist @textTheme" aria-labelledby="summary-title">
+		<div class="container">
+			<div class="rtc-head"><h2 id="summary-title">How It Turned Out&hellip;</h2></div>
+			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.Date.SummaryHtml )</div>
+		</div>
+	</section>
+}
+else if ( Model.TextHtml != "" )
+{
+	<section class="rtc-section rtc-section--mist @textTheme" aria-label="About @title">
+		<div class="container">
+			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.TextHtml )</div>
+		</div>
+	</section>
+}
+
+@if ( Model.Shots.Count > 0 )
+{
+	<section class="rtc-section" aria-labelledby="photos-title">
+		<div class="container">
+			<div class="rtc-head">
+				<h2 id="photos-title">@Model.PhotosTitle</h2>
+				<span class="rtc-num text-body-secondary">@EventTile.Photos( Model.Shots.Count, "" )</span>
+			</div>
+			<div class="rtc-ev-gallery">
+				@foreach ( var shot in Model.Shots )
+				{
+					<partial name="Public/_PhotoShot" model="shot" />
+				}
+			</div>
+		</div>
+	</section>
+}
+
+@if ( Model.Years is { } years )
+{
+	<section class="rtc-section @( Model.IsYearPage ? "rtc-section--mist" : null )" aria-labelledby="years-title">
+		<div class="container">
+			<div class="rtc-head"><h2 id="years-title">Previous Years</h2></div>
+			<partial name="Public/_EventYears" model="years" />
+		</div>
+	</section>
+}
+
+@if ( Model.More.Count > 0 )
+{
+	var afterMist = ( Model.Date.SummaryHtml != "" || Model.TextHtml != "" ) && Model.Shots.Count == 0 && Model.Years is null;
+	<section class="rtc-section @( afterMist ? null : "rtc-section--mist" )" aria-labelledby="more-title">
+		<div class="container">
+			<div class="rtc-head"><h2 id="more-title">More Events</h2><a href="~/events">All Events</a></div>
+			<partial name="Public/_EventTiles" model="Model.More" />
+		</div>
+	</section>
+}
+
+<partial name="Public/_PhotoViewer" model="Model.Viewer" />

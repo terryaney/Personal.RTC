@@ -23,7 +23,7 @@
 			<button type="button" class="admin-text-link admin-notes-link" data-take-note-open hidden="@notesShown">+ Add Additional Notes</button>
 		</div>
 
-		<div class="mb-4" data-take-note-box hidden="@( !notesShown )"><partial name="_ProgramText" model="@( new Rtc.Web.Pages.Admin.Programs.ProgramStepModel.TextBox( $"{id}TakeNote", "Take Note List", $"{prefix}.TakeNote", Model.Input.TakeNote, Model.TakeNotePreview, 3, Rtc.Web.Pages.Admin.Programs.SchedulesModel.ListHelp, "Full Schedule Preview", Model.ProgramNotes ?? "" ) )" /></div>
+		<div class="mb-4" data-take-note-box hidden="@( !notesShown )"><partial name="_ProgramText" model="@( new Rtc.Web.Pages.Admin.Programs.ProgramStepModel.TextBox( $"{id}TakeNote", "Take Note List", $"{prefix}.TakeNote", Model.Input.TakeNote, Model.TakeNotePreview, 3, Rtc.Web.Pages.Admin.Programs.SchedulesModel.ListHelp, Model.ProgramNotes ?? "" ) )" /></div>
 
 		<div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-2" id="@( id )Sessions">
 			<h3 class="h5 mb-0">Sessions</h3>

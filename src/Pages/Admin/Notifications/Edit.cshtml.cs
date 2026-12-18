@@ -38,8 +38,10 @@ public sealed class EditModel( RtcDbContext db ) : PageModel
 
 	public Preview Letter { get; private set; } = new( "", [] );
 
-	/// <summary>"[Court](value), [Date](value), ...": what the hint under the editors lists.</summary>
-	public static string TokenList => string.Join( ", ", NotificationTexts.Tokens.Select( t => $"[{t.Name}](value)" ) );
+	/// <summary>The Data Values pane: the booking tokens, then every Dashboard data value.</summary>
+	public IReadOnlyList<DataValues.Value> Values { get; private set; } = [];
+
+	private IReadOnlyDictionary<string, string?> samples = new Dictionary<string, string?>();
 
 	public async Task<IActionResult> OnGetAsync()
 	{
@@ -64,7 +66,7 @@ public sealed class EditModel( RtcDbContext db ) : PageModel
 		Letter = await PreviewAsync();
 
 		if ( !IsSignature && subject.Length == 0 ) ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Subject )}", "Enter a subject." );
-		if ( UnknownInSubject().Any() ) ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Subject )}", $"Use only these values: {TokenList}." );
+		if ( UnknownInSubject().Any() ) ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Subject )}", "Use only the values Data Values lists." );
 		if ( intro.Length == 0 ) ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Intro )}", IsSignature ? "Enter the signature." : "Enter the intro." );
 		if ( Blocks( Input.Intro ) ) ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Intro )}", StaffText.Rule );
 		if ( Blocks( Input.Closing ) ) ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Closing )}", StaffText.Rule );
@@ -109,7 +111,9 @@ public sealed class EditModel( RtcDbContext db ) : PageModel
 	{
 		Info = NotificationTexts.For( Kind );
 		var texts = await NotificationTexts.LoadAsync( db );
-		var values = NotificationTexts.SampleValues();
+		var dashboard = await DataValues.LoadAsync( db );
+		Values = [ .. NotificationTexts.PaneValues(), .. dashboard ];
+		var values = samples = NotificationTexts.SampleValues( DataValues.ByName( dashboard ) );
 		var text = new Notification { Kind = Kind, Subject = Input.Subject ?? "", Intro = Input.Intro ?? "", Closing = Input.Closing };
 		var signature = IsSignature ? text : texts[ NotificationKind.Signature ];
 		var details = IsSignature ? Info.Sample : [ .. Info.Sample, NotificationTexts.LinkRow( Kind, Url.Content( "~/courts/indoor" ) ) ];
@@ -125,9 +129,9 @@ public sealed class EditModel( RtcDbContext db ) : PageModel
 	}
 
 	private IEnumerable<string> UnknownInSubject() => IsSignature ? []
-		: StaffText.TokenNames( Input.Subject ).Where( name => NotificationTexts.Tokens.All( t => !t.Name.Equals( name, StringComparison.OrdinalIgnoreCase ) ) ).Distinct();
+		: StaffText.TokenNames( Input.Subject ).Where( name => !samples.ContainsKey( name ) ).Distinct();
 
-	private static bool Blocks( string? markdown ) => NotificationLetter.Render( markdown, NotificationTexts.SampleValues(), preview: true ).Blocks;
+	private bool Blocks( string? markdown ) => NotificationLetter.Render( markdown, samples, preview: true ).Blocks;
 
 	// An unknown kind in the URL binds as the enum's first value, so the binding error is what marks it.
 	private bool KindFound => ModelState.GetFieldValidationState( nameof( Kind ) ) != ModelValidationState.Invalid && Enum.IsDefined( Kind );

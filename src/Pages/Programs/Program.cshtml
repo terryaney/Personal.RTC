@@ -2,25 +2,11 @@
 @model Rtc.Web.Pages.Programs.ProgramModel
 @using Rtc.Web.Pages.Shared
 @{
-	ViewData[ "Title" ] = $"{Model.Site.ShortName} {Model.Name}";
-	ViewData[ "Description" ] = $"{Model.Name} at the {PublicLayout.ClubName} {Model.Site.Name}: cost, sessions, levels and weekly class times.";
+	var page = Model.ProgramPage;
+	ViewData[ "Title" ] = $"{page.Site.ShortName} {page.Name}";
+	ViewData[ "Description" ] = $"{page.Name} at the {PublicLayout.ClubName} {page.Site.Name}: cost, sessions, levels and weekly class times.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Programs;
-	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( Model.Name, Url.Page( "/Admin/Programs/Program", new { site = Model.Site.Code, id = Model.Id } )! );
+	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( page.Name, Url.Page( "/Admin/Programs/Program", new { site = page.Site.Code, id = page.Id } )! );
 }
 
-<header class="rtc-page-head rtc-page-head--facts">
-	<div class="container">
-		<partial name="Public/_PageHead" model="@( new PageHead( [ new( "Home", "~/" ), new( $"{Model.Site.ShortName} Programs" ), new( Model.Facts.GroupName ) ], Model.Name, Model.Site.Code, Model.Site.Name, Model.LedeHtml ) )" />
-		<partial name="Public/_KeyFacts" model="Model.Facts" />
-		@if ( Model.Schedules.Count > 1 )
-		{
-			<partial name="Public/_ScheduleTiles" model="Model.Schedules" />
-		}
-	</div>
-</header>
-
-<section class="rtc-section rtc-program">
-	<div class="container">
-		<partial name="Public/_SchedulePanes" model="@( new ProgramModel.ScheduleList( Model.Name, Model.Schedules ) )" />
-	</div>
-</section>
+<partial name="Public/_ProgramPage" model="page" />

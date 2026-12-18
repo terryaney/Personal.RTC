@@ -65,6 +65,11 @@
 	<partial name="_StepButtons" />
 </form>
 
+@if ( Model.SitePreview is { } sitePreview )
+{
+	<partial name="_SitePreview" model="sitePreview" />
+}
+
 <template data-row-template>
 	<partial name="_LevelRow" model="@( new LevelsModel.LevelRow( 0, new LevelsModel.LevelInput { State = "new" }, null, [] ) )" />
 </template>

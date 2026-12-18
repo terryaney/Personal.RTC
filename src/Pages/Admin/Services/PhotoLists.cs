@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Admin.Forms;
 
 namespace Rtc.Web.Pages.Admin;
 
-/// <summary>A page's ordered photo lists, drawn by <c>_PhotoList</c> and saved by the page's AddPhoto, RemovePhoto and SortPhotos handlers through these helpers.</summary>
+/// <summary>A page's ordered photo lists, drawn as cards by <c>_PhotoList</c> and saved by the page's AddPhoto, RemovePhoto and SortPhotos handlers through these helpers.</summary>
 public static class PhotoLists
 {
 	public const string ImageRule = "Choose an image from the media library that this list doesn't show yet.";
@@ -71,9 +71,10 @@ public static class PhotoLists
 		};
 	}
 
+	/// <param name="Id">The photo row's id; in a <see cref="Field"/>, the image's.</param>
 	/// <param name="Thumb">The image's path under the web root for the list, its 600px copy when there is one.</param>
 	/// <param name="Focus">The image's <see cref="MediaFile.Focus"/>.</param>
-	public sealed record Row( int Id, string FileName, string? Caption, string Thumb, int? Focus = null );
+	public sealed record Row( int Id, int ImageId, string FileName, string? Caption, string Thumb, int? Focus = null );
 
 	/// <param name="Route">The page's route values plus <c>list</c>, which the list's forms and drag order post with.</param>
 	public sealed record View( Owner Owner, IReadOnlyList<Row> Rows, ImagePicker Picker, IDictionary<string, string> Route );
@@ -97,7 +98,7 @@ public static class PhotoLists
 		{
 			if ( await media.FindAsync( id ) is { } image )
 			{
-				rows.Add( new( image.Id, image.FileName, image.Caption, image.ThumbPath, image.Focus ) );
+				rows.Add( new( image.Id, image.Id, image.FileName, image.Caption, image.ThumbPath, image.Focus ) );
 			}
 		}
 
@@ -161,7 +162,7 @@ public static class PhotoLists
 		var rows = await Entries( db, owner ).AsNoTracking()
 			.Where( p => p.Active )
 			.OrderBy( p => p.Sort ).ThenBy( p => p.Id )
-			.Select( p => new Row( p.Id, p.MediaFile.FileName, p.MediaFile.Caption, p.MediaFile.ThumbPath ?? p.MediaFile.FilePath, p.MediaFile.Focus ) )
+			.Select( p => new Row( p.Id, p.MediaFileId, p.MediaFile.FileName, p.MediaFile.Caption, p.MediaFile.ThumbPath ?? p.MediaFile.FilePath, p.MediaFile.Focus ) )
 			.ToListAsync();
 		var picker = await ImagePicker.LoadAsync( media, nameof( PhotoInput.MediaFileId ), null, owner.FolderCode, owner.FolderCode,
 			addSelected: true, id: $"{nameof( PhotoInput.MediaFileId )}_{owner.List}"

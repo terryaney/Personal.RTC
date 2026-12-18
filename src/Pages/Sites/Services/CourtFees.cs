@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Sites;
@@ -17,6 +18,20 @@ public static class CourtFees
 
 	/// <param name="Pct">Null when the site has no priced Permanent Court Time.</param>
 	public sealed record View( IReadOnlyList<PriceLine> Lines, Pct? Pct, IReadOnlyList<Promotion> Promotions );
+
+	/// <summary>What <c>Shared/Public/_CourtFees</c> shows: the site page's Court Time &amp; Fees section, also the admin's live preview.</summary>
+	public sealed record Section( View Fees, bool IsIndoor );
+
+	/// <summary>The section for <paramref name="site"/> as saved, with <paramref name="edit"/>'s unsaved changes, for the admin's live preview.</summary>
+	/// <param name="edit">Changes the untracked site and its rates (admin order, deleted ones left out) before they're shown; nothing is saved.</param>
+	public static async Task<Section> PreviewAsync( RtcDbContext db, SiteValuesCache valuesCache, string siteCode, string pathBase, DateOnly today, Action<Site, List<CourtRate>> edit )
+	{
+		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == siteCode );
+		var rates = await db.CourtRates.AsNoTracking().Where( r => r.SiteId == site.Id && !r.IsDeleted ).OrderBy( r => r.Sort ).ToListAsync();
+		edit( site, rates );
+
+		return new Section( For( site, rates, valuesCache.Get( db ).Texts( site.Code ), pathBase, today ), site.Code == "indoor" );
+	}
 
 	/// <param name="rates">The site's rates that aren't deleted, in admin order.</param>
 	public static View For( Site site, IReadOnlyList<CourtRate> rates, IReadOnlyDictionary<string, string?> values, string pathBase, DateOnly today )

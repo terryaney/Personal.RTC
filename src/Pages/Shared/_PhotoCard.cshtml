@@ -1,0 +1,31 @@
+@using Rtc.Web.Pages.Admin
+@model (PhotoLists.Row Row, string? Field, PhotoLists.View? List)
+@{
+	var row = Model.Row;
+	var editUrl = Url.Page( "/Admin/Media/Image", new { site = AdminSite.Club, id = row.ImageId } );
+}
+<div class="admin-media-card" data-id="@row.Id" data-name="@row.FileName">
+	<a href="@editUrl" class="stretched-link" aria-label="Open @row.FileName"></a>
+	<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @row.FileName" title="Drag to reorder (Alt+← / Alt+→)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
+	<img src="@Url.Content( $"~/{row.Thumb}" )" alt="" loading="lazy" style="@Rtc.Web.Pages.Shared.PhotoFocus.Style( row.Focus )" />
+	<div class="admin-media-card-body">
+		<div class="admin-media-name" title="@row.FileName">@row.FileName</div>
+		<div class="admin-media-caption">@( row.Caption ?? "No caption" )</div>
+	</div>
+	<div class="admin-media-tools">
+		<a href="@editUrl">Edit</a>
+		@if ( Model.List is { } list )
+		{
+			<form method="post" asp-page-handler="RemovePhoto" asp-all-route-data="list.Route"
+				  data-confirm="@row.FileName will no longer show @list.Owner.Where. It stays in Media." data-confirm-title="Remove This Photo?" data-confirm-button="Remove" data-confirm-tone="danger">
+				<input type="hidden" name="photoId" value="@row.Id" />
+				<button type="submit" class="admin-media-delete">Remove</button>
+			</form>
+		}
+		else
+		{
+			<input type="hidden" name="@Model.Field" value="@row.Id" />
+			<button type="button" class="admin-media-delete ms-auto" data-photo-list-remove>Remove</button>
+		}
+	</div>
+</div>

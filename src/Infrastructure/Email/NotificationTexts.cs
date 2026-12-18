@@ -103,10 +103,27 @@ public static class NotificationTexts
 		return Defaults().ToDictionary( d => d.Kind, d => saved.GetValueOrDefault( d.Kind ) ?? d );
 	}
 
-	public static IReadOnlyDictionary<string, string?> SampleValues() =>
-		Tokens.ToDictionary( t => t.Name, t => (string?)t.Sample, StringComparer.OrdinalIgnoreCase );
+	/// <param name="dashboard">Every Dashboard data value's text by its full name.</param>
+	public static IReadOnlyDictionary<string, string?> SampleValues( IReadOnlyDictionary<string, string?> dashboard ) =>
+		WithDashboard( Tokens.ToDictionary( t => t.Name, t => (string?)t.Sample ), dashboard );
+
+	/// <returns>A booking's own values, then every Dashboard data value; a booking value wins a name both have.</returns>
+	public static IReadOnlyDictionary<string, string?> WithDashboard( IReadOnlyDictionary<string, string?> booking, IReadOnlyDictionary<string, string?> dashboard )
+	{
+		var all = new Dictionary<string, string?>( dashboard, StringComparer.OrdinalIgnoreCase );
+
+		foreach ( var ( name, value ) in booking )
+		{
+			all[ name ] = value;
+		}
+
+		return all;
+	}
+
+	/// <summary>The Data Values pane's group for the booking tokens, which adds their line to its intro.</summary>
+	public const string PaneGroup = "Booking Email Values";
 
 	/// <summary>The tokens as the Data Values pane lists them.</summary>
 	public static IReadOnlyList<DataValues.Value> PaneValues() =>
-		[ .. Tokens.Select( t => new DataValues.Value( t.Name, "Booking Email Values", t.Label, t.Sample, DataValues.ValueKind.Text, null ) ) ];
+		[ .. Tokens.Select( t => new DataValues.Value( t.Name, PaneGroup, t.Label, t.Sample, DataValues.ValueKind.Text, null ) ) ];
 }

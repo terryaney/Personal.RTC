@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Programs;
+using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Admin.Programs;
 
@@ -15,7 +17,7 @@ public abstract class ProgramStepModel( RtcDbContext db ) : PageModel
 
 	/// <param name="Name">The posted field's name; null for an editor whose text the script writes elsewhere.</param>
 	/// <param name="Before">Text the preview shows ahead of this one (the program's notes before a schedule's).</param>
-	public sealed record TextBox( string Id, string Title, string? Name, string? Value, StaffText.Result Preview, int Rows, string? Help = null, string PreviewTitle = "Preview", string? Before = null );
+	public sealed record TextBox( string Id, string Title, string? Name, string? Value, StaffText.Result Preview, int Rows, string? Help = null, string? Before = null );
 
 	private static readonly IReadOnlyList<( Step Step, string Label, string Page )> steps =
 	[
@@ -52,6 +54,11 @@ public abstract class ProgramStepModel( RtcDbContext db ) : PageModel
 
 	/// <summary>Every step previews staff text through the Details page's handler.</summary>
 	public string PreviewUrl => Url.Page( "/Admin/Programs/Program", "Preview", new { site = SiteCode } )!;
+
+	/// <summary>The program's public page; null until it's saved.</summary>
+	public virtual SitePreview? SitePreview => Current is null
+		? null
+		: new( "Program Page Preview", Url.Page( null, "SitePreview", new { site = SiteCode, id = Current.Id } )!, Post: false, "The program as saved; Save and Continue saves this step's changes." );
 
 	protected RtcDbContext Db => db;
 
@@ -91,6 +98,18 @@ public abstract class ProgramStepModel( RtcDbContext db ) : PageModel
 
 		await db.SaveChangesAsync();
 		TempData[ "Message" ] = message;
+	}
+
+	public async Task<IActionResult> OnGetSitePreviewAsync( [FromServices] SiteValuesCache valuesCache, [FromServices] TimeProvider time ) =>
+		await LoadAsync() is { } program ? await SitePreviewAsync( program, valuesCache, time ) : NotFound();
+
+	/// <param name="program">Its unsaved changes too, never saved here.</param>
+	protected async Task<IActionResult> SitePreviewAsync( SiteProgram program, SiteValuesCache valuesCache, TimeProvider time )
+	{
+		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Id == program.SiteId );
+		var page = await ProgramPage.LoadAsync( db, valuesCache.Get( db ), Request.PathBase, ClubTime.Today( time ), site, program, await ProgramPage.ShownAsync( db, site.Id ) );
+
+		return SitePreviewDocument.Result( this, "Public/_ProgramPage", page );
 	}
 
 	protected StaffText.Result Render( string? text ) =>

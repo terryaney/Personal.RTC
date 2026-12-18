@@ -201,6 +201,7 @@ public static class BookingEmails
 		if ( holds.Count == 0 ) return;
 
 		var texts = await N.LoadAsync( db );
+		var dashboard = DataValues.ByName( await DataValues.LoadAsync( db ) );
 		var siteIds = holds.Select( h => h.SiteId ).Distinct().ToList();
 		var sites = await db.Sites.AsNoTracking().Where( s => siteIds.Contains( s.Id ) ).ToDictionaryAsync( s => s.Id );
 
@@ -216,7 +217,7 @@ public static class BookingEmails
 
 				foreach ( var email in Letters.For( site, hold.ChangedAt, change ).Emails.Where( e => e.To.MemberId == hold.MemberId ) )
 				{
-					var letter = NotificationLetter.Build( texts[ email.Kind ], texts[ NotificationKind.Signature ], email.To.FirstName, email.Values, email.Details );
+					var letter = NotificationLetter.Build( texts[ email.Kind ], texts[ NotificationKind.Signature ], email.To.FirstName, N.WithDashboard( email.Values, dashboard ), email.Details );
 
 					db.OutboxEmails.Add( new OutboxEmail
 					{

@@ -3,6 +3,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Rtc.Web.Pages.Shared;
+using Rtc.Web.Pages.Sites;
 using Rtc.Web.Pages.Admin.Forms;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
@@ -200,31 +202,7 @@ public sealed class RateModel( RtcDbContext db ) : PageModel
 			db.CourtRates.Add( rate );
 		}
 
-		rate.Name = name;
-		rate.Key = key;
-		rate.Description = Text( Input.Description );
-
-		if ( HasHourly )
-		{
-			rate.HourlyCents = Cents( Input.Hourly );
-		}
-
-		if ( HasWindows )
-		{
-			rate.Windows = [ .. Input.Windows.Select( w => new RateWindow( FlagsOf( w.Days ), w.From!.Value, w.Until!.Value ) ) ];
-		}
-
-		if ( IsPromotion )
-		{
-			rate.PurchaseCents = Cents( Input.Purchase );
-			rate.PriceNote = Text( Input.PriceNote );
-		}
-
-		if ( HasAvailability )
-		{
-			rate.AvailableFrom = Input.AvailableFrom;
-			rate.AvailableUntil = Input.AvailableUntil;
-		}
+		Apply( rate, Input.Windows );
 
 		if ( adding )
 		{
@@ -249,6 +227,59 @@ public sealed class RateModel( RtcDbContext db ) : PageModel
 		var result = Render( request.Text );
 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
+	}
+
+	public SitePreview SitePreview => new( "Court Time & Fees Preview", ( Id is null ? Url.Page( "/Admin/BookingDetails/Rate", "SitePreview", new { site = SiteCode } ) : Url.Page( "/Admin/BookingDetails/Rate", "SitePreview", new { site = SiteCode, id = Id } ) )!, Post: true, "How Court Time & Fees shows on the site page with this rate as the form now reads." );
+
+	/// <summary>The site page's Court Time &amp; Fees with this rate as the form now reads; nothing is saved.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync( [FromServices] SiteValuesCache valuesCache, [FromServices] TimeProvider time )
+	{
+		if ( await LoadAsync() is null && Id is not null ) return NotFound();
+
+		var section = await CourtFees.PreviewAsync( db, valuesCache, SiteCode, Request.PathBase, ClubTime.Today( time ), ( site, rates ) =>
+		{
+			var rate = rates.SingleOrDefault( r => r.Id == Id );
+
+			if ( rate is null )
+			{
+				rate = new CourtRate { SiteId = site.Id, Kind = CourtRateKind.Promotion, Name = "" };
+				rates.Add( rate );
+			}
+
+			Apply( rate, Input.Windows.Where( w => w.From is not null && w.Until > w.From ) );
+		} );
+
+		return SitePreviewDocument.Result( this, "Public/_CourtFees", section );
+	}
+
+	/// <param name="windows">Each complete, with From and Until.</param>
+	private void Apply( CourtRate rate, IEnumerable<WindowInput> windows )
+	{
+		rate.Name = Input.Name?.Trim() ?? "";
+		rate.Key = Text( Input.Key );
+		rate.Description = Text( Input.Description );
+
+		if ( HasHourly )
+		{
+			rate.HourlyCents = Cents( Input.Hourly );
+		}
+
+		if ( HasWindows )
+		{
+			rate.Windows = [ .. windows.Select( w => new RateWindow( FlagsOf( w.Days ), w.From!.Value, w.Until!.Value ) ) ];
+		}
+
+		if ( IsPromotion )
+		{
+			rate.PurchaseCents = Cents( Input.Purchase );
+			rate.PriceNote = Text( Input.PriceNote );
+		}
+
+		if ( HasAvailability )
+		{
+			rate.AvailableFrom = Input.AvailableFrom;
+			rate.AvailableUntil = Input.AvailableUntil;
+		}
 	}
 
 	private StaffText.Result Render( string? text ) =>

@@ -41,4 +41,9 @@
 	<partial name="_StepButtons" />
 </form>
 
+@if ( Model.SitePreview is { } sitePreview )
+{
+	<partial name="_SitePreview" model="sitePreview" />
+}
+
 <script type="application/json" data-program-data>@Html.Raw( Model.EditorJson().Replace( "</", "<\\/" ) )</script>

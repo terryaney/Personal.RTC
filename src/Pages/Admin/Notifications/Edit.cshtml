@@ -17,30 +17,32 @@
 		</div>
 	}
 
-	<div class="mb-4">
-		<div class="admin-text-head">
-			<h2 class="h5"><label asp-for="Input.Intro">@( Model.IsSignature ? "Signature" : "Intro" )</label></h2>
-			<partial name="_PanelButton" model="PanelButton.Formatting" />
+	<div class="admin-text-editor mb-4">
+		<div class="admin-text-input">
+			<div class="admin-text-head">
+				<h2 class="h5"><label asp-for="Input.Intro">@( Model.IsSignature ? "Signature" : "Intro" )</label></h2>
+				<partial name="_PanelButton" model="PanelButton.DataValues" />
+				<partial name="_PanelButton" model="PanelButton.Formatting" />
+			</div>
+			<textarea asp-for="Input.Intro" class="form-control" rows="@( Model.IsSignature ? 3 : 4 )" data-staff-text-input></textarea>
+			<span asp-validation-for="Input.Intro"></span>
 		</div>
-		<textarea asp-for="Input.Intro" class="form-control" rows="@( Model.IsSignature ? 3 : 4 )"></textarea>
-		<span asp-validation-for="Input.Intro"></span>
 	</div>
 
 	@if ( !Model.IsSignature )
 	{
-		<div class="mb-2">
-			<div class="admin-text-head">
-				<h2 class="h5"><label asp-for="Input.Closing">Closing (Optional)</label></h2>
-				<partial name="_PanelButton" model="PanelButton.Formatting" />
+		<div class="admin-text-editor mb-4">
+			<div class="admin-text-input">
+				<div class="admin-text-head">
+					<h2 class="h5"><label asp-for="Input.Closing">Closing (Optional)</label></h2>
+					<partial name="_PanelButton" model="PanelButton.DataValues" />
+					<partial name="_PanelButton" model="PanelButton.Formatting" />
+				</div>
+				<textarea asp-for="Input.Closing" class="form-control" rows="3" data-staff-text-input></textarea>
+				<span asp-validation-for="Input.Closing"></span>
 			</div>
-			<textarea asp-for="Input.Closing" class="form-control" rows="3"></textarea>
-			<span asp-validation-for="Input.Closing"></span>
 		</div>
 	}
-
-	<p class="form-text mb-4">
-		Values filled in for each email: <code>@EditModel.TokenList</code>. The email adds the greeting@( Model.IsSignature ? "" : ", the details table with its Court Availability link, and the signature" ) itself.
-	</p>
 
 	<section class="mb-4" aria-labelledby="email-preview-title">
 		<h2 class="h5 border-bottom pb-2" id="email-preview-title">Email Preview</h2>
@@ -59,5 +61,6 @@
 </form>
 
 @section Panels {
+	<partial name="_DataValuesPane" model="Model.Values" />
 	<partial name="_FormattingPane" />
 }

@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Shared;
+using Rtc.Web.Pages.Sites;
 
 namespace Rtc.Web.Pages.Admin.BookingDetails;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCache valuesCache ) : PageModel
 {
 	public const string Title = "Booking Details";
 
@@ -70,6 +72,17 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToPage();
 	}
 
+	public SitePreview SitePreview => new( "Court Time & Fees Preview", Url.Page( "/Admin/BookingDetails/Index", "SitePreview", new { site = SiteCode } )!, Post: true, "How Court Time & Fees shows on the site page." );
+
+	/// <summary>The site page's Court Time &amp; Fees with the Ball Machine Fee as the form now reads; nothing is saved.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync()
+	{
+		var section = await CourtFees.PreviewAsync( db, valuesCache, AdminSite.FromRoute( HttpContext )!, Request.PathBase, ClubTime.Today( time ),
+			( site, _ ) => site.BallMachineFeeCents = FormValues.Cents( Input.BallMachineFee ) );
+
+		return SitePreviewDocument.Result( this, "Public/_CourtFees", section );
+	}
+
 	public async Task<IActionResult> OnPostSortAsync( [FromBody] int[] ids )
 	{
 		var code = AdminSite.FromRoute( HttpContext );
@@ -128,7 +141,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		];
 
 		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
-			[ $"{site.Code}.site.booking-window", $"{site.Code}.site.ball-machine-fee", $"{site.Code}.rates." ],
+			[ $"{site.Code}.site.booking-window", $"{site.Code}.site.ball-machine-fee", $"{site.Code}.site.max-active-bookings", $"{site.Code}.rates." ],
 			Request.PathBase
 		);
 

@@ -1,0 +1,61 @@
+@model Rtc.Web.Pages.Sites.CourtFees.Section
+<section class="rtc-section rtc-section--mist" id="court-time" aria-labelledby="fees-title">
+	<div class="container">
+		<div class="rtc-head">
+			<h2 id="fees-title">Court Time &amp; Fees</h2>
+			<span class="text-secondary">@( Model.IsIndoor ? "Per court" : "Per season" )</span>
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="col-lg-6">
+				<partial name="Public/_PriceList" model="Model.Fees.Lines" />
+				<p class="small text-secondary mt-2 mb-0">@( Model.IsIndoor ? "Subject to sales tax and may be charged to your account." : "Prices don’t include sales tax." )</p>
+			</div>
+			<div class="col-lg-6">
+				@if ( Model.Fees.Pct is { } pct )
+				{
+					<div class="rtc-prog-col">
+						<h3>Permanent Court Time</h3>
+						<p class="mb-0">Reserve a court at the same time every week for the whole season.</p>
+						<dl class="rtc-facts mt-2 mb-0">
+							<dt>Price</dt>
+							<dd class="rtc-num">@pct.Price</dd>
+							@if ( pct.Season is not null )
+							{
+								<dt>Season</dt>
+								<dd class="rtc-num">@pct.Season@if ( pct.DescriptionHtml != "" ) {<div class="rtc-text text-secondary">@Html.Raw( pct.DescriptionHtml )</div>}</dd>
+							}
+							<dt>Billed</dt>
+							<dd>November and January</dd>
+							<dt>Who</dt>
+							<dd>Members only</dd>
+						</dl>
+					</div>
+				}
+				@foreach ( var promotion in Model.Fees.Promotions )
+				{
+					<div class="rtc-prog-col @( Model.Fees.Pct is null && promotion == Model.Fees.Promotions[ 0 ] ? null : "mt-4" )">
+						<h3>@promotion.Name</h3>
+						@if ( promotion.DescriptionHtml != "" )
+						{
+							<div class="rtc-text">@Html.Raw( promotion.DescriptionHtml )</div>
+						}
+						@if ( promotion.Price is not null )
+						{
+							<dl class="rtc-facts mt-2 mb-0">
+								<dt>Price</dt>
+								<dd class="rtc-num">@promotion.Price</dd>
+							</dl>
+						}
+					</div>
+				}
+				@if ( !Model.IsIndoor )
+				{
+					<div class="rtc-prog-col">
+						<h3>Court News</h3>
+						<p class="rtc-text mb-0">For news about the courts, see <a href="https://www.raisethenet.org/kutzky/" target="_blank" rel="noopener">Raise the Net</a>.</p>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+</section>

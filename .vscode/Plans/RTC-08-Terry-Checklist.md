@@ -7,14 +7,47 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 - **Read:** this file, then [RTC-00](../AgentGuidelines/RTC-00-Goals-and-Decisions.md) (decisions, session rules, and which guideline covers which area), then only the guideline sections the next step's "Read:" hint names. Plans holds only Terry's working docs (08, 10, 11 and any sub-plan); the current rules are in `.vscode/AgentGuidelines/`; `Implemented/` is history.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
-- **Where it stands:** Phase 4, court reservations, is built (all but the deferred Rain plan), and so is member sign-in and reservations: members sign in with their directory email, book, change, drag and cancel their reservations, join and leave drop-ins, and see My Bookings; staff confirm member reservations from the callout and an alert toast with a chime. Its rules are filed (2026-12-14): sign-in in RTC-03 "Who signs in", the rest in RTC-04 "Member reservations", the save wrapper in RTC-05 pattern 48, the columns in RTC-07, and the staff explanation in How-It-Works "Member reservations". Player pickers mark the row Enter acts on and open into their filter from the keyboard (RTC-04 Booking dialog, RTC-05 pattern 14). The club presentation is Tuesday 2026-12-15. The importer's demo data: John's 4.5 Group (Demo) Tuesdays 5:30pm on Courts 4-5 (cap 8), a guest fee to collect on Dec 15 and 16, a "Court maintenance" closure 8:00-9:00am on Dec 16 over a sample reservation and the Morning Regulars PCT group, and test members Terry Aney (his staff email) and Tom Aney, No Charge at both sites. Phase 5, cutover, is done for Claude (Terry, 2026-12-17): email is set up, and Terry manages the site swap himself, alongside the test database environment. The booking dialog's Please Confirm was reviewed and approved 2026-12-17 (closures split off a partly closed court, the Bookings CSV's Closure Change, Waive Fee in the Paid menu; RTC-04). The database also holds Dates Skipped test rows added by hand (Indoor Jan 7 closed, Jan 14 short day, a Hanson Group PCT Jan 21 4-5pm on Court 5); a reimport removes them. The database is disposable for testing; mock members remain, and the real member CSV import waits until after the presentation.
-- **Presentation:** Terry presents from [RTC-19](RTC-19-Club-Presentation-Script.md) on Tuesday 2026-12-15 (rehearse it before then). Afterward, file the club's answers to its Questions table and work through its "After the demo" list with Terry.
-- **Next:** "Later from Claude" 1, **Test DB environment** (with the draft Preview and the database backup plan in the same note): discuss the approach with Terry before building. **Read:** [RTC-12](../AgentGuidelines/RTC-12-Brochure-Drafts.md#how-it-works-for-staff).
+- **Next:** Terry's "More To Do" list (1-8, under "Waiting on you"): build them, then Terry confirms them before the rest of that note. After that, "Later from Claude" 1, **Test DB environment** (with the draft Preview and the database backup plan in the same note): discuss the approach with Terry before building. **Read:** RTC-05 patterns 18a (site preview), 22 (editor in steps) and 18 (Data Value keys); [RTC-12](../AgentGuidelines/RTC-12-Brochure-Drafts.md#how-it-works-for-staff) for the Test DB step.
 - **Never:** Delete anything from 'Later from Claude' section unless specifically approved.  I don't want my notes removed and then I have to remember what to go review.  Sometimes your 'waiting on you' summaries don't cover everything I mentioned.
 
 ## Waiting on you
 
-Nothing. The booking confirmation review (items 1-8, approved 2026-12-17) is filed: rules in RTC-04, RTC-03 and RTC-01 "What's New", staff guide in How-It-Works, dated decisions in `Implemented/RTC-04-Court-Reservations.Decisions.md`.
+Nothing. The text, previews and photo lists review (items 1-8) was confirmed 2026-12-17: rules in RTC-05 patterns 18, 18a, 20 and 24, staff guide in How-It-Works. Keys for dues, price groups and their items stay unset until Terry adds them.
+
+—— 
+
+More To Do
+
+1. Event occurrence
+- Need to add 'Tomorrow', 'Today', 'How it Turned Out' (when summary provided) previews
+- Instead of 'other' more events, show current event in its 'More Event' mode
+2. Pro Page Preview - Don't need 'our pros' or private lessions part, just the current pro info
+3. Pro Shop Page Preview (price group) - put the preview under everything else
+4. Pro Shop - Private Lessons - put preview under everything else (parties and birthday parties)
+5. Site -> Membership: Add preview at bottom for the membership dues section
+6. Site -> Programs: Original implementation said "**Program steps:** Levels, Schedules and Weekly Hours preview the program as saved (their rows are staged by script); only Details follows your typing." - I guess to the left of 'Save and Continue' lets add 'Save and Preview' with magnifying-glass-solid-full free svg I downloaded in the button.  So it saves and then it can refresh before leaving page?
+7. For now, can we show the 'Pro Shop' from Indoor on the RTC area dashboard and not in indoor site (and hide one in outdoor site).  I know db is setup to each have their own proshop, but these guys only use the one.  So, leave database, and just change the code to hard code the functionality I described.  I can appear before 'Pros' and we don't need to change the data value keys either.
+8. I guess I would like to be able to provide a data key for seasons, so it would be {site}.season.{key} then first-day, last-day, ball-machines, and note I guess.  Other than ball machines - which is hard coded and doesn't even look right since it just finds first season row so for indoor I think it'll always be 1 even though during winter there are 2 - I don't see how I would get those dates otherwise.
+
+Do these, then I'll work on the following after I confirm them are good.
+
+—— 
+
+What decides it: only that hardcoded list plus the keyed rows. Anything else on the dashboard can't be used as a token.
+
+Dashboard data that can't take keys at all: Programs (prices, dates), Seasons (dates, hours, ball machines), Site Details (name, tagline, address, map link), Max Active Bookings, Events and occurrences (dates, cost, deadline), Pros, and Booking Details windows.
+
+—— 
+
+Rows that could have keys but don't (current DB)
+
+Membership Dues: all 10 (Indoor: Individual, Junior, Couple, Family, Senior 65 and up, Senior Couple; Outdoor: Family, Adult, Senior, Student).
+
+Price Groups: all 5 (Stringing Services, Strings, Private Lessons, Parties, Birthday Parties).
+
+Price Items: all of Stringing Services (8), Strings (15), Parties (1) and Birthday Parties (3). The 4 Private Lessons items do have keys (member-hour and so on), but their group has none, so they can't be used either.
+
+Court Rates: all keyed.
 
 ## Later from Claude (in this order)
 

@@ -18,10 +18,6 @@
 		{
 			<div class="form-text">@Html.Raw( Model.Help )</div>
 		}
-	</div>
-	<div class="admin-text-preview">
-		<div class="admin-text-head"><h3 class="h5" id="@Model.Id-preview">@Model.PreviewTitle</h3></div>
-		<div class="admin-text-preview-body" role="region" aria-labelledby="@Model.Id-preview" data-staff-text-preview>@Html.Raw( Model.Preview.Html )</div>
 		<ul class="admin-text-problems list-unstyled mt-2 mb-0" aria-live="polite" data-staff-text-problems>
 			@foreach ( var problem in Model.Preview.Problems )
 			{
