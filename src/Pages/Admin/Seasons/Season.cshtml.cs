@@ -31,9 +31,13 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	public sealed class SeasonInput
 	{
 		public const string LastDateRule = "Enter a date on or after First Day, not inside another season here.";
+		public const string KeyRule = $"{DataValues.KeyChars}, or leave it blank. Each year's copy of a season keeps the same key.";
 
 		[Required, StringLength( 50 ), Rule( "Enter 1 to 50 characters." ), Display( Name = "Season Name" )]
 		public string Name { get; set; } = "";
+
+		[StringLength( 50 ), RegularExpression( DataValues.KeyPattern ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
+		public string? Key { get; set; }
 
 		[Required, Rule( "Enter a date, not inside another season here." ), Display( Name = "First Day" )]
 		public DateOnly? FirstDate { get; set; }
@@ -58,6 +62,12 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	public SeasonInput Input { get; set; } = new();
 
 	public string SiteCode { get; private set; } = "";
+	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
+	public DataKeyUsage? Usage { get; private set; }
+	private IReadOnlyList<DataValues.Use> uses = [];
+	private string? valuePrefix;
+
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, valuePrefix is null ? [] : [ valuePrefix + field ] );
 
 	/// <summary>Bookings outside the saved season's weekly hours, today on, apart from days an exception covers.</summary>
 	public IReadOnlyList<OutsideHours.Row> Outside { get; private set; } = [];
@@ -87,6 +97,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		Input = new SeasonInput
 		{
 			Name = season.Name,
+			Key = season.Key,
 			FirstDate = season.FirstDate,
 			LastDate = season.LastDate,
 			BallMachines = season.BallMachineCount,
@@ -104,6 +115,16 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox
 
 		var siteId = await db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
 		const string input = nameof( Input );
+		var key = Text( Input.Key );
+		var keyField = $"{input}.{nameof( Input.Key )}";
+		if ( key != season?.Key && KeyUsedIn.Count > 0 )
+		{
+			ModelState.AddModelError( keyField, DataValues.KeyLockedNote( KeyUsedIn ) );
+		}
+		else if ( key is not null && key != season?.Key )
+		{
+			if ( await db.PriceGroups.AnyAsync( g => g.SiteId == siteId && g.Key == "season" ) ) ModelState.AddModelError( keyField, "Change the Pro Shop group key 'season' before adding season keys." );
+		}
 
 		if ( Input.FirstDate is { } first && Input.LastDate is { } last )
 		{
@@ -126,6 +147,7 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		}
 
 		season.Name = Input.Name.Trim();
+		season.Key = key;
 		season.FirstDate = Input.FirstDate!.Value;
 		season.LastDate = Input.LastDate!.Value;
 		season.BallMachineCount = Input.BallMachines;
@@ -244,7 +266,17 @@ public sealed class SeasonModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		if ( Id is null ) return null;
 
 		var season = await db.SiteSeasons.SingleOrDefaultAsync( s => s.Id == Id && s.Site.Code == SiteCode );
-		if ( season is not null ) Outside = await ListOutsideAsync( season );
+		if ( season is not null )
+		{
+			Outside = await ListOutsideAsync( season );
+			valuePrefix = DataValues.SeasonPrefix( SiteCode, season.Key );
+			if ( valuePrefix is not null )
+			{
+				uses = await DataValues.LoadUsesAsync( db );
+				KeyUsedIn = DataValues.UsedUnder( uses, valuePrefix );
+				Usage = await DataKeyUsage.LoadAsync( db, uses, season.Name, [ valuePrefix ], Request.PathBase );
+			}
+		}
 
 		return season;
 	}

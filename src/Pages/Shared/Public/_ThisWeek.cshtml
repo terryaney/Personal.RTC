@@ -1,5 +1,4 @@
 @model Rtc.Web.Pages.Home.ThisWeek.View
-@using Rtc.Web.Pages.Events
 @using Rtc.Web.Pages.Home
 @{
 	var today = Model.Days.Count > 0 && Model.Days[ 0 ].IsToday ? Model.Days[ 0 ] : null;
@@ -61,27 +60,8 @@
 <ol class="rtc-week-days @( today is null ? "is-week" : null )">
 	@foreach ( var day in days )
 	{
-		<li>
-			<div class="d"><b>@day.Date.Day</b><span>@( today is not null && day.Date == today.Date.AddDays( 1 ) ? "Tomorrow" : day.Date.ToString( "ddd" ) )</span></div>
-			<div>
-				@foreach ( var item in day.Items )
-				{
-					var detail = item.Times.Count > 0
-						? string.Join( ", ", item.Times.Select( t => ThisWeek.Short( t.Start ) ) ) + ( item.Note is null ? "" : $" · {item.Note}" )
-						: item.Detail is null ? null : Joined( item.Detail );
-					<p class="@( item.Kind == ThisWeek.ItemKind.Plain ? null : $"is-{item.Kind.ToString().ToLowerInvariant()}" )">
-						<strong>@if ( item.Kind == ThisWeek.ItemKind.Event ) {@EventThemeArt.IconOrBall( item.Theme )}
-							else if ( item.Kind == ThisWeek.ItemKind.Closure ) {<span class="rtc-week-cal" aria-hidden="true"><svg><use href="#rtc-i-calendar" /></svg></span>}@item.Title</strong>
-						@if ( detail is not null ) {<small>@detail</small>}
-						@if ( item.Path is not null ) {<a class="rtc-week-link" href="@Url.Content( item.Path )">Details</a>}
-					</p>
-				}
-				@if ( day.Items.Count == 0 )
-				{
-					<p class="is-empty">Nothing scheduled</p>
-				}
-			</div>
-		</li>
+		var label = today is not null && day.Date == today.Date.AddDays( 1 ) ? "Tomorrow" : day.Date.ToString( "ddd" );
+		<partial name="Public/_WeekDay" model="( day, label )" />
 	}
 </ol>
 </div>

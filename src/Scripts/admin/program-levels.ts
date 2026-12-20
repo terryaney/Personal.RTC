@@ -3,6 +3,7 @@ import { changed, plain, startMenus, startRowEditor, stateChip } from "./program
 
 interface LevelValues {
 	name: string;
+	dataValueKey: string;
 	mediumName: string;
 	shortName: string;
 	description: string;
@@ -17,6 +18,9 @@ export function startLevels( form: HTMLFormElement ): void {
 	if ( !body || !template || !editor || !none ) return;
 
 	const nameInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='name']" )!;
+	const keyInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='dataValueKey']" )!;
+	const keyError = editor.querySelector<HTMLElement>( "[data-edit-error='dataValueKey']" )!;
+	const keyLocked = editor.querySelector<HTMLElement>( "[data-edit-key-locked]" )!;
 	const mediumInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='mediumName']" )!;
 	const shortInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='shortName']" )!;
 	const descriptionInput = editor.querySelector<HTMLTextAreaElement>( "#level-description" )!;
@@ -26,6 +30,7 @@ export function startLevels( form: HTMLFormElement ): void {
 	const field = ( row: HTMLTableRowElement, name: string ) => row.querySelector<HTMLInputElement>( `[data-level-field='${name}']` )!;
 	const valuesOf = ( row: HTMLTableRowElement ): LevelValues => ( {
 		name: field( row, "name" ).value,
+		dataValueKey: field( row, "dataValueKey" ).value,
 		mediumName: field( row, "mediumName" ).value,
 		shortName: field( row, "shortName" ).value,
 		description: field( row, "description" ).value
@@ -43,6 +48,7 @@ export function startLevels( form: HTMLFormElement ): void {
 
 	const write = ( row: HTMLTableRowElement, values: LevelValues ) => {
 		field( row, "name" ).value = values.name;
+		field( row, "dataValueKey" ).value = values.dataValueKey;
 		field( row, "mediumName" ).value = values.mediumName;
 		field( row, "shortName" ).value = values.shortName;
 		field( row, "description" ).value = values.description;
@@ -68,8 +74,13 @@ export function startLevels( form: HTMLFormElement ): void {
 	};
 
 	const edit = startRowEditor( form, editor, 5, row => {
-		const values = row ? valuesOf( row ) : { name: "", mediumName: "", shortName: "", description: "" };
+		const values = row ? valuesOf( row ) : { name: "", dataValueKey: "", mediumName: "", shortName: "", description: "" };
 		nameInput.value = values.name;
+		keyInput.value = values.dataValueKey;
+		keyInput.readOnly = Boolean( row?.dataset.keyWarning );
+		keyLocked.hidden = !keyInput.readOnly;
+		keyError.hidden = true;
+		keyInput.classList.remove( "is-invalid" );
 		mediumInput.value = values.mediumName;
 		shortInput.value = values.shortName;
 		descriptionInput.value = values.description;
@@ -78,13 +89,20 @@ export function startLevels( form: HTMLFormElement ): void {
 		nameInput.classList.remove( "is-invalid" );
 	}, row => {
 		const values: LevelValues = {
-			name: nameInput.value.trim(), mediumName: mediumInput.value.trim(), shortName: shortInput.value.trim(), description: descriptionInput.value.trim()
+			name: nameInput.value.trim(), dataValueKey: keyInput.value.trim(), mediumName: mediumInput.value.trim(), shortName: shortInput.value.trim(), description: descriptionInput.value.trim()
 		};
 		const taken = rows().some( other => other !== row && other.dataset.state !== "deleted" && field( other, "name" ).value.trim().toLowerCase() === values.name.toLowerCase() );
 		if ( values.name.length === 0 || taken ) {
 			nameError.hidden = false;
 			nameInput.classList.add( "is-invalid" );
 			nameInput.focus();
+			return false;
+		}
+		if ( values.dataValueKey && ( !new RegExp( keyInput.dataset.keyPattern ?? "" ).test( values.dataValueKey )
+			|| rows().some( other => other !== row && other.dataset.state !== "deleted" && field( other, "dataValueKey" ).value === values.dataValueKey ) ) ) {
+			keyError.hidden = false;
+			keyInput.classList.add( "is-invalid" );
+			keyInput.focus();
 			return false;
 		}
 
@@ -138,7 +156,7 @@ export function startLevels( form: HTMLFormElement ): void {
 			}
 			else {
 				const original = JSON.parse( row.dataset.original ?? "{}" ) as Partial<LevelValues>;
-				write( row, { name: original.name ?? "", mediumName: original.mediumName ?? "", shortName: original.shortName ?? "", description: original.description ?? "" } );
+				write( row, { name: original.name ?? "", dataValueKey: original.dataValueKey ?? "", mediumName: original.mediumName ?? "", shortName: original.shortName ?? "", description: original.description ?? "" } );
 				setState( row, "" );
 			}
 			updateConfirm( form );
@@ -156,11 +174,13 @@ export function startLevels( form: HTMLFormElement ): void {
 
 // A deleted level's class times go with it, so saving asks first.
 function updateConfirm( form: HTMLFormElement ): void {
-	const lost = [ ...form.querySelectorAll<HTMLTableRowElement>( "tr[data-level][data-state='deleted']" ) ].filter( row => row.dataset.times );
+	const lost = [ ...form.querySelectorAll<HTMLTableRowElement>( "tr[data-level][data-state='deleted']" ) ].filter( row => row.dataset.times || row.dataset.keyWarning );
 
 	if ( lost.length > 0 ) {
-		form.dataset.confirm = lost.map( row => `${row.dataset.name} has class times in ${row.dataset.times}. They're removed with it.` ).join( " " );
-		form.dataset.confirmTitle = lost.length === 1 ? "Delete a Level With Class Times?" : "Delete Levels With Class Times?";
+		form.dataset.confirm = lost.map( row => ( row.dataset.times
+			? `${row.dataset.name} has class times in ${row.dataset.times}. They're removed with it.`
+			: `${row.dataset.name} will be deleted.` ) + ( row.dataset.keyWarning ?? "" ) ).join( " " );
+		form.dataset.confirmTitle = lost.length === 1 ? "Delete This Level?" : "Delete These Levels?";
 		form.dataset.confirmButton = "Save";
 		form.dataset.confirmTone = "danger";
 	}

@@ -1,34 +1,13 @@
 @model Rtc.Web.Pages.Events.EventPage
 @using Rtc.Web.Pages.Events
-@{
-	var linked = Model.Date.Event;
-	var title = Model.Date.Title;
-	var textTheme = linked.Theme == EventTheme.None ? null : $" is-themed-text rtc-theme-{EventThemeArt.Slug( linked.Theme )}";
-}
-@if ( linked.Theme == EventTheme.Halloween )
+@if ( Model.Date.Event.Theme == EventTheme.Halloween )
 {
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Knewave&family=Rubik+Wet+Paint&display=swap" />
 }
 
 <partial name="Public/_EventBand" model="Model.Band" />
 
-@if ( Model.Date.SummaryHtml != "" )
-{
-	<section class="rtc-section rtc-section--mist @textTheme" aria-labelledby="summary-title">
-		<div class="container">
-			<div class="rtc-head"><h2 id="summary-title">How It Turned Out&hellip;</h2></div>
-			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.Date.SummaryHtml )</div>
-		</div>
-	</section>
-}
-else if ( Model.TextHtml != "" )
-{
-	<section class="rtc-section rtc-section--mist @textTheme" aria-label="About @title">
-		<div class="container">
-			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.TextHtml )</div>
-		</div>
-	</section>
-}
+<partial name="Public/_EventText" model="( Model.Date, Model.TextHtml )" />
 
 @if ( Model.Shots.Count > 0 )
 {

@@ -2,7 +2,7 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Events;
 
-/// <summary>What <c>Shared/Public/_EventPage</c> shows for one date: on the site and in the admin's live preview.</summary>
+/// <summary>What <c>Shared/Public/_EventPage</c> shows for one date.</summary>
 /// <param name="IsYearPage">An earlier year's page: no event text and no More Events.</param>
 /// <param name="TextHtml">The event page's text, when no Closing Summary replaces it; empty on a year's page.</param>
 /// <param name="Years">Null when the event has no earlier date.</param>

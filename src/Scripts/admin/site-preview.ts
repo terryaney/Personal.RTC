@@ -15,6 +15,7 @@ export function startSitePreviews(): void {
 		if ( !url ) return;
 
 		const form = frame.dataset.sitePreviewPost === "true" ? document.querySelector<HTMLFormElement>( "form[data-guard]" ) : null;
+		const view = frame.parentElement?.querySelector<HTMLSelectElement>( "[data-site-preview-view]" );
 		let timer = 0;
 		let sent = 0;
 		let observer: ResizeObserver | null = null;
@@ -31,7 +32,9 @@ export function startSitePreviews(): void {
 
 		const refresh = async () => {
 			const request = ++sent;
-			const html = await fetch( url, form ? { method: "POST", body: new FormData( form ) } : {} )
+			const endpoint = new URL( url, document.baseURI );
+			if ( view ) endpoint.searchParams.set( "view", view.value );
+			const html = await fetch( endpoint, form ? { method: "POST", body: new FormData( form ) } : {} )
 				.then( response => response.ok ? response.text() : null, () => null );
 
 			// A slower earlier reply mustn't replace a newer one.
@@ -47,7 +50,12 @@ export function startSitePreviews(): void {
 
 		form?.addEventListener( "input", schedule );
 		form?.addEventListener( "change", schedule );
+		view?.addEventListener( "change", () => {
+			clearTimeout( timer );
+			void refresh();
+		} );
 		document.addEventListener( "admin:sorted", schedule );
-		void refresh();
+		// Waits for the scripts started after this one (program-hours) to build the form's rows, or the first post sends none.
+		setTimeout( refresh );
 	} );
 }

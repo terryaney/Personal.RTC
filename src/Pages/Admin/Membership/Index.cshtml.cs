@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Forms;
+using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Membership;
@@ -50,6 +51,8 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 
 	/// <summary>Only Indoor charges processing and cancellation fees and offers a prepay discount; Outdoor has just its guest fee.</summary>
 	public bool HasMembershipFees => SiteCode == AdminSite.Indoor;
+
+	public SitePreview SitePreview => new( "Membership Dues Preview", Url.Page( null, "SitePreview", new { site = SiteCode } )!, Post: true );
 
 	public async Task OnGetAsync()
 	{
@@ -113,6 +116,25 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 		await db.SaveChangesAsync();
 
 		return new NoContentResult();
+	}
+
+	public async Task<IActionResult> OnPostSitePreviewAsync()
+	{
+		if ( !ModelState.IsValid ) return SitePreviewDocument.Nothing( this, "Enter valid fee amounts to see the membership preview." );
+
+		var code = AdminSite.FromRoute( HttpContext );
+		var site = await db.Sites.AsNoTracking().SingleAsync( s => s.Code == code );
+		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == site.Id ).OrderBy( d => d.Sort ).ThenBy( d => d.Id ).ToListAsync();
+		var indoor = code == AdminSite.Indoor;
+
+		if ( indoor )
+		{
+			site.MembershipProcessingFeeCents = Cents( Input.ProcessingFee );
+			site.MembershipCancelFeeCents = Cents( Input.CancelFee );
+			site.PrepayDiscountPercent = Input.PrepayDiscountPercent;
+		}
+
+		return SitePreviewDocument.Result( this, "Public/_MembershipDues", ( Rtc.Web.Pages.Sites.Dues.For( site, dues ), indoor ) );
 	}
 
 	public async Task<IActionResult> OnPostDeleteAsync( int id )

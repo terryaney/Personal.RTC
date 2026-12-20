@@ -1,0 +1,54 @@
+@model Rtc.Web.Pages.Admin.Maintenance.NewSeasons
+@{
+	var taken = System.Text.Json.JsonSerializer.Serialize( Model.Taken.Select( t => new { first = t.First.ToString( "yyyy-MM-dd" ), last = t.Last.ToString( "yyyy-MM-dd" ) } ) );
+}
+<div class="modal fade" id="@Model.ModalId" tabindex="-1" aria-labelledby="@(Model.ModalId)-title" aria-hidden="true" data-new-seasons="@taken">
+	<div class="modal-dialog modal-dialog-centered">
+		<form method="post" action="@Model.EnterUrl" class="modal-content" novalidate>
+			@Html.AntiForgeryToken()
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="@(Model.ModalId)-title">Start Seasonal Maintenance?</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body" data-new-seasons-step="pick">
+				<p>Put @Model.SiteName in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.</p>
+				<p class="mb-2">These seasons are over. Tick any you're starting a new season for: each gets a copy with its weekly hours, ball machines, note and Data Value Key. Leave them unticked to only edit the seasons already there.</p>
+				@foreach ( var season in Model.Seasons )
+				{
+					var id = $"{Model.ModalId}-pick-{season.Id}";
+					<div class="form-check">
+						<input class="form-check-input" type="checkbox" id="@id" value="@season.Id" data-new-season-pick />
+						<label class="form-check-label" for="@id">@season.Name <span class="text-body-secondary small">@season.FirstDate.ToString( "MMM d, yyyy" )-@season.LastDate.ToString( "MMM d, yyyy" )</span></label>
+					</div>
+				}
+			</div>
+			<div class="modal-body" data-new-seasons-step="dates" hidden>
+				<p>Pick each new season's dates. They can't overlap another season. Nothing goes live until Apply.</p>
+				@foreach ( var season in Model.Seasons )
+				{
+					var id = $"{Model.ModalId}-{season.Id}";
+					<fieldset class="mb-3" data-new-season-dates="@season.Id" disabled hidden>
+						<legend class="fs-6 fw-semibold mb-2">@season.Name</legend>
+						<div class="row g-2">
+							<div class="col-sm-6">
+								<label class="form-label small" for="@id-first">First Day</label>
+								<input type="date" class="form-control" id="@id-first" name="newSeasons[@season.Id].FirstDate" value="@season.NewFirst.ToString( "yyyy-MM-dd" )" data-new-season-first />
+							</div>
+							<div class="col-sm-6">
+								<label class="form-label small" for="@id-last">Last Day</label>
+								<input type="date" class="form-control" id="@id-last" name="newSeasons[@season.Id].LastDate" value="@season.NewLast.ToString( "yyyy-MM-dd" )" data-new-season-last />
+							</div>
+						</div>
+					</fieldset>
+				}
+				<p class="text-danger small mb-0" role="alert" data-new-seasons-error hidden></p>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary me-auto" data-new-seasons-back hidden>Back</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-primary" data-new-seasons-next hidden>Next</button>
+				<button type="submit" class="btn btn-primary" data-new-seasons-start>Start</button>
+			</div>
+		</form>
+	</div>
+</div>

@@ -7,18 +7,19 @@
 	var isAdmin = Rtc.Web.Configuration.StaffPolicies.EditsContent( User );
 	var courtsSite = await CurrentSeason.TodayAsync( Db, await Db.Sites.AsNoTracking().ToListAsync(), ClubTime.Today( Time ) );
 	var site = AdminSite.FromRoute( Context );
-	var siteName = site is null ? null : site == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == site ).Select( s => s.Name ).SingleAsync();
-	var shortName = site == AdminSite.Club ? AdminSite.ClubShortName : null;
 	var page = ViewContext.RouteData.Values[ "page" ] as string;
-	var sections = site is not null
-		? SiteSections.ForArea( site, User ).Select( s => ( Section: s, Active: s.Holds( page ) ) ).ToList()
+	var area = SiteSections.AreaForPage( site, page );
+	var siteName = area is null ? null : area == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == area ).Select( s => s.Name ).SingleAsync();
+	var shortName = area == AdminSite.Club ? AdminSite.ClubShortName : null;
+	var sections = area is not null
+		? SiteSections.ForArea( area, User ).Select( s => ( Section: s, Active: s.Holds( page ) ) ).ToList()
 		: [];
 	var activeSection = sections.FirstOrDefault( s => s.Active ).Section;
 	var crumbs = new List<Crumb>();
 	if ( sections.Count > 0 )
 	{
 		if ( isAdmin ) crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
-		crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site } ), shortName ) );
+		crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site = area } ), shortName ) );
 		if ( activeSection is not null )
 		{
 			crumbs.Add( new( activeSection.Title, Url.Page( activeSection.Page, new { site } ) ) );

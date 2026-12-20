@@ -1,0 +1,39 @@
+@model (Rtc.Web.Pages.Sites.Dues.View Dues, bool Indoor)
+@using System.Text.Encodings.Web
+@using Rtc.Web.Pages.Shared
+@{
+	var notes = Model.Dues.Notes.ToList();
+	if ( !Model.Indoor ) notes.Insert( 0, "Indoor members have Outdoor privileges and don’t need to buy this." );
+	var notesHtml = $"<ul>{string.Concat( notes.Select( n => $"<li>{HtmlEncoder.Default.Encode( n )}</li>" ) )}</ul>";
+}
+
+<section class="rtc-section" id="membership" aria-labelledby="members-title">
+	<div class="container">
+		<div class="rtc-head">
+			<h2 id="members-title">Membership</h2>
+			<span class="text-secondary">@( Model.Indoor ? "Indoor and Outdoor" : "Outdoor only" )</span>
+		</div>
+		<div class="row g-4 g-lg-5">
+			<div class="col-lg-6">
+				<span class="rtc-label">@Model.Dues.Period</span>
+				<partial name="Public/_PriceList" model="Model.Dues.Lines" />
+			</div>
+			<div class="col-lg-6">
+				@if ( Model.Indoor )
+				{
+					<div class="rtc-prog-col mb-4">
+						<h3>Member Benefits</h3>
+						<ul class="rtc-link-list">
+							<li>Reduced court fees, charged to your account</li>
+							<li>Permanent Court Time</li>
+							<li>League and USTA matches at a reduced rate</li>
+							<li>Reduced rates on programs and activities</li>
+							<li>Membership at the <a href="~/outdoor">Outdoor Site</a> too</li>
+						</ul>
+					</div>
+				}
+				<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", notesHtml ) )" />
+			</div>
+		</div>
+	</div>
+</section>

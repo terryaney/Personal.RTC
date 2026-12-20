@@ -209,9 +209,8 @@ public sealed partial class ProModel( RtcDbContext db, MediaLibrary media, Broch
 			Photo = photo,
 			Bio = Text( Input.Bio )
 		};
-		var page = await ProPage.LoadAsync( db, valuesCache.Get( db ), Request.PathBase, pro, await ProCards.ActiveAsync( db ) );
-
-		return SitePreviewDocument.Result( this, "Public/_ProPage", page );
+		var sections = ProBio.For( pro.Bio, valuesCache.Get( db ).Texts( null ), Request.PathBase );
+		return SitePreviewDocument.Result( this, "Public/_ProDetails", ( ProProfile.For( pro ), sections ) );
 	}
 
 	private void AddError( string property, string message ) =>

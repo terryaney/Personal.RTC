@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Rtc.Web.Configuration;
@@ -23,6 +24,7 @@ using Rtc.Web.Pages.Home;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo( "en-US" );
 var preview = args.Contains( "--preview" );
+var contentPreviews = args.Contains( "--content-previews" );
 var root = Path.GetFullPath( Path.Combine( AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src" ) );
 var data = Path.Combine( Path.GetTempPath(), "Rtc.VerifyMembers-" + Guid.NewGuid().ToString( "N" ) );
 Directory.CreateDirectory( data );
@@ -67,13 +69,16 @@ try
 		db.AuditExempt = true;
 		await SeedAsync( db );
 		db.AuditExempt = false;
-		await MembershipSchemaChecksAsync( db );
-		await QueryChecksAsync( db );
-		await ClosureChecksAsync( db );
-		await BookingChecksAsync( db );
-		await BookingAuditChecksAsync( db );
+		if ( !contentPreviews )
+		{
+			await MembershipSchemaChecksAsync( db );
+			await QueryChecksAsync( db );
+			await ClosureChecksAsync( db );
+			await BookingChecksAsync( db );
+			await BookingAuditChecksAsync( db );
+		}
 	}
-	await DraftChecksAsync( app.Services );
+	if ( !contentPreviews ) await DraftChecksAsync( app.Services );
 
 	await app.StartAsync();
 	var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -82,6 +87,12 @@ try
 	{
 		Console.WriteLine( $"Verification data: {data}" );
 		await app.WaitForShutdownAsync();
+	}
+	else if ( contentPreviews )
+	{
+		await DataValueUpgradeChecksAsync( data );
+		using var scope = app.Services.CreateScope();
+		await ContentPreviewChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 	}
 	else
 	{
@@ -93,6 +104,7 @@ try
 		await DropInListingChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await BookingCsvFeeChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await AutoScheduleChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await ContentPreviewChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		ThisWeekSpecialDayChecks();
 		Console.WriteLine( "PASS: member management, guest audit, authorization, paging, CSV, and household checks." );
 	}
@@ -108,6 +120,195 @@ finally
 static void Check( bool condition, string message )
 {
 	if ( !condition ) throw new InvalidOperationException( message );
+}
+
+static async Task DataValueUpgradeChecksAsync( string data )
+{
+	var legacy = Directory.CreateDirectory( Path.Combine( data, "legacy" ) ).FullName;
+	var files = new[] { BrochureDrafts.LiveFileName, BrochureDrafts.FileName( "indoor" ) };
+	foreach ( var file in files )
+	{
+		await using var connection = new SqliteConnection( RtcDbContext.ConnectionString( legacy, file ) );
+		await connection.OpenAsync();
+		await using var command = connection.CreateCommand();
+		command.CommandText = """
+			CREATE TABLE SiteSeason (Id INTEGER PRIMARY KEY, SiteId INTEGER, Name TEXT);
+			CREATE TABLE SiteProgram (Id INTEGER PRIMARY KEY, SiteId INTEGER, Name TEXT, IsDeleted INTEGER);
+			INSERT INTO SiteSeason VALUES (1, 1, 'Winter');
+			INSERT INTO SiteProgram VALUES (1, 1, 'Junior Clinic', 0);
+			""";
+		await command.ExecuteNonQueryAsync();
+	}
+
+	await DataValueSchema.UpgradeAsync( legacy );
+	await DataValueSchema.UpgradeAsync( legacy );
+	foreach ( var file in files )
+	{
+		await using var connection = new SqliteConnection( RtcDbContext.ConnectionString( legacy, file ) );
+		await connection.OpenAsync();
+		await using var command = connection.CreateCommand();
+		command.CommandText = "SELECT SiteSeason.Name || ' / ' || SiteProgram.Name FROM SiteSeason, SiteProgram WHERE SiteSeason.Key IS NULL AND SiteProgram.Key IS NULL";
+		Check( Equals( await command.ExecuteScalarAsync(), "Winter / Junior Clinic" ), $"Upgrading {file} keeps the existing rows and leaves keys unset." );
+		command.CommandText = "UPDATE SiteSeason SET Key = 'winter'; UPDATE SiteProgram SET Key = 'clinic';";
+		Check( await command.ExecuteNonQueryAsync() == 2, $"{file} accepts season and program keys after upgrading." );
+	}
+	Console.WriteLine( "PASS: the additive Data Value Key upgrade preserves prior SQLite live and draft rows." );
+}
+
+static async Task ContentPreviewChecksAsync( string address, RtcDbContext db )
+{
+	db.ChangeTracker.Clear();
+	var today = ClubTime.Today( TimeProvider.System );
+	db.SiteSeasons.Add( new SiteSeason { SiteId = 1, Name = "Old Summer", Key = "old-summer", FirstDate = new( 2020, 6, 1 ), LastDate = new( 2020, 8, 31 ), BallMachineCount = 1 } );
+	var season = await db.SiteSeasons.SingleAsync( s => s.Name == "Test Season" );
+	season.FirstDate = today.AddDays( -10 );
+	season.LastDate = today.AddDays( 10 );
+	season.BallMachineCount = 2;
+	season.Key = "current-season";
+	var program = new SiteProgram
+	{
+		SiteId = 1, Name = "Preview Clinic", Slug = "preview-clinic", Levels = [ new() { Key = "L1", Name = "Beginner" }, new() { Key = "L2", Name = "Advanced" } ], NextKey = 3,
+		Schedules = [ new ProgramSchedule { Key = "S1", Name = "Default Schedule", Hours = [ new HoursRow { Days = [ DayOfWeek.Thursday ], Cells = [
+			new HoursCell { LevelKey = "L1", Times = [ new TimeRange { Start = new( 9, 0 ), End = new( 10, 0 ) } ] },
+			new HoursCell { LevelKey = "L2", Times = [ new TimeRange { Start = new( 10, 0 ), End = new( 11, 0 ) } ] } ] } ] } ]
+	};
+	var occurrence = new EventOccurrence { Event = new Event { Title = "Preview Mixer", Slug = "preview-mixer" }, FirstDate = new( 2026, 12, 20 ) };
+	var pro = new Pro { Slug = "preview-pro", Name = "Preview Pro", Bio = "Club pro biography." };
+	var shop = new PriceGroup { SiteId = 1, Name = "Preview Strings" };
+	db.SitePrograms.Add( program );
+	db.EventOccurrences.Add( occurrence );
+	db.MediaFiles.Add( new MediaFile { EventOccurrence = occurrence, FileName = "mixer.jpg", FilePath = "media/events/mixer.jpg", UploadedBy = "verification" } );
+	db.Pros.Add( pro );
+	db.PriceItems.Add( new PriceItem { PriceGroup = shop, Label = "Sample Strings", PriceCents = 2400 } );
+	await db.SaveChangesAsync();
+
+	using var admin = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+	async Task<HttpResponseMessage> PostAsync( string path, Dictionary<string, string> fields, string query = "" )
+	{
+		var token = Regex.Match( await admin.GetStringAsync( path ), "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
+		Check( token.Success, $"Antiforgery token present on {path}." );
+		fields[ "__RequestVerificationToken" ] = WebUtility.HtmlDecode( token.Groups[ 1 ].Value );
+		return await admin.PostAsync( path + query, new FormUrlEncodedContent( fields ) );
+	}
+
+	var editor = $"/admin/indoor/programs/program/{program.Id}";
+	var details = new Dictionary<string, string> { [ "Input.Name" ] = program.Name, [ "Input.Key" ] = "preview-clinic", [ "Input.Membership" ] = "Required", [ "Input.Price" ] = "12.50" };
+	using var savedDetails = await PostAsync( editor, details );
+	Check( savedDetails.StatusCode == HttpStatusCode.Redirect, "Program Details saves its Data Value Key." );
+	var levels = editor + "/levels";
+	Check( !( await admin.GetStringAsync( levels ) ).Contains( "Save and Preview" ), "The Levels step has no Save and Preview." );
+	using var livePreview = await PostAsync( levels, new()
+	{
+		[ "Input.Levels[0].Key" ] = "L1", [ "Input.Levels[0].Name" ] = "Unsaved Beginners", [ "Input.Levels[1].Key" ] = "L2", [ "Input.Levels[1].Name" ] = "Advanced",
+		[ "Input.Levels[2].Name" ] = "", [ "Input.Levels[2].State" ] = "new"
+	}, "?handler=SitePreview" );
+	var livePreviewHtml = await livePreview.Content.ReadAsStringAsync();
+	Check( livePreview.IsSuccessStatusCode && livePreviewHtml.Contains( "Unsaved Beginners" )
+		&& ( await db.SitePrograms.AsNoTracking().SingleAsync( p => p.Id == program.Id ) ).Levels[ 0 ].Name == "Beginner",
+		"The Levels preview shows unsaved levels, skips a nameless one and saves nothing." );
+	var scheduleFields = new Dictionary<string, string>
+	{
+		[ "Input.Schedules[0].Index" ] = "0", [ "Input.Schedules[0].Name" ] = "Live Schedule", [ "Input.Schedules[0].Sessions[0].Name" ] = "Spring Session",
+		[ "Input.Schedules[0].Sessions[0].Ranges[0].First" ] = "2027-03-01", [ "Input.Schedules[0].Sessions[0].Ranges[0].Last" ] = "2027-04-30",
+		[ "Input.Schedules[0].Sessions[1].Name" ] = "Half Entered", [ "Input.Schedules[0].Sessions[1].Ranges[0].First" ] = "2027-05-01"
+	};
+	using var schedulePreview = await PostAsync( editor + "/schedules", scheduleFields, "?handler=SitePreview" );
+	var scheduleHtml = await schedulePreview.Content.ReadAsStringAsync();
+	Check( schedulePreview.IsSuccessStatusCode && scheduleHtml.Contains( "Spring Session" ) && !scheduleHtml.Contains( "Half Entered" ),
+		"The Schedules preview shows a new session and leaves out one with no whole date range." );
+	using var savedLevels = await PostAsync( levels, new()
+	{
+		[ "Input.Levels[0].Key" ] = "L1", [ "Input.Levels[0].Name" ] = "Beginners", [ "Input.Levels[0].DataValueKey" ] = "beginner"
+	} );
+	Check( savedLevels.StatusCode == HttpStatusCode.Redirect && savedLevels.Headers.Location?.OriginalString.EndsWith( "/schedules" ) == true,
+		"Save and Continue saves the Levels step and opens Schedules." );
+
+	db.SiteSeasons.Add( new SiteSeason { SiteId = 1, Name = "Test Season", Key = "current-season", FirstDate = today.AddYears( -2 ), LastDate = today.AddYears( -2 ).AddDays( 20 ), BallMachineCount = 4 } );
+	await db.SaveChangesAsync();
+	var values = DataValues.ByName( await DataValues.LoadAsync( db ) );
+	Check( values[ "indoor.program.preview-clinic.price" ] == "$12.50" && values[ "indoor.program.preview-clinic.level.beginner.name" ] == "Beginners",
+		"Program prices and level names are available under their saved keys." );
+	Check( values[ "indoor.site.ball-machines" ] == "2" && values[ "indoor.season.old-summer.ball-machines" ] == "1" && values[ "indoor.season.current-season.ball-machines" ] == "2",
+		"The automatic ball machine count follows the active season, keyed past seasons remain available, and a shared key names the season on today." );
+	var siteSeasons = await db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == 1 ).ToListAsync();
+	var ended = Rtc.Web.Pages.Admin.Maintenance.NewSeasons.EndedSeasons( siteSeasons, today ).ToList();
+	Check( ended.Any( s => s.Name == "Old Summer" && s.NewLast >= today ) && !ended.Any( s => s.Name == "Test Season" ),
+		"Start lists an ended season with no later copy, suggests dates ending today or later, and skips one copied since." );
+	var oldSummer = ended.Single( s => s.Name == "Old Summer" );
+	Check( Rtc.Web.Pages.Admin.Maintenance.NewSeasons.Problem( siteSeasons, new Dictionary<int, Rtc.Web.Pages.Admin.Maintenance.NewSeasons.Input> { [ oldSummer.Id ] = new() { FirstDate = today, LastDate = today.AddDays( 5 ) } } ) is not null
+		&& Rtc.Web.Pages.Admin.Maintenance.NewSeasons.Problem( siteSeasons, new Dictionary<int, Rtc.Web.Pages.Admin.Maintenance.NewSeasons.Input> { [ oldSummer.Id ] = new() { FirstDate = today.AddDays( 30 ), LastDate = today.AddDays( 60 ) } } ) is null,
+		"New season dates can't overlap another season." );
+	var dashboard = await admin.GetStringAsync( "/admin" );
+	var startAction = Regex.Match( dashboard, "id=\"start-maintenance-indoor\"[\\s\\S]*?action=\"([^\"]+)\"" );
+	var dashboardToken = Regex.Match( dashboard, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
+	Check( startAction.Success && dashboardToken.Success, "The dashboard's Start dialog offers Indoor's ended seasons." );
+	using var entered = await admin.PostAsync( WebUtility.HtmlDecode( startAction.Groups[ 1 ].Value ), new FormUrlEncodedContent( new Dictionary<string, string>
+	{
+		[ "__RequestVerificationToken" ] = WebUtility.HtmlDecode( dashboardToken.Groups[ 1 ].Value ),
+		[ $"newSeasons[{oldSummer.Id}].FirstDate" ] = today.AddDays( 30 ).ToString( "yyyy-MM-dd" ), [ $"newSeasons[{oldSummer.Id}].LastDate" ] = today.AddDays( 60 ).ToString( "yyyy-MM-dd" )
+	} ) );
+	var draftSeasons = await admin.GetStringAsync( "/admin/indoor/seasons" );
+	Check( entered.StatusCode == HttpStatusCode.Redirect && Regex.Matches( draftSeasons, ">Old Summer<" ).Count == 2
+		&& await db.SiteSeasons.CountAsync( s => s.Name == "Old Summer" ) == 1,
+		"Start copies a ticked season into the draft with its new dates and leaves live alone." );
+	var leave = Regex.Match( await admin.GetStringAsync( "/admin" ), "action=\"([^\"]*Leave[^\"]*)\"[^>]*>\\s*<button type=\"submit\" class=\"btn btn-outline-danger\">Discard", RegexOptions.IgnoreCase );
+	Check( leave.Success, "The dashboard offers Discard once Indoor is in Seasonal Maintenance Mode." );
+	using var discarded = await admin.PostAsync( WebUtility.HtmlDecode( leave.Groups[ 1 ].Value ), new FormUrlEncodedContent( new Dictionary<string, string>
+	{
+		[ "__RequestVerificationToken" ] = WebUtility.HtmlDecode( dashboardToken.Groups[ 1 ].Value )
+	} ) );
+	Check( discarded.StatusCode == HttpStatusCode.Redirect, "Discard leaves Seasonal Maintenance Mode." );
+
+	var path = $"/admin/club/events/event/{occurrence.EventId}/occurrences/{occurrence.Id}";
+	var occurrenceEditor = await admin.GetStringAsync( path );
+	Check( occurrenceEditor.Contains( "data-site-preview-view" ) && occurrenceEditor.Contains( "<optgroup label=\"Home\"" ) && occurrenceEditor.Contains( "<optgroup label=\"Events\"" ),
+		"The editor groups its preview choices by public page." );
+	var eventFields = new Dictionary<string, string>
+	{
+		[ "Occurrence.FirstDate" ] = "2026-12-20", [ "Occurrence.Title" ] = "Unsaved Mixer Title", [ "Occurrence.Body" ] = "Join us for doubles.",
+		[ "Occurrence.Who" ] = "All members", [ "Occurrence.ClosingSummary" ] = "The mixer filled every court."
+	};
+	foreach ( var (view, component, detail) in new[]
+	{
+		( "Details", "rtc-ev-band", "The mixer filled every court." ), ( "ComingUp", "rtc-ev-tiles", "rtc-ev-soon\">Tomorrow" ),
+		( "EarlierThisYear", "rtc-ev-album", "The mixer filled every court." ), ( "ThisWeek", "rtc-week-days", "All members" ),
+		( "Tomorrow", "rtc-week-spot", ">Tomorrow</h2>" ), ( "Today", "rtc-week-spot", ">Today</h2>" ),
+		( "HavingABlast", "data-photo-viewer-modal", "Having a Blast!" ), ( "HadABlast", "data-photo-viewer-modal", "The mixer filled every court." )
+	} )
+	{
+		using var eventPreview = await PostAsync( path, eventFields, $"?handler=SitePreview&view={view}" );
+		var eventHtml = await eventPreview.Content.ReadAsStringAsync();
+		Check( eventPreview.IsSuccessStatusCode && eventHtml.Contains( component ) && eventHtml.Contains( detail ), $"{view} renders its component from the unsaved form." );
+		Check( !eventHtml.Contains( "More Events" ) && ( view == "Details" ) == eventHtml.Contains( "rtc-ev-band" ), $"{view} omits unrelated detail-page sections." );
+		if ( view == "Today" ) Check( !eventHtml.Contains( "data-photo-viewer-modal" ) && !eventHtml.Contains( "mixer.jpg" ), "Today simulates the spotlight before gallery photos are added." );
+	}
+	eventFields.Remove( "Occurrence.ClosingSummary" );
+	using var defaultPreview = await PostAsync( path, eventFields, "?handler=SitePreview" );
+	Check( ( await defaultPreview.Content.ReadAsStringAsync() ).Contains( "Join us for doubles." ), "The default Details preview shows the event text when there is no closing summary." );
+	occurrence.ClosingSummary = "The clinic cost [indoor.program.preview-clinic.price](value).";
+	await db.SaveChangesAsync();
+	details[ "Input.Key" ] = "different";
+	using var lockedKey = await PostAsync( editor, details );
+	Check( lockedKey.StatusCode == HttpStatusCode.OK && ( await db.SitePrograms.AsNoTracking().SingleAsync( p => p.Id == program.Id ) ).Key == "preview-clinic",
+		"A Data Value Key in use in a closing summary cannot be renamed." );
+
+	using var dues = await PostAsync( "/admin/indoor/membership", new() { [ "Input.ProcessingFee" ] = "27" }, "?handler=SitePreview" );
+	var membershipHtml = await dues.Content.ReadAsStringAsync();
+	Check( dues.IsSuccessStatusCode && membershipHtml.Contains( "27 processing fee" ) && membershipHtml.Contains( "Individual" ), "The Membership preview shows saved dues and the unsaved processing fee." );
+	using var profile = await PostAsync( $"/admin/club/pros/pro/{pro.Id}", new() { [ "Input.Name" ] = "Preview Pro", [ "Input.Bio" ] = "Updated pro biography." }, "?handler=SitePreview" );
+	var profileHtml = await profile.Content.ReadAsStringAsync();
+	Check( profile.IsSuccessStatusCode && profileHtml.Contains( "Updated pro biography." ) && !profileHtml.Contains( "id=\"pros\"" ) && !profileHtml.Contains( "id=\"lessons\"" ),
+		"The pro preview includes the unsaved bio with no other pros or lessons section." );
+	var groupPaths = new[] { shop.Id, await db.PriceGroups.Where( g => g.Code == PriceGroup.PrivatesCode ).Select( g => g.Id ).SingleAsync() };
+	foreach ( var id in groupPaths )
+	{
+		var html = await admin.GetStringAsync( $"/admin/indoor/pro-shop/groups/{id}" );
+		Check( html.IndexOf( "data-site-preview=", StringComparison.Ordinal ) > html.LastIndexOf( "SortItems", StringComparison.Ordinal ), "The Pro Shop preview follows its items." );
+	}
+	Check( ( await admin.GetStringAsync( "/admin/club" ) ).Contains( "/admin/indoor/pro-shop" )
+		&& !( await admin.GetStringAsync( "/admin/indoor" ) ).Contains( "/admin/indoor/pro-shop" )
+		&& !( await admin.GetStringAsync( "/admin/outdoor" ) ).Contains( "/admin/outdoor/pro-shop" ), "Only the RTC area lists Pro Shop, backed by Indoor." );
+	Console.WriteLine( "PASS: event, membership and live program step previews, dashboard Pro Shop, shared season keys, the Start new-seasons step and keyed data values." );
 }
 
 static void ThisWeekSpecialDayChecks()
@@ -552,7 +753,7 @@ static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
 		Check( headers.SequenceEqual( [
 			"Booking ID", "Site", "Date", "Start", "End", "Courts", "Type", "Group / Program / Instructor", "Status", "Booking Count",
 			"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method",
-			"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Desk Notes", "Booked By", "Booked On"
+			"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Closure Change", "Desk Notes", "Booked By", "Booked On"
 		] ), "The Bookings CSV uses the requested column order." );
 		var rows = new List<Dictionary<string, string>>();
 		var summed = new Dictionary<string, decimal> { ["Booking Count"] = 0, ["Ball Machine Rentals"] = 0, ["Ball Machine Fee"] = 0,
@@ -922,7 +1123,8 @@ static async Task BookingAuditChecksAsync( RtcDbContext db )
 		"Edit This One moves one date of a series to another day, keeping its id and series: " + seriesMoved.Problem?.Message );
 	db.ChangeTracker.Clear();
 	var taken = await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2026-12-28", BookingId = series[2].Id, Reschedule = true }, "desk@example.test", now, true, account );
-	Check( taken.Problem is { Field: "courts" } && ( await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id ) ).Date == new DateOnly( 2026, 12, 20 ), "A move onto a court that's taken is refused and changes nothing." );
+	var takenAfter = await db.Bookings.AsNoTracking().SingleAsync( b => b.Id == series[2].Id );
+	Check( taken.Problem is { Field: BookingSave.ClashField } && takenAfter.Date == new DateOnly( 2026, 12, 20 ), "A move onto a court that's taken is refused and changes nothing: " + taken.Problem?.Message );
 	db.ChangeTracker.Clear();
 	var editMove = await BookingSave.SaveAsync( db, Mail.Outbox, site, dated with { Date = "2026-12-29", BookingId = series[2].Id }, "desk@example.test", now, true, account );
 	db.ChangeTracker.Clear();

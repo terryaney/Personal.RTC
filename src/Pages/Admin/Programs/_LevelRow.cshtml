@@ -7,10 +7,10 @@
 	var description = System.Text.RegularExpressions.Regex.Replace( level.Description ?? "", @"\*\*|__|^- |\[([^\]]+)\]\([^)]+\)", "$1", System.Text.RegularExpressions.RegexOptions.Multiline );
 	var original = Model.Saved is null ? null : System.Text.Json.JsonSerializer.Serialize( new
 	{
-		name = Model.Saved.Name, mediumName = Model.Saved.MediumName ?? "", shortName = Model.Saved.ShortName ?? "", description = Model.Saved.Description ?? ""
+		name = Model.Saved.Name, mediumName = Model.Saved.MediumName ?? "", shortName = Model.Saved.ShortName ?? "", description = Model.Saved.Description ?? "", dataValueKey = Model.Saved.DataValueKey ?? ""
 	} );
 }
-<tr data-id="@Model.Index" data-name="@name" data-level data-state="@state" data-times="@string.Join( ", ", Model.TimesIn )" data-original="@original" class="@( state == "deleted" ? "admin-row-deleted" : null )">
+<tr data-id="@Model.Index" data-name="@name" data-level data-state="@state" data-times="@string.Join( ", ", Model.TimesIn )" data-key-warning="@DataValues.DeleteWarning( Model.KeyUsedIn ?? [] )" data-original="@original" class="@( state == "deleted" ? "admin-row-deleted" : null )">
 	<td>
 		<div class="admin-cell-sort">
 			<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
@@ -24,6 +24,7 @@
 			</div>
 			<a href="#" class="admin-row-link" data-row-edit data-level-name>@name</a>
 			<input type="hidden" name="@( prefix + ".Key" )" value="@level.Key" data-level-field="key" />
+			<input type="hidden" name="@( prefix + ".DataValueKey" )" value="@level.DataValueKey" data-level-field="dataValueKey" />
 			<input type="hidden" name="@( prefix + ".Name" )" value="@level.Name" data-level-field="name" />
 			<input type="hidden" name="@( prefix + ".MediumName" )" value="@level.MediumName" data-level-field="mediumName" />
 			<input type="hidden" name="@( prefix + ".ShortName" )" value="@level.ShortName" data-level-field="shortName" />

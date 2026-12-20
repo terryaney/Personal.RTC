@@ -42,13 +42,14 @@ public static partial class EventList
 
 	/// <param name="edited">An unsaved version of one of an event's dates (Id 0 when adding), with its Image and EntryFormDocument; it replaces the saved one, for the admin's live preview.</param>
 	/// <returns>Dates by first day, then title.</returns>
-	public static async Task<IReadOnlyList<Dated>> LoadAsync( RtcDbContext db, SiteValuesCache.Snapshot values, string pathBase, DateOnly today, EventOccurrence? edited = null )
+	public static async Task<IReadOnlyList<Dated>> LoadAsync( RtcDbContext db, SiteValuesCache.Snapshot values, string pathBase, DateOnly today, EventOccurrence? edited = null, bool showEditedGallery = true )
 	{
+		var eventId = edited?.EventId;
 		var events = await db.Events.AsNoTracking()
 			.Include( e => e.Site )
 			.Include( e => e.Occurrences.Where( o => o.FirstDate != null ) ).ThenInclude( o => o.Image )
 			.Include( e => e.Occurrences.Where( o => o.FirstDate != null ) ).ThenInclude( o => o.EntryFormDocument )
-			.Where( e => !e.IsDeleted )
+			.Where( e => !e.IsDeleted && ( eventId == null || e.Id == eventId ) )
 			.ToListAsync();
 		var ids = events.SelectMany( e => e.Occurrences ).Select( o => o.Id ).ToList();
 		var galleries = ( await db.MediaFiles.AsNoTracking()
@@ -79,7 +80,7 @@ public static partial class EventList
 			for ( var i = 0; i < ordered.Count; i++ )
 			{
 				var occurrence = ordered[ i ];
-				var gallery = galleries[ occurrence.Id ].ToList();
+				var gallery = !showEditedGallery && occurrence == edited ? [] : galleries[ occurrence.Id ].ToList();
 				var thumbnail = occurrence.Image is { } image ? image : null;
 				var photos = new List<Photo>( gallery.Select( ToPhoto ) );
 				var lead = thumbnail is not null ? ToPhoto( thumbnail ) : photos.FirstOrDefault() ?? previous;

@@ -83,6 +83,7 @@ public sealed partial class SmtpEmailSender( IOptionsMonitor<SmtpOptions> option
 			}
 
 			await client.SendMailAsync( message, cancellationToken );
+			LogEmailSent( subject, to );
 		}
 		catch ( Exception ex )
 		{
@@ -93,4 +94,7 @@ public sealed partial class SmtpEmailSender( IOptionsMonitor<SmtpOptions> option
 
 	[LoggerMessage( Level = LogLevel.Debug, Message = "Development email to {to}: {subject}\n{body}" )]
 	private partial void LogEmailBody( string to, string subject, string body );
+
+	[LoggerMessage( Level = LogLevel.Debug, Message = "Email '{subject}' sent to {to}" )]
+	private partial void LogEmailSent( string subject, string to );
 }

@@ -21,12 +21,12 @@ public sealed class GroupModel( RtcDbContext db, MediaLibrary media ) : PageMode
 	public sealed class GroupInput
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another group here.";
-		public const string KeyRule = "Use lowercase letters, numbers and dashes (like strings), other than dues, rates, site, indoor or outdoor, not used by another group here, or leave it blank. A key that's in use can't change.";
+		public const string KeyRule = "Use lowercase letters, numbers and hyphens (like strings), unique to this site, or leave it blank. Dues, rates, site, season, program, indoor and outdoor are reserved. A key that's in use can't change.";
 
 		[Required, StringLength( 100 ), Rule( NameRule ), Display( Name = "Name" )]
 		public string Name { get; set; } = "";
 
-		[StringLength( 50 ), RegularExpression( "^[a-z0-9]+(-[a-z0-9]+)*$" ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
+		[StringLength( 50 ), RegularExpression( DataValues.KeyPattern ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
 		public string? Key { get; set; }
 
 		[StringLength( 10000 ), Rule( StaffText.Rule ), Display( Name = "Text" )]
@@ -103,7 +103,7 @@ public sealed class GroupModel( RtcDbContext db, MediaLibrary media ) : PageMode
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Name )}", GroupInput.NameRule );
 		}
 
-		if ( key is not null && ( DataValues.ReservedGroupKeys.Contains( key ) || await others.AnyAsync( g => g.Key == key ) )
+		if ( key is not null && key != group?.Key && ( DataValues.ReservedGroupKeys.Contains( key ) || await others.AnyAsync( g => g.Key == key ) )
 			|| group is not null && KeyUsedIn.Count > 0 && key != group.Key )
 		{
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.Key )}", GroupInput.KeyRule );

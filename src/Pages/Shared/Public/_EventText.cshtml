@@ -1,0 +1,23 @@
+@using Rtc.Web.Pages.Events
+@model (EventList.Dated Date, string TextHtml)
+@{
+	var theme = Model.Date.Event.Theme;
+	var themedClass = theme == EventTheme.None ? null : $" is-themed-text rtc-theme-{EventThemeArt.Slug( theme )}";
+}
+@if ( Model.Date.SummaryHtml != "" )
+{
+	<section class="rtc-section rtc-section--mist @themedClass" aria-labelledby="summary-title">
+		<div class="container">
+			<div class="rtc-head"><h2 id="summary-title">How It Turned Out&hellip;</h2></div>
+			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.Date.SummaryHtml )</div>
+		</div>
+	</section>
+}
+else if ( Model.TextHtml != "" )
+{
+	<section class="rtc-section rtc-section--mist @themedClass" aria-label="About @Model.Date.Title">
+		<div class="container">
+			<div class="rtc-ev-summary is-marked rtc-text">@Html.Raw( Model.TextHtml )</div>
+		</div>
+	</section>
+}

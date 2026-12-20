@@ -94,6 +94,21 @@ public static class BrokenTokens
 		var prefixes = new Dictionary<string, string>();
 		var site = await db.Sites.AsNoTracking().Where( s => s.Code == siteCode ).Select( s => s.Id ).SingleAsync();
 
+		foreach ( var season in await db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site && s.Key != null ).Select( s => new { s.Id, s.Key } ).ToListAsync() )
+		{
+			prefixes[ $"season:{season.Id}" ] = DataValues.SeasonPrefix( siteCode, season.Key )!;
+		}
+
+		foreach ( var program in await db.SitePrograms.AsNoTracking().Where( p => p.SiteId == site && !p.IsDeleted && p.Key != null ).Select( p => new { p.Id, p.Key, p.Levels } ).ToListAsync() )
+		{
+			var prefix = DataValues.ProgramPrefix( siteCode, program.Key )!;
+			prefixes[ $"program:{program.Id}" ] = prefix;
+			foreach ( var level in program.Levels.Where( l => l.DataValueKey is not null ) )
+			{
+				prefixes[ $"level:{program.Id}:{level.Key}" ] = DataValues.LevelPrefix( prefix, level.DataValueKey )!;
+			}
+		}
+
 		foreach ( var due in await db.MembershipDues.AsNoTracking().Where( d => d.SiteId == site && d.Key != null ).Select( d => new { d.Id, d.Key } ).ToListAsync() )
 		{
 			prefixes[ $"due:{due.Id}" ] = $"{siteCode}.dues.{due.Key}.";

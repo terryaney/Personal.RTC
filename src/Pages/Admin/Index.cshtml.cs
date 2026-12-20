@@ -24,6 +24,9 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 
 	public Maintenance.MaintenanceChecklist? ChecklistFor( string code ) => Checklists.FirstOrDefault( c => c.SiteCode == code );
 
+	/// <summary>The Start Seasonal Maintenance dialog of each site not in Seasonal Maintenance Mode.</summary>
+	public IReadOnlyList<Maintenance.NewSeasons> Starts { get; private set; } = [];
+
 	/// <summary>The AI Brochure Import dialog of each site in Seasonal Maintenance Mode.</summary>
 	public IReadOnlyList<Maintenance.BrochureImport> Imports { get; private set; } = [];
 
@@ -93,6 +96,14 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		}
 
 		Checklists = checklists;
+
+		var starts = new List<Maintenance.NewSeasons>();
+		foreach ( var site in allSites.Where( s => checklists.All( c => c.SiteCode != s.Code ) ).OrderBy( s => s.Id ) )
+		{
+			starts.Add( await Maintenance.NewSeasons.LoadAsync( db, site, Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, Today ) );
+		}
+
+		Starts = starts;
 
 		if ( checklists.Count > 0 )
 		{

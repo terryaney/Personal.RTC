@@ -1,0 +1,55 @@
+@model Rtc.Web.Pages.Admin.Events.OccurrencePreview
+@using Rtc.Web.Pages.Admin.Events
+@using Rtc.Web.Pages.Home
+@using Rtc.Web.Pages.Shared
+@{
+	var view = Model.Display;
+}
+@if ( Model.Date.Event.Theme == EventTheme.Halloween )
+{
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Knewave&family=Rubik+Wet+Paint&display=swap" />
+}
+
+@if ( view == OccurrencePreview.View.Details )
+{
+	<partial name="Public/_EventBand" model="Model.Content" />
+	<partial name="Public/_EventText" model="( Model.Date, Model.DetailsText )" />
+}
+else if ( view is OccurrencePreview.View.ComingUp or OccurrencePreview.View.EarlierThisYear )
+{
+	var coming = view == OccurrencePreview.View.ComingUp;
+	<section class="rtc-section @( coming ? null : "rtc-section--mist" )">
+		<div class="container">
+			<div class="rtc-head"><h2>@( coming ? "Coming Up" : "Earlier This Year" )</h2></div>
+			<partial name="@( coming ? "Public/_EventTiles" : "Public/_EventList" )" model="Model.Content" />
+		</div>
+	</section>
+}
+else
+{
+	<section class="rtc-week">
+		<div class="container">
+			@if ( view == OccurrencePreview.View.ThisWeek )
+			{
+				<div class="rtc-head"><h2>This Week at RTC</h2></div>
+				<ol class="rtc-week-days d-block" style="max-width: 19rem">
+					<partial name="Public/_WeekDay" model='( (ThisWeek.Day)Model.Content, "Tomorrow" )' />
+				</ol>
+			}
+			else if ( view == OccurrencePreview.View.HadABlast )
+			{
+				<div class="rtc-head rtc-week-sub"><h3>We Had a Blast!</h3></div>
+				<partial name="Public/_WeekRecap" model="Model.Content" />
+			}
+			else
+			{
+				<partial name="Public/_WeekSpotlight" model="Model.Content" />
+			}
+		</div>
+	</section>
+}
+
+@if ( Model.Date.Photos.Count > 0 && view is OccurrencePreview.View.EarlierThisYear or OccurrencePreview.View.HavingABlast or OccurrencePreview.View.HadABlast )
+{
+	<partial name="Public/_PhotoViewer" model="new PhotoViewer( [ Model.Date.Gallery ] )" />
+}

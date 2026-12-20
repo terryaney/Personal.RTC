@@ -156,6 +156,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		modelBuilder.Entity<SiteProgram>( b =>
 		{
 			b.HasIndex( p => new { p.SiteId, p.Slug } ).IsUnique().HasFilter( "IsDeleted = 0" );
+			b.HasIndex( p => new { p.SiteId, p.Key } ).IsUnique().HasFilter( "IsDeleted = 0" );
 			// Scalar JSON columns, so a save's history records them like any other field.
 			JsonColumn( b.Property( p => p.Levels ) );
 			JsonColumn( b.Property( p => p.Schedules ) );

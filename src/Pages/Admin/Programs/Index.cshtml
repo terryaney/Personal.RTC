@@ -86,7 +86,7 @@ else
 							<td>
 								<div class="admin-cell-sort">
 									<button type="button" class="btn admin-drag-handle" data-drag aria-label="Move @row.Name" title="Drag to reorder (Alt+↑ / Alt+↓)"><svg aria-hidden="true"><use href="#admin-i-grip" /></svg></button>
-									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed.", "Delete This Program?" ), Toggles: toggles, Flyouts: flyouts ) )" />
+									<partial name="_RowMenu" model="@( new RowMenu( row.Name, editUrl, new( "Delete", "id", row.Id, $"{row.Name} will no longer be listed.{DataValues.DeleteWarning( row.UsedIn )}", "Delete This Program?" ), Toggles: toggles, Flyouts: flyouts ) )" />
 									<span>
 										<a href="@editUrl" class="admin-row-link">@row.Name</a>
 										@if ( !row.Enabled )

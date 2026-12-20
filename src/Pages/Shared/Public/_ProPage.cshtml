@@ -1,14 +1,5 @@
 @model Rtc.Web.Pages.Pros.ProPage
-<partial name="Public/_ProProfile" model="Model.Profile" />
-
-@if ( Model.Sections.Count > 0 )
-{
-	<div class="rtc-section">
-		<div class="container">
-			<partial name="Public/_BioSections" model="Model.Sections" />
-		</div>
-	</div>
-}
+<partial name="Public/_ProDetails" model="( Model.Profile, Model.Sections )" />
 
 <section class="rtc-section @( Model.Sections.Count > 0 ? "pt-0" : null )" id="pros" aria-labelledby="pros-title">
 	<div class="container">

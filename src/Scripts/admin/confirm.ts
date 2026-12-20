@@ -87,6 +87,7 @@ export function startConfirm(): void {
 	document.addEventListener( "submit", e => {
 		const form = e.target;
 		if ( !( form instanceof HTMLFormElement ) || !form.matches( "form[data-confirm]" ) ) return;
+		const submitter = ( e as SubmitEvent ).submitter;
 
 		e.preventDefault();
 		returnFocus = form.closest( ".dropdown" )?.querySelector<HTMLElement>( "[data-bs-toggle]" ) ?? null;
@@ -94,6 +95,13 @@ export function startConfirm(): void {
 			{ title: form.dataset.confirmTitle ?? "Are You Sure?", body: form.dataset.confirm ?? "", button: form.dataset.confirmButton ?? "OK", danger: form.dataset.confirmTone === "danger", strong: form.dataset.confirmStrong,
 				list: form.dataset.confirmList ? { title: form.dataset.confirmListTitle ?? "", items: JSON.parse( form.dataset.confirmList ) } : undefined },
 			() => {
+				if ( submitter instanceof HTMLButtonElement && submitter.name ) {
+					const input = document.createElement( "input" );
+					input.type = "hidden";
+					input.name = submitter.name;
+					input.value = submitter.value;
+					form.append( input );
+				}
 				// submit() fires no submit event, so the unsaved-changes guard hears of it here.
 				form.dispatchEvent( new CustomEvent( "admin:confirmed" ) );
 				form.submit();

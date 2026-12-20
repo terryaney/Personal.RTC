@@ -6,6 +6,10 @@
 	<div class="admin-text-input">
 		<div class="admin-text-head">
 			<h3 class="h5"><label for="@Model.Id">@Model.Title</label></h3>
+			@if ( Model.Usage is { } usage )
+			{
+				<partial name="_UsageChip" model="usage" />
+			}
 			<partial name="_PanelButton" model="PanelButton.DataValues" />
 			<partial name="_PanelButton" model="PanelButton.Formatting" />
 		</div>

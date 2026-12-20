@@ -1005,6 +1005,10 @@ body.admin-dragging {
 	font-weight: 700;
 }
 
+#site-preview-title {
+	scroll-margin-top: 9rem;
+}
+
 .admin-site-preview iframe {
 	display: block;
 	width: 100%;

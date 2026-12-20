@@ -45,6 +45,75 @@ export function startChecklists(): void {
 
 	startAskModal();
 	startDraftChanges();
+	startNewSeasons();
+}
+
+interface Span {
+	first: string;
+	last: string;
+}
+
+// The Start dialog of a site with ended seasons: tick seasons to copy, then Next picks each copy's dates before Start.
+function startNewSeasons(): void {
+	document.querySelectorAll<HTMLElement>( "[data-new-seasons]" ).forEach( modal => {
+		const form = modal.querySelector( "form" );
+		const pick = modal.querySelector<HTMLElement>( "[data-new-seasons-step=pick]" );
+		const dates = modal.querySelector<HTMLElement>( "[data-new-seasons-step=dates]" );
+		const back = modal.querySelector<HTMLButtonElement>( "[data-new-seasons-back]" );
+		const next = modal.querySelector<HTMLButtonElement>( "[data-new-seasons-next]" );
+		const start = modal.querySelector<HTMLButtonElement>( "[data-new-seasons-start]" );
+		const error = modal.querySelector<HTMLElement>( "[data-new-seasons-error]" );
+		if ( !form || !pick || !dates || !back || !next || !start || !error ) return;
+
+		const taken = JSON.parse( modal.dataset.newSeasons ?? "[]" ) as Span[];
+		const picks = [ ...modal.querySelectorAll<HTMLInputElement>( "[data-new-season-pick]" ) ];
+		const fieldsets = [ ...modal.querySelectorAll<HTMLFieldSetElement>( "[data-new-season-dates]" ) ];
+
+		const show = ( step: "pick" | "dates" ) => {
+			const any = picks.some( p => p.checked );
+			pick.hidden = step !== "pick";
+			dates.hidden = step !== "dates";
+			back.hidden = step !== "dates";
+			next.hidden = step !== "pick" || !any;
+			start.hidden = step === "pick" && any;
+			error.hidden = true;
+			fieldsets.forEach( set => {
+				const on = step === "dates" && picks.some( p => p.checked && p.value === set.dataset.newSeasonDates );
+				set.hidden = set.disabled = !on;
+			} );
+		};
+
+		modal.addEventListener( "show.bs.modal", () => {
+			picks.forEach( p => p.checked = false );
+			show( "pick" );
+		} );
+		picks.forEach( p => p.addEventListener( "change", () => show( "pick" ) ) );
+		next.addEventListener( "click", () => show( "dates" ) );
+		back.addEventListener( "click", () => show( "pick" ) );
+
+		form.addEventListener( "submit", e => {
+			const spans = [ ...taken ];
+			for ( const set of fieldsets.filter( s => !s.disabled ) ) {
+				const name = set.querySelector( "legend" )?.textContent ?? "";
+				const first = set.querySelector<HTMLInputElement>( "[data-new-season-first]" )?.value ?? "";
+				const last = set.querySelector<HTMLInputElement>( "[data-new-season-last]" )?.value ?? "";
+				const problem = !first || !last || last < first
+					? `Enter ${name}'s new First Day and a Last Day on or after it.`
+					: spans.some( s => s.first <= last && s.last >= first )
+						? `${name}'s new dates overlap another season. Pick dates outside every other season.`
+						: null;
+
+				if ( problem ) {
+					e.preventDefault();
+					error.textContent = problem;
+					error.hidden = false;
+					return;
+				}
+
+				spans.push( { first, last } );
+			}
+		} );
+	} );
 }
 
 // Each time a leave dialog opens, it lists what its site's draft changes.

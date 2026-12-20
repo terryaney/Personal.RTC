@@ -44,7 +44,7 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 				: section.Page == Seasons.IndexModel.PageName ? await SeasonsSummaryAsync( data, live ?? db, site.Id )
 				: await SiteSummaryAsync( data, site, section.Page );
 			var warning = site is not null && section.Page == Seasons.IndexModel.PageName ? await OutsideWarningAsync( live ?? db, site.Id ) : null;
-			rows.Add( new( section.Title, Url.Page( section.Page, new { site = code } )!, summary, section.Icon, warning ) );
+			rows.Add( new( section.Title, Url.Page( section.Page, new { site = SiteSections.RouteSite( section, code ) } )!, summary, section.Icon, warning ) );
 		}
 
 		Sections = rows;
@@ -57,11 +57,6 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		"/Admin/BookingDetails/Index" => Join(
 			Count( await data.CourtRates.CountAsync( r => r.SiteId == site.Id && !r.IsDeleted ), "rate", "rates" ),
 			$"{site.BookingWindowDays}-day booking window"
-		),
-		"/Admin/ProShop/Index" => Join(
-			Count( await ProShopGroups( data, site.Id ).CountAsync( g => g.Code == null ), "group", "groups" ),
-			await ProShopGroups( data, site.Id ).CountAsync( g => g.Code != null ) is > 0 and var services ? Count( services, "service", "services" ) : null,
-			Count( await data.PriceItems.CountAsync( i => ProShopGroups( data, site.Id ).Any( g => g.Id == i.PriceGroupId ) ), "item", "items" )
 		),
 		"/Admin/Programs/Index" => Join(
 			Count( await data.SitePrograms.CountAsync( p => p.SiteId == site.Id && !p.IsDeleted ), "program", "programs" ),
@@ -105,6 +100,17 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 		var today = ClubTime.Today( time );
 		switch ( page )
 		{
+			case SiteSections.ProShopPage:
+				await using ( var draft = drafts.Exists( AdminSite.Indoor ) ? drafts.OpenDraft( AdminSite.Indoor ) : null )
+				{
+					var shop = draft ?? data;
+					var groups = shop.PriceGroups.Where( g => g.Site.Code == AdminSite.Indoor );
+					return Join(
+						Count( await groups.CountAsync( g => g.Code == null ), "group", "groups" ),
+						await groups.CountAsync( g => g.Code != null ) is > 0 and var services ? Count( services, "service", "services" ) : null,
+						Count( await shop.PriceItems.CountAsync( i => groups.Any( g => g.Id == i.PriceGroupId ) ), "item", "items" )
+					);
+				}
 			case "/Admin/Members/Index":
 				return Join(
 					Count( await data.Members.CountAsync( m => m.MergedIntoMemberId == null && m.Memberships.Any() ), "member", "members" ),
@@ -142,9 +148,6 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 				return "";
 		}
 	}
-
-	private static IQueryable<PriceGroup> ProShopGroups( RtcDbContext data, int siteId ) =>
-		data.PriceGroups.Where( g => g.SiteId == siteId );
 
 	private static string Count( int count, string one, string many ) => $"{count} {( count == 1 ? one : many )}";
 

@@ -63,11 +63,6 @@
 	<partial name="_FormButtons" />
 </form>
 
-@if ( Model.SitePreview is { } sitePreview )
-{
-	<partial name="_SitePreview" model="sitePreview" />
-}
-
 @if ( Model.Id is null )
 {
 	<p class="text-body-secondary mt-4">Save the group, then add its items.</p>
@@ -124,6 +119,11 @@ else
 			<partial name="_PhotoList" model="Model.Photos" />
 		</div>
 	}
+}
+
+@if ( Model.SitePreview is { } sitePreview )
+{
+	<partial name="_SitePreview" model="sitePreview" />
 }
 
 @section Panels {

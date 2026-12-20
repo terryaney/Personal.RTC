@@ -1,6 +1,5 @@
 @page "/{site:adminsite}"
 @model Rtc.Web.Pages.Sites.SiteModel
-@using System.Text.Encodings.Web
 @using Rtc.Web.Pages.Shared
 @{
 	var site = Model.Site;
@@ -10,10 +9,6 @@
 	ViewData[ "Description" ] = $"The {PublicLayout.ClubName} {site.Name}: hours, court time and fees, membership, programs and photos.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Facilities;
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( site.Name, Url.Page( "/Admin/SiteDetails/Index", new { site = site.Code } )! );
-
-	var notes = Model.Membership.Notes.ToList();
-	if ( !indoor ) notes.Insert( 0, "Indoor members have Outdoor privileges and don’t need to buy this." );
-	var notesHtml = $"<ul>{string.Concat( notes.Select( n => $"<li>{HtmlEncoder.Default.Encode( n )}</li>" ) )}</ul>";
 
 	var more = new List<LinkItem>();
 	if ( indoor )
@@ -94,36 +89,7 @@
 	</div>
 </section>
 
-<section class="rtc-section" id="membership" aria-labelledby="members-title">
-	<div class="container">
-		<div class="rtc-head">
-			<h2 id="members-title">Membership</h2>
-			<span class="text-secondary">@( indoor ? "Indoor and Outdoor" : "Outdoor only" )</span>
-		</div>
-		<div class="row g-4 g-lg-5">
-			<div class="col-lg-6">
-				<span class="rtc-label">@Model.Membership.Period</span>
-				<partial name="Public/_PriceList" model="Model.Membership.Lines" />
-			</div>
-			<div class="col-lg-6">
-				@if ( indoor )
-				{
-					<div class="rtc-prog-col mb-4">
-						<h3>Member Benefits</h3>
-						<ul class="rtc-link-list">
-							<li>Reduced court fees, charged to your account</li>
-							<li>Permanent Court Time</li>
-							<li>League and USTA matches at a reduced rate</li>
-							<li>Reduced rates on programs and activities</li>
-							<li>Membership at the <a href="~/outdoor">Outdoor Site</a> too</li>
-						</ul>
-					</div>
-				}
-				<partial name="Public/_Callout" model="@( new Callout( "Please Take Note", notesHtml ) )" />
-			</div>
-		</div>
-	</div>
-</section>
+<partial name="Public/_MembershipDues" model="( Model.Membership, indoor )" />
 
 <partial name="Public/_CourtFees" model="@( new Rtc.Web.Pages.Sites.CourtFees.Section( Model.Fees, indoor ) )" />
 

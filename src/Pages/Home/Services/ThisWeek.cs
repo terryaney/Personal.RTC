@@ -89,8 +89,8 @@ public static class ThisWeek
 			days.Add( new Day( date, date == today, items ) );
 		}
 
-		var spotlights = atSite.Where( d => d.First == tomorrow ).Select( d => new Spotlight( "Tomorrow", EventTile.For( d, today ) ) )
-			.Concat( atSite.Where( d => d.Status == EventList.Status.Now ).Select( TodayOf ) )
+		var spotlights = atSite.Where( d => d.First == tomorrow ).Select( d => TomorrowOf( d, today ) )
+			.Concat( atSite.Where( d => d.Status == EventList.Status.Now ).Select( d => TodayOf( d, today ) ) )
 			.ToList();
 
 		var recaps = atSite
@@ -100,16 +100,20 @@ public static class ThisWeek
 			.ToList();
 
 		return new View( Dates( first, last ), site.Name, days, spotlights, recaps, TimeOnly.FromDateTime( now ) );
-
-		Spotlight TodayOf( EventList.Dated date ) => date.Photos.Count == 0
-			? new Spotlight( "Today", EventTile.For( date, today ), AddPhotosOf( date ) )
-			: new Spotlight( "We're Having a Blast!", EventTile.For( date, today ), AddPhotosOf( date ),
-				new PhotoViewer.Shot( date.GalleryKey, 0, date.Photos.Count, date.Photos[ 0 ] ), date.Gallery );
-
-		static AddPhotosButton AddPhotosOf( EventList.Dated date ) => new( date.Occurrence.EventId, date.Occurrence.Id );
 	}
 
-	private static Recap RecapOf( EventList.Dated date ) => new(
+	public static Spotlight TomorrowOf( EventList.Dated date, DateOnly today ) => new( "Tomorrow", EventTile.For( date, today ) );
+
+	public static Spotlight TodayOf( EventList.Dated date, DateOnly today )
+	{
+		var addPhotos = date.Occurrence.Id == 0 ? null : new AddPhotosButton( date.Occurrence.EventId, date.Occurrence.Id );
+		return date.Photos.Count == 0
+			? new Spotlight( "Today", EventTile.For( date, today ), addPhotos )
+			: new Spotlight( "We're Having a Blast!", EventTile.For( date, today ), addPhotos,
+				new PhotoViewer.Shot( date.GalleryKey, 0, date.Photos.Count, date.Photos[ 0 ] ), date.Gallery );
+	}
+
+	public static Recap RecapOf( EventList.Dated date ) => new(
 		date.Path, date.Title, EventWhen.Days( date.First, date.Last ), date.Event.Theme,
 		date.Photos.Count == 0 ? null : new PhotoViewer.Shot( date.GalleryKey, 0, date.Photos.Count, date.Photos[ 0 ] ),
 		date.Photos.Count == 0 && date.Occurrence.Image is not null ? date.Lead : null,
@@ -118,7 +122,7 @@ public static class ThisWeek
 	public static DateOnly Monday( DateOnly date ) => date.AddDays( -( ( (int)date.DayOfWeek + 6 ) % 7 ) );
 
 	/// <returns>The event's title, with its Who and times, e.g. "Adults · 6:00-9:00pm".</returns>
-	private static Item EventItem( EventList.Dated date )
+	public static Item EventItem( EventList.Dated date )
 	{
 		var detail = string.Join( " · ", new[] { date.Who, Admin.Events.EventDates.Times( date.Occurrence.StartTime, date.Occurrence.EndTime ) }.Where( part => !string.IsNullOrEmpty( part ) ) );
 

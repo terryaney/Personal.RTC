@@ -140,26 +140,45 @@ public sealed class SchedulesModel( RtcDbContext db ) : ProgramStepModel( db )
 
 		if ( !ModelState.IsValid ) return PageWithForm();
 
-		program.Schedules = [ .. kept.Select( s => new ProgramSchedule
-		{
-			Key = s.Index is { } saved ? program.Schedules[ saved ].Key : program.NewScheduleKey(),
-			Name =Text( s.Name ) ?? ( s.Index is { } at ? program.Schedules[ at ].Name : "Default Schedule" ),
-			TakeNote = Text( s.TakeNote ),
-			Sessions = [ .. s.Sessions.Where( x => x.State != "deleted" )
-				.Select( x => new ProgramSession
-				{
-					Name = x.Name!.Trim(),
-					Ranges = [ .. x.Ranges.Select( r => new DateRange { First = r.First!.Value, Last = r.Last!.Value } ).OrderBy( r => r.First ) ],
-					Skips = [ .. x.Skips.Select( r => new DateRange { First = r.First!.Value, Last = r.Last!.Value } ).OrderBy( r => r.First ) ],
-					Notes = Text( x.Notes )
-				} )
-				.OrderBy( x => x.Ranges[ 0 ].First ) ],
-			Hours = s.Index is { } index ? program.Schedules[ index ].Hours : []
-		} ) ];
+		Apply( program, kept );
 
 		await SaveAsync( program, $"Saved {program.Name}'s schedules." );
 
 		return Continue( program );
+	}
+
+	/// <summary>The program's public page with the schedules as the form now reads, leaving out a session with no name or dates yet; nothing is saved.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync( [FromServices] SiteValuesCache valuesCache, [FromServices] TimeProvider time )
+	{
+		if ( await LoadAsync() is not { } program ) return NotFound();
+
+		var saved = Input.Schedules.Where( s => s.Index is not null ).Select( s => s.Index!.Value ).Order();
+		var kept = Input.Schedules.Where( s => !s.Deleted ).ToList();
+		if ( saved.SequenceEqual( Enumerable.Range( 0, program.Schedules.Count ) ) && kept.Count > 0 )
+		{
+			Apply( program, kept );
+		}
+
+		return await SitePreviewAsync( program, valuesCache, time );
+	}
+
+	/// <remarks>Drops a session with no name or no whole date range, and any part-entered range, which only a preview posts.</remarks>
+	private static void Apply( SiteProgram program, IEnumerable<ScheduleInput> kept )
+	{
+		static List<DateRange> Ranges( IEnumerable<DateRangeInput> ranges ) =>
+			[ .. ranges.Where( r => !BadRange( r ) ).Select( r => new DateRange { First = r.First!.Value, Last = r.Last!.Value } ).OrderBy( r => r.First ) ];
+
+		program.Schedules = [ .. kept.Select( s => new ProgramSchedule
+		{
+			Key = s.Index is { } saved ? program.Schedules[ saved ].Key : program.NewScheduleKey(),
+			Name = Text( s.Name ) ?? ( s.Index is { } at ? program.Schedules[ at ].Name : "Default Schedule" ),
+			TakeNote = Text( s.TakeNote ),
+			Sessions = [ .. s.Sessions.Where( x => x.State != "deleted" && !string.IsNullOrWhiteSpace( x.Name ) )
+				.Select( x => new ProgramSession { Name = x.Name!.Trim(), Ranges = Ranges( x.Ranges ), Skips = Ranges( x.Skips ), Notes = Text( x.Notes ) } )
+				.Where( x => x.Ranges.Count > 0 )
+				.OrderBy( x => x.Ranges[ 0 ].First ) ],
+			Hours = s.Index is { } index ? program.Schedules[ index ].Hours : []
+		} ) ];
 	}
 
 	/// <summary>The sessions the script draws and stages, as posted or as saved.</summary>

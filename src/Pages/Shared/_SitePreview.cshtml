@@ -5,5 +5,22 @@
 	{
 		<p class="small text-body-secondary">@Model.Note</p>
 	}
+	@if ( Model.Choices is { Count: > 0 } choices )
+	{
+		<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+			<label for="site-preview-view" class="form-label mb-0">Preview View</label>
+			<select id="site-preview-view" class="form-select w-auto mw-100" data-site-preview-view>
+				@foreach ( var group in choices.GroupBy( choice => choice.Group ) )
+				{
+					<optgroup label="@group.Key">
+						@foreach ( var choice in group )
+						{
+							<option value="@choice.Value">@choice.Label</option>
+						}
+					</optgroup>
+				}
+			</select>
+		</div>
+	}
 	<iframe title="@Model.Title" data-site-preview="@Model.Url" data-site-preview-post="@( Model.Post ? "true" : "false" )"></iframe>
 </section>

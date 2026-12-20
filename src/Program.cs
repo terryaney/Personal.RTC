@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.Extensions.Options;
 using Rtc.Web.Pages.Admin;
 using Rtc.Web.Pages.Admin.Forms;
 
@@ -8,8 +9,11 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICult
 
 var builder = WebApplication.CreateBuilder( args );
 
-builder.Configuration[ "TheKeep:SecretsPath" ] = Environment.GetEnvironmentVariable( "CAMELOT_CONFIGURATION_PATH" ) ?? @"C:\BTR\GlobalConfiguration";
-builder.Configuration.AddJsonFile(Path.Combine((string)builder.Configuration["TheKeep:SecretsPath"]!, "Camelot.Secrets.json"), optional: true, reloadOnChange: true);
+var configurationDirectory = Environment.GetEnvironmentVariable( "CAMELOT_CONFIGURATION_PATH" ) ?? @"C:\BTR\GlobalConfiguration";
+var configurationFile = Path.Combine( configurationDirectory, "Camelot.Secrets.json" );
+builder.Configuration[ "TheKeep:SecretsPath" ] = configurationDirectory;
+builder.Configuration.AddJsonFile( configurationFile, optional: true, reloadOnChange: true );
+// var camelotConfiguration = ( (IConfigurationRoot) builder.Configuration ).Providers.Last();
 
 builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddRtcSignIn( builder.Configuration );
@@ -37,6 +41,19 @@ builder.Services.AddRazorPages( options =>
 } );
 
 var app = builder.Build();
+// Deployment diagnostic for emails falling back to "not sent": uncomment with the camelotConfiguration line above
+// to log whether the worker can see Camelot.Secrets.json and whether it holds Smtp:Server.
+// var smtpServerKey = $"{SmtpOptions.SectionName}:{nameof( SmtpOptions.Server )}";
+// if ( string.IsNullOrWhiteSpace( app.Configuration[ smtpServerKey ] ) && app.Logger.IsEnabled( LogLevel.Warning ) )
+// {
+// 	var resolvedPath = Path.GetFullPath( configurationFile, app.Environment.ContentRootPath );
+// 	var fileVisible = File.Exists( resolvedPath );
+// 	var jsonHasSettings = camelotConfiguration.GetChildKeys( [], null ).Any();
+// 	var jsonHasServerKey = camelotConfiguration.TryGet( smtpServerKey, out _ );
+// 	app.Logger.LogWarning( "SMTP Server is blank. Configuration file {Path} (visible to worker {FileVisible}, JSON settings loaded {JsonHasSettings}, SMTP Server key in JSON {JsonHasServerKey})", resolvedPath, fileVisible, jsonHasSettings, jsonHasServerKey );
+// }
+
+await DataValueSchema.UpgradeAsync( app.Services.GetRequiredService<IOptions<RtcOptions>>().Value.DataPath );
 
 app.UseStatusCodePagesWithReExecute( "/error/{0}" );
 app.UseRtcMedia();

@@ -4,4 +4,7 @@ namespace Rtc.Web.Pages.Admin;
 /// <param name="Url">The page's handler that returns the preview (<see cref="Shared.SitePreviewDocument"/>).</param>
 /// <param name="Post">Posts the page's form, so the preview shows unsaved changes; false fetches what is saved.</param>
 /// <param name="Note">A line under the title; null with none.</param>
-public sealed record SitePreview( string Title, string Url, bool Post, string? Note = null );
+public sealed record SitePreview( string Title, string Url, bool Post, string? Note = null, IReadOnlyList<SitePreview.Choice>? Choices = null )
+{
+	public sealed record Choice( string Group, string Value, string Label );
+}

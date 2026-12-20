@@ -4,6 +4,7 @@
 	ViewData[ "Title" ] = Model.Current is null ? Model.Heading : $"{Model.Current.Name} Details";
 	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Program( Model.SiteCode, Model.Current );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
+	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 
 @section TitleChips {
@@ -17,8 +18,8 @@
 	<input type="hidden" asp-for="Group" />
 
 	<div class="row g-3 mb-4">
-		<div class="col-md-6 col-lg-4">
-			<label asp-for="Input.Name" class="form-label"></label>
+		<div class="col-md-6 col-lg-3">
+			<div class="admin-label-row"><label asp-for="Input.Name" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "name" )' /></div>
 			<input asp-for="Input.Name" class="form-control" data-crumb="{0}" data-crumb-empty="@Model.Heading" data-slug-source />
 			<span asp-validation-for="Input.Name"></span>
 			@if ( Model.Current is not null )
@@ -26,29 +27,33 @@
 				<div class="form-text">URL: @Model.PublicPathPrefix@Model.Current.Slug</div>
 			}
 		</div>
-		<div class="col-sm-6 col-md-3">
+		<div class="col-md-6 col-lg-3">
 			<div class="admin-label-row">
 				<label asp-for="Input.MediumName" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "name-medium" )' />
 				<button type="button" class="btn admin-help-btn" aria-label="About Medium Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by Find a Program, the Also for Juniors and Also for Adults &amp; Seniors price lists, and Page Not Found suggestions. Blank uses Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
 			</div>
 			<input asp-for="Input.MediumName" class="form-control" placeholder="@Model.Input.Name" />
 			<span asp-validation-for="Input.MediumName"></span>
 		</div>
-		<div class="col-sm-6 col-md-3 col-lg-2">
+		<div class="col-md-6 col-lg-3">
 			<div class="admin-label-row">
 				<label asp-for="Input.ShortName" class="form-label"></label>
+				<partial name="_UsageChip" model='Model.FieldUsage( "name-short" )' />
 				<button type="button" class="btn admin-help-btn" aria-label="About Short Name" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Used by Bookings on Full Schedule and Court Display. Blank uses Medium Name, then Name."><svg aria-hidden="true"><use href="#admin-i-help" /></svg></button>
 			</div>
 			<input asp-for="Input.ShortName" class="form-control" placeholder="@( Model.Input.MediumName ?? Model.Input.Name )" />
 			<span asp-validation-for="Input.ShortName"></span>
 		</div>
-		<div class="col-sm-6 col-lg-3">
-			<div class="form-label d-none d-lg-block" aria-hidden="true">&nbsp;</div>
-			<div class="form-control-plaintext">
-				<div class="form-check form-switch mb-0">
-					<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
-					<label asp-for="Input.Hidden" class="form-check-label"></label>
-				</div>
+		<div class="col-md-6 col-lg-3">
+			<div class="admin-label-row"><label asp-for="Input.Key" class="form-label"></label><partial name="_UsageChip" model="UsageChip.Key( Model.KeyUsedIn )" /></div>
+			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
+			<span asp-validation-for="Input.Key"></span>
+		</div>
+		<div class="col-12">
+			<div class="form-check form-switch mb-0">
+				<input asp-for="Input.Hidden" class="form-check-input" role="switch" />
+				<label asp-for="Input.Hidden" class="form-check-label"></label>
 			</div>
 		</div>
 		@if ( Model.Current is null )
@@ -68,35 +73,31 @@
 	<h2 class="h5 border-bottom pb-2">Cost and Membership</h2>
 	<div class="row g-3 mb-4">
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.Price" class="form-label"></label>
+			<div class="admin-label-row"><label asp-for="Input.Price" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "price" )' /></div>
 			<div class="input-group">
 				<span class="input-group-text">$</span>
-				<input asp-for="Input.Price" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" data-cost="price" />
+				<input asp-for="Input.Price" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
 			</div>
 			<div class="form-text">Members' price, or everyone's.</div>
 			<span asp-validation-for="Input.Price"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.PublicPrice" class="form-label"></label>
+			<div class="admin-label-row"><label asp-for="Input.PublicPrice" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "public-price" )' /></div>
 			<div class="input-group">
 				<span class="input-group-text">$</span>
-				<input asp-for="Input.PublicPrice" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" data-cost="public" />
+				<input asp-for="Input.PublicPrice" asp-format="{0:0.00}" type="text" inputmode="decimal" data-number="money" class="form-control" />
 			</div>
 			<div class="form-text">Only when the public pays more.</div>
 			<span asp-validation-for="Input.PublicPrice"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.PriceUnit" class="form-label"></label>
-			<input asp-for="Input.PriceUnit" class="form-control" placeholder="e.g. 9 Week Session" data-cost="unit" />
+			<div class="admin-label-row"><label asp-for="Input.PriceUnit" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "per" )' /></div>
+			<input asp-for="Input.PriceUnit" class="form-control" placeholder="e.g. 9 Week Session" />
 			<div class="form-text">Blank shows the price alone.</div>
 			<span asp-validation-for="Input.PriceUnit"></span>
 		</div>
 		<div class="col-sm-6 col-lg-3">
-			<div class="form-label">Shown As</div>
-			<div class="form-control-plaintext fw-semibold" data-cost-line>@ProgramCost.Line( Rtc.Web.Pages.Admin.Forms.FormValues.Cents( Model.Input.Price ), Rtc.Web.Pages.Admin.Forms.FormValues.Cents( Model.Input.PublicPrice ), Model.Input.PriceUnit )</div>
-		</div>
-		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.Membership" class="form-label"></label>
+			<div class="admin-label-row"><label asp-for="Input.Membership" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "membership" )' /></div>
 			<select asp-for="Input.Membership" class="form-select" data-picker>
 				<option value="@ProgramMembership.Required">Required</option>
 				<option value="@ProgramMembership.NotRequired">Not Required</option>
@@ -121,7 +122,7 @@
 		</div>
 	</div>
 
-	<div class="mb-4"><partial name="_ProgramText" model="@( new ProgramModel.TextBox( "Input_Lede", "Description", "Input.Lede", Model.Input.Lede, Model.LedePreview, 4 ) )" /></div>
+	<div class="mb-4"><partial name="_ProgramText" model="@( new ProgramModel.TextBox( "Input_Lede", "Description", "Input.Lede", Model.Input.Lede, Model.LedePreview, 4, Usage: Model.FieldUsage( "description" ) ) )" /></div>
 	<partial name="_ProgramText" model="@( new ProgramModel.TextBox( "Input_Notes", "Take Note List", "Input.Notes", Model.Input.Notes, Model.NotesPreview, 4, ProgramModel.ListHelp ) )" />
 
 	<partial name="_StepButtons" />

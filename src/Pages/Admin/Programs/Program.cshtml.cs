@@ -15,6 +15,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 	{
 		public const string NameRule = "Enter 1 to 100 characters, not used by another program here.";
 		public const string SlugRule = "Use 1 to 80 lowercase letters, numbers and dashes (like junior-development), not used by another program here.";
+		public const string KeyRule = DataValues.SiteKeyRule;
 		public const string PublicPriceRule = "Enter an amount from $0 to $10,000, more than Price, or leave it blank.";
 
 		[Required, StringLength( 100 ), Rule( NameRule )]
@@ -23,6 +24,9 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		/// <summary>Only when adding; a saved program's slug never changes.</summary>
 		[Rule( SlugRule ), Display( Name = "URL" )]
 		public string? Slug { get; set; }
+
+		[StringLength( 50 ), RegularExpression( DataValues.KeyPattern ), Rule( KeyRule ), Display( Name = "Data Value Key" )]
+		public string? Key { get; set; }
 
 		[StringLength( 50 ), Rule( "Use 50 characters or fewer, or leave it blank." ), Display( Name = "Medium Name" )]
 		public string? MediumName { get; set; }
@@ -70,6 +74,12 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 	public ProgramInput Input { get; set; } = new();
 
 	public override Step CurrentStep => Step.Details;
+	public IReadOnlyList<DataValues.UseLocation> KeyUsedIn { get; private set; } = [];
+	public DataKeyUsage? Usage { get; private set; }
+	private IReadOnlyList<DataValues.Use> uses = [];
+	private string? valuePrefix;
+
+	public UsageChip FieldUsage( string field ) => UsageChip.Value( field, uses, valuePrefix is null ? [] : [ valuePrefix + field ] );
 
 	public StaffText.Result LedePreview { get; private set; } = new( "", [] );
 
@@ -92,6 +102,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		{
 			Name = program.Name,
 			Slug = program.Slug,
+			Key = program.Key,
 			MediumName = program.MediumName,
 			ShortName = program.ShortName,
 			Price = Dollars( program.PriceCents ),
@@ -105,6 +116,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 			Notes = program.Notes
 		};
 
+		await LoadUsageAsync( program );
 		return PageWithForm();
 	}
 
@@ -117,6 +129,18 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		var siteId = await Db.Sites.Where( s => s.Code == SiteCode ).Select( s => s.Id ).SingleAsync();
 		var name = Input.Name?.Trim() ?? "";
 		var others = Db.SitePrograms.Where( p => p.SiteId == siteId && !p.IsDeleted && p.Id != Id );
+		var key = Text( Input.Key );
+		if ( program is not null ) await LoadUsageAsync( program );
+		if ( key != program?.Key )
+		{
+			if ( KeyUsedIn.Count > 0 ) AddError( nameof( Input.Key ), DataValues.KeyLockedNote( KeyUsedIn ) );
+			if ( key is not null && await others.AnyAsync( p => p.Key == key ) ) AddError( nameof( Input.Key ), ProgramInput.KeyRule );
+			if ( key is not null && await Db.PriceGroups.AnyAsync( g => g.SiteId == siteId && g.Key == "program" ) ) AddError( nameof( Input.Key ), "Change the Pro Shop group key 'program' before adding program keys." );
+			if ( valuePrefix is not null && StaffText.TokenNames( $"{Input.Lede}\n{Input.Notes}" ).Any( n => n.StartsWith( valuePrefix, StringComparison.OrdinalIgnoreCase ) ) )
+			{
+				AddError( nameof( Input.Key ), "The program text uses this key. Save the text without those references before changing it." );
+			}
+		}
 
 		if ( name.Length > 0 && await others.AnyAsync( p => p.Name == name ) )
 		{
@@ -166,6 +190,7 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		}
 
 		Apply( program );
+		program.Key = key;
 
 
 		if ( adding )
@@ -188,10 +213,6 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
-
-	public override SitePreview? SitePreview => Current is null
-		? null
-		: new( "Program Page Preview", Url.Page( "/Admin/Programs/Program", "SitePreview", new { site = SiteCode, id = Current.Id } )!, Post: true );
 
 	/// <summary>The program's public page with the Details as the form now reads; nothing is saved.</summary>
 	public async Task<IActionResult> OnPostSitePreviewAsync( [FromServices] SiteValuesCache valuesCache, [FromServices] TimeProvider time )
@@ -224,6 +245,16 @@ public sealed partial class ProgramModel( RtcDbContext db ) : ProgramStepModel( 
 		LedePreview = Render( Text( Input.Lede ) );
 		NotesPreview = Render( Text( Input.Notes ) );
 		return Page();
+	}
+
+	private async Task LoadUsageAsync( SiteProgram program )
+	{
+		valuePrefix = DataValues.ProgramPrefix( SiteCode, program.Key );
+		if ( valuePrefix is null ) return;
+
+		uses = await DataValues.LoadUsesAsync( Db );
+		KeyUsedIn = DataValues.UsedUnder( uses, valuePrefix );
+		Usage = await DataKeyUsage.LoadAsync( Db, uses, program.Name, [ valuePrefix ], Request.PathBase );
 	}
 
 	[GeneratedRegex( @"^[a-z0-9]+(-[a-z0-9]+)*$" )]

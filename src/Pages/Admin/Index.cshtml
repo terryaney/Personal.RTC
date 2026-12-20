@@ -36,10 +36,12 @@
 					{
 						var manageUrl = Url.Page( site.Page, new { site = site.Code } )!;
 						var checklist = Model.ChecklistFor( site.Code );
-						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null ? null
+						var start = Model.Starts.FirstOrDefault( s => s.SiteCode == site.Code );
+						IReadOnlyList<RowMenu.PostAction>? actions = site.Code == AdminSite.Club || checklist is not null || start is { Seasons.Count: > 0 } ? null
 							: [ new( "Seasonal Maintenance Mode", Url.Page( "/Admin/Maintenance/Index", "Enter", new { site = site.Code } )!, "admin-i-tools", $"Put {site.Name} in Seasonal Maintenance Mode? Its pages get a Checklist of what to update this season, starting with nothing ticked.", "Start Seasonal Maintenance?", "Start" ) ];
 						var hasReview = Model.Imports.FirstOrDefault( i => i.SiteCode == site.Code ) is { HasReview: true };
-						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null ? null
+						IReadOnlyList<RowMenu.DialogAction>? dialogs = checklist is null
+							? start is { Seasons.Count: > 0 } ? [ new( "Seasonal Maintenance Mode", start.ModalId, "admin-i-tools" ) ] : null
 							: hasReview
 								? [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ), new( "Review AI Processing Notes", checklist.ImportModalId, "admin-i-notes", Review: true ) ]
 								: [ new( "Leave Seasonal Maintenance Mode", checklist.LeaveModalId, "admin-i-tools" ), new( "AI Brochure Import", checklist.ImportModalId, "admin-i-ai" ) ];
@@ -97,6 +99,10 @@
 				</tbody>
 			</table>
 		</div>
+		@foreach ( var start in Model.Starts.Where( s => s.Seasons.Count > 0 ) )
+		{
+			<partial name="_StartMaintenance" model="start" />
+		}
 	</section>
 
 	<div class="col-12">

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Events;
+using Rtc.Web.Pages.Home;
 using Rtc.Web.Pages.Shared;
 using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
@@ -45,7 +46,7 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 	/// <summary>The saved occurrence's year, so the crumb names it.</summary>
 	public string CrumbTitle => Current?.FirstDate is { } first ? $"{first.Year}" : Heading;
 
-	public SitePreview SitePreview( IUrlHelper url ) => new( "Event Page Preview", HandlerUrl( url, "SitePreview" ), Post: true );
+	public SitePreview SitePreview( IUrlHelper url ) => new( "Event Preview", HandlerUrl( url, "SitePreview" ), Post: true, Choices: OccurrencePreview.Choices );
 
 	public string EventUrl( IUrlHelper url ) => url.Page( "/Admin/Events/Item", new { site = AdminSite.Club, id = EventId } )!;
 
@@ -120,11 +121,10 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 		return new JsonResult( new { html = result.Html, problems = result.Problems.Select( p => new { message = p.Message, blocks = p.Blocks } ) } );
 	}
 
-	/// <summary>The event's page for this date as the form now reads: the event's own when it's the latest date, else its year's.</summary>
-	public async Task<IActionResult> OnPostSitePreviewAsync()
+	public async Task<IActionResult> OnPostSitePreviewAsync( [FromQuery] OccurrencePreview.View view = OccurrencePreview.View.Details )
 	{
 		if ( !await LoadAsync() ) return NotFound();
-		if ( Occurrence.FirstDate is null ) return SitePreviewDocument.Nothing( this, "Enter the First Day to see this date's page." );
+		if ( Occurrence.FirstDate is not { } first ) return SitePreviewDocument.Nothing( this, "Enter the First Day to preview this occurrence." );
 
 		var edited = new EventOccurrence { Id = Current?.Id ?? 0, EventId = EventId };
 		Occurrence.ApplyTo( edited );
@@ -136,12 +136,43 @@ public sealed class OccurrenceModel( RtcDbContext db, MediaLibrary media, Brochu
 			edited.Image.Focus = Occurrence.Crop;
 		}
 
-		var today = ClubTime.Today( time );
+		var last = edited.LastDate is { } end && end >= first ? end : first;
+		var before = first > DateOnly.MinValue ? first.AddDays( -1 ) : first;
+		var after = last < DateOnly.MaxValue ? last.AddDays( 1 ) : last;
+		var today = view switch
+		{
+			OccurrencePreview.View.ComingUp or OccurrencePreview.View.Tomorrow or OccurrencePreview.View.ThisWeek => before,
+			OccurrencePreview.View.Today or OccurrencePreview.View.HavingABlast => first,
+			OccurrencePreview.View.EarlierThisYear or OccurrencePreview.View.HadABlast => after,
+			OccurrencePreview.View.Details when edited.ClosingSummary is not null => after,
+			_ => ClubTime.Today( time )
+		};
 		var values = valuesCache.Get( db );
-		var all = await EventList.LoadAsync( db, values, Request.PathBase, today, edited );
-		var date = all.Single( d => d.Occurrence == edited );
+		string pathBase = Request.PathBase;
+		var dates = await EventList.LoadAsync( db, values, pathBase, today, edited, showEditedGallery: view != OccurrencePreview.View.Today );
+		var date = dates.Single( d => d.Occurrence == edited );
+		if ( view == OccurrencePreview.View.HavingABlast && date.Photos.Count == 0 )
+		{
+			return SitePreviewDocument.Nothing( this, "Add a gallery photo to preview We're Having a Blast!" );
+		}
+		if ( view == OccurrencePreview.View.HadABlast && date.Photos.Count == 0 && date.SummaryHtml.Length == 0 )
+		{
+			return SitePreviewDocument.Nothing( this, "Add gallery photos or enter a closing summary to preview We Had a Blast!" );
+		}
 
-		return SitePreviewDocument.Result( this, "Public/_EventPage", EventPage.For( all, date, values, Request.PathBase, today ) );
+		object content = view switch
+		{
+			OccurrencePreview.View.ComingUp => new[] { EventTile.For( date, today ) },
+			OccurrencePreview.View.EarlierThisYear => new[] { EventAlbum.For( date, Random.Shared ) },
+			OccurrencePreview.View.ThisWeek => new ThisWeek.Day( first, false, [ ThisWeek.EventItem( date ) ] ),
+			OccurrencePreview.View.Tomorrow => ThisWeek.TomorrowOf( date, today ),
+			OccurrencePreview.View.Today or OccurrencePreview.View.HavingABlast => ThisWeek.TodayOf( date, today ),
+			OccurrencePreview.View.HadABlast => ThisWeek.RecapOf( date ),
+			_ => EventBand.ForEvent( date, today )
+		};
+		var detailsText = view == OccurrencePreview.View.Details && date.SummaryHtml.Length == 0
+			? StaffText.Render( edited.Body, values.Texts( date.Event.Site?.Code ), false, pathBase ).Html : "";
+		return SitePreviewDocument.Result( this, "/Pages/Admin/Events/_OccurrencePreview.cshtml", new OccurrencePreview( view, date, content, detailsText ) );
 	}
 
 	private StaffText.Result Render( string? body ) =>

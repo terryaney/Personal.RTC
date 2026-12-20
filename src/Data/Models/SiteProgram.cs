@@ -14,6 +14,7 @@ public class SiteProgram
 	/// <summary>The public page's URL segment; unique within the site's programs that aren't deleted.</summary>
 	public required string Slug { get; set; }
 	public required string Name { get; set; }
+	public string? Key { get; set; }
 	public string? MediumName { get; set; }
 	public string? ShortName { get; set; }
 	public string? Lede { get; set; }
@@ -70,6 +71,7 @@ public record ProgramLevel
 {
 	/// <summary>"L3": links weekly hours cells and bookings to the level; never changes once the level is saved.</summary>
 	public required string Key { get; init; }
+	public string? DataValueKey { get; init; }
 	public required string Name { get; init; }
 	public string? MediumName { get; init; }
 	public string? ShortName { get; init; }

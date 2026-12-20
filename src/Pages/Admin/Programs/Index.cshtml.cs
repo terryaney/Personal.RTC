@@ -32,7 +32,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
 	/// <param name="Sessions">"7 · Aug 31, 2026 - May 22, 2027", or "3 schedules · …".</param>
 	/// <param name="Warnings">The callout under the row: what keeps it incomplete, and schedules with no class times.</param>
-	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, IReadOnlyList<ScheduleOption> Schedules );
+	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, IReadOnlyList<ScheduleOption> Schedules, IReadOnlyList<DataValues.UseLocation> UsedIn );
 	/// <param name="Sessions">Every session, past ones marked Complete; one with a null index for a schedule without sessions.</param>
 	public sealed record ScheduleOption( string Key, string Name, IReadOnlyList<SessionOption> Sessions );
 	/// <param name="Index">The session's place in its schedule's list; null for a schedule without sessions, which picks From and Through.</param>
@@ -360,6 +360,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			bookings = ( await AutoSchedule.LoadBookingsAsync( AutoSchedule.ClassBookings( db, site.Id ).Where( b => b.Date >= AutoScheduleToday ) ) ).ToLookup( b => b.ProgramId );
 		}
 
+		uses = await DataValues.LoadUsesAsync( db );
 		Groups =
 		[
 			.. Enum.GetValues<ProgramGroup>()
@@ -372,12 +373,11 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 						warnings = [ .. warnings, "Schedule Session is disabled for some classes because their levels don't form a continuous block starting and ending on the hour or half-hour. Contact support for more information." ];
 					}
 					return new ProgramRow( program.Id, program.Name, program.Active, ProgramChecks.IsComplete( program ), ProgramCost.Line( program ), SessionsText( program ),
-						warnings, options );
+						warnings, options, DataValues.UsedUnder( uses, DataValues.ProgramPrefix( SiteCode, program.Key ) ) );
 				} ) ] ) )
 				.Where( g => g.Item2.Count > 0 )
 		];
 
-		uses = await DataValues.LoadUsesAsync( db );
 		Usage = await DataKeyUsage.LoadAsync( db, uses, Title,
 			[ $"{SiteCode}.site.programs-start", $"{SiteCode}.site.registration-opens", $"{SiteCode}.site.registration-closes" ],
 			Request.PathBase

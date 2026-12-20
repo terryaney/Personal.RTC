@@ -1,0 +1,24 @@
+@using Rtc.Web.Pages.Events
+@using Rtc.Web.Pages.Home
+@model (ThisWeek.Day Day, string Label)
+<li>
+	<div class="d"><b>@Model.Day.Date.Day</b><span>@Model.Label</span></div>
+	<div>
+		@foreach ( var item in Model.Day.Items )
+		{
+			var detail = item.Times.Count > 0
+				? string.Join( ", ", item.Times.Select( t => ThisWeek.Short( t.Start ) ) ) + ( item.Note is null ? "" : $" · {item.Note}" )
+				: item.Detail?.Replace( "-", "⁠-⁠" );
+			<p class="@( item.Kind == ThisWeek.ItemKind.Plain ? null : $"is-{item.Kind.ToString().ToLowerInvariant()}" )">
+				<strong>@if ( item.Kind == ThisWeek.ItemKind.Event ) {@EventThemeArt.IconOrBall( item.Theme )}
+				else if ( item.Kind == ThisWeek.ItemKind.Closure ) {<span class="rtc-week-cal" aria-hidden="true"><svg><use href="#rtc-i-calendar" /></svg></span>}@item.Title</strong>
+				@if ( detail is not null ) {<small>@detail</small>}
+				@if ( item.Path is not null ) {<a class="rtc-week-link" href="@Url.Content( item.Path )">Details</a>}
+			</p>
+		}
+		@if ( Model.Day.Items.Count == 0 )
+		{
+			<p class="is-empty">Nothing scheduled</p>
+		}
+	</div>
+</li>

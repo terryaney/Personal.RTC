@@ -5,36 +5,44 @@
 	ViewData[ PublicPage.ViewDataKey ] = PublicPage.Area( Model.SiteCode );
 	ViewData[ Crumb.TitleViewDataKey ] = Model.CrumbTitle;
 	ViewData[ "CancelUrl" ] = Url.Page( "/Admin/Seasons/Index", new { site = Model.SiteCode } );
+	ViewData[ PanelButton.UsageViewData ] = Model.Usage;
 }
 
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )">
 	<div class="row g-3 mb-4">
-		<div class="col-md-6">
+		<div class="col-md-6 col-lg-3">
 			<label asp-for="Input.Name" class="form-label"></label>
 			<input asp-for="Input.Name" class="form-control" placeholder="e.g. Fall-Spring, Summer" data-crumb="{0}" data-crumb-empty="@Model.Heading" />
 			<span asp-validation-for="Input.Name"></span>
 		</div>
-		<div class="col-md-6"></div>
-		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.FirstDate" class="form-label"></label>
+		<div class="col-md-6 col-lg-3">
+			<div class="admin-label-row"><label asp-for="Input.FirstDate" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "first-day" )' /></div>
 			<input asp-for="Input.FirstDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
 			<span asp-validation-for="Input.FirstDate"></span>
 		</div>
-		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.LastDate" class="form-label"></label>
+		<div class="col-md-6 col-lg-3">
+			<div class="admin-label-row"><label asp-for="Input.LastDate" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "last-day" )' /></div>
 			<input asp-for="Input.LastDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
 			<span asp-validation-for="Input.LastDate"></span>
 		</div>
-		<div class="col-sm-6 col-lg-3">
-			<label asp-for="Input.BallMachines" class="form-label"></label>
-			<input asp-for="Input.BallMachines" type="text" inputmode="numeric" data-number="whole" class="form-control" />
-			<span asp-validation-for="Input.BallMachines"></span>
+		<div class="col-md-6 col-lg-3">
+			<div class="admin-label-row">
+				<label asp-for="Input.Key" class="form-label"></label>
+				<partial name="_UsageChip" model="UsageChip.Key( Model.KeyUsedIn )" />
+			</div>
+			<input asp-for="Input.Key" class="form-control" autocapitalize="off" spellcheck="false" />
+			<span asp-validation-for="Input.Key"></span>
 		</div>
-		<div class="col-12">
-			<label asp-for="Input.Note" class="form-label"></label>
+		<div class="col-md-9">
+			<div class="admin-label-row"><label asp-for="Input.Note" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "note" )' /></div>
 			<input asp-for="Input.Note" class="form-control" placeholder="e.g. Closed Sundays in July for court resurfacing" />
 			<div class="form-text">Shown under this season in the site page's hours, for anything the hours can't say.</div>
 			<span asp-validation-for="Input.Note"></span>
+		</div>
+		<div class="col-md-3">
+			<div class="admin-label-row"><label asp-for="Input.BallMachines" class="form-label"></label><partial name="_UsageChip" model='Model.FieldUsage( "ball-machines" )' /></div>
+			<input asp-for="Input.BallMachines" type="text" inputmode="numeric" data-number="whole" class="form-control" />
+			<span asp-validation-for="Input.BallMachines"></span>
 		</div>
 	</div>
 

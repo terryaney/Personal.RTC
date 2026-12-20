@@ -25,19 +25,53 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 
 	public IActionResult OnGet() => NotFound();
 
-	public async Task<IActionResult> OnPostEnterAsync()
+	/// <param name="newSeasons">By the id of the ended season to copy: the copy's dates.</param>
+	public async Task<IActionResult> OnPostEnterAsync( Dictionary<int, NewSeasons.Input>? newSeasons )
 	{
 		var site = await LoadSiteAsync();
+		var added = new List<string>();
 
 		if ( site.MaintenanceStartedAt is null )
 		{
+			newSeasons ??= [];
+			var seasons = await db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site.Id ).ToListAsync();
+			if ( NewSeasons.Problem( seasons, newSeasons ) is { } problem )
+			{
+				TempData[ "Error" ] = $"{site.Name} didn't start Seasonal Maintenance. {problem}";
+				return RedirectToPage( "/Admin/Index" );
+			}
+
 			await drafts.CreateAsync( site.Code );
+
+			if ( newSeasons.Count > 0 )
+			{
+				await using var draft = drafts.OpenDraft( site.Code );
+				var ids = newSeasons.Keys.ToList();
+				var hours = await draft.SeasonHours.AsNoTracking().Where( h => ids.Contains( h.SeasonId ) ).ToListAsync();
+
+				foreach ( var source in seasons.Where( s => newSeasons.ContainsKey( s.Id ) ).OrderBy( s => newSeasons[ s.Id ].FirstDate ) )
+				{
+					var copy = new SiteSeason
+					{
+						SiteId = site.Id, Name = source.Name, Key = source.Key, BallMachineCount = source.BallMachineCount, Note = source.Note,
+						FirstDate = newSeasons[ source.Id ].FirstDate!.Value, LastDate = newSeasons[ source.Id ].LastDate!.Value
+					};
+					draft.SiteSeasons.Add( copy );
+					draft.SeasonHours.AddRange( hours.Where( h => h.SeasonId == source.Id ).Select( h => new SeasonHours { Season = copy, Weekday = h.Weekday, Opens = h.Opens, Closes = h.Closes } ) );
+					added.Add( $"{copy.Name} ({copy.FirstDate:MMM d, yyyy}-{copy.LastDate:MMM d, yyyy})" );
+				}
+
+				await draft.SaveChangesAsync();
+			}
+
 			site.MaintenanceStartedAt = ClubTime.Now( time );
 			await db.MaintenanceChecks.Where( c => c.SiteId == site.Id ).ExecuteDeleteAsync();
 			await db.SaveChangesAsync();
 		}
 
-		TempData[ "Message" ] = $"{site.Name} is in Seasonal Maintenance Mode. Its Checklist is on the {site.Name} dashboard.";
+		TempData[ "Message" ] = added.Count == 0
+			? $"{site.Name} is in Seasonal Maintenance Mode. Its Checklist is on the {site.Name} dashboard."
+			: $"{site.Name} is in Seasonal Maintenance Mode with new seasons: {string.Join( "; ", added )}. Its Checklist is on the {site.Name} dashboard.";
 
 		return RedirectToPage( "/Admin/Index" );
 	}

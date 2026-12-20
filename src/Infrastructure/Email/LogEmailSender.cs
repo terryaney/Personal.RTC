@@ -22,7 +22,7 @@ public sealed partial class LogEmailSender( ILogger<LogEmailSender> logger, IHos
 		return Task.CompletedTask;
 	}
 
-	[LoggerMessage( Level = LogLevel.Debug, Message = "Email not sent (no provider yet) to {to}, bcc {bcc}" )]
+	[LoggerMessage( Level = LogLevel.Warning, Message = "Email not sent (no provider yet) to {to}, bcc {bcc}" )]
 	private partial void LogEmailNotSent( string to, string bcc );
 
 	[LoggerMessage( Level = LogLevel.Debug, Message = "Development email to {to}: {subject}\n{body}" )]

@@ -1,0 +1,11 @@
+@model (Rtc.Web.Pages.Pros.ProProfile Profile, IReadOnlyList<Rtc.Web.Pages.Pros.ProBio.Section> Sections)
+<partial name="Public/_ProProfile" model="Model.Profile" />
+
+@if ( Model.Sections.Count > 0 )
+{
+	<div class="rtc-section">
+		<div class="container">
+			<partial name="Public/_BioSections" model="Model.Sections" />
+		</div>
+	</div>
+}

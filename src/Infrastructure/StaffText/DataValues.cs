@@ -8,7 +8,24 @@ namespace Rtc.Web.Infrastructure;
 public static class DataValues
 {
 	/// <summary>The list names a price group's Data Value Key can't take.</summary>
-	public static readonly IReadOnlyList<string> ReservedGroupKeys = [ "dues", "rates", "site", AdminSite.Indoor, AdminSite.Outdoor ];
+	public static readonly IReadOnlyList<string> ReservedGroupKeys = [ "dues", "rates", "site", "season", "program", AdminSite.Indoor, AdminSite.Outdoor ];
+
+	public const string KeyPattern = "^[a-z0-9]+(-[a-z0-9]+)*$";
+	public const string KeyChars = "Use up to 50 lowercase letters, numbers and hyphens";
+	public const string SiteKeyRule = $"{KeyChars}, unique to this site, or leave it blank.";
+
+	public static string? SeasonPrefix( string site, string? key ) => key is null ? null : $"{site}.season.{key}.";
+
+	/// <returns>The season each key names: the one covering <paramref name="today"/>, else the next to start, else the last to end.</returns>
+	public static IEnumerable<SiteSeason> ByKey( IEnumerable<SiteSeason> seasons, DateOnly today ) =>
+		seasons.Where( s => s.Key is not null )
+			.GroupBy( s => s.Key )
+			.Select( g => g.FirstOrDefault( s => s.FirstDate <= today && s.LastDate >= today )
+				?? g.Where( s => s.FirstDate > today ).MinBy( s => s.FirstDate )
+				?? g.MaxBy( s => s.LastDate )! )
+			.OrderBy( s => s.FirstDate );
+	public static string? ProgramPrefix( string site, string? key ) => key is null ? null : $"{site}.program.{key}.";
+	public static string? LevelPrefix( string? programPrefix, string? key ) => programPrefix is null || key is null ? null : $"{programPrefix}level.{key}.";
 
 	public enum ValueKind { Text, Money, Percent, Date, Number }
 
@@ -47,7 +64,10 @@ public static class DataValues
 	{
 		var today = ClubTime.Today( TimeProvider.System );
 		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
-		var seasons = await db.SiteSeasons.AsNoTracking().Where( s => s.LastDate >= today ).OrderBy( s => s.FirstDate ).ToListAsync();
+		var seasons = await db.SiteSeasons.AsNoTracking().Where( s => s.Key != null || s.LastDate >= today ).OrderBy( s => s.FirstDate ).ToListAsync();
+		var programs = await db.SitePrograms.AsNoTracking().Where( p => !p.IsDeleted && p.Key != null ).OrderBy( p => p.Group ).ThenBy( p => p.Sort )
+			.Select( p => new { p.SiteId, p.Key, p.Name, p.MediumName, p.ShortName, p.Lede, p.PriceCents, p.PublicPriceCents, p.PriceUnit, p.Membership, p.Levels } )
+			.ToListAsync();
 		var dues = await db.MembershipDues.AsNoTracking().Where( d => d.Key != null ).OrderBy( d => d.Sort ).ToListAsync();
 		var rates = await db.CourtRates.AsNoTracking().Where( r => !r.IsDeleted && r.Key != null ).OrderBy( r => r.Sort ).ToListAsync();
 		var groups = await db.PriceGroups.AsNoTracking().Where( g => g.Key != null ).OrderBy( g => g.Code != null ).ThenBy( g => g.Sort ).ToListAsync();
@@ -58,6 +78,7 @@ public static class DataValues
 		void AddText( string name, string group, string label, string? text ) => values.Add( new( name, group, label, text, ValueKind.Text, text ) );
 		void AddMoney( string name, string group, string label, int? cents ) => values.Add( new( name, group, label, Money( cents ), ValueKind.Money, cents / 100m ) );
 		void AddDate( string name, string group, string label, DateOnly? date ) => values.Add( new( name, group, label, Date( date ), ValueKind.Date, date ) );
+		void AddNumber( string name, string group, string label, int? number ) => values.Add( new( name, group, label, number?.ToString( CultureInfo.InvariantCulture ), ValueKind.Number, number ) );
 
 		foreach ( var site in sites )
 		{
@@ -84,9 +105,44 @@ public static class DataValues
 				site.MaxActivePublicBookings.ToString( CultureInfo.InvariantCulture ), ValueKind.Number, site.MaxActivePublicBookings
 			) );
 
-			var machines = seasons.FirstOrDefault( s => s.SiteId == site.Id )?.BallMachineCount;
-			values.Add( new( $"{prefix}ball-machines", heading, "Ball Machines", machines?.ToString( CultureInfo.InvariantCulture ), ValueKind.Number, machines ) );
+			var siteSeasons = seasons.Where( s => s.SiteId == site.Id ).ToList();
+			var currentSeason = siteSeasons.LastOrDefault( s => s.FirstDate <= today && s.LastDate >= today )
+				?? siteSeasons.FirstOrDefault( s => s.FirstDate > today );
+			AddNumber( $"{prefix}ball-machines", heading, "Ball Machines", currentSeason?.BallMachineCount );
 			AddText( $"{prefix}phone", heading, "Phone", site.Phone );
+
+			foreach ( var season in ByKey( siteSeasons, today ) )
+			{
+				var name = SeasonPrefix( site.Code, season.Key )!;
+				var group = $"{place} Seasons";
+				AddDate( $"{name}first-day", group, $"{season.Name} · First Day", season.FirstDate );
+				AddDate( $"{name}last-day", group, $"{season.Name} · Last Day", season.LastDate );
+				AddNumber( $"{name}ball-machines", group, $"{season.Name} · Ball Machines", season.BallMachineCount );
+				AddText( $"{name}note", group, $"{season.Name} · Note", season.Note );
+			}
+
+			foreach ( var program in programs.Where( p => p.SiteId == site.Id ) )
+			{
+				var name = ProgramPrefix( site.Code, program.Key )!;
+				var group = $"{place} › {program.Name}";
+				AddMoney( $"{name}price", group, "Price", program.PriceCents );
+				AddMoney( $"{name}public-price", group, "Public Price", program.PublicPriceCents );
+				AddText( $"{name}per", group, "Per", program.PriceUnit );
+				AddText( $"{name}membership", group, "Membership", program.Membership == ProgramMembership.Required ? "Required" : "Not Required" );
+				AddText( $"{name}name", group, "Name", program.Name );
+				AddText( $"{name}name-medium", group, "Medium Name", program.MediumName );
+				AddText( $"{name}name-short", group, "Short Name", program.ShortName );
+				AddText( $"{name}description", group, "Description", program.Lede );
+
+				foreach ( var level in program.Levels )
+				{
+					if ( LevelPrefix( name, level.DataValueKey ) is not { } levelName ) continue;
+					AddText( $"{levelName}name", group, $"{level.Name} · Name", level.Name );
+					AddText( $"{levelName}name-medium", group, $"{level.Name} · Medium Name", level.MediumName );
+					AddText( $"{levelName}name-short", group, $"{level.Name} · Short Name", level.ShortName );
+					AddText( $"{levelName}description", group, $"{level.Name} · Description", level.Description );
+				}
+			}
 
 			foreach ( var due in dues.Where( d => d.SiteId == site.Id ) )
 			{
@@ -168,8 +224,8 @@ public static class DataValues
 			.Select( u => new { u.Id, Title = u.EventOccurrence != null ? u.EventOccurrence.Event.Title : u.Title, Body = u.Body! } )
 			.ToListAsync();
 		var events = await db.EventOccurrences.AsNoTracking()
-			.Where( o => !o.Event.IsDeleted && o.Body != null && o.Body != "" )
-			.Select( o => new { o.Id, o.Event.Title, o.FirstDate, o.LastDate, Body = o.Body! } )
+			.Where( o => !o.Event.IsDeleted && ( o.Body != null || o.ClosingSummary != null ) )
+			.Select( o => new { o.Id, o.Event.Title, o.FirstDate, o.LastDate, o.Body, o.ClosingSummary } )
 			.ToListAsync();
 		var pros = await db.Pros.AsNoTracking()
 			.Where( p => p.Bio != null && p.Bio != "" )
@@ -205,9 +261,11 @@ public static class DataValues
 			.. events.SelectMany( e =>
 			{
 				var dates = Pages.Admin.Events.EventDates.Text( e.FirstDate, e.LastDate );
-				var location = new UseLocation( $"occurrence:{e.Id}", EventKind, dates == "" ? e.Title : $"{e.Title} · {dates}", null, e.Body, null );
-
-				return StaffText.TokenNames( e.Body ).Distinct().Select( name => new Use( name, location ) );
+				var title = dates == "" ? e.Title : $"{e.Title} · {dates}";
+				var body = new UseLocation( $"occurrence:{e.Id}", EventKind, title, null, e.Body, null );
+				var summary = new UseLocation( $"occurrence:{e.Id}:summary", EventKind, title, "Closing Summary", e.ClosingSummary, null );
+				return StaffText.TokenNames( e.Body ).Distinct().Select( name => new Use( name, body ) )
+					.Concat( StaffText.TokenNames( e.ClosingSummary ).Distinct().Select( name => new Use( name, summary ) ) );
 			} ),
 			.. pros.SelectMany( p =>
 			{
@@ -344,6 +402,10 @@ public static class DataValues
 				return $"{await SiteCodeAsync( due.SiteId )}.dues.{key}.";
 			case CourtRate { Key: { } key } rate:
 				return $"{await SiteCodeAsync( rate.SiteId )}.rates.{key}.";
+			case SiteSeason { Key: { } key } season:
+				return SeasonPrefix( await SiteCodeAsync( season.SiteId ), key );
+			case SiteProgram { Key: { } key } program:
+				return ProgramPrefix( await SiteCodeAsync( program.SiteId ), key );
 			case PriceGroup { Key: { } key } group:
 				return $"{await SiteCodeAsync( group.SiteId )}.{key}.";
 			case PriceItem { Key: { } key } item:

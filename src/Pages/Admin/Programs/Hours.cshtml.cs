@@ -95,21 +95,8 @@ public sealed class HoursModel( RtcDbContext db ) : ProgramStepModel( db )
 
 		if ( !ModelState.IsValid ) return Page();
 
-		var levelKeys = program.Levels.Select( l => l.Key ).ToHashSet();
 		var wasComplete = ProgramChecks.IsComplete( program );
-		var specialKeys = program.Schedules.SelectMany( s => s.Hours ).Select( r => r.Key ).OfType<string>().ToHashSet();
-		program.Schedules = [ .. program.Schedules.Select( ( s, i ) => s with
-		{
-			Hours = [ .. HoursRow.InOrder( Input.Schedules[ i ].Rows.Select( r => new HoursRow
-			{
-				Key = !r.Special ? null : r.Key is not null && specialKeys.Remove( r.Key ) ? r.Key : program.NewSpecialKey(),
-				Label = r.Special ? r.Label!.Trim() : null,
-				Days = [ .. r.Days.Distinct().OrderBy( d => ( (int)d + 6 ) % 7 ) ],
-				Cells = [ .. r.Cells
-					.Where( c => c.LevelKey is not null && levelKeys.Contains( c.LevelKey ) && c.Times.Count > 0 )
-					.Select( c => new HoursCell { LevelKey = c.LevelKey!, Times = [ .. c.Times.Select( t => new TimeRange { Start = t.Start!.Value, End = t.End!.Value } ).OrderBy( t => t.Start ) ] } ) ]
-			} ) ) ]
-		} ) ];
+		Apply( program );
 
 		if ( Enable )
 		{
@@ -123,6 +110,43 @@ public sealed class HoursModel( RtcDbContext db ) : ProgramStepModel( db )
 				: $"Saved {program.Name}'s weekly hours." );
 
 		return Continue( program );
+	}
+
+	/// <summary>The program's public page with the weekly hours as the form now reads, leaving out part-entered times; nothing is saved.</summary>
+	public async Task<IActionResult> OnPostSitePreviewAsync( [FromServices] SiteValuesCache valuesCache, [FromServices] TimeProvider time )
+	{
+		if ( await LoadAsync() is not { } program ) return NotFound();
+
+		if ( Input.Schedules.Select( s => s.Index ).SequenceEqual( Enumerable.Range( 0, program.Schedules.Count ) ) )
+		{
+			Apply( program );
+		}
+
+		return await SitePreviewAsync( program, valuesCache, time );
+	}
+
+	/// <remarks>Drops a row with no days and any time not ending after it starts, which only a preview posts.</remarks>
+	private void Apply( SiteProgram program )
+	{
+		var levelKeys = program.Levels.Select( l => l.Key ).ToHashSet();
+		var specialKeys = program.Schedules.SelectMany( s => s.Hours ).Select( r => r.Key ).OfType<string>().ToHashSet();
+		program.Schedules = [ .. program.Schedules.Select( ( s, i ) => s with
+		{
+			Hours = [ .. HoursRow.InOrder( Input.Schedules[ i ].Rows.Where( r => r.Days.Count > 0 ).Select( r => new HoursRow
+			{
+				Key = !r.Special ? null : r.Key is not null && specialKeys.Remove( r.Key ) ? r.Key : program.NewSpecialKey(),
+				Label = r.Special ? r.Label?.Trim() ?? "" : null,
+				Days = [ .. r.Days.Distinct().OrderBy( d => ( (int)d + 6 ) % 7 ) ],
+				Cells = [ .. r.Cells
+					.Where( c => c.LevelKey is not null && levelKeys.Contains( c.LevelKey ) )
+					.Select( c => new HoursCell
+					{
+						LevelKey = c.LevelKey!,
+						Times = [ .. c.Times.Where( t => t.Start is { } start && t.End is { } end && end > start ).Select( t => new TimeRange { Start = t.Start!.Value, End = t.End!.Value } ).OrderBy( t => t.Start ) ]
+					} )
+					.Where( c => c.Times.Count > 0 ) ]
+			} ) ) ]
+		} ) ];
 	}
 
 	/// <summary>The levels (the grid's columns) and every schedule's rows, as posted or as saved.</summary>
