@@ -38,8 +38,8 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 	public string DownloadLabel => $"Download {Views.Single( v => v.Value == SelectedView ).Label} CSV";
 	public string DownloadUrl => Url.Page( "/Admin/Members/Index", "Csv", new { site = AdminSite.Club, view = SelectedView, sort = SelectedSort, dir = SelectedDirection } )!;
 	public string ReturnUrl => PageUrl( PageNumber );
-	public bool FullMembership => PresentationSettings.FullMembership( HttpContext );
-	public bool MergeSupport => PresentationSettings.MergeSupport( HttpContext );
+	public bool FullMembership => MemberFeatures.FullMembership;
+	public bool MergeSupport => MemberFeatures.MergeSupport;
 	public static string CreatedLabel( DateTime createdAt ) => createdAt == default ? "" : createdAt.ToString( "MMM d, yyyy", CultureInfo.InvariantCulture );
 	public string MembershipLabel( Data.Membership? membership ) => membership is null ? "Guest" : FullMembership ? membership.MembershipDue.Label : "Member";
 

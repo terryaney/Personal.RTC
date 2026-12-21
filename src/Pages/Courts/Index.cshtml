@@ -16,8 +16,6 @@
 	ViewData[ "Description" ] = $"Open court times at the {PublicLayout.ClubName} {site.Name}, today and the coming month.";
 	ViewData[ PublicLayout.NavViewData ] = PublicLayout.Nav.Courts;
 	ViewData[ PublicLayout.EditViewData ] = new PublicLayout.EditLink( $"{site.ShortName} Booking Details", Url.Page( "/Admin/BookingDetails/Index", new { site = site.Code } )! );
-	ViewData[ PublicLayout.CourtClosureViewData ] = Model.CanCloseNow ? "Close Now" : Model.CanReopen ? "Reopen" : null;
-	ViewData[ PublicLayout.RainPlanDemoViewData ] = !Model.Staff || !Model.IsToday || site.Code != Rtc.Web.Pages.Admin.AdminSite.Indoor ? null : Model.RainPlanOn ? "EndRainPlan" : "RainPlan";
 }
 
 <section class="rtc-courts @( Model.Staff ? "is-staff" : null )" aria-label="Court availability">
@@ -140,8 +138,4 @@
 @if ( Model.Member is { SiteMember: true } )
 {
 	<partial name="_AttendDialog" model="site.Code" />
-}
-@if ( Model.CanCloseNow || Model.CanReopen )
-{
-	<partial name="_CloseNowDialog" model="Model" />
 }

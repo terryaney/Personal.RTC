@@ -97,12 +97,6 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <summary>Staff only: the day's bookings a closure left outside open hours; empty for the public.</summary>
 	public IReadOnlyList<ClosingNotices.Item> Closings { get; private set; } = [];
 
-	/// <summary>Staff on today, with open time left: the staff bar offers Close Now.</summary>
-	public bool CanCloseNow { get; private set; }
-
-	/// <summary>Staff on today, after Close Now: the staff bar offers Reopen.</summary>
-	public bool CanReopen { get; private set; }
-
 	/// <returns>This page for the same site and day, with <paramref name="view"/>; app-relative.</returns>
 	public string PathFor( string siteCode, string? view ) => WeekStrip.Path( siteCode, Date, Today, view );
 
@@ -336,9 +330,6 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <summary>The Rain Plan flyer in Media's Misc folder, shown in Home's Rain Plan box.</summary>
 	public const string RainPlanImage = "RainPlan.Thumb.jpg";
 
-	/// <summary>Demo only: today's Rain Plan closure is saved, so the staff menu offers End Rain Plan.</summary>
-	public bool RainPlanOn { get; private set; }
-
 	/// <summary>Demo only (RTC-11 "Rain plan"): closes Outdoor 8am-12pm today with the rain reason, then shows Home.</summary>
 	public async Task<IActionResult> OnPostRainPlanAsync( string site )
 	{
@@ -453,12 +444,6 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 			Closings = await ClosingNotices.ListAsync( db, row.Id, chosen );
 		}
 
-		if ( Staff && IsToday )
-		{
-			CanReopen = await CloseNow.IsClosedAsync( db, row.Id, today );
-			CanCloseNow = !CanReopen && day.Hours.Ranges.Any( r => r.Closes > TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( BookingDialog.CurrentSlot( now ) ) ) );
-			RainPlanOn = row.Code == Admin.AdminSite.Indoor && await RainPlanQuery( db, today ).AnyAsync();
-		}
 		Week = WeekStrip.For( row.Code, chosen, today, Staff, View );
 
 		return true;

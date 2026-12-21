@@ -364,7 +364,7 @@ internal static class AutoSchedule
 	private static DateOnly FirstDay( WeeklyTime time, DateTime now ) =>
 		DateOnly.FromDateTime( Minutes( time.Start ) < BookingDialog.CurrentSlot( now ) ? now.AddDays( 1 ) : now );
 
-	private static List<DateOnly> Dates( IEnumerable<ProgramSession> sessions, DayOfWeek day, DateOnly today )
+	internal static List<DateOnly> Dates( IEnumerable<ProgramSession> sessions, DayOfWeek day, DateOnly today )
 	{
 		var dates = new SortedSet<DateOnly>();
 		foreach ( var session in sessions )

@@ -1,0 +1,172 @@
+@page "/admin/{site:adminclub}/reports/program-courts"
+@model Rtc.Web.Pages.Admin.Reports.ProgramCourtsModel
+@using Rtc.Web.Pages.Admin.Reports
+@using Rtc.Web.Pages.Programs
+@{
+	ViewData[ "Title" ] = ProgramCourtsModel.Title;
+}
+
+<p class="small text-body-secondary">Courts are shown for the next class at each time.</p>
+@if ( Model.Sessions.Count == 0 )
+{
+	<p>No current or upcoming program sessions.</p>
+}
+@foreach ( var site in Model.Sessions.GroupBy( s => ( s.SiteCode, s.SiteName ) ) )
+{
+	<section class="mb-4">
+		<h2 class="h4 mb-3">@site.Key.SiteName</h2>
+		@foreach ( var program in site.GroupBy( s => ( s.ProgramId, s.Program ) ) )
+		{
+			var scheduled = program.Any( s => s.HasAssignments );
+			var hasUpcoming = program.Any( s => s.Week.Count > 0 );
+			var showTables = scheduled || ( hasUpcoming && site.Key.SiteCode == AdminSite.Indoor );
+			<section class="mb-3" aria-labelledby="court-program-@program.Key.ProgramId">
+				<h3 class="h6 mb-2" id="court-program-@program.Key.ProgramId">
+					<a asp-page="/Admin/Programs/Program" asp-route-site="@site.Key.SiteCode" asp-route-id="@program.Key.ProgramId">@program.Key.Program</a>
+					@if ( !showTables )
+					{
+						@if ( hasUpcoming )
+						{
+							<span class="badge text-bg-danger ms-2" title="Not scheduled yet"><span aria-hidden="true">!</span><span class="visually-hidden">Not scheduled yet</span></span>
+						}
+						else
+						{
+							<span class="small text-body-secondary ms-2">No upcoming classes</span>
+						}
+					}
+				</h3>
+				@if ( showTables )
+				{
+					@foreach ( var (session, index) in program.Select( ( s, i ) => ( s, i ) ) )
+					{
+						<p class="small text-body-secondary mb-1">
+							@if ( session.Schedule is not null ) { <text>@session.Schedule &middot; </text> }
+							@if ( session.Session is not null ) { <text>@session.Session &middot; </text> }
+							@string.Join( ", ", session.Ranges.Select( Sessions.Range ) )
+							@if ( session.Week.Count == 0 && session.Exceptions.Count == 0 )
+							{
+								<span class="ms-1">No upcoming classes</span>
+							}
+						</p>
+						@if ( session.Week.Count == 0 && session.Exceptions.Count == 0 ) { continue; }
+
+						var missing = session.Exceptions.Where( e => e.Courts.Missing ).SelectMany( e => e.Dates ).Distinct().Count();
+						<div class="admin-table-card mb-2">
+							<table class="admin-table admin-program-courts" aria-labelledby="court-program-@program.Key.ProgramId">
+								<thead>
+									<tr>
+										<th scope="col">Day</th>
+										@if ( session.Levels.Count == 0 ) { <th scope="col">Hours and Courts</th> }
+										@foreach ( var level in session.Levels ) { <th scope="col">@level</th> }
+									</tr>
+								</thead>
+								<tbody>
+									@foreach ( var row in session.Week )
+									{
+										@if ( row.Special is not null )
+										{
+											<tr class="admin-group-row"><th colspan="@( session.Levels.Count + 1 )">@row.Special</th></tr>
+										}
+										<tr>
+											<td class="fw-semibold">@row.Days</td>
+											@for ( var column = 0; column < row.Cells.Count; column++ )
+											{
+												var cell = row.Cells[ column ];
+												if ( cell.Length == 0 )
+												{
+													<td></td>
+													continue;
+												}
+												<td data-label="@session.Levels[ column ]">
+													@foreach ( var slot in cell )
+													{
+														<div class="small">
+															<span class="me-1">@ProgramCourtsModel.Hours( slot.Start, slot.End )</span>
+															@if ( !session.HasAssignments )
+															{
+																<span class="badge text-bg-danger" title="Not scheduled yet"><span aria-hidden="true">!</span><span class="visually-hidden">Not scheduled yet</span></span>
+															}
+															else
+															{
+																<a class="@( slot.Courts.Missing ? "link-danger fw-semibold" : "link-secondary" )" asp-page="/Courts/Index"
+																	asp-route-site="@session.SiteCode" asp-route-date="@slot.NextDate.ToString( "yyyy-MM-dd" )"
+																	title="Court Availability for @slot.NextDate.ToString( "ddd, MMM d, yyyy" )">@slot.Courts.Text</a>
+															}
+															@if ( slot.Courts.Partial ) { <span class="text-warning-emphasis">Partial</span> }
+															@if ( slot.Changes )
+															{
+																var text = slot.LaterMissing ? "Later date missing a court" : "Assignment changes later in the session";
+																<span class="@( slot.LaterMissing ? "text-danger" : "text-warning-emphasis" )" title="@text">
+																	<svg width="14" height="14" class="align-text-bottom" aria-hidden="true"><use href="#admin-i-warning" /></svg>
+																	<span class="visually-hidden">@text</span>
+																</span>
+															}
+														</div>
+													}
+												</td>
+											}
+										</tr>
+									}
+								</tbody>
+								@if ( session.Exceptions.Count > 0 )
+								{
+									var exceptionsId = $"court-exceptions-{program.Key.ProgramId}-{index}";
+									<tfoot class="border-top">
+										<tr class="d-block d-md-table-row">
+											<td colspan="@( Math.Max( 1, session.Levels.Count ) + 1 )" class="small px-3 py-2 d-block d-md-table-cell">
+												<button type="button" class="admin-history-toggle fw-semibold" data-bs-toggle="collapse" data-bs-target="#@exceptionsId"
+													aria-expanded="false" aria-controls="@exceptionsId">
+													<span>Court Exceptions</span>
+													<svg class="admin-history-chevron" aria-hidden="true"><use href="#admin-i-chevron" /></svg>
+													@if ( missing > 0 )
+													{
+														<span class="badge text-bg-danger">@missing missing @( missing == 1 ? "date" : "dates" )</span>
+													}
+												</button>
+												<div id="@exceptionsId" class="collapse">
+													<ul class="list-unstyled mb-0">
+														@foreach ( var exception in session.Exceptions )
+														{
+															<li class="mt-2">
+																<div>
+																	@if ( exception.Level is not null && exception.Level != program.Key.Program && exception.Level != "Default" )
+																	{
+																		<span class="me-1">@exception.Level</span>
+																	}
+																	@if ( exception.Special is not null ) { <span class="me-1">@exception.Special</span> }
+																	<span class="me-1 text-nowrap">@ProgramCourtsModel.Hours( exception.Start, exception.End )</span>
+																	<span class="@( exception.Courts.Missing ? "text-danger fw-semibold" : null )">@exception.Courts.Text</span>
+																	@if ( exception.Courts.Partial ) { <span class="text-warning-emphasis ms-1">Partial</span> }
+																	@if ( exception.OutsideWeeklyHours )
+																	{
+																		<span class="text-body-secondary ms-1" title="These bookings have no matching class in this session's Weekly Hours">No Match in Program's Weekly Hours</span>
+																	}
+																</div>
+																@if ( exception.OutsideWeeklyHours )
+																{
+																	<span class="text-body-secondary">@ProgramCourtsModel.OutsideHoursDates( exception.Dates )</span>
+																}
+																else
+																{
+																	@foreach ( var date in exception.Dates )
+																	{
+																		<a class="text-nowrap me-2" asp-page="/Courts/Index" asp-route-site="@session.SiteCode"
+																			asp-route-date="@date.ToString( "yyyy-MM-dd" )">@date.ToString( "ddd, MMM d" )</a>
+																	}
+																}
+															</li>
+														}
+													</ul>
+												</div>
+											</td>
+										</tr>
+									</tfoot>
+								}
+							</table>
+						</div>
+					}
+				}
+			</section>
+		}
+	</section>
+}

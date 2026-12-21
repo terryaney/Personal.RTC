@@ -57,7 +57,8 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		await db.SaveChangesAsync( cancellationToken );
 		await MemberSeed.SeedTerryAsync( db, report, cancellationToken );
 
-		if ( importOptions.Value.Data == ImportData.Programs ) await ProgramScheduleImport.ImportAsync( db, report, cancellationToken );
+		if ( importOptions.Value.Data is ImportData.Programs or ImportData.Sample )
+			await ProgramScheduleImport.ImportAsync( sites.Indoor, db, report, cancellationToken );
 
 		if ( importOptions.Value.Data == ImportData.Sample )
 		{
@@ -67,7 +68,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 			await db.SaveChangesAsync( cancellationToken );
 			var householdMembers = await MemberSeed.SeedHouseholdsAsync( db, cancellationToken );
 			report.Table( "Sample households", householdMembers, "Members added" ).Row( householdMembers );
-			var groups = PctGroupSeed.Seed( members, await db.Sites.ToListAsync( cancellationToken ), db, report );
+			var groups = PctGroupSeed.Seed( members, sites.Indoor, db, report );
 			var bootCamps = await db.SitePrograms.Include( p => p.Site ).Where( p => p.Slug == "boot-camp" && !p.IsDeleted ).ToListAsync( cancellationToken );
 			var dropInTable = report.Table( "Drop-in demo", bootCamps.Count, "Site", "Program", "Maximum Drop-Ins" );
 			foreach ( var bootCamp in bootCamps )

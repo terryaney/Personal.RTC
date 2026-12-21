@@ -3,10 +3,12 @@ import { showNotice } from "./notice.js";
 interface Affected { say: string; tell: string[] }
 interface Plan { from: string; until: string; bookings: Affected[] }
 
-/** Close Now and Reopen on the staff courts page; each reloads the page once saved. */
 export function startCloseNow(): void {
-	const dialog = document.getElementById( "rtcCloseNow" );
-	if ( !dialog ) return;
+	for ( const dialog of document.querySelectorAll<HTMLElement>( "[data-close-dialog]" ) )
+		bindCloseNow( dialog, dialog.dataset.closeDialog! );
+}
+
+function bindCloseNow( dialog: HTMLElement, site: string ): void {
 
 	const token = dialog.querySelector<HTMLInputElement>( "input[name=__RequestVerificationToken]" )!.value;
 	const form = dialog.querySelector<HTMLFormElement>( "[data-close-form]" )!;
@@ -15,7 +17,7 @@ export function startCloseNow(): void {
 	const yes = dialog.querySelector<HTMLButtonElement>( "[data-close-yes]" )!;
 	const list = dialog.querySelector<HTMLElement>( "[data-close-list]" )!;
 
-	document.querySelector( "[data-close-now]" )?.addEventListener( "click", async () => {
+	document.querySelector( `[data-close-now="${site}"]` )?.addEventListener( "click", async () => {
 		problem.hidden = true;
 		reason.value = "";
 		reason.classList.remove( "is-invalid" );
@@ -66,10 +68,10 @@ export function startCloseNow(): void {
 		}
 	} );
 
-	const reopen = document.getElementById( "rtcReopen" )!;
+	const reopen = document.querySelector<HTMLElement>( `[data-reopen-dialog="${site}"]` )!;
 	const reopenProblem = reopen.querySelector<HTMLElement>( "[data-reopen-problem]" )!;
 
-	document.querySelector( "[data-reopen]" )?.addEventListener( "click", () => {
+	document.querySelector( `[data-reopen="${site}"]` )?.addEventListener( "click", () => {
 		reopenProblem.hidden = true;
 		bootstrap.Modal.getOrCreateInstance( reopen ).show();
 	} );
@@ -92,7 +94,7 @@ export function startCloseNow(): void {
 	} );
 
 	async function load(): Promise<Plan | null> {
-		const response = await fetch( dialog!.dataset.closePlan!, { headers: { Accept: "application/json" } } );
+		const response = await fetch( dialog.dataset.closePlan!, { headers: { Accept: "application/json" } } );
 		if ( !response.ok || response.status === 204 ) return null;
 
 		const body = await response.text();

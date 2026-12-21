@@ -96,6 +96,20 @@
 							</td>
 						</tr>
 					}
+					@if ( User.IsInRole( nameof( StaffRole.Admin ) ) )
+					{
+						var reports = SiteSections.Reports;
+						var reportsUrl = Url.Page( reports.Page, new { site = AdminSite.Club } )!;
+						<tr>
+							<td>
+								<div class="admin-cell-sort">
+									<partial name="_RowMenu" model="@( new RowMenu( reports.Title, reportsUrl, EditLabel: "Manage" ) )" />
+									<a href="@reportsUrl" class="admin-row-link">@reports.Title</a>
+								</div>
+							</td>
+							<td></td>
+						</tr>
+					}
 				</tbody>
 			</table>
 		</div>

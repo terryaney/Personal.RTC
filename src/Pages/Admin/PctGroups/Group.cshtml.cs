@@ -11,7 +11,6 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 {
 	public const string AddHeading = "Add PCT Group";
 	public const string EditHeading = "Edit PCT Group";
-	public const string MembersRule = "Add at least 2 members.";
 
 	public sealed class GroupInput
 	{
@@ -90,11 +89,6 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 		{
 			var who = without.Count == 1 ? without[ 0 ] : $"{string.Join( ", ", without.Take( without.Count - 1 ) )} and {without[ ^1 ]}";
 			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.MemberIds )}", $"You cannot save '{name}' because {who} {( without.Count == 1 ? "has" : "have" )} no {SiteName} membership. Remove them from the group or give them a membership, then try again." );
-		}
-
-		if ( Input.MemberIds.Count < 2 )
-		{
-			ModelState.AddModelError( $"{nameof( Input )}.{nameof( Input.MemberIds )}", MembersRule );
 		}
 
 		if ( !ModelState.IsValid )

@@ -40,7 +40,7 @@ public sealed class IndexModel( RtcDbContext db ) : PageModel
 	public string SiteCode { get; private set; } = "";
 
 	public IReadOnlyList<DueRow> Dues { get; private set; } = [];
-	public bool ShowMemberCounts => PresentationSettings.FullMembership( HttpContext );
+	public bool ShowMemberCounts => MemberFeatures.FullMembership;
 
 	public DataKeyUsage Usage { get; private set; } = new( Title, [] );
 

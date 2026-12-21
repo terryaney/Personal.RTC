@@ -322,13 +322,13 @@ Each pattern below is approved; build anything like it the same way and ask befo
 
 **Files:** `Pages/Admin/Seasons/` (`Index`, `Season`, `ScheduleException` `.cshtml(.cs)`, `_OutsideHoursTable.cshtml`, `Models/OutsideTable.cs`, `Models/WeeklyHours.cs`, `Services/OutsideHours.cs`), `Pages/Admin/Services/SiteSections.cs`, `Pages/Courts/Services/CloseNow.cs`, `BookingDialog.cs`, `Scripts/admin/reschedule.ts`, `Scripts/rtc/booking-dialog.ts`, `Pages/Home/Services/ScheduleAlerts.cs`, `Pages/Shared/_ScheduleAlert.cshtml`, `Scripts/shared/banner.ts`, `Scripts/admin/confirm.ts`
 
-## 47. Member management, Guest Audit and presentation modes
+## 47. Member management and Guest Audit
 - `Member` is the person; a `Membership` row is membership at one site (none = Guest there). Reports and booking snapshots use the booking-time flag.
-- Presentation choices are Admin-only browser cookies, not authorization; the menu partial checks the Admin role itself, and forms post the mode they were drawn in. The partial is the last thing in each menu, with the prototype links indented under its header.
+- Full membership and merge support are enabled in `MemberFeatures`. Member forms post the mode they were drawn in so a form rendered in simple mode still saves correctly.
 - Guest merge moves every reference in one transaction and deletes the duplicate; only a person with no membership merges into one with. Links into a person carry a `returnUrl` that `MemberModel.BackUrlFor` accepts only for Members or Guest Audit.
 - A PCT group can't save with a member lacking that site's membership, and a membership can't be removed while its person is in that site's PCT group.
 
-**Files:** `Pages/Admin/Members/` (`Index`, `Member`, `Merge` `.cshtml(.cs)`, `_Activity.cshtml`, `Services/MemberSearch.cs`), `Pages/Admin/Reports/GuestAudit.cshtml(.cs)`, `Pages/Admin/Reports/Services/GuestAudit.cs`, `Pages/Admin/Presentation.cshtml(.cs)`, `Pages/Shared/_PresentationMenu.cshtml`, `Configuration/PresentationSettings.cs`, `Scripts/admin/member-forms.ts`, `Pages/Admin/PctGroups/Group.cshtml(.cs)`, `Scripts/admin/pct-members.ts`
+**Files:** `Pages/Admin/Members/` (`Index`, `Member`, `Merge` `.cshtml(.cs)`, `_Activity.cshtml`, `Services/MemberSearch.cs`), `Pages/Admin/Reports/GuestAudit.cshtml(.cs)`, `Pages/Admin/Reports/Services/GuestAudit.cs`, `Configuration/MemberFeatures.cs`, `Scripts/admin/member-forms.ts`, `Pages/Admin/PctGroups/Group.cshtml(.cs)`, `Scripts/admin/pct-members.ts`
 
 ## 48. Member bookings: a wrapper over the staff save
 - A member's save, move, cancel, join and leave go through `MemberBooking`, which checks what only members are held to (membership at the site, booking window, active limit, players found as site members, earliest start, owning or playing on the booking), builds the staff `BookingSave.Input` itself (type Reservation, rates the staff default would pick, Desk Notes and staff-set promotions kept) and calls the same `BookingSave.SaveAsync`, `BookingMove` and `DeleteAsync`. The member never sends a rate, a payment or a type.

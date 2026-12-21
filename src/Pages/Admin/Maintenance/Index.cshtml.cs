@@ -116,7 +116,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 		return RedirectToPage( "/Admin/Index" );
 	}
 
-	/// <returns>For the leave dialog: the draft's changes, one line per table, and the live texts and code using values it removes or renames.</returns>
+	/// <returns>For the leave dialog: the draft's changes, one line per table, the live texts and code using values it removes or renames, and the drop-in programs it changes that still have classes booked.</returns>
 	public async Task<IActionResult> OnGetChangesAsync()
 	{
 		var site = await LoadSiteAsync();
@@ -124,11 +124,14 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, BrochureDraf
 
 		var changes = await drafts.ChangesAsync( site.Code );
 		var broken = await FindBrokenAsync( site.Code );
+		await using var draft = drafts.OpenDraft( site.Code );
+		var dropIns = await DropInChanges.FindAsync( db, draft, site.Code, ClubTime.Today( time ) );
 
 		return new JsonResult( new
 		{
 			tables = changes.Select( c => new { label = c.Label, text = c.Text } ),
-			broken = broken.Select( l => new { title = l.Title, isCode = l.IsCode, tokens = l.Tokens.Select( t => new { name = t.Name, newName = t.NewName } ) } )
+			broken = broken.Select( l => new { title = l.Title, isCode = l.IsCode, tokens = l.Tokens.Select( t => new { name = t.Name, newName = t.NewName } ) } ),
+			dropIns = dropIns.Select( d => new { name = d.Name, classes = d.Classes, changes = d.Changes } )
 		} );
 	}
 

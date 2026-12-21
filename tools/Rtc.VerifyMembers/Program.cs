@@ -645,6 +645,27 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		&& pairedBookings.All( b => b.Start == new TimeOnly( 9, 0 ) && b.End == new TimeOnly( 10, 30 ) && b.ProgramLevelKey == "L1"
 			&& b.CourtDisplay == "Quickstart II 9:45am-10:30am" && b.Series!.CourtDisplay == b.CourtDisplay && b.Segments.Count == 1 ),
 		"Quickstart saves one 90-minute booking per free date, with an automatic Court Display line." );
+	const string reportUrl = "/rtc/admin/club/reports/program-courts";
+	static string ProgramSection( string html, int programId ) =>
+		Regex.Match( html, $"""<section [^>]*aria-labelledby="court-program-{programId}">[\s\S]*?</section>""" ).Value;
+
+	var report = await client.GetStringAsync( reportUrl );
+	var quickstartReport = ProgramSection( report, quickstart.Id );
+	var quickstartOverview = quickstartReport.Split( "<tfoot", 2 )[ 0 ];
+	Check( quickstartOverview.Contains( "<th scope=\"col\">Quickstart I</th>" ) && quickstartOverview.Contains( "<th scope=\"col\">Quickstart II</th>" )
+		&& Regex.Matches( quickstartOverview, $@"\bCourt\s+{quickstartCourt.Number}\b" ).Count == 2
+		&& quickstartOverview.Contains( "/rtc/courts/indoor?date=2026-12-03" ) && quickstartOverview.Contains( "#admin-i-warning" )
+		&& !quickstartReport.Contains( "/rtc/courts/indoor?date=2026-12-17" )
+		&& Regex.IsMatch( quickstartReport, @"<tfoot[^>]*>\s*<tr[^>]*>\s*<td colspan=""3""[\s\S]*?Court Exceptions[\s\S]*?#admin-i-chevron[\s\S]*?1 missing date[\s\S]*?/rtc/courts/indoor\?date=2026-12-10" )
+		&& quickstartReport.Contains( $"aria-controls=\"court-exceptions-{quickstart.Id}-0\"" )
+		&& quickstartReport.Contains( $"id=\"court-exceptions-{quickstart.Id}-0\" class=\"collapse\"" )
+		&& !quickstartReport.Contains( "Show details" ),
+		"Quickstart shows one day with both levels on the next court and lists only the missing conflict date in Court Exceptions." );
+	var unscheduled = ProgramSection( report, nested.Id );
+	Check( unscheduled.Contains( "admin-table admin-program-courts" ) && Regex.IsMatch( unscheduled, @">\s*Thu\s*</td>" )
+		&& unscheduled.Contains( "9:30am-11am" ) && unscheduled.Contains( "11am-12pm" )
+		&& Regex.Matches( unscheduled, """class="badge text-bg-danger" title="Not scheduled yet"><span aria-hidden="true">!</span>""" ).Count == 2 && !unscheduled.Contains( "<tfoot" ),
+		"An indoor program with no assignments shows its weekly day and hours in the same grid, without an exceptions footer." );
 
 	var manual = new BookingSave.Input( "2026-12-03", 720, 780, "Program", [ new( 720, [ quickstartCourt.Number ] ) ], [], false, null, gapped.Name,
 		null, null, null, true, ProgramId: gapped.Id, ScheduleKey: schedule.Key, LevelKey: "L1" );
@@ -680,7 +701,43 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		&& b.ProgramSpecial == "Match Play" && b.CourtDisplay == "Match Play" ).Select( b => b.Date ).ToListAsync();
 	Check( matchPlay.GetProperty( "booked" ).GetInt32() == 2 && matchPlayDates.Count == 2 && matchPlayDates.All( d => d.DayOfWeek == DayOfWeek.Saturday ),
 		"A special day schedules on its own, with its key and label." );
-	Console.WriteLine( "PASS: Schedule Session by level and session, refusals, conflicts to book by hand, special days and series per time slot." );
+	var specialReport = ProgramSection( await client.GetStringAsync( reportUrl ), twoDays.Id );
+	Check( Regex.IsMatch( specialReport, """<tr class="admin-group-row"><th colspan="2">Match Play</th></tr>\s*<tr>\s*<td class="fw-semibold">Sat</td>""" ),
+		"A special day's full-width divider is followed by its weekday and class row." );
+	var reportProgram = new SiteProgram { Site = site, Slug = "court-report-demo", Name = "Court Report Demo", Active = true,
+		Levels = [ new() { Key = "L1", Name = "Default" } ], Schedules = [ new ProgramSchedule
+		{
+			Key = "S1", Name = "Default",
+			Hours = [ new HoursRow { Days = [ DayOfWeek.Monday, DayOfWeek.Wednesday ],
+				Cells = [ new() { LevelKey = "L1", Times = [ new() { Start = new( 14, 0 ), End = new( 15, 0 ) },
+					new() { Start = new( 16, 0 ), End = new( 17, 0 ) } ] } ] } ],
+			Sessions = [ new() { Name = "December", Ranges = [ new() { First = new( 2026, 12, 2 ), Last = new( 2026, 12, 21 ) } ] } ]
+		} ] };
+	db.SitePrograms.Add( reportProgram );
+	foreach ( var day in new[] { 2, 7, 14, 16, 10, 15, 17 } )
+	{
+		var outside = day is 10 or 15 or 17;
+		var hour = outside ? 18 : 16;
+		var booking = Hold( new DateOnly( 2026, 12, day ), outside ? court : day < 14 ? quickstartCourt : otherCourt,
+			new TimeOnly( hour, 0 ), new TimeOnly( hour + 1, 0 ) );
+		booking.Type = BookingType.Program;
+		booking.SiteProgram = reportProgram;
+		booking.ProgramScheduleKey = "S1";
+		db.Bookings.Add( booking );
+	}
+	await SaveFixtureAsync( db );
+	var combinedReport = ProgramSection( await client.GetStringAsync( reportUrl ), reportProgram.Id ).Split( "<tfoot", 2 );
+	Check( combinedReport.Length == 2 && combinedReport[ 0 ].Contains( "Mon/Wed" )
+		&& Regex.Matches( combinedReport[ 0 ], "<tr>" ).Count == 2 && combinedReport[ 0 ].Contains( $"Court {quickstartCourt.Number}" )
+		&& combinedReport[ 0 ].Contains( "date=2026-12-02" ) && !combinedReport[ 0 ].Contains( "date=2026-12-07" )
+		&& combinedReport[ 1 ].Contains( "2 missing dates" ) && combinedReport[ 1 ].Contains( "date=2026-12-09" ) && combinedReport[ 1 ].Contains( "date=2026-12-21" )
+		&& Regex.Matches( combinedReport[ 1 ], $@"\bCourt\s+{otherCourt.Number}\b" ).Count == 1
+		&& combinedReport[ 1 ].Contains( "date=2026-12-14" ) && combinedReport[ 1 ].Contains( "date=2026-12-16" )
+		&& combinedReport[ 0 ].Contains( "2pm-3pm" ) && combinedReport[ 0 ].Contains( "No court assigned" )
+		&& !combinedReport[ 1 ].Contains( "2pm-3pm" ) && combinedReport[ 1 ].Contains( "No Match in Program's Weekly Hours" )
+		&& combinedReport[ 1 ].Contains( "Tue, Thu Dec 10-Dec 17" ) && !combinedReport[ 1 ].Contains( "date=2026-12-15" ),
+		"Matching weekdays share an overview row, entirely unassigned slots stay out of the footer, and off-grid bookings show a date range without links." );
+	Console.WriteLine( "PASS: Schedule Session by level and session, refusals, conflicts to book by hand, special days, series per time slot and the court assignment report." );
 
 	var editor = $"/admin/indoor/programs/program/{juniors.Id}";
 	async Task SaveNamesAsync( string url, Dictionary<string, string> fields )
@@ -1488,6 +1545,51 @@ static async Task DraftChecksAsync( IServiceProvider services )
 	}
 	drafts.Discard( "indoor" );
 	Console.WriteLine( "PASS: draft apply preserves live households." );
+	await DropInApplyWarningChecksAsync( services );
+}
+
+static async Task DropInApplyWarningChecksAsync( IServiceProvider services )
+{
+	var drafts = services.GetRequiredService<BrochureDrafts>();
+	var today = ClubTime.Today( services.GetRequiredService<TimeProvider>() );
+	using var scope = services.CreateScope();
+	var live = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+	live.AuditExempt = true;
+	SiteProgram DropIn( string name ) => new() { SiteId = 1, Name = name, Slug = name.ToLowerInvariant().Replace( ' ', '-' ), RecordDropInNames = true, PriceCents = 1200, PriceUnit = "Visit", MaxDropIns = 8 };
+	Booking Class( SiteProgram program, DateOnly date ) => new() { SiteId = 1, Date = date, Start = new( 9, 0 ), End = new( 10, 0 ), Type = BookingType.Program, SiteProgram = program, ProgramName = program.Name, CreatedBy = "verify" };
+	var booked = DropIn( "Warning Drop In" );
+	var pastOnly = DropIn( "Past Drop In" );
+	live.Bookings.AddRange( Class( booked, today.AddDays( 3 ) ), Class( booked, today.AddDays( 10 ) ), Class( booked, today.AddDays( -7 ) ), Class( pastOnly, today.AddDays( -7 ) ) );
+	await live.SaveChangesAsync();
+
+	await drafts.CreateAsync( "indoor" );
+	try
+	{
+		await using var draft = drafts.OpenDraft( "indoor" );
+		Check( ( await Rtc.Web.Pages.Admin.Maintenance.DropInChanges.FindAsync( live, draft, "indoor", today ) ).Count == 0, "Apply warns about no drop-in program while the draft changes none." );
+		foreach ( var program in await draft.SitePrograms.Where( p => p.Id == booked.Id || p.Id == pastOnly.Id ).ToListAsync() )
+		{
+			program.PriceCents = 1500;
+			program.MaxDropIns = null;
+		}
+		await draft.SaveChangesAsync();
+		var warnings = await Rtc.Web.Pages.Admin.Maintenance.DropInChanges.FindAsync( live, draft, "indoor", today );
+		Check( warnings is [ { Name: "Warning Drop In", Classes: 2, Changes: [ "Price per Visit $12 to $15", "Max Drop Ins 8 to no limit" ] } ],
+			"Apply warns about a drop-in program whose price and limit change while classes from today on are booked, and not one with only past classes: "
+			+ string.Join( " | ", warnings.Select( w => $"{w.Name} {w.Classes} {string.Join( "; ", w.Changes )}" ) ) );
+		( await draft.SitePrograms.SingleAsync( p => p.Id == booked.Id ) ).RecordDropInNames = false;
+		await draft.SaveChangesAsync();
+		Check( await Rtc.Web.Pages.Admin.Maintenance.DropInChanges.FindAsync( live, draft, "indoor", today ) is [ { Changes: [ "stops recording drop-in names, so its classes no longer show as drop-ins" ] } ],
+			"Apply warns when a drop-in program with booked classes stops recording drop-in names." );
+	}
+	finally
+	{
+		drafts.Discard( "indoor" );
+		live.Bookings.RemoveRange( await live.Bookings.Where( b => b.SiteProgramId == booked.Id || b.SiteProgramId == pastOnly.Id ).ToListAsync() );
+		live.SitePrograms.RemoveRange( booked, pastOnly );
+		await live.SaveChangesAsync();
+	}
+	Console.WriteLine( "PASS: Apply warns about drop-in programs changing under booked classes." );
 }
 
 static async Task HttpChecksAsync( string address, IServiceProvider services )
@@ -1501,37 +1603,41 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	foreach ( var view in new[] { "all", "guests" } )
 	{
 		var list = await client.GetStringAsync( members + "?view=" + view );
-		Check( !list.Contains( "/members/merge/" ) && !list.Contains( ">Actions</span>" ),
-			"Members hides Merge until the presentation toggle is on, with no Actions column." );
 		Check( Regex.Matches( list, "class=\"admin-row-link\"" ).Count == 25, "Each Members row has one link that opens the person on row click." );
 	}
-	var simpleEditor = await client.GetStringAsync( members + "/member/100" );
-	Check( Regex.Matches( simpleEditor, "data-simple-member" ).Count == 2 && !simpleEditor.Contains( "data-membership-primary" )
-		&& !simpleEditor.Contains( "data-household-table" ), "Simple mode is the default and hides full membership controls and households." );
-	var simpleCsv = await client.GetStringAsync( members + "?handler=Csv&view=members" );
-	Check( !simpleCsv.Contains( "Primary Member" ) && !simpleCsv.Contains( "\"Family\"" ) && simpleCsv.Contains( "\"Member\"" ),
-		"Simple CSV contains member/guest status rather than types and household information." );
-	Check( !( await client.GetStringAsync( "/admin/indoor/membership" ) ).Contains( "data-label=\"Members\"" ),
-		"Simple mode hides membership counts and warnings." );
-	var publicPage = await client.GetStringAsync( "/courts/indoor" );
-	Check( publicPage.Contains( ">Presentation</div>" ) && publicPage.Contains( "User Merge Support" ) && publicPage.Contains( "Full Membership" ),
-		"The Admin user sees Presentation in the public menu." );
-	var prefixedPage = await client.GetStringAsync( "/rtc/courts/indoor" );
-	Check( prefixedPage.Contains( "action=\"/rtc/admin/presentation\"" )
-		&& prefixedPage.Contains( "href=\"/rtc/prototype/court-display.html\"" ),
-		"Presentation forms and links respect the application's path base." );
-	foreach ( var prototype in new[] { "court-display.html", "booking-email.html", "events-past-layouts.html", "whats-new-flyers.html" } )
+	var prefixedPage = await client.GetStringAsync( "/rtc/pros" );
+	var display = prefixedPage.IndexOf( ">Indoor Court Display</a>", StringComparison.Ordinal );
+	var dashboard = prefixedPage.IndexOf( ">Staff Dashboard</a>", StringComparison.Ordinal );
+	var directory = prefixedPage.IndexOf( ">Member Directory</a>", StringComparison.Ordinal );
+	var edit = prefixedPage.IndexOf( ">Edit Pros</a>", StringComparison.Ordinal );
+	var rain = prefixedPage.IndexOf( ">Start Outdoor Rain Plan</button>", StringComparison.Ordinal );
+	var close = prefixedPage.IndexOf( ">Close Indoor Now</button>", StringComparison.Ordinal );
+	Check( display >= 0 && display < dashboard && dashboard < directory && directory < edit && edit < rain && rain < close
+		&& prefixedPage.Contains( "href=\"/rtc/courts/indoor/display\"" ) && prefixedPage.Contains( "href=\"#rtc-i-pencil\"" )
+		&& prefixedPage.Contains( "action=\"/rtc/courts/outdoor?handler=RainPlan\"" ) && prefixedPage.Contains( "data-close-dialog=\"indoor\"" )
+		&& !prefixedPage.Contains( "Outdoor Court Display</a>" ) && !prefixedPage.Contains( ">Presentation</div>" ),
+		"The public staff menu shows the in-season court actions, outdoor rain demo and pencil edit link in order, including off Court Availability." );
+	using ( var scope = services.CreateScope() )
 	{
-		Check( Regex.IsMatch( publicPage, $"href=\"/prototype/{Regex.Escape( prototype )}[^\"]*\" target=\"_blank\" rel=\"noopener\"" ),
-			"Presentation opens the approved prototype in a new tab: " + prototype );
-		Check( ( await client.GetAsync( "/prototype/" + prototype ) ).IsSuccessStatusCode, "Published prototype is available: " + prototype );
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		var today = new DateOnly( 2026, 12, 1 );
+		var season = new SiteSeason { SiteId = 2, Name = "Outdoor Test", FirstDate = today, LastDate = today };
+		var hours = new SeasonHours { Season = season, Weekday = today.DayOfWeek, Opens = new( 8, 0 ), Closes = new( 20, 0 ) };
+		var closure = new SiteException { SiteId = 2, Kind = SiteExceptionKind.Closed, FirstDate = today, LastDate = today,
+			Opens = new( 12, 0 ), Closes = new( 20, 0 ), IsCloseNow = true };
+		db.AddRange( season, hours, closure );
+		await SaveFixtureAsync( db );
+
+		var both = await client.GetStringAsync( "/rtc/pros" );
+		Check( both.Contains( "href=\"/rtc/courts/outdoor/display\"" ) && both.Contains( "data-close-now=\"indoor\"" )
+			&& both.Contains( "data-reopen=\"outdoor\"" ) && both.Contains( "data-close-plan=\"/rtc/courts/indoor?handler=CloseNow\"" )
+			&& both.Contains( "data-close-reopen=\"/rtc/courts/outdoor?handler=Reopen\"" ),
+			"Overlapping seasons show two court displays and route each closure action to its own site." );
+
+		db.RemoveRange( closure, hours, season );
+		await SaveFixtureAsync( db );
 	}
-	var enabledMerge = await PostAsync( "/admin/presentation", new() { ["feature"] = "merge", ["enabled"] = "true", ["returnUrl"] = members + "?view=guests" } );
-	Check( enabledMerge.StatusCode == HttpStatusCode.Redirect && enabledMerge.Headers.Location?.OriginalString == members + "?view=guests"
-		&& enabledMerge.Headers.GetValues( "Set-Cookie" ).Any( value => value.Contains( PresentationSettings.MergeCookie ) && value.Contains( "httponly", StringComparison.OrdinalIgnoreCase ) ),
-		"Presentation writes a cookie and returns to the current view." );
 	var guestsOn = await client.GetStringAsync( members + "?view=guests" );
-	Check( guestsOn.Contains( "/members/merge/" ), "Merge presentation toggle restores the guest action." );
 	Check( Regex.Matches( guestsOn, "/members/merge/\\d+(?:\\?[^\"]*)?\"" ).Count == 25 && !( await client.GetStringAsync( members + "?view=members" ) ).Contains( "/members/merge/" ),
 		"Merge with Existing shows once per guest row and never for a member." );
 	var guestMergeReturns = ReturnsOf( guestsOn, "merge" );
@@ -1550,11 +1656,6 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		Check( auditRows > 0 && manageReturns.Count == auditRows * 2 && mergeReturns.Count == auditRows && manageReturns.Concat( mergeReturns ).All( url => url == auditPageUrl ),
 			"Guest Audit Manage and Merge links return to the view, filter and page they came from: " + auditPageUrl );
 	}
-	await PostAsync( "/admin/presentation", new() { ["feature"] = "merge", ["enabled"] = "false", ["returnUrl"] = members } );
-	await PostAsync( "/admin/presentation", new() { ["feature"] = "membership", ["enabled"] = "true", ["returnUrl"] = members } );
-	Check( ( await PostAsync( "/admin/presentation", new() { ["feature"] = "unknown", ["enabled"] = "true", ["returnUrl"] = members } ) ).StatusCode == HttpStatusCode.BadRequest
-		&& ( await PostAsync( "/admin/presentation", new() { ["feature"] = "membership", ["enabled"] = "true", ["returnUrl"] = "https://example.test/" } ) ).StatusCode == HttpStatusCode.BadRequest,
-		"Presentation rejects unknown settings and external return URLs." );
 	foreach ( var path in new[] { members, members + "/member", members + "/member/100", members + "/merge/1", audit, audit + "?view=30", "/admin/club/reports", "/admin/club" } )
 	{
 		using var response = await client.GetAsync( path );
@@ -1576,9 +1677,18 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	var page2 = await client.GetStringAsync( audit + "?p=2" );
 	Check( Regex.Matches( page1, "<tr>" ).Count == 26 && Regex.Matches( page2, "<tr>" ).Count == 7, "Rendered pages contain 25 then 6 people." );
 	Check( Regex.Matches( page1, "class=\"admin-row-link\"" ).Count == 25 && Regex.Matches( page2, "class=\"admin-row-link\"" ).Count == 6
-		&& !page1.Contains( "/members/merge/" ) && !page2.Contains( "/members/merge/" ),
-		"Guest Audit rows open their person on click and hide Merge until the presentation toggle is on." );
-	Check( ( await client.GetStringAsync( "/admin/club/reports" ) ).Contains( "class=\"admin-row-link\"" ), "Reports rows open their report on click." );
+		&& page1.Contains( "/members/merge/" ) && page2.Contains( "/members/merge/" ),
+		"Guest Audit rows open their person on click and offer Merge for guests." );
+	const string reportsUrl = "/admin/club/reports";
+	var mainDashboard = await client.GetStringAsync( "/admin" );
+	var clubDashboard = await client.GetStringAsync( "/admin/club" );
+	var reportsIndex = await client.GetStringAsync( reportsUrl );
+	var reportsCrumbs = Regex.Match( reportsIndex, @"<nav [^>]*admin-crumbs[^>]*>[\s\S]*?</nav>" ).Value;
+	Check( mainDashboard.Contains( $"""<a href="{reportsUrl}" class="admin-row-link">Reports</a>""" )
+		&& !clubDashboard.Contains( reportsUrl ) && reportsCrumbs.Contains( ">Dashboard</a>" ) && !reportsCrumbs.Contains( "/admin/club" ),
+		"Reports has a standalone dashboard row and breadcrumb outside the club area." );
+	Check( Regex.IsMatch( reportsIndex, "<a [^>]*target=\"_blank\"[^>]*>Program Court Assignments</a>" ),
+		"Program Court Assignments opens in a new tab from Reports." );
 	var bookings = "/rtc/admin/club/reports/bookings";
 	Check( ( await client.GetStringAsync( bookings ) ).Contains( "Download CSV" ), "Bookings offers the CSV download." );
 	foreach ( var (period, dates) in new[] { ("day", "2026-11-27-2026-11-27"), ("week", "2026-11-30-2026-12-06"),
@@ -1685,16 +1795,14 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 		Check( ( await client.GetAsync( members ) ).IsSuccessStatusCode == ( role == "Bookings" ), role + " member policy." );
 		Check( ( await client.GetAsync( members + "?handler=Csv" ) ).IsSuccessStatusCode == ( role == "Bookings" ), role + " member CSV policy." );
 		Check( ( await client.GetAsync( activity + "/1" ) ).IsSuccessStatusCode == ( role == "Bookings" ), role + " member activity policy." );
-		Check( !( await client.PostAsync( "/admin/presentation", new FormUrlEncodedContent( new Dictionary<string, string>
-		{
-			["feature"] = "membership", ["enabled"] = "true", ["returnUrl"] = members
-		} ) ) ).IsSuccessStatusCode, role + " cannot change presentation settings." );
+		Check( !( await client.GetAsync( "/admin/club/reports/program-courts" ) ).IsSuccessStatusCode, role + " cannot open Program Court Assignments." );
 		var rolePage = await client.GetStringAsync( "/courts/indoor" );
-		Check( !rolePage.Contains( ">Presentation</div>" ), role + " cannot see presentation controls." );
+		Check( rolePage.Contains( ">Start Outdoor Rain Plan</button>" ) == ( role == "Bookings" ), role + " outdoor rain plan permissions." );
 		if ( role == "Bookings" )
 		{
-			Check( ( await client.GetStringAsync( members + "/member/100" ) ).Contains( "data-simple-member" ),
-				"An Admin's presentation cookie does not enable full membership for another role." );
+			Check( ( await client.GetStringAsync( members + "/member/100" ) ).Contains( "data-membership-primary" )
+				&& ( await client.GetStringAsync( members + "?view=guests" ) ).Contains( "/members/merge/" ),
+				"Bookings staff can edit full memberships and open Merge." );
 		}
 	}
 	client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
@@ -1861,7 +1969,16 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	var indoorPct = await client.GetStringAsync( "/admin/indoor/pct-groups/group" );
 	var outdoorPct = await client.GetStringAsync( "/admin/outdoor/pct-groups/group" );
 	Check( !indoorPct.Contains( ">Outdoor Only<" ) && outdoorPct.Contains( ">Outdoor Only<" ), "PCT choices require membership at that group's site." );
-	var invalidPct = await PostAsync( "/admin/indoor/pct-groups/group", new() { ["Input.Name"] = "Invalid PCT", ["Input.MemberIds[0]"] = "100", ["Input.MemberIds[1]"] = "102" } );
+	const string newPctPath = "/admin/indoor/pct-groups/group";
+	var emptyPct = await PostAsync( newPctPath, new() { [ "Input.Name" ] = "Unassigned PCT" } );
+	Check( emptyPct.StatusCode == HttpStatusCode.Redirect, "A PCT group can be created without any members." );
+	using ( var scope = services.CreateScope() )
+	{
+		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+		var group = await db.PctGroups.Include( g => g.Members ).SingleAsync( g => g.Name == "Unassigned PCT" );
+		Check( group.Members.Count == 0 && group.SiteId == 1, "An empty PCT group saves at the selected site." );
+	}
+	var invalidPct = await PostAsync( newPctPath, new() { ["Input.Name"] = "Invalid PCT", ["Input.MemberIds[0]"] = "100", ["Input.MemberIds[1]"] = "102" } );
 	Check( invalidPct.StatusCode == HttpStatusCode.OK && WebUtility.HtmlDecode( await invalidPct.Content.ReadAsStringAsync() ).Contains( "You cannot save 'Invalid PCT' because Outdoor Only has no Indoor membership. Remove them from the group or give them a membership, then try again." ), "A forged other-site member is refused by name." );
 	int flagId;
 	using ( var scope = services.CreateScope() )
@@ -2023,7 +2140,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 
 	async Task<HttpResponseMessage> PostAsync( string path, Dictionary<string, string> fields )
 	{
-		var html = await client.GetStringAsync( path == "/admin/presentation" ? members : path );
+		var html = await client.GetStringAsync( path );
 		var token = Regex.Match( html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
 		Check( token.Success, "Antiforgery token present." );
 		fields["__RequestVerificationToken"] = WebUtility.HtmlDecode( token.Groups[1].Value );
@@ -2089,19 +2206,17 @@ static async Task SimpleMembershipChecksAsync( string address, IServiceProvider 
 	individual.Label = individualLabel;
 	await db.SaveChangesAsync();
 
-	await PostAsync( "/admin/presentation", new() { ["feature"] = "membership", ["enabled"] = "true", ["returnUrl"] = path } );
 	var fullPage = await client.GetStringAsync( path );
 	Check( fullPage.Contains( "data-membership-primary" ) && fullPage.Contains( "data-household-table" ), "Full mode reveals the preserved household." );
-	await PostAsync( "/admin/presentation", new() { ["feature"] = "membership", ["enabled"] = "false", ["returnUrl"] = path } );
-	var staleFull = new Dictionary<string, string>
+	var fullFields = new Dictionary<string, string>
 	{
 		["FullMembership"] = "true", ["Input.FirstName"] = "Simple", ["Input.LastName"] = "Primary",
 		["Input.Memberships[0].DueId"] = "2", ["Input.Memberships[0].PrimaryMemberId"] = "0", ["Input.Memberships[0].NoCharge"] = "true",
 		["Input.Memberships[1].DueId"] = "", ["Input.Memberships[1].PrimaryMemberId"] = ""
 	};
-	Check( ( await PostAsync( path, staleFull ) ).StatusCode == HttpStatusCode.Redirect, "A full-mode form still saves correctly after another tab switches its cookie to simple." );
+	Check( ( await PostAsync( path, fullFields ) ).StatusCode == HttpStatusCode.Redirect, "The full editor saves the household after a simple-form save." );
 	db.ChangeTracker.Clear();
-	Check( ( await db.Memberships.SingleAsync( m => m.MemberId == parentId ) ).IsPrimary, "A changed cookie does not reinterpret omitted Member checkboxes as removal." );
+	Check( ( await db.Memberships.SingleAsync( m => m.MemberId == parentId ) ).IsPrimary, "A full form preserves the primary without simple Member checkboxes." );
 	var removal = Fields( "Simple", "Primary", false, false );
 	var warning = await PostAsync( path, removal );
 	var warningHtml = await warning.Content.ReadAsStringAsync();
@@ -2128,11 +2243,11 @@ static async Task SimpleMembershipChecksAsync( string address, IServiceProvider 
 	var after = await db.BookingPlayers.AsNoTracking().Where( p => p.BookingId == booking.Id )
 		.Select( p => new { p.Id, p.MemberId, p.Name, p.IsMember, p.GuestFeeCents, p.PaidBy } ).OrderBy( p => p.Id ).ToListAsync();
 	Check( before.SequenceEqual( after ) && await db.Members.AnyAsync( m => m.Id == duplicate.Id ), "A refused merge changes neither people nor booking snapshots." );
-	Console.WriteLine( "PASS: presentation defaults, simple membership persistence, stale forms, and hard-merge conflict handling." );
+	Console.WriteLine( "PASS: full and simple membership form persistence and hard-merge conflict handling." );
 
 	async Task<HttpResponseMessage> PostAsync( string url, Dictionary<string, string> values )
 	{
-		var html = await client.GetStringAsync( url == "/admin/presentation" ? path : url );
+		var html = await client.GetStringAsync( url );
 		var token = Regex.Match( html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
 		Check( token.Success, "Antiforgery token present for simple-mode checks." );
 		values["__RequestVerificationToken"] = WebUtility.HtmlDecode( token.Groups[1].Value );

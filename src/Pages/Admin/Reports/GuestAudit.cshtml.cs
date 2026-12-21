@@ -35,7 +35,7 @@ public sealed class GuestAuditModel( RtcDbContext db, TimeProvider time ) : Page
 		Total = await rows.CountAsync();
 		if ( PageNumber > Pages ) return LocalRedirect( PageUrl( Pages ) );
 		Rows = await rows.Skip( ( PageNumber - 1 ) * PageSize ).Take( PageSize ).ToListAsync();
-		if ( PresentationSettings.MergeSupport( HttpContext ) )
+		if ( MemberFeatures.MergeSupport )
 		{
 			var ids = Rows.Select( r => r.MemberId ).ToList();
 			MergeableIds = await Members.MergeModel.Guests( db.Members ).Where( m => ids.Contains( m.Id ) ).Select( m => m.Id ).ToListAsync();

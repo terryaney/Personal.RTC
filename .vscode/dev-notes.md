@@ -4,11 +4,9 @@
 The importer always starts from nothing. It deletes `rtc.db` and `media/`, recreates the schema from the model, then imports everything.
 
 1. Stop Rtc.Web first, or Windows may refuse to delete the open `rtc.db`.
-2. Run the importer, either way:
-   - F5 the **Rtc.Import** launch configuration.
-   - From the repo root:
+2. For the confirmed schedule, run the **Import Database** task and choose **Programs Only** and **Local**, or run this from the repo root:
      ```powershell
-     dotnet run --project tools/Rtc.Import
+     dotnet run --project tools/Rtc.Import -- --Import:Data=Programs
      ```
 3. Read the report: `C:\BTR.Databases\RTC\import-report.md`.
 

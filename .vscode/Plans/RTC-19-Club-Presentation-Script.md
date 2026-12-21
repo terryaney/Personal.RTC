@@ -179,7 +179,7 @@ Admin window: sitting on Court Availability (which is basically the 'home' at de
 1. **Book:** Tom books a reservation and adds Terry. He sees what he owes, not Terry's rate.  
    **Say:** "No Charge players are never shown as No Charge to other members. Only staff and that member see it."  
    **Admin:** Notification/Chime appears for the new booking and the 'Confirm' to view rates.  Will stay until confirmed by staff.  
-   **Admin:** Open Presentation > Booking Email - shows them what a sample emails might look like.  
+   **Admin:** Open the [Booking Email sample](../../src/wwwroot/prototype/booking-email.html).
    **Say:** RAC supports this but way worse.  Could do something like RAC where drop ins and reservations - excluding NC ;) - get points or something to encourage more?  
 
 2. **Limit:** Tom books a second with Terry and Abby DURING PRIME TIME (note the rate display); a third shows the limit notice (2 active, per site).
@@ -194,7 +194,7 @@ Admin window: sitting on Court Availability (which is basically the 'home' at de
 
 Every demo-only difference. Each stays until you tell Claude to remove it.
 - **Timers:** banner and alert strips change every 10 seconds, normal is 30 (`const interval = 10_000` in `src/Scripts/shared/banner.ts`); court page refresh and member reservation alerts every minute, normal is 2 (`const Every = 60_000` in `src/Scripts/shared/poll.ts`).
-- **Presentation menu** (Admin, per browser): **User Merge Support** and **Full Membership**: ship on, ship off, or remove the switch.
+- **Member Directory:** confirm whether to keep full membership and user merge support (RTC-10, questions 3 and 21).
 - **Importer:** `DoubleForPresentation` in `EventPhotoImport` (every event photo twice); `Import:Data=Sample` (mock members, 14 days of bookings, Boot Camp's Maximum Drop-Ins 8, the reservation for the live court maintenance closure, the Drill and Play Session 4 conflicts, the guest fees); Terry Aney and Tom Aney test members; What's New samples dated through Dec 18 the Fall Shout Out images with no update, and the ADP Drop Ins update with no banner.
 - Ask the club for the final member file (RTC-10). When all of these are done, re-import once.
 

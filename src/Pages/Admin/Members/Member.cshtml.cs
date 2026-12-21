@@ -76,7 +76,7 @@ public sealed class MemberModel( RtcDbContext db, TimeProvider time ) : PageMode
 
 	public async Task<IActionResult> OnGetAsync()
 	{
-		FullMembership = PresentationSettings.FullMembership( HttpContext );
+		FullMembership = MemberFeatures.FullMembership;
 		var member = await LoadAsync();
 		if ( Id is not null && member is null ) return NotFound();
 

@@ -310,6 +310,23 @@ html {
 	border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
+html:has(.admin-program-courts) {
+	scrollbar-gutter: stable;
+}
+
+.admin-program-courts {
+	table-layout: fixed;
+	overflow-wrap: anywhere;
+}
+
+.admin-program-courts > thead > tr > th {
+	white-space: normal;
+}
+
+.admin-program-courts > thead > tr > th:first-child {
+	width: 9rem;
+}
+
 .admin-sort-icon {
 	width: .875rem;
 	height: .875rem;
@@ -1624,7 +1641,8 @@ main h2.h5 {
 	}
 
 	.admin-table,
-	.admin-table > tbody {
+	.admin-table > tbody,
+	.admin-table > tfoot {
 		display: block;
 	}
 

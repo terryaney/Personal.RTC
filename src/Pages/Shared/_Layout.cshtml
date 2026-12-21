@@ -3,7 +3,9 @@
 @inject RtcDbContext Db
 @inject TimeProvider Time
 @{
-	var chrome = await PublicLayout.LoadAsync( Db, Time, User.MakesBookings() );
+	var books = User.MakesBookings();
+	var edits = User.EditsContent();
+	var chrome = await PublicLayout.LoadAsync( Db, Time, books );
 	var title = ViewData[ "Title" ] as string;
 	var signedIn = User.IsStaff();
 	var memberName = User.MemberId() is null ? null : User.Identity!.Name;
@@ -50,49 +52,50 @@
 								<small>@User.FindFirst( System.Security.Claims.ClaimTypes.Email )?.Value</small>
 							</div>
 							<div class="dropdown-divider"></div>
-							@if ( User.EditsContent() )
+							@if ( chrome.CourtSites.Count > 0 )
+							{
+								@foreach ( var courtSite in chrome.CourtSites )
+								{
+									var site = courtSite.Site;
+									<a class="dropdown-item" asp-page="/Courts/Display" asp-route-site="@site.Code" target="_blank" rel="noopener">@site.ShortName Court Display</a>
+								}
+								<div class="dropdown-divider"></div>
+							}
+							@if ( edits )
 							{
 								<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
 							}
-							@if ( User.MakesBookings() )
+							@if ( books )
 							{
-								<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Members</a>
-								@foreach ( var site in chrome.InSeason )
-								{
-									<a class="dropdown-item" href="@Url.Content( $"~/courts/{site.Code}/display" )" target="_blank">@site.ShortName Court Display</a>
-								}
+								<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Member Directory</a>
 							}
-							@if ( edit is not null && User.EditsContent() )
+							@if ( edit is not null && edits )
 							{
-								<a class="dropdown-item" href="@edit.Url">Edit @edit.Name</a>
+								<a class="dropdown-item" href="@edit.Url"><svg class="me-2" width="16" height="16" aria-hidden="true"><use href="#rtc-i-pencil" /></svg>Edit @edit.Name</a>
 							}
-							@if ( ViewData[ PublicLayout.CourtClosureViewData ] is string closureAction && User.MakesBookings() )
+							@if ( books )
 							{
 								<div class="dropdown-divider"></div>
-								@if ( closureAction == "Close Now" )
-								{
-									<button type="button" class="dropdown-item rtc-staff-danger" data-close-now>Close Now</button>
-								}
-								else
-								{
-									<button type="button" class="dropdown-item rtc-staff-danger" data-reopen>Reopen</button>
-								}
-							}
-							@if ( ViewData[ PublicLayout.RainPlanDemoViewData ] is string rainHandler && User.MakesBookings() )
-							{
-								@if ( ViewData[ PublicLayout.CourtClosureViewData ] is null )
-								{
-									<div class="dropdown-divider"></div>
-								}
-								<form method="post" asp-page="/Courts/Index" asp-page-handler="@rainHandler" asp-route-site="indoor">
-									<button type="submit" class="dropdown-item rtc-staff-danger">@( rainHandler == "RainPlan" ? "Rain Plan" : "End Rain Plan" )</button>
+								<form method="post" asp-page="/Courts/Index" asp-page-handler="@( chrome.RainPlanOn ? "EndRainPlan" : "RainPlan" )" asp-route-site="outdoor">
+									<button type="submit" class="dropdown-item rtc-staff-danger">@( chrome.RainPlanOn ? "End Outdoor Rain Plan" : "Start Outdoor Rain Plan" )</button>
 								</form>
+								@foreach ( var courtSite in chrome.CourtSites )
+								{
+									var site = courtSite.Site;
+									if ( courtSite.CanReopen )
+									{
+										<button type="button" class="dropdown-item rtc-staff-danger" data-reopen="@site.Code">Reopen @site.ShortName</button>
+									}
+									else
+									{
+										<button type="button" class="dropdown-item rtc-staff-danger" data-close-now="@site.Code" disabled="@( !courtSite.CanClose )">Close @site.ShortName Now</button>
+									}
+								}
 							}
 							<div class="dropdown-divider"></div>
 							<form method="post" asp-page="/Account/Logout">
 								<button type="submit" class="dropdown-item">Sign Out</button>
 							</form>
-							<partial name="_PresentationMenu" />
 						</div>
 					</div>
 				}
@@ -210,8 +213,12 @@
 
 	<partial name="_RtcNotice" />
 
-	@if ( User.MakesBookings() )
+	@if ( books )
 	{
+		@foreach ( var courtSite in chrome.CourtSites.Where( site => site.CanClose || site.CanReopen ) )
+		{
+			<partial name="/Pages/Courts/_CloseNowDialog.cshtml" model="courtSite.Site" />
+		}
 		<div data-member-alerts="@Url.Content( "~/courts/member-alerts" )" data-member-alerts-base="@Url.Content( "~/" )" hidden></div>
 	}
 	<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>

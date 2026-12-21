@@ -17,9 +17,16 @@ interface BrokenLocation {
 	tokens: BrokenToken[];
 }
 
+interface DropInChange {
+	name: string;
+	classes: number;
+	changes: string[];
+}
+
 interface DraftChanges {
 	tables: TableChanges[];
 	broken: BrokenLocation[];
+	dropIns: DropInChange[];
 }
 
 interface CheckResult {
@@ -123,10 +130,12 @@ function startDraftChanges(): void {
 		if ( !list ) return;
 
 		const broken = box.querySelector<HTMLElement>( "[data-draft-broken]" );
+		const dropIns = box.querySelector<HTMLElement>( "[data-draft-drop-ins]" );
 
 		box.closest( ".modal" )?.addEventListener( "show.bs.modal", async () => {
 			list.textContent = "Checking what changed…";
 			if ( broken ) broken.hidden = true;
+			if ( dropIns ) dropIns.hidden = true;
 
 			const changes: DraftChanges | null = await fetch( box.dataset.draftChanges ?? "" )
 				.then( response => response.ok ? response.json() : null, () => null );
@@ -137,6 +146,7 @@ function startDraftChanges(): void {
 			}
 
 			if ( broken ) showBroken( broken, changes.broken );
+			if ( dropIns ) showDropIns( dropIns, changes.dropIns );
 
 			if ( changes.tables.length === 0 ) {
 				list.textContent = "Nothing has changed yet.";
@@ -188,6 +198,17 @@ function showBroken( box: HTMLElement, locations: BrokenLocation[] ): void {
 			return line;
 		} ) );
 		item.append( title, tokens );
+		return item;
+	} ) );
+}
+
+function showDropIns( box: HTMLElement, programs: DropInChange[] ): void {
+	box.hidden = programs.length === 0;
+	box.querySelector( "[data-draft-drop-ins-list]" )?.replaceChildren( ...programs.map( program => {
+		const item = document.createElement( "li" );
+		const name = document.createElement( "strong" );
+		name.textContent = program.name;
+		item.append( name, ` (${program.classes} ${program.classes === 1 ? "class" : "classes"} booked): ${program.changes.join( "; " )}` );
 		return item;
 	} ) );
 }

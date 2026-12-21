@@ -3,7 +3,7 @@ using Rtc.Web.Pages.Admin.Seasons;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>Close Now on the staff courts page: closes the site from the current half hour to the end of today, and Reopen undoes it (RTC-04 "Emergency close"). Bookings in that time aren't cancelled.</summary>
+/// <summary>Close Now in the public staff menu: closes the site from the current half hour to the end of today, and Reopen undoes it (RTC-04 "Emergency close"). Bookings in that time aren't cancelled.</summary>
 public static class CloseNow
 {
 	/// <param name="Say">"Reservation, Court 2, 4pm-5pm".</param>
@@ -74,9 +74,6 @@ public static class CloseNow
 
 		return true;
 	}
-
-	public static Task<bool> IsClosedAsync( RtcDbContext db, int siteId, DateOnly today ) =>
-		db.SiteExceptions.AnyAsync( e => e.SiteId == siteId && e.IsCloseNow && e.FirstDate == today );
 
 	/// <returns>From the current half hour to today's last closing, in minutes after midnight; null with no open time left.</returns>
 	private static async Task<(int From, int Until)?> WindowAsync( RtcDbContext db, Site site, DateTime now )

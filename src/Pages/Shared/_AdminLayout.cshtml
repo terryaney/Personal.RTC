@@ -8,18 +8,17 @@
 	var courtsSite = await CurrentSeason.TodayAsync( Db, await Db.Sites.AsNoTracking().ToListAsync(), ClubTime.Today( Time ) );
 	var site = AdminSite.FromRoute( Context );
 	var page = ViewContext.RouteData.Values[ "page" ] as string;
-	var area = SiteSections.AreaForPage( site, page );
+	var reportsPage = SiteSections.Reports.Holds( page ) && User.IsInRole( nameof( Rtc.Web.Configuration.StaffRole.Admin ) );
+	var area = reportsPage ? null : SiteSections.AreaForPage( site, page );
 	var siteName = area is null ? null : area == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == area ).Select( s => s.Name ).SingleAsync();
 	var shortName = area == AdminSite.Club ? AdminSite.ClubShortName : null;
-	var sections = area is not null
-		? SiteSections.ForArea( area, User ).Select( s => ( Section: s, Active: s.Holds( page ) ) ).ToList()
-		: [];
-	var activeSection = sections.FirstOrDefault( s => s.Active ).Section;
+	var sections = area is null ? [] : SiteSections.ForArea( area, User ).ToList();
+	var activeSection = reportsPage ? SiteSections.Reports : sections.FirstOrDefault( s => s.Holds( page ) );
 	var crumbs = new List<Crumb>();
-	if ( sections.Count > 0 )
+	if ( reportsPage || sections.Count > 0 )
 	{
 		if ( isAdmin ) crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
-		crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site = area } ), shortName ) );
+		if ( area is not null ) crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site = area } ), shortName ) );
 		if ( activeSection is not null )
 		{
 			crumbs.Add( new( activeSection.Title, Url.Page( activeSection.Page, new { site } ) ) );
@@ -102,7 +101,6 @@
 								<button type="button" class="btn btn-link navbar-text dropdown-toggle admin-user-btn" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false">@User.Identity.Name</button>
 								<div class="dropdown-menu dropdown-menu-end admin-menu">
 									<a class="dropdown-item" asp-page="/Admin/Components/Index"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-format" /></svg>@Rtc.Web.Pages.Admin.Components.IndexModel.Title</a>
-									<partial name="_PresentationMenu" />
 								</div>
 							</div>
 						}
@@ -127,13 +125,12 @@
 							<form method="post" asp-page="/Account/Logout">
 								<button type="submit" class="dropdown-item"><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-signout" /></svg>Sign out</button>
 							</form>
-							<partial name="_PresentationMenu" />
 						</div>
 					</div>
 				}
 			</div>
 		</nav>
-		@if ( sections.Count > 0 )
+		@if ( crumbs.Count > 0 )
 		{
 			<nav class="admin-crumbs" aria-label="Breadcrumb">
 				<div class="container">

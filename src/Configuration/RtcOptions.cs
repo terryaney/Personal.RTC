@@ -48,7 +48,6 @@ public static class StaffPolicies
 	[
 		( "/admin/club/members", StaffRole.Bookings ),
 		( "/admin/club/reports", StaffRole.Admin ),
-		( "/admin/presentation", StaffRole.Admin ),
 		( "/admin", StaffRole.Content )
 	];
 

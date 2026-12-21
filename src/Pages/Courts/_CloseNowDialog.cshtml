@@ -1,10 +1,10 @@
-@model Rtc.Web.Pages.Courts.CourtsModel
+@model Rtc.Web.Pages.Shared.PublicLayout.SiteInfo
 @* Scripts/rtc/close-now.ts fills and drives this markup. *@
 @{
 	const string close = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
-	var site = Model.Site;
+	var site = Model;
 }
-<div class="modal fade" id="rtcCloseNow" tabindex="-1" aria-labelledby="rtcCloseNowTitle" aria-hidden="true"
+<div class="modal fade" data-close-dialog="@site.Code" tabindex="-1" aria-labelledby="rtcCloseNowTitle-@site.Code" aria-hidden="true"
 	data-close-plan="@Url.Page( "/Courts/Index", "CloseNow", new { site = site.Code } )"
 	data-close-save="@Url.Page( "/Courts/Index", "CloseNow", new { site = site.Code } )"
 	data-close-reopen="@Url.Page( "/Courts/Index", "Reopen", new { site = site.Code } )">
@@ -12,7 +12,7 @@
 	<div class="modal-dialog modal-dialog-centered">
 		<form class="modal-content rtc-del-modal" novalidate data-close-form>
 			<div class="modal-header gap-2">
-				<h2 class="modal-title fs-5 me-auto" id="rtcCloseNowTitle">Close @site.ShortName Courts Now</h2>
+				<h2 class="modal-title fs-5 me-auto" id="rtcCloseNowTitle-@site.Code">Close @site.ShortName Courts Now</h2>
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">
@@ -21,8 +21,8 @@
 				<p class="mb-3" data-close-none>None.</p>
 				<dl class="rtc-done-facts mb-3" data-close-list hidden></dl>
 				<p class="small text-secondary mb-3" data-close-note hidden>They aren't cancelled. Tell the people listed; the admin Hours page lists them and can cancel them.</p>
-				<label for="rtcCloseReason" class="form-label">Reason</label>
-				<input id="rtcCloseReason" class="form-control" maxlength="100" placeholder="e.g. Power outage, Storm damage" data-close-reason />
+				<label for="rtcCloseReason-@site.Code" class="form-label">Reason</label>
+				<input id="rtcCloseReason-@site.Code" class="form-control" maxlength="100" placeholder="e.g. Power outage, Storm damage" data-close-reason />
 				<div class="form-text">Shown with the Home page's schedule alert.</div>
 				<div class="rtc-conflict mt-3" role="alert" data-close-problem hidden></div>
 			</div>
@@ -34,11 +34,11 @@
 	</div>
 </div>
 
-<div class="modal fade" id="rtcReopen" tabindex="-1" aria-labelledby="rtcReopenTitle" aria-hidden="true">
+<div class="modal fade" data-reopen-dialog="@site.Code" tabindex="-1" aria-labelledby="rtcReopenTitle-@site.Code" aria-hidden="true">
 	<div class="modal-dialog modal-dialog-centered">
 		<div class="modal-content">
 			<div class="modal-header gap-2">
-				<h2 class="modal-title fs-5 me-auto" id="rtcReopenTitle">Reopen @site.ShortName Courts</h2>
+				<h2 class="modal-title fs-5 me-auto" id="rtcReopenTitle-@site.Code">Reopen @site.ShortName Courts</h2>
 				<button type="button" class="rtc-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Close">@Html.Raw( close )</button>
 			</div>
 			<div class="modal-body">

@@ -1,6 +1,6 @@
 namespace Rtc.Import;
 
-/// <summary>What the import adds after the club data: made-up members and bookings, every Indoor program scheduled for the season, or nothing.</summary>
+/// <summary>What the import adds after the club data: confirmed schedules plus sample data, confirmed schedules only, or nothing.</summary>
 public enum ImportData { None, Sample, Programs }
 
 public sealed class ImportOptions

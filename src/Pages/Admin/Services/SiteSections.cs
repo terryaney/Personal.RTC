@@ -5,6 +5,8 @@ public static class SiteSections
 {
 	public const string ProShopPage = "/Admin/ProShop/Index";
 
+	public static readonly Section Reports = new( "/Admin/Reports/Index", Rtc.Web.Pages.Admin.Reports.IndexModel.Title, [], Icon: "admin-i-list" );
+
 	/// <param name="ChildTables">Tables whose rows the page lists and edits; their history shows in the page's history (<c>Photo</c>'s only cards titled for the page, since two site sections own photo lists).</param>
 	/// <param name="Checklist">What the Seasonal Maintenance checklist says to update on the page; null keeps the page off the checklist.</param>
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol beside the section on its area's dashboard.</param>
@@ -42,8 +44,7 @@ public static class SiteSections
 		All.Single( s => s.Page == ProShopPage ),
 		new( "/Admin/Pros/Index", Pros.IndexModel.Title, [ nameof( Rtc.Web.Data.Pro ) ], Icon: "admin-i-circle-user" ),
 		new( "/Admin/Members/Index", Members.IndexModel.Title, [ nameof( Rtc.Web.Data.Member ) ], Icon: "admin-i-address-book" ),
-		new( "/Admin/Notifications/Index", Notifications.IndexModel.Title, [ nameof( Rtc.Web.Data.Notification ) ], Icon: "admin-i-envelope" ),
-		new( "/Admin/Reports/Index", Reports.IndexModel.Title, [], Icon: "admin-i-list" )
+		new( "/Admin/Notifications/Index", Notifications.IndexModel.Title, [ nameof( Rtc.Web.Data.Notification ) ], Icon: "admin-i-envelope" )
 	];
 
 	/// <summary>A site's sections for its checklist and draft: Page Text only when <see cref="PageBlocks"/> has blocks for it, and Pro Shop only for Indoor, titled for the RTC area that shows it.</summary>
@@ -61,10 +62,9 @@ public static class SiteSections
 
 	public static IEnumerable<Section> ForArea( string code, System.Security.Claims.ClaimsPrincipal user ) =>
 		ForArea( code ).Where( s => s.Page.StartsWith( "/Admin/Members/", StringComparison.Ordinal ) ? user.MakesBookings()
-			: s.Page.StartsWith( "/Admin/Reports/", StringComparison.Ordinal ) ? user.IsInRole( nameof( StaffRole.Admin ) )
 			: user.EditsContent() );
 
-	public static Section? Find( string? page ) => All.Concat( Club ).FirstOrDefault( s => s.Page == page );
+	public static Section? Find( string? page ) => All.Concat( Club ).Append( Reports ).FirstOrDefault( s => s.Page == page );
 
 	public static string? TitleOf( string? page ) => Find( page )?.Title;
 }

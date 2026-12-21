@@ -45,6 +45,10 @@
 							<ul class="mb-2 ps-3" data-draft-broken-list></ul>
 							<a href="@Url.Page( "/Admin/Maintenance/Index", "Checklist", new { site = Model.SiteCode } )" class="alert-link" download>Download Checklist</a>
 						</div>
+						<div class="alert alert-warning small mt-3 mb-0" role="alert" data-draft-drop-ins hidden>
+							<p class="mb-2">These drop-in programs change and still have classes booked from today on. After Apply, players added to those classes get the new values; players already on them keep their price. To keep this session as it is, Apply after its last class.</p>
+							<ul class="mb-0 ps-3" data-draft-drop-ins-list></ul>
+						</div>
 					</div>
 					<p class="text-body-secondary small mb-0" data-checklist-apply-note="@Model.PaneId" hidden="@Model.AllDone">Apply turns on when every checklist item is ticked.</p>
 				</div>
