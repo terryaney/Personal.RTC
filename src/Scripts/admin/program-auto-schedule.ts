@@ -27,12 +27,40 @@ interface BookedChoice extends ScheduleKey {
 	bookings: string[];
 }
 
-interface ScheduleDay {
+interface ScheduleSlot {
+	key: string;
 	day: number;
 	name: string;
+	start: number;
+	end: number;
 	blocked: Record<string, string>;
-	classes: { start: number; end: number; times: string }[];
+	closed: string | null;
+	busy: Record<string, { start: number; end: number; why: string }[]>;
+	classes: { start: number; end: number; times: string; key: string }[];
+	defaults: number[];
+	defaultMoves: Move[];
 }
+
+interface Move {
+	at: number;
+	courts: number[];
+}
+
+interface Stretch {
+	start: number;
+	end: number;
+	courts: number[];
+}
+
+const halfHour = 30;
+const clock = ( minutes: number ) => {
+	const hour = Math.floor( minutes / 60 );
+	return `${( hour + 11 ) % 12 + 1}:${String( minutes % 60 ).padStart( 2, "0" )}${hour < 12 ? "am" : "pm"}`;
+};
+const courtsText = ( courts: number[] ) => courts.length === 0 ? "Choose Courts" : courts.length === 1 ? `Court ${courts[ 0 ]}` : `Courts ${courts.join( ", " )}`;
+const whyFor = ( s: ScheduleSlot, court: number, from: number, to: number ) =>
+	s.closed ?? ( s.busy[ court ] ?? [] ).filter( b => b.start < to && b.end > from ).map( b => b.why ).sort().pop();
+const nextHalfHour = ( after: number ) => ( Math.floor( after / halfHour ) + 1 ) * halfHour;
 
 const keyOf = ( choice: ScheduleKey ) => [ choice.scheduleKey, choice.session ?? "", choice.levelKey, choice.specialKey ?? "" ].join( "|" );
 const actionOf = ( trigger: HTMLElement ) => JSON.parse( trigger.dataset.dialogData! ) as ScheduleAction;
@@ -132,9 +160,14 @@ function startScheduler( root: HTMLElement ): void {
 	const courtPicker = bootstrap.Dropdown.getOrCreateInstance( courtsButton );
 	const dayPicker = bootstrap.Dropdown.getOrCreateInstance( dayButton );
 	const dateLabel = new Intl.DateTimeFormat( undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" } );
-	const courtsByDay = new Map<number, number[]>();
-	let days: ScheduleDay[] = [];
-	let day: number | null = null;
+	const courtsBySlot = new Map<string, number[]>();
+	const movesBySlot = new Map<string, Move[]>();
+	const moves = field( "moves" );
+	const mainAt = field( "main-at" );
+	const mainActs = field( "main-acts" );
+	const startOver = mainActs.querySelector<HTMLButtonElement>( "[data-move-over]" )!;
+	let slots: ScheduleSlot[] = [];
+	let slot: string | null = null;
 	let action: HTMLElement | null = null;
 	let selected: ScheduleAction | null = null;
 	let busy = false;
@@ -144,79 +177,229 @@ function startScheduler( root: HTMLElement ): void {
 
 	const courtOptionOf = ( court: number ) => courtOptions.find( option => Number( option.dataset.autoCourt ) === court );
 	const pickedCourts = () => courtOptions.filter( option => option.ariaSelected === "true" ).map( option => Number( option.dataset.autoCourt ) );
-	const blockedOf = ( d: number, court: number ) => days.find( x => x.day === d )?.blocked[ court ];
-	const hasCourts = ( d: number ) => {
-		const courts = courtsByDay.get( d ) ?? [];
-		return courts.length > 0 && courts.every( c => !blockedOf( d, c ) );
+	const slotOf = ( key: string | null ) => slots.find( x => x.key === key );
+	const stretchesOf = ( s: ScheduleSlot ): Stretch[] => {
+		const rows: Move[] = [ { at: s.start, courts: courtsBySlot.get( s.key ) ?? [] }, ...movesBySlot.get( s.key ) ?? [] ];
+		return rows.map( ( row, k ) => ( { start: row.at, end: rows[ k + 1 ]?.at ?? s.end, courts: row.courts } ) );
 	};
-	const ready = () => days.length > 0 && days.every( d => hasCourts( d.day ) );
+	const hasCourts = ( key: string ) => {
+		const s = slotOf( key );
+		return !!s && stretchesOf( s ).every( st => st.courts.length > 0 && st.courts.every( c => !whyFor( s, c, st.start, st.end ) ) );
+	};
+	const ready = () => slots.length > 0 && slots.every( s => hasCourts( s.key ) );
 	const showCourtOptions = () => courtOptions.forEach( option => {
 		const court = Number( option.dataset.autoCourt );
-		const why = day === null ? undefined : blockedOf( day, court );
+		const current = slotOf( slot );
+		const why = current ? whyFor( current, court, current.start, stretchesOf( current )[ 0 ].end ) : undefined;
 		option.disabled = !!why && option.ariaSelected !== "true";
 		const note = document.createElement( "small" );
 		note.textContent = `(${why})`;
 		option.querySelector( ".admin-picker-label" )!.replaceChildren( `Court ${court}`, ...( why ? [ " ", note ] : [] ) );
 	} );
-	const dayLabel = ( d: ScheduleDay ) => {
+	const slotLabel = ( s: ScheduleSlot ) => {
 		const label = document.createElement( "span" );
 		label.className = "admin-picker-label";
-		label.textContent = d.name;
+		label.textContent = s.name;
 		return label;
 	};
-	const showDays = () => {
-		dayList.replaceChildren( ...days.map( d => {
+	const showSlots = () => {
+		dayList.replaceChildren( ...slots.map( s => {
 			const option = document.createElement( "button" );
 			option.type = "button";
 			option.className = "dropdown-item";
 			option.role = "option";
-			option.ariaSelected = String( d.day === day );
-			option.dataset.autoDayOption = String( d.day );
-			option.ariaLabel = hasCourts( d.day ) ? `${d.name}, courts chosen` : d.name;
-			option.append( dayLabel( d ) );
+			option.ariaSelected = String( s.key === slot );
+			option.dataset.autoDayOption = s.key;
+			option.ariaLabel = hasCourts( s.key ) ? `${s.name}, courts chosen` : s.name;
+			option.append( slotLabel( s ) );
 			return option;
 		} ) );
-		const current = days.find( d => d.day === day );
-		dayButton.replaceChildren( ...( current ? [ dayLabel( current ) ] : [] ) );
-		sessions.querySelectorAll<HTMLElement>( "[data-auto-hours-days]" ).forEach( row => {
-			const set = row.dataset.autoHoursDays!.split( "," ).every( d => hasCourts( Number( d ) ) );
-			row.querySelector( ".admin-auto-day-check" )?.classList.toggle( "is-set", set );
-			row.ariaCurrent = row.dataset.autoHoursDays!.split( "," ).includes( String( day ) ) ? "true" : null;
-			const none = !row.dataset.autoHoursDays!.split( "," ).some( d => days.some( s => s.day === Number( d ) ) );
+		const current = slots.find( s => s.key === slot );
+		dayButton.replaceChildren( ...( current ? [ slotLabel( current ) ] : [] ) );
+		sessions.querySelectorAll<HTMLElement>( "[data-auto-hours-slot]" ).forEach( row => {
+			const key = row.dataset.autoHoursSlot!;
+			row.querySelector( ".admin-auto-day-check" )?.classList.toggle( "is-set", hasCourts( key ) );
+			row.ariaCurrent = key === slot ? "true" : null;
+			const none = !slots.some( s => s.key === key );
 			row.classList.toggle( "is-none", none );
 			row.tabIndex = none ? -1 : 0;
-			row.title = none ? "No classes left to schedule on this day" : "";
+			row.title = none ? "No classes left to schedule at this time" : "";
 		} );
 		submit.disabled = busy || !ready();
 	};
 	const showCourts = () => {
 		const courts = pickedCourts();
-		courtsButton.textContent = courts.length === 0 ? "Choose Courts" : courts.length === 1 ? `Court ${courts[ 0 ]}` : `Courts ${courts.join( ", " )}`;
+		courtsButton.textContent = courtsText( courts );
 		courtsButton.classList.toggle( "admin-picker-empty", courts.length === 0 );
 	};
+	const spansOf = ( key: string, start: number, end: number ) => {
+		const s = slotOf( key );
+		const stretches = s ? stretchesOf( s ) : [ { start, end, courts: courtsBySlot.get( key ) ?? [] } ];
+		const spans = stretches.flatMap( st => st.courts.map( court => ( { court, start: st.start, end: st.end } ) ) )
+			.sort( ( x, y ) => x.court - y.court || x.start - y.start );
+		return spans.reduce<typeof spans>( ( joined, span ) => {
+			const last = joined.at( -1 );
+			if ( last?.court === span.court && last.end === span.start ) last.end = span.end;
+			else joined.push( { ...span } );
+			return joined;
+		}, [] );
+	};
 	const showGrid = () => {
-		const preview = availability.querySelector<HTMLElement>( `[data-auto-day-preview="${day}"]` );
+		const preview = availability.querySelector<HTMLElement>( `[data-auto-slot-preview="${slot}"]` );
 		const grid = preview?.querySelector<HTMLElement>( "[data-auto-grid]" );
-		const current = days.find( d => d.day === day );
+		const current = slotOf( slot );
 		if ( !preview || !grid || !current || !selected ) return;
 		const title = selected.programName;
-		const chips: PendingChip[] = ( courtsByDay.get( current.day ) ?? [] ).flatMap( court =>
-			current.classes.map( c => ( { court, start: c.start, end: c.end, kind: kindOf( "Program" ), title, times: c.times } ) ) );
+		const chips: PendingChip[] = current.classes.flatMap( c => spansOf( c.key, c.start, c.end ).map( span =>
+			( { court: span.court, start: span.start, end: span.end, kind: kindOf( "Program" ), title, times: c.times, group: c.key } ) ) );
+		const stretches = stretchesOf( current );
+		const rowAt = ( at: number | null ) => Math.max( 0, at === null ? 0 : stretches.findIndex( st => st.start <= at && at < st.end ) );
+		const takes = ( court: number, k: number ) => k === 0
+			? courtOptionOf( court )?.disabled === false
+			: stretches[ k ].courts.includes( court ) || !whyFor( current, court, stretches[ k ].start, stretches[ k ].end );
 		renderSchedulePreview( grid, JSON.parse( grid.dataset.autoGrid! ) as ScheduleView, Number( grid.dataset.from ), Number( grid.dataset.until ), chips, {
-			canPick: court => !busy && courtOptionOf( court )?.disabled === false,
-			onPick: court => toggleCourt( courtOptionOf( court ) )
+			canPick: ( court, at ) => !busy && ( at === null ? stretches.some( ( _, k ) => takes( court, k ) ) : takes( court, rowAt( at ) ) ),
+			onPick: ( court, at ) => {
+				const k = rowAt( at );
+				if ( busy || !takes( court, k ) ) return;
+				if ( k === 0 ) return toggleCourt( courtOptionOf( court ) );
+				const move = movesBySlot.get( current.key )![ k - 1 ];
+				move.courts = move.courts.includes( court ) ? move.courts.filter( c => c !== court ) : [ ...move.courts, court ].sort( ( x, y ) => x - y );
+				paintMove( current, k - 1 );
+				refresh();
+			}
 		} );
 		placeCourts( preview );
 	};
-	const pickDay = ( next: number ) => {
-		day = next;
-		const courts = courtsByDay.get( next ) ?? [];
-		courtOptions.forEach( option => option.ariaSelected = String( courts.includes( Number( option.dataset.autoCourt ) ) ) );
+	const paintMove = ( s: ScheduleSlot, k: number ) => {
+		const row = moves.querySelector<HTMLElement>( `[data-move="${k}"]` );
+		const stretch = stretchesOf( s )[ k + 1 ];
+		if ( !row || !stretch ) return;
+		const button = row.querySelector<HTMLButtonElement>( "[data-move-courts]" )!;
+		button.textContent = courtsText( stretch.courts );
+		button.classList.toggle( "admin-picker-empty", stretch.courts.length === 0 );
+		row.querySelectorAll<HTMLButtonElement>( "[data-move-court]" ).forEach( option => {
+			const court = Number( option.dataset.moveCourt );
+			const why = whyFor( s, court, stretch.start, stretch.end );
+			option.ariaSelected = String( stretch.courts.includes( court ) );
+			option.disabled = !!why && option.ariaSelected !== "true";
+			const label = option.querySelector( ".admin-picker-label" )!;
+			const note = document.createElement( "small" );
+			note.textContent = `(${why})`;
+			label.replaceChildren( `Court ${court}`, ...( why ? [ " ", note ] : [] ) );
+		} );
+	};
+	const canAddMove = ( s: ScheduleSlot ) => {
+		const last = stretchesOf( s ).at( -1 )!;
+		return last.courts.length > 0 && nextHalfHour( last.start ) < s.end;
+	};
+	const renderMoves = () => {
+		const s = slotOf( slot );
+		moves.replaceChildren();
+		if ( !s ) return;
+		mainAt.textContent = `At ${clock( s.start )},`;
+		const list = movesBySlot.get( s.key ) ?? [];
+		const courts = courtOptions.map( option => Number( option.dataset.autoCourt ) );
+		if ( list.length > 0 ) {
+			const then = document.createElement( "div" );
+			then.className = "admin-chain-then";
+			then.textContent = "Then do the following moves:";
+			moves.append( then );
+		}
+		list.forEach( ( move, k ) => {
+			const from = k === 0 ? s.start : list[ k - 1 ].at;
+			const times: number[] = [];
+			for ( let t = nextHalfHour( from ); t < s.end; t += halfHour ) times.push( t );
+			const at = times.length > 1
+				? `<b>At</b><select class="form-select admin-chain-at" aria-label="Move time" data-move-at>${times.map( t => `<option value="${t}"${t === move.at ? " selected" : ""}>${clock( t )}</option>` ).join( "" )}</select>`
+				: `<b>At ${clock( move.at )},</b>`;
+			const row = document.createElement( "div" );
+			row.className = "admin-chain-row is-then";
+			row.dataset.move = String( k );
+			row.innerHTML = `${at}<span>use</span>
+				<div class="dropdown admin-picker admin-chain-pick">
+					<button type="button" class="form-select admin-picker-toggle" aria-label="Courts from ${clock( move.at )}" data-move-courts
+						data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-controls="program-auto-move-court-list-${k}" aria-haspopup="listbox" aria-expanded="false"></button>
+					<div id="program-auto-move-court-list-${k}" class="dropdown-menu admin-menu admin-picker-menu admin-auto-courts" role="listbox" aria-label="Courts from ${clock( move.at )}" aria-multiselectable="true">
+						${courts.map( c => `<button type="button" class="dropdown-item" role="option" aria-selected="false" data-move-court="${c}"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">Court ${c}</span></button>` ).join( "" )}
+					</div>
+				</div>
+				<div class="admin-chain-acts"><button type="button" class="admin-chain-act is-danger" data-move-remove>Remove</button></div>`;
+			moves.append( row );
+			paintMove( s, k );
+		} );
+	};
+	const refresh = () => {
+		const s = slotOf( slot );
+		const add = courtsField.querySelector<HTMLElement>( "[data-move-add]" );
+		if ( s && add ) add.hidden = !canAddMove( s );
+		startOver.hidden = !s || stretchesOf( s ).every( st => st.courts.length === 0 );
 		showCourtOptions();
 		showCourts();
-		showDays();
-		availability.querySelectorAll<HTMLElement>( "[data-auto-day-preview]" ).forEach( preview => preview.hidden = Number( preview.dataset.autoDayPreview ) !== next );
+		showSlots();
 		showGrid();
+	};
+	courtsField.addEventListener( "click", event => {
+		const s = slotOf( slot );
+		if ( !s || busy ) return;
+		if ( closest( event.target, "[data-move-over]" ) ) {
+			courtsBySlot.set( s.key, [] );
+			movesBySlot.set( s.key, [] );
+			courtOptions.forEach( option => option.ariaSelected = "false" );
+			renderMoves();
+			refresh();
+			courtsButton.focus();
+			return;
+		}
+		const list = movesBySlot.get( s.key ) ?? [];
+		const k = Number( closest<HTMLElement>( event.target, "[data-move]" )?.dataset.move );
+		const option = closest<HTMLButtonElement>( event.target, "[data-move-court]" );
+		if ( option && !option.disabled ) {
+			const court = Number( option.dataset.moveCourt );
+			const move = list[ k ];
+			move.courts = move.courts.includes( court ) ? move.courts.filter( c => c !== court ) : [ ...move.courts, court ].sort( ( x, y ) => x - y );
+			paintMove( s, k );
+			refresh();
+			return;
+		}
+		if ( closest( event.target, "[data-move-remove]" ) ) {
+			list.splice( k, 1 );
+			movesBySlot.set( s.key, list );
+			renderMoves();
+			refresh();
+			( courtsField.querySelector<HTMLElement>( "[data-move-add]:not([hidden])" ) ?? courtsButton ).focus();
+			return;
+		}
+		if ( closest( event.target, "[data-move-add]" ) ) {
+			const last = stretchesOf( s ).at( -1 )!;
+			const courts = courtOptions.map( option => Number( option.dataset.autoCourt ) ).filter( c => !last.courts.includes( c ) );
+			let at = nextHalfHour( last.start );
+			while ( at < s.end && !courts.some( c => !whyFor( s, c, at, s.end ) && whyFor( s, c, at - halfHour, s.end ) ) ) at += halfHour;
+			movesBySlot.set( s.key, [ ...list, { at: at < s.end ? at : nextHalfHour( last.start ), courts: [ ...last.courts ] } ] );
+			renderMoves();
+			refresh();
+			moves.querySelector<HTMLElement>( `[data-move="${list.length}"] [data-move-at]` )?.focus();
+		}
+	} );
+	moves.addEventListener( "change", event => {
+		const select = closest<HTMLSelectElement>( event.target, "[data-move-at]" );
+		const s = slotOf( slot );
+		if ( !select || !s ) return;
+		const k = Number( closest<HTMLElement>( select, "[data-move]" )!.dataset.move );
+		const list = movesBySlot.get( s.key ) ?? [];
+		list[ k ].at = Number( select.value );
+		list.length = k + 1;
+		renderMoves();
+		refresh();
+		moves.querySelector<HTMLElement>( `[data-move="${k}"] [data-move-at]` )?.focus();
+	} );
+	const pickSlot = ( next: string ) => {
+		slot = next;
+		const courts = courtsBySlot.get( next ) ?? [];
+		courtOptions.forEach( option => option.ariaSelected = String( courts.includes( Number( option.dataset.autoCourt ) ) ) );
+		availability.querySelectorAll<HTMLElement>( "[data-auto-slot-preview]" ).forEach( preview => preview.hidden = preview.dataset.autoSlotPreview !== next );
+		renderMoves();
+		refresh();
 	};
 	const loadAvailability = async () => {
 		const choice = selected;
@@ -255,10 +438,15 @@ function startScheduler( root: HTMLElement ): void {
 			loaded.querySelectorAll<HTMLElement>( "[data-auto-grid]" ).forEach( grid =>
 				renderSchedulePreview( grid, JSON.parse( grid.dataset.autoGrid! ) as ScheduleView, Number( grid.dataset.from ), Number( grid.dataset.until ) ) );
 			sessionSkips = loaded.dataset.skips ?? "";
-			days = JSON.parse( loaded.dataset.days || "[]" ) as ScheduleDay[];
-			courtsField.hidden = days.length === 0;
+			slots = JSON.parse( loaded.dataset.days || "[]" ) as ScheduleSlot[];
+			slots.forEach( s => {
+				if ( courtsBySlot.has( s.key ) || s.defaults.length === 0 ) return;
+				courtsBySlot.set( s.key, s.defaults );
+				movesBySlot.set( s.key, s.defaultMoves.map( m => ( { at: m.at, courts: [ ...m.courts ] } ) ) );
+			} );
+			courtsField.hidden = slots.length === 0;
 			inputs.disabled = false;
-			if ( days.length > 0 ) pickDay( days.some( d => d.day === day ) ? day! : days[ 0 ].day );
+			if ( slots.length > 0 ) pickSlot( slots.some( s => s.key === slot ) ? slot! : slots[ 0 ].key );
 		} catch {
 			if ( request.signal.aborted ) return;
 			availability.textContent = "Could not load the schedule.";
@@ -270,31 +458,25 @@ function startScheduler( root: HTMLElement ): void {
 
 	dayList.addEventListener( "click", event => {
 		const option = closest<HTMLButtonElement>( event.target, "[data-auto-day-option]" );
-		if ( option && !busy ) pickDay( Number( option.dataset.autoDayOption ) );
+		if ( option && !busy ) pickSlot( option.dataset.autoDayOption! );
 	} );
 	const pickRow = ( target: EventTarget | null ) => {
-		const row = closest<HTMLElement>( target, "[data-auto-hours-days]" );
-		if ( !row || busy ) return;
-		const rowDays = row.dataset.autoHoursDays!.split( "," ).map( Number ).filter( d => days.some( s => s.day === d ) );
-		const next = rowDays[ ( rowDays.indexOf( day ?? -1 ) + 1 ) % rowDays.length ];
-		if ( next !== undefined ) pickDay( next );
+		const key = closest<HTMLElement>( target, "[data-auto-hours-slot]" )?.dataset.autoHoursSlot;
+		if ( key && !busy && slots.some( s => s.key === key ) ) pickSlot( key );
 	};
 	sessions.addEventListener( "click", event => pickRow( event.target ) );
 	sessions.addEventListener( "keydown", event => {
 		if ( event.key !== "Enter" && event.key !== " " ) return;
-		if ( !closest( event.target, "[data-auto-hours-days]" ) ) return;
+		if ( !closest( event.target, "[data-auto-hours-slot]" ) ) return;
 		event.preventDefault();
 		pickRow( event.target );
 	} );
 	courtList.addEventListener( "click", event => toggleCourt( closest<HTMLButtonElement>( event.target, "[data-auto-court]" ) ) );
 	function toggleCourt( option: HTMLButtonElement | null | undefined ) {
-		if ( !option || option.disabled || busy || day === null ) return;
+		if ( !option || option.disabled || busy || slot === null ) return;
 		option.ariaSelected = String( option.ariaSelected !== "true" );
-		courtsByDay.set( day, pickedCourts() );
-		showCourtOptions();
-		showCourts();
-		showDays();
-		showGrid();
+		courtsBySlot.set( slot, pickedCourts() );
+		refresh();
 	}
 
 	root.addEventListener( "show.bs.modal", event => {
@@ -307,9 +489,10 @@ function startScheduler( root: HTMLElement ): void {
 		action = trigger;
 		selected = choice;
 		confirmed = false;
-		courtsByDay.clear();
-		days = [];
-		day = null;
+		courtsBySlot.clear();
+		movesBySlot.clear();
+		slots = [];
+		slot = null;
 		form.reset();
 		if ( choice.session === null && choice.first ) {
 			first.value = choice.first;
@@ -371,7 +554,7 @@ function startScheduler( root: HTMLElement ): void {
 		if ( !choice || busy || submit.hidden || submit.disabled ) return;
 		error.hidden = true;
 		if ( !confirmed && !ready() ) {
-			error.textContent = "Choose courts for every day.";
+			error.textContent = "Choose courts for every class time.";
 			error.hidden = false;
 			dayButton.focus();
 			return;
@@ -379,7 +562,7 @@ function startScheduler( root: HTMLElement ): void {
 		courtPicker.hide();
 		dayPicker.hide();
 		busy = close.disabled = titleClose.disabled = submit.disabled = inputs.disabled = true;
-		const courts = days.map( d => ( { day: d.day, courts: courtsByDay.get( d.day ) ?? [] } ) );
+		const courts = slots.map( s => ( { day: s.day, start: s.start, end: s.end, courts: courtsBySlot.get( s.key ) ?? [], moves: movesBySlot.get( s.key ) ?? [] } ) );
 		const dates = choice.session !== null ? { session: choice.session, first: null, last: null } : { session: null, first: first.value, last: last.value };
 		const response = await postJson( root.dataset.url!, { programId: choice.programId, scheduleKey: choice.scheduleKey, levelKey: choice.levelKey, specialKey: choice.specialKey, courts, ...dates, confirmed }, form )
 			.then( r => r.ok ? r.json() as Promise<ScheduleResult> : null ).catch( () => null );

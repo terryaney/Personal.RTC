@@ -307,6 +307,29 @@
 	border-right: 2px dashed #e3e8f0;
 }
 
+.rtc-bk.is-join-l {
+	margin-left: -3px;
+	border-left-width: 0;
+}
+
+.rtc-bk.is-join-r {
+	margin-right: -3px;
+}
+
+/* A pending piece reaches over its neighbour's dashed edge and outline, and clips its own outline on that side. */
+.rtc-bk--pending.is-join-l {
+	z-index: 3;
+	margin-left: -6px;
+	clip-path: polygon(0 0, 6px 0, 6px -3px, calc(100% + 3px) -3px, calc(100% + 3px) calc(100% + 3px), 6px calc(100% + 3px), 6px 100%, 0 100%);
+}
+
+.rtc-bk--pending.is-join-r {
+	z-index: 3;
+	margin-right: -6px;
+	border-right-width: 0;
+	clip-path: polygon(-3px -3px, calc(100% - 3px) -3px, calc(100% - 3px) 0, 100% 0, 100% 100%, calc(100% - 3px) 100%, calc(100% - 3px) calc(100% + 3px), -3px calc(100% + 3px));
+}
+
 .rtc-bk.is-short b {
 	overflow: hidden;
 	text-overflow: ellipsis;

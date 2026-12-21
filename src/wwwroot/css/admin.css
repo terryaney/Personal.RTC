@@ -214,6 +214,9 @@
 	overflow-y: auto;
 }
 
+/* A card whose row editor opens menus: any clipping box would cut the menu off, so the page scrolls instead. */
+.admin-table-card.admin-table-open { overflow: visible; }
+
 .admin-picker-dot {
 	flex: none;
 	width: .4rem;
@@ -719,6 +722,21 @@ body.admin-dragging {
 
 .admin-auto-future-list { max-height: 12rem; overflow-y: auto; }
 .admin-auto-inputs { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-chain { display: grid; gap: .5rem; }
+.admin-chain:empty { display: none; }
+.admin-chain-then { margin-top: .2rem; font-size: .92rem; font-weight: 650; }
+.admin-chain-row { display: flex; flex-wrap: wrap; gap: .5rem .65rem; align-items: center; padding: .6rem .75rem; background: #f2f5fa; border-left: 4px solid #2a7a18; }
+.admin-chain-row.is-then { border-left-color: #9a6512; }
+.admin-chain-row > b { font-size: .92rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.admin-chain-row > span { font-size: .92rem; font-weight: 650; }
+.admin-chain-row .admin-chain-pick { min-width: 13rem; }
+.admin-chain-row .admin-chain-at { width: auto; min-width: 7.5rem; }
+.admin-chain-acts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-left: auto; }
+.admin-chain-act { padding: 0; font-weight: 700; color: var(--rtc-blue); background: none; border: 0; }
+.admin-chain-act:hover { color: var(--bs-link-hover-color); }
+.admin-chain-act.is-danger { color: var(--bs-danger); }
+.admin-chain-act[hidden] { display: none; }
+.admin-chain-add { justify-self: start; }
 .admin-auto-hours > thead > tr > th:first-child { width: 12.5rem; padding-left: 2.375rem; }
 .admin-auto-day-check { width: 1rem; height: 1rem; margin-right: .5rem; vertical-align: -.125em; color: var(--rtc-green); visibility: hidden; }
 .admin-auto-day-check.is-set { visibility: visible; }
@@ -1974,9 +1992,27 @@ main h2.h5 {
 /* Puts the input's text where the row's name was: past the row menu, less the input's own padding. */
 .admin-session-edit-cols > .admin-session-edit-name, .admin-session-edit-notes { padding-left: calc(2.25rem - 1px); }
 .admin-session-edit-buttons { display: flex; align-items: center; gap: .5rem; }
+.admin-session-edit-extra { align-self: center; margin-top: .5rem; }
+.admin-session-edit-not-held { display: flex; align-items: center; gap: .5rem; }
+.admin-session-edit-not-held[hidden] { display: none; }
+.admin-session-edit-not-held > .admin-picker { flex: 1 1 auto; min-width: 0; }
+.admin-not-held-label { flex: none; margin: 0; font-weight: 700; }
+.admin-not-held-toggle { display: flex; align-items: center; gap: .375rem; }
+.admin-not-held-toggle > [data-not-held-text] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.admin-not-held-toggle > [data-not-held-more] { flex: none; }
+@media (min-width: 768px) {
+	.admin-session-edit-name:not(.admin-session-edit-extra), .admin-session-edit-dates, .admin-session-edit-skips, .admin-session-edit-buttons { grid-row: 1; }
+	.admin-session-edit-notes-link, .admin-session-edit-not-held { grid-row: 2; }
+	.admin-session-edit-name { grid-column: 1; }
+	.admin-session-edit-dates { grid-column: 2; }
+	.admin-session-edit-skips { grid-column: 3; }
+	.admin-session-edit-not-held { grid-column: 3 / 5; max-width: 30rem; }
+	.admin-session-edit-buttons { grid-column: 4; }
+}
 .admin-session-edit-notes { padding-top: .75rem; padding-right: .875rem; }
 @media (max-width: 767.98px) {
 	.admin-sessions > tbody > tr.admin-row-edit > td { padding: .875rem; }
+	.admin-session-edit-not-held { flex-direction: column; align-items: stretch; gap: .25rem; }
 	.admin-session-edit-cols { grid-template-columns: 1fr; gap: .5rem; }
 	.admin-session-edit-cols > *, .admin-session-edit-cols > .admin-session-edit-name, .admin-session-edit-notes { padding-inline: 0; }
 }

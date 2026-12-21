@@ -156,7 +156,8 @@ public static class ThisWeek
 
 		var specials = program.Schedules
 			.Where( s => s.Sessions.Count == 0 ? open.InSeason : s.Sessions.Any( session => Runs( session, date ) ) )
-			.SelectMany( s => s.Hours.Where( h => h.Label is not null && h.Days.Contains( date.DayOfWeek ) ) )
+			.SelectMany( s => HoursRow.Held( s.Hours, s.Sessions.FirstOrDefault( session => Runs( session, date ) ) )
+				.Where( h => h.Label is not null && h.Days.Contains( date.DayOfWeek ) ) )
 			.GroupBy( h => h.Label!, StringComparer.OrdinalIgnoreCase );
 
 		foreach ( var special in specials )
@@ -182,7 +183,8 @@ public static class ThisWeek
 		var times = open.IsOpen
 			? Merge( program.Schedules
 				.Where( s => s.Sessions.Count == 0 ? open.InSeason : s.Sessions.Any( session => Runs( session, date ) ) )
-				.SelectMany( s => s.Hours.Where( h => h.Label is null && h.Days.Contains( date.DayOfWeek ) ) )
+				.SelectMany( s => HoursRow.Held( s.Hours, s.Sessions.FirstOrDefault( session => Runs( session, date ) ) )
+					.Where( h => h.Label is null && h.Days.Contains( date.DayOfWeek ) ) )
 				.SelectMany( h => h.Cells.SelectMany( c => c.Times ) ) )
 			: [];
 

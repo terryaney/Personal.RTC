@@ -40,8 +40,8 @@ public sealed class ProgramModel( RtcDbContext db, TimeProvider time, SiteValues
 		return new Schedule(
 			id,
 			schedule.Name,
-			Sessions.For( site, schedule, season, values, pathBase, today ),
-			ClassTimes.For( program, schedule, runsToday, today.DayOfWeek, values, pathBase ),
+			Sessions.For( site, program, schedule, season, values, pathBase, today ),
+			ClassTimes.For( program, schedule, Sessions.Current( schedule, today ), runsToday, today.DayOfWeek, values, pathBase ),
 			notes == "" ? "" : StaffText.Render( notes, values, false, pathBase ).Html
 		);
 	}

@@ -2,13 +2,15 @@ import { closest } from "./dom.js";
 import { adminDateLook, makeDateBox } from "../shared/date-picker.js";
 import { addStaffTextEditor } from "./staff-text.js";
 import { markSaved } from "./unsaved-guard.js";
+import { pickerPopper } from "../shared/picker.js";
 import { changed, esc, icon, plain, startChipPanel, startMenus, startRowEditor, startSchedulePicker, stateChip } from "./program-rows.js";
 
 interface DateRange { first: string; last: string; }
-interface SessionValues { name: string; ranges: DateRange[]; skips: DateRange[]; notes: string; }
+interface SessionValues { name: string; ranges: DateRange[]; skips: DateRange[]; notHeld: string[]; notes: string; }
 interface Session extends SessionValues { state: string; original: SessionValues | null; }
-interface SessionData { name: string; ranges: Partial<DateRange>[]; skips: Partial<DateRange>[]; notes: string; state: string; original: SessionData | null; }
-interface ScheduleData { schedules: { sessions: SessionData[] }[]; }
+interface SessionData { name: string; ranges: Partial<DateRange>[]; skips: Partial<DateRange>[]; notHeld?: string[]; notes: string; state: string; original: SessionData | null; }
+interface WeeklyClass { key: string; item: string; note: string | null; line: string; }
+interface ScheduleData { schedules: { classes: WeeklyClass[]; sessions: SessionData[] }[]; }
 type List = "ranges" | "skips";
 const none: Record<List, string> = { ranges: "No dates", skips: "No skips" };
 
@@ -18,7 +20,8 @@ const iso = ( value: Date ) => `${value.getFullYear()}-${String( value.getMonth(
 const addDays = ( text: string, days: number ) => iso( new Date( date( text ).getTime() + days * DAY ) );
 const byFirst = ( a: DateRange, b: DateRange ) => a.first.localeCompare( b.first );
 const ranges = ( list: Partial<DateRange>[] ) => list.map( r => ( { first: r.first ?? "", last: r.last ?? "" } ) );
-const valuesOf = ( s: { name: string; ranges: Partial<DateRange>[]; skips: Partial<DateRange>[]; notes: string } ): SessionValues => ( { name: s.name, ranges: ranges( s.ranges ), skips: ranges( s.skips ), notes: s.notes ?? "" } );
+const valuesOf = ( s: { name: string; ranges: Partial<DateRange>[]; skips: Partial<DateRange>[]; notHeld?: string[]; notes: string } ): SessionValues =>
+	( { name: s.name, ranges: ranges( s.ranges ), skips: ranges( s.skips ), notHeld: [ ...s.notHeld ?? [] ], notes: s.notes ?? "" } );
 
 export const dateText = ( range: DateRange ) => {
 	if ( !range.first || !range.last ) return "";
@@ -51,7 +54,9 @@ export function startSchedules( form: HTMLFormElement ): void {
 	const schedules: Session[][] = data.schedules.map( s => s.sessions.map( x => ( {
 		...valuesOf( x ), state: x.state, original: x.original ? valuesOf( x.original ) : null
 	} ) ) );
+	const classes: WeeklyClass[][] = data.schedules.map( s => s.classes ?? [] );
 	const panes = () => [ ...form.querySelectorAll<HTMLElement>( "[data-schedule-pane]" ) ];
+	const notHeldLines = ( p: number, keys: string[] ) => classes[ p ].filter( c => keys.includes( c.key ) ).map( c => c.line );
 
 	const nameInput = editor.querySelector<HTMLInputElement>( "[data-edit-input='name']" )!;
 	const notesInput = editor.querySelector<HTMLTextAreaElement>( "#session-notes" )!;
@@ -59,6 +64,13 @@ export function startSchedules( form: HTMLFormElement ): void {
 	const notesBox = editor.querySelector<HTMLElement>( "[data-notes-box]" )!;
 	const errors = { name: editor.querySelector<HTMLElement>( "[data-edit-error='name']" )!, ranges: editor.querySelector<HTMLElement>( "[data-edit-error='ranges']" )! };
 	const chips = { ranges: editor.querySelector<HTMLElement>( "[data-chips='ranges']" )!, skips: editor.querySelector<HTMLElement>( "[data-chips='skips']" )! };
+	const notHeldBox = editor.querySelector<HTMLElement>( "[data-not-held-box]" )!;
+	const notHeldBtn = editor.querySelector<HTMLButtonElement>( "[data-not-held-btn]" )!;
+	const notHeldFirst = editor.querySelector<HTMLElement>( "[data-not-held-text]" )!;
+	const notHeldMore = editor.querySelector<HTMLElement>( "[data-not-held-more]" )!;
+	const notHeldSearch = editor.querySelector<HTMLInputElement>( "[data-not-held-search]" )!;
+	const notHeldItems = editor.querySelector<HTMLElement>( "[data-not-held-items]" )!;
+	const notHeldPicker = bootstrap.Dropdown.getOrCreateInstance( notHeldBtn, { autoClose: "outside", popperConfig: pickerPopper( false ) } );
 
 	const writeFields = ( p: number, notify = true ) => {
 		const inputs: HTMLInputElement[] = [];
@@ -78,6 +90,7 @@ export function startSchedules( form: HTMLFormElement ): void {
 			add( `${prefix}.Original`, session.original ? JSON.stringify( session.original ) : "" );
 			session.ranges.forEach( ( r, j ) => { add( `${prefix}.Ranges[${j}].First`, r.first ); add( `${prefix}.Ranges[${j}].Last`, r.last ); } );
 			session.skips.forEach( ( r, j ) => { add( `${prefix}.Skips[${j}].First`, r.first ); add( `${prefix}.Skips[${j}].Last`, r.last ); } );
+			session.notHeld.forEach( ( key, j ) => add( `${prefix}.NotHeld[${j}]`, key ) );
 		} );
 
 		panes()[ p ].querySelector<HTMLElement>( "[data-schedule-fields]" )!.replaceChildren( ...inputs );
@@ -107,13 +120,16 @@ export function startSchedules( form: HTMLFormElement ): void {
 						<button type="button" class="btn admin-row-menu-btn" data-row-menu data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${esc( session.name )}" title="Actions">${icon( "admin-i-more" )}</button>
 						<div class="dropdown-menu admin-menu admin-row-menu-panel">
 							<button type="button" class="dropdown-item" data-row-edit><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-pencil" /></svg>Edit</button>
-							${deleted ? "" : `<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-row-delete><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-trash" /></svg>Delete</button>`}
+							${deleted ? "" : `<div class="dropdown-divider"></div>
+							<button type="button" class="dropdown-item" data-row-notes><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-notes" /></svg>Additional Notes</button>
+							${classes[ p ].length ? `<button type="button" class="dropdown-item" data-row-remove-class><svg class="admin-menu-ico" aria-hidden="true"><use href="#admin-i-x" /></svg>Remove a Class</button>` : ""}
+							<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-row-delete><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-trash" /></svg>Delete</button>`}
 						</div>
 					</div>
 					<a href="#" class="admin-row-link" data-row-edit>${esc( session.name )}</a>
 				</div></td>
 				<td data-label="Dates" class="text-nowrap">${dateLines( session.ranges, "ranges" )}</td>
-				<td data-label="Skipped" class="text-nowrap">${dateLines( session.skips, "skips" )}</td>
+				<td data-label="Skipped" class="text-nowrap">${dateLines( session.skips, "skips" )}${notHeldLines( p, session.notHeld ).map( line => `<div class="small text-body-secondary">${esc( line )}</div>` ).join( "" )}</td>
 				<td data-label="Additional Notes"><span class="admin-trunc" title="${esc( notes )}">${esc( notes )}</span></td>
 				<td class="text-end" data-label="Changes">${chip ? `<span class="admin-staged"><span class="badge rounded-pill admin-chip ${chip[ 1 ]}">${chip[ 0 ]}</span> <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-row-undo>Undo</button></span>` : ""}</td>
 			</tr>`;
@@ -171,8 +187,116 @@ export function startSchedules( form: HTMLFormElement ): void {
 
 	// The session being edited, until Done copies it into its schedule.
 	let pane = 0;
-	let draft: SessionValues = { name: "", ranges: [], skips: [], notes: "" };
+	let draft: SessionValues = { name: "", ranges: [], skips: [], notHeld: [], notes: "" };
 
+	// Remove a Class: a multi-select picker like the booking dialog's players, removed classes listed first.
+	const renderNotHeld = () => {
+		const own = classes[ pane ] ?? [];
+		const removed = own.filter( c => draft.notHeld.includes( c.key ) );
+		notHeldBox.hidden = own.length === 0;
+		notHeldBtn.classList.toggle( "admin-picker-empty", removed.length === 0 );
+		notHeldFirst.textContent = removed[ 0 ]?.item ?? "Select class(es) to remove from this session";
+		notHeldMore.innerHTML = removed.length > 1 ? `<span class="badge rounded-pill admin-chip">+${removed.length - 1}</span>` : "";
+		notHeldBtn.title = removed.map( c => c.line ).join( "\n" );
+	};
+
+	const notHeldWords = () => notHeldSearch.value.trim().toLowerCase().split( /\s+/ ).filter( Boolean );
+	const notHeldRows = () => [ ...notHeldItems.querySelectorAll<HTMLElement>( "[role=option]" ) ];
+	const notHeldEnter = () => notHeldSearch.value.trim() ? notHeldItems.querySelector<HTMLElement>( "[role=option][aria-selected=false]" ) : null;
+	const markNotHeld = ( option: HTMLElement | null, action: string ) => {
+		notHeldItems.querySelectorAll( ".rtc-enter-pick" ).forEach( o => o.classList.remove( "rtc-enter-pick" ) );
+		option?.classList.add( "rtc-enter-pick" );
+		option?.setAttribute( "data-enter", action );
+	};
+
+	const renderNotHeldMenu = () => {
+		const focused = notHeldItems.contains( document.activeElement ) ? ( document.activeElement as HTMLElement ).dataset.notHeld ?? null : null;
+		const words = notHeldWords();
+		const shown = ( classes[ pane ] ?? [] ).filter( c => words.every( w => `${c.item} ${c.note ?? ""}`.toLowerCase().includes( w ) ) );
+		const option = ( c: WeeklyClass, on: boolean ) => `<button type="button" class="dropdown-item" role="option" aria-selected="${on}" data-not-held="${esc( c.key )}"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">${esc( c.item )}${c.note ? `<small class="admin-picker-note">${esc( c.note )}</small>` : ""}</span></button>`;
+		const top = shown.filter( c => draft.notHeld.includes( c.key ) ).map( c => option( c, true ) ).join( "" );
+		const rest = shown.filter( c => !draft.notHeld.includes( c.key ) ).map( c => option( c, false ) ).join( "" );
+		notHeldItems.innerHTML = top + ( top && rest ? `<hr class="dropdown-divider">` : "" ) + rest || `<div class="admin-picker-none">No matches.</div>`;
+		markNotHeld( notHeldEnter(), "Add" );
+		if ( focused !== null ) ( notHeldItems.querySelector<HTMLElement>( `[data-not-held="${CSS.escape( focused )}"]` ) ?? notHeldSearch ).focus();
+	};
+
+	notHeldBtn.addEventListener( "show.bs.dropdown", () => {
+		notHeldSearch.value = "";
+		renderNotHeldMenu();
+	} );
+	notHeldBtn.addEventListener( "shown.bs.dropdown", () => requestAnimationFrame( () => notHeldSearch.focus() ) );
+	notHeldSearch.addEventListener( "input", () => {
+		renderNotHeldMenu();
+		notHeldPicker.update();
+	} );
+	notHeldSearch.addEventListener( "focus", () => markNotHeld( notHeldEnter(), "Add" ) );
+	notHeldSearch.addEventListener( "keydown", e => {
+		if ( e.key === "ArrowDown" ) {
+			e.preventDefault();
+			notHeldRows()[ 0 ]?.focus();
+		}
+		else if ( e.key === "Enter" ) {
+			e.preventDefault();
+			if ( !notHeldSearch.value.trim() ) {
+				notHeldPicker.hide();
+				notHeldBtn.focus();
+			}
+			else notHeldEnter()?.click();
+		}
+	} );
+	notHeldItems.addEventListener( "focusin", e => {
+		const option = closest<HTMLElement>( e.target, "[role=option]" );
+		if ( option ) markNotHeld( option, option.getAttribute( "aria-selected" ) === "true" ? "Remove" : "Add" );
+	} );
+	notHeldItems.addEventListener( "click", e => {
+		const option = closest<HTMLElement>( e.target, "[data-not-held]" );
+		if ( !option ) return;
+		const key = option.dataset.notHeld!;
+		draft.notHeld = draft.notHeld.includes( key ) ? draft.notHeld.filter( k => k !== key ) : [ ...draft.notHeld, key ];
+		notHeldSearch.value = "";
+		renderNotHeld();
+		renderNotHeldMenu();
+		notHeldPicker.update();
+		notHeldSearch.focus();
+	} );
+	// Bootstrap reads arrows and Escape in the capture phase at the document, before the toggle, search or rows hear them.
+	window.addEventListener( "keydown", e => {
+		const target = e.target as Element;
+		if ( target === notHeldBtn ) {
+			// Bootstrap marks Escape on a closed toggle handled, which would keep the row editor from cancelling the edit.
+			if ( e.key === "Escape" && notHeldBtn.getAttribute( "aria-expanded" ) !== "true" ) {
+				e.preventDefault();
+				e.stopPropagation();
+				edit.close();
+				return;
+			}
+			const typed = e.key.length === 1 && e.key !== " " && !e.altKey && !e.ctrlKey && !e.metaKey;
+			if ( !typed && e.key !== "ArrowDown" ) return;
+			e.preventDefault();
+			e.stopPropagation();
+			if ( notHeldBtn.getAttribute( "aria-expanded" ) !== "true" ) notHeldPicker.show();
+			notHeldSearch.focus();
+			if ( typed ) {
+				notHeldSearch.value += e.key;
+				notHeldSearch.dispatchEvent( new Event( "input" ) );
+			}
+			return;
+		}
+
+		const fromRow = notHeldItems.contains( target ) && target.matches( "[role=option]" );
+		const escape = e.key === "Escape" && ( fromRow || target === notHeldSearch && !!notHeldSearch.value );
+		const up = e.key === "ArrowUp" && fromRow && target === notHeldRows()[ 0 ];
+		if ( !escape && !up ) return;
+
+		e.preventDefault();
+		e.stopPropagation();
+		if ( escape && notHeldSearch.value ) {
+			notHeldSearch.value = "";
+			notHeldSearch.dispatchEvent( new Event( "input" ) );
+		}
+		notHeldSearch.focus();
+	}, true );
 	const renderChips = () => ( [ "ranges", "skips" ] as List[] ).forEach( list => {
 		const label = list === "ranges" ? "dates" : "skipped days";
 		const lines = draft[ list ].map( ( r, j ) => `<button type="button" class="admin-slot" data-date-chip="${list}:${j}" aria-expanded="false" aria-label="${esc( dateText( r ) )}, change">${esc( dateText( r ) )}</button>` );
@@ -189,7 +313,7 @@ export function startSchedules( form: HTMLFormElement ): void {
 
 	const edit = startRowEditor( form, editor, 5, row => {
 		const live = schedules[ pane ].filter( s => s.state !== "deleted" ).length;
-		draft = row ? valuesOf( schedules[ pane ][ Number( row.dataset.id ) ] ) : { name: `Session ${live + 1}`, ranges: [], skips: [], notes: "" };
+		draft = row ? valuesOf( schedules[ pane ][ Number( row.dataset.id ) ] ) : { name: `Session ${live + 1}`, ranges: [], skips: [], notHeld: [], notes: "" };
 		nameInput.value = draft.name;
 		nameInput.classList.remove( "is-invalid" );
 		errors.name.hidden = true;
@@ -198,6 +322,7 @@ export function startSchedules( form: HTMLFormElement ): void {
 		notesInput.dispatchEvent( new Event( "input" ) );
 		showNotes( draft.notes.trim().length > 0 );
 		renderChips();
+		renderNotHeld();
 	}, row => {
 		draft.name = nameInput.value.trim();
 		draft.notes = notesInput.value.trim();
@@ -322,6 +447,7 @@ export function startSchedules( form: HTMLFormElement ): void {
 		const added = holder.querySelector<HTMLElement>( "[data-schedule-pane]" )!;
 		paneBox.append( added );
 		schedules.push( [] );
+		classes.push( [] );
 		added.querySelectorAll<HTMLElement>( ".admin-text-editor" ).forEach( addStaffTextEditor );
 		added.querySelector<HTMLTextAreaElement>( "[data-staff-text-input]" )?.dispatchEvent( new Event( "input" ) );
 		render( index );
@@ -379,6 +505,18 @@ export function startSchedules( form: HTMLFormElement ): void {
 			if ( session.state === "new" ) schedules[ p ].splice( at, 1 );
 			else schedules[ p ][ at ] = { ...valuesOf( session.original ?? session ), state: "", original: session.original };
 			render( p );
+		}
+		else if ( closest( e.target, "[data-row-notes]" ) ) {
+			pane = p;
+			edit.open( row, row.parentElement! );
+			showNotes( true );
+			notesInput.focus();
+		}
+		else if ( closest( e.target, "[data-row-remove-class]" ) ) {
+			pane = p;
+			edit.open( row, row.parentElement! );
+			// Bootstrap closes an outside-close menu on the click that is still bubbling, so it opens after that click.
+			setTimeout( () => notHeldPicker.show() );
 		}
 		else if ( closest( e.target, "[data-row-edit]" ) || !closest( e.target, "a, button, input, .dropdown-menu" ) && session.state !== "deleted" ) {
 			e.preventDefault();

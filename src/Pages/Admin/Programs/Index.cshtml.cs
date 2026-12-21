@@ -32,7 +32,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="Cost">The key facts' Cost line; empty with no price.</param>
 	/// <param name="Sessions">"7 · Aug 31, 2026 - May 22, 2027", or "3 schedules · …".</param>
 	/// <param name="Warnings">The callout under the row: what keeps it incomplete, and schedules with no class times.</param>
-	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, IReadOnlyList<string> Warnings, IReadOnlyList<ScheduleOption> Schedules, IReadOnlyList<DataValues.UseLocation> UsedIn );
+	/// <param name="Skips">"Skips Nov 23-28, Dec 21 - Jan 2" across every session; null with none.</param>
+	/// <param name="NotHeld">"Session 2: No 3.0+ class on Wednesday 7:00-8:30pm" for each class a session that hasn't ended doesn't hold.</param>
+	public sealed record ProgramRow( int Id, string Name, bool Enabled, bool Complete, string Cost, string Sessions, string? Skips, IReadOnlyList<string> NotHeld, IReadOnlyList<string> Warnings, IReadOnlyList<ScheduleOption> Schedules, IReadOnlyList<DataValues.UseLocation> UsedIn );
 	/// <param name="Sessions">Every session, past ones marked Complete; one with a null index for a schedule without sessions.</param>
 	public sealed record ScheduleOption( string Key, string Name, IReadOnlyList<SessionOption> Sessions );
 	/// <param name="Index">The session's place in its schedule's list; null for a schedule without sessions, which picks From and Through.</param>
@@ -43,23 +45,38 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 	/// <param name="Name">The level, or a special day's label; null for the weekly classes of a one-level program.</param>
 	/// <param name="First">The first class date, for a schedule without sessions; null for a session.</param>
 	public sealed record ChoiceOption( string LevelKey, string? SpecialKey, string? Name, string? DisabledReason, DateOnly? First = null );
-	public sealed record DayCourts( DayOfWeek Day, int[] Courts );
+	/// <param name="Start">Minutes after midnight; null applies the courts to every class time that day.</param>
+	public sealed record DayCourts( DayOfWeek Day, int[] Courts, int? Start = null, int? End = null, MoveCourts[]? Moves = null );
+	/// <param name="At">Minutes after midnight the class switches to <paramref name="Courts"/>.</param>
+	public sealed record MoveCourts( int At, int[] Courts );
+	/// <param name="Start">Minutes after midnight.</param>
+	/// <param name="Why">"booked", or "closed" for a Closed booking.</param>
+	public sealed record BusyTime( int Start, int End, string Why );
 	/// <param name="Session">The picked session's index in its schedule; null for a schedule without sessions.</param>
 	public sealed record AutoScheduleInput( int ProgramId, string ScheduleKey, string LevelKey, DayCourts[]? Courts, DateOnly? First, DateOnly? Last, bool Confirmed,
 		string? SpecialKey = null, int? Session = null );
-	/// <param name="Days">"Monday", "Mon, Wed".</param>
-	/// <param name="Hours">One line per class time, "4:00-5:30pm".</param>
-	public sealed record ScheduleHours( string Days, DayOfWeek[] Weekdays, string[] Hours );
+	/// <param name="Slot">The class time's <see cref="AutoSchedule.SlotKey"/>.</param>
+	/// <param name="Hours">"4:00-5:30pm", with any Court Display line.</param>
+	public sealed record ScheduleHours( string Day, string Slot, string Hours, bool NotHeld );
 	public sealed record ScheduleSummary( string[] Dates, string? Skips, IReadOnlyList<ScheduleHours> Hours, int Count );
-	/// <param name="Date">The day's first class date.</param>
+	/// <param name="Key">The class time's <see cref="AutoSchedule.SlotKey"/>.</param>
+	/// <param name="Name">"Monday", or "Monday 8:00-9:00pm" when the day has more than one class time.</param>
+	/// <param name="Start">Minutes after midnight.</param>
+	/// <param name="Date">The class time's first class date.</param>
 	/// <param name="From">The preview's first minute of the day.</param>
-	/// <param name="Blocked">Why a court can't take this day's classes, by court number.</param>
-	/// <param name="Classes">The first class date's class times, drawn as pending chips on the picked courts.</param>
-	public sealed record ScheduleDay( DayOfWeek Day, DateOnly Date, string ClassTimes, CourtSchedule.View? Schedule, int From, int Until, IReadOnlyDictionary<int, string> Blocked,
-		IReadOnlyList<ClassSlot> Classes );
+	/// <param name="Blocked">Why a court can't take this whole class time, by court number.</param>
+	/// <param name="Closed">The site's reason when it isn't open for the class time; null when it is.</param>
+	/// <param name="Busy">Each court's other bookings in the class time, for courts that join or leave with a move.</param>
+	/// <param name="Classes">The first class date's class times, drawn as pending chips on each one's picked courts.</param>
+	/// <param name="Defaults">The courts at the start of the latest earlier class at this weekday and time; empty when there is none.</param>
+	/// <param name="DefaultMoves">That class's moves.</param>
+	public sealed record ScheduleDay( string Key, DayOfWeek Day, string Name, int Start, int End, DateOnly Date, string ClassTimes, CourtSchedule.View? Schedule, int From, int Until,
+		IReadOnlyDictionary<int, string> Blocked, string? Closed, IReadOnlyDictionary<int, BusyTime[]> Busy, IReadOnlyList<ClassSlot> Classes, int[] Defaults,
+		IReadOnlyList<MoveCourts> DefaultMoves );
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Times">"4:00-5:30pm".</param>
-	public sealed record ClassSlot( int Start, int End, string Times );
+	/// <param name="Key">The class time's <see cref="AutoSchedule.SlotKey"/>.</param>
+	public sealed record ClassSlot( int Start, int End, string Times, string Key );
 	public sealed record ScheduleAvailability( string? Message, ScheduleSummary? Summary = null, IReadOnlyList<ScheduleDay>? Days = null );
 	/// <param name="Session">Null for a schedule without sessions.</param>
 	/// <param name="Bookings">Each future booking, "Thu, Dec 3, 2026, 9:30am-11am, Court 902".</param>
@@ -149,10 +166,13 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		if ( InDraft ) return new JsonResult( new { Error = LeaveDraftToSchedule } );
 		if ( await ScheduleTargetAsync( input.ProgramId, input.ScheduleKey, input.LevelKey, input.SpecialKey ) is not { } target ) return NotFound();
 		var (program, schedule, choice) = target;
-		var courts = input.Courts?.GroupBy( c => c.Day ).ToDictionary( g => g.Key, g => g.SelectMany( c => c.Courts ?? [] ).ToArray() );
+		var courts = input.Courts?.Select( c => new AutoSchedule.SlotCourts( c.Day, Time( c.Start ), Time( c.End ), c.Courts ?? [],
+			c.Moves?.Select( m => new AutoSchedule.SlotMove( m.At, m.Courts ?? [] ) ).ToList() ) ).ToList();
 		var result = await AutoSchedule.RunAsync( db, program, schedule, choice, input.Session, courts, input.First, input.Last, input.Confirmed,
 			User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ) );
 		return new JsonResult( new { result.Booked, result.Conflicts, result.Error, result.RequiresConfirmation } );
+
+		static TimeOnly? Time( int? minutes ) => minutes is >= 0 and < 24 * 60 ? TimeOnly.FromTimeSpan( TimeSpan.FromMinutes( minutes.Value ) ) : null;
 	}
 
 	/// <returns>Every upcoming session and level of the program that Schedule Session refuses because it has future bookings.</returns>
@@ -197,26 +217,42 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		var activeCourts = await db.Courts.Where( c => c.SiteId == program.SiteId && c.Active ).Select( c => c.Number ).ToListAsync();
 		var problems = await AutoSchedule.CourtProblemsAsync( db, program.Site, plan, activeCourts );
+		var firstClass = plan.Dates[ 0 ].Date;
+		var earlier = await AutoSchedule.LoadBookingsAsync( AutoSchedule.ClassBookings( db, program.SiteId )
+			.Where( b => b.Date < firstClass && b.Date >= firstClass.AddYears( -1 ) ), program.Id );
+		var previews = new Dictionary<DateOnly, CourtSchedule.View?>();
 		var days = new List<ScheduleDay>();
-		foreach ( var day in AutoSchedule.Days( plan ) )
+		foreach ( var slot in AutoSchedule.Slots( plan ) )
 		{
-			var date = plan.Dates.First( o => o.Time.Day == day ).Date;
+			var date = AutoSchedule.FirstDate( plan, slot );
 			var times = plan.Dates.Where( o => o.Date == date ).Select( o => o.Time ).ToArray();
-			var preview = await CourtSchedule.PreviewAsync( db, program.Site, await CourtDay.LoadAsync( db, program.Site, date ) );
-			days.Add( new ScheduleDay( day, date, string.Join( ", ", times.Select( AutoSchedule.Range ) ), preview,
-				(int)times.Min( t => t.Start ).ToTimeSpan().TotalMinutes - 60, (int)times.Max( t => t.End ).ToTimeSpan().TotalMinutes + 60, problems[ day ],
-				[ .. times.Select( t => new ClassSlot( (int)t.Start.ToTimeSpan().TotalMinutes, (int)t.End.ToTimeSpan().TotalMinutes, AutoSchedule.Range( t ) ) ) ] ) );
+			if ( !previews.TryGetValue( date, out var preview ) )
+			{
+				previews[ date ] = preview = await CourtSchedule.PreviewAsync( db, program.Site, await CourtDay.LoadAsync( db, program.Site, date ) );
+			}
+			var previous = AutoSchedule.PreviousCourts( program, schedule, choice, slot, date, earlier )
+				.Select( s => new MoveCourts( s.Start, [ .. s.Courts.Where( activeCourts.Contains ) ] ) ).ToList();
+			var slotProblems = problems[ slot ];
+			var (start, end) = ( Minutes( slot.Start ), Minutes( slot.End ) );
+			var blocked = activeCourts.Select( c => ( Court: c, Why: slotProblems.Why( c, start, end ) ) ).Where( c => c.Why is not null ).ToDictionary( c => c.Court, c => c.Why! );
+			var busy = slotProblems.Busy.ToDictionary( b => b.Key, b => b.Value.Select( t => new BusyTime( t.Start, t.End, t.Why ) ).ToArray() );
+			days.Add( new ScheduleDay( AutoSchedule.SlotKey( slot ), slot.Day, AutoSchedule.SlotName( plan, slot ), start, end, date,
+				string.Join( ", ", times.Select( AutoSchedule.Range ) ), preview, times.Min( t => Minutes( t.Start ) ) - 60, times.Max( t => Minutes( t.End ) ) + 60, blocked,
+				slotProblems.NotOpen, busy, [ .. times.Select( t => new ClassSlot( Minutes( t.Start ), Minutes( t.End ), AutoSchedule.Range( t ), AutoSchedule.SlotKey( t ) ) ) ],
+				previous.FirstOrDefault()?.Courts ?? [], [ .. previous.Skip( 1 ) ] ) );
 		}
 		return Availability( new( null, summary, days ) );
 
 		PartialViewResult Availability( ScheduleAvailability model ) => Partial( "_AutoScheduleAvailability", model );
+		static int Minutes( TimeOnly time ) => time.Hour * 60 + time.Minute;
 	}
 
 	private static ScheduleSummary SummarizeSchedule( AutoSchedule.ScheduleWeek week, AutoSchedule.Choice choice, ProgramSession session, int count )
 	{
-		var hours = week.Blocks.Where( choice.Is ).GroupBy( b => b.Time.Day )
-			.OrderBy( g => AutoSchedule.Weekday( g.Key ) )
-			.Select( g => new ScheduleHours( g.Key.ToString(), [ g.Key ], g.OrderBy( b => b.Time.Start ).Select( Hours ).ToArray() ) )
+		var hours = week.Blocks.Where( choice.Is )
+			.OrderBy( b => AutoSchedule.Weekday( b.Time.Day ) ).ThenBy( b => b.Time.Start ).ThenBy( b => b.Time.End )
+			.Select( b => new ScheduleHours( b.Time.Day.ToString(), AutoSchedule.SlotKey( b.Time ), Hours( b ),
+				!b.Classes[ 0 ].HeldIn( session ) ) )
 			.ToArray();
 		return new( [ .. session.Ranges.OrderBy( r => r.First ).Select( Rtc.Web.Pages.Programs.Sessions.Range ) ], Rtc.Web.Pages.Programs.Sessions.SkipLabel( session ),
 			hours, count );
@@ -325,17 +361,32 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 		return RedirectToPage( new { site = SiteCode } );
 	}
 
-	/// <returns>"7 · Aug 31, 2026 - May 22, 2027", "3 schedules · …", or "No sessions".</returns>
-	public static string SessionsText( SiteProgram program )
+	/// <param name="seasons">The site's seasons that haven't ended, in date order; a schedule with no sessions runs in all of them.</param>
+	/// <returns>"7 · Aug 31, 2026 - May 22, 2027", "3 schedules · …", "All Season · Sep 1, 2026 - May 31, 2027" or "All Seasons · Jun 1, 2027 - Aug 31, 2027, Sep 1, 2027 - May 31, 2028".</returns>
+	public static string SessionsText( SiteProgram program, IReadOnlyList<DateRange> seasons )
 	{
 		var sessions = program.Schedules.SelectMany( s => s.Sessions ).ToList();
-		var dates = sessions.SelectMany( s => s.Ranges ).SelectMany( r => new[] { r.First, r.Last } ).Order().ToList();
-		var span = dates.Count == 0 ? "" : $"{dates[ 0 ]:MMM d, yyyy} - {dates[ ^1 ]:MMM d, yyyy}";
+		var allSeason = program.Schedules.Any( s => s.Sessions.Count == 0 );
+		var dates = sessions.SelectMany( s => s.Ranges ).Concat( allSeason ? seasons : [] ).SelectMany( r => new[] { r.First, r.Last } ).Order().ToList();
+		var span = dates.Count == 0 ? "" : Span( dates[ 0 ], dates[ ^1 ] );
 
 		if ( program.Schedules.Count > 1 ) return span.Length == 0 ? $"{program.Schedules.Count} schedules" : $"{program.Schedules.Count} schedules · {span}";
 
-		return sessions.Count == 0 ? "No sessions" : $"{sessions.Count} · {span}";
+		if ( sessions.Count > 0 ) return $"{sessions.Count} · {span}";
+		var label = seasons.Count > 1 ? "All Seasons" : "All Season";
+		return seasons.Count == 0 ? label : $"{label} · {string.Join( ", ", seasons.Select( s => Span( s.First, s.Last ) ) )}";
+
+		static string Span( DateOnly first, DateOnly last ) => $"{first:MMM d, yyyy} - {last:MMM d, yyyy}";
 	}
+
+	public static string? SkipsText( SiteProgram program ) =>
+		Rtc.Web.Pages.Programs.Sessions.SkipLabel( new ProgramSession { Name = "", Skips =[ .. program.Schedules.SelectMany( s => s.Sessions ).SelectMany( s => s.Skips ).DistinctBy( r => ( r.First, r.Last ) ) ] } );
+
+	public static IReadOnlyList<string> NotHeldText( SiteProgram program, DateOnly today ) =>
+		[ .. from schedule in program.Schedules
+			from session in schedule.Sessions.Where( s => s.Ranges.Any( r => r.Last >= today ) )
+			from line in Rtc.Web.Pages.Programs.Sessions.NotHeldLines( program, schedule, session )
+			select $"{session.Name}: {line}" ];
 
 	/// <returns>The tracked site, with the programs list and the Program Details' usage loaded.</returns>
 	private async Task<Site> LoadAsync()
@@ -349,6 +400,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 			.ToListAsync();
 		var canBook = User.MakesBookings();
 		var now = ClubTime.Now( time );
+		var today = DateOnly.FromDateTime( now );
+		var seasons = ( await db.SiteSeasons.AsNoTracking().Where( s => s.SiteId == site.Id && s.LastDate >= today ).OrderBy( s => s.FirstDate )
+			.Select( s => new { s.FirstDate, s.LastDate } ).ToListAsync() ).Select( s => new DateRange { First = s.FirstDate, Last = s.LastDate } ).ToList();
 		ILookup<int, AutoSchedule.ClassBooking>? bookings = null;
 		if ( canBook )
 		{
@@ -372,7 +426,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 					{
 						warnings = [ .. warnings, "Schedule Session is disabled for some classes because their levels don't form a continuous block starting and ending on the hour or half-hour. Contact support for more information." ];
 					}
-					return new ProgramRow( program.Id, program.Name, program.Active, ProgramChecks.IsComplete( program ), ProgramCost.Line( program ), SessionsText( program ),
+					return new ProgramRow( program.Id, program.Name, program.Active, ProgramChecks.IsComplete( program ), ProgramCost.Line( program ), SessionsText( program, seasons ), SkipsText( program ), NotHeldText( program, today ),
 						warnings, options, DataValues.UsedUnder( uses, DataValues.ProgramPrefix( SiteCode, program.Key ) ) );
 				} ) ] ) )
 				.Where( g => g.Item2.Count > 0 )

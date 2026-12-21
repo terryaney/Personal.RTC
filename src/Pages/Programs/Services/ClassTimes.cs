@@ -30,8 +30,10 @@ public static class ClassTimes
 	public sealed record Block( View Times, string? SeasonLine, bool AfterSessions, string Caption, string ProgramName );
 
 	/// <param name="runsToday">Whether the schedule holds classes today (<see cref="RunsOn"/>), which marks today's row.</param>
-	public static View For( SiteProgram program, ProgramSchedule schedule, bool runsToday, DayOfWeek today, IReadOnlyDictionary<string, string?> values, string pathBase )
+	/// <param name="session">Leaves out the weekly classes it doesn't hold; null shows every class.</param>
+	public static View For( SiteProgram program, ProgramSchedule schedule, ProgramSession? session, bool runsToday, DayOfWeek today, IReadOnlyDictionary<string, string?> values, string pathBase )
 	{
+		var hours = HoursRow.Held( schedule.Hours, session ).ToList();
 		var used = schedule.Hours.SelectMany( h => h.Cells ).Where( c => c.Times.Count > 0 ).Select( c => c.LevelKey ).ToHashSet();
 
 		var shown = program.Levels
@@ -47,7 +49,7 @@ public static class ClassTimes
 			) )
 			.ToList();
 
-		var rows = HoursRow.InOrder( schedule.Hours.Where( h => h.Days.Count > 0 && h.Cells.Any( c => c.Times.Count > 0 ) ) )
+		var rows = HoursRow.InOrder( hours.Where( h => h.Days.Count > 0 && h.Cells.Any( c => c.Times.Count > 0 ) ) )
 			.Select( h => new Row(
 				HoursRow.NameOf( h.Days.OrderBy( Weekday ) ),
 				h.Label,
@@ -60,7 +62,7 @@ public static class ClassTimes
 			) )
 			.ToList();
 
-		var classes = schedule.Hours.Where( h => h.Label is null && h.Cells.Any( c => c.Times.Count > 0 ) ).ToList();
+		var classes = hours.Where( h => h.Label is null && h.Cells.Any( c => c.Times.Count > 0 ) ).ToList();
 		var times = classes.SelectMany( h => h.Cells ).SelectMany( c => c.Times ).ToList();
 
 		return new View(

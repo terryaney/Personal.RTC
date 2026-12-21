@@ -1,7 +1,7 @@
 @model Rtc.Web.Pages.Admin.Programs.IndexModel.ScheduleAvailability
 @{
 	var days = Model.Days ?? [];
-	var dayList = System.Text.Json.JsonSerializer.Serialize( days.Select( d => new { day = (int)d.Day, name = d.Day.ToString(), blocked = d.Blocked, classes = d.Classes } ),
+	var dayList = System.Text.Json.JsonSerializer.Serialize( days.Select( d => new { key = d.Key, day = (int)d.Day, name = d.Name, start = d.Start, end = d.End, blocked = d.Blocked, closed = d.Closed, busy = d.Busy, classes = d.Classes, defaults = d.Defaults, defaultMoves = d.DefaultMoves } ),
 		System.Text.Json.JsonSerializerOptions.Web );
 }
 <div data-auto-loaded data-days="@dayList" data-skips="@Model.Summary?.Skips">
@@ -17,12 +17,13 @@
 						<tbody>
 							@foreach ( var row in summary.Hours )
 							{
-								<tr data-auto-hours-days="@string.Join( ",", row.Weekdays.Select( d => (int)d ) )" tabindex="0">
-									<td><svg class="admin-auto-day-check" aria-hidden="true"><use href="#admin-i-check" /></svg>@row.Days</td>
+								<tr data-auto-hours-slot="@row.Slot" tabindex="0">
+									<td><svg class="admin-auto-day-check" aria-hidden="true"><use href="#admin-i-check" /></svg>@row.Day</td>
 									<td>
-										@foreach ( var hours in row.Hours )
+										<div>@row.Hours</div>
+										@if ( row.NotHeld )
 										{
-											<div>@hours</div>
+											<div class="small text-body-secondary">Not held this session</div>
 										}
 									</td>
 								</tr>
@@ -36,8 +37,8 @@
 	}
 	@foreach ( var day in days )
 	{
-		var titleId = $"program-auto-schedule-preview-{(int)day.Day}";
-		<div data-auto-day-preview="@( (int)day.Day )" hidden>
+		var titleId = $"program-auto-schedule-preview-{day.Key}";
+		<div data-auto-slot-preview="@day.Key" hidden>
 			<h3 id="@titleId" class="h6 mb-1">Full Schedule for @day.Date.ToString( "dddd, MMMM d, yyyy" ) (First Class)</h3>
 			<p class="small text-body-secondary mb-0">Class times: @day.ClassTimes</p>
 			@if ( day.Schedule is { } schedule )

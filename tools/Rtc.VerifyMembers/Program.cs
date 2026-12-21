@@ -104,6 +104,7 @@ try
 		await DropInListingChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await BookingCsvFeeChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await AutoScheduleChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await ReleaseChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await ContentPreviewChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		ThisWeekSpecialDayChecks();
 		Console.WriteLine( "PASS: member management, guest audit, authorization, paging, CSV, and household checks." );
@@ -332,8 +333,117 @@ static void ThisWeekSpecialDayChecks()
 
 	program.Schedules[ 0 ].Hours.RemoveRange( 0, 2 );
 	Check( Rtc.Web.Pages.Home.ThisWeek.ProgramItems( program, thursday, open ) is [ { Item.Title: "Saturday Afternoon Live" } ], "A program with only a special day shows just that line." );
+
+	SpecialDayNotHeldChecks( thursday, open );
 }
 
+static void SpecialDayNotHeldChecks( DateOnly thursday, SiteHours.Day open )
+{
+	static TimeRange At( int from, int to ) => new() { Start = new TimeOnly( from, 0 ), End = new TimeOnly( to, 0 ) };
+	var weekly = new HoursRow { Days = [ DayOfWeek.Thursday ], Cells = [ new() { LevelKey = "L1", Times = [ At( 16, 17 ) ] }, new() { LevelKey = "L2", Times = [ At( 17, 18 ) ] } ] };
+	var special = new HoursRow { Key = "D3", Label = "Thursday Match Play", Days = [ DayOfWeek.Thursday ],
+		Cells = [ new() { LevelKey = "L1", Times = [ At( 18, 19 ) ] }, new() { LevelKey = "L2", Times = [ At( 19, 20 ) ] } ] };
+	var removed = new ClassSlot { SpecialKey = "D3", LevelKey = "L2", Day = DayOfWeek.Thursday, Start = new( 19, 0 ) };
+	var session = new ProgramSession { Name = "Session 1", Ranges = [ new() { First = thursday.AddDays( -7 ), Last = thursday.AddDays( 7 ) } ], NotHeld = [ removed ] };
+	var program = new SiteProgram
+	{
+		Slug = "md", Name = "Match Day", NextKey = 4,
+		Levels = [ new() { Key = "L1", Name = "Beginner" }, new() { Key = "L2", Name = "Advanced" } ],
+		Schedules = [ new ProgramSchedule { Key = "S1", Name = "Default", Hours = [ weekly, special ], Sessions = [ session ] } ]
+	};
+
+	Check( !session.Holds( "D3", "L2", DayOfWeek.Thursday, new( 19, 0 ) ) && session.Holds( null, "L2", DayOfWeek.Thursday, new( 19, 0 ) ) && session.Holds( "D3", "L1", DayOfWeek.Thursday, new( 18, 0 ) ),
+		"A special day's class not held is told apart from a weekly class at the same time." );
+	var held = HoursRow.Held( program.Schedules[ 0 ].Hours, session ).Single( r => r.Key == "D3" );
+	Check( held.Cells.Single( c => c.LevelKey == "L2" ).Times.Count == 0 && held.Cells.Single( c => c.LevelKey == "L1" ).Times.Count == 1,
+		"Weekly hours drop only the special day's class the session doesn't hold." );
+	var lines = Rtc.Web.Pages.Programs.Sessions.NotHeldLines( program, program.Schedules[ 0 ], session );
+	Check( lines is [ "No Thursday Match Play (Advanced) on Thursday 7:00-8:00pm" ], $"A special day's class not held names the special day: {string.Join( " | ", lines )}" );
+	var menu = Rtc.Web.Pages.Admin.Programs.SchedulesModel.MenuClasses( program, program.Schedules[ 0 ] ).ToList();
+	Check( menu.Select( m => $"{m.Item}|{m.Note}" ).SequenceEqual( [ "Beginner · Thursday · 4:00-5:00pm|", "Beginner · Thursday · 6:00-7:00pm|Thursday Match Play",
+			"Advanced · Thursday · 5:00-6:00pm|", "Advanced · Thursday · 7:00-8:00pm|Thursday Match Play" ] )
+		&& menu[ 3 ].Key == Rtc.Web.Pages.Admin.Programs.SchedulesModel.SlotKey( removed ) && menu[ 3 ].Key == "D3|L2|4|19:00",
+		$"Remove a Class lists level · day · time by level in program order, a level's special day classes after its weekly ones. {string.Join( " | ", menu )}" );
+	var items = Rtc.Web.Pages.Home.ThisWeek.ProgramItems( program, thursday, open ).Select( l => $"{l.Item.Title}|{l.Item.Detail}" ).ToList();
+	Check( items.Contains( "Thursday Match Play|6:00-7:00pm" ), $"This Week leaves out a special day's class not held: {string.Join( "; ", items )}" );
+
+	program.Levels = [ program.Levels[ 1 ] with { Key = "X2" }, program.Levels[ 0 ] with { Key = "X1" } ];
+	program.Schedules = [ program.Schedules[ 0 ] with
+	{
+		Hours = [ weekly with { Cells = [ .. weekly.Cells.Select( c => c with { LevelKey = c.LevelKey == "L1" ? "X1" : "X2" } ) ] },
+			special with { Key = "old", Cells = [ .. special.Cells.Select( c => c with { LevelKey = c.LevelKey == "L1" ? "X1" : "X2" } ) ] } ],
+		Sessions = [ session with { NotHeld = [ removed with { SpecialKey = "old", LevelKey = "X2" }, removed with { SpecialKey = null, LevelKey = "X2", Start = new( 17, 0 ) } ] } ]
+	} ];
+	program.Rekey();
+	var rekeyed = program.Schedules[ 0 ].Sessions[ 0 ].NotHeld;
+	Check( program.Schedules[ 0 ].Hours[ 1 ].Key == "D4" && rekeyed.Count == 2 && rekeyed[ 0 ] is { SpecialKey: "D4", LevelKey: "L1" } && rekeyed[ 1 ] is { SpecialKey: null, LevelKey: "L1" },
+		$"Rekey carries a session's removed classes to the new level and special day keys. {string.Join( " | ", rekeyed )}" );
+}
+
+static async Task ReleaseChecksAsync( RtcDbContext db )
+{
+	var site = await db.Sites.SingleAsync( s => s.Code == "indoor" );
+	var date = new DateOnly( 2026, 12, 10 );
+	var now = new DateTime( 2026, 12, 9, 12, 0, 0 );
+	Court Make( int number ) => new() { Site = site, Number = number, Name = $"Court {number}", Active = true };
+	var courts = new[] { Make( 960 ), Make( 961 ), Make( 962 ) };
+	db.Courts.AddRange( courts );
+	var booking = new Booking { Site = site, Date = date, Start = new( 13, 0 ), End = new( 15, 0 ), Type = BookingType.Program, ProgramName = "Release Demo", CreatedBy = "verify", CreatedAt = now };
+	foreach ( var (court, from) in new[] { ( courts[ 0 ], 13 ), ( courts[ 1 ], 13 ), ( courts[ 2 ], 14 ) } )
+	{
+		var segment = new BookingSegment { Booking = booking, Court = court, Start = new( from, 0 ), End = new( 15, 0 ) };
+		segment.FillSlots( date );
+		booking.Segments.Add( segment );
+	}
+	db.Bookings.Add( booking );
+	db.AuditExempt = true;
+	await db.SaveChangesAsync();
+	db.AuditExempt = false;
+
+	try
+	{
+		static List<int> At( params int[] hours ) => [ .. hours.Select( h => h * 30 ) ];
+		Dictionary<int, List<int>> Left( List<int> a, List<int> b, List<int> c ) => new() { [ 960 ] = a, [ 961 ] = b, [ 962 ] = c };
+		int[] order = [ 960, 961, 962 ];
+		Check( BookingRelease.Problem( Left( [], [], [] ), order ) == BookingRelease.AllOfIt
+			&& BookingRelease.Problem( Left( At( 26, 27, 28, 29 ), [], At( 28, 29 ) ), order ) == BookingRelease.MiddleCourt
+			&& BookingRelease.Problem( Left( At( 26, 28, 29 ), At( 26, 27, 28, 29 ), At( 28, 29 ) ), order ) == BookingRelease.MiddleTime
+			&& BookingRelease.Problem( Left( At( 26 ), [], [] ), order ) is null
+			&& BookingRelease.Problem( Left( At( 26 ), At( 29 ), [] ), order ) == BookingRelease.MiddleTime
+			&& BookingRelease.Problem( Left( At( 27, 28, 29 ), At( 26, 27, 28, 29 ), [] ), order ) is null,
+			"Release keeps something, never empties a middle court, and leaves no gap in a court's time or the booking's." );
+
+		var all = await BookingRelease.ReleaseAsync( db, Mail.Outbox, site, new( booking.Id, [ .. booking.Segments.SelectMany( s => s.Slots ).Select( s => new BookingRelease.Cell( s.Court.Number, s.Slot * 30 ) ) ], null ), "verify", now, true, "Verify (verify@example.test)" );
+		var middle = await BookingRelease.ReleaseAsync( db, Mail.Outbox, site, new( booking.Id, [ .. At( 26, 27, 28, 29 ).Select( m => new BookingRelease.Cell( 961, m ) ) ], null ), "verify", now, true, "Verify (verify@example.test)" );
+		Check( all.Problem == BookingRelease.AllOfIt && middle.Problem == BookingRelease.MiddleCourt, $"Releasing everything or a middle court is refused. {all.Problem} | {middle.Problem}" );
+
+		var late = await BookingRelease.LoadAsync( db, site, booking.Id, now.AddDays( BookingDialog.StaffPastDays + 2 ), false );
+		var lateAdmin = await BookingRelease.LoadAsync( db, site, booking.Id, now.AddDays( BookingDialog.StaffPastDays + 2 ), true );
+		var ended = await BookingRelease.LoadAsync( db, site, booking.Id, now.AddDays( 2 ), false );
+		Check( late is { Slice: null, Problem: not null } && lateAdmin?.Slice is not null && ended?.Slice is not null,
+			$"Staff release on an ended booking within the past-day limit, Admin on any day. {late?.Problem}" );
+		var slice = ( await BookingRelease.LoadAsync( db, site, booking.Id, now, false ) )?.Slice;
+		var done = await BookingRelease.ReleaseAsync( db, Mail.Outbox, site, new( booking.Id, [ new( 962, 840 ), new( 962, 870 ), new( 960, 780 ) ], "Low turnout" ), "verify", now, true, "Verify (verify@example.test)" );
+		db.ChangeTracker.Clear();
+		var after = await db.Bookings.AsNoTracking().Where( b => b.Id == booking.Id )
+			.Select( b => new { b.Start, b.End, Segments = b.Segments.OrderBy( s => s.Court.Number ).Select( s => new { s.Court.Number, s.Start, s.End, Slots = s.Slots.Count } ).ToList() } ).SingleAsync();
+		var audit = await db.BookingAudits.AsNoTracking().Where( a => a.BookingId == booking.Id ).OrderByDescending( a => a.Id ).FirstOrDefaultAsync();
+		Check( slice is { Courts: [ 960, 961, 962 ], Start: 780, End: 900 } && done.Problem is null && done.Message == "Released Court 960 1pm-1:30pm; Court 962 2pm-3pm."
+			&& after.Start == new TimeOnly( 13, 0 ) && after.End == new TimeOnly( 15, 0 ) && after.Segments.Count == 2
+			&& after.Segments[ 0 ] is { Number: 960, Slots: 3 } && after.Segments[ 0 ].Start == new TimeOnly( 13, 30 )
+			&& after.Segments[ 1 ] is { Number: 961, Slots: 4 } && audit?.Reason == "Released part of the reservation: Low turnout" && audit.ReducesCharge,
+			$"Release shortens a court from its top, drops an edge court, frees their slots and writes one audit row with the reason. {done.Problem}{done.Message} {string.Join( " | ", after.Segments )} {audit?.Reason}" );
+	}
+	finally
+	{
+		db.ChangeTracker.Clear();
+		await db.BookingAudits.Where( a => a.BookingId == booking.Id ).ExecuteDeleteAsync();
+		await db.BookingSlots.Where( s => s.BookingSegment.BookingId == booking.Id ).ExecuteDeleteAsync();
+		await db.BookingSegments.Where( s => s.BookingId == booking.Id ).ExecuteDeleteAsync();
+		await db.Bookings.Where( b => b.Id == booking.Id ).ExecuteDeleteAsync();
+		await db.Courts.Where( c => c.Number >= 960 && c.Number <= 962 ).ExecuteDeleteAsync();
+	}
+}
 static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 {
 	var site = await db.Sites.SingleAsync( s => s.Code == "indoor" );
@@ -498,6 +608,10 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		&& choices.Single( c => c.Data.GetProperty( "programId" ).GetInt32() == defaultProgram.Id ).Label == "Schedule Session"
 		&& choices.Where( c => c.Data.GetProperty( "programId" ).GetInt32() == twoDays.Id ).Select( c => c.Label ).SequenceEqual( [ "Weekly Classes", "Match Play" ] ),
 		"The menu names each choice plainly, keeps a special day apart, passes the picked session, and defaults a date range to its first class." );
+	Check( Regex.IsMatch( WebUtility.HtmlDecode( Row( index, "Default Demo" ) ), @">\s*All Seasons?\W+[A-Z][a-z]{2} \d{1,2}, \d{4} - " ) && !index.Contains( "No sessions" ),
+		$"A schedule with no sessions reads All Season with the site's season dates. {Regex.Match( Row( index, "Default Demo" ), "All Season[^<]*" ).Value}" );
+	Check( Row( index, "Auto Schedule Demo" ).Contains( "<div class=\"small text-body-secondary\">Skips Dec 24</div>" ) && !Row( index, "Default Demo" ).Contains( "Skips" ),
+		"The Sessions column lists every session's skips as a muted line under the dates." );
 
 	async Task<string> AvailabilityAsync( int id, string level = "L1", string key = "S2", string range = "&session=0" ) =>
 		await client.GetStringAsync( $"{path}?handler=ScheduleAvailability&programId={id}&scheduleKey={key}&levelKey={level}{range}" );
@@ -520,8 +634,8 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		"A booking after the session's end still blocks it, in the menu and on save." );
 	var advancedPreview = await AvailabilityAsync( juniors.Id, "L2" );
 	Check( advancedPreview.Contains( "Full Schedule for Thursday, December 3, 2026 (First Class)" ) && advancedPreview.Contains( "data-auto-grid=" )
-		&& advancedPreview.Contains( "data-auto-day-preview=\"4\"" ) && advancedPreview.Contains( "<strong>Dates:</strong> Dec 3-24" ) && advancedPreview.Contains( "Skips Dec 24" )
-		&& Regex.IsMatch( advancedPreview, """<tr data-auto-hours-days="4" tabindex="0">\s*<td><svg[^>]*>.*?</svg>Thursday</td>\s*<td>\s*<div>11:00am-12:00pm</div>""" ) && advancedPreview.Contains( "3 classes to be scheduled." )
+		&& advancedPreview.Contains( "data-auto-slot-preview=\"4-660-720\"" ) && advancedPreview.Contains( "<strong>Dates:</strong> Dec 3-24" ) && advancedPreview.Contains( "Skips Dec 24" )
+		&& Regex.IsMatch( advancedPreview, """<tr data-auto-hours-slot="4-660-720" tabindex="0">\s*<td><svg[^>]*>.*?</svg>Thursday</td>\s*<td>\s*<div>11:00am-12:00pm</div>""" ) && advancedPreview.Contains( "3 classes to be scheduled." )
 		&& !advancedPreview.Contains( "<th scope=\"col\">Session</th>" ),
 		"An unbooked level shows its dates, its Day and Hours, and a preview of each day's first class." );
 	var openRange = await AvailabilityAsync( program.Id, key: "S3", range: "&first=2026-12-04&last=2026-12-11" );
@@ -533,19 +647,19 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 	await SaveFixtureAsync( db );
 	var blockedCourts = WebUtility.HtmlDecode( await AvailabilityAsync( program.Id ) );
 	Check( blockedCourts.Contains( $"\"{otherCourt.Number}\":\"closed\"" ) && blockedCourts.Contains( $"\"{quickstartCourt.Number}\":\"booked\"" )
-		&& !blockedCourts.Contains( $"\"{court.Number}\":" ) && Regex.IsMatch( blockedCourts, @"""classes"":\[\{""start"":\d+,""end"":\d+,""times"":""[^""]+""\}" ),
+		&& !blockedCourts.Contains( $"\"{court.Number}\":" ) && Regex.IsMatch( blockedCourts, @"""classes"":\[\{""start"":\d+,""end"":\d+,""times"":""[^""]+"",""key"":""4-570-660""\}" ),
 		"The Courts picker refuses a court another booking holds, or a Closed booking closes, at the day's first class, leaves later dates to the save, and passes the first class times for pending chips." );
 
 	async Task<JsonElement> PostScheduleAsync( string key, DateOnly? from, DateOnly? through, bool confirmed, int? programId, string level, string? special, int[]? selectedCourts,
-		Dictionary<DayOfWeek, int[]>? byDay = null )
+		Dictionary<DayOfWeek, int[]>? byDay = null, object[]? bySlot = null, int session = 0 )
 	{
 		var html = await client.GetStringAsync( path );
 		var token = Regex.Match( html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
 		var courts = byDay ?? Enum.GetValues<DayOfWeek>().ToDictionary( d => d, _ => selectedCourts ?? [ court.Number, otherCourt.Number ] );
 		using var request = new HttpRequestMessage( HttpMethod.Post, path + "?handler=AutoSchedule" )
 		{
-			Content = JsonContent.Create( new { programId = programId ?? program.Id, scheduleKey = key, levelKey = level, specialKey = special, session = from is null ? 0 : (int?)null,
-				courts = courts.Select( c => new { day = (int)c.Key, courts = c.Value } ), first = from, last = through, confirmed } )
+			Content = JsonContent.Create( new { programId = programId ?? program.Id, scheduleKey = key, levelKey = level, specialKey = special, session = from is null ? session : (int?)null,
+				courts = bySlot ?? [ .. courts.Select( c => (object)new { day = (int)c.Key, courts = c.Value } ) ], first = from, last = through, confirmed } )
 		};
 		request.Headers.Add( "RequestVerificationToken", WebUtility.HtmlDecode( token.Groups[ 1 ].Value ) );
 		using var response = await client.SendAsync( request );
@@ -701,6 +815,75 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 		&& b.ProgramSpecial == "Match Play" && b.CourtDisplay == "Match Play" ).Select( b => b.Date ).ToListAsync();
 	Check( matchPlay.GetProperty( "booked" ).GetInt32() == 2 && matchPlayDates.Count == 2 && matchPlayDates.All( d => d.DayOfWeek == DayOfWeek.Saturday ),
 		"A special day schedules on its own, with its key and label." );
+	var split = new SiteProgram { Site = site, Slug = "auto-schedule-split", Name = "Split Times Demo", Active = true, Levels = program.Levels,
+		Schedules = [ schedule with { Name = "Default Schedule", Hours = [ Weekly( DayOfWeek.Thursday, 13 ), Weekly( DayOfWeek.Thursday, 15 ) ], Sessions = [
+			new() { Name = "Early", Ranges = [ new() { First = first, Last = blocked } ] },
+			new() { Name = "Late", Ranges = [ new() { First = laterBlock, Last = excluded } ] },
+			new() { Name = "Last", Ranges = [ new() { First = excluded.AddDays( 7 ), Last = excluded.AddDays( 14 ) } ] } ] } ] };
+	db.SitePrograms.Add( split );
+	await SaveFixtureAsync( db );
+	var splitPreview = WebUtility.HtmlDecode( await AvailabilityAsync( split.Id ) );
+	Check( splitPreview.Contains( "data-auto-hours-slot=\"4-780-840\"" ) && splitPreview.Contains( "data-auto-hours-slot=\"4-900-960\"" )
+		&& splitPreview.Contains( "\"name\":\"Thursday 1:00-2:00pm\"" ) && splitPreview.Contains( "\"name\":\"Thursday 3:00-4:00pm\"" ),
+		$"Two class times on one day get their own rows and Day choices. {Regex.Match( splitPreview, "data-days=\"[^\"]*" ).Value}" );
+	object SlotCourt( int start, int end, int number ) => new { day = (int)DayOfWeek.Thursday, start, end, courts = new[] { number } };
+	var splitMissing = await PostScheduleAsync( "S2", null, null, false, split.Id, "L1", null, null, bySlot: [ SlotCourt( 780, 840, court.Number ) ] );
+	Check( splitMissing.GetProperty( "error" ).GetString() == "Choose one or more active courts at this site for Thursday 3:00-4:00pm.",
+		$"Every class time needs its own courts. {splitMissing}" );
+	var splitRun = await PostScheduleAsync( "S2", null, null, false, split.Id, "L1", null, null,
+		bySlot: [ SlotCourt( 780, 840, court.Number ), SlotCourt( 900, 960, otherCourt.Number ) ] );
+	var splitCourts = await db.Bookings.AsNoTracking().Where( b => b.SiteProgramId == split.Id )
+		.Select( b => new { b.Start, Courts = b.Segments.Select( s => s.Court.Number ).ToList() } ).ToListAsync();
+	Check( splitRun.GetProperty( "booked" ).GetInt32() == 4 && splitCourts.Count == 4
+		&& splitCourts.All( b => b.Courts.SequenceEqual( [ b.Start.Hour == 13 ? court.Number : otherCourt.Number ] ) ),
+		$"Each class time on the same day books its own courts. {splitRun}" );
+	var lateSplit = WebUtility.HtmlDecode( await AvailabilityAsync( split.Id, range: "&session=1" ) );
+	Check( Regex.IsMatch( lateSplit, $"\"key\":\"4-780-840\".*?\"defaults\":\\[{court.Number}\\]" ) && Regex.IsMatch( lateSplit, $"\"key\":\"4-900-960\".*?\"defaults\":\\[{otherCourt.Number}\\]" ),
+		"The next session starts each class time on the courts of the last earlier class at that day and time." );
+	int[] bothCourts = [ .. new[] { court.Number, otherCourt.Number }.Order() ];
+	object MoveSlot( int at ) => new { day = (int)DayOfWeek.Thursday, start = 780, end = 840, courts = new[] { court.Number }, moves = new[] { new { at, courts = bothCourts } } };
+	var badMove = await PostScheduleAsync( "S2", null, null, true, split.Id, "L1", null, null, bySlot: [ MoveSlot( 845 ), SlotCourt( 900, 960, otherCourt.Number ) ], session: 1 );
+	Check( badMove.GetProperty( "error" ).GetString() == "Each move for Thursday 1:00-2:00pm must start inside its class time, on the hour or half hour, after the move before it.",
+		$"A move outside its class time is refused. {badMove}" );
+	var moveRun = await PostScheduleAsync( "S2", null, null, true, split.Id, "L1", null, null, bySlot: [ MoveSlot( 810 ), SlotCourt( 900, 960, otherCourt.Number ) ], session: 1 );
+	var moved = await db.Bookings.AsNoTracking().Where( b => b.SiteProgramId == split.Id && b.Date >= laterBlock && b.Date <= excluded && b.Start == new TimeOnly( 13, 0 ) )
+		.Select( b => new { b.Id, Segments = b.Segments.OrderBy( s => s.Court.Number ).Select( s => new { s.Court.Number, s.Start, s.End } ).ToList() } ).ToListAsync();
+	var movedEdit = moved.Count > 0 ? ( await BookingDialog.LoadBookingAsync( db, site, moved[ 0 ].Id, now, true ) )?.Booking?.Segments : null;
+	Check( moveRun.GetProperty( "error" ).ValueKind == JsonValueKind.Null && moved.Count > 0 && moved.All( b => b.Segments.Count == 2
+			&& b.Segments.Any( s => s.Number == court.Number && s.Start == new TimeOnly( 13, 0 ) && s.End == new TimeOnly( 14, 0 ) )
+			&& b.Segments.Any( s => s.Number == otherCourt.Number && s.Start == new TimeOnly( 13, 30 ) && s.End == new TimeOnly( 14, 0 ) ) )
+		&& movedEdit is { Count: 2 } && movedEdit[ 0 ].Start == 780 && movedEdit[ 0 ].Courts.SequenceEqual( [ court.Number ] )
+		&& movedEdit[ 1 ].Start == 810 && movedEdit[ 1 ].Courts.SequenceEqual( bothCourts ),
+		$"A class time with a move adds a court partway through as one booking, one segment per court, and edits back as the same moves. {moveRun}" );
+	var movedDate = await db.Bookings.Where( b => b.Id == moved[ 0 ].Id ).Select( b => b.Date ).SingleAsync();
+	var movedItems = ( await StaffBookings.ListAsync( db, site.Id, movedDate ) ).Where( i => i.BookingId == moved[ 0 ].Id ).ToList();
+	var movedView = CourtSchedule.For( await CourtDay.LoadAsync( db, site, movedDate ), movedItems, null, staff: true );
+	var adjacent = Math.Abs( court.Number - otherCourt.Number ) == 1;
+	Check( movedItems.All( i => i.Who?.Contains( $"Court {otherCourt.Number} joins at {Availability.Short( 810 )}" ) == true )
+		&& movedView!.Blocks.Count( b => b.Join is not null ) == ( adjacent ? 1 : 0 ),
+		$"A court joining partway reads \"joins at\" and, beside the class's courts, draws as part of one chip. {string.Join( " | ", movedItems.Select( i => i.Who ) )}" );
+	var lastSplit = WebUtility.HtmlDecode( await AvailabilityAsync( split.Id, range: "&session=2" ) );
+	Check( lastSplit.Contains( $"\"key\":\"4-780-840\"" ) && Regex.IsMatch( lastSplit,
+		$"\"key\":\"4-780-840\".*?\"defaults\":\\[{court.Number}\\],\"defaultMoves\":\\[\\{{\"at\":810,\"courts\":\\[{string.Join( ",", bothCourts )}\\]\\}}\\]" ),
+		$"The next session carries the last class's moves. {Regex.Match( lastSplit, "data-days=\"[^\"]*" ).Value}" );
+	var lateOnly = new ClassSlot { LevelKey = split.Levels[ 0 ].Key, Day = DayOfWeek.Thursday, Start = new( 15, 0 ) };
+	split.Schedules = [ split.Schedules[ 0 ] with { Sessions = [ .. split.Schedules[ 0 ].Sessions.Select( ( s, i ) => i == 0 ? s : s with { NotHeld = [ lateOnly ] } ) ] } ];
+	await SaveFixtureAsync( db );
+	var notHeldPreview = WebUtility.HtmlDecode( await AvailabilityAsync( split.Id, range: "&session=2" ) );
+	Check( notHeldPreview.Contains( "\"key\":\"4-780-840\"" ) && !notHeldPreview.Contains( "\"key\":\"4-900-960\"" ) && notHeldPreview.Contains( "Not held this session" ),
+		$"Schedule Session leaves out a class the session doesn't hold and marks its row. {Regex.Match( notHeldPreview, "data-days=\"[^\"]*" ).Value}" );
+	var notHeldLines = Rtc.Web.Pages.Programs.Sessions.NotHeldLines( split, split.Schedules[ 0 ], split.Schedules[ 0 ].Sessions[ 2 ] );
+	Check( notHeldLines.Count == 1 && notHeldLines[ 0 ].EndsWith( "class on Thursday 3:00-4:00pm" ) && notHeldLines[ 0 ].StartsWith( "No " ),
+		$"A class not held reads \"No ... class on Thursday 3:00-4:00pm\". {string.Join( " | ", notHeldLines )}" );
+	var heldRows = HoursRow.Held( [ new HoursRow { Days = [ DayOfWeek.Monday, DayOfWeek.Thursday ], Cells = [ new() { LevelKey = lateOnly.LevelKey,
+		Times = [ new() { Start = new( 15, 0 ), End = new( 16, 0 ) } ] } ] } ], split.Schedules[ 0 ].Sessions[ 2 ] ).ToList();
+	Check( heldRows.Count == 2 && heldRows.Single( r => r.Days.SequenceEqual( [ DayOfWeek.Monday ] ) ).Cells[ 0 ].Times.Count == 1
+		&& heldRows.Single( r => r.Days.SequenceEqual( [ DayOfWeek.Thursday ] ) ).Cells[ 0 ].Times.Count == 0,
+		"Weekly hours split a shared row by day and drop only the class the session doesn't hold." );
+	var splitSchedules = await client.GetStringAsync( $"/admin/indoor/programs/program/{split.Id}/schedules" );
+	var stillBooked = await db.Bookings.CountAsync( b => b.SiteProgramId == split.Id && b.Date >= laterBlock && b.Date <= excluded && b.Start == new TimeOnly( 15, 0 ) && b.Date >= ClubTime.Today( TimeProvider.System ) );
+	Check( stillBooked == 0 || splitSchedules.Contains( "still on the courts for classes a session no longer holds" ) && splitSchedules.Contains( "Cancel These Bookings" ),
+		$"The Schedules step lists bookings left on a class a session no longer holds, with a way to cancel them. {stillBooked} booked." );
 	var specialReport = ProgramSection( await client.GetStringAsync( reportUrl ), twoDays.Id );
 	Check( Regex.IsMatch( specialReport, """<tr class="admin-group-row"><th colspan="2">Match Play</th></tr>\s*<tr>\s*<td class="fw-semibold">Sat</td>""" ),
 		"A special day's full-width divider is followed by its weekday and class row." );
@@ -762,7 +945,7 @@ static async Task AutoScheduleChecksAsync( string address, RtcDbContext db )
 	var named = await db.SitePrograms.AsNoTracking().SingleAsync( p => p.Id == juniors.Id );
 	Check( named.MediumName == "Junior Dev" && named.ShortName == "JD" && named.Levels[ 0 ].MediumName == "Beginners" && named.Levels[ 0 ].ShortName == "Beg",
 		"The program and level editors save both lengths of name." );
-	var programTimes = Rtc.Web.Pages.Programs.ClassTimes.For( named, named.Schedules[ 0 ], false, blocked.DayOfWeek, new Dictionary<string, string?>(), "" );
+	var programTimes = Rtc.Web.Pages.Programs.ClassTimes.For( named, named.Schedules[ 0 ], null, false, blocked.DayOfWeek, new Dictionary<string, string?>(), "" );
 	Check( programTimes.Columns.SequenceEqual( [ "Beginners", "Adv" ] ), "Public Weekly Hours uses the level's medium name." );
 
 	async Task CheckCourtNamesAsync( string programName )

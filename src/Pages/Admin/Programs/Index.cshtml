@@ -97,7 +97,17 @@ else
 								</div>
 							</td>
 							<td data-label="Cost">@row.Cost</td>
-							<td data-label="Sessions">@row.Sessions</td>
+							<td data-label="Sessions">
+								@row.Sessions
+								@if ( row.Skips is { } skips )
+								{
+									<div class="small text-body-secondary">@skips</div>
+								}
+								@foreach ( var line in row.NotHeld )
+								{
+									<div class="small text-body-secondary">@line</div>
+								}
+							</td>
 						</tr>
 						@if ( row.Warnings.Count > 0 )
 						{

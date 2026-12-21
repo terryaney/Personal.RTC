@@ -16,6 +16,8 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		var sourcePath = importOptions.Value.SourcePath;
 
 		var source = await RtcSettings.LoadAsync( sourcePath, cancellationToken );
+		var snapshot = importOptions.Value.ImportsPrograms ? ProgramSnapshot.Load( importOptions.Value.ProgramSnapshotPath ) : null;
+		if ( importOptions.Value.ImportsMembers ) MemberCsvImport.CheckHeader( importOptions.Value.MembersCsvPath );
 		var report = new ImportReport( sourcePath, Path.Combine( dataPath, "rtc.db" ) );
 
 		Directory.CreateDirectory( dataPath );
@@ -47,6 +49,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		WhatsNewImport.Import( importOptions.Value.WhatsNewPhotosPath, importOptions.Value.FlyersPath, dataPath, db, report );
 		SiteProgramImport.Import( source, sites, db, report );
 		BigCatsGroupSeed.Seed( sites, db, report );
+		if ( snapshot is not null ) ProgramSnapshot.ApplyPrograms( snapshot, db, report );
 		ClubSettingsSeed.Seed( db, report );
 		PageTextSeed.Seed( sites, db, report );
 		NotificationSeed.Seed( db, report );
@@ -57,17 +60,16 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		await db.SaveChangesAsync( cancellationToken );
 		await MemberSeed.SeedTerryAsync( db, report, cancellationToken );
 
-		if ( importOptions.Value.Data is ImportData.Programs or ImportData.Sample )
+		if ( snapshot is not null )
+		{
 			await ProgramScheduleImport.ImportAsync( sites.Indoor, db, report, cancellationToken );
+			await ProgramSnapshot.ApplyBookingsAsync( snapshot, db, report, cancellationToken );
+		}
+
+		var members = importOptions.Value.ImportsMembers ? await MemberCsvImport.ImportAsync( importOptions.Value.MembersCsvPath, db, report, cancellationToken ) : [];
 
 		if ( importOptions.Value.Data == ImportData.Sample )
 		{
-			var members = MemberSeed.Seed( importOptions.Value.MembersPath, db, report );
-			await db.SaveChangesAsync( cancellationToken );
-			MemberSeed.SeedMemberships( members, await db.MembershipDues.ToListAsync( cancellationToken ), db );
-			await db.SaveChangesAsync( cancellationToken );
-			var householdMembers = await MemberSeed.SeedHouseholdsAsync( db, cancellationToken );
-			report.Table( "Sample households", householdMembers, "Members added" ).Row( householdMembers );
 			var groups = PctGroupSeed.Seed( members, sites.Indoor, db, report );
 			var bootCamps = await db.SitePrograms.Include( p => p.Site ).Where( p => p.Slug == "boot-camp" && !p.IsDeleted ).ToListAsync( cancellationToken );
 			var dropInTable = report.Table( "Drop-in demo", bootCamps.Count, "Site", "Program", "Maximum Drop-Ins" );

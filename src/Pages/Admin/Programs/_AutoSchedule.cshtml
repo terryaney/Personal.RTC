@@ -19,27 +19,32 @@
 					<p class="small text-body-secondary" role="status" data-auto-loading hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading the schedule...</p>
 					<fieldset class="admin-auto-inputs" data-auto-inputs disabled>
 						<div data-auto-sessions></div>
-						<div class="row g-3 mb-3" data-auto-courts-field>
-							<div class="col-6">
+						<div class="mb-3" data-auto-courts-field>
+							<div class="row g-3 mb-3"><div class="col-6">
 								<label class="form-label" for="program-auto-day">Day</label>
 								<div class="dropdown admin-picker">
 									<button type="button" id="program-auto-day" class="form-select admin-picker-toggle" data-auto-day
 										data-bs-toggle="dropdown" data-bs-display="static" aria-controls="program-auto-day-list" aria-haspopup="listbox" aria-expanded="false"></button>
 									<div id="program-auto-day-list" class="dropdown-menu admin-menu admin-picker-menu" role="listbox" aria-label="Day" data-auto-day-list></div>
 								</div>
-							</div>
-							<div class="col-6">
-								<label class="form-label" for="program-auto-courts">Courts</label>
-								<div class="dropdown admin-picker">
-									<button type="button" id="program-auto-courts" class="form-select admin-picker-toggle admin-picker-empty" data-auto-courts
-										data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-controls="program-auto-court-list" aria-haspopup="listbox" aria-expanded="false">Choose Courts</button>
-									<div id="program-auto-court-list" class="dropdown-menu admin-menu admin-picker-menu admin-auto-courts" role="listbox" aria-label="Courts" aria-multiselectable="true" data-auto-court-list>
-										@foreach ( var court in Model.AutoScheduleCourts )
-										{
-											<button type="button" class="dropdown-item" role="option" aria-selected="false" data-auto-court="@court"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">Court @court</span></button>
-										}
+							</div></div>
+							<div class="admin-chain">
+								<div class="admin-chain-row">
+									<b data-auto-main-at></b><span>use</span>
+									<div class="dropdown admin-picker admin-chain-pick">
+										<button type="button" id="program-auto-courts" class="form-select admin-picker-toggle admin-picker-empty" aria-label="Courts" data-auto-courts
+											data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-controls="program-auto-court-list" aria-haspopup="listbox" aria-expanded="false">Choose Courts</button>
+										<div id="program-auto-court-list" class="dropdown-menu admin-menu admin-picker-menu admin-auto-courts" role="listbox" aria-label="Courts" aria-multiselectable="true" data-auto-court-list>
+											@foreach ( var court in Model.AutoScheduleCourts )
+											{
+												<button type="button" class="dropdown-item" role="option" aria-selected="false" data-auto-court="@court"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">Court @court</span></button>
+											}
+										</div>
 									</div>
+									<div class="admin-chain-acts" data-auto-main-acts><button type="button" class="admin-chain-act" data-move-over>Start Over</button></div>
 								</div>
+								<div class="admin-chain" data-auto-moves></div>
+								<button type="button" class="admin-chain-act admin-chain-add" data-move-add>+ Add Move</button>
 							</div>
 						</div>
 						<div class="mb-3" data-auto-availability></div>

@@ -20,7 +20,8 @@ public static partial class Sessions
 	/// <param name="Dates">One line per range: "Nov 2 - Nov 21", "Sep 7".</param>
 	/// <param name="Skips">"Skips Sep 7, Nov 23-28"; null with none.</param>
 	/// <param name="NotesHtml">The session's notes, rendered; empty with none.</param>
-	public sealed record Row( string Name, bool IsNow, IReadOnlyList<string> Dates, string? Skips, string NotesHtml );
+	/// <param name="NotHeld">"No 3.0+ class on Wednesday 7:00-8:30pm", one a line.</param>
+	public sealed record Row( string Name, bool IsNow, IReadOnlyList<string> Dates, string? Skips, string NotesHtml, IReadOnlyList<string> NotHeld );
 
 	/// <param name="Today">The today marker's CSS left; null when today is outside the sessions.</param>
 	/// <param name="TodayText">"Today, November 25".</param>
@@ -33,7 +34,7 @@ public static partial class Sessions
 	public sealed record View( string? Span, Timeline? Timeline, IReadOnlyList<Row> Rows, bool HasNotes, string? SeasonLine );
 
 	/// <param name="season">The site's season covering today, else its next; null with neither.</param>
-	public static View For( Site site, ProgramSchedule schedule, SiteSeason? season, IReadOnlyDictionary<string, string?> values, string pathBase, DateOnly today )
+	public static View For( Site site, SiteProgram program, ProgramSchedule schedule, SiteSeason? season, IReadOnlyDictionary<string, string?> values, string pathBase, DateOnly today )
 	{
 		var sessions = schedule.Sessions.Where( s => s.Ranges.Count > 0 ).ToList();
 
@@ -84,7 +85,8 @@ public static partial class Sessions
 				isNow,
 				dates,
 				SkipLabel( session ),
-				string.IsNullOrWhiteSpace( session.Notes ) ? "" : StaffText.Render( session.Notes, values, false, pathBase ).Html
+				string.IsNullOrWhiteSpace( session.Notes ) ? "" : StaffText.Render( session.Notes, values, false, pathBase ).Html,
+				NotHeldLines( program, schedule, session )
 			) );
 		}
 
@@ -126,6 +128,52 @@ public static partial class Sessions
 
 	internal static string? SkipLabel( ProgramSession session ) => session.Skips.Count == 0 ? null
 		: $"Skips {string.Join( ", ", session.Skips.OrderBy( r => r.First ).Select( Range ) )}";
+
+	/// <param name="Level">The level's medium name; empty for a one-level program, and on a special day only one level has times on.</param>
+	/// <param name="LevelIndex">The level's place in the program, from 0.</param>
+	/// <param name="Time">"7:00-8:30pm".</param>
+	/// <param name="Special">The special day's label; null for a weekly class.</param>
+	public sealed record WeeklyClass( ClassSlot Slot, string Level, int LevelIndex, string Time, string? Special )
+	{
+		/// <returns>"3.0+ Wednesday 7:00-8:30pm", or "Match Play (Red), Saturday 1:00-3:00pm".</returns>
+		public string Text => Special is null ? $"{( Level == "" ? "" : $"{Level} " )}{Slot.Day} {Time}" : $"{Special}{( Level == "" ? "" : $" ({Level})" )}, {Slot.Day} {Time}";
+
+		/// <returns>"No 3.0+ class on Wednesday 7:00-8:30pm", or "No Match Play (Red) on Saturday 1:00-3:00pm".</returns>
+		public string NotHeldLine => Special is null
+			? $"No {( Level == "" ? "" : $"{Level} " )}class on {Slot.Day} {Time}"
+			: $"No {Special}{( Level == "" ? "" : $" ({Level})" )} on {Slot.Day} {Time}";
+	}
+
+	/// <returns>Every weekly class in the schedule's hours by weekday, start and level, then every special day's classes in <see cref="HoursRow.InOrder"/>.</returns>
+	public static IReadOnlyList<WeeklyClass> WeeklyClasses( SiteProgram program, ProgramSchedule schedule )
+	{
+		var specials = HoursRow.InOrder( schedule.Hours.Where( r => r is { Label: not null, Key: not null } ) ).ToList();
+
+		return [ .. ( from row in schedule.Hours.Where( r => r.Label is null ).Concat( specials )
+			from day in row.Days
+			from cell in row.Cells
+			let level = program.Levels.FindIndex( l => l.Key == cell.LevelKey )
+			where level >= 0
+			from time in cell.Times
+			orderby specials.IndexOf( row ), ( (int)day + 6 ) % 7, time.Start, level
+			select new WeeklyClass(
+				new ClassSlot { SpecialKey = row.Key, LevelKey = cell.LevelKey, Day = day, Start = time.Start },
+				program.Levels.Count == 1 || row.Label is not null && row.Cells.Count( c => c.Times.Count > 0 ) == 1 ? "" : program.Levels[ level ].MediumName ?? program.Levels[ level ].Name,
+				level,
+				ClassTimes.Span( time.Start, time.End ),
+				row.Label ) )
+			.DistinctBy( c => ( c.Slot.SpecialKey, c.Slot.LevelKey, c.Slot.Day, c.Slot.Start ) ) ];
+	}
+
+	/// <returns><see cref="WeeklyClass.NotHeldLine"/> for each class the session doesn't hold that the hours still have.</returns>
+	internal static IReadOnlyList<string> NotHeldLines( SiteProgram program, ProgramSchedule schedule, ProgramSession session ) =>
+		session.NotHeld.Count == 0 ? []
+		: [ .. WeeklyClasses( program, schedule ).Where( c => !session.Holds( c.Slot.SpecialKey, c.Slot.LevelKey, c.Slot.Day, c.Slot.Start ) ).Select( c => c.NotHeldLine ) ];
+
+	/// <returns>The session running today, else the next to start; null with neither.</returns>
+	internal static ProgramSession? Current( ProgramSchedule schedule, DateOnly today ) =>
+		schedule.Sessions.FirstOrDefault( s => s.Ranges.Any( r => r.First <= today && r.Last >= today ) )
+		?? schedule.Sessions.Where( s => s.Ranges.Count > 0 && s.Ranges.Min( r => r.First ) > today ).MinBy( s => s.Ranges.Min( r => r.First ) );
 
 	private static string Short( DateOnly date ) => date.ToString( "MMM d", CultureInfo.InvariantCulture );
 

@@ -13,7 +13,7 @@ internal static class BookingClosureDemo
 	private static readonly TimeOnly Opens = new( 8, 0 );
 	private static readonly TimeOnly GuestStart = new( 10, 0 );
 
-	/// <summary>Presentation demo: reservations in later weeks of Drill and Play Session 4 (Tue Court 3, Wed Court 4), so Schedule Session lists conflicts while the first week's courts stay open to pick (Terry, 2026-12-14).</summary>
+	/// <summary>Presentation demo: reservations in later weeks of Drill and Play Session 4 (Tue Court 3, Wed Court 4), so Schedule Session lists conflicts while the first week's courts stay open to pick (Terry, 2026-12-14); left out where a confirmed booking already holds the court.</summary>
 	private static readonly (DateOnly Date, int Court)[] Conflicts = [ ( new( 2027, 1, 19 ), 3 ), ( new( 2027, 1, 27 ), 4 ) ];
 	private static readonly TimeOnly ConflictStart = new( 18, 0 );
 
@@ -36,7 +36,8 @@ internal static class BookingClosureDemo
 			var slot = ( start.Hour * 60 + start.Minute ) / 30;
 			var occupied = ( await db.BookingSlots.Where( s => s.Date == date && s.Court.SiteId == site.Id ).Select( s => new { s.CourtId, s.Slot } ).ToListAsync( token ) )
 				.Select( s => ( s.CourtId, s.Slot ) ).ToHashSet();
-			var court = courts.First( c => ( courtNumber is null || c.Number == courtNumber ) && !occupied.Contains( ( c.Id, slot ) ) && !occupied.Contains( ( c.Id, slot + 1 ) ) );
+			var court = courts.FirstOrDefault( c => ( courtNumber is null || c.Number == courtNumber ) && !occupied.Contains( ( c.Id, slot ) ) && !occupied.Contains( ( c.Id, slot + 1 ) ) );
+			if ( court is null ) return;
 			var segment = new BookingSegment { Court = court, Start = start, End = end };
 			segment.FillSlots( date );
 

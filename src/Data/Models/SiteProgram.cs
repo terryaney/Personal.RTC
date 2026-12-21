@@ -63,7 +63,21 @@ public class SiteProgram
 			Key = NewScheduleKey(),
 			Hours = [ .. s.Hours.Select( r => r with { Cells = [ .. r.Cells.Where( c => levels.ContainsKey( c.LevelKey ) ).Select( c => c with { LevelKey = levels[ c.LevelKey ] } ) ] } ) ]
 		} ) ];
-		Schedules = [ .. Schedules.Select( s => s with { Hours = [ .. s.Hours.Select( r => r with { Key = r.Label is null ? null : NewSpecialKey() } ) ] } ) ];
+		Schedules = [ .. Schedules.Select( s =>
+		{
+			var hours = s.Hours.Select( r => ( Old: r.Key, Row: r with { Key = r.Label is null ? null : NewSpecialKey() } ) ).ToList();
+			var specials = hours.Where( h => h.Old is not null && h.Row.Key is not null ).DistinctBy( h => h.Old ).ToDictionary( h => h.Old!, h => h.Row.Key! );
+			return s with
+			{
+				Hours = [ .. hours.Select( h => h.Row ) ],
+				Sessions = [ .. s.Sessions.Select( x => x with
+				{
+					NotHeld = [ .. x.NotHeld
+						.Where( n => levels.ContainsKey( n.LevelKey ) && ( n.SpecialKey is null || specials.ContainsKey( n.SpecialKey ) ) )
+						.Select( n => n with { LevelKey = levels[ n.LevelKey ], SpecialKey = n.SpecialKey is null ? null : specials[ n.SpecialKey ] } ) ]
+				} ) ]
+			};
+		} ) ];
 	}
 }
 
@@ -94,7 +108,23 @@ public record ProgramSession
 	public required string Name { get; init; }
 	public List<DateRange> Ranges { get; init; } = [];
 	public List<DateRange> Skips { get; init; } = [];
+	/// <summary>Weekly and special day classes this session doesn't hold; the next session holds them again unless it lists them too.</summary>
+	public List<ClassSlot> NotHeld { get; init; } = [];
 	public string? Notes { get; init; }
+
+	/// <param name="specialKey">The special day's "D7"; null for a weekly class.</param>
+	public bool Holds( string? specialKey, string levelKey, DayOfWeek day, TimeOnly start ) =>
+		!NotHeld.Any( n => n.SpecialKey == specialKey && n.LevelKey == levelKey && n.Day == day && n.Start == start );
+}
+
+/// <summary>One class: a level's time starting at <see cref="Start"/> on <see cref="Day"/>, weekly or on a special day.</summary>
+public record ClassSlot
+{
+	/// <summary>The special day's "D7"; null for a weekly class.</summary>
+	public string? SpecialKey { get; init; }
+	public required string LevelKey { get; init; }
+	public DayOfWeek Day { get; init; }
+	public TimeOnly Start { get; init; }
 }
 
 public record DateRange
@@ -120,6 +150,20 @@ public record HoursRow
 		.OrderBy( r => r.Label is not null )
 		.ThenBy( r => r.Days.Count == 0 ? 7 : r.Days.Min( d => ( (int)d + 6 ) % 7 ) )
 		.ThenBy( r => r.Label, StringComparer.OrdinalIgnoreCase );
+
+	/// <returns>The rows without the classes <paramref name="session"/> doesn't hold, a weekly row split by day where its days differ; the rows as they are with no session.</returns>
+	public static IEnumerable<HoursRow> Held( IEnumerable<HoursRow> rows, ProgramSession? session )
+	{
+		if ( session is null || session.NotHeld.Count == 0 ) return rows;
+
+		return rows.SelectMany( row => row.Days
+			.GroupBy( day => string.Join( ",", session.NotHeld.Where( n => n.Day == day && n.SpecialKey == row.Key ).Select( n => $"{n.LevelKey}@{n.Start:HHmm}" ).Order() ) )
+			.Select( days => row with
+			{
+				Days = [ .. days ],
+				Cells = [ .. row.Cells.Select( c => c with { Times = [ .. c.Times.Where( t => session.Holds( row.Key, c.LevelKey, days.First(), t.Start ) ) ] } ) ]
+			} ) );
+	}
 
 	/// <returns>"Monday" for one day, else e.g. "Mon-Thu" or "Mon, Wed".</returns>
 	public static string NameOf( IEnumerable<DayOfWeek> days )

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Release Part of Reservation</title>
+<style>
+	:root {
+		--rtc-navy: #0b1a3a;
+		--rtc-blue: #032d91;
+		--rtc-blue-tint: #e3eaf8;
+		--rtc-green-ink: #2a7a18;
+		--rtc-green-tint: #e4f3df;
+		--rtc-line: #d5dce8;
+		--rtc-muted: #4a5670;
+		--rtc-mist: #f2f5fa;
+		--rtc-danger: #a3241a;
+		--hatch: repeating-linear-gradient(135deg, #f6d9d6 0 5px, #e7a59e 5px 10px);
+	}
+	*, *::before, *::after { box-sizing: border-box; }
+	body { margin: 0; line-height: 1.45; }
+	.small { font-size: .875rem; }
+	.text-body-secondary { color: var(--rtc-muted); }
+	.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.mt-1 { margin-top: .25rem; } .mt-2 { margin-top: .5rem; } .mt-3 { margin-top: 1rem; } .mb-0 { margin-bottom: 0; } .mb-1 { margin-bottom: .25rem; } .mb-2 { margin-bottom: .5rem; }
+	.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+	.btn { display: inline-block; padding: .375rem .9rem; font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: .375rem; cursor: pointer; }
+	.btn-sm { padding: .2rem .6rem; font-size: .85rem; }
+	.btn-outline-light { color: #fff; background: none; border-color: rgba(255, 255, 255, .7); }
+	.btn-outline-light:hover { color: var(--rtc-navy); background: #fff; }
+	.btn-secondary { color: #fff; background: #6c757d; }
+	.btn-danger { color: #fff; background: var(--rtc-danger); }
+	.btn:disabled { opacity: .5; cursor: default; }
+	.form-select, .form-control { padding: .3rem .5rem; font: inherit; font-size: .9rem; border: 1px solid var(--rtc-line); border-radius: .375rem; }
+	.form-control { display: block; width: 100%; }
+	.form-label { display: block; }
+	.overlay { position: fixed; inset: 0; z-index: 1050; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(11, 26, 58, .45); }
+	.overlay.is-open { display: flex; }
+	.dialog { width: 100%; max-width: 760px; max-height: calc(100vh - 2rem); overflow: auto; background: #fff; border-radius: .5rem; box-shadow: 0 1rem 2.5rem rgba(11, 26, 58, .3); }
+	.dialog-head, .dialog-body, .dialog-foot { padding: .9rem 1.1rem; }
+	.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rtc-line); }
+	.dialog-head h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+	.dialog-foot { display: flex; justify-content: flex-end; gap: .5rem; border-top: 1px solid var(--rtc-line); }
+	.close-x { padding: 0 .4rem; font-size: 1.4rem; line-height: 1; color: var(--rtc-muted); background: none; border: 0; cursor: pointer; }
+	.toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 2000; display: none; padding: .6rem .9rem; color: #fff; background: var(--rtc-navy); border-radius: .375rem; }
+	.toast.is-open { display: block; }
+	body { font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--rtc-navy); background: #fff; }
+	.proto-bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; background: var(--rtc-navy); color: #fff; font-size: .9rem; }
+	.proto-bar b { letter-spacing: .02em; }
+	.proto-bar select { width: auto; }
+	.proto-bar .proto-note { margin-left: auto; opacity: .8; }
+	main { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+	h1 { font-size: 1.35rem; font-weight: 800; margin-bottom: .25rem; }
+	.lead-note { color: var(--rtc-muted); font-size: .95rem; }
+
+	/* The day's court schedule, simplified from Shared/Public/_CourtSchedule */
+	.day { position: relative; display: grid; grid-template-columns: 4.5rem repeat(6, minmax(0, 1fr)); grid-template-rows: 2.4rem repeat(var(--rows), 30px); border-top: 2px solid var(--rtc-navy); border-bottom: 2px solid var(--rtc-navy); }
+	.day .head { display: flex; align-items: center; justify-content: center; font-weight: 800; border-bottom: 1px solid var(--rtc-navy); }
+	.day .time { padding: .1rem .5rem 0 0; font-size: .78rem; text-align: right; color: var(--rtc-muted); border-right: 1px solid var(--rtc-navy); font-variant-numeric: tabular-nums; }
+	.day .time.is-hour { font-weight: 700; color: var(--rtc-navy); border-top: 1px solid var(--rtc-line); }
+	.day .cell { border-top: 1px dotted #e3e8f0; border-left: 1px solid var(--rtc-line); }
+	.day .cell.is-hour { border-top: 1px solid var(--rtc-line); }
+	.day .cell.is-freed { background: repeating-linear-gradient(135deg, #fff 0 6px, #f1f4f9 6px 12px); outline: 2px dashed var(--rtc-green-ink); outline-offset: -3px; }
+	.chip { position: relative; z-index: 1; margin: 2px 3px; padding: .3rem .5rem; overflow: hidden; font-size: .8rem; line-height: 1.25; border-left: 5px solid; background: var(--rtc-green-tint); border-color: var(--rtc-green-ink); }
+	.chip.other { background: var(--rtc-blue-tint); border-color: var(--rtc-blue); }
+	.chip b { display: block; font-weight: 700; }
+	.chip .t { color: var(--rtc-muted); font-variant-numeric: tabular-nums; }
+	.chip .who { display: block; font-weight: 500; }
+	.chip .pencil { position: absolute; top: 3px; right: 3px; width: 1.6rem; height: 1.6rem; padding: 0; font-size: .85rem; line-height: 1; color: var(--rtc-navy); background: #fff; border: 1px solid var(--rtc-line); border-radius: .3rem; }
+	.chip .pencil:hover { color: #fff; background: var(--rtc-navy); }
+	.chip.is-join { border-left-style: dotted; }
+	.freed-tag { position: absolute; z-index: 2; margin: 2px 3px; padding: .1rem .35rem; font-size: .72rem; font-weight: 700; color: var(--rtc-green-ink); background: #fff; border: 1px solid var(--rtc-green-ink); border-radius: .25rem; align-self: start; justify-self: start; }
+
+	/* The Release Part of Reservation slice */
+	.slice { display: grid; grid-template-columns: 4.5rem repeat(var(--courts), minmax(5.5rem, 1fr)); grid-template-rows: 2.4rem repeat(var(--rows), 34px); border-top: 2px solid var(--rtc-navy); border-bottom: 2px solid var(--rtc-navy); user-select: none; }
+	.slice .head { display: flex; align-items: center; justify-content: center; font-weight: 800; border-bottom: 1px solid var(--rtc-navy); }
+	.slice .head small { margin-left: .3rem; font-weight: 600; color: var(--rtc-muted); }
+	.slice .time { padding: .1rem .5rem 0 0; font-size: .78rem; text-align: right; color: var(--rtc-muted); border-right: 1px solid var(--rtc-navy); font-variant-numeric: tabular-nums; }
+	.slice .time.is-hour { font-weight: 700; color: var(--rtc-navy); border-top: 1px solid var(--rtc-line); }
+	.slot { position: relative; margin: 0; padding: 0; font-size: .75rem; text-align: left; border: 0; border-top: 1px dotted #e3e8f0; border-left: 1px solid var(--rtc-line); background: #fff; }
+	.slot.is-hour { border-top: 1px solid var(--rtc-line); }
+	.slot.is-out { background: repeating-linear-gradient(-45deg, #fafbfd 0 4px, #f0f2f6 4px 8px); cursor: default; }
+	.slot.is-held { background: var(--rtc-green-tint); box-shadow: inset 4px 0 0 var(--rtc-green-ink); cursor: not-allowed; }
+	.slot.is-held.can-toggle { cursor: pointer; }
+	.slot.is-held.can-toggle:hover, .slot.is-held.can-toggle:focus-visible { background: var(--hatch); box-shadow: inset 4px 0 0 var(--rtc-danger), inset 0 0 0 2px var(--rtc-danger); outline: none; }
+	.slot.is-held.can-toggle::after { content: ""; position: absolute; inset: 4px 6px auto auto; width: .55rem; height: .55rem; border: 2px solid var(--rtc-danger); border-radius: 50%; opacity: .55; }
+	.slot.is-released { background: var(--hatch); box-shadow: inset 4px 0 0 var(--rtc-danger); cursor: not-allowed; }
+	.slot.is-released .lab { position: absolute; left: .55rem; top: .45rem; font-weight: 800; color: var(--rtc-danger); background: rgba(255, 255, 255, .85); padding: 0 .25rem; border-radius: .2rem; }
+	.slot.is-released.can-toggle { cursor: pointer; }
+	.slot.is-released.can-toggle:hover .lab, .slot.is-released.can-toggle:focus-visible .lab { color: var(--rtc-navy); }
+	.slot.is-released.can-toggle:hover .lab::after, .slot.is-released.can-toggle:focus-visible .lab::after { content: " · Undo"; }
+	.slot.shake { animation: shake .25s; }
+	@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+	.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .82rem; color: var(--rtc-muted); }
+	.legend i { display: inline-block; width: 1.1rem; height: .85rem; margin-right: .35rem; vertical-align: -.1rem; border-left: 3px solid; }
+	.legend .lg-held { background: var(--rtc-green-tint); border-color: var(--rtc-green-ink); }
+	.legend .lg-release { background: var(--hatch); border-color: var(--rtc-danger); }
+	.legend .lg-out { background: repeating-linear-gradient(-45deg, #fafbfd 0 3px, #e6e9ef 3px 6px); border-color: var(--rtc-line); }
+	.rule-msg { min-height: 1.5rem; font-size: .88rem; font-weight: 600; color: var(--rtc-danger); }
+	.summary { padding: .6rem .8rem; font-size: .9rem; background: var(--rtc-mist); border-left: 4px solid var(--rtc-danger); }
+	.summary.is-empty { border-left-color: var(--rtc-line); color: var(--rtc-muted); }
+	.panel { padding: .9rem 1rem; background: var(--rtc-mist); border-left: 4px solid var(--rtc-blue); }
+	.panel h2 { font-size: 1rem; font-weight: 800; }
+	.audit { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; white-space: pre-wrap; }
+	.questions li { margin-bottom: .35rem; }
+	.menu { position: absolute; z-index: 1060; min-width: 15rem; padding: .375rem; background: #fff; border: 1px solid var(--rtc-line); border-radius: .5rem; box-shadow: 0 .5rem 1.25rem rgba(11, 26, 58, .18); }
+	.menu button { display: block; width: 100%; padding: .4rem .625rem; text-align: left; background: none; border: 0; border-radius: .375rem; font-size: .92rem; }
+	.menu button:hover { background: #f1f3f7; }
+	.menu button.is-new { font-weight: 700; }
+	.menu button.is-new::after { content: "new"; margin-left: .5rem; padding: 0 .35rem; font-size: .7rem; color: #fff; background: var(--rtc-danger); border-radius: .5rem; }
+	.menu hr { margin: .3rem 0; }
+	.menu .danger { color: var(--rtc-danger); }
+</style>
+</head>
+<body>
+<div class="proto-bar">
+	<b>PROTOTYPE</b>
+	<label for="pick" class="visually-hidden">Booking</label>
+	<select id="pick" class="form-select form-select-sm"></select>
+	<button type="button" class="btn btn-sm btn-outline-light" id="reset">Reset</button>
+	<span class="proto-note">Nothing is saved. Program bookings only. Indoor, one date of a series.</span>
+</div>
+
+<main>
+	<h1>Release Part of Reservation</h1>
+	<p class="lead-note">Open the class's pencil menu and pick <b>Release Part of Reservation</b>. In the slice, click a half hour on an outer edge to mark it for release (red hatch); click it again to undo. The middle can't be released, and neither can all of it (that's Cancel Booking).</p>
+
+	<div class="day" id="day"></div>
+
+	<div class="two mt-3">
+		<div class="panel">
+			<h2>Saved result</h2>
+			<div id="result" class="small text-body-secondary">Not released yet.</div>
+		</div>
+		<div class="panel">
+			<h2>Booking history row (audit)</h2>
+			<div id="audit" class="audit text-body-secondary">None yet.</div>
+		</div>
+	</div>
+
+	<div class="panel mt-3">
+		<h2>The rules this prototype follows</h2>
+		<ul class="small mb-0">
+			<li>Only half hours this booking holds can be marked. Grey hatched cells are inside the slice but not this booking's (Court 5 before it joins).</li>
+			<li>A court's time can shrink only from its top or bottom, so its remaining time stays one piece, and the booking as a whole keeps no gap in time (some court is held in every half hour from its start to its end).</li>
+			<li>A whole court can go only when it's the leftmost or rightmost court still in the booking; a middle court can't be emptied.</li>
+			<li>Something must stay. Releasing the last half hour is refused with a pointer to Cancel Booking.</li>
+			<li>Undo works on any marked half hour whose return keeps those rules (the innermost one of a run first).</li>
+			<li>Save shortens or removes each court's segment, frees the slots, and writes one audit row. The booking's start and end follow what's left.</li>
+		</ul>
+	</div>
+</main>
+
+<div class="overlay" id="release">
+	<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="releaseTitle">
+		<div>
+			<div class="dialog-head">
+				<div>
+					<h2 id="releaseTitle">Release Part of Reservation</h2>
+					<div class="small text-body-secondary" id="releaseSub"></div>
+				</div>
+				<button type="button" class="close-x" data-close aria-label="Close">&times;</button>
+			</div>
+			<div class="dialog-body">
+				<p class="small mb-2" id="seriesNote"></p>
+				<div class="legend mb-2"><span><i class="lg-held"></i>Booked, click an outer edge to release</span><span><i class="lg-release"></i>To be released, click again to undo</span><span><i class="lg-out"></i>Not part of this booking</span></div>
+				<div class="slice" id="slice" role="grid" aria-label="This booking's courts by half hour"></div>
+				<div class="rule-msg mt-2" id="ruleMsg" aria-live="polite"></div>
+				<div class="summary is-empty mt-1" id="summary">Nothing marked yet.</div>
+				<div class="mt-3">
+					<label for="reason" class="form-label small mb-1">Reason <span class="text-body-secondary">(optional, kept in the booking's history)</span></label>
+					<input type="text" class="form-control form-control-sm" id="reason" placeholder="Low turnout" maxlength="200">
+				</div>
+			</div>
+			<div class="dialog-foot">
+				<button type="button" class="btn btn-secondary" data-close>Cancel</button>
+				<button type="button" class="btn btn-danger" id="save" disabled>Release Courts</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
+
+<script>
+"use strict";
+const SLOT = 30;
+const scenarios = [
+	{
+		name: "Instructional Leagues 3.0+, Court 5 joins at 8pm", title: "Instructional Leagues", level: "Evening 3.0+", date: "Tue, Jan 12, 2027", series: true,
+		from: "17:00", to: "22:00",
+		segments: [ { court: 3, start: "19:00", end: "21:00" }, { court: 4, start: "19:00", end: "21:00" }, { court: 5, start: "20:00", end: "21:00" } ],
+		others: [ { court: 1, start: "18:00", end: "19:30", title: "Reservation" }, { court: 6, start: "19:30", end: "21:00", title: "IBM" } ]
+	},
+	{
+		name: "Junior Development Intermediate, two courts", title: "Junior Development", level: "Intermediate", date: "Mon, Jan 4, 2027", series: true,
+		from: "15:00", to: "20:00",
+		segments: [ { court: 1, start: "16:00", end: "18:00" }, { court: 2, start: "16:00", end: "18:00" } ],
+		others: [ { court: 4, start: "17:00", end: "18:30", title: "Reservation" } ]
+	},
+	{
+		name: "Big Cat's Group, three courts", title: "Big Cat's Group", level: null, date: "Sun, Jan 10, 2027", series: true,
+		from: "13:00", to: "18:00",
+		segments: [ { court: 2, start: "14:30", end: "16:00" }, { court: 3, start: "14:30", end: "16:00" }, { court: 4, start: "14:30", end: "16:00" } ],
+		others: [ { court: 6, start: "15:00", end: "16:30", title: "Reservation" } ]
+	},
+	{
+		name: "Group Lessons, one court", title: "Group Lessons", level: null, date: "Thu, Jan 7, 2027", series: false,
+		from: "08:30", to: "12:30",
+		segments: [ { court: 6, start: "10:00", end: "11:00" } ],
+		others: []
+	}
+];
+
+const min = t => { const [ h, m ] = t.split( ":" ).map( Number ); return h * 60 + m; };
+const clock = m => { const h = Math.floor( m / 60 ), mm = m % 60, h12 = h % 12 === 0 ? 12 : h % 12; return `${h12}:${String( mm ).padStart( 2, "0" )}${h < 12 ? "am" : "pm"}`; };
+const span = ( a, b ) => { const x = clock( a ), y = clock( b ); return x.slice( -2 ) === y.slice( -2 ) ? `${x.slice( 0, -2 )}-${y}` : `${x}-${y}`; };
+const esc = s => String( s ).replace( /[&<>"]/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" } )[ c ] );
+const key = ( court, slot ) => `${court}|${slot}`;
+
+let scenario, segments, released;
+const saved = { text: null, audit: null, freed: [] };
+
+const pick = document.getElementById( "pick" );
+pick.innerHTML = scenarios.map( ( s, i ) => `<option value="${i}">${esc( s.name )}</option>` ).join( "" );
+
+const load = i => {
+	scenario = scenarios[ i ];
+	segments = scenario.segments.map( s => ( { court: s.court, start: min( s.start ), end: min( s.end ) } ) );
+	released = new Set();
+	saved.text = saved.audit = null;
+	saved.freed = [];
+	drawDay();
+	drawSaved();
+};
+
+/* Cells the booking holds now: court -> sorted slot starts. */
+const heldCells = () => {
+	const cells = new Map();
+	for ( const s of segments ) for ( let m = s.start; m < s.end; m += SLOT ) {
+		if ( !cells.has( s.court ) ) cells.set( s.court, [] );
+		cells.get( s.court ).push( m );
+	}
+	for ( const list of cells.values() ) list.sort( ( a, b ) => a - b );
+	return cells;
+};
+
+/* The rules: something stays, each court's time stays one piece, and only the leftmost or rightmost court can empty. */
+const check = remaining => {
+	const courts = [ ...heldCells().keys() ].sort( ( a, b ) => a - b );
+	const kept = courts.filter( c => ( remaining.get( c ) ?? [] ).length > 0 );
+	if ( kept.length === 0 ) return "all";
+	if ( courts.indexOf( kept.at( -1 ) ) - courts.indexOf( kept[ 0 ] ) + 1 !== kept.length ) return "middle-court";
+	for ( const c of kept ) {
+		const list = remaining.get( c );
+		if ( list.some( ( m, i ) => i > 0 && m - list[ i - 1 ] !== SLOT ) ) return "middle-time";
+	}
+	const times = [ ...new Set( kept.flatMap( c => remaining.get( c ) ) ) ].sort( ( a, b ) => a - b );
+	if ( times.some( ( m, i ) => i > 0 && m - times[ i - 1 ] !== SLOT ) ) return "middle-time";
+	return null;
+};
+
+const remainingWith = toggled => {
+	const out = new Map();
+	for ( const [ court, list ] of heldCells() ) {
+		out.set( court, list.filter( m => {
+			const k = key( court, m );
+			const gone = released.has( k ) !== ( k === toggled );
+			return !gone;
+		} ) );
+	}
+	return out;
+};
+
+const messages = {
+	"all": "That would release all of it. To free every court, use Cancel Booking instead.",
+	"middle-court": "A middle court can't be released while courts on both sides stay. Release from the leftmost or rightmost court.",
+	"middle-time": "Release from an outer edge: the top or bottom of a court's time, never the middle.",
+	"undo": "Undo the half hour nearest the booked time first."
+};
+
+/* ---------- the day's schedule ---------- */
+const day = document.getElementById( "day" );
+const drawDay = () => {
+	const from = min( scenario.from ), to = min( scenario.to ), rows = ( to - from ) / SLOT;
+	day.style.setProperty( "--rows", rows );
+	let html = `<div class="head" style="grid-column:1;grid-row:1"></div>`;
+	for ( let c = 1; c <= 6; c++ ) html += `<div class="head" style="grid-column:${c + 1};grid-row:1">Court ${c}</div>`;
+	for ( let r = 0; r < rows; r++ ) {
+		const m = from + r * SLOT, hour = m % 60 === 0;
+		html += `<div class="time${hour ? " is-hour" : ""}" style="grid-column:1;grid-row:${r + 2}">${hour ? clock( m ) : ""}</div>`;
+		for ( let c = 1; c <= 6; c++ ) {
+			const freed = saved.freed.includes( key( c, m ) );
+			html += `<div class="cell${hour ? " is-hour" : ""}${freed ? " is-freed" : ""}" style="grid-column:${c + 1};grid-row:${r + 2}"></div>`;
+		}
+	}
+	const row = m => ( m - from ) / SLOT + 2;
+	for ( const o of scenario.others ) {
+		html += `<div class="chip other" style="grid-column:${o.court + 1};grid-row:${row( min( o.start ) )} / ${row( min( o.end ) )}"><b>${esc( o.title )}</b><span class="t">${span( min( o.start ), min( o.end ) )}</span></div>`;
+	}
+	const first = Math.min( ...segments.map( s => s.start ) );
+	const lead = segments.filter( s => s.start === first ).sort( ( a, b ) => a.court - b.court )[ 0 ];
+	for ( const s of [ ...segments ].sort( ( a, b ) => a.court - b.court ) ) {
+		const isLead = s === lead;
+		html += `<div class="chip${isLead ? "" : " is-join"}" style="grid-column:${s.court + 1};grid-row:${row( s.start )} / ${row( s.end )}">`
+			+ ( isLead ? `<b>${esc( scenario.title )}${scenario.series ? " ↻" : ""}</b><span class="t">${span( s.start, s.end )}</span>${scenario.level ? `<span class="who">${esc( scenario.level )}</span>` : ""}<button type="button" class="pencil" data-menu aria-haspopup="menu" title="Change or Cancel" aria-label="Change or cancel ${esc( scenario.title )}">&#9998;</button>`
+				: `<span class="t">Court ${s.court} ${s.start > first ? `joins at ${clock( s.start )}` : span( s.start, s.end )}</span>` )
+			+ `</div>`;
+	}
+	if ( saved.freed.length ) {
+		const byCourt = new Map();
+		for ( const k of saved.freed ) { const [ c, m ] = k.split( "|" ).map( Number ); byCourt.set( c, Math.min( byCourt.get( c ) ?? Infinity, m ) ); }
+		for ( const [ c, m ] of byCourt ) html += `<span class="freed-tag" style="grid-column:${c + 1};grid-row:${row( m )}">Freed</span>`;
+	}
+	day.innerHTML = html;
+};
+
+/* ---------- the chip's menu ---------- */
+let menu = null;
+const closeMenu = () => { menu?.remove(); menu = null; };
+document.addEventListener( "click", e => {
+	const button = e.target.closest( "[data-menu]" );
+	if ( menu && !e.target.closest( ".menu" ) ) closeMenu();
+	if ( !button ) return;
+	e.stopPropagation();
+	const rect = button.getBoundingClientRect();
+	menu = document.createElement( "div" );
+	menu.className = "menu";
+	menu.setAttribute( "role", "menu" );
+	menu.innerHTML = ( scenario.series
+		? `<button type="button" role="menuitem" disabled title="Not part of this prototype">Edit This One</button><button type="button" role="menuitem" disabled title="Not part of this prototype">Edit This and All That Follow</button>`
+		: `<button type="button" role="menuitem" disabled title="Not part of this prototype">Open Booking</button>` )
+		+ `<button type="button" role="menuitem" class="is-new" data-release>Release Part of Reservation</button><hr><button type="button" role="menuitem" class="danger" disabled title="Not part of this prototype">Cancel Booking</button>`;
+	menu.style.left = `${rect.left + window.scrollX - 200}px`;
+	menu.style.top = `${rect.bottom + window.scrollY + 4}px`;
+	document.body.append( menu );
+	menu.querySelector( "[data-release]" ).addEventListener( "click", () => { closeMenu(); openRelease(); } );
+} );
+
+/* ---------- the slice ---------- */
+const slice = document.getElementById( "slice" );
+const ruleMsg = document.getElementById( "ruleMsg" );
+const summary = document.getElementById( "summary" );
+const saveButton = document.getElementById( "save" );
+const overlay = document.getElementById( "release" );
+const modal = {
+	show: () => { overlay.classList.add( "is-open" ); overlay.querySelector( ".slot.can-toggle" )?.focus(); },
+	hide: () => overlay.classList.remove( "is-open" )
+};
+overlay.addEventListener( "click", e => { if ( e.target === overlay || e.target.closest( "[data-close]" ) ) modal.hide(); } );
+document.addEventListener( "keydown", e => { if ( e.key === "Escape" ) { modal.hide(); closeMenu(); } } );
+let toastTimer = 0;
+const toast = text => {
+	const box = document.getElementById( "toast" );
+	document.getElementById( "toastText" ).textContent = text;
+	box.classList.add( "is-open" );
+	clearTimeout( toastTimer );
+	toastTimer = setTimeout( () => box.classList.remove( "is-open" ), 4000 );
+};
+
+const openRelease = () => {
+	released = new Set();
+	ruleMsg.textContent = "";
+	document.getElementById( "reason" ).value = "";
+	const courts = segments.map( s => s.court );
+	const start = Math.min( ...segments.map( s => s.start ) ), end = Math.max( ...segments.map( s => s.end ) );
+	document.getElementById( "releaseSub" ).textContent = `${scenario.title}${scenario.level ? ` ${scenario.level}` : ""} · ${scenario.date} · ${span( start, end )} · Courts ${[ ...new Set( courts ) ].sort( ( a, b ) => a - b ).join( ", " )}`;
+	document.getElementById( "seriesNote" ).textContent = scenario.series
+		? "This date only. The rest of the series keeps its courts."
+		: "Mark the half hours nobody needs. Everything else stays booked.";
+	drawSlice();
+	modal.show();
+};
+
+const drawSlice = () => {
+	const held = heldCells();
+	const courts = [ ...held.keys() ];
+	const lo = Math.min( ...courts ), hi = Math.max( ...courts );
+	const start = Math.min( ...segments.map( s => s.start ) ), end = Math.max( ...segments.map( s => s.end ) );
+	const rows = ( end - start ) / SLOT, cols = hi - lo + 1;
+	slice.style.setProperty( "--rows", rows );
+	slice.style.setProperty( "--courts", cols );
+	let html = `<div class="head" style="grid-column:1;grid-row:1"></div>`;
+	for ( let c = lo; c <= hi; c++ ) html += `<div class="head" role="columnheader" style="grid-column:${c - lo + 2};grid-row:1">Court ${c}${held.has( c ) ? "" : "<small>(not booked)</small>"}</div>`;
+	for ( let r = 0; r < rows; r++ ) {
+		const m = start + r * SLOT, hour = m % 60 === 0;
+		html += `<div class="time${hour ? " is-hour" : ""}" style="grid-column:1;grid-row:${r + 2}">${clock( m )}</div>`;
+		for ( let c = lo; c <= hi; c++ ) {
+			const k = key( c, m );
+			const isHeld = ( held.get( c ) ?? [] ).includes( m );
+			const style = `grid-column:${c - lo + 2};grid-row:${r + 2}`;
+			if ( !isHeld ) { html += `<div class="slot is-out${hour ? " is-hour" : ""}" style="${style}" aria-hidden="true"></div>`; continue; }
+			const isReleased = released.has( k );
+			const problem = check( remainingWith( k ) );
+			const can = problem === null;
+			const label = `Court ${c}, ${span( m, m + SLOT )}`;
+			html += `<button type="button" class="slot ${isReleased ? "is-released" : "is-held"}${can ? " can-toggle" : ""}${hour ? " is-hour" : ""}" style="${style}" data-key="${k}"`
+				+ ` aria-pressed="${isReleased}" aria-label="${isReleased ? `Undo release of ${label}` : `Release ${label}`}${can ? "" : " (not allowed)"}"`
+				+ ` title="${can ? ( isReleased ? `Keep ${label}` : `Release ${label}` ) : esc( messages[ isReleased ? "undo" : problem ] )}">`
+				+ ( isReleased ? `<span class="lab">Release</span>` : "" ) + `</button>`;
+		}
+	}
+	slice.innerHTML = html;
+	drawSummary();
+};
+
+const ranges = keys => {
+	const byCourt = new Map();
+	for ( const k of keys ) { const [ c, m ] = k.split( "|" ).map( Number ); if ( !byCourt.has( c ) ) byCourt.set( c, [] ); byCourt.get( c ).push( m ); }
+	const parts = [];
+	for ( const [ c, list ] of [ ...byCourt ].sort( ( a, b ) => a[ 0 ] - b[ 0 ] ) ) {
+		list.sort( ( a, b ) => a - b );
+		let first = list[ 0 ], last = list[ 0 ];
+		for ( const m of list.slice( 1 ) ) {
+			if ( m === last + SLOT ) { last = m; continue; }
+			parts.push( { court: c, start: first, end: last + SLOT } );
+			first = last = m;
+		}
+		parts.push( { court: c, start: first, end: last + SLOT } );
+	}
+	return parts;
+};
+
+const leftAfter = () => ranges( [ ...remainingWith( null ) ].flatMap( ( [ c, list ] ) => list.map( m => key( c, m ) ) ) );
+const describe = parts => parts.map( p => `Court ${p.court} ${span( p.start, p.end )}` ).join( "; " );
+
+const drawSummary = () => {
+	const parts = ranges( released );
+	saveButton.disabled = parts.length === 0;
+	if ( parts.length === 0 ) {
+		summary.className = "summary is-empty mt-1";
+		summary.textContent = "Nothing marked yet.";
+		return;
+	}
+	const hours = released.size * SLOT / 60;
+	summary.className = "summary mt-1";
+	summary.innerHTML = `<b>Releases ${hours} court ${hours === 1 ? "hour" : "hours"}:</b> ${esc( describe( parts ) )}<br><b>Leaves:</b> ${esc( describe( leftAfter() ) )}`;
+};
+
+slice.addEventListener( "click", e => {
+	const button = e.target.closest( "[data-key]" );
+	if ( !button ) return;
+	const k = button.dataset.key;
+	const isReleased = released.has( k );
+	const problem = check( remainingWith( k ) );
+	if ( problem ) {
+		ruleMsg.textContent = messages[ isReleased ? "undo" : problem ];
+		button.classList.remove( "shake" );
+		void button.offsetWidth;
+		button.classList.add( "shake" );
+		return;
+	}
+	ruleMsg.textContent = "";
+	if ( isReleased ) released.delete( k ); else released.add( k );
+	drawSlice();
+	slice.querySelector( `[data-key="${k}"]` )?.focus();
+} );
+
+saveButton.addEventListener( "click", () => {
+	const before = describe( ranges( [ ...heldCells() ].flatMap( ( [ c, list ] ) => list.map( m => key( c, m ) ) ) ) );
+	const gone = ranges( released );
+	const kept = leftAfter();
+	const reason = document.getElementById( "reason" ).value.trim();
+	const oldStart = Math.min( ...segments.map( s => s.start ) ), oldEnd = Math.max( ...segments.map( s => s.end ) );
+	segments = kept.map( p => ( { court: p.court, start: p.start, end: p.end } ) );
+	const newStart = Math.min( ...segments.map( s => s.start ) ), newEnd = Math.max( ...segments.map( s => s.end ) );
+	saved.freed = [ ...saved.freed, ...released ];
+	saved.text = `<b>${esc( scenario.title )}</b> on ${esc( scenario.date )} now holds ${esc( describe( kept ) )}`
+		+ ( newStart !== oldStart || newEnd !== oldEnd ? `<br>Booking time: ${span( oldStart, oldEnd )} became ${span( newStart, newEnd )}.` : "<br>Booking time unchanged." )
+		+ `<br>Freed: ${esc( describe( gone ) )}. Those half hours are open on the Court Schedule and in Open Times.`;
+	saved.audit = `Released Part · ${scenario.date}\nType: Class / Program · ${scenario.title}${scenario.level ? ` ${scenario.level}` : ""}\nReleased: ${describe( gone )}\nWas: ${before}\nNow: ${describe( kept )}\nBy: desk@example.com${reason ? `\nReason: ${reason}` : ""}`;
+	released = new Set();
+	modal.hide();
+	drawDay();
+	drawSaved();
+	toast( `Released ${describe( gone )}.` );
+} );
+
+const drawSaved = () => {
+	document.getElementById( "result" ).innerHTML = saved.text ?? "Not released yet.";
+	document.getElementById( "audit" ).textContent = saved.audit ?? "None yet.";
+};
+
+pick.addEventListener( "change", () => load( Number( pick.value ) ) );
+document.getElementById( "reset" ).addEventListener( "click", () => load( Number( pick.value ) ) );
+load( 0 );
+</script>
+</body>
+</html>

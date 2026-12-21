@@ -230,3 +230,32 @@
 		</div>
 	</div></div>
 </div>
+
+@if ( !member )
+{
+	@* Scripts/rtc/booking-release.ts fills and drives this dialog. *@
+	<div class="modal fade" id="rtcRelease" tabindex="-1" aria-labelledby="rtcReleaseTitle" aria-hidden="true" data-release-url="@Url.Page( "/Courts/Index", "Release", new { site = Model.SiteCode } )">
+		<div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+			@Html.AntiForgeryToken()
+			<div class="modal-header">
+				<div>
+					<h2 id="rtcReleaseTitle" class="modal-title fs-5">Release Part of Reservation</h2>
+					<div class="small text-secondary" data-release-sub></div>
+				</div>
+			</div>
+			<div class="modal-body">
+				<p class="small mb-2" data-release-note></p>
+				<div class="rtc-release-legend mb-2"><span><i class="is-held"></i>Booked, click an outer edge to release</span><span><i class="is-released"></i>To be released, click again to keep</span><span><i class="is-out"></i>Not part of this booking</span></div>
+				<div class="rtc-release-slice" data-release-slice role="grid" aria-label="This booking's courts by half hour"></div>
+				<div class="rtc-release-msg mt-2" data-release-msg aria-live="polite"></div>
+				<div class="rtc-release-sum is-empty mt-1" data-release-sum>Nothing marked yet.</div>
+				<label class="form-label mt-3" for="rtcReleaseReason">Reason</label>
+				<input class="form-control" id="rtcReleaseReason" data-release-reason maxlength="@BookingSave.ReasonLimit" placeholder="(optional)" autocomplete="off">
+			</div>
+			<div class="modal-footer justify-content-between">
+				<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+				<button type="button" class="btn btn-danger" data-release-yes data-ctrl-enter disabled>Release Courts</button>
+			</div>
+		</div></div>
+	</div>
+}

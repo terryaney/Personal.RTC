@@ -12,6 +12,26 @@
 
 <partial name="_ProgramSteps" />
 
+@if ( Model.NotHeldBookings.Count > 0 )
+{
+	<div class="alert alert-warning" role="alert">
+		<p class="mb-2"><b>@Model.NotHeldBookings.Count @( Model.NotHeldBookings.Count == 1 ? "booking is" : "bookings are" ) still on the courts for classes a session no longer holds:</b></p>
+		<ul class="mb-3">
+			@foreach ( var booking in Model.NotHeldBookings )
+			{
+				<li>@booking.Text</li>
+			}
+		</ul>
+		@if ( User.MakesBookings() )
+		{
+			<form method="post" asp-page-handler="CancelNotHeld" asp-route-site="@Model.SiteCode" asp-route-id="@Model.Id" class="d-inline"
+				  data-confirm="Cancel these @Model.NotHeldBookings.Count @( Model.NotHeldBookings.Count == 1 ? "booking" : "bookings" )? This can't be undone." data-confirm-title="Cancel Bookings?" data-confirm-button="Cancel Bookings" data-confirm-tone="danger">
+				<button type="submit" class="btn btn-sm btn-outline-danger">Cancel These Bookings</button>
+			</form>
+		}
+	</div>
+}
+
 <form method="post" novalidate data-guard="@( ViewData.ModelState.IsValid ? "clean" : "dirty" )" data-staff-text="@Model.PreviewUrl" data-program-step="schedules">
 	<div class="admin-sched-head">
 		<div class="admin-sched-bar">
@@ -34,14 +54,26 @@
 			<div class="admin-session-edit-name">
 				<input id="session-name" class="form-control" maxlength="100" aria-label="Session" data-edit-input="name" />
 				<span class="text-danger small" data-edit-error="name" hidden>Enter 1 to 100 characters.</span>
-				<button type="button" class="admin-text-link admin-notes-link" data-notes-open>+ Add Additional Notes</button>
 			</div>
-			<div>
+			<div class="admin-session-edit-name admin-session-edit-extra admin-session-edit-notes-link">
+				<button type="button" class="admin-text-link" data-notes-open>+ Add Additional Notes</button>
+			</div>
+			<div class="admin-session-edit-dates">
 				<div class="admin-chips" role="group" aria-label="Dates" data-chips="ranges"></div>
 				<span class="text-danger small" data-edit-error="ranges" hidden>Add the session's dates.</span>
 			</div>
-			<div>
+			<div class="admin-session-edit-skips">
 				<div class="admin-chips" role="group" aria-label="Skipped" data-chips="skips"></div>
+			</div>
+			<div class="admin-session-edit-extra admin-session-edit-not-held" data-not-held-box>
+				<label class="admin-not-held-label" for="session-not-held">Remove:</label>
+				<div class="dropdown admin-picker">
+					<button type="button" id="session-not-held" class="form-select admin-picker-toggle admin-not-held-toggle admin-picker-empty" data-not-held-btn data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-label="Classes this session doesn't hold"><span data-not-held-text></span><span data-not-held-more></span></button>
+					<div class="dropdown-menu admin-menu admin-picker-menu" role="listbox" aria-label="Classes this session doesn't hold" aria-multiselectable="true">
+						<div class="admin-picker-search"><input type="search" class="form-control form-control-sm" data-not-held-search placeholder="Search classes" aria-label="Search classes" autocomplete="off"></div>
+						<div data-not-held-items></div>
+					</div>
+				</div>
 			</div>
 			<div class="admin-session-edit-buttons">
 				<button type="button" class="btn btn-secondary ms-auto" data-row-cancel>Cancel</button>

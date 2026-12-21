@@ -13,11 +13,13 @@
     {
       "id": "importData",
       "type": "pickString",
-      "description": "What to import with the club data (rtc.db and media are replaced).",
+      "description": "What to import with the club data (rtc.db and media are replaced), or Create Snapshot, which only reads rtc.db.",
       "options": [
-        { "label": "Sample Data", "value": "Sample" },
+        { "label": "Sample Bookings, Members and Programs", "value": "Sample" },
+        { "label": "Members and Programs", "value": "Members" },
         { "label": "Programs Only", "value": "Programs" },
-        { "label": "No Data", "value": "None" }
+        { "label": "No Data", "value": "None" },
+        { "label": "Create Snapshot (reads rtc.db, replaces nothing; writes InitialImportData\\program-snapshot.json)", "value": "Snapshot" }
       ],
       "default": "Sample"
     },

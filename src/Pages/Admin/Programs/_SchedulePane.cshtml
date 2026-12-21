@@ -30,7 +30,7 @@
 			<button type="button" class="btn btn-sm btn-primary ms-auto" data-row-add>Add Session</button>
 		</div>
 		<div data-timeline></div>
-		<div class="admin-table-card mt-3 mb-2" data-rows-card>
+		<div class="admin-table-card admin-table-open mt-3 mb-2" data-rows-card>
 			<table class="admin-table admin-edit-grid admin-sessions">
 				<colgroup><col class="admin-sessions-name" /><col class="admin-sessions-dates" /><col class="admin-sessions-dates" /><col /><col class="admin-sessions-changes" /></colgroup>
 				<thead>
@@ -39,7 +39,7 @@
 				<tbody data-rows></tbody>
 			</table>
 		</div>
-		<p class="text-body-secondary mt-3" data-rows-none hidden>No sessions: it runs all season (drop-in).</p>
+		<p class="text-body-secondary mt-3" data-rows-none hidden>No sessions: it runs All Season, in every season the site is open (drop-in).</p>
 		@Html.ValidationMessage( $"{prefix}.Sessions" )
 		<p class="small text-body-secondary">Sessions are put in date order when you save.</p>
 		<div hidden data-schedule-fields></div>

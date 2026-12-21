@@ -8,6 +8,7 @@ import { placeCourts } from "./court-pager.js";
 import { startCourtSelect } from "./court-select.js";
 import { kindOf, renderSchedulePreview, type CourtPick, type PendingChip, type PickGhost, type ScheduleView } from "./court-schedule.js";
 import { showFetchProblem, showNotice } from "./notice.js";
+import { startRelease } from "./booking-release.js";
 
 /* The staff booking dialog, every booking type (RTC-04 "Booking dialog (staff)"): _BookingDialog.cshtml's markup, CourtsModel's Dialog, Members and Save handlers. */
 
@@ -184,6 +185,8 @@ export function startBookingDialog(): void {
 	const nowSlot = (): number => Math.floor( ( d().now - d().opens ) / Step );
 	const type = (): BookingType => typeSel.value as BookingType;
 	const dropIn = (): boolean => type() === "Program" && pickedProgram().visitPrice != null;
+	/** Staff moves may hold several courts, so a court can join or leave partway through. */
+	const groupMoves = (): boolean => !member && type() !== "Closed";
 	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson" || d().namesOnly;
 	const visitAmount = ( p: Picked ): string => money( ( p.visitCents ?? ( p.guest ? pickedProgram().publicVisitPrice : null ) ?? pickedProgram().visitPrice! ) / 100 );
 
@@ -276,9 +279,9 @@ export function startBookingDialog(): void {
 		const row = chain[ k ];
 		const full = runFrom( f, c, row.a ) >= ei - row.a;
 
-		chain = chain.slice( 0, k + 1 );
+		if ( !full || !groupMoves() ) chain = chain.slice( 0, k + 1 );
 
-		if ( full && k > 0 ) row.c = [ c ];
+		if ( full && k > 0 && !groupMoves() ) row.c = [ c ];
 		else if ( full ) {
 			const fullNow = row.c.filter( x => runFrom( f, x, row.a ) >= ei - row.a );
 			row.c = fullNow.includes( c ) ? fullNow.filter( x => x !== c ) : [ ...fullNow, c ].sort( ( x, y ) => x - y );
@@ -316,6 +319,12 @@ export function startBookingDialog(): void {
 	const firstMove = ( f: boolean[][], ei: number ): number | null => {
 		const k = chain.length - 1;
 		const row = chain[ k ];
+		if ( groupMoves() ) {
+			if ( row.c.length === 0 || row.a + 1 >= ei ) return null;
+			const frees = ( t: number ) => d().courts.some( ( _, c ) => !row.c.includes( c ) && runFrom( f, c, t ) >= ei - t && runFrom( f, c, t - 1 ) < ei - t + 1 );
+			for ( let t = row.a + 1; t < ei; t++ ) if ( frees( t ) ) return t;
+			return row.a + 1;
+		}
 		if ( type() === "Closed" || row.c.length !== 1 || runFrom( f, row.c[ 0 ], row.a ) < ei - row.a ) return null;
 
 		for ( let t = row.a + 1; t < ei; t++ ) {
@@ -336,8 +345,8 @@ export function startBookingDialog(): void {
 			const items = Array.from( { length: n }, ( _, c ) => {
 				const run = runFrom( f, c, row.a );
 				const full = run >= ei - row.a;
-				const ok = possible && canUse( f, c, row.a, ei ) && !prev?.c.includes( c );
-				const multi = full && k === 0;
+				const ok = possible && canUse( f, c, row.a, ei ) && ( k > 0 && groupMoves() ? full : !prev?.c.includes( c ) );
+				const multi = full && ( k === 0 || groupMoves() );
 				const hours = k > 0 ? Math.min( run, ei - row.a ) : run;
 				const note = type() === "Closed" ? ( bookedIn( c, row.a, ei ) ? "has bookings" : "free" ) : run ? hrsText( hours ) : "0 hrs free";
 
@@ -359,7 +368,7 @@ export function startBookingDialog(): void {
 			].join( "" );
 
 			return `${ k === 1 ? "<div class=\"rtc-chain-then\">Then do the following moves:</div>" : "" }<div class="rtc-chain-row${ k ? " is-then" : "" }">${ at }
-				<div class="dropdown rtc-pick rtc-chain-pick"><button class="form-select rtc-pick-toggle rtc-num${ row.c.length ? "" : " is-empty" }" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-label="Courts from ${ label( row.a ) }">${ text }</button><div class="dropdown-menu rtc-pick-menu" role="listbox"${ k ? "" : " aria-multiselectable=\"true\"" }>${ none }${ items }</div></div>
+				<div class="dropdown rtc-pick rtc-chain-pick"><button class="form-select rtc-pick-toggle rtc-num${ row.c.length ? "" : " is-empty" }" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-expanded="false" aria-label="Courts from ${ label( row.a ) }">${ text }</button><div class="dropdown-menu rtc-pick-menu" role="listbox"${ k && !groupMoves() ? "" : " aria-multiselectable=\"true\"" }>${ none }${ items }</div></div>
 				${ acts ? `<div class="rtc-chain-acts">${ acts }</div>` : "" }</div>`;
 		} ).join( "" );
 	};
@@ -388,19 +397,20 @@ export function startBookingDialog(): void {
 		if ( time ) {
 			const k = Number( time.dataset.row );
 			const row = chain[ k ];
-			const keep = row.c[ 0 ];
+			const keep = groupMoves() ? row.c : row.c.slice( 0, 1 );
 			const f = freeMap();
+			const ei = windowOf()![ 1 ];
 
 			row.a = Number( time.dataset.at );
 			row.c = [];
 			chain = chain.slice( 0, k + 1 );
-			if ( keep !== undefined && canUse( f, keep, row.a, windowOf()![ 1 ] ) ) pickCourt( k, keep );
+			keep.filter( c => groupMoves() ? runFrom( f, c, row.a ) >= ei - row.a : canUse( f, c, row.a, ei ) ).forEach( c => pickCourt( k, c ) );
 			syncForm();
 			focusRow( k, "at" );
 		}
 
 		if ( add ) {
-			chain.push( { a: Number( add.dataset.at ), c: [] } );
+			chain.push( { a: Number( add.dataset.at ), c: groupMoves() ? [ ...chain[ chain.length - 1 ].c ] : [] } );
 			syncForm();
 			focusRow( chain.length - 1, "pick" );
 		}
@@ -472,10 +482,15 @@ export function startBookingDialog(): void {
 		return open >= 0 ? open : chain.length === 1 ? 0 : null;
 	};
 
-	/** The courts list's rules for that row, plus: a second court in the first row must be free the whole time. */
-	const sliceGhost = ( court: number ): PickGhost | null => {
+	/** With several courts per move, the row whose time holds `at`; else {@link sliceRow}. */
+	const sliceRowAt = ( at: number | null ): number | null => {
+		const k = groupMoves() && at !== null ? chain.findIndex( ( r, j ) => toMinute( r.a ) <= at && at < toMinute( rowEnd( j ) ) ) : -1;
+		return k >= 0 ? k : sliceRow();
+	};
+
+	/** The courts list's rules for row k, plus: a second court in the first row must be free the whole time. */
+	const ghostFor = ( court: number, k: number | null ): PickGhost | null => {
 		const w = windowOf();
-		const k = sliceRow();
 		const c = d().courts.indexOf( court );
 		if ( !w || k === null || c < 0 ) return null;
 
@@ -483,15 +498,16 @@ export function startBookingDialog(): void {
 		const ei = w[ 1 ];
 		const row = chain[ k ];
 		const run = runFrom( f, c, row.a );
-		if ( !plan( f, row.a, ei - row.a ) || !canUse( f, c, row.a, ei ) || chain[ k - 1 ]?.c.includes( c ) || row.c.includes( c ) ) return null;
-		if ( row.c.length && run < ei - row.a ) return null;
+		if ( !plan( f, row.a, ei - row.a ) || !canUse( f, c, row.a, ei ) || !groupMoves() && chain[ k - 1 ]?.c.includes( c ) || row.c.includes( c ) ) return null;
+		if ( ( row.c.length || groupMoves() && k > 0 ) && run < ei - row.a ) return null;
 
 		const end = Math.min( ei, row.a + run );
 		return { start: toMinute( row.a ), end: toMinute( end ), text: `Court ${ court }, ${ label( row.a ) }-${ label( end ) }` };
 	};
+	const sliceGhost = ( court: number, at: number | null ): PickGhost | null => ghostFor( court, sliceRowAt( at ) );
 
 	const slicePick: CourtPick = {
-		canPick: court => sliceGhost( court ) !== null,
+		canPick: ( court, at ) => at === null && groupMoves() ? chain.some( ( _, k ) => ghostFor( court, k ) !== null ) : sliceGhost( court, at ) !== null,
 		ghost: sliceGhost,
 		onPick: ( court, at, chip ) => {
 			const c = d().courts.indexOf( court );
@@ -501,11 +517,11 @@ export function startBookingDialog(): void {
 				if ( k < 0 ) return;
 
 				chain[ k ].c = chain[ k ].c.filter( x => x !== c );
-				chain = chain.slice( 0, k + 1 );
+				if ( !groupMoves() ) chain = chain.slice( 0, k + 1 );
 			}
 			else {
-				const k = sliceRow();
-				if ( k === null || !sliceGhost( court ) ) return;
+				const k = sliceRowAt( at );
+				if ( k === null || !ghostFor( court, k ) ) return;
 
 				pickCourt( k, c );
 			}
@@ -519,10 +535,15 @@ export function startBookingDialog(): void {
 		if ( !w ) return [];
 
 		const title = typeSel.selectedOptions[ 0 ]?.textContent?.trim() ?? "";
-		return chain.flatMap( ( row, k ) => {
-			const end = chain[ k + 1 ]?.a ?? w[ 1 ];
-			return row.c.map( c => ( { court: d().courts[ c ], start: toMinute( row.a ), end: toMinute( end ), kind: kindOf( type() ), title, times: `${ label( row.a ) }-${ label( end ) }` } ) );
-		} );
+		const spans = chain.flatMap( ( row, k ) => row.c.map( c => ( { c, a: row.a, e: chain[ k + 1 ]?.a ?? w[ 1 ] } ) ) )
+			.sort( ( x, y ) => x.c - y.c || x.a - y.a )
+			.reduce<{ c: number; a: number; e: number }[]>( ( joined, span ) => {
+				const last = joined.at( -1 );
+				if ( last?.c === span.c && last.e === span.a ) last.e = span.e;
+				else joined.push( { ...span } );
+				return joined;
+			}, [] );
+		return spans.map( s => ( { court: d().courts[ s.c ], start: toMinute( s.a ), end: toMinute( s.e ), kind: kindOf( type() ), title, times: `${ label( s.a ) }-${ label( s.e ) }`, group: "booking" } ) );
 	};
 
 	$( "[data-book-suggest]" ).addEventListener( "click", e => {
@@ -1726,6 +1747,7 @@ export function startBookingDialog(): void {
 	/* ---------- a chip's menu: open (or a series' two edits), then Remove Me and Cancel Booking ---------- */
 	let seriesFor: HTMLElement | null = null;
 	let seriesItems: HTMLButtonElement[] = [];
+	const openRelease = member ? null : startRelease();
 
 	const menuItems = ( button: HTMLElement ): string => {
 		const item = ( act: string, text: string, danger = false ): string => `<button type="button" class="dropdown-item${ danger ? " text-danger" : "" }" role="menuitem" data-menu-act="${ act }">${ text }</button>`;
@@ -1739,7 +1761,9 @@ export function startBookingDialog(): void {
 			case "dropin": return `<button type="button" class="dropdown-item text-danger" role="menuitem" data-attend="${ button.dataset.openBooking }" data-attend-state="leave" data-attend-title="${ esc( button.dataset.dropTitle ?? "" ) }" data-attend-times="${ esc( button.dataset.dropTimes ?? "" ) }" data-attend-counts="${ button.dataset.cancelCounts === "1" ? "1" : "0" }">I Have to Cancel</button>`;
 			default: return ( button.dataset.openSeries === "true"
 				? item( "one", "Edit This One" ) + item( "following", "Edit This and All That Follow" )
-				: item( "open", "Open Booking" ) ) + line + cancel;
+				: item( "open", "Open Booking" ) )
+				+ ( openRelease && button.dataset.kind === "class" ? item( "release", "Release Part of Reservation" ) : "" )
+				+ ( button.dataset.openEnded === "true" ? "" : line + cancel );
 		}
 	};
 
@@ -1880,6 +1904,7 @@ export function startBookingDialog(): void {
 			const act = menuItem.dataset.menuAct;
 			closeSeriesMenu( false );
 			if ( act === "cancel" || act === "remove" ) void openCancel( button, act === "remove" );
+			else if ( act === "release" && openRelease ) void openRelease( button );
 			else void openEdit( id, act === "one" || act === "following" ? act : null );
 			return;
 		}
@@ -1906,7 +1931,7 @@ export function startBookingDialog(): void {
 			if ( record.dataset.namesDialog ) Object.assign( root.dataset, { bookDialog: record.dataset.namesDialog, bookMembers: record.dataset.namesMembers, bookAttendance: record.dataset.namesAttendance } );
 			void openEdit( Number( record.dataset.openNames ), null, true );
 		}
-		else if ( open && ( !open.dataset.menu || !member && open.dataset.openEnded === "true" ) ) void openEdit( Number( open.dataset.openBooking ) );
+		else if ( open && ( !open.dataset.menu || !member && open.dataset.openEnded === "true" && !( openRelease && open.dataset.kind === "class" ) ) ) void openEdit( Number( open.dataset.openBooking ) );
 		else if ( open ) openSeriesMenu( open );
 		else if ( limit ) showNotice( LimitTitle, limit );
 		else if ( quick ) void openBook( [], Number( quick.dataset.bookStart ), Number( quick.dataset.bookMinutes ) );

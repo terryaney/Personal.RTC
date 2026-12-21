@@ -84,7 +84,7 @@ public sealed class ProgramCourtsModel( RtcDbContext db, TimeProvider time ) : P
 			foreach ( var lesson in block.Classes )
 			{
 				var time = lesson.Time;
-				if ( time.End <= time.Start ) continue;
+				if ( time.End <= time.Start || !lesson.HeldIn( session ) ) continue;
 
 				var dates = AutoSchedule.Dates( [ session ], time.Day, time.End > now ? today : today.AddDays( 1 ) );
 				foreach ( var date in dates )

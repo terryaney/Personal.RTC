@@ -55,6 +55,10 @@
 							{
 								<small class="rtc-sessions-skips">@row.Skips</small>
 							}
+							@foreach ( var line in row.NotHeld )
+							{
+								<small class="rtc-sessions-skips">@line</small>
+							}
 						</td>
 						@if ( Model.HasNotes )
 						{

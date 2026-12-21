@@ -122,10 +122,8 @@ public static class BookingDialog
 			start,
 			Minutes( booking.End ),
 			booking.Type.ToString(),
-			[ .. booking.Segments
-				.GroupBy( s => s.Start )
-				.OrderBy( g => g.Key )
-				.Select( g => new EditSegment( Minutes( g.Key ), [ .. g.Select( s => s.Court.Number ).Order() ] ) ) ],
+			[ .. BookingSave.StretchesOf( booking.Segments.Select( s => ( s.Court.Number, Minutes( s.Start ), Minutes( s.End ) ) ) )
+				.Select( s => new EditSegment( s.Start, [ .. s.Courts ] ) ) ],
 			[ .. booking.Players.OrderBy( p => p.Sort ).Select( p => new EditPlayer(
 				p.MemberId,
 				p.Name,

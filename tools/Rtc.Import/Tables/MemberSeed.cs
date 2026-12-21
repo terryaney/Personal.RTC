@@ -1,64 +1,15 @@
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Import.Report;
 
 namespace Rtc.Import.Tables;
 
-/// <summary>A seeded member and how many bookings the prototype gave them, which weights how often they play in the sample bookings.</summary>
+/// <summary>An imported member; <paramref name="Bookings"/> weights how often they play in the sample bookings (0 for every members.csv row).</summary>
 public sealed record SeededMember( Member Member, int Bookings, bool Guest, bool NoCharge );
 
-/// <summary>The made-up members in the approved prototype's <c>memberData</c> JSON (RTC-07, 2026-11-25).</summary>
-public static partial class MemberSeed
+/// <summary>Terry's own test members on every import, and the mock households added by <c>--sample-households</c>.</summary>
+public static class MemberSeed
 {
-	private sealed record PrototypeMember( string Name, string? Email, bool NoCharge, int Bookings, bool Guest );
-
-	public static IReadOnlyList<SeededMember> Seed( string prototypePath, RtcDbContext db, ImportReport report )
-	{
-		var html = File.ReadAllText( prototypePath );
-		var match = MemberData().Match( html );
-		if ( !match.Success ) throw new InvalidOperationException( $"No memberData script block in {prototypePath}." );
-
-		var source = JsonSerializer.Deserialize<List<PrototypeMember>>( match.Groups[ "json" ].Value, new JsonSerializerOptions( JsonSerializerDefaults.Web ) ) ?? [];
-		var table = report.Table( "Member", source.Count, "FirstName", "LastName", "Email", "NoCharge", "IsGuest" );
-		var seeded = new List<SeededMember>();
-
-		foreach ( var row in source )
-		{
-			var space = row.Name.LastIndexOf( ' ' );
-			var member = new Member
-			{
-				FirstName = row.Name[ ..space ],
-				LastName = row.Name[ ( space + 1 ).. ],
-				Email = row.Email,
-				CreatedAt = Now(),
-			};
-
-			db.Members.Add( member );
-			seeded.Add( new SeededMember( member, row.Bookings, row.Guest, row.NoCharge ) );
-			table.Row( member.FirstName, member.LastName, member.Email, row.NoCharge, row.Guest );
-		}
-
-		return seeded;
-	}
-
 	private static DateTime Now() => Rtc.Web.Infrastructure.ClubTime.Now( TimeProvider.System );
-
-	public static void SeedMemberships( IReadOnlyList<SeededMember> members, IReadOnlyList<MembershipDue> dues, RtcDbContext db )
-	{
-		var index = 0;
-		foreach ( var seeded in members.Where( m => !m.Guest ) )
-		{
-			foreach ( var siteDues in dues.GroupBy( d => d.SiteId ) )
-			{
-				var choices = siteDues.Where( d => !d.CoversHousehold ).ToList();
-				if ( choices.Count == 0 ) choices = siteDues.ToList();
-				var due = choices[ index % choices.Count ];
-				db.Memberships.Add( new Membership { Member = seeded.Member, SiteId = siteDues.Key, MembershipDueId = due.Id, IsPrimary = due.CoversHousehold, NoCharge = seeded.NoCharge, CreatedAt = Now(), UpdatedAt = Now() } );
-			}
-			index++;
-		}
-	}
 
 	public static async Task SeedTerryAsync( RtcDbContext db, ImportReport report, CancellationToken cancellationToken )
 	{
@@ -136,7 +87,4 @@ public static partial class MemberSeed
 		await transaction.CommitAsync( cancellationToken );
 		return added;
 	}
-
-	[GeneratedRegex( """<script type="application/json" id="memberData">(?<json>.*?)</script>""", RegexOptions.Singleline )]
-	private static partial Regex MemberData();
 }

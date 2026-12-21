@@ -84,7 +84,8 @@ public static class BookingSave
 	/// <param name="email">Emails the Reservation players a Closed booking cancels or shortens.</param>
 	/// <param name="account">The staff member for audit rows, as <see cref="BookingAudits.Account"/> words it; null uses <paramref name="staff"/>.</param>
 	/// <param name="byMember">The signed-in member saving their own reservation (<see cref="MemberBooking.SaveAsync"/> checks it first); null for staff, whose save confirms a member's booking.</param>
-	public static async Task<Result> SaveAsync( RtcDbContext db, EmailOutbox email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null )
+	/// <param name="auditReason">The changed booking's audit row Reason (<see cref="BookingRelease"/>); null for none.</param>
+	public static async Task<Result> SaveAsync( RtcDbContext db, EmailOutbox email, Site site, Input input, string staff, DateTime now, bool admin, string? account = null, int? byMember = null, string? bcc = null, string? auditReason = null )
 	{
 		Booking? existing = null;
 		DateOnly date;
@@ -124,7 +125,7 @@ public static class BookingSave
 		if ( !Enum.TryParse<BookingType>( input.Type ?? nameof( BookingType.Reservation ), out var type ) || !Enum.IsDefined( type ) ) return Fail( "Choose a type for the booking.", null );
 
 		var day = await CourtDay.LoadAsync( db, site, date );
-		if ( Shape( input, day ) is { } shape ) return new Result( shape, null, null );
+		if ( Shape( input, day, type, byMember is null ) is { } shape ) return new Result( shape, null, null );
 		if ( type == BookingType.Closed && input.Segments.Count > 1 ) return Fail( $"A court is closed the whole time, with no moves: choose courts for {Range( input.Start, input.End )} again.", "courts" );
 
 		var details = Details( type, input );
@@ -344,7 +345,7 @@ public static class BookingSave
 
 			if ( existing is null ) db.Bookings.Add( booking );
 			db.Bookings.AddRange( created );
-			if ( audited is not null ) BookingAudits.AddChanged( db, audited, booking, who, now );
+			if ( audited is not null ) BookingAudits.AddChanged( db, audited, booking, who, now, auditReason );
 			else db.BookingAudits.Add( BookingAudits.Created( [ booking, .. created ], who, now ) );
 
 			await db.SaveChangesAsync();
@@ -395,14 +396,11 @@ public static class BookingSave
 				row.BallMachinePaidBy = input.MachinePayment switch { "Cash" => PaymentMethod.Cash, "Credit" => PaymentMethod.Credit, _ => null };
 			row.Notes = string.IsNullOrWhiteSpace( input.Notes ) ? null : input.Notes.Trim();
 
-			foreach ( var stretch in stretches )
+			foreach ( var (number, start, end) in CourtSpans( stretches ) )
 			{
-				foreach ( var number in stretch.Courts )
-				{
-					var segment = new BookingSegment { Booking = row, Court = courts[ number ], Start = Time( stretch.Start ), End = Time( stretch.End ) };
-					segment.FillSlots( row.Date );
-					row.Segments.Add( segment );
-				}
+				var segment = new BookingSegment { Booking = row, Court = courts[ number ], Start = Time( start ), End = Time( end ) };
+				segment.FillSlots( row.Date );
+				row.Segments.Add( segment );
 			}
 
 			if ( keepAttendance ) return;
@@ -601,11 +599,7 @@ public static class BookingSave
 	/// <returns>A booking worded as Booking Saved words it, for a sign-in that may only look at it.</returns>
 	public static Saved Describe( Booking booking, DateTime now )
 	{
-		var stretches = booking.Segments
-			.GroupBy( s => ( s.Start, s.End ) )
-			.OrderBy( g => g.Key.Start )
-			.Select( g => new Stretch( Minutes( g.Key.Start ), Minutes( g.Key.End ), [ .. g.Select( s => s.Court.Number ).Distinct().Order() ] ) )
-			.ToList();
+		var stretches = StretchesOf( booking.Segments.Select( s => ( s.Court.Number, Minutes( s.Start ), Minutes( s.End ) ) ) );
 
 		var lines = booking.Players.Where( p => p.CourtRate is not null || booking.Type == BookingType.PrivateLesson )
 			.OrderBy( p => p.Sort )
@@ -807,7 +801,7 @@ public static class BookingSave
 	}
 
 	/// <returns>Why the times or courts can't be booked as sent, before anything is read but the day; null when they can.</returns>
-	private static Problem? Shape( Input input, CourtDay day )
+	private static Problem? Shape( Input input, CourtDay day, BookingType type, bool staff )
 	{
 		const int slot = CourtDay.SlotMinutes;
 
@@ -830,11 +824,42 @@ public static class BookingSave
 
 			if ( start % slot != 0 || end <= start || end > input.End ) return new Problem( $"The courts chosen don't cover {range}. Choose courts again.", "courts" );
 			if ( segments[ k ].Courts.Count == 0 ) return new Problem( $"Choose a court for {Range( start, end )}.", "courts" );
-			if ( segments.Count > 1 && segments[ k ].Courts.Distinct().Count() > 1 ) return new Problem( $"Several courts at once must be free the whole time: choose one court for {Range( start, end )}.", "courts" );
+			if ( segments.Count > 1 && !MultiCourtMoves( type, staff ) && segments[ k ].Courts.Distinct().Count() > 1 ) return new Problem( $"Several courts at once must be free the whole time: choose one court for {Range( start, end )}.", "courts" );
 			if ( segments[ k ].Courts.FirstOrDefault( c => !day.Courts.Contains( c ) ) is var missing and > 0 ) return new Problem( $"Court {missing} can't be booked. Choose courts again.", "courts" );
 		}
 
 		return null;
+	}
+
+	/// <returns>Whether each move may hold several courts, so a court can join or leave partway through: staff bookings other than Closed.</returns>
+	public static bool MultiCourtMoves( BookingType type, bool staff ) => staff && type != BookingType.Closed;
+
+	/// <returns>Each court's continuous times, joining one court's back-to-back stretches.</returns>
+	internal static List<(int Court, int Start, int End)> CourtSpans( IEnumerable<Stretch> stretches )
+	{
+		var spans = new List<(int Court, int Start, int End)>();
+		foreach ( var (court, start, end) in stretches.SelectMany( s => s.Courts.Select( c => ( Court: c, s.Start, s.End ) ) ).OrderBy( x => x.Court ).ThenBy( x => x.Start ) )
+		{
+			if ( spans.Count > 0 && spans[ ^1 ].Court == court && spans[ ^1 ].End == start ) spans[ ^1 ] = spans[ ^1 ] with { End = end };
+			else spans.Add( ( court, start, end ) );
+		}
+		return spans;
+	}
+
+	/// <returns>Courts held over time as back-to-back stretches: a new one wherever the set of courts changes.</returns>
+	internal static List<Stretch> StretchesOf( IEnumerable<(int Court, int Start, int End)> spans )
+	{
+		var list = spans.ToList();
+		var cuts = list.SelectMany( s => new[] { s.Start, s.End } ).Distinct().Order().ToList();
+		var stretches = new List<Stretch>();
+		foreach ( var (from, to) in cuts.Zip( cuts.Skip( 1 ) ) )
+		{
+			var courts = list.Where( s => s.Start <= from && s.End >= to ).Select( s => s.Court ).Distinct().Order().ToList();
+			if ( courts.Count == 0 ) continue;
+			if ( stretches.Count > 0 && stretches[ ^1 ].End == from && stretches[ ^1 ].Courts.SequenceEqual( courts ) ) stretches[ ^1 ] = stretches[ ^1 ] with { End = to };
+			else stretches.Add( new Stretch( from, to, courts ) );
+		}
+		return stretches;
 	}
 
 	private static List<Stretch> Stretches( Input input ) => [ .. input.Segments.Select( ( s, k ) => new Stretch(
@@ -844,7 +869,7 @@ public static class BookingSave
 	) ) ];
 
 	/// <returns>The refusal for staff who aren't Admin on a day past <see cref="BookingDialog.StaffPastDays"/>; <paramref name="what"/> finishes "Only an Admin can".</returns>
-	private static string PastLimit( string what ) => $"Only an Admin can {what} a day more than {BookingDialog.StaffPastDays} days ago.";
+	internal static string PastLimit( string what ) => $"Only an Admin can {what} a day more than {BookingDialog.StaffPastDays} days ago.";
 
 	/// <returns>Each picked player on another booking that overlaps, at either site: never a block, only a question (RTC-04).</returns>
 	/// <param name="except">The booking being edited, whose own players don't count.</param>

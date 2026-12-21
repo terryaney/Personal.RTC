@@ -95,13 +95,17 @@
 							"type": "string",
 							"description": "Stock pro photos (the silhouettes), added to the Pros media folder; the Staff sheet pros use one."
 						},
-						"MembersPath": {
+						"ProgramSnapshotPath": {
 							"type": "string",
-							"description": "The court availability v2 prototype, whose memberData block holds the made-up members; read only when Data is Sample."
+							"description": "InitialImportData's program-snapshot.json: every program and program booking as scheduled in rtc.db, written by the Import Database task's Create Snapshot and laid over the workbook's programs; needed by Programs, Members and Sample."
+						},
+						"MembersCsvPath": {
+							"type": "string",
+							"description": "InitialImportData's members.csv: the member list (Member ID, names, contact, each site's membership, No Charge and household Primary Member ID); needed by Members and Sample."
 						},
 						"Data": {
-							"enum": [ "Sample", "Programs", "None" ],
-							"description": "What the import adds after the club data: Sample seeds made-up members and two weeks of bookings, Programs schedules every Indoor program for the current season, None adds nothing (the production import, and the default)."
+							"enum": [ "Sample", "Members", "Programs", "None", "Snapshot" ],
+							"description": "What the import adds after the club data: Programs adds the program snapshot and IBM, Members adds members.csv too, Sample adds sample PCT groups and bookings too, None adds nothing. Snapshot imports nothing: it only writes program-snapshot.json from rtc.db."
 						}
 					}
 				}

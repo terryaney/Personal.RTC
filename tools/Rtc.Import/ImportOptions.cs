@@ -1,7 +1,7 @@
 namespace Rtc.Import;
 
-/// <summary>What the import adds after the club data: confirmed schedules plus sample data, confirmed schedules only, or nothing.</summary>
-public enum ImportData { None, Sample, Programs }
+/// <summary>What the import adds after the club data, each adding to the next: Programs (the program snapshot and IBM), Members (plus members.csv), Sample (plus sample PCT groups and bookings); None adds nothing.</summary>
+public enum ImportData { None, Sample, Members, Programs }
 
 public sealed class ImportOptions
 {
@@ -17,9 +17,14 @@ public sealed class ImportOptions
 	public string FlyersPath { get; set; } = "";
 	/// <summary>Stock pro photos (the silhouettes), each added to the Pros media folder.</summary>
 	public string ProPhotosPath { get; set; } = "";
-	/// <summary>The approved court availability prototype, whose <c>memberData</c> block holds the made-up members; read only when <see cref="Data"/> is Sample.</summary>
-	public string MembersPath { get; set; } = "";
 	public ImportData Data { get; set; }
+	/// <summary>The hand-scheduled programs and program bookings (<see cref="Tables.ProgramSnapshot"/>); needed by every <see cref="Data"/> but None.</summary>
+	public string ProgramSnapshotPath { get; set; } = "";
+	/// <summary>The member list (<see cref="Tables.MemberCsvImport"/>); needed when <see cref="Data"/> is Members or Sample.</summary>
+	public string MembersCsvPath { get; set; } = "";
+
+	public bool ImportsPrograms => Data is ImportData.Programs or ImportData.Members or ImportData.Sample;
+	public bool ImportsMembers => Data is ImportData.Members or ImportData.Sample;
 
 	/// <summary>Makes each relative path absolute from <paramref name="root"/>, the repository's folder, so a fresh clone imports from its own <c>.vscode</c>.</summary>
 	public void ResolveFrom( string root )
@@ -34,7 +39,8 @@ public sealed class ImportOptions
 		WhatsNewPhotosPath = Full( WhatsNewPhotosPath );
 		FlyersPath = Full( FlyersPath );
 		ProPhotosPath = Full( ProPhotosPath );
-		MembersPath = Full( MembersPath );
+		ProgramSnapshotPath = Full( ProgramSnapshotPath );
+		MembersCsvPath = Full( MembersCsvPath );
 	}
 
 	/// <returns>The nearest folder above <paramref name="from"/> holding both <c>.vscode</c> and <c>tools</c>; <paramref name="from"/> when none does.</returns>

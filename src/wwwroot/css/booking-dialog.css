@@ -855,3 +855,150 @@
 	color: var(--rtc-muted, #4a5670);
 	text-transform: uppercase;
 }
+
+/* Release Part of Reservation (booking-release.ts): the booking's slice, half hours toggled for release */
+.rtc-release-slice {
+	display: grid;
+	grid-template-columns: 4.5rem repeat(var(--courts), minmax(5rem, 1fr));
+	grid-template-rows: 2.4rem repeat(var(--rows), 34px);
+	border-top: 2px solid var(--rtc-navy);
+	border-bottom: 2px solid var(--rtc-navy);
+	user-select: none;
+}
+
+.rtc-release-head {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: .3rem;
+	font-weight: 800;
+	border-bottom: 1px solid var(--rtc-navy);
+}
+
+.rtc-release-head small {
+	font-weight: 600;
+	color: var(--rtc-muted, #4a5670);
+}
+
+.rtc-release-time {
+	padding: .1rem .5rem 0 0;
+	font-size: .78rem;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	color: var(--rtc-muted, #4a5670);
+	border-right: 1px solid var(--rtc-navy);
+}
+
+.rtc-release-time.is-hour {
+	font-weight: 700;
+	color: var(--rtc-navy);
+	border-top: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-release-slot {
+	position: relative;
+	padding: 0;
+	background: #fff;
+	border: 0;
+	border-top: 1px dotted #e3e8f0;
+	border-left: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-release-slot.is-hour {
+	border-top: 1px solid var(--rtc-line, #d5dce8);
+}
+
+.rtc-release-slot.is-out,
+.rtc-release-legend .is-out {
+	background: repeating-linear-gradient(-45deg, #fafbfd 0 4px, #e6e9ef 4px 8px);
+}
+
+.rtc-release-slot.is-held,
+.rtc-release-legend .is-held {
+	background: var(--rtc-green-tint, #e4f3df);
+	box-shadow: inset 4px 0 0 var(--rtc-green-ink, #2a7a18);
+}
+
+.rtc-release-slot.is-released,
+.rtc-release-legend .is-released {
+	background: repeating-linear-gradient(135deg, #f6d9d6 0 5px, #e7a59e 5px 10px);
+	box-shadow: inset 4px 0 0 var(--rtc-danger, #a3241a);
+}
+
+.rtc-release-slot.is-held,
+.rtc-release-slot.is-released {
+	cursor: not-allowed;
+}
+
+.rtc-release-slot.can-toggle {
+	cursor: pointer;
+}
+
+.rtc-release-slot.is-held.can-toggle::after {
+	content: "";
+	position: absolute;
+	inset: 4px 6px auto auto;
+	width: .55rem;
+	height: .55rem;
+	border: 2px solid var(--rtc-danger, #a3241a);
+	border-radius: 50%;
+	opacity: .55;
+}
+
+.rtc-release-slot.is-held.can-toggle:is(:hover, :focus-visible) {
+	outline: none;
+	background: repeating-linear-gradient(135deg, #f6d9d6 0 5px, #e7a59e 5px 10px);
+	box-shadow: inset 4px 0 0 var(--rtc-danger, #a3241a), inset 0 0 0 2px var(--rtc-danger, #a3241a);
+}
+
+.rtc-release-slot.is-released.can-toggle:is(:hover, :focus-visible) {
+	outline: none;
+	box-shadow: inset 4px 0 0 var(--rtc-danger, #a3241a), inset 0 0 0 2px var(--rtc-navy);
+}
+
+.rtc-release-lab {
+	position: absolute;
+	top: .45rem;
+	left: .55rem;
+	padding: 0 .25rem;
+	font-size: .75rem;
+	font-weight: 800;
+	color: var(--rtc-danger, #a3241a);
+	background: rgba(255, 255, 255, .85);
+	border-radius: .2rem;
+}
+
+.rtc-release-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .3rem 1.1rem;
+	font-size: .82rem;
+	color: var(--rtc-muted, #4a5670);
+}
+
+.rtc-release-legend i {
+	display: inline-block;
+	width: 1.1rem;
+	height: .85rem;
+	margin-right: .35rem;
+	vertical-align: -.1rem;
+}
+
+.rtc-release-msg {
+	min-height: 1.4rem;
+	font-size: .88rem;
+	font-weight: 600;
+	color: var(--rtc-danger, #a3241a);
+}
+
+.rtc-release-sum {
+	padding: .6rem .8rem;
+	font-size: .9rem;
+	background: var(--rtc-mist, #f2f5fa);
+	border-left: 4px solid var(--rtc-danger, #a3241a);
+}
+
+.rtc-release-sum.is-empty {
+	color: var(--rtc-muted, #4a5670);
+	border-left-color: var(--rtc-line, #d5dce8);
+}

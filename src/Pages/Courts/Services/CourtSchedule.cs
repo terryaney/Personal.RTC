@@ -39,8 +39,10 @@ public static class CourtSchedule
 	/// <param name="Part">A Closed label narrower than its hatching.</param>
 	/// <param name="Attend">See <see cref="Item.Attend"/>; <paramref name="AttendId"/> is the class's booking.</param>
 	/// <param name="Call">A drop-in class on the public schedule: its chip links to <see cref="View.Call"/>.</param>
+	/// <param name="Join">A court that holds part of a booking beside a taller block of it: "l" or "r" for the side it joins, drawn as one shape with no text; null otherwise.</param>
 	public sealed record Block( int Column, int ColumnEnd, int Row, int RowEnd, string Kind, string Title, string? Who, string Times, bool Repeats, int? Booking, string? Say, bool Drags, bool SiteClosure = false, int? ExceptionId = null, bool Names = false, bool Ended = false,
-		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false, string? Attend = null, int? AttendId = null, bool AttendCounts = false, string? Menu = null, bool CancelCounts = false, bool BallMachine = false, bool Call = false );
+		bool CutTop = false, bool CutBottom = false, bool Covered = false, bool Shade = false, bool Part = false, string? Attend = null, int? AttendId = null, bool AttendCounts = false, string? Menu = null, bool CancelCounts = false, bool BallMachine = false, bool Call = false,
+		string? Join = null );
 
 	/// <param name="Rows">One label per half hour: "8:00am" on the hour, empty on the half.</param>
 	/// <param name="Now">Half hours from the first row to now, e.g. "15.33"; null when now isn't on the schedule.</param>
@@ -105,6 +107,7 @@ public static class CourtSchedule
 		}
 
 		var shut = Shut( day, opens, closes ).ToList();
+		var owners = new List<int>();
 
 		foreach ( var booking in items.GroupBy( b => ( b.BookingId, b.Start, b.End ) ) )
 		{
@@ -137,7 +140,19 @@ public static class CourtSchedule
 					says.ContainsKey( first.BookingId ) ? first.BookingId : null, says.GetValueOrDefault( first.BookingId ), drags.Contains( first.BookingId ) && !cutTop && !cutBottom, Names: staff && names && first.DropIn,
 						Ended: today is { } t && ( day.Date < t || day.Date == t && now is { } at && booking.Max( b => b.End ) <= at ),
 						CutTop: cutTop, CutBottom: cutBottom, Covered: covered, Attend: first.Attend, AttendId: first.Attend is null ? null : first.BookingId, AttendCounts: first.AttendCounts, Menu: first.Menu, CancelCounts: first.CancelCounts, BallMachine: first.BallMachine, Call: call is not null && first.DropIn ) );
+				owners.Add( first.BookingId );
 				k = run + 1;
+			}
+		}
+
+		foreach ( var group in Enumerable.Range( 0, owners.Count ).GroupBy( k => owners[ k ] ).Where( g => g.Skip( 1 ).Any() ).Select( g => g.ToList() ) )
+		{
+			foreach ( var k in group )
+			{
+				var piece = blocks[ k ];
+				var main = group.Where( j => j != k ).Select( j => blocks[ j ] ).FirstOrDefault( b =>
+					( b.ColumnEnd == piece.Column || b.Column == piece.ColumnEnd ) && b.Row <= piece.Row && b.RowEnd >= piece.RowEnd && b.RowEnd - b.Row > piece.RowEnd - piece.Row );
+				if ( main is not null ) blocks[ k ] = piece with { Join = main.ColumnEnd == piece.Column ? "l" : "r" };
 			}
 		}
 

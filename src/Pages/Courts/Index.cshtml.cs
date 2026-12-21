@@ -205,6 +205,22 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ), IsAdmin, email ) );
 	}
 
+	/// <summary>Release Part of Reservation's slice of a Class / Program booking.</summary>
+	public async Task<IActionResult> OnGetReleaseAsync( string site, int booking )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+		return await BookingRelease.LoadAsync( db, row, booking, ClubTime.Now( time ), IsAdmin ) is { } opened ? new JsonResult( opened ) : NotFound();
+	}
+
+	public async Task<IActionResult> OnPostReleaseAsync( string site, [FromBody] BookingRelease.Input? input )
+	{
+		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( input?.Released is null ) return BadRequest();
+		if ( await SiteAsync( site ) is not { } row ) return NotFound();
+		return new JsonResult( await BookingRelease.ReleaseAsync( db, email, row, input, User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ) ) );
+	}
+
 	/// <summary>A drop on the staff Full Schedule, and its Undo.</summary>
 	public async Task<IActionResult> OnPostMoveAsync( string site, [FromBody] BookingMove.Input? input )
 	{

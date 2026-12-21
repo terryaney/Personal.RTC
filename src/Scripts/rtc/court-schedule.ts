@@ -1,11 +1,12 @@
 import { esc } from "../shared/dom.js";
 import { placeCourts } from "./court-pager.js";
 
-interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; covered?: boolean; shade?: boolean; part?: boolean; attend?: string | null; attendId?: number | null; attendCounts?: boolean; menu?: string | null; cancelCounts?: boolean; ballMachine?: boolean; call?: boolean; }
+interface Block { column: number; columnEnd: number; row: number; rowEnd: number; kind: string; title: string; who: string | null; times: string; repeats: boolean; booking: number | null; say: string | null; drags: boolean; siteClosure: boolean; exceptionId: number | null; names?: boolean; ended?: boolean; pending?: boolean; cutTop?: boolean; cutBottom?: boolean; covered?: boolean; shade?: boolean; part?: boolean; attend?: string | null; attendId?: number | null; attendCounts?: boolean; menu?: string | null; cancelCounts?: boolean; ballMachine?: boolean; call?: boolean; join?: string | null; }
 export interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[]; now: string | null; nowLabel: string; opens: number; deletes: boolean; earliest: number | null; call?: string | null; }
 
-/** A booking being made, drawn over its courts in the grid; `court` is the court number and times are minutes after midnight. */
-export interface PendingChip { court: number; start: number; end: number; kind: string; title: string; times: string; }
+/** A booking being made, drawn over its courts in the grid; `court` is the court number and times are minutes after midnight.
+ * Chips with the same `group` are one booking, so a court beside a taller chip of it joins it as one shape. */
+export interface PendingChip { court: number; start: number; end: number; kind: string; title: string; times: string; group?: string; }
 
 /** The grid's colour class for a booking type. */
 export const kindOf = ( type: string ): string => type === "Pct" ? "pct" : type === "Program" ? "class" : type === "PrivateLesson" ? "private" : type === "Closed" ? "closed" : "member";
@@ -13,8 +14,9 @@ export const kindOf = ( type: string ): string => type === "Pct" ? "pct" : type 
 /** One chip per stretch, joining side-by-side courts the way the schedule's blocks do (marked `.rtc-bk--pending`). */
 const pendingBlocks = ( view: ScheduleView, chips: PendingChip[] ): Block[] => {
 	const blocks: Block[] = [];
+	const owners: string[] = [];
 	const groups = new Map<string, PendingChip[]>();
-	chips.forEach( c => { const k = `${ c.start }-${ c.end }`; groups.set( k, [ ...( groups.get( k ) ?? [] ), c ] ); } );
+	chips.forEach( c => { const k = `${ c.group ?? "" }|${ c.start }-${ c.end }`; groups.set( k, [ ...( groups.get( k ) ?? [] ), c ] ); } );
 
 	groups.forEach( group => {
 		const first = group[ 0 ];
@@ -26,26 +28,32 @@ const pendingBlocks = ( view: ScheduleView, chips: PendingChip[] ): Block[] => {
 			let run = k;
 			while ( run + 1 < columns.length && columns[ run + 1 ] === columns[ run ] + 1 ) run++;
 			blocks.push( { column: columns[ k ] + 2, columnEnd: columns[ run ] + 3, row, rowEnd, kind: first.kind, title: first.title, who: null, times: first.times, repeats: false, booking: null, say: null, drags: false, siteClosure: false, exceptionId: null, pending: true } );
+			owners.push( first.group ?? "" );
 			k = run + 1;
 		}
 	} );
 
-	return blocks;
+	/* Mirrors the joins in Pages/Courts/Services/CourtSchedule.cs. */
+	return blocks.map( ( piece, k ) => {
+		const main = blocks.find( ( b, j ) => j !== k && owners[ j ] === owners[ k ] && ( b.columnEnd === piece.column || b.column === piece.columnEnd )
+			&& b.row <= piece.row && b.rowEnd >= piece.rowEnd && b.rowEnd - b.row > piece.rowEnd - piece.row );
+		return main ? { ...piece, join: main.columnEnd === piece.column ? "l" : "r" } : piece;
+	} );
 };
 
 /** Where a click on a court would put the booking: minutes after midnight, and the ghost's label. */
 export interface PickGhost { start: number; end: number; text: string; }
 
-/** Makes a preview's court columns clickable; `canPick` says which courts take a click, and `ghost` draws where it would go instead of tinting the column.
+/** Makes a preview's court columns clickable; `canPick` says which courts take a click at the half hour `at` (null: at any time), and `ghost` draws where it would go instead of tinting the column.
  * `onPick` gets the half hour under the pointer, and `chip` when the click was on the booking being made, which any court takes. */
-export interface CourtPick { canPick: ( court: number ) => boolean; onPick: ( court: number, at: number | null, chip: boolean ) => void; ghost?: ( court: number ) => PickGhost | null; }
+export interface CourtPick { canPick: ( court: number, at: number | null ) => boolean; onPick: ( court: number, at: number | null, chip: boolean ) => void; ghost?: ( court: number, at: number | null ) => PickGhost | null; }
 
 // A pick redraws the preview under a still pointer, so the next court's ghost shows without waiting for a move.
 const pointers = new WeakMap<HTMLElement, { x: number; y: number }>();
 
 const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void => {
 	host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell[data-court]" ).forEach( el =>
-		el.classList.toggle( "is-pickable", !!pick && pick.canPick( Number( el.dataset.court ) ) ) );
+		el.classList.toggle( "is-pickable", !!pick && pick.canPick( Number( el.dataset.court ), el.dataset.start ? Number( el.dataset.start ) : null ) ) );
 	host.querySelectorAll( ".rtc-bk--pending" ).forEach( el => el.classList.toggle( "is-pickable", !!pick ) );
 	const courtAt = ( target: Element | null, x: number ): { court: number; chip: boolean } | null => {
 		if ( !pick || !target || !host.contains( target ) || !target.closest( pick.ghost ? ".is-pickable, .rtc-bk" : ".is-pickable" ) ) return null;
@@ -55,7 +63,7 @@ const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void =>
 		} );
 		const chip = !!target.closest( ".rtc-bk--pending" );
 		const court = Number( head?.dataset.court );
-		return head && ( chip || pick.canPick( court ) ) ? { court, chip } : null;
+		return head && ( chip || pick.canPick( court, null ) ) ? { court, chip } : null;
 	};
 	const minuteAt = ( court: number, y: number ): number | null => {
 		const cell = [ ...host.querySelectorAll<HTMLElement>( `.rtc-cg-cell[data-court="${ court }"]` ) ].find( c => {
@@ -64,9 +72,9 @@ const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void =>
 		} );
 		return cell ? Number( cell.dataset.start ) : null;
 	};
-	const showGhost = ( court: number | null ): void => {
+	const showGhost = ( court: number | null, at: number | null ): void => {
 		host.querySelector( ".rtc-bk-ghost" )?.remove();
-		const ghost = court === null ? null : pick!.ghost!( court );
+		const ghost = court === null ? null : pick!.ghost!( court, at );
 		const grid = host.querySelector<HTMLElement>( ".rtc-court-grid" );
 		if ( !ghost || !grid ) return;
 
@@ -85,12 +93,14 @@ const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void =>
 		el.textContent = ghost.text;
 		grid.append( el );
 	};
-	let hovered: number | null = null;
-	const hover = ( court: number | null ) => {
-		if ( court !== null && !pick?.canPick( court ) ) court = null;
-		if ( court === hovered ) return;
-		hovered = court;
-		if ( pick?.ghost ) return showGhost( court );
+	let hovered: string | null = null;
+	const hover = ( court: number | null, y: number ) => {
+		const at = court === null ? null : minuteAt( court, y );
+		if ( court !== null && !pick?.canPick( court, at ) ) court = null;
+		const key = court === null ? null : `${ court }@${ at }`;
+		if ( key === hovered ) return;
+		hovered = key;
+		if ( pick?.ghost ) return showGhost( court, at );
 		host.querySelectorAll<HTMLElement>( ".rtc-cg-head[data-court], .rtc-cg-cell[data-court]" ).forEach( el =>
 			el.classList.toggle( "is-col-hover", court !== null && Number( el.dataset.court ) === court ) );
 	};
@@ -100,15 +110,15 @@ const startPicking = ( host: HTMLElement, pick: CourtPick | undefined ): void =>
 	};
 	host.onmousemove = !pick ? null : event => {
 		pointers.set( host, { x: event.clientX, y: event.clientY } );
-		hover( courtAt( event.target as Element, event.clientX )?.court ?? null );
+		hover( courtAt( event.target as Element, event.clientX )?.court ?? null, event.clientY );
 	};
 	host.onmouseleave = !pick ? null : () => {
 		pointers.delete( host );
-		hover( null );
+		hover( null, 0 );
 	};
 
 	const last = pick && pointers.get( host );
-	if ( last ) hover( courtAt( document.elementFromPoint( last.x, last.y ), last.x )?.court ?? null );
+	if ( last ) hover( courtAt( document.elementFromPoint( last.x, last.y ), last.x )?.court ?? null, last.y );
 };
 
 export function renderSchedulePreview( host: HTMLElement, view: ScheduleView | null, from: number, until: number, pending: PendingChip[] = [], pick?: CourtPick ): void {
@@ -160,24 +170,25 @@ export const scheduleHtml = ( view: ScheduleView, readOnly = false ): string => 
 	const blocks = view.blocks.map( b => {
 		const repeat = b.repeats ? "<span class=\"rpt\" aria-hidden=\"true\">↻</span>" : "";
 		const title = `<b>${ esc( b.title ) }${ repeat }</b>`;
-		const head = b.shade ? "" : b.siteClosure && !readOnly
+		const bare = b.shade || !!b.join;
+		const head = bare ? "" : b.siteClosure && !readOnly
 			? `<b><button type="button" class="rtc-bk-open stretched-link" data-bs-toggle="modal" data-bs-target="#rtcSiteClosure" data-times="${ esc( b.times ) }" data-reason="${ esc( b.who ?? "" ) }" data-exception="${ b.exceptionId ?? "" }">Closed</button></b>`
 			: b.booking === null
 			? title
-			: `${ title }<button type="button" class="rtc-bk-edit" data-open-booking="${ b.booking }" data-open-series="${ b.repeats && !b.ended }" data-open-ended="${ !!b.ended }" data-menu="${ esc( b.menu ?? "staff" ) }" data-cancel-counts="${ b.cancelCounts ? "1" : "0" }" data-say="${ esc( b.say ?? "" ) }" aria-label="Change or cancel ${ esc( b.say ?? "" ) }" title="Change or Cancel" aria-haspopup="menu"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>${ b.names ? `<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="${ b.booking }" aria-label="Record Who Showed Up: ${ esc( b.say ?? "" ) }" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>` : "" }`;
+			: `${ title }<button type="button" class="rtc-bk-edit" data-open-booking="${ b.booking }" data-open-series="${ b.repeats && !b.ended }" data-open-ended="${ !!b.ended }" data-menu="${ esc( b.menu ?? "staff" ) }" data-kind="${ esc( b.kind ) }" data-cancel-counts="${ b.cancelCounts ? "1" : "0" }" data-say="${ esc( b.say ?? "" ) }" aria-label="Change or cancel ${ esc( b.say ?? "" ) }" title="Change or Cancel" aria-haspopup="menu"><svg class="rtc-i-pencil" aria-hidden="true"><use href="#rtc-i-pencil" /></svg></button>${ b.names ? `<button type="button" class="rtc-bk-edit rtc-bk-names" data-open-names="${ b.booking }" aria-label="Record Who Showed Up: ${ esc( b.say ?? "" ) }" title="Record Who Showed Up"><svg class="rtc-i-people" aria-hidden="true"><use href="#rtc-i-people" /></svg></button>` : "" }`;
 
 		const attendLabel = b.attend === "leave" ? "I Have to Cancel" : b.attend === "full" ? "Group Full" : "I Am Coming";
 		const attendIcon = b.attend === "leave" ? "rtc-i-leave" : "rtc-i-join";
-		const attend = !readOnly && b.attendId != null && !b.shade
+		const attend = !readOnly && b.attendId != null && !bare
 			? `<button type="button" class="rtc-bk-edit rtc-bk-attend" data-attend="${ b.attendId }" data-attend-state="${ esc( b.attend ?? "" ) }" data-attend-title="${ esc( b.title ) }" data-attend-times="${ esc( b.times ) }" data-attend-counts="${ b.attendCounts ? "1" : "0" }"${ b.attend === "full" ? " disabled" : "" } aria-label="${ attendLabel }: ${ esc( b.title ) }, ${ esc( b.times ) }" title="${ attendLabel }"><svg class="${ attendIcon }" aria-hidden="true"><use href="#${ attendIcon }" /></svg></button>`
-			: !readOnly && b.call && view.call && !b.shade
+			: !readOnly && b.call && view.call && !bare
 			? `<a class="rtc-bk-edit rtc-bk-attend" href="${ esc( view.call ) }" aria-label="Call to Attend: ${ esc( b.title ) }, ${ esc( b.times ) }" title="Call to Attend"><svg class="rtc-i-phone" aria-hidden="true"><use href="#rtc-i-phone" /></svg></a>`
 			: "";
 
 		const drag =b.drags ? ` is-drag" data-drag="${ b.booking }" data-book-say="${ esc( b.say ?? "" ) }"` : "\"";
 
-		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.covered ? " is-covered" : "" }${ b.shade ? " is-shade" : "" }${ b.part ? " is-part" : "" }${ b.part && b.columnEnd < view.courts.length + 2 ? " is-part-r" : "" }${ b.rowEnd - b.row === 1 ? " is-short" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ b.ended ? " is-ended" : "" }${ attend ? " has-attend" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.ballMachine ? " · w/ball machine" : "" }${ b.repeats ? " · repeats" : "" }">
-			${ head }${ attend }${ b.shade ? "" : `<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }${ b.ballMachine ? "<span class=\"bm\">w/ball machine</span>" : "" }` }
+		return `<div class="rtc-bk rtc-bk--${ b.kind }${ b.cutTop ? " is-cut-top" : "" }${ b.cutBottom ? " is-cut-bottom" : "" }${ b.covered ? " is-covered" : "" }${ b.shade ? " is-shade" : "" }${ b.part ? " is-part" : "" }${ b.part && b.columnEnd < view.courts.length + 2 ? " is-part-r" : "" }${ b.rowEnd - b.row === 1 ? " is-short" : "" }${ b.booking === null ? "" : " is-open" }${ b.names ? " has-names" : "" }${ b.ended ? " is-ended" : "" }${ attend ? " has-attend" : "" }${ b.pending ? " rtc-bk--pending" : "" }${ b.join ? ` is-join-${ b.join }` : "" }${ drag } style="--court-start:${ b.column };--court-end:${ b.columnEnd };grid-row:${ b.row } / ${ b.rowEnd }" title="${ esc( b.title ) }${ b.who ? ` - ${ esc( b.who ) }` : "" }, ${ esc( b.times ) }${ b.ballMachine ? " · w/ball machine" : "" }${ b.repeats ? " · repeats" : "" }">
+			${ head }${ attend }${ bare ? "" : `<span class="t">${ esc( b.times ) }</span>${ b.who ? `<span class="who">${ esc( b.who ) }</span>` : "" }${ b.ballMachine ? "<span class=\"bm\">w/ball machine</span>" : "" }` }
 		</div>`;
 	} ).join( "" );
 

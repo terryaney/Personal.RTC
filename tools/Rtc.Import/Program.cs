@@ -5,9 +5,13 @@ using Rtc.Import.Tables;
 
 var householdsOnly = args.Contains( "--sample-households" );
 var closureOnly = args.Contains( "--sample-booking-closure" );
+// The Import Database task's "Create Snapshot" choice arrives as Import:Data=Snapshot; it must never reach the import, which drops the database.
+const string snapshotChoice = "--Import:Data=Snapshot";
+var writeSnapshot = args.Contains( "--write-program-snapshot" ) || args.Contains( snapshotChoice, StringComparer.OrdinalIgnoreCase );
 var builder = Host.CreateApplicationBuilder( new HostApplicationBuilderSettings
 {
-	Args = [ .. args.Where( a => a is not "--sample-households" and not "--sample-booking-closure" ) ],
+	Args = [ .. args.Where( a => a is not "--sample-households" and not "--sample-booking-closure" and not "--write-program-snapshot"
+		&& !a.Equals( snapshotChoice, StringComparison.OrdinalIgnoreCase ) ) ],
 	ContentRootPath = AppContext.BaseDirectory
 } );
 
@@ -23,8 +27,9 @@ builder.Services.AddOptions<ImportOptions>()
 	.Validate( o => Directory.Exists( o.WhatsNewPhotosPath ), "Import:WhatsNewPhotosPath must point to Terry's What's New photos folder." )
 	.Validate( o => Directory.Exists( o.FlyersPath ), "Import:FlyersPath must point to Terry's event flyers folder." )
 	.Validate( o => Directory.Exists( o.ProPhotosPath ), "Import:ProPhotosPath must point to the stock pro photos folder." )
-	.Validate( o => Enum.IsDefined( o.Data ), "Import:Data must be Sample, Programs or None." )
-	.Validate( o => o.Data != ImportData.Sample || File.Exists( o.MembersPath ), "Import:MembersPath must point to the court availability v2 prototype when Import:Data is Sample." )
+	.Validate( o => Enum.IsDefined( o.Data ), "Import:Data must be Sample, Members, Programs, None or Snapshot." )
+	.Validate( o => !o.ImportsPrograms || File.Exists( o.ProgramSnapshotPath ), "Import:ProgramSnapshotPath must point to InitialImportData\\program-snapshot.json (run Create Snapshot) for Sample, Members and Programs imports." )
+	.Validate( o => !o.ImportsMembers || File.Exists( o.MembersCsvPath ), "Import:MembersCsvPath must point to InitialImportData\\members.csv for Sample and Members imports." )
 	.ValidateOnStart();
 builder.Services.AddScoped<Importer>();
 
@@ -32,7 +37,13 @@ using var host = builder.Build();
 using var scope = host.Services.CreateScope();
 scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>().AuditExempt = true;
 
-if ( closureOnly )
+if ( writeSnapshot )
+{
+	var options = host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<ImportOptions>>().Value;
+	var dataPath = host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Rtc.Web.Configuration.RtcOptions>>().Value.DataPath;
+	await ProgramSnapshot.WriteAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), Path.Combine( dataPath, "rtc.db" ), options.ProgramSnapshotPath, CancellationToken.None );
+}
+else if ( closureOnly )
 {
 	await BookingClosureDemo.SeedAsync( scope.ServiceProvider.GetRequiredService<Rtc.Web.Data.RtcDbContext>(), CancellationToken.None );
 	Console.WriteLine( "Demo reservations added at Indoor." );

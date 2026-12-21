@@ -40,12 +40,15 @@ public static class StaffBookings
 		foreach ( var booking in segments.GroupBy( s => s.BookingId ) )
 		{
 			var stretches = booking.GroupBy( s => ( s.Start, s.End ) ).OrderBy( g => g.Key.Start ).ToList();
+			var flow = BookingSave.StretchesOf( booking.Select( s => ( s.Court, Minutes( s.Start ), Minutes( s.End ) ) ) );
+			var steps = flow.Zip( flow.Skip( 1 ) ).ToList();
+			var changes = steps.Any( p => p.First.Courts.Intersect( p.Second.Courts ).Any() ) ? string.Join( ", ", steps.Select( p => Change( p.First, p.Second ) ) ) : null;
 
 			for ( var k = 0; k < stretches.Count; k++ )
 			{
-				var move = stretches.Count < 2 ? null
+				var move = changes ?? ( stretches.Count < 2 ? null
 					: k < stretches.Count - 1 ? $"moves to {Courts( stretches[ k + 1 ] )} at {Short( stretches[ k + 1 ].Key.Start )}"
-					: $"moved from {Courts( stretches[ k - 1 ] )}";
+					: $"moved from {Courts( stretches[ k - 1 ] )}" );
 
 				foreach ( var s in stretches[ k ] )
 				{
@@ -74,6 +77,23 @@ public static class StaffBookings
 			return numbers.Count == 1 ? $"Court {numbers[ 0 ]}" : $"Courts {string.Join( ", ", numbers )}";
 		}
 
-		static string Short( TimeOnly time ) => Availability.Short( time.Hour * 60 + time.Minute );
+		static string Short( TimeOnly time ) => Availability.Short( Minutes( time ) );
+		static int Minutes( TimeOnly time ) => time.Hour * 60 + time.Minute;
+
+		static string Change( BookingSave.Stretch from, BookingSave.Stretch to )
+		{
+			var at = Availability.Short( to.Start );
+			if ( !from.Courts.Intersect( to.Courts ).Any() ) return $"moves to {Numbers( to.Courts )} at {at}";
+
+			var joins = to.Courts.Except( from.Courts ).ToList();
+			var leaves = from.Courts.Except( to.Courts ).ToList();
+			return string.Join( ", ", new[]
+			{
+				joins.Count == 0 ? null : $"{Numbers( joins )} {( joins.Count == 1 ? "joins" : "join" )} at {at}",
+				leaves.Count == 0 ? null : $"{Numbers( leaves )} {( leaves.Count == 1 ? "leaves" : "leave" )} at {at}"
+			}.OfType<string>() );
+		}
+
+		static string Numbers( IReadOnlyList<int> numbers ) => numbers.Count == 1 ? $"Court {numbers[ 0 ]}" : $"Courts {string.Join( ", ", numbers )}";
 	}
 }
