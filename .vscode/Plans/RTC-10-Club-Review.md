@@ -1,15 +1,13 @@
 # Club review
 
-> The grouping of the questions below (Before release, As soon as possible after the review, Watch for / feature requests) is a first pass awaiting Terry's review.
-
 The one review doc before the club checks the content on staging (RTC-02 Phase 5, "The club checks the content"), and before that the club presentation. Three parts:
 - **Questions for the club:** the only part club staff see, given to them once the public site is in beta and Terry has reviewed it (RTC-00, "Club review"). Answers are recorded in the plan named after each question; question numbers are stable because other plans cite them.
 - **Imported data to confirm:** Terry's own pass over every value that isn't certain, then the reference for the club's page-by-page check (question 1). Left out of the staff copy.
-- **Club presentation:** Terry's notes for showing the site, also left out of the staff copy.
+- **Future ideas:** what was set aside, to ask which the club wants. Also left out of the staff copy.
 
 ## Questions for the club
 
-**Grouping is a first pass, awaiting Terry's review.** Questions are grouped by when the answer is needed; numbers stay stable (so they run out of order inside a group). 23-27 came from the club presentation script (RTC-19, now in Implemented); 28-33 were the unnumbered "Questions (to confirm before done)" in Club presentation below. Where a question was in both places it is one question and says so.
+Questions are grouped (Terry approved the grouping, 2026-12-21) by when the answer is needed; numbers stay stable (so they run out of order inside a group). 23-27 came from the club presentation script (RTC-19, now in Implemented); 28-33 were the unnumbered questions in Terry's presentation notes. Where a question was in both places it is one question and says so.
 
 ### Before release
 
@@ -125,54 +123,10 @@ Grouped by the public page where the value shows. "Fix in" is the admin page tha
 | Pro Shop carousel photos (3) | In the photo library, no placement | Placement decided when the public Pro Shop page exists | Photos |
 | Service texts (Privates, Parties, Birthdays) | Approved rewrites | Club hasn't seen the wording | Each service group's Text on Pro Shop (`PriceGroup.Body`) |
 
-## Club presentation (Terry's notes, left out of the staff copy)
-
-The one-hour presentation (prep, walkthrough and which questions to ask) is [RTC-19](Implemented/RTC-19-Club-Presentation-Script.md). The sections below are the prep and demo reference it points to.
-
-### Prep
-- **A few days before, tell Claude the presentation's date and time.** Claude re-imports the database (the sample bookings cover the 14 days from the import, so it has to be the same week), checks that day's schedule looks good (a busy afternoon, Quickstart's Court Display line, a lesson, a reservation with a public name, a PCT group) and gives you the exact `?at=` links for it.
-- **Live Ball Games setup.** Keep the Indoor Live Ball Games program, its Thursday schedule and drop-in pricing in the test import. Leave its court bookings empty for the live Auto Schedule demo. John's 4.5 Group (Demo) is a separate sample class with its own bookings.
-- **On the presentation laptop, sign in as staff:** the Court display's `?date=` and `?at=` only work for signed-in Bookings staff (Admin included), and the board shows a yellow Preview chip while they're used. Signed out, the same links show the live board.
-- **`?at=` links for a weekday** (Indoor; add `&date=yyyy-MM-dd` for another day; times are 24-hour, e.g. `16:15`):
-  - `/courts/indoor/display?at=7:45`: before opening, every court "Opens at 8am" with the day ahead under Later.
-  - `/courts/indoor/display?at=9:00`: Senior Doubles on Courts 1-3, a PCT group on Courts 4-5, Court 6 open until a reservation at 9:30.
-  - `/courts/indoor/display?date=2026-12-07&at=17:45`: an example Monday during a Quickstart session. Look for the two levels' times in its Court Display line and the separate Junior Development level bookings. Pick a current session date for the presentation.
-  - `/courts/indoor/display?at=18:45`: the evening rush, every court busy.
-  - `/courts/indoor/display?at=22:05`: "Closed for the Day" with tomorrow's hours.
-  - **Outdoor Scroll** needs a day the outdoor site is open with bookings: `/courts/outdoor/display?date={a summer weekday}&at=10:00`. In the off-season, ask Claude to set up an Outdoor sample day first.
-- **Leave `DoubleForPresentation` on** in `EventPhotoImport` (every event photo is in its gallery twice, so the albums look full). **After the presentation:** tell Claude to turn it off, then one clean re-import (RTC-07 log).
-
-### Membership demonstration
-- Open **Member Directory** from the staff menu. Show the types for each site, household primaries and dependents, household activity, and counts by dues type. Household counts use primaries and flag unassigned people. Ask whether the club wants to keep that detail here (question 3).
-- Show **Merge with Existing** on a disposable guest duplicate. Bookings and payments follow the member, and the duplicate is permanently removed. A shared booking blocks the merge. Ask whether staff need this action (question 21).
-
-### Polish pass (Terry, 2026-12-01; after RTC-15 step 13)
-Claude reworks this section with Terry:
-- **The script:** review it, leading with what the old site couldn't do.
-- **Other options:** show the prototypes Terry has noted (the layouts below, and any others he names).
-- **Odd and rare scenarios:** point out the member and booking cases the build handles and the protective edge cases it codes for, e.g. weekly hours left as rows until a later review.
-- **Order:** the public site first, then how staff should be trained on admin.
-- **Questions:** mark each club question (here and in the staff list above) as required to continue or not.
-
-### Presentation (things to show)
-- **Special Day in a schedule:** open Indoor > Advanced Player Development (APD) > Weekly Hours. Point out **Saturday Afternoon Live** as a named Special Day, separate from the regular weekly class times, then show how it reads on the public APD schedule.
-- **30-minute private lesson and Bookings CSV.** Book an Indoor half-hour as a Private Lesson with one Indoor member and one guest. Save, then export that day from Dashboard > Reports > Bookings and find the booking's two rows. Show the 50% Court Fee Pct for each student and the $20.00 member and $22.50 guest Court Fee. The public lesson price includes the guest fee.
-- **Reservation left in closed time.** The development sample import creates an Indoor demo for the import day and the next day. In Dashboard > Reports > Bookings, export an Indoor date listed under Bookings CSV demo and find "Sample reservation left in closed time" in Desk Notes. It shows as Cancelled by closure with a Booking Count and Ball Machine Rentals count of zero. To demonstrate Reschedule, open that date's Court maintenance exception in the Indoor site's Seasons & Hours. Click **Reschedule** under Bookings Outside Open Hours and choose a date, time and court in the Reschedule Booking dialog. Show the list update after saving.
-- **Schedule Session and drop-ins.** In Indoor > Programs, open the Live Ball Games row's `...` menu and choose Schedule Session > Default. Pick a session and a court for its Thursday 9:30am-11:00am class (click the court in the grid), then show the bookings on the Full Schedule. To demonstrate a conflict, hold the selected court for one Thursday first: the conflict is listed, **Book the Rest** books the others, and the held Thursday appears under **Book These by Hand**. Run it again to show it refuses a session that already has bookings. Click a class chip's people icon (**Record Who Showed Up**) to add drop-in members. Show their per-visit charges and record a payment.
-- **Pro-led roll call:** on the Indoor Full Schedule, open **John's 4.5 Group (Demo)** on a Tuesday at 5:30pm (e.g. December 8, 2026, Court 5). Show **Record Who Showed Up** (the people icon on the chip), the member and public per-visit prices, and Cash/Credit. Then open the program's editor to show the **Record Drop In Names** and **Do Not List Class Publicly** switches, and the **Drop In Programs** group in the booking's Class or Program picker. The demo has Do Not List Class Publicly on, so it isn't in the public menus or program lists; a flyer can link to its page. Live Ball Games, Cardio-Tennis, Boot Camp, Instructional Leagues, TGI Thursday and Senior Doubles record names but stay listed.
-- **The Court display** (`/courts/indoor/display`, or the Court Display link on Home and the dashboard): style A, Court Floor, with the `?at=` links above: now and Later on each court, the Court Display line on a class, Outdoor Scroll and its pager, Full Screen. Compare it with B, Day Sheet at `/prototype/court-display.html`.
-- **The public Full Schedule** at `/courts/indoor` shows booking labels and the names of members who chose to show them. Open Times is available at `/courts/indoor/open` for the comparison.
-- **Past Events Layouts** (`/prototype/events-past-layouts.html`): Album Grid (the earlier design), Carousel and Side List (Current). It opens on Side List, the site's current layout. `#current`, `#carousel` and `#side` select those variants.
-- **[What's New Flyer Layouts](../Documentation/whats-new-flyers.html#layout=more)**: 450px Width Cap, Full Column Width and Show More (Current). It opens on Show More with Per Flyer %. The two full-flyer options both keep the image's proportions and look identical whenever the column is 450px or narrower, including phones and the five-card desktop example. To demonstrate their difference, use a wide screen and Cards: 1 or 2, or a Featured flyer. Show More crops/fades the initial view and can expand it; also compare Flyer and Flyer (navigate on click). The hash values `current`, `original` and `more` remain valid.
-- **Published prototypes:** only these three HTML prototypes and their sample images are copied into `src\wwwroot\prototype` (sources stay in `.vscode\Prototypes`). The others aren't published.
-
-### Future Ideas (to confirm)
+## Future ideas (to confirm)
 Show these as ideas set aside, and ask which the club wants considered (Terry, 2026-12-05).
 - **Packages and punch cards:** tracking what each player bought and has left (question 10; RTC-11).
 - **Payment notifications** (RTC-11).
 - **Deleted bookings report** from the audit note (question 18; RTC-11 "BookingAudit report").
 - **Racket stringing tracker** (question 14).
-- **More desk reports:** see "Reports the desk would use" below.
-
-### Questions
-Every club question, including those Terry asked of himself while preparing the presentation, is under "Questions for the club" above, grouped by when the answer is needed.
+- **More desk reports:** see question 32.

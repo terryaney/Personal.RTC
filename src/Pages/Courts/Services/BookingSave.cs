@@ -1031,7 +1031,7 @@ public static class BookingSave
 		{
 			if ( l.Rate is null ) return $"{l.Name}: Private Lesson, {Money( (int)Math.Round( (decimal)l.Cents / lines.Count ) )}{( l.Paid is { } by ? $", paid {by}" : ", not paid" )}";
 			var custom = l.Rate.Kind == CourtRateKind.Custom ? $", {Money( l.Cents )} per hour" : "";
-			var fee = !l.Guest ? "" : l.FeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
+			var fee = !l.Guest || type == BookingType.BirthdayParty ? "" : l.FeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
 			var paid = l.Paid is { } method ? $", paid {method}" : l.Rate.Kind == CourtRateKind.NoCharge && type == BookingType.Reservation ? "" : ", not paid";
 
 			return $"{l.Name}{( l.Guest ? " (guest)" : "" )}: {l.Rate.Name}{custom}{fee}{paid}";

@@ -3,7 +3,7 @@
 Read this after [RTC-08](../Plans/RTC-08-Terry-Checklist.md)'s "Start here", at the start of every session, whatever the tool. It holds the project's decisions and the session rules, and says which other guideline to read for the work at hand. Read no other guideline until the work touches its area.
 
 ## Where things are
-- **`.vscode/Plans/`:** only what Terry is working on. [RTC-08](../Plans/RTC-08-Terry-Checklist.md) is the checklist: what's waiting on Terry and what's next. [RTC-10](../Plans/RTC-10-Club-Review.md) is the club review (data to confirm and the club's questions). [RTC-11](../Plans/RTC-11-Future-Considerations.md) is the backlog of dropped or deferred features. A sub-plan for the current work goes here too, and moves to `Plans/Implemented/` when done.
+- **`.vscode/Plans/`:** only what Terry is working on. [RTC-08](../Plans/RTC-08-Terry-Checklist.md) is the checklist: what's waiting on Terry and what's next. [RTC-10](../Plans/RTC-10-Club-Review.md) is the club review (data to confirm and the club's questions). [RTC-21](../Plans/RTC-21-Demo-and-Debug-Features.md) lists the demo, debugger and staff-only features, and what must change before production. [RTC-11](../Plans/RTC-11-Future-Considerations.md) is the backlog of dropped or deferred features. A sub-plan for the current work goes here too, and moves to `Plans/Implemented/` when done.
 - **`.vscode/AgentGuidelines/`** (this folder): the current rules, read only for the area being changed. Each holds the rule as it stands; the larger ones read best by listing headings first (`Select-String '^## '`) and opening only the section needed.
 
 | Working on | Read |

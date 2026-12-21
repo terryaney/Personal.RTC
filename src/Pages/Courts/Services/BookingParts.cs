@@ -39,7 +39,7 @@ public static class BookingParts
 			return $"{p.Name}: Private Lesson, {ProgramCost.Money( (int)Math.Round( (decimal)p.RateCents / booking.Players.Count ) )}{( p.PaidBy is { } methodPaid ? $", paid {methodPaid}" : ", not paid" )}";
 		if ( p.CourtRate is null ) return $"{p.Name}{( p.IsMember ? "" : " (guest)" )}: {ProgramCost.Money( p.RateCents )} per visit{( p.PaidBy is { } by ? $", paid {by}" : p.RateCents == 0 ? "" : ", not paid" )}";
 		var custom = p.CourtRate.Kind == CourtRateKind.Custom ? $" {( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "$0" : "$0.00", CultureInfo.InvariantCulture )}/hr" : "";
-		var fee = p.IsMember ? "" : p.GuestFeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
+		var fee = p.IsMember || booking.Type == BookingType.BirthdayParty ? "" : p.GuestFeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
 		var paid = p.PaidBy is { } method ? $", paid {method}" : p.CourtRate.Kind == CourtRateKind.NoCharge && booking.Type == BookingType.Reservation ? "" : ", not paid";
 
 		return $"{p.Name}{( p.IsMember ? "" : " (guest)" )}: {p.CourtRate.Name}{custom}{fee}{paid}";

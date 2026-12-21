@@ -46,6 +46,10 @@
 										"type": "string",
 										"description": "Shown in the admin top bar."
 									},
+									"Pro": {
+										"type": "string",
+										"description": "If staff member is a teaching pro, the slug of the pro page this staff person is (i.e. tim-butorac)."
+									},
 									"Roles": {
 										"type": "array",
 										"minItems": 1,

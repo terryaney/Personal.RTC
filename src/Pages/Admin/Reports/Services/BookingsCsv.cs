@@ -124,7 +124,7 @@ internal static class BookingsCsv
 				player?.Name, player is null ? null : player.IsMember ? "Member" : "Guest", lesson ? "Private Lesson" : visit && player is not null ? "Per visit" : player?.CourtRate?.Name,
 				player is not null && !visit ? Money( courtRate ) : null,
 				booked && player is not null && !visit ? ( 100m / players.Count ).ToString( "0.##", CultureInfo.InvariantCulture ) + "%" : null, Money( courtFee ), Money( visitFee ),
-				!lesson && !visit && player is { IsMember: false } ? ( player.GuestFeeWaived ? "Yes" : "No" ) : null, Money( guestFee ), payment,
+				!lesson && !visit && booking.Type != BookingType.BirthdayParty && player is { IsMember: false } ? ( player.GuestFeeWaived ? "Yes" : "No" ) : null, Money( guestFee ), payment,
 				rental && first ? "1" : "0", assignedMachine ? Money( machineFee ) : "0.00",
 				assignedMachine ? player?.Name : null, assignedMachine ? booking.BallMachinePaidBy?.ToString() ?? "To Collect" : null,
 				closureReason, closureChange, booking.Notes,
