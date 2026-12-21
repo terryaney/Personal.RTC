@@ -51,26 +51,30 @@
 								<strong>@User.Identity.Name</strong>@if ( roles.Length > 0 ) {<span> (@roles)</span>}
 								<small>@User.FindFirst( System.Security.Claims.ClaimTypes.Email )?.Value</small>
 							</div>
-							<div class="dropdown-divider"></div>
+							@if ( edits || books )
+							{
+								<div class="dropdown-divider"></div>
+								@if ( edits )
+								{
+									<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
+								}
+								@if ( books )
+								{
+									<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Member Directory</a>
+								}
+							}
 							@if ( chrome.CourtSites.Count > 0 )
 							{
+								<div class="dropdown-divider"></div>
 								@foreach ( var courtSite in chrome.CourtSites )
 								{
 									var site = courtSite.Site;
 									<a class="dropdown-item" asp-page="/Courts/Display" asp-route-site="@site.Code" target="_blank" rel="noopener">@site.ShortName Court Display</a>
 								}
-								<div class="dropdown-divider"></div>
-							}
-							@if ( edits )
-							{
-								<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
-							}
-							@if ( books )
-							{
-								<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Member Directory</a>
 							}
 							@if ( edit is not null && edits )
 							{
+								<div class="dropdown-divider"></div>
 								<a class="dropdown-item" href="@edit.Url"><svg class="me-2" width="16" height="16" aria-hidden="true"><use href="#rtc-i-pencil" /></svg>Edit @edit.Name</a>
 							}
 							@if ( books )

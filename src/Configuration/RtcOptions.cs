@@ -71,4 +71,7 @@ public sealed class StaffMember
 	public string Email { get; set; } = "";
 	public string Name { get; set; } = "";
 	public List<StaffRole> Roles { get; set; } = [];
+
+	/// <summary>The slug of the pro this staff person is, so My Bookings lists the lessons and parties they instruct; null for none.</summary>
+	public string? Pro { get; set; }
 }

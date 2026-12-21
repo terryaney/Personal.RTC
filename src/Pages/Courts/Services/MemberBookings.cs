@@ -120,8 +120,10 @@ public static class MemberBookings
 
 	/// <returns>The member's upcoming reservations, drop-in classes and private lessons at <paramref name="sites"/> that haven't ended, soonest first, each series as its next date only.</returns>
 	/// <param name="current">The site whose page shows the list: other sites' rows get no menu, as the booking dialog belongs to this one.</param>
+	/// <param name="memberId">Null for staff who aren't members, who see only what they instruct.</param>
 	/// <param name="staff">Staff who are also members: rows get the staff menu, or none on a drop-in class or without <paramref name="staffEdits"/>.</param>
-	public static async Task<IReadOnlyList<Mine>> MineAsync( RtcDbContext db, IReadOnlyList<Site> sites, int current, int memberId, DateTime now, bool staff = false, bool staffEdits = false )
+	/// <param name="instructor">A pro's name: private lessons and birthday parties with them as instructor are listed too.</param>
+	public static async Task<IReadOnlyList<Mine>> MineAsync( RtcDbContext db, IReadOnlyList<Site> sites, int current, int? memberId, DateTime now, bool staff = false, bool staffEdits = false, string? instructor = null )
 	{
 		var today = DateOnly.FromDateTime( now );
 		var time = TimeOnly.FromDateTime( now );
@@ -129,8 +131,9 @@ public static class MemberBookings
 
 		var bookings = await BookingParts.WithParts( db ).Include( b => b.SiteProgram ).Include( b => b.Series ).AsNoTracking()
 			.Where( b => siteIds.Contains( b.SiteId ) && !b.MovedInside && ( b.Date > today || b.Date == today && b.End > time )
-				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program && b.SiteProgram != null && b.SiteProgram.RecordDropInNames )
-				&& ( b.CreatedByMemberId == memberId || b.Players.Any( p => p.MemberId == memberId ) ) )
+				&& ( ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.BirthdayParty || b.Type == BookingType.Program && b.SiteProgram != null && b.SiteProgram.RecordDropInNames )
+						&& memberId != null && ( b.CreatedByMemberId == memberId || b.Players.Any( p => p.MemberId == memberId ) )
+					|| instructor != null && ( b.Type == BookingType.PrivateLesson || b.Type == BookingType.BirthdayParty ) && b.Instructor == instructor ) )
 			.OrderBy( b => b.Date ).ThenBy( b => b.Start ).ThenBy( b => b.Id )
 			.ToListAsync();
 
@@ -146,9 +149,9 @@ public static class MemberBookings
 			var me = b.Players.FirstOrDefault( p => p.MemberId == memberId );
 			var range = OpenTimes.Range( b.Start.Hour * 60 + b.Start.Minute, b.End.Hour * 60 + b.End.Minute );
 			var courts = $"Court {string.Join( ", ", b.Segments.Select( s => s.Court.Number ).Distinct().Order() )}";
-			var instructor = string.IsNullOrWhiteSpace( b.Instructor ) ? null : b.Instructor;
 			var title = BookingSave.Title( b );
 			var others = b.Players.Where( p => p.MemberId != memberId ).OrderBy( p => p.Sort ).Select( p => $"{p.Member.FirstName} {p.Member.LastName}" ).ToList();
+			var teaching = instructor is not null && b.Instructor == instructor;
 
 			var (type, menu, counts) = b.Type switch
 			{
@@ -156,12 +159,13 @@ public static class MemberBookings
 					!open ? null : b.CreatedByMemberId == memberId ? MenuOwn : b.Players.Count >= GroupPlayers ? MenuGroup : MenuShared,
 					MemberBooking.CancelCounts( MemberBooking.OnlineAt( b ), b.Date, b.Start, now ) ),
 				BookingType.Program => ( title, open && me is not null ? MenuDropIn : null, MemberBooking.CancelCounts( me?.MemberAddedAt, b.Date, b.Start, now ) ),
+				BookingType.BirthdayParty => ( "Birthday Party", (string?)null, false ),
 				_ => ( "Private", (string?)null, false )
 			};
 			if ( staff ) menu = staffEdits && b.Type != BookingType.Program ? MenuStaff : null;
 			if ( b.SiteId != current ) menu = null;
 
-			return new Mine( b.Id, type, b.Date.ToString( "ddd, MMM d", CultureInfo.InvariantCulture ), range, courts, instructor, b.Type == BookingType.Reservation ? others : [], b.Type == BookingType.Reservation && b.BallMachine, menu, counts, BookingSave.Say( b ), title, b.SeriesId is not null,
+			return new Mine( b.Id, type, b.Date.ToString( "ddd, MMM d", CultureInfo.InvariantCulture ), range, courts, teaching ? null : string.IsNullOrWhiteSpace( b.Instructor ) ? null : b.Instructor, b.Type == BookingType.Reservation || teaching ? others : [], b.Type == BookingType.Reservation && b.BallMachine, menu, counts, BookingSave.Say( b ), title, b.SeriesId is not null,
 				Shared.PublicLayout.ShortName( site ), WeekStrip.Path( site.Code, b.Date, today ), Repeats( b.Series, next.More ) );
 		} ) ];
 	}

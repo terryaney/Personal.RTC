@@ -68,7 +68,7 @@ public static class BookingAudits
 			Set( "Program", BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel, booking.ProgramSpecial ) );
 			Set( "Court Display", booking.CourtDisplay );
 		}
-		if ( booking.Type == BookingType.PrivateLesson ) Set( "Instructor", booking.Instructor );
+		if ( booking.Type is BookingType.PrivateLesson or BookingType.BirthdayParty ) Set( "Instructor", booking.Instructor );
 		if ( booking.Type == BookingType.Closed ) Set( "Reason", booking.Reason );
 		if ( booking.Type == BookingType.Reservation ) Set( "Ball Machine", booking.BallMachine ? "Yes" : "No" );
 		if ( booking.MachineCharge( null ) > 0 ) Set( "Ball Machine Paid", booking.BallMachinePaidBy?.ToString() ?? "Not paid" );

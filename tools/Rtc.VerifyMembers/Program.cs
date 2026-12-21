@@ -1795,7 +1795,7 @@ static async Task HttpChecksAsync( string address, IServiceProvider services )
 	var edit = prefixedPage.IndexOf( ">Edit Pros</a>", StringComparison.Ordinal );
 	var rain = prefixedPage.IndexOf( ">Start Outdoor Rain Plan</button>", StringComparison.Ordinal );
 	var close = prefixedPage.IndexOf( ">Close Indoor Now</button>", StringComparison.Ordinal );
-	Check( display >= 0 && display < dashboard && dashboard < directory && directory < edit && edit < rain && rain < close
+	Check( dashboard >= 0 && dashboard < directory && directory < display && display < edit && edit < rain && rain < close
 		&& prefixedPage.Contains( "href=\"/rtc/courts/indoor/display\"" ) && prefixedPage.Contains( "href=\"#rtc-i-pencil\"" )
 		&& prefixedPage.Contains( "action=\"/rtc/courts/outdoor?handler=RainPlan\"" ) && prefixedPage.Contains( "data-close-dialog=\"indoor\"" )
 		&& !prefixedPage.Contains( "Outdoor Court Display</a>" ) && !prefixedPage.Contains( ">Presentation</div>" ),

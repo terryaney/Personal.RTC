@@ -3,7 +3,7 @@
 The full decision record is in [Implemented/RTC-03-Staff-Login-and-Content-Admin.Decisions.md](../Plans/Implemented/RTC-03-Staff-Login-and-Content-Admin.Decisions.md). This doc holds only the rules as they stand. Staff-facing explanations: [How-It-Works.md](../Documentation/How-It-Works.md). Approved UI patterns are in RTC-05; tables and columns in RTC-07; bookings, hours and PCT groups in RTC-04.
 
 ## Who signs in
-- Staff are listed under `Rtc:Staff` in appsettings (Email, Name, Roles); nobody self-registers. The list reloads on change, so adding someone is an appsettings edit with no redeploy. `StaffPrincipal.ValidateAsync` signs out anyone taken off the list and picks up a changed name or role on the next request.
+- Staff are listed under `Rtc:Staff` in appsettings (Email, Name, Roles, and an optional `Pro`: the slug of the pro they are, for My Bookings; RTC-04); nobody self-registers. The list reloads on change, so adding someone is an appsettings edit with no redeploy. `StaffPrincipal.ValidateAsync` signs out anyone taken off the list and picks up a changed name or role on the next request.
 - Roles are a list; a person holds any mix (`Configuration/RtcOptions.cs`, `StaffPolicies`):
   - `Admin` passes every check. It needs no other role beside it.
   - `Content` edits the content admin pages and uploads photos and documents (Add a Club Photo included).

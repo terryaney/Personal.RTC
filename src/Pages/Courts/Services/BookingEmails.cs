@@ -26,7 +26,7 @@ public static class BookingEmails
 
 	private static Kinds? KindsFor( BookingType type ) => type switch
 	{
-		BookingType.Reservation => new( NotificationKind.ReservationConfirmed, NotificationKind.ReservationChanged, NotificationKind.ReservationCancelled, "reservation" ),
+		BookingType.Reservation or BookingType.BirthdayParty => new( NotificationKind.ReservationConfirmed, NotificationKind.ReservationChanged, NotificationKind.ReservationCancelled, "reservation" ),
 		BookingType.PrivateLesson => new( NotificationKind.LessonConfirmed, NotificationKind.LessonChanged, NotificationKind.LessonCancelled, "lesson" ),
 		_ => null
 	};

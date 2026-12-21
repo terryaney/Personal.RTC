@@ -205,7 +205,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		return new JsonResult( await BookingSave.RecordNamesAsync( db, row, input, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ), IsAdmin, email ) );
 	}
 
-	/// <summary>Release Part of Reservation's slice of a Class / Program booking.</summary>
+	/// <summary>Release Part of Booking's slice of a Class / Program booking.</summary>
 	public async Task<IActionResult> OnGetReleaseAsync( string site, int booking )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
@@ -413,8 +413,15 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		Staff = User.MakesBookings();
 		Member = Staff ? null : await MemberAsync( row, now );
 		if ( Member is { } signedIn ) Mine = await MemberBookings.MineAsync( db, sites, row.Id, signedIn.MemberId, now );
-		else if ( User.Identity?.IsAuthenticated == true && await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) is { } alsoMember )
-			Mine = await MemberBookings.MineAsync( db, sites, row.Id, alsoMember.Id, now, staff: true, staffEdits: Staff );
+		else if ( User.Identity?.IsAuthenticated == true )
+		{
+			var email = User.FindFirstValue( ClaimTypes.Email );
+			var alsoMember = await MemberPrincipal.FindAsync( db, email );
+			var proSlug = StaffPrincipal.Find( options.CurrentValue, email )?.Pro;
+			var instructor = string.IsNullOrWhiteSpace( proSlug ) ? null : await db.Pros.AsNoTracking().Where( p => p.Slug == proSlug.Trim() ).Select( p => p.Name ).SingleOrDefaultAsync();
+			if ( alsoMember is not null || instructor is not null )
+				Mine = await MemberBookings.MineAsync( db, sites, row.Id, alsoMember?.Id, now, staff: true, staffEdits: Staff, instructor: instructor );
+		}
 		Today = today;
 		BookingWindowDays = row.BookingWindowDays;
 

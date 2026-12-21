@@ -58,6 +58,7 @@ public static class StaffBookings
 					{
 						BookingType.Reservation => ( "Reservation", CourtSchedule.Join( players, move ) ),
 						BookingType.PrivateLesson => ( $"Private · {( string.IsNullOrWhiteSpace( s.Instructor ) ? "no instructor" : s.Instructor )}", CourtSchedule.Join( players, move ) ),
+						BookingType.BirthdayParty => ( "Birthday Party", CourtSchedule.Join( players, move ) ),
 						BookingType.Pct => ( s.GroupName ?? PctGroup.DefaultLabel, CourtSchedule.Join( move ) ),
 						BookingType.Program => ( names!.For( s.Program ).BookingTitle ?? "Class", CourtSchedule.Join( s.CourtDisplay, s.DropIn && s.MaxDropIns is { } cap ? $"{s.Players.Count} of {cap} spots filled" : null, move ) ),
 						_ => ( "Closed", CourtSchedule.Join( s.Reason, move ) )

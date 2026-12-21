@@ -6,10 +6,21 @@
 	ViewData[ "Title" ] = ProgramCourtsModel.Title;
 }
 
-<p class="small text-body-secondary">Courts are shown for the next class at each time.</p>
+<form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">
+	<div>
+		<label class="form-label" for="pcAsOf">As Of</label>
+		<input class="form-control" type="date" id="pcAsOf" name="asOf" value="@( ( Model.AsOf ?? Model.Today ).ToString( "yyyy-MM-dd" ) )" min="@Model.Today.ToString( "yyyy-MM-dd" )" />
+	</div>
+	<div class="form-check form-switch mb-2">
+		<input class="form-check-input" type="checkbox" role="switch" id="pcNext" name="next" value="true" checked="@Model.Next" />
+		<label class="form-check-label" for="pcNext">Next Sessions</label>
+	</div>
+	<button type="submit" class="btn btn-outline-primary">Show</button>
+</form>
+<p class="small text-body-secondary">Courts are shown for the next class at each time@( Model.AsOf is { } asOf ? $" on or after {asOf:dddd, MMMM d}" : "" ).@( Model.Next ? " Each program shows its next session, the one starting after the current one." : "" )</p>
 @if ( Model.Sessions.Count == 0 )
 {
-	<p>No current or upcoming program sessions.</p>
+	<p>No @( Model.Next ? "next" : "current or upcoming" ) program sessions.</p>
 }
 @foreach ( var site in Model.Sessions.GroupBy( s => ( s.SiteCode, s.SiteName ) ) )
 {

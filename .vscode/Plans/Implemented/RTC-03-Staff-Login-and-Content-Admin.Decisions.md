@@ -130,3 +130,4 @@ Provisional. The pages are settled once the schema is approved and `RTCData.xlsx
 - **Roles:** a Staff user gets a 403 on `/admin/*`, and an Admin user gets through.
 - **Editing:** edit an update, then check the public home page.
 - **Uploads:** upload a phone photo and check that it's resized, its EXIF is stripped and it appears on the photo wall.
+- **Approved 2026-12-21:** the Remove a Class picker and its centered line with Additional Notes; a special day's removed class drops the level when only one level has times that day; the public staff menu and the enabled Member Directory features.

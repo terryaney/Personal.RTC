@@ -40,7 +40,7 @@ else
 						<td data-label="Time">@SiteHours.Clock( booking.Start )-@SiteHours.Clock( booking.End )</td>
 						<td data-label="Type">
 							<div>@BookingSave.TypeName( booking.Type )</div>
-							@if ( booking.Type is BookingType.Reservation or BookingType.PrivateLesson )
+							@if ( booking.Type is BookingType.Reservation or BookingType.PrivateLesson or BookingType.BirthdayParty )
 							{
 								@if ( !string.IsNullOrWhiteSpace( booking.Instructor ) )
 								{

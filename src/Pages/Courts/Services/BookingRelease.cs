@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rtc.Web.Pages.Courts;
 
 /// <summary>
-/// Release Part of Reservation on a Class / Program booking (RTC-04): staff free half hours from the booking's outer edges, a court's top or bottom
+/// Release Part of Booking on a Class / Program booking (RTC-04): staff free half hours from the booking's outer edges, a court's top or bottom
 /// or a whole court at the left or right, never the middle and never all of it, saved through <see cref="BookingSave.SaveAsync"/> on this date only.
 /// </summary>
 public static class BookingRelease
@@ -58,7 +58,7 @@ public static class BookingRelease
 		var held = Parts( booking ).GroupBy( p => p.Court ).ToDictionary( g => g.Key, g => g.SelectMany( p => Slots( p.Start, p.End ) ).Order().ToList() );
 		var released = input.Released.Distinct().ToList();
 		if ( released.Count == 0 ) return new( "Mark at least one half hour to release.", null );
-		if ( released.Any( c => !held.TryGetValue( c.Court, out var slots ) || !slots.Contains( c.Start ) ) ) return new( "The booking changed meanwhile. Close this and open Release Part of Reservation again.", null );
+		if ( released.Any( c => !held.TryGetValue( c.Court, out var slots ) || !slots.Contains( c.Start ) ) ) return new( "The booking changed meanwhile. Close this and open Release Part of Booking again.", null );
 
 		var remaining = held.ToDictionary( h => h.Key, h => h.Value.Where( s => !released.Contains( new Cell( h.Key, s ) ) ).ToList() );
 		if ( Problem( remaining, Columns( day.Courts, held.Keys ) ) is { } problem ) return new( problem, null );

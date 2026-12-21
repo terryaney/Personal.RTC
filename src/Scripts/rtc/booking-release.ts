@@ -3,7 +3,7 @@ import { whileBusy } from "../shared/busy.js";
 import { refreshCourts } from "./court-refresh.js";
 import { showFetchProblem, showNotice } from "./notice.js";
 
-/* Release Part of Reservation (RTC-04): _BookingDialog.cshtml's #rtcRelease, CourtsModel's Release handlers, BookingRelease.cs's rules (keep both in step). */
+/* Release Part of Booking (RTC-04): _BookingDialog.cshtml's #rtcRelease, CourtsModel's Release handlers, BookingRelease.cs's rules (keep both in step). */
 
 interface Part { court: number; start: number; end: number; }
 interface Slice { bookingId: number; when: string; series: boolean; start: number; end: number; courts: number[]; parts: Part[]; }

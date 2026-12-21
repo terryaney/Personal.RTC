@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Rtc.Web.Pages.Admin.Programs;
@@ -27,10 +28,23 @@ public sealed class ProgramCourtsModel( RtcDbContext db, TimeProvider time ) : P
 
 	public IReadOnlyList<SessionRows> Sessions { get; private set; } = [];
 
+	/// <summary>The day the report starts from; null for today.</summary>
+	[BindProperty( SupportsGet = true )]
+	public DateOnly? AsOf { get; set; }
+
+	/// <summary>Each program's session after the one running on the As Of day (or the next season), instead of the current one.</summary>
+	[BindProperty( SupportsGet = true )]
+	public bool Next { get; set; }
+
+	public DateOnly Today { get; private set; }
+
 	public async Task OnGetAsync()
 	{
 		var now = ClubTime.Now( time );
-		var today = DateOnly.FromDateTime( now );
+		Today = DateOnly.FromDateTime( now );
+		if ( AsOf <= Today ) AsOf = null;
+		var today = AsOf ?? Today;
+		if ( AsOf is not null ) now = today.ToDateTime( TimeOnly.MinValue );
 		var programs = await db.SitePrograms.AsNoTracking().Include( p => p.Site )
 			.Where( p => p.Active && !p.IsDeleted )
 			.OrderBy( p => p.SiteId ).ThenBy( p => p.Group ).ThenBy( p => p.Sort ).ThenBy( p => p.Name )
@@ -40,7 +54,7 @@ public sealed class ProgramCourtsModel( RtcDbContext db, TimeProvider time ) : P
 
 		var sessions = ( from program in programs
 			from week in AutoSchedule.Weeks( program )
-			from session in CurrentSessions( week.Schedule, seasons[ program.SiteId ].FirstOrDefault(), today )
+			from session in Next ? NextSessions( week.Schedule, seasons[ program.SiteId ], today ) : CurrentSessions( week.Schedule, seasons[ program.SiteId ].FirstOrDefault(), today )
 			select ( Program: program, Week: week, Session: session ) ).ToList();
 		if ( sessions.Count == 0 ) return;
 
@@ -66,6 +80,17 @@ public sealed class ProgramCourtsModel( RtcDbContext db, TimeProvider time ) : P
 			.OrderBy( s => s.Ranges.Min( r => r.First ) ).ToList();
 		var current = upcoming.Where( s => s.Ranges.Min( r => r.First ) <= today ).ToList();
 		return current.Count > 0 ? current : upcoming.Take( 1 );
+	}
+
+	/// <returns>The first session that starts after <paramref name="today"/>; with no sessions, the first season that does.</returns>
+	private static IEnumerable<ProgramSession> NextSessions( ProgramSchedule schedule, IEnumerable<SiteSeason> seasons, DateOnly today )
+	{
+		if ( schedule.Sessions.Count == 0 )
+			return seasons.FirstOrDefault( s => s.FirstDate > today ) is { } season ? AutoSchedule.Sessions( schedule, season.FirstDate, season.LastDate ) : [];
+
+		return AutoSchedule.UpcomingSessions( schedule, today ).Select( s => s.Session )
+			.Where( s => s.Ranges.Min( r => r.First ) > today )
+			.OrderBy( s => s.Ranges.Min( r => r.First ) ).Take( 1 );
 	}
 
 	private static SessionRows Rows( SiteProgram program, AutoSchedule.ScheduleWeek week, ProgramSession session,

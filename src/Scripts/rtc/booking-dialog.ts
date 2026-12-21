@@ -55,7 +55,7 @@ interface Day {
 }
 interface Deleted { problem: string | null; message: string | null; }
 /** BookingType names, as the Type picker's values. */
-type BookingType = "Reservation" | "Pct" | "Program" | "PrivateLesson" | "Closed";
+type BookingType = "Reservation" | "Pct" | "Program" | "PrivateLesson" | "BirthdayParty" | "Closed";
 type Paid = "" | "Cash" | "Credit";
 /** A player on the booking; id is null for a guest typed in, added when the booking saves. */
 interface Picked { id: number | null; name: string; email: string | null; guest: boolean; noCharge: boolean; rate: number; custom: string; touched: boolean; paid: Paid; feeWaived: boolean; visitCents?: number | null; }
@@ -187,7 +187,8 @@ export function startBookingDialog(): void {
 	const dropIn = (): boolean => type() === "Program" && pickedProgram().visitPrice != null;
 	/** Staff moves may hold several courts, so a court can join or leave partway through. */
 	const groupMoves = (): boolean => !member && type() !== "Closed";
-	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson" || d().namesOnly;
+	const party = (): boolean => type() === "BirthdayParty";
+	const takesPlayers = (): boolean => type() === "Reservation" || type() === "PrivateLesson" || party() || d().namesOnly;
 	const visitAmount = ( p: Picked ): string => money( ( p.visitCents ?? ( p.guest ? pickedProgram().publicVisitPrice : null ) ?? pickedProgram().visitPrice! ) / 100 );
 
 	/* ---------- courts ---------- */
@@ -590,7 +591,7 @@ export function startBookingDialog(): void {
 		return rateById( p.rate ).kind === "custom" && amount ? sep + money( amount ) : "";
 	};
 	const rateLine = ( p: Picked ): string => {
-		const fee = !p.guest ? "" : p.feeWaived ? ", Guest Fee waived" : ", with Guest Fee";
+		const fee = !p.guest || party() ? "" : p.feeWaived ? ", Guest Fee waived" : ", with Guest Fee";
 		const paid = p.paid ? `, paid ${ PAY[ p.paid ] }` : rateById( p.rate )?.kind === "nocharge" && type() === "Reservation" ? "" : ", not paid";
 		if ( type() === "PrivateLesson" ) return `<b>${ esc( p.name ) }</b>: Private Lesson${ paid }`;
 		if ( dropIn() ) return `<b>${ esc( p.name ) }</b>: ${ visitAmount( p ) } per visit${ paid }`;
@@ -610,11 +611,11 @@ export function startBookingDialog(): void {
 		const tag = ( p: Picked ): string => {
 			if ( type() === "PrivateLesson" ) return `${ p.name } (${ p.guest ? "G, " : "" }Private Lesson)`;
 			if ( dropIn() ) return `${ p.name } (${ p.guest ? "G, " : "" }${ visitAmount( p ) })`;
-			const parts = [ p.guest ? "G" : "", rateById( p.rate ).initials + customText( p, " " ) + ( p.guest && !p.feeWaived ? " w/GF" : "" ) ].filter( Boolean );
+			const parts = [ p.guest ? "G" : "", rateById( p.rate ).initials + customText( p, " " ) + ( p.guest && !p.feeWaived && !party() ? " w/GF" : "" ) ].filter( Boolean );
 			return `${ p.name } (${ parts.join( ", " ) })`;
 		};
 
-		pText.textContent = ( takesPlayers() ? picked.map( tag ).join( ", " ) : "" ) || "Choose Players";
+		pText.textContent = ( takesPlayers() ? picked.map( tag ).join( ", " ) : "" ) || ( party() ? "Choose Hosts" : "Choose Players" );
 		pBtn.classList.toggle( "is-empty", !picked.length );
 
 		const cap = takesPlayers() && dropIn() ? pickedProgram().maxDropIns ?? null : null;
@@ -628,6 +629,8 @@ export function startBookingDialog(): void {
 	/** No Charge for an N/C member on a reservation; otherwise the first Court Time or Prime-Time rate whose window covers the start; else Court Time. */
 	const rateAt = ( p: { guest: boolean; noCharge: boolean } ): number => {
 		const rates = d().rates;
+		const custom = party() ? rates.find( r => r.kind === "custom" ) : undefined;
+		if ( custom ) return custom.id;
 		const minute = startMinute();
 		const nc = !p.guest && p.noCharge && type() === "Reservation" ? rates.find( r => r.kind === "nocharge" ) : undefined;
 		const hit = rates.find( r => ( r.kind === "standard" || r.kind === "prime" ) && r.windows.some( w => ( w.days & d().day ) !== 0 && w.from <= minute && minute < w.until ) );
@@ -660,7 +663,7 @@ export function startBookingDialog(): void {
 		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ ( Object.keys( PAY ) as Exclude<Paid, "">[] ).map( v => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v }" data-paid="${ v }" data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ PAY[ v ] }</span></button>` ).join( "" ) }${ waive }</div></div>`;
 	};
 	/** A guest on a court rate owes the guest fee, so staff may waive it. */
-	const waivable = ( p: Picked ): boolean => p.guest && type() !== "PrivateLesson" && !dropIn();
+	const waivable = ( p: Picked ): boolean => p.guest && type() !== "PrivateLesson" && !party() && !dropIn();
 	const makePaid = ( scope: ParentNode ): void => scope.querySelectorAll( "[data-paid-btn]" ).forEach( b => bootstrap.Dropdown.getOrCreateInstance( b, { popperConfig: pickerPopper( true ) } ) );
 	const customBox = ( p: Picked, k: number ): string => `<input class="form-control form-control-sm rtc-num rtc-custom" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="$ per hour" aria-label="Custom hourly price for ${ esc( p.name ) }" data-k="${ k }" value="${ esc( p.custom ) }"${ rateById( p.rate ).kind === "custom" ? "" : " hidden" }>`;
 
@@ -684,6 +687,9 @@ export function startBookingDialog(): void {
 		}
 		if ( dropIn() ) {
 			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ visitAmount( p ) } per visit ${ paidHtml( p, k ) }</div></div>`;
+		}
+		if ( party() ) {
+			return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<select class="form-select form-select-sm" disabled aria-label="Rate for ${ esc( p.name ) }"><option>Custom</option></select>${ paidHtml( p, k ) }</div></div>`;
 		}
 
 		return `<div class="rtc-pick-row">${ option }<div class="rtc-pick-rate">${ customBox( p, k ) }<label class="visually-hidden" for="rtcBookRate${ k }">Rate for ${ esc( p.name ) }</label><select id="rtcBookRate${ k }" data-k="${ k }" data-picker data-picker-columns>${ rateOptions( p.rate ) }</select>${ paidHtml( p, k, waivable( p ) ) }</div></div>`;
@@ -938,7 +944,7 @@ export function startBookingDialog(): void {
 		let changed = false;
 
 		picked.forEach( p => {
-			if ( p.touched && ( type() === "Reservation" || rateById( p.rate )?.kind !== "nocharge" ) ) return;
+			if ( p.touched && !party() && ( type() === "Reservation" || rateById( p.rate )?.kind !== "nocharge" ) ) return;
 
 			const rate = rateAt( p );
 			if ( rate === p.rate ) return;
@@ -1054,7 +1060,7 @@ export function startBookingDialog(): void {
 		// Staff see the switch only on a member's reservation that has it on, and can only turn it off.
 		guestWrap.hidden = type() !== "Reservation" || !member && !editing?.bringingGuestBy;
 		if ( !member && editing?.bringingGuestBy ) $( "[data-book-guest-label]" ).textContent = `${ editing.bringingGuestBy } Is Bringing Guest(s)`;
-		$( "#rtcBookPlayersLabel" ).textContent = dropIn() ? "Who Showed Up" : "Players";
+		$( "#rtcBookPlayersLabel" ).textContent = dropIn() ? "Who Showed Up" : party() ? "Hosts" : "Players";
 		renderPlayerText();
 		if ( d().namesOnly ) { hideMessages(); return; }
 		typeSel.disabled = groupSel.disabled = programSel.disabled = instructorSel.disabled = !!editing?.ended;
@@ -1418,7 +1424,7 @@ export function startBookingDialog(): void {
 			specialKey: type() === "Program" ? prog.specialKey : null,
 			eventId: type() === "Program" ? prog.eventId : null,
 			courtDisplay: type() === "Program" ? courtDisplay.value : null,
-			instructor: type() === "PrivateLesson" ? instructorSel.value : null,
+			instructor: type() === "PrivateLesson" || party() ? instructorSel.value : null,
 			reason: type() === "Closed" ? reason.value : null,
 			notes: notes.value,
 			confirmed,
@@ -1759,11 +1765,16 @@ export function startBookingDialog(): void {
 			case "shared": return cancel;
 			case "group": return item( "remove", "Remove Me From Booking", true ) + cancel;
 			case "dropin": return `<button type="button" class="dropdown-item text-danger" role="menuitem" data-attend="${ button.dataset.openBooking }" data-attend-state="leave" data-attend-title="${ esc( button.dataset.dropTitle ?? "" ) }" data-attend-times="${ esc( button.dataset.dropTimes ?? "" ) }" data-attend-counts="${ button.dataset.cancelCounts === "1" ? "1" : "0" }">I Have to Cancel</button>`;
-			default: return ( button.dataset.openSeries === "true"
-				? item( "one", "Edit This One" ) + item( "following", "Edit This and All That Follow" )
-				: item( "open", "Open Booking" ) )
-				+ ( openRelease && button.dataset.kind === "class" ? item( "release", "Release Part of Reservation" ) : "" )
-				+ ( button.dataset.openEnded === "true" ? "" : line + cancel );
+			default: {
+				const series = button.dataset.openSeries === "true";
+				return ( series
+					? item( "one", "Edit This One" ) + item( "following", "Edit This and All That Follow" )
+					: item( "open", "Open Booking" ) )
+					+ ( openRelease && button.dataset.kind === "class" ? line + item( "release", "Release Part of Booking", true ) : "" )
+					+ ( button.dataset.openEnded === "true" ? ""
+						: series ? line + item( "cancel", "Cancel This One", true ) + item( "cancel-following", "Cancel This and All That Follow", true )
+						: line + cancel );
+			}
 		}
 	};
 
@@ -1771,9 +1782,9 @@ export function startBookingDialog(): void {
 	const cancelRoot = document.getElementById( "rtcCancel" );
 	const cancelModal = cancelRoot ? bootstrap.Modal.getOrCreateInstance( cancelRoot ) : null;
 	const cancelReason = cancelRoot?.querySelector<HTMLInputElement>( "[data-cancel-reason]" ) ?? null;
-	let cancelFor: { id: number; removeMe: boolean } | null = null;
+	let cancelFor: { id: number; removeMe: boolean; following: boolean } | null = null;
 
-	const openCancel = async ( button: HTMLElement, removeMe: boolean ): Promise<void> => {
+	const openCancel = async ( button: HTMLElement, removeMe: boolean, following = false ): Promise<void> => {
 		if ( !cancelRoot || !cancelModal ) return;
 
 		const id = Number( button.dataset.openBooking );
@@ -1790,24 +1801,26 @@ export function startBookingDialog(): void {
 				if ( !response.ok ) return showNotice( "Booking Not Found", "That booking was deleted meanwhile. The schedule now shows what's booked." );
 				const view = await response.json() as { readOnly: string | null; booking: Editing | null };
 				if ( view.readOnly || !view.booking ) return showNotice( "Can't Cancel", view.readOnly ?? "This booking can't be cancelled here." );
-				lost = view.booking.loses ?? [];
+				lost = ( following ? view.booking.losesFollowing : view.booking.loses ) ?? [];
 			}
 			catch {
 				return showNotice( "Can't Cancel", "Check the connection and try again." );
 			}
 		}
 
-		cancelFor = { id, removeMe };
-		q( "[data-cancel-title]" ).textContent = removeMe ? "Remove Me From Booking?" : member ? "Cancel This Reservation?" : "Cancel This Booking?";
+		cancelFor = { id, removeMe, following };
+		q( "[data-cancel-title]" ).textContent = removeMe ? "Remove Me From Booking?" : member ? "Cancel This Reservation?" : following ? "Cancel This and All That Follow?" : "Cancel This Booking?";
 		q( "[data-cancel-text]" ).innerHTML = removeMe
 			? `You'll be taken off <b>${ say }</b>. The other players keep the reservation.`
 			: member
 				? `<b>${ say }</b> will be cancelled for every player on it and its courts freed for others.`
-				: `<b>${ say }</b> will be cancelled and its courts will be free again${ button.dataset.openSeries === "true" ? ". The rest of its series stays" : "" }.`;
+				: following
+					? `<b>${ say }</b> and every later date in its series will be cancelled and their courts will be free again. Earlier dates stay.`
+					: `<b>${ say }</b> will be cancelled and its courts will be free again${ button.dataset.openSeries === "true" ? ". The rest of its series stays" : "" }.`;
 		q( "[data-cancel-lines]" ).innerHTML = lost.map( l => `<li>${ esc( l ) }</li>` ).join( "" );
 		q( "[data-cancel-loses]" ).hidden = lost.length === 0;
 		q( "[data-cancel-logged]" ).hidden = removeMe || !member || button.dataset.cancelCounts !== "1";
-		q( "[data-cancel-yes]" ).textContent = removeMe ? "Remove Me" : member ? "Cancel Reservation" : "Cancel Booking";
+		q( "[data-cancel-yes]" ).textContent = removeMe ? "Remove Me" : member ? "Cancel Reservation" : following ? "Cancel Bookings" : "Cancel Booking";
 		if ( cancelReason ) cancelReason.value = "";
 		cancelModal.show();
 	};
@@ -1818,8 +1831,8 @@ export function startBookingDialog(): void {
 		if ( !cancelFor || saving ) return;
 
 		saving = true;
-		const { id, removeMe } = cancelFor;
-		const result: Deleted = removeMe ? await removeMeFrom( id ) : await remove( id, "one", cancelReason?.value.trim() ?? "" );
+		const { id, removeMe, following } = cancelFor;
+		const result: Deleted = removeMe ? await removeMeFrom( id ) : await remove( id, following ? "following" : "one", cancelReason?.value.trim() ?? "" );
 		saving = false;
 		cancelFor = null;
 		cancelModal!.hide();
@@ -1903,7 +1916,7 @@ export function startBookingDialog(): void {
 			const id = Number( button.dataset.openBooking );
 			const act = menuItem.dataset.menuAct;
 			closeSeriesMenu( false );
-			if ( act === "cancel" || act === "remove" ) void openCancel( button, act === "remove" );
+			if ( act === "cancel" || act === "remove" || act === "cancel-following" ) void openCancel( button, act === "remove", act === "cancel-following" );
 			else if ( act === "release" && openRelease ) void openRelease( button );
 			else void openEdit( id, act === "one" || act === "following" ? act : null );
 			return;

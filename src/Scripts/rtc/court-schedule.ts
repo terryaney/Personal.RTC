@@ -9,7 +9,7 @@ export interface ScheduleView { courts: number[]; rows: string[]; blocks: Block[
 export interface PendingChip { court: number; start: number; end: number; kind: string; title: string; times: string; group?: string; }
 
 /** The grid's colour class for a booking type. */
-export const kindOf = ( type: string ): string => type === "Pct" ? "pct" : type === "Program" ? "class" : type === "PrivateLesson" ? "private" : type === "Closed" ? "closed" : "member";
+export const kindOf = ( type: string ): string => type === "Pct" ? "pct" : type === "Program" ? "class" : type === "PrivateLesson" ? "private" : type === "BirthdayParty" ? "party" : type === "Closed" ? "closed" : "member";
 
 /** One chip per stretch, joining side-by-side courts the way the schedule's blocks do (marked `.rtc-bk--pending`). */
 const pendingBlocks = ( view: ScheduleView, chips: PendingChip[] ): Block[] => {

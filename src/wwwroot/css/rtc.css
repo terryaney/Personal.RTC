@@ -14,6 +14,9 @@
 	--rtc-green-tint: #e4f3df;
 	--rtc-optic: #d8f13a;
 	--rtc-sand: #f5ead2;
+	--rtc-party: #b8336a;
+	--rtc-party-tint: #fde8f2;
+	--rtc-confetti: radial-gradient(circle, #f08cba 1.4px, transparent 1.9px), radial-gradient(circle, #f5bd3c 1.4px, transparent 1.9px), radial-gradient(circle, #5bb8e6 1.4px, transparent 1.9px);
 	--rtc-ochre: #9a6512;
 	--rtc-mist: #f2f5fa;
 	--rtc-line: #d5dce8;
@@ -6626,6 +6629,8 @@ a.rtc-wk-step:hover {
 	line-height: 1.15;
 	border-left: .35em solid;
 	container-type: size;
+	display: flex;
+	flex-direction: column;
 }
 
 .cd-bk b {
@@ -6633,13 +6638,6 @@ a.rtc-wk-step:hover {
 	overflow: hidden;
 	font-weight: 750;
 	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.cd-bk .t {
-	display: block;
-	font-stretch: 87.5%;
-	color: var(--rtc-muted);
 	white-space: nowrap;
 }
 
@@ -6652,15 +6650,42 @@ a.rtc-wk-step:hover {
 }
 
 @container (max-height: 3.4em) {
-	.cd-bk .who {
+	.cd-bk b ~ .who {
 		display: none;
 	}
 }
 
-@container (max-height: 2.2em) {
-	.cd-bk .t {
-		display: none;
-	}
+.cd-names {
+	display: flex;
+	align-items: flex-start;
+	flex: 1 1 0;
+	gap: .3em;
+	min-height: 0;
+	font-weight: 500;
+}
+
+.cd-names.is-none {
+	visibility: hidden;
+}
+
+.cd-names .nm {
+	display: -webkit-box;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+}
+
+.cd-names .more {
+	flex: none;
+	padding: 0 .35em;
+	font-size: .8em;
+	font-weight: 700;
+	line-height: 1.35;
+	color: #fff;
+	background: var(--rtc-navy);
+	border-radius: 1em;
 }
 
 .cd-bk.is-past {
@@ -6691,6 +6716,15 @@ a.rtc-wk-step:hover {
 	border-color: var(--rtc-ochre);
 }
 
+.cd-bk--party,
+.cd-key .k-party {
+	background-color: var(--rtc-party-tint, #fde8f2);
+	background-image: var(--rtc-confetti);
+	background-size: 1em 1em, 1.3em 1.3em, 1.6em 1.6em;
+	background-position: 0 0, .4em .6em, .8em .3em;
+	border-color: var(--rtc-party, #b8336a);
+}
+
 .cd-bk--closed,
 .cd-key .k-closed {
 	color: #fff;
@@ -6698,7 +6732,7 @@ a.rtc-wk-step:hover {
 	border-color: var(--rtc-navy);
 }
 
-.cd-bk--closed .t {
+.cd-bk--closed .who {
 	color: rgba(255, 255, 255, .85);
 }
 

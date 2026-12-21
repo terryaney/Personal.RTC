@@ -144,6 +144,19 @@
 	border-color: var(--rtc-ochre, #9a6512) !important;
 }
 
+.rtc-bk--party,
+.rtc-lg-party {
+	background-color: var(--rtc-party-tint, #fde8f2);
+	background-image: var(--rtc-confetti);
+	background-size: 14px 14px, 18px 18px, 22px 22px;
+	background-position: 0 0, 6px 9px, 11px 4px;
+	border-color: var(--rtc-party, #b8336a) !important;
+}
+
+.rtc-lg-party {
+	background-size: 7px 7px, 9px 9px, 11px 11px;
+}
+
 .rtc-lg-closed {
 	background: var(--rtc-booked-sm, repeating-linear-gradient(-45deg, #556075 0 3px, #626d82 3px 6px));
 	border-color: var(--rtc-navy) !important;

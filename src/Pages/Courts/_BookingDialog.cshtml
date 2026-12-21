@@ -32,9 +32,9 @@
 					<div class="col-sm-6" hidden="@member">
 						<label class="form-label" for="rtcBookType">Type</label>
 						<select id="rtcBookType" data-picker data-book-type>
-							@foreach ( var type in Enum.GetValues<BookingType>() )
+							@foreach ( var type in new[] { BookingType.Reservation, BookingType.PrivateLesson, BookingType.BirthdayParty, BookingType.Pct, BookingType.Program, BookingType.Closed } )
 							{
-								if ( type is BookingType.Pct or BookingType.Closed )
+								if ( type is BookingType.BirthdayParty or BookingType.Pct or BookingType.Closed )
 								{
 									<hr>
 								}
@@ -50,7 +50,7 @@
 						<label class="form-label" for="rtcBookProgram">Class or Program</label>
 						<select id="rtcBookProgram" data-picker data-picker-search="Search programs, or type a new name" data-picker-typed data-book-program></select>
 					</div>
-					<div class="col-sm-6" data-book-for="PrivateLesson" hidden>
+					<div class="col-sm-6" data-book-for="PrivateLesson BirthdayParty" hidden>
 						<label class="form-label" for="rtcBookInstructor">Instructor <span class="text-secondary fw-normal">(Optional)</span></label>
 						<select id="rtcBookInstructor" data-picker="optional" data-book-instructor></select>
 					</div>
@@ -239,7 +239,7 @@
 			@Html.AntiForgeryToken()
 			<div class="modal-header">
 				<div>
-					<h2 id="rtcReleaseTitle" class="modal-title fs-5">Release Part of Reservation</h2>
+					<h2 id="rtcReleaseTitle" class="modal-title fs-5">Release Part of Booking</h2>
 					<div class="small text-secondary" data-release-sub></div>
 				</div>
 			</div>

@@ -7,7 +7,7 @@ using Rtc.Web.Pages.Admin.Forms;
 
 namespace Rtc.Web.Pages.Admin.PctGroups;
 
-public sealed class GroupModel( RtcDbContext db ) : PageModel
+public sealed class GroupModel( RtcDbContext db, TimeProvider time ) : PageModel
 {
 	public const string AddHeading = "Add PCT Group";
 	public const string EditHeading = "Edit PCT Group";
@@ -44,6 +44,14 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 	public IReadOnlyList<MemberRow> Members { get; private set; } = [];
 
 	public IReadOnlyList<MemberRow> Choices { get; private set; } = [];
+
+	/// <param name="Time">"7pm-8:30pm".</param>
+	/// <param name="Courts">"Court 1, 2".</param>
+	/// <param name="Path">Court Availability on that date, app-relative.</param>
+	public sealed record UpcomingRow( DateOnly Date, string Time, string Courts, string Path );
+
+	/// <summary>The group's bookings that haven't ended, soonest first.</summary>
+	public IReadOnlyList<UpcomingRow> Upcoming { get; private set; } = [];
 
 	public string Heading => Id is null ? AddHeading : EditHeading;
 
@@ -153,5 +161,21 @@ public sealed class GroupModel( RtcDbContext db ) : PageModel
 		var byId = rows.ToDictionary( r => r.Id );
 		Members = [ .. ids.Where( byId.ContainsKey ).Select( id => byId[ id ] ) ];
 		Choices = [ .. rows.Where( r => !ids.Contains( r.Id ) && !r.NoMembership ) ];
+
+		if ( Id is null ) return;
+
+		var now = ClubTime.Now( time );
+		var today = DateOnly.FromDateTime( now );
+		var clock = TimeOnly.FromDateTime( now );
+		var bookings = await db.Bookings.AsNoTracking()
+			.Where( b => b.PctGroupId == Id && !b.MovedInside && ( b.Date > today || b.Date == today && b.End > clock ) )
+			.OrderBy( b => b.Date ).ThenBy( b => b.Start )
+			.Select( b => new { b.Date, b.Start, b.End, Courts = b.Segments.Select( s => s.Court.Number ).ToList() } )
+			.ToListAsync();
+
+		Upcoming = [ .. bookings.Select( b => new UpcomingRow( b.Date,
+			Courts.OpenTimes.Range( b.Start.Hour * 60 + b.Start.Minute, b.End.Hour * 60 + b.End.Minute ),
+			$"Court {string.Join( ", ", b.Courts.Distinct().Order() )}",
+			Courts.WeekStrip.Path( SiteCode, b.Date, today ) ) ) ];
 	}
 }

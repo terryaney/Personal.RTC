@@ -286,6 +286,15 @@ Each site has seasons (for example Fall-Spring and Summer) with weekly open hour
 
 ## Classes
 - **Schedule Session** (on a program's `...` menu in admin) books a whole session of a class at once: pick the session and courts, review any conflicts, then **Book the Rest**. Dates it can't book are listed under **Book These by Hand** to copy or print. If that class already has upcoming bookings, delete them first or book by hand.
+- **Instructional Leagues 3.0 night (the L-shaped booking).** The 3.0 league starts on Courts 3 and 4 at 7:00pm, and takes Court 5 as well from 8:00pm, the half hour that opens after John's class ends. That makes an L-shaped booking: one booking whose courts change partway through. On the schedule it draws as one shape, and the chip reads "Court 5 joins at 8pm". It is set up the same way in the booking dialog (one night) and in **Schedule Session** (a whole session):
+  1. Pick **Class / Program** and choose the Instructional Leagues 3.0 class (in Schedule Session, open the program's `...` menu and choose **Schedule Session**, then pick the session).
+  2. Set the start (7:00pm) and the length, or the class time the session already lists.
+  3. In **Courts**, pick Courts 3 and 4 for the first row ("At 7:00pm, use Courts 3, 4").
+  4. Click **Add a Move** (in Schedule Session, **+ Add Move**). It copies Courts 3 and 4 and starts at the first half hour another court is free, which is 8:00pm. If it picks a different time, change the time in the move row.
+  5. In the 8:00pm move row, add Court 5 so it reads "At 8:00pm, use Courts 3, 4, 5". Court 5 must be free from 8:00pm to the end of the class; otherwise it isn't offered.
+  6. Check the small schedule: the three courts should join as one shape. Save (or **Book the Rest** in Schedule Session).
+
+  In Schedule Session the first date is checked for Court 5 from 8:00pm only, and the same moves carry into the next session's defaults. Editing a saved booking shows the same rows again.
 - **Drop-in classes** (programs with **Record Drop In Names**): tap the people icon on the class to record **Who Showed Up**. You can do this from the class day back 4 days. Under the availability lines on Home and Court Availability, **Today's Drop Ins** lists every drop-in class today with an **Attendance** link that opens the same dialog; members and the public see **Upcoming Drop Ins** there instead, the next 4 classes within a week. Each attendee owes the class's per-visit price, and guests appear in Guest Payment Needed. When a program has a **Maximum Drop-Ins**, the class on the schedule and the Who Showed Up dialog show **N of M spots filled**. You can still record more than that; Save asks you to confirm first.
 
 ## PCT groups

@@ -249,6 +249,7 @@ public static class CourtSchedule
 		BookingType.Pct => "pct",
 		BookingType.Program => "class",
 		BookingType.PrivateLesson => "private",
+		BookingType.BirthdayParty => "party",
 		_ => "closed"
 	};
 

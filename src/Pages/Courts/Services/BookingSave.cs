@@ -224,6 +224,7 @@ public static class BookingSave
 				continue;
 			}
 			if ( !rates.TryGetValue( player.RateId, out var rate ) ) return Fail( $"Choose a rate for {name}.", "players" );
+			if ( type == BookingType.BirthdayParty && rate.Kind != CourtRateKind.Custom ) return Fail( $"A birthday party's hosts take the Custom rate. Choose Custom for {name}.", "players" );
 			var keptRate = before?.CourtRateId == rate.Id;
 
 			if ( !keptRate && ( rate.IsDeleted || !BookingDialog.IsOffered( rate, date ) ) ) return Fail( $"{rate.Name} isn't offered on {Long( date )}. Choose another rate for {name}.", "players" );
@@ -418,7 +419,7 @@ public static class BookingSave
 					row.Players.Add( player );
 				}
 
-				if ( !line.Guest || type == BookingType.PrivateLesson ) player.GuestFeeCents = 0;
+				if ( !line.Guest || type is BookingType.PrivateLesson or BookingType.BirthdayParty ) player.GuestFeeCents = 0;
 				else if ( player.IsMember || player.Id == 0 || player.CourtRateId is null ) player.GuestFeeCents = site.GuestFeeCents ?? 0;
 				player.IsMember = !line.Guest;
 				player.GuestFeeWaived = line.FeeWaived;
@@ -749,15 +750,15 @@ public static class BookingSave
 	public static string? ProgramFull( string? name, string? schedule, string? level, string? special ) =>
 		name is null ? null : string.Join( " - ", new[] { name, schedule, SameName( level, name ) ? null : level, special }.Where( p => p is not null ) );
 
-	/// <returns>Reservation and Private Lesson take players; the other types don't (RTC-04).</returns>
-	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson;
+	/// <returns>Reservation and Private Lesson take players and Birthday Party its hosts; the other types don't (RTC-04).</returns>
+	private static bool TakesPlayers( BookingType type ) => type is BookingType.Reservation or BookingType.PrivateLesson or BookingType.BirthdayParty;
 
 	private static Detail Details( BookingType type, Input input )
 	{
 		(string? Value, string? Field, string? Label) text = type switch
 		{
 			BookingType.Program => ( input.ProgramName, "program", "Class or Program" ),
-			BookingType.PrivateLesson => ( input.Instructor, "instructor", "Instructor" ),
+			BookingType.PrivateLesson or BookingType.BirthdayParty => ( input.Instructor, "instructor", "Instructor" ),
 			BookingType.Closed => ( input.Reason, "reason", "Reason" ),
 			_ => ( null, null, null )
 		};
@@ -774,7 +775,7 @@ public static class BookingSave
 			BookingType.Program when input.EventId is { } eventId => new Detail( null, CourtDisplay: display, EventId: eventId ),
 			BookingType.Program when value is null => new Detail( new Problem( "Choose a class or program, or type its name.", "program" ) ),
 			BookingType.Program => new Detail( null, ProgramName: value, CourtDisplay: display ),
-			BookingType.PrivateLesson => new Detail( null, Instructor: value ),
+			BookingType.PrivateLesson or BookingType.BirthdayParty => new Detail( null, Instructor: value ),
 			BookingType.Closed when value is null => new Detail( new Problem( "Type why the court is closed, e.g. Net repair.", "reason" ) ),
 			BookingType.Closed => new Detail( null, Reason: value ),
 			_ => new Detail( null )
@@ -795,7 +796,7 @@ public static class BookingSave
 				|| ( details.ProgramId is null && details.EventId is null && details.ProgramName != existing.ProgramName )
 				=> "A class or program that's already over keeps its program.",
 			BookingType.Pct when input.GroupId != existing.PctGroupId => "A PCT booking that's already over keeps its group.",
-			BookingType.PrivateLesson when Blank( input.Instructor ) != Blank( existing.Instructor ) => "A private lesson that's already over keeps its instructor.",
+			BookingType.PrivateLesson or BookingType.BirthdayParty when Blank( input.Instructor ) != Blank( existing.Instructor ) => "A booking that's already over keeps its instructor.",
 			_ => null
 		};
 	}
@@ -970,6 +971,7 @@ public static class BookingSave
 		BookingType.Pct => "Permanent Court Time",
 		BookingType.Program => "Class / Program",
 		BookingType.PrivateLesson => "Private Lesson",
+		BookingType.BirthdayParty => "Birthday Party",
 		BookingType.Closed => "Closing",
 		_ => "Reservation"
 	};
@@ -1003,11 +1005,12 @@ public static class BookingSave
 				facts.Add( new Fact( "Program", [ ProgramFull( details.ProgramName, details.ProgramSchedule, details.ProgramLevel, details.ProgramSpecial )! ] ) );
 				if ( details.CourtDisplay is not null ) facts.Add( new Fact( "Court Display", [ details.CourtDisplay ] ) );
 				break;
-			case BookingType.PrivateLesson: facts.Add( new Fact( "Instructor", [ details.Instructor ?? "None" ] ) ); break;
+			case BookingType.PrivateLesson or BookingType.BirthdayParty: facts.Add( new Fact( "Instructor", [ details.Instructor ?? "None" ] ) ); break;
 			case BookingType.Closed when details.Reason is not null: facts.Add( new Fact( "Reason", [ details.Reason ] ) ); break;
 		}
 
-		if ( lines.Count > 0 ) facts.Add( new Fact( lines.Count == 1 ? "Player" : "Players", [ .. lines.Select( RateLine ) ] ) );
+		var noun = type == BookingType.BirthdayParty ? "Host" : "Player";
+		if ( lines.Count > 0 ) facts.Add( new Fact( lines.Count == 1 ? noun : $"{noun}s", [ .. lines.Select( RateLine ) ] ) );
 		if ( added.Count > 0 ) facts.Add( new Fact( "Guests Added", [ $"{string.Join( "; ", added )} (found by name next time)" ] ) );
 		if ( type == BookingType.Reservation ) facts.Add( new Fact( "Ball Machine", [ ballMachine ? "Yes" : "No" ] ) );
 		if ( input.BringingGuest ) facts.Add( new Fact( "Guests", [ "Bringing guests, who check in and pay at the desk beforehand" ] ) );

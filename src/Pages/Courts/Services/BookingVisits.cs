@@ -51,7 +51,7 @@ public static class BookingVisits
 			""" );
 
 		return db.BookingPlayers.AsNoTracking().Where( p =>
-			( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson || p.Booking.Type == BookingType.Program )
+			( p.Booking.Type == BookingType.Reservation || p.Booking.Type == BookingType.PrivateLesson || p.Booking.Type == BookingType.BirthdayParty || p.Booking.Type == BookingType.Program )
 			&& !p.Booking.MovedInside
 			&& p.Booking.Date <= today && ( p.Booking.Date < today || p.Booking.Start <= clock )
 			&& p.Booking.Segments.Any( s => s.Slots.Any() )

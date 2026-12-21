@@ -98,5 +98,35 @@
 		</div>
 	</div>
 
+	@if ( Model.Id is not null )
+	{
+		<div class="border-bottom pb-2 mb-3">
+			<h2 class="h5 mb-1">Upcoming Bookings</h2>
+			<p class="small text-body-secondary mb-0">The group's court time from today on, for when someone calls to ask.</p>
+		</div>
+		@if ( Model.Upcoming.Count == 0 )
+		{
+			<p class="text-body-secondary mb-4">No upcoming bookings.</p>
+		}
+		else
+		{
+			<div class="admin-table-card mb-4">
+				<table class="admin-table">
+					<thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Courts</th></tr></thead>
+					<tbody>
+						@foreach ( var row in Model.Upcoming )
+						{
+							<tr>
+								<td><a href="@Url.Content( row.Path )" target="_blank" rel="noopener">@row.Date.ToString( "ddd, MMM d, yyyy" )</a></td>
+								<td>@row.Time</td>
+								<td>@row.Courts</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+
 	<partial name="_FormButtons" />
 </form>

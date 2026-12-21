@@ -147,20 +147,7 @@ Admin window: sitting on Court Availability (which is basically the 'home' at de
 - **Sign-in** is an emailed code; no passwords.
 
 ## Questions (12 min)
-Ask first; these decide what gets built next.
-| Ask | Notes |
-|---|---|
-| Should members reserve online, and is 2 active reservations right? | RTC-04 Member reservations |
-| Late cancels: what should a high count do (pay, or no more online booking), and when does it reset? | Counted: under 24 hours before the start and over an hour after booking; half each when another player cancels; staff bookings never count |
-| Members bringing guests: call the desk (as built) or add them online? | |
-| Do members share family emails? Sign-in needs one email per member. | Today a shared email signs in as the oldest record |
-| Which address gets a copy of booking emails (bookings@rochestertennis.com?) | BCC setting |
-| Can the site send through the club's Zoho account? Who sets it up? | RTC-10 q2 |
-| How are memberships and dues tracked today? | RTC-10 q3; real member file after today |
-| 15-minute times (Quickstart's 45-minute classes): needed? For whom? | RTC-10 q13 |
-| A title and start year for every pro | RTC-10 q9 |
-| Please check every page: prices, programs, dates, wording | RTC-10 q1 |
-| Courts everything is currently scheduled on?
+The questions moved to [RTC-10](../RTC-10-Club-Review.md), "Questions for the club" (grouped there; the ones asked at the presentation are 1, 2, 3, 9, 13, 20 and 23-27).
 
 **If asked**
 - "What if you're unavailable?" Staff do everything in forms; only code changes need a developer.
@@ -179,7 +166,7 @@ Admin window: sitting on Court Availability (which is basically the 'home' at de
 1. **Book:** Tom books a reservation and adds Terry. He sees what he owes, not Terry's rate.  
    **Say:** "No Charge players are never shown as No Charge to other members. Only staff and that member see it."  
    **Admin:** Notification/Chime appears for the new booking and the 'Confirm' to view rates.  Will stay until confirmed by staff.  
-   **Admin:** Open the [Booking Email sample](../../src/wwwroot/prototype/booking-email.html).
+   **Admin:** Open the [Booking Email sample](../../../src/wwwroot/prototype/booking-email.html).
    **Say:** RAC supports this but way worse.  Could do something like RAC where drop ins and reservations - excluding NC ;) - get points or something to encourage more?  
 
 2. **Limit:** Tom books a second with Terry and Abby DURING PRIME TIME (note the rate display); a third shows the limit notice (2 active, per site).

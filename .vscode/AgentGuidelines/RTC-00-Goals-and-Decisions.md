@@ -48,7 +48,7 @@ The live site (rochestertennis.com/rtc) works and people find information on it 
 | Email sending | Behind an email service interface in DI, with a stub implementation until a provider is chosen. Choosing the provider is deferred |
 | Brand | Club Blue `#032D91` leads, green `#3BAB23` is the accent. Indoor is coded blue, outdoor green |
 | Reservations | The new tool becomes the system of record; bookings are phone or desk only today. Staff book, the public views |
-| Booking types | Reservation (anyone, member or not), Permanent Court Time (PCT), Class/Program, Private Lesson, plus recurring series |
+| Booking types | Reservation (anyone, member or not), Private Lesson, Birthday Party (2026-12-21), Permanent Court Time (PCT), Class/Program, Closing, plus recurring series |
 | Names on bookings | No member's name shows publicly; a signed-in member sees their own name on reservations they're on; guests' names never show; a PCT booking shows its group name. Display My Name is gone (Terry, 2026-12-13; RTC-04) |
 | Social | Start with photos the site hosts itself. Instagram or Facebook feeds come later |
 | MailChimp | Dropped (the subscribe form is already turned off on the live site) |

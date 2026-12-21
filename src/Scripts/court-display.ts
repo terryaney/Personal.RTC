@@ -1,6 +1,6 @@
 /* The Court display (RTC-04, Pages/Courts/Display.cshtml): the Day Sheet, the Full Schedule fitted to the monitor, drawn from CourtDisplay.View. */
 
-interface Part { start: number; end: number; kind: string; title: string | null; who: string[]; display: string | null; booking: number | null; }
+interface Part { start: number; end: number; kind: string; title: string | null; who: string[]; display: string | null; booking: number | null; names: string[]; }
 interface Court { number: number; parts: Part[]; }
 interface View { name: string; date: string; day: string; now: number; opens: number; closes: number; closed: string | null; next: string; courts: Court[]; preview: boolean; }
 interface Run { part: Part; first: number; last: number; }
@@ -13,17 +13,16 @@ const Slot = 30;
 const esc = ( value: string ): string =>
 	value.replace( /[&<>"']/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ c ]! ) );
 
-/* "4pm", "4:30pm"; a range drops a shared am or pm: "4-6pm" */
+/* "4pm", "4:30pm" */
 const ap = ( m: number ): string => Math.floor( m / 60 ) % 24 < 12 ? "am" : "pm";
 const hm0 = ( m: number ): string => {
 	const h = Math.floor( m / 60 ), mm = m % 60;
 	return `${ ( h + 11 ) % 12 + 1 }${ mm ? `:${ String( mm ).padStart( 2, "0" ) }` : "" }`;
 };
 const hm = ( m: number ): string => hm0( m ) + ap( m );
-const range = ( a: number, b: number ): string => ap( a ) === ap( b ) ? `${ hm0( a ) }-${ hm( b ) }` : `${ hm( a ) }-${ hm( b ) }`;
 const clock = ( m: number ): string => `${ ( Math.floor( m / 60 ) + 11 ) % 12 + 1 }:${ String( m % 60 ).padStart( 2, "0" ) }${ ap( m ) }`;
 
-const KEY = "<span class=\"cd-key\"><span><i class=\"k-member\"></i>Reservation</span><span><i class=\"k-pct\"></i>Permanent Court Time</span><span><i class=\"k-class\"></i>Class / Program</span><span><i class=\"k-private\"></i>Private Lesson</span><span><i class=\"k-closed\"></i>Closed</span></span>";
+const KEY = "<span class=\"cd-key\"><span><i class=\"k-member\"></i>Reservation</span><span><i class=\"k-pct\"></i>Permanent Court Time</span><span><i class=\"k-class\"></i>Class / Program</span><span><i class=\"k-private\"></i>Private Lesson</span><span><i class=\"k-party\"></i>Birthday Party</span><span><i class=\"k-closed\"></i>Closed</span></span>";
 
 // A booking on side-by-side courts is one block across them; open time draws nothing over the grid.
 function runs( courts: Court[] ): Run[] {
@@ -87,7 +86,8 @@ function start(): void {
 		for ( const { part, first: c0, last: c1 } of runs( view.courts ) ) {
 			const top = line( Math.floor( part.start / Slot ) * Slot ), bottom = line( Math.ceil( part.end / Slot ) * Slot );
 			const past = inDay && part.end <= minute;
-			const body = `<b>${ esc( part.title ?? "" ) }</b><span class="t">${ range( part.start, part.end ) }</span>${ lines( part ).map( w => `<span class="who">${ esc( w ) }</span>` ).join( "" ) }`;
+			const names = part.names.length ? `<span class="cd-names" data-names="${ esc( JSON.stringify( part.names ) ) }"><span class="nm"></span><span class="more" hidden></span></span>` : "";
+			const body = `${ part.title ? `<b>${ esc( part.title ) }</b>` : "" }${ lines( part ).map( w => `<span class="who">${ esc( w ) }</span>` ).join( "" ) }${ names }`;
 			html += `<div class="cd-bk cd-bk--${ part.kind }${ past ? " is-past" : "" }" style="grid-column:${ c0 + 2 } / ${ c1 + 3 };grid-row:${ top } / ${ bottom }">${ body }</div>`;
 		}
 
@@ -99,6 +99,32 @@ function start(): void {
 		return html + "</main>";
 	};
 
+	// The most whole names that fit, then the next one cut short with an ellipsis, and a +N chip for the names left out.
+	const fitNames = (): void => {
+		board.querySelectorAll<HTMLElement>( ".cd-names" ).forEach( box => {
+			const names = JSON.parse( box.dataset.names! ) as string[];
+			const text = box.querySelector<HTMLElement>( ".nm" )!;
+			const more = box.querySelector<HTMLElement>( ".more" )!;
+			const lines = Math.floor( ( box.clientHeight + 1 ) / parseFloat( getComputedStyle( text ).lineHeight ) );
+
+			box.classList.toggle( "is-none", lines < 1 );
+			if ( lines < 1 ) return;
+			text.style.setProperty( "-webkit-line-clamp", String( lines ) );
+
+			const show = ( k: number ): boolean => {
+				text.textContent = names.slice( 0, k ).join( ", " );
+				more.hidden = k >= names.length;
+				more.textContent = `+${ names.length - k }`;
+				return text.scrollHeight <= text.clientHeight + 1;
+			};
+
+			let k = names.length;
+			while ( k > 0 && !show( k ) ) k--;
+			if ( k < names.length ) show( Math.max( k + 1, 1 ) );
+			more.style.marginTop = `${ Math.max( 0, text.offsetHeight - more.offsetHeight ) }px`;
+		} );
+	};
+
 	const render = (): void => {
 		const minute = now();
 		shownMinute = minute;
@@ -107,6 +133,7 @@ function start(): void {
 		board.innerHTML = closed
 			? headHtml( minute, "" ) + closedHtml( closed )
 			: headHtml( minute, KEY ) + sheetHtml( minute );
+		fitNames();
 	};
 
 	const refresh = async (): Promise<void> => {
@@ -145,6 +172,7 @@ function start(): void {
 	};
 
 	addEventListener( "pointermove", wake );
+	addEventListener( "resize", fitNames );
 	full?.addEventListener( "click", () => void document.documentElement.requestFullscreen?.().catch( () => { } ) );
 	document.addEventListener( "fullscreenchange", () => document.body.classList.toggle( "is-full", !!document.fullscreenElement ) );
 

@@ -112,7 +112,7 @@ public static class BookingClose
 		} ) ).ToList();
 
 		var players = effects
-			.Where( e => e.Booking.Type is BookingType.Reservation or BookingType.PrivateLesson )
+			.Where( e => e.Booking.Type is BookingType.Reservation or BookingType.PrivateLesson or BookingType.BirthdayParty )
 			.SelectMany( e => e.Booking.Players.OrderBy( p => p.Sort ).DistinctBy( p => p.MemberId ).Select( p => new Player(
 				p.Name,
 				string.IsNullOrWhiteSpace( p.Member.Email ) ? null : p.Member.Email.Trim(),
@@ -239,7 +239,7 @@ public static class BookingClose
 	public static IReadOnlyList<string> Tell( Booking booking ) => booking.Type switch
 	{
 		BookingType.Pct when booking.PctGroup is not null => [ $"PCT group {booking.PctGroup.Name}" ],
-		BookingType.PrivateLesson when !string.IsNullOrWhiteSpace( booking.Instructor ) => [ $"Tell {booking.Instructor}" ],
+		BookingType.PrivateLesson or BookingType.BirthdayParty when !string.IsNullOrWhiteSpace( booking.Instructor ) => [ $"Tell {booking.Instructor}" ],
 		BookingType.Program => [ "Tell its pro and players" ],
 		_ => [ .. booking.Players
 			.OrderBy( p => p.Sort )

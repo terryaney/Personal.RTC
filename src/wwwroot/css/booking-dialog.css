@@ -856,7 +856,7 @@
 	text-transform: uppercase;
 }
 
-/* Release Part of Reservation (booking-release.ts): the booking's slice, half hours toggled for release */
+/* Release Part of Booking (booking-release.ts): the booking's slice, half hours toggled for release */
 .rtc-release-slice {
 	display: grid;
 	grid-template-columns: 4.5rem repeat(var(--courts), minmax(5rem, 1fr));

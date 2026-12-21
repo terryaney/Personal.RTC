@@ -67,6 +67,7 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 		}
 
 		var members = importOptions.Value.ImportsMembers ? await MemberCsvImport.ImportAsync( importOptions.Value.MembersCsvPath, db, report, cancellationToken ) : [];
+		if ( importOptions.Value.ImportsMembers ) await StaffMemberImport.ImportAsync( importOptions.Value.StaffSettingsPath, db, report, cancellationToken );
 
 		if ( importOptions.Value.Data == ImportData.Sample )
 		{

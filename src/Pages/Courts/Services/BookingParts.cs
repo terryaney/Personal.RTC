@@ -50,7 +50,7 @@ public static class BookingParts
 	{
 		BookingType.Pct => GroupName( booking.PctGroup ),
 		BookingType.Program => BookingSave.ProgramFull( booking.ProgramName, booking.ProgramSchedule, booking.ProgramLevel, booking.ProgramSpecial ),
-		BookingType.PrivateLesson => booking.Instructor,
+		BookingType.PrivateLesson or BookingType.BirthdayParty => booking.Instructor,
 		_ => null
 	};
 

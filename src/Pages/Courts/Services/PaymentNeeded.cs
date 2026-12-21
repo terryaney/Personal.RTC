@@ -29,7 +29,7 @@ public static class PaymentNeeded
 	{
 		var bookings = await db.Bookings.AsNoTracking()
 			.Where( b => b.SiteId == siteId && b.Date == date && !b.MovedInside
-				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program )
+				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.BirthdayParty || b.Type == BookingType.Program )
 				&& ( b.BallMachine && b.BallMachinePaidBy == null || b.Players.Any( p => !p.IsMember && p.PaidBy == null ) ) )
 			.Include( b => b.Site ).Include( b => b.Players ).ThenInclude( p => p.Member )
 			.Include( b => b.Segments ).ThenInclude( s => s.Court ).AsSplitQuery()
@@ -88,7 +88,7 @@ public static class PaymentNeeded
 		var booking = await BookingParts.WithParts( db )
 			.SingleOrDefaultAsync( b => b.Players.Any( p => p.Id == playerId )
 				&& b.Site.Code == siteCode
-				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.Program ) );
+				&& ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.BirthdayParty || b.Type == BookingType.Program ) );
 
 		if ( booking is null ) return false;
 

@@ -5,16 +5,17 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>The Court display (RTC-04): today's courts for a monitor at the desk, each as open and booked stretches from opening to close, with the players on reservations and private lessons and every PCT group's name.</summary>
+/// <summary>The Court display (RTC-04): today's courts for a monitor at the desk, each as open and booked stretches from opening to close, with the players on reservations, private lessons and birthday parties and every PCT group's name.</summary>
 public static class CourtDisplay
 {
 	/// <param name="Start">Minutes after midnight.</param>
 	/// <param name="Kind">"open"; a booking's "member", "pct", "class", "private" or "closed"; or "closed" between two of the day's open ranges.</param>
-	/// <param name="Title">Null while open.</param>
-	/// <param name="Who">Lines under the title: a reservation's or lesson's players, "with {instructor}", or a Closed court's reason. Empty with none.</param>
+	/// <param name="Title">Null while open and on a reservation.</param>
+	/// <param name="Who">Lines under the title: a Closed court's reason. Empty with none.</param>
+	/// <param name="Names">A reservation's, lesson's or party's players in order, which the script fits under the title with a +N chip.</param>
 	/// <param name="Display">A class's Court Display line; null otherwise.</param>
 	/// <param name="Booking">The booking, so the script can tell when what's on now changes; null when not booked.</param>
-	public sealed record Part( int Start, int End, string Kind, string? Title, IReadOnlyList<string> Who, string? Display, int? Booking );
+	public sealed record Part( int Start, int End, string Kind, string? Title, IReadOnlyList<string> Who, string? Display, int? Booking, IReadOnlyList<string> Names );
 
 	public sealed record Court( int Number, IReadOnlyList<Part> Parts );
 
@@ -40,9 +41,9 @@ public static class CourtDisplay
 		var next = HomeHero.NextOpen( hours, site.Id, today ) is { } date ? hours.For( site.Id, date ) : null;
 
 		var players = await db.Bookings.AsNoTracking()
-			.Where( b => b.SiteId == site.Id && b.Date == today && ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson ) )
+			.Where( b => b.SiteId == site.Id && b.Date == today && ( b.Type == BookingType.Reservation || b.Type == BookingType.PrivateLesson || b.Type == BookingType.BirthdayParty ) )
 			.Select( b => new { b.Id, Names = b.Players.OrderBy( p => p.Sort ).Select( p => p.Member.FirstName + " " + p.Member.LastName ).ToList() } )
-			.ToDictionaryAsync( b => b.Id, b => string.Join( ", ", b.Names ) );
+			.ToDictionaryAsync( b => b.Id, b => (IReadOnlyList<string>)b.Names );
 		var groups = await db.Bookings.AsNoTracking()
 			.Where( b => b.SiteId == site.Id && b.Date == today && b.Type == BookingType.Pct && b.PctGroup != null )
 			.Select( b => new { b.Id, b.PctGroup!.Name } )
@@ -66,7 +67,7 @@ public static class CourtDisplay
 	}
 
 	/// <returns>The court's day from opening to close: its bookings, open time between them, and "closed" between two open ranges.</returns>
-	private static List<Part> Parts( IEnumerable<PublicBookingView> bookings, List<(int Opens, int Closes)> ranges, Dictionary<int, string> players, Dictionary<int, string> groups )
+	private static List<Part> Parts( IEnumerable<PublicBookingView> bookings, List<(int Opens, int Closes)> ranges, Dictionary<int, IReadOnlyList<string>> players, Dictionary<int, string> groups )
 	{
 		var parts = new List<Part>();
 		var booked = bookings.OrderBy( b => b.Start ).ToList();
@@ -74,7 +75,7 @@ public static class CourtDisplay
 		for ( var k = 0; k < ranges.Count; k++ )
 		{
 			var ( from, to ) = ranges[ k ];
-			if ( k > 0 && ranges[ k - 1 ].Closes < from ) parts.Add( new Part( ranges[ k - 1 ].Closes, from, "closed", "Closed", [], null, null ) );
+			if ( k > 0 && ranges[ k - 1 ].Closes < from ) parts.Add( new Part( ranges[ k - 1 ].Closes, from, "closed", "Closed", [], null, null, [] ) );
 
 			var at = from;
 			foreach ( var b in booked.Where( b => Minutes( b.Start ) < to && Minutes( b.End ) > from ) )
@@ -82,7 +83,7 @@ public static class CourtDisplay
 				var start = Math.Max( Minutes( b.Start ), from );
 				var end = Math.Min( Minutes( b.End ), to );
 				if ( start > at ) parts.Add( Open( at, start ) );
-				parts.Add( new Part( start, end, CourtSchedule.Kind( b.Type ), groups.GetValueOrDefault( b.BookingId ) ?? b.Label, Who( b, players.GetValueOrDefault( b.BookingId ) ), b.Display, b.BookingId ) );
+				parts.Add( new Part( start, end, CourtSchedule.Kind( b.Type ), Title( b, groups.GetValueOrDefault( b.BookingId ) ), b.Reason is { } reason ? [ reason ] : [], b.Display, b.BookingId, players.GetValueOrDefault( b.BookingId ) ?? [] ) );
 				at = Math.Max( at, end );
 			}
 
@@ -91,17 +92,23 @@ public static class CourtDisplay
 
 		return parts;
 
-		static Part Open( int start, int end ) => new( start, end, "open", null, [], null, null );
+		static Part Open( int start, int end ) => new( start, end, "open", null, [], null, null, [] );
 	}
 
-	private static List<string> Who( PublicBookingView b, string? players )
+	/// <returns>None on a reservation, "Private w/John S." on a lesson, the group on a PCT booking, otherwise the booking's label.</returns>
+	private static string? Title( PublicBookingView b, string? group ) => b.Type switch
 	{
-		var who = new List<string>();
-		if ( !string.IsNullOrEmpty( players ) ) who.Add( players );
-		if ( b.Instructor is not null ) who.Add( $"with {b.Instructor}" );
-		if ( b.Reason is not null ) who.Add( b.Reason );
+		BookingType.Reservation => null,
+		BookingType.PrivateLesson => b.Instructor is { } instructor ? $"Private w/{FirstAndInitial( instructor )}" : "Private",
+		BookingType.Pct => group ?? b.Label,
+		_ => b.Label
+	};
 
-		return who;
+	/// <returns>"John S." for "John Smith"; a one-word name as it is.</returns>
+	internal static string FirstAndInitial( string name )
+	{
+		var words = name.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
+		return words.Length < 2 ? name.Trim() : $"{words[ 0 ]} {words[ ^1 ][ 0 ]}.";
 	}
 
 	private static string NextText( SiteHours.Day? next, DateOnly today )
