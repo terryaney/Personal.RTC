@@ -16,14 +16,6 @@ Nothing right now.
 
 ## Later from Claude (in this order)
 
-Notes about Camelot
-
-    <PackageReference Include="Aspose.Words" Version="26.6.0" />
-    <PackageReference Include="Azure.AI.OpenAI" Version="1.0.0-beta.17" />
-
-
-------------
-
 1. Review all data keys and determine which ones to fill in and get as part of permanent (original) import rule.
 
 What decides it: only that hardcoded list plus the keyed rows. Anything else on the dashboard can't be used as a token.

@@ -1,6 +1,6 @@
 namespace Rtc.Import;
 
-/// <summary>What the import adds after the club data, each adding to the next: Programs (the program snapshot and IBM), Members (plus members.csv), Sample (plus sample PCT groups, bookings and staff hours); None adds nothing.</summary>
+/// <summary>What the import adds after the club data, each adding to the next: Programs (the program snapshot, IBM and staff as members), Members (plus members.csv), Sample (plus sample PCT groups, bookings and staff hours); None adds nothing.</summary>
 public enum ImportData { None, Sample, Members, Programs }
 
 public sealed class ImportOptions
@@ -23,7 +23,7 @@ public sealed class ImportOptions
 	/// <summary>The member list (<see cref="Tables.MemberCsvImport"/>); needed when <see cref="Data"/> is Members or Sample.</summary>
 	public string MembersCsvPath { get; set; } = "";
 
-	/// <summary>The site's production settings file, whose <c>Rtc:Staff</c> list is added as members; may be missing.</summary>
+	/// <summary>The site's production settings file, whose <c>Rtc:Staff</c> list is added as members by every <see cref="Data"/> but None; may be missing.</summary>
 	public string StaffSettingsPath { get; set; } = "";
 
 	public bool ImportsPrograms => Data is ImportData.Programs or ImportData.Members or ImportData.Sample;

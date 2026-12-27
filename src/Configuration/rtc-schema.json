@@ -123,7 +123,7 @@
 						},
 						"Data": {
 							"enum": [ "Sample", "Members", "Programs", "None", "Snapshot" ],
-							"description": "What the import adds after the club data: Programs adds the program snapshot and IBM, Members adds members.csv too, Sample adds sample PCT groups and bookings too, None adds nothing. Snapshot imports nothing: it only writes program-snapshot.json from rtc.db."
+							"description": "What the import adds after the club data: Programs adds the program snapshot, IBM and staff as members, Members adds members.csv too, Sample adds sample PCT groups and bookings too, None adds nothing. Snapshot imports nothing: it only writes program-snapshot.json from rtc.db."
 						}
 					}
 				}
