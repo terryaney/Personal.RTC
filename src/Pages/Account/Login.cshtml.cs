@@ -38,7 +38,7 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Rtc
 		}
 
 		var staff = StaffPrincipal.Find( options.CurrentValue, Email );
-		var member = staff is null ? await MemberPrincipal.FindAsync( db, Email, cancellationToken ) : null;
+		var member = staff is null && options.CurrentValue.MemberSignIn ? await MemberPrincipal.FindAsync( db, Email, cancellationToken ) : null;
 		var address = staff?.Email ?? member?.Email?.Trim();
 		var firstName = member?.FirstName ?? staff?.Name.Split( ' ', StringSplitOptions.RemoveEmptyEntries ).FirstOrDefault();
 
@@ -85,7 +85,7 @@ public sealed partial class LoginModel( IOptionsMonitor<RtcOptions> options, Rtc
 		CodeSent = true;
 		var check = Email is null || Code is null ? CodeCheck.Wrong : codes.Check( Email, Code );
 		var staff = StaffPrincipal.Find( options.CurrentValue, Email );
-		var member = staff is null ? await MemberPrincipal.FindAsync( db, Email ) : null;
+		var member = staff is null && options.CurrentValue.MemberSignIn ? await MemberPrincipal.FindAsync( db, Email ) : null;
 
 		if ( check == CodeCheck.Wrong )
 		{

@@ -108,6 +108,11 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <returns>This page for today, in the same site and view; app-relative.</returns>
 	public string TodayPath( string siteCode ) => WeekStrip.Path( siteCode, Today, Today, View );
 
+	public override void OnPageHandlerExecuting( Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext context )
+	{
+		if ( !options.CurrentValue.ShowsCourts( User ) ) context.Result = NotFound();
+	}
+
 	public async Task<IActionResult> OnGetAsync( string site, string? date, string? view )
 	{
 		if ( !await LoadAsync( site, date, view ) ) return NotFound();

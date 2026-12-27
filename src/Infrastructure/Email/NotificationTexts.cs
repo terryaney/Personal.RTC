@@ -71,13 +71,32 @@ public static class NotificationTexts
 	];
 
 	/// <returns>The last details row: Court Availability for the booking's day, worded for what the member may want to do there.</returns>
-	public static NotificationLetter.Detail LinkRow( NotificationKind kind, string href ) => new( "Court Availability", kind switch
+	public static NotificationLetter.Detail LinkRow( NotificationKind kind, string href ) => new( CourtsLabel, kind switch
 	{
 		NotificationKind.ReservationCancelled => "Make New Reservation",
 		_ => "View"
 	}, href );
 
-	private const string LinkOrDesk = "use the Court Availability link above or call the [Site](value) desk";
+	private const string CourtsLabel = "Court Availability";
+
+	private const string UseLink = "use the Court Availability link above or ";
+
+	private const string LinkOrDesk = $"{UseLink}call the [Site](value) desk";
+
+	/// <returns>The wording a member can act on: only the desk's phone while they can't change bookings online.</returns>
+	public static Notification For( RtcOptions options, Notification text ) => options is { CourtAvailability: true, MemberSignIn: true } ? text : new Notification
+	{
+		Kind = text.Kind,
+		Subject = text.Subject,
+		Intro = text.Intro.Replace( UseLink, "", StringComparison.OrdinalIgnoreCase ),
+		Closing = text.Closing?.Replace( UseLink, "", StringComparison.OrdinalIgnoreCase )
+	};
+
+	/// <returns>The details without the Court Availability row while it's turned off, or with it as "View" while members can't sign in to book.</returns>
+	public static IReadOnlyList<NotificationLetter.Detail> For( RtcOptions options, IReadOnlyList<NotificationLetter.Detail> details ) =>
+		!options.CourtAvailability ? [ .. details.Where( d => d.Label != CourtsLabel ) ]
+		: !options.MemberSignIn ? [ .. details.Select( d => d.Label == CourtsLabel ? d with { Value = "View" } : d ) ]
+		: details;
 
 	private const string LessonChange = "If you need to change your lesson, please contact [Instructor](value) or call the [Site](value) desk.";
 

@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Shared;
 
 namespace Rtc.Web.Pages.Home;
 
-public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCache valuesCache ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCache valuesCache, Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> options ) : PageModel
 {
 	/// <param name="ThumbUrl">App-relative, like <paramref name="Url"/>.</param>
 	/// <param name="Focus">The photo's <see cref="MediaFile.Focus"/>.</param>
@@ -71,7 +71,7 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 
 		var bookingsOf = User.MemberId()
 			?? ( User.Identity?.IsAuthenticated == true ? ( await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) )?.Id : null );
-		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), User.MemberId(), bookingsOf );
+		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), User.MemberId(), bookingsOf, options.CurrentValue.ShowsCourts( User ) );
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
 		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
 		var dates = await Events.EventList.LoadAsync( db, snapshot, Request.PathBase, today );

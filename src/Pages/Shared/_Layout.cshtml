@@ -2,6 +2,7 @@
 @using Rtc.Web.Pages.Account
 @inject RtcDbContext Db
 @inject TimeProvider Time
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> Options
 @{
 	var books = User.MakesBookings();
 	var edits = User.EditsContent();
@@ -149,7 +150,7 @@
 							</div>
 						</div>
 					}
-					else
+					else if ( Options.CurrentValue.MemberSignIn )
 					{
 						<a class="rtc-util-signin" href="~/login">Sign In</a>
 					}
@@ -217,7 +218,7 @@
 				}
 				else if ( memberName is null )
 				{
-					<a href="~/login">Sign In</a>
+					<a href="~/login">@( Options.CurrentValue.MemberSignIn ? "Sign In" : "Staff Sign In" )</a>
 				}
 			</div>
 		</div>

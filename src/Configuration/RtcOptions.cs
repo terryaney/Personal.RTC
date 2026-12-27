@@ -13,6 +13,14 @@ public sealed class RtcOptions
 	public List<StaffMember> Staff { get; set; } = [];
 
 	public EmailOptions Email { get; set; } = new EmailOptions();
+
+	/// <summary>False hides open court times and every way to them from everyone but signed-in staff.</summary>
+	public bool CourtAvailability { get; set; } = true;
+
+	/// <summary>False lets only staff sign in, and signs out members already signed in.</summary>
+	public bool MemberSignIn { get; set; } = true;
+
+	public bool ShowsCourts( System.Security.Claims.ClaimsPrincipal user ) => CourtAvailability || user.IsStaff();
 }
 
 public class EmailOptions

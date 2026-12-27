@@ -77,6 +77,7 @@ Most of the public site builds itself from data staff already keep (hours, progr
 
 ## Signing in
 - Staff on the club's staff list, and members with an email in the member list, can sign in; there's no sign-up. If you are both staff and a member with the same email, you sign in as staff and also see your own bookings.
+- The club can turn member sign-in off in the site's settings. Then only staff can sign in, and the only link is **Staff Sign In** in the footer.
 - Only people on the staff list get the staff pages. To add or remove staff, or change what they can do, the list is edited in the site's settings. A person taken off the list is signed out on their next click.
 - Go to **Sign In** at the top or in the footer of any public page (or open any staff page). Enter your email and press send. The page always says "If that address is registered, we sent a code", whether or not you're on the list.
 - Check your email for a 6-digit code and enter it. A code lasts 10 minutes and allows 5 tries; you can ask for a new one with **Send a new code** (up to 5 an hour).
@@ -189,6 +190,7 @@ For front desk staff (the Bookings role) and Admins.
 ## Where things are
 - **Court schedule:** the Courts link for each site (Indoor or Outdoor) opens the **Full Schedule**: courts across the top, half hours down the side, every booking. Signed in, you see every name and can book.
 - **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see players' names; a signed-in member also sees their own name. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
+- **Not ready to show courts online?** The site's settings can hide court availability from everyone but signed-in staff. The Home page then says "Online court availability coming soon." and still lists drop-in classes and their times.
 - **Your name menu** (top right when signed in): **Employee Records** ([Staff Hours](#staff-hours)), Staff Dashboard, Member Directory, each open site's Court Display, Edit for the page you're on, the Outdoor Rain Plan, **Close Now** / **Reopen**, and Sign Out.
 - **Admin areas:** each site's **Seasons & Hours** (open hours and closures), **Booking Details** (rates), **PCT Groups**; and under Club: **Members** and **Reports**.
 

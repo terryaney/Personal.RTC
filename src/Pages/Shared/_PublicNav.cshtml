@@ -1,6 +1,8 @@
 @using Rtc.Web.Pages.Shared
 @model PublicLayout
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> Options
 @{
+	var showsCourts = Options.CurrentValue.ShowsCourts( User );
 	var nav = ViewData[ PublicLayout.NavViewData ] as string;
 
 	string Current( string item ) => nav == item ? "active" : "";
@@ -100,7 +102,10 @@
 			</li>
 			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
 			<li class="nav-item"><a class="nav-link @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
-			<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability@{ ActionsBadge(); }</a></li>
+			@if ( showsCourts )
+			{
+				<li class="nav-item"><a class="nav-link rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability@{ ActionsBadge(); }</a></li>
+			}
 		</ul>
 
 		<div class="dropdown d-xl-none ms-auto rtc-menu">
@@ -123,7 +128,10 @@
 				</li>
 				<li><a class="dropdown-item @Current( PublicLayout.Nav.Pros )" aria-current="@AriaCurrent( PublicLayout.Nav.Pros )" href="~/pros">Our Pros</a></li>
 				<li><a class="dropdown-item @Current( PublicLayout.Nav.Events )" aria-current="@AriaCurrent( PublicLayout.Nav.Events )" href="~/events">Events</a></li>
-				<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability@{ ActionsBadge(); }</a></li>
+				@if ( showsCourts )
+				{
+					<li><a class="dropdown-item rtc-nav-cta @Current( PublicLayout.Nav.Courts )" aria-current="@AriaCurrent( PublicLayout.Nav.Courts )" href="@Url.Content( $"~/courts/{Model.Current.Site.Code}" )"><svg class="rtc-nav-court" aria-hidden="true"><use href="#rtc-i-court" /></svg>Court Availability@{ ActionsBadge(); }</a></li>
+				}
 			</ul>
 		</div>
 	</div>

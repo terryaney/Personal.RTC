@@ -193,7 +193,7 @@ public static class BookingEmails
 
 	/// <summary>Turns holds due by <paramref name="now"/> into Pending <see cref="OutboxEmail"/> rows: each member gets what changed between the booking they last heard of and the booking now, which may be nothing.</summary>
 	/// <param name="all">Releases every hold, due or not, as the app shuts down.</param>
-	public static async Task ReleaseAsync( RtcDbContext db, DateTime now, bool all )
+	public static async Task ReleaseAsync( RtcDbContext db, RtcOptions options, DateTime now, bool all )
 	{
 		// Begins IMMEDIATE on SQLite, so another process releasing at the same time waits and then finds the holds gone.
 		await using var transaction = await db.Database.BeginTransactionAsync();
@@ -217,7 +217,7 @@ public static class BookingEmails
 
 				foreach ( var email in Letters.For( site, hold.ChangedAt, change ).Emails.Where( e => e.To.MemberId == hold.MemberId ) )
 				{
-					var letter = NotificationLetter.Build( texts[ email.Kind ], texts[ NotificationKind.Signature ], email.To.FirstName, N.WithDashboard( email.Values, dashboard ), email.Details );
+					var letter = NotificationLetter.Build( N.For( options, texts[ email.Kind ] ), texts[ NotificationKind.Signature ], email.To.FirstName, N.WithDashboard( email.Values, dashboard ), N.For( options, email.Details ) );
 
 					db.OutboxEmails.Add( new OutboxEmail
 					{

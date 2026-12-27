@@ -1200,6 +1200,14 @@ li:first-child > .rtc-menu-group {
 	opacity: .6;
 }
 
+.rtc-panel .rtc-av-soon {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: .92rem;
+	color: var(--rtc-navy);
+	text-align: center;
+}
+
 .rtc-av .t {
 	white-space: nowrap;
 }

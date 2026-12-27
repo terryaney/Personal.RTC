@@ -3,7 +3,7 @@ namespace Rtc.Web.Pages.Courts;
 /// <summary>The 60-Min and 90-Min Reservations lines: Home's hero and Court Availability (RTC-04).</summary>
 public static class Availability
 {
-	private static readonly int[] Lengths = [ 60, 90 ];
+	public static readonly IReadOnlyList<int> Lengths = [ 60, 90 ];
 
 	/// <param name="Count">How many reservations of the column's length could still start then; never 0.</param>
 	/// <param name="Start">Minutes after midnight.</param>

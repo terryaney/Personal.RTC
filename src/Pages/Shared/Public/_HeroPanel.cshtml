@@ -10,7 +10,17 @@
 		<span class="rtc-site-tag rtc-site-tag--@Model.Code @( Model.IsOpen ? null : "is-closed" )">@Model.Name@( Model.IsOpen ? "" : " · Closed" )</span>
 		<span class="rtc-panel-status">@Model.Status</span>
 	</div>
-	@if ( Model.IsOpen && Model.Columns.All( c => c.Starts.Count == 0 ) )
+	@if ( Model.IsOpen && Model.CourtsHidden )
+	{
+		<div class="rtc-av">
+			@foreach ( var minutes in Rtc.Web.Pages.Courts.Availability.Lengths )
+			{
+				<div class="rtc-av-h">@minutes-Min Reservations</div>
+			}
+			<p class="rtc-av-soon">Online court availability coming soon.</p>
+		</div>
+	}
+	else if ( Model.IsOpen && Model.Columns.All( c => c.Starts.Count == 0 ) )
 	{
 		<p class="rtc-av-none">No reservations left today</p>
 	}

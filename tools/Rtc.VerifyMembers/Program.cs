@@ -111,6 +111,7 @@ try
 		await TypedGuestChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await DropInChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await DropInListingChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await SiteSettingsChecksAsync( address, app.Services );
 		await BookingCsvFeeChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await AutoScheduleChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await ReleaseChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
@@ -133,6 +134,110 @@ static void Check( bool condition, string message )
 	if ( !condition ) throw new InvalidOperationException( message );
 }
 
+static async Task SiteSettingsChecksAsync( string address, IServiceProvider services )
+{
+	using var scope = services.CreateScope();
+	var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
+	var options = services.GetRequiredService<IOptionsMonitor<RtcOptions>>().CurrentValue;
+	Check( options is { CourtAvailability: true, MemberSignIn: true }, "Court Availability and member sign-in are on." );
+
+	var member = new Member { FirstName = "Setting", LastName = "Check", Email = "setting.check@example.test", Memberships = [ new() { SiteId = 1, MembershipDueId = await db.MembershipDues.Where( d => d.SiteId == 1 ).Select( d => d.Id ).FirstAsync(), IsPrimary = true } ] };
+	db.Members.Add( member );
+	var rates = new[] { ( 1, "court-time" ), ( 1, "prime-time" ), ( 2, "court-time" ) }.Select( r => new CourtRate { SiteId = r.Item1, Name = $"Home {r.Item2}", Key = r.Item2, Kind = CourtRateKind.Promotion, HourlyCents = 2400 } ).ToList();
+	db.CourtRates.AddRange( rates );
+	await db.SaveChangesAsync();
+	var drill = await db.SitePrograms.SingleAsync( p => p.Slug == "tuesday-drill" );
+	var dropIn = await BookingSave.SaveAsync( db, Mail.Outbox, await db.Sites.SingleAsync( s => s.Id == 1 ), new BookingSave.Input( "2026-12-02", 1050, 1140, "Program", [ new( 1050, [ 1 ] ) ], [], false, null, null, null, null, null, true, ProgramId: drill.Id ), "admin", new DateTime( 2026, 12, 1, 12, 0, 0 ), true );
+	Check( dropIn.Saved != null, "Reserve a drop-in for Home: " + dropIn.Problem?.Message );
+	using var visitor = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+	visitor.DefaultRequestHeaders.Add( "X-Verify-Role", "Anonymous" );
+	using var staff = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false } ) { BaseAddress = new Uri( address ) };
+	staff.DefaultRequestHeaders.Add( "X-Verify-Role", "Content" );
+	const string soon = "Online court availability coming soon.";
+
+	async Task CourtsAsync( bool on )
+	{
+		foreach ( var path in new[] { "/courts/indoor", "/courts/indoor/schedule", "/courts/outdoor", "/courts/indoor?handler=Refresh", "/courts/indoor?handler=Dialog", "/courts/indoor?handler=Members&q=ch" } )
+		{
+			using var response = await visitor.GetAsync( path );
+			Check( response.StatusCode == HttpStatusCode.NotFound != on, $"Court availability {( on ? "on" : "off" )}: a visitor's {path} gives {response.StatusCode}." );
+		}
+		foreach ( var path in new[] { "/", "/indoor", "/outdoor", "/pros", "/login" } )
+		{
+			var html = await visitor.GetStringAsync( path );
+			Check( html.Contains( "/courts/" ) == on, $"Court availability {( on ? "on" : "off" )}: {path} {( on ? "links" : "has no link" )} to the courts page." );
+			if ( path != "/login" ) Check( ( await staff.GetStringAsync( path ) ).Contains( "/courts/" ), $"Staff see the courts links on {path}." );
+		}
+		var home = await visitor.GetStringAsync( "/" );
+		Check( home.Contains( soon ) != on && home.Contains( "60-Min Reservations" ) && home.Contains( "90-Min Reservations" ), "Home says availability is coming soon only while it's off, under the same headings." );
+		Check( !on || home.Contains( "available </span>" ) && ( home.Contains( "spots filled" ) || home.Contains( "signed up" ) ), "Home shows open times and drop-in spots while availability is on." );
+		Check( on || !home.Contains( "available </span>" ) && !home.Contains( "available until close" ) && !home.Contains( "spots filled" ) && !home.Contains( "signed up" ) && !home.Contains( "data-attend=" ) && home.Contains( "Upcoming Drop Ins" ), "Home lists drop-ins but shows no open times, spots or attend buttons while availability is off." );
+		Check( !( await staff.GetStringAsync( "/" ) ).Contains( soon ), "Staff see the real lines on Home." );
+		using var page = await staff.GetAsync( "/courts/indoor" );
+		Check( page.IsSuccessStatusCode, "Staff open Court Availability." );
+
+		var lost = await Rtc.Web.Pages.Errors.PageNotFound.LoadAsync( db, new FixedTime(), "/court-booking", options.ShowsCourts( new ClaimsPrincipal( new ClaimsIdentity() ) ) );
+		Check( lost.CourtsPath is null != on && lost.Guesses.Any( g => g.Name == "Court Availability" ) == on, "The 404 page offers Court Availability only while it's on." );
+	}
+
+	async Task<bool> CodeSentAsync()
+	{
+		var before = Mail.Sent.Count;
+		var token = Regex.Match( await visitor.GetStringAsync( "/login" ), "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"" );
+		using var response = await visitor.PostAsync( "/login?handler=Send", new FormUrlEncodedContent( new Dictionary<string, string> { ["__RequestVerificationToken"] = WebUtility.HtmlDecode( token.Groups[1].Value ), ["Email"] = member.Email! } ) );
+		Check( response.IsSuccessStatusCode && ( await response.Content.ReadAsStringAsync() ).Contains( "is registered, we sent it" ), "Sign In answers the same whether or not a code was sent." );
+		return Mail.Sent.Skip( before ).Contains( member.Email! );
+	}
+
+	async Task<bool> StaysSignedInAsync()
+	{
+		using var request = services.CreateScope();
+		var http = new DefaultHttpContext { RequestServices = request.ServiceProvider };
+		const string cookies = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
+		var scheme = ( await request.ServiceProvider.GetRequiredService<IAuthenticationSchemeProvider>().GetSchemeAsync( cookies ) )!;
+		var context = new Microsoft.AspNetCore.Authentication.Cookies.CookieValidatePrincipalContext( http, scheme, new(), new AuthenticationTicket( MemberPrincipal.Create( member ), cookies ) );
+		await StaffPrincipal.ValidateAsync( context );
+		return context.Principal is not null;
+	}
+
+	bool TopLink( string html ) => html.Contains( "rtc-util-signin" );
+	var confirmed = NotificationTexts.Defaults().Single( n => n.Kind == NotificationKind.ReservationConfirmed );
+	var cancelledRow = new[] { NotificationTexts.LinkRow( NotificationKind.ReservationCancelled, "~/courts/indoor" ) };
+
+	try
+	{
+		await CourtsAsync( true );
+		var page = await visitor.GetStringAsync( "/" );
+		Check( TopLink( page ) && !page.Contains( "Staff Sign In" ), "Sign In shows in the top bar and footer while members can sign in." );
+		Check( await CodeSentAsync() && await StaysSignedInAsync(), "A member gets a code and stays signed in." );
+		Check( NotificationTexts.For( options, confirmed ).Closing!.Contains( "link above" ) && NotificationTexts.For( options, cancelledRow ).Single().Value == "Make New Reservation", "Member emails point to Court Availability." );
+
+		options.CourtAvailability = false;
+		await CourtsAsync( false );
+		Check( NotificationTexts.For( options, confirmed ).Closing == "If you need to change your reservation, call the [Site](value) desk." && NotificationTexts.For( options, cancelledRow ).Count == 0, "Member emails drop Court Availability and keep the desk's phone." );
+
+		options.CourtAvailability = true;
+		options.MemberSignIn = false;
+		page = await visitor.GetStringAsync( "/" );
+		Check( !TopLink( page ) && page.Contains( "Staff Sign In" ), "Only the footer's Staff Sign In shows while members can't sign in." );
+		Check( !await CodeSentAsync() && !await StaysSignedInAsync(), "A member gets no code and is signed out." );
+		Check( !NotificationTexts.For( options, confirmed ).Closing!.Contains( "link above" ) && NotificationTexts.For( options, cancelledRow ).Single().Value == "View", "Member emails link to the page only to view it." );
+	}
+	finally
+	{
+		options.CourtAvailability = options.MemberSignIn = true;
+	}
+
+	db.ChangeTracker.Clear();
+	db.AuditExempt = true;
+	db.Bookings.RemoveRange( await db.Bookings.Where( b => b.SiteProgramId == drill.Id && b.Date == new DateOnly( 2026, 12, 2 ) ).ToListAsync() );
+	db.CourtRates.RemoveRange( rates );
+	db.Memberships.RemoveRange( await db.Memberships.Where( m => m.MemberId == member.Id ).ToListAsync() );
+	db.Members.Remove( await db.Members.SingleAsync( m => m.Id == member.Id ) );
+	await db.SaveChangesAsync();
+	db.AuditExempt = false;
+	Console.WriteLine( "PASS: Court Availability and member sign-in settings, on and off." );
+}
 static async Task StaffHoursChecksAsync( string address, RtcDbContext db )
 {
 	await DeskLogChecksAsync( address, db );
@@ -2949,12 +3054,16 @@ sealed class FixedTime : TimeProvider
 static class Mail
 {
 	public static EmailOutbox Outbox { get; set; } = null!;
+	public static List<string> Sent { get; } = [];
 }
 
 sealed class NoEmail : IEmailSender
 {
-	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken, string? bcc = null, string? html = null, string? toName = null ) =>
-		Task.CompletedTask;
+	public Task SendAsync( string to, string subject, string body, CancellationToken cancellationToken, string? bcc = null, string? html = null, string? toName = null )
+	{
+		Mail.Sent.Add( to );
+		return Task.CompletedTask;
+	}
 }
 
 sealed class VerificationAuth( IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder ) : AuthenticationHandler<AuthenticationSchemeOptions>( options, logger, encoder )

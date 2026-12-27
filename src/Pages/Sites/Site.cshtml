@@ -1,5 +1,6 @@
 @page "/{site:adminsite}"
 @model Rtc.Web.Pages.Sites.SiteModel
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> Options
 @using Rtc.Web.Pages.Shared
 @{
 	var site = Model.Site;
@@ -78,7 +79,7 @@
 						{
 							<a class="rtc-phone-lg" href="@site.PhoneHref">@site.Phone</a>
 						}
-						@if ( Model.Today.CourtsPath is not null )
+						@if ( Model.Today.CourtsPath is not null && Options.CurrentValue.ShowsCourts( User ) )
 						{
 							<p class="mt-2 mb-0"><a class="rtc-action" href="@Url.Content( Model.Today.CourtsPath )">See Court Availability</a></p>
 						}

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Rtc.Web.Pages.Errors;
 
 [IgnoreAntiforgeryToken]
-public sealed class StatusModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class StatusModel( RtcDbContext db, TimeProvider time, Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> options ) : PageModel
 {
 	public PageNotFound.View? Missing { get; private set; }
 
@@ -26,7 +26,7 @@ public sealed class StatusModel( RtcDbContext db, TimeProvider time ) : PageMode
 		switch ( code )
 		{
 			case StatusCodes.Status404NotFound:
-				Missing = await PageNotFound.LoadAsync( db, time, original is null ? ( Request.PathBase + Request.Path ).ToString() : original.OriginalPathBase + original.OriginalPath );
+				Missing = await PageNotFound.LoadAsync( db, time, original is null ? ( Request.PathBase + Request.Path ).ToString() : original.OriginalPathBase + original.OriginalPath, options.CurrentValue.ShowsCourts( User ) );
 				break;
 
 			case StatusCodes.Status403Forbidden:

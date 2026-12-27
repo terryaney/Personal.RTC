@@ -15,6 +15,7 @@ The full decision record is in [Implemented/RTC-03-Staff-Login-and-Content-Admin
 - **Members** sign in with the email the member directory has for them (`Pages/Account/Services/MemberPrincipal.cs`): an unmerged member with a membership at either site; when several share the email, the oldest record (revisit with the real member file). Their cookie carries the member id (`rtc:member`) and no roles; it is signed out when the member is merged, loses every membership or changes email, and picks up a changed name. What members can do is in RTC-04 "Member reservations".
 - **Staff first:** sign-in looks in the staff list before the directory, so a person who is both (one email) signs in as staff. The site runs on their staff roles, menus included, and adds only My Bookings for their member record.
 - **Member menu:** the top bar's name menu for a member holds the name, "(Member)", the email and Sign Out.
+- **Member sign-in setting** (Terry, 2026-12-27): `Rtc:MemberSignIn` in appsettings, on when missing. Off: only the staff list can sign in, members already signed in are signed out on their next page, the top bar has no **Sign In**, and the footer's link reads **Staff Sign In**. The sign-in page keeps its wording and still never says who is registered. Changes apply without a restart.
 
 ## Login with an emailed code
 Code: `Pages/Account/Login.cshtml(.cs)`, `Pages/Account/Services/SignInCodes.cs`, the auth setup in `Infrastructure/RtcServiceCollectionExtensions.cs`.

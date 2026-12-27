@@ -6,7 +6,7 @@ using Rtc.Web.Pages.Courts;
 
 namespace Rtc.Web.Pages.Admin.Reports;
 
-public sealed class EmailsModel( RtcDbContext db, EmailOutbox outbox, TimeProvider time ) : PageModel
+public sealed class EmailsModel( RtcDbContext db, EmailOutbox outbox, TimeProvider time, Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> options ) : PageModel
 {
 	public const string Title = "Booking Emails";
 	public const int PageSize = 25;
@@ -113,7 +113,7 @@ public sealed class EmailsModel( RtcDbContext db, EmailOutbox outbox, TimeProvid
 		var now = ClubTime.Now( time );
 		hold.HoldUntil = now;
 		await db.SaveChangesAsync();
-		await BookingEmails.ReleaseAsync( db, now, all: false );
+		await BookingEmails.ReleaseAsync( db, options.CurrentValue, now, all: false );
 		outbox.Wake();
 		TempData[ "Message" ] = "Sending now. If nothing changed overall, no email is sent.";
 

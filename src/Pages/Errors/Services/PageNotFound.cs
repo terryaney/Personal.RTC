@@ -19,8 +19,8 @@ public static partial class PageNotFound
 	/// <param name="RequestedPath">The path asked for, with the path base.</param>
 	/// <param name="ProgramsLabel">"Indoor Programs", for the current season's site.</param>
 	/// <param name="Sites">Indoor, then Outdoor.</param>
-	/// <param name="CourtsPath">The current season's site's Court Availability, app-relative.</param>
-	public sealed record View( string RequestedPath, IReadOnlyList<Guess> Guesses, string ProgramsLabel, IReadOnlyList<PublicLayout.SiteInfo> Sites, string CourtsPath );
+	/// <param name="CourtsPath">The current season's site's Court Availability, app-relative; null when it's turned off for this visitor.</param>
+	public sealed record View( string RequestedPath, IReadOnlyList<Guess> Guesses, string ProgramsLabel, IReadOnlyList<PublicLayout.SiteInfo> Sites, string? CourtsPath );
 
 	private static readonly HashSet<string> Ignored = [ .. new[] { "rtc", "aspx", "html", "htm", "php", "www", "default", "index", "page", "the", "and", "for", "tennis", "program", "site" }.Select( Stem ) ];
 
@@ -43,12 +43,12 @@ public static partial class PageNotFound
 
 	private static readonly string[] SiteTopics = [ "contact", "hours", "direction", "location", "about", "member", "membership", "dues", "fee", "rate", "price" ];
 
-	public static async Task<View> LoadAsync( RtcDbContext db, TimeProvider time, string requestedPath )
+	public static async Task<View> LoadAsync( RtcDbContext db, TimeProvider time, string requestedPath, bool courts = true )
 	{
 		var sites = await db.Sites.AsNoTracking().OrderBy( s => s.Id ).ToListAsync();
 		var currentCode = await CurrentSeason.TodayAsync( db, sites, ClubTime.Today( time ) );
 		var current = sites.Single( s => s.Code == currentCode );
-		var courtsPath = HomeHero.CourtsPath( currentCode );
+		var courtsPath = courts ? HomeHero.CourtsPath( currentCode ) : null;
 
 		var programs = await db.SitePrograms.AsNoTracking()
 			.Where( p => p.Active && !p.IsDeleted && !p.Hidden )
@@ -87,7 +87,8 @@ public static partial class PageNotFound
 
 		foreach ( var (_, page) in PageTopics.Where( t => t.Words.Any( w => words.Contains( Stem( w ) ) ) ) )
 		{
-			Add( page.Path == CourtsGuess ? page with { Path = courtsPath } : page );
+			if ( page.Path != CourtsGuess ) Add( page );
+			else if ( courtsPath is not null ) Add( page with { Path = courtsPath } );
 		}
 
 		foreach ( var site in sites )

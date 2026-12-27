@@ -22,21 +22,25 @@ public static class HomeHero
 	/// <param name="OffSeason">Closed for the season: Home leaves the panel out.</param>
 	/// <param name="DropIns">Upcoming Drop Ins under the lines, or Today's Drop Ins for staff; null when the site is out of season.</param>
 	/// <param name="Mine">A signed-in member's upcoming bookings at the site; empty for anyone else.</param>
-	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string? Address, IReadOnlyList<string> Sessions, bool OffSeason = false, UpcomingDropIns.View? DropIns = null, IReadOnlyList<MemberBookings.Mine>? Mine = null );
+	/// <param name="CourtsHidden">Court availability is turned off for this visitor: the lines say it's coming soon.</param>
+	public sealed record Panel( string Code, string Name, bool IsOpen, string? Phone, string? PhoneHref, string? MapUrl, string Status, IReadOnlyList<Availability.Column> Columns, string? CourtsPath, DateOnly? CourtsFrom, string? Address, IReadOnlyList<string> Sessions, bool OffSeason = false, UpcomingDropIns.View? DropIns = null, IReadOnlyList<MemberBookings.Mine>? Mine = null, bool CourtsHidden = false );
 
 	/// <param name="PhotoUrl">App-relative; null when the site's Hero Photos list is empty.</param>
-	/// <param name="CourtsPath">The current season site's courts page, for the hero's button.</param>
+	/// <param name="CourtsPath">The current season site's courts page, for the hero's button; null when court availability is turned off for this visitor.</param>
 	/// <param name="PhotoFocus">The photo's <see cref="MediaFile.Focus"/>.</param>
 	/// <param name="StaffActions">Staff who make bookings: today's Staff Actions Needed rows at the current season's site, for the button's badge; null for anyone else.</param>
-	public sealed record View( string? PhotoUrl, string CourtsPath, IReadOnlyList<Panel> Panels, int? PhotoFocus = null, int? StaffActions = null );
+	public sealed record View( string? PhotoUrl, string? CourtsPath, IReadOnlyList<Panel> Panels, int? PhotoFocus = null, int? StaffActions = null );
 
 	/// <param name="sites">The current season's site first.</param>
 	/// <param name="hours">Covering today to <see cref="LookAheadDays"/> ahead.</param>
 	/// <param name="staff">Signed in with the Bookings policy: drop-ins offer Record Who Showed Up.</param>
 	/// <param name="memberId">A signed-in member (not staff): drop-ins offer I Am Coming or I Have to Cancel; null for anyone else.</param>
 	/// <param name="bookingsOf">Whose My Bookings the panels list: a signed-in member, or staff who are also members; null lists none.</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null, int? bookingsOf = null )
+	/// <param name="courts">False when court availability is turned off for this visitor (<see cref="RtcOptions.ShowsCourts"/>).</param>
+	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null, int? bookingsOf = null, bool courts = true )
 	{
+		if ( !courts ) memberId = bookingsOf = null;
+
 		var today = DateOnly.FromDateTime( now );
 		var current = sites[ 0 ];
 
@@ -54,7 +58,7 @@ public static class HomeHero
 			var day = hours.For( site.Id, today );
 			var reopens = day.IsOpen ? today : NextOpen( hours, site.Id, today );
 			var courtsFrom = reopens?.AddDays( -CourtsLeadDays );
-			var courtDay = day.IsOpen ? await CourtDay.LoadAsync( db, site, today ) : null;
+			var courtDay = courts && day.IsOpen ? await CourtDay.LoadAsync( db, site, today ) : null;
 
 			panels.Add( new Panel(
 				site.Code,
@@ -65,19 +69,20 @@ public static class HomeHero
 				site.MapUrl,
 				Status( day, reopens is { } date ? hours.For( site.Id, date ) : null, today ),
 				courtDay is null ? [] : Availability.Columns( courtDay, TimeOnly.FromDateTime( now ) ),
-				courtsFrom <= today ? CourtsPath( site.Code ) : null,
-				courtsFrom > today ? courtsFrom : null,
+				courts && courtsFrom <= today ? CourtsPath( site.Code ) : null,
+				courts && courtsFrom > today ? courtsFrom : null,
 				site.Address?.Split( '\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries ).FirstOrDefault(),
 				Sessions( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
 				!day.InSeason,
-				day.InSeason ? await DropInsAsync( db, site, now, staff, memberId ) : null,
-				bookingsOf is { } member && day.InSeason ? await MemberBookings.MineAsync( db, [ site ], site.Id, member, now ) : null
+				day.InSeason ? await DropInsAsync( db, site, now, staff, memberId, courts ) : null,
+				bookingsOf is { } member && day.InSeason ? await MemberBookings.MineAsync( db, [ site ], site.Id, member, now ) : null,
+				!courts
 			) );
 		}
 
 		return new View(
 			photo is null ? null : $"~/{photo.FilePath}",
-			CourtsPath( current.Code ),
+			courts ? CourtsPath( current.Code ) : null,
 			panels,
 			photo?.Focus,
 			staff ? await PaymentNeeded.StaffActionsAsync( db, current.Id, today ) : null
@@ -86,13 +91,15 @@ public static class HomeHero
 
 	public static string CourtsPath( string siteCode ) => $"~/courts/{siteCode}";
 
-	private static async Task<UpcomingDropIns.View> DropInsAsync( RtcDbContext db, Site site, DateTime now, bool staff, int? memberId )
+	private static async Task<UpcomingDropIns.View> DropInsAsync( RtcDbContext db, Site site, DateTime now, bool staff, int? memberId, bool courts )
 	{
 		if ( staff ) return await UpcomingDropIns.TodayAsync( db, site, now );
 
 		var member = memberId is { } id ? await MemberBookings.StatusAsync( db, site, id, now ) : null;
 
-		return await UpcomingDropIns.UpcomingAsync( db, site, now, member, member is null ? PublicLayout.PhoneHref( site.Phone ) : null );
+		var view = await UpcomingDropIns.UpcomingAsync( db, site, now, member, member is null ? PublicLayout.PhoneHref( site.Phone ) : null );
+
+		return courts ? view : view with { Items = [ .. view.Items.Select( i => i with { Spots = "" } ) ] };
 	}
 
 	public static DateOnly? NextOpen( SiteHours hours, int siteId, DateOnly today )

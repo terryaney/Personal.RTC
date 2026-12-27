@@ -8,7 +8,7 @@ using static Rtc.Web.Pages.Admin.Forms.FormValues;
 
 namespace Rtc.Web.Pages.Admin.Notifications;
 
-public sealed class EditModel( RtcDbContext db ) : PageModel
+public sealed class EditModel( RtcDbContext db, Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> options ) : PageModel
 {
 	public sealed class NotificationInput
 	{
@@ -117,7 +117,7 @@ public sealed class EditModel( RtcDbContext db ) : PageModel
 		var text = new Notification { Kind = Kind, Subject = Input.Subject ?? "", Intro = Input.Intro ?? "", Closing = Input.Closing };
 		var signature = IsSignature ? text : texts[ NotificationKind.Signature ];
 		var details = IsSignature ? Info.Sample : [ .. Info.Sample, NotificationTexts.LinkRow( Kind, Url.Content( "~/courts/indoor" ) ) ];
-		var letter = NotificationLetter.Build( text, signature, "Morgan", values, details );
+		var letter = NotificationLetter.Build( NotificationTexts.For( options.CurrentValue, text ), signature, "Morgan", values, NotificationTexts.For( options.CurrentValue, details ) );
 
 		var problems = UnknownInSubject().Select( name => new StaffText.Problem( $"Unknown value in the subject: {name}", true ) )
 			.Concat( NotificationLetter.Render( Input.Intro, values, preview: true ).Problems )

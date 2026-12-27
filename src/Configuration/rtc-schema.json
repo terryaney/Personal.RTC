@@ -15,6 +15,16 @@
 							"type": "string",
 							"description": "Folder holding rtc.db, media/, keys/ and logs/. Kept outside the deploy folder. Required: startup fails when empty."
 						},
+						"CourtAvailability": {
+							"type": "boolean",
+							"default": true,
+							"description": "False hides Court Availability, open court times, drop-in spots and the links to them from everyone but signed-in staff."
+						},
+						"MemberSignIn": {
+							"type": "boolean",
+							"default": true,
+							"description": "False lets only staff sign in, and signs out members already signed in."
+						},
 						"Email": {
 							"type": "object",
 							"additionalProperties": false,

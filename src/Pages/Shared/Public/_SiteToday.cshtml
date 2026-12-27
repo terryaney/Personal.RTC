@@ -1,4 +1,5 @@
 @model Rtc.Web.Pages.Sites.SiteToday.View
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> Options
 <div class="rtc-today">
 	@if ( Model.IsOpen )
 	{
@@ -8,7 +9,7 @@
 	{
 		<span class="rtc-today-status">@Model.Status</span>
 	}
-	@if ( Model.CourtsPath is not null )
+	@if ( Model.CourtsPath is not null && Options.CurrentValue.ShowsCourts( User ) )
 	{
 		<a class="rtc-action" href="@Url.Content( Model.CourtsPath )">See Court Availability</a>
 	}

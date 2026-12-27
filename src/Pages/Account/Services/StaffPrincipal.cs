@@ -34,6 +34,13 @@ public static class StaffPrincipal
 
 		if ( principal?.MemberId() is { } memberId )
 		{
+			if ( !options.MemberSignIn )
+			{
+				context.RejectPrincipal();
+				await context.HttpContext.SignOutAsync( CookieAuthenticationDefaults.AuthenticationScheme );
+				return;
+			}
+
 			await MemberPrincipal.ValidateAsync( context, memberId );
 			return;
 		}

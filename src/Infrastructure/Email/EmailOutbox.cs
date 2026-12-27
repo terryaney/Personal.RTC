@@ -4,7 +4,7 @@ using Rtc.Web.Pages.Courts;
 namespace Rtc.Web.Infrastructure;
 
 /// <summary>Sends booking emails from the database: releases due <see cref="EmailHold"/> rows into <see cref="OutboxEmail"/> rows, then sends each Pending one, so nothing is lost when the app restarts.</summary>
-public sealed class EmailOutbox( IServiceScopeFactory scopes, SmtpEmailSender smtp, IHttpContextAccessor http, TimeProvider time, ILogger<EmailOutbox> logger ) : BackgroundService
+public sealed class EmailOutbox( IServiceScopeFactory scopes, SmtpEmailSender smtp, IHttpContextAccessor http, TimeProvider time, Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> options, ILogger<EmailOutbox> logger ) : BackgroundService
 {
 	public const int MaxAttempts = 2;
 
@@ -74,7 +74,7 @@ public sealed class EmailOutbox( IServiceScopeFactory scopes, SmtpEmailSender sm
 		var db = scope.ServiceProvider.GetRequiredService<RtcDbContext>();
 		var now = ClubTime.Now( time );
 
-		await BookingEmails.ReleaseAsync( db, now, all );
+		await BookingEmails.ReleaseAsync( db, options.CurrentValue, now, all );
 
 		var due = await db.OutboxEmails.Where( e => e.Status == OutboxStatus.Pending && e.NextTry <= now ).OrderBy( e => e.Id ).Select( e => e.Id ).ToListAsync( cancellationToken );
 		foreach ( var id in due ) await SendAsync( db, id, cancellationToken );

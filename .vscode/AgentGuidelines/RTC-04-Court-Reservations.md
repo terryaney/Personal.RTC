@@ -6,6 +6,10 @@ Staff-facing explanations are in [../Documentation/How-It-Works.md](../Documenta
 
 ## Scope
 - This site is the system of record for court bookings. **Staff** (Bookings or Admin role) create and manage every booking; **signed-in members** book their own reservations and join drop-in classes at sites where they hold a membership (Member reservations); **the public** sees availability only. No online payment.
+- **Court availability setting** (Terry, 2026-12-27): `Rtc:CourtAvailability` in appsettings, on when missing; changes apply without a restart. Any signed-in staff see everything as before (`RtcOptions.ShowsCourts`). Off, for everyone else:
+  - `/courts/...` and its handlers are 404; the nav, Home, site page and 404 page links to it are gone.
+  - Home's hero keeps the 60-Min and 90-Min Reservations headings over "Online court availability coming soon.", and Upcoming Drop Ins keeps classes, times and Call to Attend, without spots or I Am Coming / I Have to Cancel. My Bookings is hidden.
+  - Member emails drop the Court Availability row and "use the Court Availability link above or". With only `Rtc:MemberSignIn` off, the row stays as "View" and that phrase is dropped, since a member can't change a booking online (`NotificationTexts.For`).
 - **Indoor:** 6 courts. **Outdoor (Kutzky Park):** 14 courts, numbered 1-14, no tiers. Both book in 30-minute slots. No 15-minute grid and no 45- or 75-minute lengths.
 - Bookable hours come only from site hours (below). All times are local (America/Chicago); daylight-saving days are handled by slot index.
 

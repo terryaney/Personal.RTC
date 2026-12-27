@@ -50,7 +50,10 @@
 		<div class="rtc-hero-more">
 			<p>Six indoor courts all year and fourteen outdoor courts every summer, with lessons, leagues and open play for ages 4 to 90.</p>
 			<div class="d-flex flex-wrap gap-2 mt-3">
-				<a class="btn btn-court rtc-hero-courts" href="@Url.Content( Model.Hero.CourtsPath )"><text>See Court Availability</text>@if ( Model.Hero.StaffActions is { } n ) {<span class="badge rounded-pill text-bg-danger rtc-nav-badge" data-staff-actions title="Staff actions needed today" hidden="@( n == 0 )"><span data-staff-actions-count>@n</span><span class="visually-hidden"> staff actions needed today</span></span>}</a>
+				@if ( Model.Hero.CourtsPath is { } courtsPath )
+				{
+					<a class="btn btn-court rtc-hero-courts" href="@Url.Content( courtsPath )"><text>See Court Availability</text>@if ( Model.Hero.StaffActions is { } n ) {<span class="badge rounded-pill text-bg-danger rtc-nav-badge" data-staff-actions title="Staff actions needed today" hidden="@( n == 0 )"><span data-staff-actions-count>@n</span><span class="visually-hidden"> staff actions needed today</span></span>}</a>
+				}
 				<a class="btn btn-court-ghost" href="#find-a-program">Find a Program</a>
 			</div>
 		</div>

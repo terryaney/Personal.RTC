@@ -3,6 +3,7 @@
 @using Rtc.Web.Pages.Admin
 @inject RtcDbContext Db
 @inject TimeProvider Time
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> SiteOptions
 @using Rtc.Web.Pages.Account
 @{
 	var isAdmin = Rtc.Web.Configuration.StaffPolicies.EditsContent( User );
@@ -209,8 +210,11 @@
 		<div class="container">
 			<span class="admin-footer-links">
 				<a href="~/">@Rtc.Web.Pages.Shared.PublicLayout.ClubName</a>
-				<span class="admin-footer-sep" aria-hidden="true">&middot;</span>
-				<a href="@Url.Content( $"~/courts/{courtsSite}" )">Court Availability</a>
+				@if ( SiteOptions.CurrentValue.ShowsCourts( User ) )
+				{
+					<span class="admin-footer-sep" aria-hidden="true">&middot;</span>
+					<a href="@Url.Content( $"~/courts/{courtsSite}" )">Court Availability</a>
+				}
 				@if ( User.MakesBookings() )
 				{
 					<span class="admin-footer-sep" aria-hidden="true">&middot;</span>
