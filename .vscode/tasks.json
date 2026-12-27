@@ -29,7 +29,7 @@
       "description": "Which data folder to import into (rtc.db and media there are replaced).",
       "options": [
         { "label": "Local", "value": "C:\\BTR.Databases\\RTC" },
-        { "label": "Deployment", "value": "C:\\BTR.Databases\\RTC.Deploy" }
+        { "label": "Deployment", "value": "C:\\BTR\\OpenSource\\RTC\\deploy\\dist\\data" }
       ],
       "default": "C:\\BTR.Databases\\RTC"
     }
@@ -79,14 +79,14 @@
     },
     {
       "label": "publish RTC",
-      "detail": "Publish Release to deploy\\dist (cleared first) for copying to the server.",
+      "detail": "Publish Release to deploy\\dist\\site (cleared first) for copying to the server.",
       "type": "process",
       "command": "pwsh",
       "args": [
         "-NoProfile",
         "-NonInteractive",
         "-Command",
-        "$dist = '${workspaceFolder}\\deploy\\dist'; if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }; dotnet publish '${workspaceFolder}\\src\\Rtc.Web.csproj' -c Release -o $dist /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary; exit $LASTEXITCODE"
+        "$dist = '${workspaceFolder}\\deploy\\dist\\site'; if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }; dotnet publish '${workspaceFolder}\\src\\Rtc.Web.csproj' -c Release -o $dist /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary; exit $LASTEXITCODE"
       ],
       "presentation": {
         "clear": true,
