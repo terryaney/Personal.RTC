@@ -1,0 +1,66 @@
+@page "/admin/employees/teaching"
+@model Rtc.Web.Pages.Admin.Employees.TeachingModel
+@{
+	ViewData[ "Title" ] = TeachingModel.Title;
+}
+@section Head {
+	<partial name="/Pages/Admin/Employees/_LogStyles.cshtml" model="768" />
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+	<button type="button" class="btn btn-primary" data-classes-taught>+ Add Teaching</button>
+	<button type="button" class="btn btn-outline-primary" data-log-add>+ Other Teaching</button>
+</div>
+
+<div class="admin-table-card" data-log-grid data-log-save="@Url.Page( TeachingModel.PageName, "Save" )" data-log-first-page="@Url.Page( TeachingModel.PageName )" data-log-columns="6">
+	<table class="admin-table admin-log-teaching">
+		<thead>
+			<tr>
+				<th scope="col">Date</th>
+				<th scope="col">Time</th>
+				<th scope="col">Class</th>
+				<th scope="col" class="admin-log-num">Minutes</th>
+				<th scope="col">Note</th>
+				<th scope="col" class="text-center">Processed</th>
+			</tr>
+		</thead>
+		<tbody data-log-rows>
+			@foreach ( var entry in Model.Entries )
+			{
+				var locked = entry.ProcessedAt is not null;
+				var date = entry.Date.ToString( "ddd, MMM d, yyyy" );
+				<tr data-log-row="@entry.Id" data-log-values="@TeachingModel.Values( entry )" data-log-kind="@( entry.Kind == TeachingKind.Other ? "other" : "class" )">
+					<td>
+						<div class="admin-cell-sort">
+							@if ( locked )
+							{
+								<span class="btn admin-row-menu-btn invisible" aria-hidden="true"><svg><use href="#admin-i-more" /></svg></span>
+								<span><span class="text-nowrap">@date</span><span class="admin-log-card">@TeachingLog.Card( entry )</span></span>
+							}
+							else
+							{
+								<partial name="_RowMenu" model="Model.Menu( entry )" />
+								<span><a href="#edit" class="admin-row-link text-nowrap" data-log-from="date">@date</a><span class="admin-log-card">@TeachingLog.Card( entry )</span></span>
+							}
+						</div>
+					</td>
+					<td data-label="Time" data-log-from="start">@SiteHours.Clock( entry.Start )</td>
+					<td data-label="Class"><div data-log-from="class">@TeachingLog.Title( entry )@if ( entry.Players is not null || entry.Courts is not null ) {<small class="admin-log-sub">@( entry.Players is null ? null : $"for {entry.Players} · " )@entry.Courts</small>}</div></td>
+					<td data-label="Minutes" class="admin-log-num">@entry.Minutes@if ( entry.Minutes < entry.ClassMinutes ) {<small class="admin-log-sub">of @entry.ClassMinutes</small>}</td>
+					<td data-label="Note" class="admin-log-note">@entry.Note</td>
+					<td data-label="Processed" class="admin-log-state"><partial name="_Processed" model="locked" /></td>
+				</tr>
+			}
+			@if ( Model.Entries.Count == 0 )
+			{
+				<tr data-log-empty><td colspan="6" class="text-body-secondary py-4">Nothing logged yet.</td></tr>
+			}
+		</tbody>
+	</table>
+</div>
+<partial name="_ListPaging" model="Model.Paging" />
+
+<form data-guard="clean" data-log-guard hidden>@Html.AntiForgeryToken()</form>
+<partial name="/Pages/Admin/Employees/_TeachingEditor.cshtml" model="@( new Rtc.Web.Pages.Admin.Employees.LogEditor( Model.Today ) )" />
+
+<partial name="_ClassesTaughtDialog" model="true" />

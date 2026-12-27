@@ -11,5 +11,8 @@ public static class ClubTime
 
 	public static DateOnly Today( TimeProvider time ) => DateOnly.FromDateTime( Now( time ) );
 
+	/// <returns>The Monday that starts the date's week.</returns>
+	public static DateOnly Monday( DateOnly date ) => date.AddDays( -( ( (int)date.DayOfWeek + 6 ) % 7 ) );
+
 	public static DateTimeOffset ToUtc( DateTime clubTime ) => new( TimeZoneInfo.ConvertTimeToUtc( DateTime.SpecifyKind( clubTime, DateTimeKind.Unspecified ), zone ) );
 }

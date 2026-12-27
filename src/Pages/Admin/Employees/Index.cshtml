@@ -1,0 +1,46 @@
+@page "/admin/employees"
+@model Rtc.Web.Pages.Admin.Employees.IndexModel
+@{
+	ViewData[ "Title" ] = Rtc.Web.Pages.Admin.Employees.IndexModel.Title;
+}
+@section Head {
+	<link rel="stylesheet" href="~/css/staff-hours.css" asp-append-version="true" />
+}
+
+<div class="admin-table-card">
+	<table class="admin-table">
+		<thead>
+			<tr>
+				<th scope="col">Your Records</th>
+				<th scope="col" class="admin-log-num">This Week</th>
+				<th scope="col" class="admin-log-num">Last Week</th>
+				<th scope="col" class="admin-log-num">Not Processed</th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach ( var log in Model.Logs )
+			{
+				<tr>
+					<td>
+						@if ( log.Page is null )
+						{
+							<span class="text-body-secondary">@log.Title</span>
+							<span class="admin-row-sections">Coming soon</span>
+						}
+						else
+						{
+							<a href="@Url.Page( log.Page )" class="admin-row-link">@log.Title</a>
+						}
+						@if ( log.Open is not null )
+						{
+							<span class="badge rounded-pill admin-chip admin-chip-warning ms-2">@log.Open</span>
+						}
+					</td>
+					<td data-label="This Week" class="admin-log-num">@log.ThisWeek</td>
+					<td data-label="Last Week" class="admin-log-num">@log.LastWeek</td>
+					<td data-label="Not Processed" class="admin-log-num">@log.NotProcessed</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+</div>

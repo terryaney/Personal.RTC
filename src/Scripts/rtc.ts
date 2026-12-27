@@ -17,6 +17,9 @@ import { startWeekPick } from "./rtc/week-pick.js";
 import { startDropInAttend } from "./rtc/drop-in-attend.js";
 import { startMemberAlerts } from "./shared/member-alerts.js";
 import { startMineTab } from "./rtc/my-bookings.js";
+import { startDeskShift } from "./shared/desk-shift.js";
+import { startClassesTaught } from "./shared/classes-taught.js";
+import { startStrung } from "./shared/strung.js";
 
 startSubmenus();
 startBanners();
@@ -38,3 +41,6 @@ startWeekPick();
 startDropInAttend();
 startMemberAlerts();
 startMineTab();
+startDeskShift();
+startClassesTaught();
+startStrung();

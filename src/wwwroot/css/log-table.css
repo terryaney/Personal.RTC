@@ -1,0 +1,73 @@
+/* A staff log's columns. The page's link gives the width they need; narrower, log-cards.css applies instead. */
+.admin-table[class*="admin-log-"] { position: relative; table-layout: fixed; }
+.admin-table :is(th, td).admin-log-num { text-align: right; white-space: nowrap; }
+.admin-log-state { text-align: center !important; }
+.admin-log-card { display: none; }
+
+/* The editor's columns repeat its table's widths so each input sits on its value; change both together. */
+.admin-log-desk > thead > tr > th:nth-child(1) { width: 28%; }
+.admin-log-desk > thead > tr > th:is(:nth-child(2), :nth-child(3)) { width: 19%; }
+.admin-log-desk > thead > tr > th:nth-child(4) { width: 12%; }
+.admin-log-desk-cols { grid-template-columns: 28% 19% 19% 1fr; }
+.admin-log-desk.has-staff > thead > tr > th:nth-child(-n + 2) { width: 22%; }
+.admin-log-desk.has-staff > thead > tr > th:is(:nth-child(3), :nth-child(4)) { width: 16%; }
+.admin-log-desk.has-staff > thead > tr > th:nth-child(5) { width: 10%; }
+.admin-log-desk-cols.has-staff { grid-template-columns: 22% 22% 16% 16% 1fr; }
+.admin-log-desk-cols > .admin-log-edit-buttons { grid-column: 3 / -1; }
+
+.admin-log-teaching > thead > tr > th:nth-child(1) { width: 18%; }
+.admin-log-teaching > thead > tr > th:nth-child(2) { width: 10%; }
+.admin-log-teaching > thead > tr > th:nth-child(3) { width: 36%; }
+.admin-log-teaching > thead > tr > th:nth-child(4) { width: 8%; }
+.admin-log-teaching > thead > tr > th:nth-child(5) { width: 17%; }
+.admin-log-teaching-cols { grid-template-columns: 18% 10% 36% 8% 1fr; }
+.admin-log-teaching-cols > :is(.is-note, .admin-log-edit-buttons) { grid-column: 5 / -1; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(1) { width: 12rem; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(2) { width: 14%; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(3) { width: 6.5rem; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(4) { width: auto; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(5) { width: 5.25rem; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(6) { width: 4.5rem; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(7) { width: 15%; }
+.admin-log-teaching.has-staff > thead > tr > th:nth-child(8) { width: 6.5rem; }
+.admin-log-teaching-cols.has-staff { grid-template-columns: 12rem 14% 6.5rem 1fr 5.25rem 4.5rem 15% 6.5rem; }
+.admin-log-teaching-cols.has-staff > :is(.is-note, .admin-log-edit-buttons) { grid-column: 7 / -1; }
+
+.admin-log-stringing > thead > tr > th:nth-child(1) { width: 12rem; }
+.admin-log-stringing > thead > tr > th:nth-child(2) { width: 15%; }
+.admin-log-stringing > thead > tr > th:nth-child(3) { width: 13%; }
+.admin-log-stringing > thead > tr > th:nth-child(4) { width: 18%; }
+.admin-log-stringing > thead > tr > th:nth-child(5) { width: 5rem; }
+.admin-log-stringing > thead > tr > th:nth-child(7) { width: 6.5rem; }
+.admin-log-stringing-cols { grid-template-columns: 12rem 15% 13% 18% 5rem 1fr 6.5rem; }
+.admin-log-stringing-cols > :is(.is-string1, .is-string2) { grid-column: 4; }
+.admin-log-stringing-cols > :is(.is-tension1, .is-tension2) { grid-column: 5; }
+.admin-log-stringing-cols > :is(.is-note, .admin-log-edit-buttons) { grid-column: 6 / -1; }
+.admin-log-stringing.has-staff > thead > tr > th:nth-child(2) { width: 13%; }
+.admin-log-stringing.has-staff > thead > tr > th:nth-child(4) { width: 12%; }
+.admin-log-stringing.has-staff > thead > tr > th:nth-child(5) { width: 16%; }
+.admin-log-stringing.has-staff > thead > tr > th:nth-child(6) { width: 5rem; }
+.admin-log-stringing.has-staff > thead > tr > th:nth-child(7) { width: auto; }
+.admin-log-stringing.has-staff > thead > tr > th:nth-child(8) { width: 6.5rem; }
+.admin-log-stringing-cols.has-staff { grid-template-columns: 12rem 13% 13% 12% 16% 5rem 1fr 6.5rem; }
+.admin-log-stringing-cols.has-staff > :is(.is-string1, .is-string2) { grid-column: 5; }
+.admin-log-stringing-cols.has-staff > :is(.is-tension1, .is-tension2) { grid-column: 6; }
+.admin-log-stringing-cols.has-staff > :is(.is-note, .admin-log-edit-buttons) { grid-column: 7 / -1; }
+
+/* The first line is the row's values; a hybrid, Cancel and Save take the second, and the note runs over Processed. */
+.admin-table[class*="admin-log-"] > tbody > tr.admin-row-edit > td { padding: .3125rem 0; }
+.admin-log-edit-cols { align-items: start; row-gap: .375rem; }
+/* An input's own padding and border come off its column's, so its text starts where the value's did. */
+.admin-log-edit-cols > * { grid-row: 1; padding-inline: calc(.125rem - 1px) .875rem; }
+/* Past the row menu too. */
+.admin-log-edit-cols > .admin-log-edit-first { padding-left: calc(2.25rem - 1px); }
+.admin-log-edit-cols > .admin-log-edit-num { padding-inline: .5rem calc(.125rem - 1px); }
+.admin-log-edit-cols > :is(.is-string2, .is-tension2, .admin-log-edit-buttons) { grid-row: 2; }
+/* A long class name keeps the row at two lines. */
+.admin-log-edit-cols > :has(> .admin-log-copy) { grid-row: 1 / span 2; }
+.admin-log-edit-cols .admin-log-copy { padding: calc(.375rem + 1px) 0 0 calc(.75rem + 1px); }
+.admin-log-edit-first > .admin-log-copy { white-space: nowrap; }
+.admin-log-edit-num input { text-align: right; }
+.admin-log-edit-cols .form-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.admin-log-teaching-cols, .admin-log-stringing-cols) .form-control.is-invalid { padding-right: .75rem; background-image: none; }
+.admin-log-stringing-cols .form-select.is-invalid:not([multiple]):not([size]) { --bs-form-select-bg-icon: none; padding-right: 2.25rem; }

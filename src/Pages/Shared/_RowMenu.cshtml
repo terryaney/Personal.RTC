@@ -14,6 +14,13 @@
 		}
 	}
 
+	void DisabledItem( string label, string icon, string? tone, string tip )
+	{
+		<span class="d-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left" data-bs-title="@tip">
+			<button type="button" class="dropdown-item @tone" disabled><svg class="admin-menu-ico" aria-hidden="true"><use href="#@icon" /></svg>@label</button>
+		</span>
+	}
+
 	async Task Flyout( string label, string? subtext, string? icon, bool disabled, IReadOnlyList<Rtc.Web.Pages.Admin.RowMenu.SubmenuItem> items, string? note )
 	{
 		<div class="admin-submenu" data-submenu>
@@ -62,8 +69,25 @@
 	</button>
 	<div class="dropdown-menu admin-menu admin-row-menu-panel">
 		<a class="dropdown-item" href="@Model.EditUrl"><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-pencil" /></svg>@Model.EditLabel</a>
+		@if ( Model.Script is { DisabledTip: { } scriptTip } off )
+		{
+			DisabledItem( off.Label, off.Icon, null, scriptTip );
+			@if ( off.DisabledNote is { } offNote )
+			{
+				<span class="dropdown-item-text admin-menu-note small text-body-secondary">@offNote</span>
+			}
+		}
+		else if ( Model.Script is { } script )
+		{
+			<button type="button" class="dropdown-item" data-menu-action="@script.Action"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@script.Icon" /></svg>@script.Label</button>
+		}
 		@foreach ( var link in Model.Links ?? [] )
 		{
+			if ( link.DisabledTip is { } linkTip )
+			{
+				DisabledItem( link.Label, link.Icon, null, linkTip );
+				continue;
+			}
 			<a class="dropdown-item" href="@link.Url" target="@( link.NewTab ? "_blank" : null )"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@link.Icon" /></svg>@link.Label</a>
 		}
 		@foreach ( var toggle in Model.Toggles ?? [] )
@@ -84,6 +108,11 @@
 			<div class="dropdown-divider"></div>
 			@foreach ( var action in Model.Actions ?? [] )
 			{
+				if ( action.DisabledTip is { } actionTip )
+				{
+					DisabledItem( action.Label, action.Icon, action.Danger ? "admin-menu-danger" : null, actionTip );
+					continue;
+				}
 				<form method="post" action="@action.Url" asp-antiforgery="true" data-confirm="@action.Confirm" data-confirm-title="@action.Title" data-confirm-button="@action.Button" data-confirm-tone="@( action.Danger ? "danger" : null )">
 					<button type="submit" class="dropdown-item @( action.Danger ? "admin-menu-danger" : null )"><svg class="admin-menu-ico" aria-hidden="true"><use href="#@action.Icon" /></svg>@action.Label</button>
 				</form>
@@ -110,9 +139,7 @@
 		}
 		@if ( Model.Delete is { DisabledTip: { } tip } disabledDelete )
 		{
-			<span class="d-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left" data-bs-title="@tip">
-				<button type="button" class="dropdown-item admin-menu-danger" disabled><svg class="admin-menu-ico" aria-hidden="true"><use href="#rtc-i-trash" /></svg>@disabledDelete.Label</button>
-			</span>
+			DisabledItem( disabledDelete.Label, "rtc-i-trash", "admin-menu-danger", tip );
 		}
 		else if ( Model.Delete is { } delete )
 		{

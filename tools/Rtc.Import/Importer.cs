@@ -79,8 +79,11 @@ public sealed class Importer( RtcDbContext db, IOptions<RtcOptions> rtcOptions, 
 				bootCamp.MaxDropIns = 8;
 				dropInTable.Row( bootCamp.Site.Name, bootCamp.Name, bootCamp.MaxDropIns );
 			}
+			await db.SaveChangesAsync( cancellationToken );
+			await StaffHoursSeed.AddClassesAsync( members, db, report, cancellationToken );
 			await SampleBookingImport.ImportAsync( members, groups, db, report, cancellationToken );
 			await db.SaveChangesAsync( cancellationToken );
+			await StaffHoursSeed.LogAsync( importOptions.Value.StaffSettingsPath, members, db, report, cancellationToken );
 			await BookingClosureDemo.SeedAsync( db, cancellationToken );
 		}
 

@@ -1,0 +1,10 @@
+@model bool
+@* Model: whether accounting has processed the row. *@
+@if ( Model )
+{
+	<span class="admin-log-done" role="img" aria-label="Processed" title="Processed by accounting, so it can't change"><svg aria-hidden="true"><use href="#admin-i-circle-check" /></svg></span>
+}
+else
+{
+	<span class="visually-hidden">Not processed</span>
+}

@@ -1,0 +1,77 @@
+@model bool
+@inject TimeProvider Time
+@* Model: true is the Employees grid's, with a date, which returns to the grid after a save; false logs today and says so in the dialog. Scripts/shared/strung.ts fills and drives this markup. *@
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	const string page = StringingModel.PageName;
+	var today = ClubTime.Today( Time ).ToString( "yyyy-MM-dd" );
+}
+<div class="modal fade" tabindex="-1" aria-labelledby="strung-title" aria-hidden="true" data-strung-dialog
+	data-state="@Url.Page( page, "Dialog" )" data-save="@Url.Page( page, Model ? "Save" : "Record" )" data-then="@( Model ? Url.Page( page ) : null )">
+	@Html.AntiForgeryToken()
+	<div class="modal-dialog modal-dialog-centered">
+		<form class="modal-content" novalidate data-enter-submits>
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="strung-title" data-strung-title>Strung a Racquet</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<div data-strung-choose>
+					@if ( !Model )
+					{
+						<p class="text-body-secondary">Logged for today, <span data-strung-date></span>.</p>
+					}
+					<div class="row g-3">
+						@if ( Model )
+						{
+							<div class="col-12">
+								<label class="form-label" for="strung-date">Date</label>
+								<div class="hours-day"><input type="date" class="form-control" id="strung-date" max="@today" data-field="date" data-default="@today" /></div>
+							</div>
+						}
+						<div class="col-12">
+							<label class="form-label" for="strung-player">Player's Name</label>
+							<select class="form-select" id="strung-player" data-field="player" data-picker-search="Search members and guests" data-picker-typed data-picker-source="@Url.Page( page, "Members", new { plain = !Model } )">
+								<option value="">Choose a player</option>
+							</select>
+						</div>
+						<div class="col-12">
+							<label class="form-label" for="strung-racquet">Racquet</label>
+							<input class="form-control" id="strung-racquet" maxlength="@StringingLog.MaxName" autocomplete="off" data-field="racquet" />
+						</div>
+						<div class="col-8">
+							<label class="form-label" for="strung-string1">String</label>
+							<select class="form-select" id="strung-string1" data-field="string1" data-picker-search="Search or type a string" data-picker-typed data-strung-strings>
+								<option value="">Choose a string</option>
+							</select>
+						</div>
+						<div class="col-4">
+							<label class="form-label" for="strung-tension1">Tension</label>
+							<input class="form-control" id="strung-tension1" placeholder="55.0" inputmode="decimal" autocomplete="off" data-field="tension1" />
+						</div>
+						<div class="col-8">
+							<label class="form-label" for="strung-string2">Hybrid String (Optional)</label>
+							<select class="form-select" id="strung-string2" data-field="string2" data-picker="optional" data-picker-search="Search or type a string" data-picker-typed data-strung-strings>
+								<option value="">None</option>
+							</select>
+						</div>
+						<div class="col-4">
+							<label class="form-label" for="strung-tension2">Tension</label>
+							<input class="form-control" id="strung-tension2" placeholder="Same" inputmode="decimal" autocomplete="off" data-field="tension2" />
+						</div>
+						<div class="col-12">
+							<label class="form-label" for="strung-note">Note</label>
+							<input class="form-control" id="strung-note" maxlength="@StringingLog.MaxNote" placeholder="e.g. pre-existing conditions, stringing options" autocomplete="off" data-field="note" />
+						</div>
+					</div>
+					<div class="alert alert-danger hours-problems mt-3 mb-0" role="alert" data-problems hidden></div>
+				</div>
+				<p class="mb-0" role="status" data-strung-done hidden></p>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-strung-cancel>Cancel</button>
+				<button type="submit" class="btn btn-primary" data-strung-save>Record</button>
+			</div>
+		</form>
+	</div>
+</div>

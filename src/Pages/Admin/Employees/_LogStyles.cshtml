@@ -1,0 +1,5 @@
+@model int
+@* Model: the narrowest page, in pixels, that fits the log's columns; below it each row is a card. *@
+<link rel="stylesheet" href="~/css/staff-hours.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/log-table.css" asp-append-version="true" media="(min-width: @(Model)px)" />
+<link rel="stylesheet" href="~/css/log-cards.css" asp-append-version="true" media="(max-width: @( Model - 1 ).98px)" />

@@ -79,7 +79,7 @@
 									}
 									<partial name="_PanelButton" model='new PanelButton( checklist.PaneId, "Maintenance", "admin-i-checklist", $"{checklist.DoneCount}/{checklist.Items.Count}", true )' />
 								}
-								@if ( site.Code == AdminSite.Club )
+								@if ( site.Code == AdminSite.Club && User.EditsContent() )
 								{
 									<form method="post" asp-page-handler="CurrentSeason" class="d-inline-flex align-items-center gap-2 admin-season-form">
 										<label for="current-season" class="small text-body-secondary text-nowrap">Current Season</label>
@@ -94,6 +94,40 @@
 									</form>
 								}
 							</td>
+						</tr>
+					}
+					@if ( User.LogsHours() )
+					{
+						var employees = SiteSections.Employees;
+						var employeesUrl = Url.Page( employees.Page )!;
+						<tr>
+							<td>
+								<div class="admin-cell-sort">
+									<partial name="_RowMenu" model="@( new RowMenu( employees.Title, employeesUrl, EditLabel: "Manage" ) )" />
+									<span>
+										<a href="@employeesUrl" class="admin-row-link">@employees.Title</a>
+										<span class="admin-row-sections">Teaching Hours · Desk Hours · Racquets Strung</span>
+									</span>
+								</div>
+							</td>
+							<td></td>
+						</tr>
+					}
+					@if ( User.DoesAccounting() )
+					{
+						var accounting = SiteSections.Accounting;
+						var accountingUrl = Url.Page( accounting.Page )!;
+						<tr>
+							<td>
+								<div class="admin-cell-sort">
+									<partial name="_RowMenu" model="@( new RowMenu( accounting.Title, accountingUrl, EditLabel: "Manage" ) )" />
+									<span>
+										<a href="@accountingUrl" class="admin-row-link">@accounting.Title</a>
+										<span class="admin-row-sections">Teaching Hours · Desk Hours · Racquets Strung</span>
+									</span>
+								</div>
+							</td>
+							<td></td>
 						</tr>
 					}
 					@if ( User.IsInRole( nameof( StaffRole.Admin ) ) )
@@ -119,61 +153,64 @@
 		}
 	</section>
 
-	<div class="col-12">
-		<h2 class="h4 mb-0 admin-dash-head">What Is Currently On Site</h2>
-	</div>
+	@if ( User.EditsContent() )
+	{
+		<div class="col-12">
+			<h2 class="h4 mb-0 admin-dash-head">What Is Currently On Site</h2>
+		</div>
 
-	<section class="col-lg-6" aria-labelledby="live-now">
-		<h2 id="live-now" class="h5 border-bottom pb-2">What's New</h2>
-		@if ( Model.LiveNow.Count == 0 )
-		{
-			<p class="text-body-secondary">Nothing is showing.</p>
-		}
-		else
-		{
-			<ul class="list-unstyled mb-0">
-				@foreach ( var update in Model.LiveNow )
-				{
-					<li class="py-1">
-						@update.Title
-						<span class="small text-body-secondary">· @( update.ShowUntil is { } until ? $"until {until:MMM d}" : "no end date" )</span>
-					</li>
-				}
-			</ul>
-		}
-	</section>
+		<section class="col-lg-6" aria-labelledby="live-now">
+			<h2 id="live-now" class="h5 border-bottom pb-2">What's New</h2>
+			@if ( Model.LiveNow.Count == 0 )
+			{
+				<p class="text-body-secondary">Nothing is showing.</p>
+			}
+			else
+			{
+				<ul class="list-unstyled mb-0">
+					@foreach ( var update in Model.LiveNow )
+					{
+						<li class="py-1">
+							@update.Title
+							<span class="small text-body-secondary">· @( update.ShowUntil is { } until ? $"until {until:MMM d}" : "no end date" )</span>
+						</li>
+					}
+				</ul>
+			}
+		</section>
 
-	<section class="col-lg-6" aria-labelledby="ending">
-		<h2 id="ending" class="h5 border-bottom pb-2">Ending This Week</h2>
-		@if ( Model.EndingThisWeek.Count == 0 )
-		{
-			<p class="text-body-secondary">Nothing ends in the next 7 days.</p>
-		}
-		else
-		{
-			<ul class="list-unstyled mb-0">
-				@foreach ( var update in Model.EndingThisWeek )
-				{
-					<li class="py-1">@update.Title <span class="small text-body-secondary">· last day @update.ShowUntil?.ToString( "ddd, MMM d" )</span></li>
-				}
-			</ul>
-		}
+		<section class="col-lg-6" aria-labelledby="ending">
+			<h2 id="ending" class="h5 border-bottom pb-2">Ending This Week</h2>
+			@if ( Model.EndingThisWeek.Count == 0 )
+			{
+				<p class="text-body-secondary">Nothing ends in the next 7 days.</p>
+			}
+			else
+			{
+				<ul class="list-unstyled mb-0">
+					@foreach ( var update in Model.EndingThisWeek )
+					{
+						<li class="py-1">@update.Title <span class="small text-body-secondary">· last day @update.ShowUntil?.ToString( "ddd, MMM d" )</span></li>
+					}
+				</ul>
+			}
 
-		<h2 class="h5 border-bottom pb-2 mt-4">Scheduled</h2>
-		@if ( Model.Scheduled.Count == 0 )
-		{
-			<p class="text-body-secondary">Nothing is waiting to start.</p>
-		}
-		else
-		{
-			<ul class="list-unstyled mb-0">
-				@foreach ( var update in Model.Scheduled )
-				{
-					<li class="py-1">@update.Title <span class="small text-body-secondary">· starts @update.ShowFrom?.ToString( "ddd, MMM d" )</span></li>
-				}
-			</ul>
-		}
-	</section>
+			<h2 class="h5 border-bottom pb-2 mt-4">Scheduled</h2>
+			@if ( Model.Scheduled.Count == 0 )
+			{
+				<p class="text-body-secondary">Nothing is waiting to start.</p>
+			}
+			else
+			{
+				<ul class="list-unstyled mb-0">
+					@foreach ( var update in Model.Scheduled )
+					{
+						<li class="py-1">@update.Title <span class="small text-body-secondary">· starts @update.ShowFrom?.ToString( "ddd, MMM d" )</span></li>
+					}
+				</ul>
+			}
+		</section>
+	}
 </div>
 
 @foreach ( var import in Model.Imports )

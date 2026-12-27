@@ -15,7 +15,10 @@ using Microsoft.Extensions.Options;
 using Rtc.Web.Configuration;
 using Rtc.Web.Data;
 using Rtc.Web.Infrastructure;
+using Rtc.Web.Pages.Account;
 using Rtc.Web.Pages.Admin;
+using Rtc.Web.Pages.Admin.Accounting;
+using Rtc.Web.Pages.Admin.Employees;
 using Rtc.Web.Pages.Admin.Forms;
 using Rtc.Web.Pages.Admin.Members;
 using Rtc.Web.Pages.Admin.Reports;
@@ -25,6 +28,7 @@ using Rtc.Web.Pages.Home;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo( "en-US" );
 var preview = args.Contains( "--preview" );
 var contentPreviews = args.Contains( "--content-previews" );
+var staffHours = args.Contains( "--staff-hours" );
 var root = Path.GetFullPath( Path.Combine( AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src" ) );
 var data = Path.Combine( Path.GetTempPath(), "Rtc.VerifyMembers-" + Guid.NewGuid().ToString( "N" ) );
 Directory.CreateDirectory( data );
@@ -69,7 +73,7 @@ try
 		db.AuditExempt = true;
 		await SeedAsync( db );
 		db.AuditExempt = false;
-		if ( !contentPreviews )
+		if ( !contentPreviews && !staffHours )
 		{
 			await MembershipSchemaChecksAsync( db );
 			await QueryChecksAsync( db );
@@ -78,7 +82,7 @@ try
 			await BookingAuditChecksAsync( db );
 		}
 	}
-	if ( !contentPreviews ) await DraftChecksAsync( app.Services );
+	if ( !contentPreviews && !staffHours ) await DraftChecksAsync( app.Services );
 
 	await app.StartAsync();
 	var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -94,6 +98,11 @@ try
 		using var scope = app.Services.CreateScope();
 		await ContentPreviewChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 	}
+	else if ( staffHours )
+	{
+		using var scope = app.Services.CreateScope();
+		await StaffHoursChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+	}
 	else
 	{
 		await HttpChecksAsync( address, app.Services );
@@ -105,6 +114,7 @@ try
 		await BookingCsvFeeChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await AutoScheduleChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await ReleaseChecksAsync( scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
+		await StaffHoursChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		await ContentPreviewChecksAsync( address, scope.ServiceProvider.GetRequiredService<RtcDbContext>() );
 		ThisWeekSpecialDayChecks();
 		Console.WriteLine( "PASS: member management, guest audit, authorization, paging, CSV, and household checks." );
@@ -123,6 +133,494 @@ static void Check( bool condition, string message )
 	if ( !condition ) throw new InvalidOperationException( message );
 }
 
+static async Task StaffHoursChecksAsync( string address, RtcDbContext db )
+{
+	await DeskLogChecksAsync( address, db );
+	await TeachingLogChecksAsync( address, db );
+	await StringingLogChecksAsync( address, db );
+	await AccountingChecksAsync( address, db );
+	Console.WriteLine( "PASS: staff hours logs and accounting reports." );
+}
+
+static async Task EmployeesPageChecksAsync( HttpClient client, RtcDbContext db )
+{
+	const string email = "verify@example.test";
+	var today = ClubTime.Today( new FixedTime() );
+	var monday = today.AddDays( -( ( (int)today.DayOfWeek + 6 ) % 7 ) );
+	DeskShift Shift( string staff, DateOnly date, int hours, bool processed ) => new()
+	{
+		StaffEmail = staff, StaffName = "Verification", Date = date, TimeIn = new( 6, 0 ), TimeOut = new( 6 + hours, 15 ), CreatedAt = DateTime.Now, ProcessedAt = processed ? DateTime.Now : null
+	};
+	DeskShift[] shifts = [ Shift( email, monday, 1, false ), Shift( email, monday.AddDays( -1 ), 2, true ), Shift( email, monday.AddDays( -7 ), 3, false ), Shift( email, monday.AddDays( -8 ), 4, true ), Shift( "other@example.test", monday, 9, false ) ];
+	var before = await DeskTotalsAsync();
+	db.DeskShifts.AddRange( shifts );
+	await db.SaveChangesAsync();
+	var after = await DeskTotalsAsync();
+	db.DeskShifts.RemoveRange( shifts );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+	Check( after.Zip( before, ( a, b ) => a - b ).SequenceEqual( [ 1.25, 5.5, 4.5 ] ), "Employees totals this week, last week and not processed, for the signed-in person only." );
+
+	async Task<double[]> DeskTotalsAsync()
+	{
+		var row = Regex.Match( await client.GetStringAsync( "/admin/employees" ), "<tr>(?:(?!</tr>).)*/admin/employees/desk(?:(?!</tr>).)*</tr>", RegexOptions.Singleline ).Value;
+		return [ .. Regex.Matches( row, @">([\d.]+) hours<" ).Select( m => double.Parse( m.Groups[ 1 ].Value, System.Globalization.CultureInfo.InvariantCulture ) ) ];
+	}
+}
+
+static async Task DeskLogChecksAsync( string address, RtcDbContext db )
+{
+	var me = new StaffLog.Person( "verify@example.test", "Verification" );
+	var other = new StaffLog.Person( "other@example.test", "Other Person" );
+	var day = new DateTime( 2026, 12, 1 );
+	DateTime At( int hour, int minute ) => day.AddHours( hour ).AddMinutes( minute );
+	static string Fields( IEnumerable<LogProblem> problems ) => string.Join( ",", problems.Select( p => p.Field ) );
+
+	Check( DeskLog.RoundStart( At( 8, 7 ) ) == new TimeOnly( 8, 0 ) && DeskLog.RoundStart( At( 8, 8 ) ) == new TimeOnly( 8, 15 )
+		&& DeskLog.RoundStart( At( 23, 58 ) ) == new TimeOnly( 23, 45 ) && DeskLog.RoundEnd( At( 16, 59 ) ) == new TimeOnly( 16, 45 ), "Desk shifts round the start to the nearest 15 minutes and the end down." );
+	foreach ( var (text, hour, minute) in new[] { ( "4:15pm", 16, 15 ), ( "4:15", 16, 15 ), ( "415p", 16, 15 ), ( "8", 8, 0 ), ( "12", 12, 0 ), ( "12:30am", 0, 30 ), ( "1215 PM", 12, 15 ), ( "11:45 p.m.", 23, 45 ) } )
+	{
+		Check( TypedTime.Read( text ).Time == new TimeOnly( hour, minute ), $"Typed time {text}." );
+	}
+	foreach ( var text in new[] { null, "", "8:10", "13:00", "4:60pm", "noon", "4:15xm" } ) Check( TypedTime.Read( text ) is { Time: null, Problem: not null }, $"Typed time {text} is refused." );
+
+	Check( ( await DeskLog.StartAsync( db, me, new( "8:15am" ), At( 8, 8 ) ) ).Saved is { Open: true }, "A shift starts at the rounded time." );
+	Check( ( await DeskLog.StartAsync( db, me, new( "8:15am" ), At( 8, 20 ) ) ).Problems.Count == 1, "A second open shift is refused." );
+	Check( ( await DeskLog.DialogAsync( db, me, At( 8, 20 ) ) ).TooSoon && ( await DeskLog.DialogAsync( db, me, day.AddDays( 1 ) ) ) is { Now: null, Day: not null }, "The dialog offers no End time too soon or for an earlier day." );
+	Check( ( await DeskLog.EndAsync( db, me, new( "8:15am" ), At( 12, 0 ) ) ).Problems.Count == 1 && ( await DeskLog.EndAsync( db, me, new( "1pm" ), At( 12, 0 ) ) ).Problems.Count == 1, "An end at the start or later than now is refused." );
+	Check( ( await DeskLog.EndAsync( db, me, new( "12pm" ), At( 12, 5 ) ) ).Saved is { Open: false } ended && ended.Text.Contains( "3.75 hours" ), "Ending a shift logs its hours." );
+	Check( ( await DeskLog.StartAsync( db, me, new( "11am" ), At( 12, 5 ) ) ).Problems.Count == 1, "A start inside a logged shift is refused." );
+
+	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "", "", "" ), At( 18, 0 ) ) ) == "date,in,out", "A blank row lists all three problems at once." );
+	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-02", "8:10am", "7am" ), At( 18, 0 ) ) ) == "date,in", "A future date and a 10-minute step are both listed." );
+	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-01", "11am", "7pm" ), At( 18, 0 ) ) ) == "out,out", "A shift that ends later than now and overlaps lists both." );
+	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-11-30", "8am", "" ), At( 18, 0 ) ) ) == "out", "A new row needs a Time Out." );
+	Check( ( await DeskLog.SaveRowAsync( db, other, null, new( "2026-12-01", "8am", "12pm" ), At( 18, 0 ) ) ).Count == 0, "Two people can work the same hours." );
+	Check( ( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-01", "12pm", "2pm" ), At( 18, 0 ) ) ).Count == 0, "Shifts can touch end to start." );
+
+	var mine = await db.DeskShifts.SingleAsync( d => d.StaffEmail == me.Email && d.TimeIn == new TimeOnly( 12, 0 ) );
+	var theirs = await db.DeskShifts.AsNoTracking().SingleAsync( d => d.StaffEmail == other.Email );
+	db.ChangeTracker.Clear();
+	mine = await db.DeskShifts.SingleAsync( d => d.Id == mine.Id );
+	await db.Database.ExecuteSqlRawAsync( "UPDATE DeskShift SET ProcessedAt = '2026-12-01 18:00:00' WHERE Id = {0}", mine.Id );
+	Check( ( await DeskLog.SaveRowAsync( db, me, mine, new( "2026-12-01", "12pm", "3pm" ), At( 18, 0 ) ) ).Single().Message == DeskLog.Processed, "A row processed after it was read refuses the edit." );
+	db.ChangeTracker.Clear();
+	mine = await db.DeskShifts.SingleAsync( d => d.Id == mine.Id );
+	Check( mine.TimeOut == new TimeOnly( 14, 0 ) && !await StaffLog.DeleteAsync( db, mine ), "A processed row keeps its times and can't be deleted." );
+	db.ChangeTracker.Clear();
+
+	const string desk = "/admin/employees/desk";
+	using var client = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+	await EmployeesPageChecksAsync( client, db );
+	var page = await client.GetStringAsync( desk );
+	Check( page.Contains( "Processed by accounting" ) && Regex.Matches( page, "data-log-row=" ).Count == 2 && !page.Contains( $"data-log-row=\"{theirs.Id}\"" ), "The Desk grid lists only the signed-in person's rows." );
+	var token = WebUtility.HtmlDecode( Regex.Match( page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)" ).Groups[ 1 ].Value );
+	client.DefaultRequestHeaders.Add( "RequestVerificationToken", token );
+	Check( ( await client.PostAsJsonAsync( $"{desk}?handler=Save&id={theirs.Id}", new DeskLog.RowInput( "2026-12-01", "8am", "9am" ) ) ).StatusCode == HttpStatusCode.NotFound
+		&& ( await client.PostAsync( $"{desk}?handler=Delete&id={theirs.Id}", null ) ).StatusCode == HttpStatusCode.NotFound, "Another person's row can't be saved or deleted." );
+	Check( ( await client.PostAsJsonAsync( $"{desk}?handler=Save", new DeskLog.RowInput( "2027-01-01", "x", "" ) ) ) is { StatusCode: HttpStatusCode.BadRequest } refused
+		&& ( await refused.Content.ReadFromJsonAsync<List<LogProblem>>() )!.Count == 3, "The save returns every problem." );
+
+	foreach ( var (role, shared, employees, dashboard, accounting) in new[] { ( "Bookings", false, true, true, false ), ( "Accounting", false, true, true, true ), ( "Bookings", true, false, true, false ), ( "Anonymous", false, false, false, false ) } )
+	{
+		client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
+		client.DefaultRequestHeaders.Remove( "X-Verify-Shared" );
+		client.DefaultRequestHeaders.Add( "X-Verify-Role", role );
+		if ( shared ) client.DefaultRequestHeaders.Add( "X-Verify-Shared", "true" );
+		var who = $"{role}{( shared ? " (shared)" : "" )}";
+		Check( ( await client.GetAsync( desk ) ).IsSuccessStatusCode == employees, $"{who} Employees policy." );
+		foreach ( var path in new[] { "", "/teaching", "/desk", "/stringing" } ) Check( ( await client.GetAsync( $"/admin/accounting{path}" ) ).IsSuccessStatusCode == accounting, $"{who} Accounting policy{path}." );
+		var home = await client.GetAsync( "/admin" );
+		var text = await home.Content.ReadAsStringAsync();
+		Check( home.IsSuccessStatusCode == dashboard && text.Contains( ">Employees</a>" ) == employees && text.Contains( ">Accounting</a>" ) == accounting && !text.Contains( "What Is Currently On Site" ) && !text.Contains( "current-season" ), $"{who} dashboard." );
+		// The antiforgery token belongs to the sign-in it was made for.
+		client.DefaultRequestHeaders.Remove( "RequestVerificationToken" );
+		client.DefaultRequestHeaders.Add( "RequestVerificationToken", WebUtility.HtmlDecode( Regex.Match( text, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)" ).Groups[ 1 ].Value ) );
+		if ( dashboard ) Check( ( await client.PostAsync( "/admin?handler=CurrentSeason", new FormUrlEncodedContent( [ new( "season", "auto" ) ] ) ) ).StatusCode == HttpStatusCode.Forbidden, $"{who} can't change Current Season." );
+		Check( ( await client.GetStringAsync( "/pros" ) ).Contains( "data-desk-shift>" ) == employees, $"{who} staff menu." );
+	}
+
+	await db.DeskShifts.ExecuteDeleteAsync();
+}
+
+static async Task TeachingLogChecksAsync( string address, RtcDbContext db )
+{
+	db.AuditExempt = true;
+	db.ChangeTracker.Clear();
+	var me = new StaffLog.Person( "verify@example.test", "Verification" );
+	var other = new StaffLog.Person( "other@example.test", "Other Person" );
+	var now = ClubTime.Now( new FixedTime() );
+	var date = DateOnly.FromDateTime( now ).AddDays( -40 );
+	static string Fields( IEnumerable<LogProblem> problems ) => string.Join( ",", problems.Select( p => p.Field ) );
+	static TeachingLog.PicksInput Picks( params TeachingLog.Pick[] picks ) => new( picks );
+
+	foreach ( var (text, full, expected) in new (string?, int?, int?)[] { ( "", 90, 90 ), ( " 20 ", 90, 20 ), ( "90", 90, 90 ), ( "91", 90, null ), ( "0", 90, null ), ( "1.5", 90, null ), ( "-5", 90, null ), ( "20 min", 90, null ), ( "", null, null ), ( "720", null, 720 ), ( "721", null, null ) } )
+	{
+		Check( TypedMinutes.Read( text, full ) is var read && read.Minutes == expected && read.Problem is null == expected is not null, $"Typed minutes '{text}' of {full}." );
+	}
+
+	var indoor = await db.Sites.SingleAsync( s => s.Id == 1 );
+	var outdoor = await db.Sites.SingleAsync( s => s.Id == 2 );
+	var program = new SiteProgram { Site = indoor, Name = "Teaching Clinic", ShortName = "TC", Slug = "teaching-clinic", Levels = [ new() { Key = "L1", Name = "Big Dog" } ], NextKey = 2 };
+	var court = new Court { Site = indoor, Number = 970, Name = "Court 970", Active = true };
+	var outside = new Court { Site = outdoor, Number = 971, Name = "Court 971", Active = true };
+	Booking Book( BookingType type, int start, DateOnly? on = null, Site? site = null, Action<Booking>? set = null )
+	{
+		var booking = new Booking { Site = site ?? indoor, Date = on ?? date, Start = new( start, 0 ), End = new( start + 1, 30 ), Type = type, CreatedBy = "verify", CreatedAt = now };
+		booking.Segments.Add( new BookingSegment { Court = site == outdoor ? outside : court, Start = booking.Start, End = booking.End } );
+		set?.Invoke( booking );
+		db.Bookings.Add( booking );
+		return booking;
+	}
+	var clinic = Book( BookingType.Program, 9, set: b => { b.SiteProgram = program; b.ProgramLevelKey = "L1"; b.ProgramName = "Old Name"; b.CourtDisplay = "Match Play"; } );
+	var typed = Book( BookingType.Program, 11, set: b => { b.ProgramName = "Typed Class"; b.ProgramLevel = "Typed Class"; } );
+	var early = Book( BookingType.BirthdayParty, 8, set: b => b.Instructor = "Someone Else" );
+	var mine = Book( BookingType.BirthdayParty, 13, set: b =>
+	{
+		b.Instructor = "Verify Pro";
+		b.Players.AddRange( [ new() { MemberId = 101, Name = "Dependent Member", Sort = 1 }, new() { MemberId = 100, Name = "Primary Member", Sort = 0 } ] );
+	} );
+	var rained = Book( BookingType.Program, 15, site: outdoor, set: b => { b.ProgramName = "Rained Out"; b.MovedInside = true; } );
+	var moved = Book( BookingType.Program, 15, set: b => { b.ProgramName = "Rained Out"; b.RainFromBooking = rained; } );
+	var out2 = Book( BookingType.Program, 17, site: outdoor, set: b => b.ProgramName = "Outside Class" );
+	Book( BookingType.PrivateLesson, 19 );
+	var later = Book( BookingType.Program, 12, on: DateOnly.FromDateTime( now ).AddDays( 1 ), set: b => b.ProgramName = "Tomorrow" );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+
+	async Task<IReadOnlyList<TeachingLog.Item>> ListAsync( StaffLog.Person person ) => await TeachingLog.ClassesAsync( db, person, date, "Verify Pro", now );
+	var list = await ListAsync( me );
+	Check( list.Select( i => i.Id ).SequenceEqual( [ clinic.Id, typed.Id, moved.Id, out2.Id, mine.Id, early.Id ] ), "Classes Taught lists classes by time, a rained-out class once, then this person's own parties, and no lessons." );
+	Check( list[ 0 ] is { Title: "Teaching Clinic - Big Dog", ShortTitle: "TC - Big Dog", Detail: "Match Play", Courts: "Court 970", Time: "9:00am-10:30am", Full: 90, Logged: null } && list[ 1 ].Title == "Typed Class", "A class shows its current names, court line, courts, time and length." );
+	Check( list[ 3 ].Courts == "Outdoor Court 971" && list[ 4 ].Detail == "for Primary Member, Dependent Member" && list[ 5 ].Detail is null, "Outdoor courts say so, and a party names its hosts, or nothing." );
+	Check( ( await TeachingLog.ClassesAsync( db, me, DateOnly.FromDateTime( now ).AddDays( 1 ), null, now ) ).Count == 0, "A class that hasn't started isn't listed." );
+
+	Check( ( await TeachingLog.RecordAsync( db, me, Picks(), now ) ).Problems.Count == 1, "Recording nothing is refused." );
+	var refused = await TeachingLog.RecordAsync( db, me, Picks( new( clinic.Id, true, "91" ), new( typed.Id, true, "x" ), new( mine.Id, true, null ), new( later.Id, true, null ), new( rained.Id, true, null ) ), now );
+	db.ChangeTracker.Clear();
+	Check( Fields( refused.Problems ) == $"minutes-{clinic.Id},minutes-{typed.Id},," && refused.Problems[ 0 ].Message.Contains( "Big Dog" ) && !await db.TeachingEntries.AnyAsync(), "Every problem is listed and nothing saves." );
+	var saved = await TeachingLog.RecordAsync( db, me, Picks( new( clinic.Id, true, "20" ), new( mine.Id, true, "" ) ), now );
+	Check( saved.Saved is { Text: "Recorded 2 classes, 1.83 hours." } && saved.Saved.Lines.Count == 2, "Recording says how many classes and hours." );
+	Check( ( await TeachingLog.RecordAsync( db, other, Picks( new TeachingLog.Pick( clinic.Id, true, null ) ), now ) ).Saved is not null, "Two people can log the same class." );
+	db.ChangeTracker.Clear();
+	var row = await db.TeachingEntries.SingleAsync( t => t.StaffEmail == me.Email && t.BookingId == clinic.Id );
+	Check( row is { Kind: TeachingKind.Class, ClassName: "Teaching Clinic", LevelName: "Big Dog", Courts: "Court 970", Minutes: 20, ClassMinutes: 90 }
+		&& await db.TeachingEntries.AnyAsync( t => t.Kind == TeachingKind.Party && t.Players == "Primary Member, Dependent Member" && t.Minutes == 90 ), "A row keeps its own copy of the class and hosts." );
+	Check( ( await ListAsync( me ) )[ 0 ].Logged == 20 && ( await ListAsync( other ) )[ 0 ].Logged == 90, "The list shows only this person's minutes." );
+
+	var again = await TeachingLog.RecordAsync( db, me, Picks( new( clinic.Id, true, "30" ), new( mine.Id, false, null ) ), now );
+	Check( again.Saved?.Text == "Changed the minutes on 1 class; removed 1 class." && await db.TeachingEntries.CountAsync( t => t.StaffEmail == me.Email ) == 1, "Minutes change and an unchecked class is removed in one save." );
+
+	Check( Fields( await TeachingLog.SaveRowAsync( db, me, null, new( "", "", "", "" ), now ) ) == "date,start,minutes,note", "A blank Other Teaching lists all four problems." );
+	Check( Fields( await TeachingLog.SaveRowAsync( db, me, null, new( $"{now:yyyy-MM-dd}", "11:45pm", "721", "x" ), now ) ) == "start,minutes", "A later time today and too many minutes are both listed." );
+	Check( ( await TeachingLog.SaveRowAsync( db, me, null, new( $"{date:yyyy-MM-dd}", "4:15pm", "45", " Ball machine lesson " ), now ) ).Count == 0
+		&& await db.TeachingEntries.AnyAsync( t => t.Kind == TeachingKind.Other && t.Note == "Ball machine lesson" && t.ClassMinutes == null && t.BookingId == null ), "Other Teaching saves." );
+	db.ChangeTracker.Clear();
+	row = await db.TeachingEntries.SingleAsync( t => t.Id == row.Id );
+	Check( ( await TeachingLog.SaveRowAsync( db, me, row, new( "2020-01-01", "1am", "", "Covered" ), now ) ).Count == 0 && row.Date == date && row.Start == new TimeOnly( 9, 0 ) && row.Minutes == 90 && row.Note == "Covered", "A class row's date and time never change; blank minutes are the full class." );
+
+	const string teaching = "/admin/employees/teaching";
+	using var client = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+	var page = await client.GetStringAsync( teaching );
+	Check( Regex.Matches( page, "data-log-row=" ).Count == 2 && page.Contains( "Teaching Clinic - Big Dog" ) && ( await client.GetStringAsync( "/admin/employees" ) ).Contains( teaching ), "The Teaching grid lists only the signed-in person's rows." );
+	client.DefaultRequestHeaders.Add( "RequestVerificationToken", WebUtility.HtmlDecode( Regex.Match( page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)" ).Groups[ 1 ].Value ) );
+	var theirs = await db.TeachingEntries.AsNoTracking().SingleAsync( t => t.StaffEmail == other.Email );
+	Check( ( await client.PostAsJsonAsync( $"{teaching}?handler=Save&id={theirs.Id}", new TeachingLog.RowInput( null, null, "5", null ) ) ).StatusCode == HttpStatusCode.NotFound
+		&& ( await client.PostAsync( $"{teaching}?handler=Delete&id={theirs.Id}", null ) ).StatusCode == HttpStatusCode.NotFound, "Another person's teaching can't be saved or deleted." );
+	Check( ( await client.GetFromJsonAsync<List<TeachingLog.Item>>( $"{teaching}?handler=Classes&date={date:yyyy-MM-dd}" ) )!.Count == 6
+		&& ( await client.GetAsync( $"{teaching}?handler=Classes&date=x" ) ).StatusCode == HttpStatusCode.BadRequest, "The dialog's list comes from the page." );
+	Check( ( await client.PostAsJsonAsync( $"{teaching}?handler=Record", Picks( new TeachingLog.Pick( clinic.Id, true, "0" ) ) ) ).StatusCode == HttpStatusCode.BadRequest
+		&& ( await client.PostAsJsonAsync( $"{teaching}?handler=Record", Picks( new TeachingLog.Pick( typed.Id, true, "15" ) ) ) ).IsSuccessStatusCode, "The dialog records." );
+	Check( ( await client.GetStringAsync( "/pros" ) ).Contains( "data-classes-taught>" ), "Classes Taught is in the staff menu." );
+	foreach ( var (role, shared) in new[] { ( "Bookings", true ), ( "Anonymous", false ) } )
+	{
+		client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
+		client.DefaultRequestHeaders.Add( "X-Verify-Role", role );
+		if ( shared ) client.DefaultRequestHeaders.Add( "X-Verify-Shared", "true" );
+		Check( !( await client.GetAsync( $"{teaching}?handler=Classes&date={date:yyyy-MM-dd}" ) ).IsSuccessStatusCode && !( await client.GetStringAsync( "/pros" ) ).Contains( "data-classes-taught" ), $"{role} can't log teaching." );
+		client.DefaultRequestHeaders.Remove( "X-Verify-Shared" );
+	}
+
+	db.ChangeTracker.Clear();
+	row = await db.TeachingEntries.SingleAsync( t => t.Id == row.Id );
+	await db.Database.ExecuteSqlRawAsync( "UPDATE TeachingEntry SET ProcessedAt = '2026-12-01 12:00:00' WHERE Id = {0}", row.Id );
+	Check( ( await TeachingLog.SaveRowAsync( db, me, row, new( null, null, "10", null ), now ) ).Single().Message == TeachingLog.Processed, "Teaching processed after it was read refuses the edit." );
+	db.ChangeTracker.Clear();
+	Check( ( await TeachingLog.RecordAsync( db, me, Picks( new( clinic.Id, false, null ), new( typed.Id, false, null ) ), now ) ).Problems.Count == 1, "A processed class can't be unchecked." );
+	db.ChangeTracker.Clear();
+	Check( await db.TeachingEntries.CountAsync( t => t.StaffEmail == me.Email ) == 3 && !await StaffLog.DeleteAsync( db, await db.TeachingEntries.SingleAsync( t => t.Id == row.Id ) ), "Processed teaching stays." );
+	db.ChangeTracker.Clear();
+
+	db.Bookings.Remove( await db.Bookings.SingleAsync( b => b.Id == typed.Id ) );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+	Check( await db.TeachingEntries.AnyAsync( t => t.ClassName == "Typed Class" && t.BookingId == null && t.Minutes == 15 && t.ClassMinutes == 90 ), "Deleting a class keeps the hours logged for it." );
+
+	await db.TeachingEntries.ExecuteDeleteAsync();
+	await db.Bookings.Where( b => b.Date == date || b.Id == later.Id ).ExecuteDeleteAsync();
+	await db.SitePrograms.Where( p => p.Slug == "teaching-clinic" ).ExecuteDeleteAsync();
+	await db.Courts.Where( c => c.Number == 970 || c.Number == 971 ).ExecuteDeleteAsync();
+	db.AuditExempt = false;
+	db.ChangeTracker.Clear();
+}
+
+static async Task StringingLogChecksAsync( string address, RtcDbContext db )
+{
+	db.AuditExempt = true;
+	db.ChangeTracker.Clear();
+	var me = new StaffLog.Person( "verify@example.test", "Verification" );
+	var other = new StaffLog.Person( "other@example.test", "Other Person" );
+	var now = ClubTime.Now( new FixedTime() );
+	var today = $"{now:yyyy-MM-dd}";
+	static string Fields( IEnumerable<LogProblem> problems ) => string.Join( ",", problems.Select( p => p.Field ) );
+	StringingLog.RowInput Row( string? player = "Sam Typed", string? tension1 = "55", string? string2 = null, string? tension2 = null ) =>
+		new( today, player, "Blade 98", "Typed String", tension1, string2, tension2, null );
+
+	var shop = new PriceGroup { SiteId = 1, Name = "Strings", Sort = 90 };
+	db.PriceItems.AddRange( new PriceItem { PriceGroup = shop, Label = "Verify Gut", Sort = 2 }, new PriceItem { PriceGroup = shop, Label = "Verify Poly", Sort = 1 } );
+	var guest = new Member { FirstName = "Strung", LastName = "Guest", CreatedAt = now };
+	db.Members.Add( guest );
+	await db.SaveChangesAsync();
+	Check( ( await StringingLog.ShopStringsAsync( db ) ).Where( s => s.StartsWith( "Verify " ) ).SequenceEqual( [ "Verify Poly", "Verify Gut" ] ), "Strings come from the Pro Shop group in shop order." );
+
+	foreach ( var (text, ok) in new[] { ( "29.9", false ), ( "30", true ), ( "70", true ), ( "70.1", false ), ( "55.25", false ), ( "55.5", true ), ( "", false ), ( "5e1", false ) } )
+	{
+		var tried = await StringingLog.SaveRowAsync( db, me, null, Row( tension1: text ), now );
+		Check( tried.Count == 0 == ok && ( ok || Fields( tried ) == "tension1" ), $"Tension '{text}'." );
+	}
+	await db.StringingEntries.ExecuteDeleteAsync();
+	db.ChangeTracker.Clear();
+
+	Check( Fields( await StringingLog.SaveRowAsync( db, me, null, new( "", "", "", "", "", "", "52.25", new string( 'x', 501 ) ), now ) ) == "date,player,racquet,string1,tension1,tension2,string2,note", "A blank racquet lists every problem at once." );
+	Check( Fields( await StringingLog.SaveRowAsync( db, me, null, Row() with { Date = $"{now.AddDays( 1 ):yyyy-MM-dd}", Player = $"member:{int.MaxValue}" }, now ) ) == "date,player", "A future date and a missing member are refused." );
+
+	var recorded = await StringingLog.RecordAsync( db, me, Row( $"member:{guest.Id}", "55", "Head Lynx" ) with { Date = "2020-01-01" }, now );
+	Check( recorded.Saved is { Player: "Strung Guest", Strings: "Typed String 55.0 / Head Lynx 55.0" }, "Strung a Racquet records a member's hybrid." );
+	Check( ( await StringingLog.SaveRowAsync( db, me, null, Row( "  Typed Guest  ", "48.5" ), now ) ).Count == 0 && ( await StringingLog.SaveRowAsync( db, other, null, Row(), now ) ).Count == 0, "A typed player and string save." );
+	db.ChangeTracker.Clear();
+	var row = await db.StringingEntries.SingleAsync( s => s.StaffEmail == me.Email && s.MemberId == guest.Id );
+	Check( row.Date == DateOnly.FromDateTime( now ) && row is { PlayerName: "Strung Guest", Tension1: 55m, Tension2: null, String2: "Head Lynx" }
+		&& await db.StringingEntries.AnyAsync( s => s.PlayerName == "Typed Guest" && s.MemberId == null && s.Tension1 == 48.5m && s.String2 == null ), "The dialog logs today, and a row keeps its names." );
+
+	const string stringing = "/admin/employees/stringing";
+	using var client = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+	var page = await client.GetStringAsync( stringing );
+	Check( Regex.Matches( page, "data-log-row=" ).Count == 2 && page.Contains( "Verify Poly" ) && ( await client.GetStringAsync( "/admin/employees" ) ).Contains( stringing ), "The grid lists only the signed-in person's rows." );
+	client.DefaultRequestHeaders.Add( "RequestVerificationToken", WebUtility.HtmlDecode( Regex.Match( page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)" ).Groups[ 1 ].Value ) );
+	var theirs = await db.StringingEntries.AsNoTracking().SingleAsync( s => s.StaffEmail == other.Email );
+	Check( ( await client.PostAsJsonAsync( $"{stringing}?handler=Save&id={theirs.Id}", Row() ) ).StatusCode == HttpStatusCode.NotFound
+		&& ( await client.PostAsync( $"{stringing}?handler=Delete&id={theirs.Id}", null ) ).StatusCode == HttpStatusCode.NotFound, "Another person's racquet can't be saved or deleted." );
+	var found = await client.GetFromJsonAsync<List<StringingModel.Player>>( $"{stringing}?handler=Members&q=Strung+Guest" );
+	Check( found is [ { Text: "Strung Guest", Chip: "Guest" } ] && found[ 0 ].Value == $"member:{guest.Id}"
+		&& ( await client.GetFromJsonAsync<List<StringingModel.Player>>( $"{stringing}?handler=Members&q=Strung+Guest&plain=true" ) ) is [ { Text: "Strung Guest (guest)", Chip: null } ], "The player search finds guests." );
+	Check( ( await client.PostAsJsonAsync( $"{stringing}?handler=Record", Row( tension1: "70.1" ) ) ).StatusCode == HttpStatusCode.BadRequest
+		&& ( await client.PostAsJsonAsync( $"{stringing}?handler=Record", Row() ) ).IsSuccessStatusCode, "The dialog records." );
+	Check( ( await client.GetStringAsync( "/pros" ) ).Contains( "data-strung>" ), "Strung a Racquet is in the staff menu." );
+
+	foreach ( var (role, shared) in new[] { ( "Bookings", true ), ( "Anonymous", false ) } )
+	{
+		client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
+		client.DefaultRequestHeaders.Add( "X-Verify-Role", role );
+		if ( shared ) client.DefaultRequestHeaders.Add( "X-Verify-Shared", "true" );
+		Check( !( await client.GetAsync( stringing ) ).IsSuccessStatusCode && !( await client.GetAsync( $"{stringing}?handler=Members&q=a" ) ).IsSuccessStatusCode
+			&& !( await client.GetAsync( $"{stringing}?handler=Dialog" ) ).IsSuccessStatusCode && !( await client.PostAsJsonAsync( $"{stringing}?handler=Record", Row() ) ).IsSuccessStatusCode
+			&& !( await client.GetStringAsync( "/pros" ) ).Contains( "data-strung" ), $"{role} can't log racquets." );
+		client.DefaultRequestHeaders.Remove( "X-Verify-Shared" );
+	}
+	client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
+
+	var merge = $"/admin/club/members/merge/{guest.Id}";
+	var mergePage = await client.GetStringAsync( merge );
+	var token = WebUtility.HtmlDecode( Regex.Match( mergePage, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)" ).Groups[ 1 ].Value );
+	var merged = await client.PostAsync( merge, new FormUrlEncodedContent( [ new( "MemberId", "100" ), new( "__RequestVerificationToken", token ) ] ) );
+	db.ChangeTracker.Clear();
+	row = await db.StringingEntries.SingleAsync( s => s.Id == row.Id );
+	Check( merged.StatusCode == HttpStatusCode.Redirect && row is { MemberId: 100, PlayerName: "Strung Guest" }, "Merging a guest moves their racquets and keeps the logged name." );
+
+	await db.Database.ExecuteSqlRawAsync( "UPDATE StringingEntry SET ProcessedAt = '2026-12-01 12:00:00' WHERE Id = {0}", row.Id );
+	Check( ( await StringingLog.SaveRowAsync( db, me, row, Row(), now ) ).Single().Message == StringingLog.Processed, "A row processed after it was read refuses the edit." );
+	db.ChangeTracker.Clear();
+	row = await db.StringingEntries.SingleAsync( s => s.Id == row.Id );
+	Check( row.PlayerName == "Strung Guest" && !await StaffLog.DeleteAsync( db, row ), "A processed racquet stays." );
+
+	await db.StringingEntries.ExecuteDeleteAsync();
+	await db.PriceItems.Where( i => i.PriceGroupId == shop.Id ).ExecuteDeleteAsync();
+	await db.PriceGroups.Where( g => g.Id == shop.Id ).ExecuteDeleteAsync();
+	db.AuditExempt = false;
+	db.ChangeTracker.Clear();
+}
+
+static async Task AccountingChecksAsync( string address, RtcDbContext db )
+{
+	db.AuditExempt = true;
+	db.ChangeTracker.Clear();
+	var now = ClubTime.Now( new FixedTime() );
+	var monday = ClubTime.Monday( DateOnly.FromDateTime( now ) ).AddDays( -7 );
+	const string root = "/admin/accounting";
+	using var client = new HttpClient( new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() } ) { BaseAddress = new Uri( address ) };
+
+	static string Token( string page ) => WebUtility.HtmlDecode( Regex.Match( page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)" ).Groups[ 1 ].Value );
+	static string Totals( string page ) => Regex.Replace( Regex.Replace( WebUtility.HtmlDecode( Regex.Match( page, "<p class=\"mb-0\" aria-live=\"polite\">(.*?)</p>", RegexOptions.Singleline ).Groups[ 1 ].Value ), "<[^>]+>", "" ), @"\s+", " " ).Trim();
+	static string AllUrl( string page ) => WebUtility.HtmlDecode( Regex.Match( page, "action=\"([^\"]*handler=All[^\"]*)\"" ).Groups[ 1 ].Value );
+	static FormUrlEncodedContent Stamp( string page ) => new( [ new( "stamp", Regex.Match( page, "name=\"stamp\" value=\"([^\"]+)" ).Groups[ 1 ].Value ), new( "__RequestVerificationToken", Token( page ) ) ] );
+	async Task<List<string[]>> CsvAsync( string url )
+	{
+		var lines = ( await client.GetStringAsync( url ) ).TrimStart( '\ufeff' ).Split( "\r\n", StringSplitOptions.RemoveEmptyEntries );
+		if ( lines.Length == 1 ) lines = lines[ 0 ].Split( '\n', StringSplitOptions.RemoveEmptyEntries );
+		return [ .. lines.Select( line => line[ 1..^1 ].Split( "\",\"" ) ) ];
+	}
+	static double Sum( List<string[]> csv, string column ) => csv.Skip( 1 ).Sum( r => r[ Array.IndexOf( csv[ 0 ], column ) ] is { Length: > 0 } text ? double.Parse( text, CultureInfo.InvariantCulture ) : 0 );
+	Task<HttpResponseMessage> TickAsync( string page, string key, bool on ) => client.PostAsJsonAsync( $"{root}/{page}?handler=Processed&id={key}&on={on}", new { } );
+
+	// Desk: 59 finished shifts and one open, over last week, for two people; one shift the day before and one after.
+	DeskShift Shift( string who, DateOnly date, int start, bool open = false, bool processed = false ) => new()
+	{
+		StaffEmail = $"{who}@example.test", StaffName = who, Date = date, TimeIn = new( start, 0 ), TimeOut = open ? null : new( start, 45 ), CreatedAt = now, ProcessedAt = processed ? now : null
+	};
+	for ( var i = 0; i < 59; i++ ) db.DeskShifts.Add( Shift( i % 2 == 0 ? "ann" : "bob", monday.AddDays( i % 7 ), 6 + i / 7, processed: i < 5 ) );
+	db.DeskShifts.AddRange( Shift( "ann", monday.AddDays( 6 ), 20, open: true ), Shift( "ann", monday.AddDays( -1 ), 6 ), Shift( "bob", monday.AddDays( 7 ), 6 ) );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+
+	var desk = await client.GetStringAsync( $"{root}/desk" );
+	client.DefaultRequestHeaders.Add( "RequestVerificationToken", Token( desk ) );
+	Check( Totals( desk ).StartsWith( "60 rows, 44.25 hours" ) && Totals( desk ).EndsWith( "54 not processed, 1 still open" ), $"Desk Hours opens on last week with totals for every page: {Totals( desk )}" );
+	Check( Regex.Matches( desk, "data-log-row=" ).Count == 50 && Regex.Matches( await client.GetStringAsync( $"{root}/desk?p=2" ), "data-log-row=" ).Count == 10, "A report shows 50 rows a page." );
+	Check( WebUtility.HtmlDecode( desk ).Contains( "Mark all 54 unprocessed rows across 2 pages as processed?" ) && desk.Contains( "1 shift has no Time Out and will be skipped." ), "Make All Processed says how many rows and pages." );
+	var csv = await CsvAsync( $"{root}/desk?handler=Csv" );
+	Check( csv.Count == 61 && Sum( csv, "Hours" ) == 44.25 && string.Join( ",", csv[ 0 ] ) == "Date,Staff,Time In,Time Out,Hours,Processed", "The Desk CSV has every row and the same total." );
+	var bob = await client.GetStringAsync( $"{root}/desk?staff=BOB@example.test" );
+	Check( Totals( bob ).StartsWith( "29 rows, 21.75 hours" ) && Regex.IsMatch( bob, "<option value=\"bob@example.test\" selected" ) && ( await CsvAsync( $"{root}/desk?staff=bob@example.test&handler=Csv" ) ).Count == 30, "The Staff filter covers the page, its totals and the CSV." );
+	Check( Totals( await client.GetStringAsync( $"{root}/desk?staff=bob@example.test&staff=ann@example.test" ) ).StartsWith( "60 rows" ), "The Staff filter takes several people." );
+	Check( Totals( await client.GetStringAsync( $"{root}/desk?period=this" ) ).StartsWith( "1 row, 0.75 hours" )
+		&& Totals( await client.GetStringAsync( $"{root}/desk?period=custom&from={monday.AddDays( -1 ):yyyy-MM-dd}&to={monday.AddDays( -1 ):yyyy-MM-dd}" ) ).StartsWith( "1 row" ), "This Week and Custom Dates." );
+	foreach ( var bad in new[] { "period=custom", $"period=custom&from={monday:yyyy-MM-dd}&to={monday.AddDays( -1 ):yyyy-MM-dd}" } )
+	{
+		Check( ( await client.GetStringAsync( $"{root}/desk?{bad}" ) ).Contains( "alert-danger\" role=\"alert\">" ) && ( await client.GetAsync( $"{root}/desk?{bad}&handler=Csv" ) ).StatusCode == HttpStatusCode.BadRequest, $"A filter that can't run says why: {bad}." );
+	}
+	Check( ( await client.GetAsync( $"{root}/desk?period=year" ) ).StatusCode == HttpStatusCode.BadRequest && ( await client.GetAsync( $"{root}/desk?p=9" ) ).Headers.Location!.OriginalString.EndsWith( "p=2" ), "An unknown period is refused; a page past the end goes to the last." );
+
+	var open = await db.DeskShifts.AsNoTracking().SingleAsync( d => d.TimeOut == null );
+	Check( Regex.Matches( await client.GetStringAsync( $"{root}/desk?period=custom&from={open.Date:yyyy-MM-dd}&to={open.Date:yyyy-MM-dd}" ), "Shift still open" ).Count == 1, "An open shift's menu says why it can't be marked." );
+	var first = await db.DeskShifts.AsNoTracking().FirstAsync( d => d.StaffEmail == "ann@example.test" && d.ProcessedAt != null );
+	Check( ( await TickAsync( "desk", $"{open.Id}", true ) ).StatusCode == HttpStatusCode.BadRequest && ( await TickAsync( "desk", "999999", true ) ).StatusCode == HttpStatusCode.NotFound, "An open shift can't be processed." );
+	Check( ( await client.PostAsJsonAsync( $"{root}/desk?handler=Save&id={first.Id}", new DeskLog.RowInput( $"{first.Date:yyyy-MM-dd}", "5am", "6:30am" ) ) ).IsSuccessStatusCode, "Accounting edits a processed row." );
+	var edited = await db.DeskShifts.AsNoTracking().SingleAsync( d => d.Id == first.Id );
+	Check( edited is { StaffName: "ann", UpdatedBy: "verify@example.test", ProcessedAt: not null } && edited.TimeOut == new TimeOnly( 6, 30 ), "The row stays its owner's, still processed, and records who changed it." );
+	var annsNext = await db.DeskShifts.AsNoTracking().Where( d => d.StaffEmail == "ann@example.test" && d.Date == first.Date && d.Id != first.Id ).OrderBy( d => d.TimeIn ).FirstAsync();
+	var clash = await client.PostAsJsonAsync( $"{root}/desk?handler=Save&id={first.Id}", new DeskLog.RowInput( $"{first.Date:yyyy-MM-dd}", "5am", SiteHours.Clock( annsNext.TimeOut!.Value ) ) );
+	Check( clash.StatusCode == HttpStatusCode.BadRequest && ( await clash.Content.ReadAsStringAsync() ).Contains( "overlaps" ), "Accounting's edit is checked against the owner's other shifts." );
+	Check( ( await client.PostAsync( $"{root}/desk?handler=Delete&id={first.Id}", null ) ).StatusCode == HttpStatusCode.Redirect && await db.DeskShifts.AnyAsync( d => d.Id == first.Id ), "A processed row can't be deleted." );
+	Check( ( await TickAsync( "desk", $"{first.Id}", false ) ).IsSuccessStatusCode && await db.DeskShifts.AnyAsync( d => d.Id == first.Id && d.ProcessedAt == null && d.ProcessedBy == null ), "The check turns off." );
+
+	Check( ( await client.PostAsync( AllUrl( desk ), Stamp( desk ) ) ).StatusCode == HttpStatusCode.Redirect && await db.DeskShifts.CountAsync( d => d.ProcessedAt != null ) == 4, "Make All Processed refuses a page whose rows have changed." );
+	bob = await client.GetStringAsync( $"{root}/desk?staff=bob@example.test" );
+	Check( ( await client.PostAsync( AllUrl( bob ), Stamp( bob ) ) ).Headers.Location!.OriginalString.Contains( "staff=bob" )
+		&& await db.DeskShifts.CountAsync( d => d.StaffEmail == "bob@example.test" && d.ProcessedAt != null ) == 29, "Make All Processed marks only the filter's rows, and keeps the filter." );
+	desk = await client.GetStringAsync( $"{root}/desk" );
+	await client.PostAsync( AllUrl( desk ), Stamp( desk ) );
+	Check( await db.DeskShifts.CountAsync( d => d.ProcessedAt != null && d.ProcessedBy == "verify@example.test" ) == 55 && await db.DeskShifts.CountAsync( d => d.ProcessedAt == null ) == 3, "Make All Processed marks every page and skips the open shift." );
+	Check( ( await client.GetStringAsync( $"{root}/desk" ) ).Contains( "28 rows marked processed." ), "Its message counts only the rows it marked." );
+	await db.DeskShifts.ExecuteDeleteAsync();
+
+	// Teaching, with private lessons read from bookings.
+	var indoor = await db.Sites.SingleAsync( s => s.Id == 1 );
+	var outdoor = await db.Sites.SingleAsync( s => s.Id == 2 );
+	var court = new Court { Site = indoor, Number = 972, Name = "Court 972", Active = true };
+	var outside = new Court { Site = outdoor, Number = 973, Name = "Court 973", Active = true };
+	db.Pros.Add( new Pro { Name = "Accounting Pro", Slug = "accounting-pro" } );
+	Booking Lesson( DateOnly on, int start, string? instructor, Site? site = null, Action<Booking>? set = null )
+	{
+		var booking = new Booking { Site = site ?? indoor, Date = on, Start = new( start, 0 ), End = new( start, 20 ), Type = BookingType.PrivateLesson, Instructor = instructor, CreatedBy = "verify", CreatedAt = now };
+		booking.Segments.Add( new BookingSegment { Court = site == outdoor ? outside : court, Start = booking.Start, End = booking.End } );
+		booking.Players.Add( new() { MemberId = 100, Name = "Primary Member" } );
+		set?.Invoke( booking );
+		db.Bookings.Add( booking );
+		return booking;
+	}
+	await db.Bookings.Where( b => b.Type == BookingType.PrivateLesson && b.Date >= monday.AddDays( -7 ) ).ExecuteDeleteAsync();
+	var one = Lesson( monday, 9, " accounting pro " );
+	var two = Lesson( monday, 10, "Accounting Pro", outdoor );
+	var typed = Lesson( monday, 11, "Typed Name" );
+	var blank = Lesson( monday, 12, null );
+	var rained = Lesson( monday, 13, "Accounting Pro", outdoor, b => b.MovedInside = true );
+	Lesson( monday, 13, "Accounting Pro", set: b => b.RainFromBooking = rained );
+	var today = DateOnly.FromDateTime( now );
+	Lesson( today, now.Hour, "Accounting Pro", set: b => b.End = TimeOnly.FromDateTime( now ).AddMinutes( 1 ) );
+	db.TeachingEntries.Add( new() { Kind = TeachingKind.Class, StaffEmail = "ann@example.test", StaffName = "ann", ClassName = "Clinic", LevelName = "Big Dog", Courts = "Court 1", Date = monday, Start = new( 8, 0 ), Minutes = 20, ClassMinutes = 90, CreatedAt = now } );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+
+	var teaching = await client.GetStringAsync( $"{root}/teaching" );
+	Check( Totals( teaching ).StartsWith( "6 rows, 2.00 hours" ) && Regex.Matches( teaching, "for Primary Member" ).Count == 5 && teaching.Contains( "Outdoor Court 973" ), $"Teaching Hours adds private lessons, a rained-out one once, and totals minutes before hours: {Totals( teaching )}" );
+	Check( Regex.Matches( teaching, "data-row-menu" ).Count == 6 && WebUtility.HtmlDecode( teaching ).Contains( $"/courts/outdoor/schedule?date={monday:yyyy-MM-dd}&booking={two.Id}" )
+		&& Regex.Matches( teaching, "Open Booking" ).Count == 5 && Regex.Matches( teaching, "handler=Delete" ).Count == 1 && Regex.Matches( teaching, "Mark Processed" ).Count == 6 && Regex.Matches( teaching, "data-log-done=\"Save As Processed\"" ).Count == 5,
+		"Every row can be edited and marked; only a lesson has Open Booking, and it has no Delete." );
+	Check( Totals( await client.GetStringAsync( $"{root}/teaching?period=this" ) ).StartsWith( "0 rows" ), "A lesson that hasn't ended isn't listed." );
+	Check( Totals( await client.GetStringAsync( $"{root}/teaching?staff=accounting-pro" ) ).StartsWith( "3 rows" ) && teaching.Contains( ">Typed Name</option>" ) && teaching.Contains( ">No Instructor</option>" ), "A pro with no staff entry, a typed name and a blank instructor each appear." );
+	csv = await CsvAsync( $"{root}/teaching?handler=Csv" );
+	Check( csv.Count == 7 && Sum( csv, "Minutes" ) == 120 && csv[ 0 ].Contains( "Class Minutes" ) && csv.Count( r => r[ 3 ] == "Private" && r[ 5 ] == "Primary Member" ) == 5 && csv.Any( r => r[ 6 ] == "Court 1" && r[ 8 ] == "90" ), "The Teaching CSV has lessons, players and class minutes." );
+
+	var staffed = new RtcOptions { Staff = [ new() { Email = "front@example.test", Name = "Front Desk", Pro = "accounting-pro", Shared = true }, new() { Email = "pro@example.test", Name = "Pro Staff", Pro = " Accounting-Pro " } ] };
+	Check( ( await new PrivateLessons( db, new StaticOptions( staffed ) ).UnprocessedAsync( one.Id, now ) ) is { StaffEmail: "pro@example.test", StaffName: "Pro Staff" }, "A pro's lessons go to their own staff sign-in." );
+
+	Check( ( await TickAsync( "teaching", $"b{one.Id}", true ) ).IsSuccessStatusCode && ( await TickAsync( "teaching", $"b{one.Id}", true ) ).IsSuccessStatusCode, "Marking a lesson twice is harmless." );
+	var copy = await db.TeachingEntries.AsNoTracking().SingleAsync( t => t.Kind == TeachingKind.Private );
+	Check( copy is { StaffEmail: "accounting-pro", Minutes: 20, ClassMinutes: 20, Players: "Primary Member", ClassName: "Private Lesson", ProcessedBy: "verify@example.test" } && copy.BookingId == one.Id, "Marking a lesson saves a copy of it." );
+	await db.Bookings.Where( b => b.Id == one.Id ).ExecuteUpdateAsync( s => s.SetProperty( b => b.End, new TimeOnly( 9, 50 ) ) );
+	Check( Totals( await client.GetStringAsync( $"{root}/teaching" ) ).StartsWith( "6 rows, 2.00 hours" ), "Changing a processed lesson's booking leaves its hours alone." );
+	Check( ( await client.PostAsync( $"{root}/teaching?handler=Delete&id={copy.Id}", null ) ).StatusCode == HttpStatusCode.NotFound, "A lesson can't be deleted." );
+	await TickAsync( "teaching", $"b{one.Id}", false );
+	Check( !await db.TeachingEntries.AnyAsync( t => t.Kind == TeachingKind.Private ) && Totals( await client.GetStringAsync( $"{root}/teaching" ) ).StartsWith( "6 rows, 2.50 hours" ), "Unmarking a lesson goes back to its booking." );
+
+	Task<HttpResponseMessage> SaveLessonAsync( string minutes, string? note ) => client.PostAsJsonAsync( $"{root}/teaching?handler=Save&id=b{one.Id}", new TeachingLog.RowInput( null, null, minutes, note ) );
+	Check( ( await SaveLessonAsync( "51", null ) ).StatusCode == HttpStatusCode.BadRequest && !await db.TeachingEntries.AnyAsync( t => t.Kind == TeachingKind.Private ), "A lesson can't be saved longer than its booking, and a refused save leaves it unprocessed." );
+	Check( ( await SaveLessonAsync( "35", "Left early" ) ).IsSuccessStatusCode && await db.TeachingEntries.AsNoTracking().SingleAsync( t => t.Kind == TeachingKind.Private ) is { Minutes: 35, ClassMinutes: 50, Note: "Left early", ProcessedBy: "verify@example.test" }
+		&& await db.Bookings.AnyAsync( b => b.Id == one.Id && b.End == new TimeOnly( 9, 50 ) ), "Saving a lesson processes it with its own minutes and note, and leaves its booking alone." );
+	teaching = WebUtility.HtmlDecode( await client.GetStringAsync( $"{root}/teaching" ) );
+	Check( teaching.Contains( "This deletes the changes to this lesson (35 of 50 minutes and the note) and goes back to its booking." ) && Regex.Matches( teaching, "Clear Processed</button>" ).Count == 1, "Clearing an edited lesson says what it loses." );
+	Check( ( await TickAsync( "teaching", $"b{one.Id}", false ) ).StatusCode == HttpStatusCode.BadRequest && await db.TeachingEntries.AnyAsync( t => t.Minutes == 35 ), "An edited lesson isn't cleared without the confirm." );
+	Check( ( await SaveLessonAsync( "40", null ) ).IsSuccessStatusCode && await db.TeachingEntries.CountAsync( t => t.Kind == TeachingKind.Private && t.Minutes == 40 ) == 1, "A processed lesson can be edited again." );
+	Check( ( await TickAsync( "teaching", $"b{one.Id}&confirmed=true", false ) ).IsSuccessStatusCode && Totals( await client.GetStringAsync( $"{root}/teaching" ) ).StartsWith( "6 rows, 2.50 hours" ), "Clearing an edited lesson goes back to its booking's length." );
+
+	teaching = await client.GetStringAsync( $"{root}/teaching" );
+	await db.Bookings.Where( b => b.Id == one.Id ).ExecuteUpdateAsync( s => s.SetProperty( b => b.End, new TimeOnly( 9, 20 ) ) );
+	await client.PostAsync( AllUrl( teaching ), Stamp( teaching ) );
+	Check( !await db.TeachingEntries.AnyAsync( t => t.ProcessedAt != null ), "A changed lesson stops Make All Processed too." );
+	teaching = await client.GetStringAsync( $"{root}/teaching" );
+	await client.PostAsync( AllUrl( teaching ), Stamp( teaching ) );
+	Check( await db.TeachingEntries.CountAsync( t => t.ProcessedAt != null ) == 6 && Totals( await client.GetStringAsync( $"{root}/teaching" ) ).EndsWith( "all processed" ), "Make All Processed marks lessons with the rest." );
+	Check( Regex.Matches( await client.GetStringAsync( $"{root}/teaching" ), "Clear Processed first." ).Count == 1, "A processed row can't be deleted." );
+
+	db.Bookings.Remove( await db.Bookings.SingleAsync( b => b.Id == typed.Id ) );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+	var orphan = await db.TeachingEntries.AsNoTracking().SingleAsync( t => t.StaffName == "Typed Name" );
+	Check( orphan is { BookingId: null, ProcessedAt: not null } && WebUtility.HtmlDecode( await client.GetStringAsync( $"{root}/teaching" ) ).Contains( "This lesson's booking was deleted, so clearing Processed removes the row." )
+		&& ( await TickAsync( "teaching", $"{orphan.Id}", false ) ).StatusCode == HttpStatusCode.BadRequest && ( await TickAsync( "teaching", $"{orphan.Id}&confirmed=true", false ) ).IsSuccessStatusCode
+		&& !await db.TeachingEntries.AnyAsync( t => t.Id == orphan.Id ), "Once its booking is deleted, a processed lesson stays until clearing it removes it." );
+
+	await db.TeachingEntries.Where( t => t.Kind == TeachingKind.Private ).ExecuteUpdateAsync( s => s.SetProperty( t => t.StaffEmail, "verify@example.test" ) );
+	Check( !( await client.GetStringAsync( "/admin/employees/teaching" ) ).Contains( "Private Lesson" ), "Processed lessons stay out of the pro's own log." );
+	await db.TeachingEntries.ExecuteDeleteAsync();
+	await db.Bookings.Where( b => b.Type == BookingType.PrivateLesson && b.CreatedBy == "verify" ).ExecuteDeleteAsync();
+	await db.Courts.Where( c => c.Number == 972 || c.Number == 973 ).ExecuteDeleteAsync();
+	await db.Pros.Where( p => p.Slug == "accounting-pro" ).ExecuteDeleteAsync();
+
+	db.StringingEntries.Add( new() { StaffEmail = "ann@example.test", StaffName = "ann", Date = monday, PlayerName = "=Sam", Racquet = "Blade", String1 = "Poly", String2 = "Gut", Tension1 = 55, CreatedAt = now } );
+	await db.SaveChangesAsync();
+	db.ChangeTracker.Clear();
+	var strung = await db.StringingEntries.AsNoTracking().SingleAsync();
+	Check( Totals( await client.GetStringAsync( $"{root}/stringing" ) ).StartsWith( "1 row " ), "Racquets Strung counts rows, with no hours." );
+	csv = await CsvAsync( $"{root}/stringing?handler=Csv" );
+	Check( string.Join( ",", csv[ 1 ][ 1.. ] ) == "ann,'=Sam,Blade,Poly,55.0,Gut,55.0,,No", "The Stringing CSV gives a hybrid's own tension column and guards formulas." );
+	Check( ( await client.PostAsJsonAsync( $"{root}/stringing?handler=Save&id={strung.Id}", new StringingLog.RowInput( $"{monday:yyyy-MM-dd}", "Sam", "Blade", "Poly", "52.5", null, null, "Fixed" ) ) ).IsSuccessStatusCode
+		&& ( await TickAsync( "stringing", $"{strung.Id}", true ) ).IsSuccessStatusCode && await db.StringingEntries.AnyAsync( s => s.StaffName == "ann" && s.PlayerName == "Sam" && s.String2 == null && s.ProcessedAt != null ), "Accounting edits and marks a racquet." );
+	await db.StringingEntries.ExecuteDeleteAsync();
+
+	db.AuditExempt = false;
+	db.ChangeTracker.Clear();
+}
 static async Task DataValueUpgradeChecksAsync( string data )
 {
 	var legacy = Directory.CreateDirectory( Path.Combine( data, "legacy" ) ).FullName;
@@ -2466,6 +2964,14 @@ sealed class VerificationAuth( IOptionsMonitor<AuthenticationSchemeOptions> opti
 		var role = Request.Headers["X-Verify-Role"].FirstOrDefault() ?? "Admin";
 		if ( role == "Anonymous" ) return Task.FromResult( AuthenticateResult.NoResult() );
 		var identity = new ClaimsIdentity( [ new( ClaimTypes.Name, "Verification" ), new( ClaimTypes.Email, "verify@example.test" ), new( ClaimTypes.Role, role ) ], Scheme.Name );
+		if ( Request.Headers.ContainsKey( "X-Verify-Shared" ) ) identity.AddClaim( new( StaffPrincipal.SharedClaim, "true" ) );
 		return Task.FromResult( AuthenticateResult.Success( new AuthenticationTicket( new ClaimsPrincipal( identity ), Scheme.Name ) ) );
 	}
+}
+
+file sealed class StaticOptions( RtcOptions value ) : IOptionsMonitor<RtcOptions>
+{
+	public RtcOptions CurrentValue => value;
+	public RtcOptions Get( string? name ) => value;
+	public IDisposable? OnChange( Action<RtcOptions, string?> listener ) => null;
 }

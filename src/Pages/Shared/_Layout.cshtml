@@ -9,6 +9,8 @@
 	var title = ViewData[ "Title" ] as string;
 	var signedIn = User.IsStaff();
 	var memberName = User.MemberId() is null ? null : User.Identity!.Name;
+	var logs = User.LogsHours();
+	var shiftOpen = logs && await Rtc.Web.Pages.Admin.Employees.DeskLog.OpenAsync( Db, Rtc.Web.Pages.Admin.Employees.StaffLog.Person.From( User ).Email ) is not null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -26,6 +28,10 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
 	<link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/css/rtc.css" asp-append-version="true" />
+	@if ( logs )
+	{
+		<link rel="stylesheet" href="~/css/staff-hours.css" asp-append-version="true" />
+	}
 	@await RenderSectionAsync( "Head", required: false )
 </head>
 <body>
@@ -51,17 +57,19 @@
 								<strong>@User.Identity.Name</strong>@if ( roles.Length > 0 ) {<span> (@roles)</span>}
 								<small>@User.FindFirst( System.Security.Claims.ClaimTypes.Email )?.Value</small>
 							</div>
-							@if ( edits || books )
+							@if ( logs )
 							{
 								<div class="dropdown-divider"></div>
-								@if ( edits )
-								{
-									<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
-								}
-								@if ( books )
-								{
-									<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Member Directory</a>
-								}
+								<h6 class="dropdown-header">Employee Records</h6>
+								<button type="button" class="dropdown-item" data-classes-taught>Classes Taught</button>
+								<button type="button" class="dropdown-item" data-desk-shift>@( shiftOpen ? "End Desk Shift" : "Start Desk Shift" )</button>
+								<button type="button" class="dropdown-item" data-strung>Strung a Racquet</button>
+							}
+							<div class="dropdown-divider"></div>
+							<a class="dropdown-item" href="~/admin">Staff Dashboard</a>
+							@if ( books )
+							{
+								<a class="dropdown-item" asp-page="/Admin/Members/Index" asp-route-site="club">Member Directory</a>
 							}
 							@if ( chrome.CourtSites.Count > 0 )
 							{
@@ -217,6 +225,12 @@
 
 	<partial name="_RtcNotice" />
 
+	@if ( logs )
+	{
+		<partial name="_ClassesTaughtDialog" model="false" />
+		<partial name="_DeskShiftDialog" model="false" />
+		<partial name="_StrungDialog" model="false" />
+	}
 	@if ( books )
 	{
 		@foreach ( var courtSite in chrome.CourtSites.Where( site => site.CanClose || site.CanReopen ) )

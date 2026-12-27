@@ -1,19 +1,36 @@
 # RTC: what Terry owes
 
-Refreshed 2026-12-21. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
+Refreshed 2026-12-27. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
 - **Read:** this file, then [RTC-00](../AgentGuidelines/RTC-00-Goals-and-Decisions.md) (decisions, session rules, and which guideline covers which area), then only the guideline sections the next step's "Read:" hint names. Plans holds only Terry's working docs (08, 10, 11, 21 and any sub-plan); the current rules are in `.vscode/AgentGuidelines/`; `Implemented/` is history.
 - **Session start:** `git status` first; with uncommitted work, ask Terry whether to commit before starting (RTC-00 session rules). If "Waiting on you" has answers, file them first (RTC-00 "Review cycle").
 - **Command-bar buttons (Terry, 2026-12-01):** dropdown actions have no downward V chevron; their menu behavior stays unchanged.
-- **Next:** "Later from Claude" item 1, the data keys review, then item 2 (**Test DB environment**, draft Preview and database backups), each discussed with Terry before building. rtc.db is the source of truth for programs and their courts: run **Create Snapshot** before any re-import that should keep newer scheduling (RTC-07 Import mapping). **Read:** RTC-07 Import mapping for item 1, RTC-12 for item 2.
+- **Next:** staff hours, [RTC-22](RTC-22-Staff-Hours.md): steps 1 to 4 approved; step 5 (Accounting) has his notes applied and step 6 (sample hours and docs) is built, both 2026-12-22, waiting for the smoke test below; private lesson editing and the Processed menu items were added 2026-12-27 (RTC-22 decisions 14 and 16). Committed 2026-12-27. **Terry's rtc.db still holds the old hand-added sample classes for Dec 14-21; Create Snapshot now leaves anything `CreatedBy` "sample" out, and a Sample import replaces them.** After staff hours: "Later from Claude" item 1, the data keys review, then item 2 (**Test DB environment**, draft Preview and database backups), each discussed with Terry before building. rtc.db is the source of truth for programs and their courts: run **Create Snapshot** before any re-import that should keep newer scheduling (RTC-07 Import mapping). **Read:** RTC-07 Import mapping for item 1, RTC-12 for item 2.
 - **Never:** Delete anything from 'Later from Claude' section unless specifically approved.  I don't want my notes removed and then I have to remember what to go review.  Sometimes your 'waiting on you' summaries don't cover everything I mentioned.
 
 ## Waiting on you
 
-Nothing.
+### Smoke test: staff hours (your notes, and sample hours)
+Only what changed. Stop F5, run **Import Database** with **Sample Bookings, Members and Programs**, then F5. If you've scheduled programs since your last Create Snapshot, run that first. Note anything after an arrow; blank means fine.
 
+1. **Accounting, Teaching Hours:** Last Week has about 90 rows on two pages, with the staff from the production settings.
+   →
+2. **Edit a row** in each Accounting and Employees grid: everything sits on the first line, Cancel and Save are on the second, and the note runs to the end. Rows that aren't being edited line up along the top.
+   →
+3. **Cards:** narrow the window. Accounting Teaching Hours and Racquets Strung become cards below 1200px, Employees Racquets Strung below 992px, and the rest below 768px, because their columns still fit on a tablet. Each has your order: date, time and minutes; Staff and Processed; Class; Note.
+   →
+4. **Row menus in Accounting** (changed 2026-12-27): Edit, then Mark Processed or Clear Processed, then Delete (off while processed). On Desk Hours, This Week, the open shift shows "Shift still open" under Mark Processed. The week starts Monday, so look at Last Week if it has rolled over.
+   →
+5. **A private lesson** (changed 2026-12-27): Edit changes minutes and note in the row, and the button reads **Save As Processed**. The menu has **Open Booking**, which opens the booking in a new tab, and no Delete. Clear Processed asks first when there were edits, from the menu or the check.
+   →
+6. **Staff filter:** two or more names read "2 Employees".
+   →
+7. **Escape:** Program Levels, Program Sessions, Classes Taught minutes and Media selecting, as you answered.
+   →
+8. **How It Works, Staff Hours:** the new section staff will read.
+   →
 ## Later from Claude (in this order)
 
 1. Review all data keys and determine which ones to fill in and get as part of permanent (original) import rule.

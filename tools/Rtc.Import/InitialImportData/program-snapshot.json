@@ -1,6 +1,6 @@
 {
-  "CapturedFrom": "C:\\BTR.Databases\\RTC\\rtc.db, as backed up to rtc.before-overnight.db on 2026-12-21",
-  "CapturedAt": "2026-12-21T00:16:10.1880262-06:00",
+  "CapturedFrom": "C:\\BTR.Databases\\RTC\\rtc.db",
+  "CapturedAt": "2026-12-21T15:55:49.0099381-06:00",
   "Programs": [
     {
       "Site": "indoor",
@@ -407,7 +407,7 @@
             "Description": null
           }
         ],
-        "MaxDropIns": null,
+        "MaxDropIns": 8,
         "MediumName": null,
         "Membership": "NotRequired",
         "Name": "Boot Camp",
@@ -879,6 +879,12 @@
                     "LevelKey": "L1",
                     "Day": "Thursday",
                     "Start": "10:00:00"
+                  },
+                  {
+                    "SpecialKey": null,
+                    "LevelKey": "L1",
+                    "Day": "Monday",
+                    "Start": "18:00:00"
                   }
                 ],
                 "Notes": null
@@ -4312,7 +4318,7 @@
       "Program": "indoor/drill-and-play",
       "Values": {
         "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:01:45.3996016",
+        "CreatedAt": "2026-12-21T15:50:59.2550505",
         "CreatedBy": "terry.aney@icloud.com",
         "End": "19:00:00",
         "FirstDate": "2027-01-04",
@@ -4359,33 +4365,6 @@
         "Type": "Program",
         "WeekOfMonth": null,
         "Weekdays": "Saturday"
-      }
-    },
-    {
-      "Site": "indoor",
-      "Program": "indoor/group-lessons",
-      "Values": {
-        "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:34:19.2058706",
-        "CreatedBy": "terry.aney@icloud.com",
-        "End": "19:00:00",
-        "FirstDate": "2027-01-04",
-        "Frequency": "Weekly",
-        "Instructor": null,
-        "Interval": 1,
-        "LastDate": "2027-02-01",
-        "Notes": null,
-        "ProgramLevel": null,
-        "ProgramLevelKey": null,
-        "ProgramName": "Group Lessons",
-        "ProgramSchedule": "Default Schedule",
-        "ProgramScheduleKey": "S2",
-        "ProgramSpecial": null,
-        "ProgramSpecialKey": null,
-        "Start": "18:00:00",
-        "Type": "Program",
-        "WeekOfMonth": null,
-        "Weekdays": "Monday"
       }
     },
     {
@@ -5799,7 +5778,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -5978,7 +5957,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 34,
+      "Series": 33,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6019,7 +5998,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 45,
+      "Series": 44,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6060,7 +6039,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 56,
+      "Series": 55,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6101,7 +6080,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 64,
+      "Series": 63,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6142,7 +6121,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 71,
+      "Series": 70,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6190,7 +6169,7 @@
         "BallMachinePaidBy": null,
         "BringingGuest": false,
         "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:01:45.3996016",
+        "CreatedAt": "2026-12-21T15:50:59.2550505",
         "CreatedBy": "terry.aney@icloud.com",
         "Date": "2027-01-04",
         "End": "19:00:00",
@@ -6215,48 +6194,12 @@
       },
       "Segments": [
         {
-          "Court": 2,
+          "Court": 1,
           "Start": "18:00:00",
           "End": "19:00:00"
-        }
-      ]
-    },
-    {
-      "Site": "indoor",
-      "Program": "indoor/group-lessons",
-      "Series": 22,
-      "Values": {
-        "BallMachine": false,
-        "BallMachineFeeCents": null,
-        "BallMachinePaidBy": null,
-        "BringingGuest": false,
-        "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:34:19.2058706",
-        "CreatedBy": "terry.aney@icloud.com",
-        "Date": "2027-01-04",
-        "End": "19:00:00",
-        "Instructor": null,
-        "MovedInside": false,
-        "MovedInsideAt": null,
-        "MovedInsideBy": null,
-        "Notes": null,
-        "ProgramLevel": null,
-        "ProgramLevelKey": null,
-        "ProgramName": "Group Lessons",
-        "ProgramSchedule": "Default Schedule",
-        "ProgramScheduleKey": "S2",
-        "ProgramSpecial": null,
-        "ProgramSpecialKey": null,
-        "Reason": null,
-        "Start": "18:00:00",
-        "Status": "Staff",
-        "Type": "Program",
-        "UpdatedAt": null,
-        "UpdatedBy": null
-      },
-      "Segments": [
+        },
         {
-          "Court": 1,
+          "Court": 2,
           "Start": "18:00:00",
           "End": "19:00:00"
         }
@@ -6408,7 +6351,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 35,
+      "Series": 34,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6449,7 +6392,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 46,
+      "Series": 45,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6490,7 +6433,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 38,
+      "Series": 37,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6531,7 +6474,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 49,
+      "Series": 48,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6613,7 +6556,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 23,
+      "Series": 22,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6654,7 +6597,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 58,
+      "Series": 57,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6695,7 +6638,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 66,
+      "Series": 65,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6736,7 +6679,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6782,7 +6725,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6833,7 +6776,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6879,7 +6822,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 36,
+      "Series": 35,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -6920,7 +6863,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 47,
+      "Series": 46,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7007,7 +6950,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 39,
+      "Series": 38,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7089,7 +7032,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 24,
+      "Series": 23,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7130,7 +7073,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 59,
+      "Series": 58,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7171,7 +7114,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 67,
+      "Series": 66,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7212,7 +7155,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7263,7 +7206,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7365,7 +7308,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 40,
+      "Series": 39,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7406,7 +7349,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 50,
+      "Series": 49,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7503,7 +7446,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 60,
+      "Series": 59,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7544,7 +7487,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 68,
+      "Series": 67,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7585,7 +7528,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7682,7 +7625,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 37,
+      "Series": 36,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7723,7 +7666,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 48,
+      "Series": 47,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7764,7 +7707,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 55,
+      "Series": 54,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7805,7 +7748,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 63,
+      "Series": 62,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7892,7 +7835,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 41,
+      "Series": 40,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7933,7 +7876,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 51,
+      "Series": 50,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -7974,7 +7917,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 57,
+      "Series": 56,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8015,7 +7958,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 65,
+      "Series": 64,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8056,7 +7999,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 42,
+      "Series": 41,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8097,7 +8040,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 52,
+      "Series": 51,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8138,7 +8081,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 61,
+      "Series": 60,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8179,7 +8122,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 69,
+      "Series": 68,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8261,7 +8204,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 32,
+      "Series": 31,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8302,7 +8245,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 43,
+      "Series": 42,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8343,7 +8286,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 53,
+      "Series": 52,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8384,7 +8327,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 72,
+      "Series": 71,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8425,7 +8368,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 33,
+      "Series": 32,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8466,7 +8409,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 44,
+      "Series": 43,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8507,7 +8450,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 54,
+      "Series": 53,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8548,7 +8491,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 62,
+      "Series": 61,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8860,7 +8803,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 31,
+      "Series": 30,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -8957,7 +8900,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9136,7 +9079,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 34,
+      "Series": 33,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9177,7 +9120,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 45,
+      "Series": 44,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9218,7 +9161,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 56,
+      "Series": 55,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9259,7 +9202,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 64,
+      "Series": 63,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9300,7 +9243,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 71,
+      "Series": 70,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9348,7 +9291,7 @@
         "BallMachinePaidBy": null,
         "BringingGuest": false,
         "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:01:45.3996016",
+        "CreatedAt": "2026-12-21T15:50:59.2550505",
         "CreatedBy": "terry.aney@icloud.com",
         "Date": "2027-01-11",
         "End": "19:00:00",
@@ -9373,48 +9316,12 @@
       },
       "Segments": [
         {
-          "Court": 2,
+          "Court": 1,
           "Start": "18:00:00",
           "End": "19:00:00"
-        }
-      ]
-    },
-    {
-      "Site": "indoor",
-      "Program": "indoor/group-lessons",
-      "Series": 22,
-      "Values": {
-        "BallMachine": false,
-        "BallMachineFeeCents": null,
-        "BallMachinePaidBy": null,
-        "BringingGuest": false,
-        "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:34:19.2058706",
-        "CreatedBy": "terry.aney@icloud.com",
-        "Date": "2027-01-11",
-        "End": "19:00:00",
-        "Instructor": null,
-        "MovedInside": false,
-        "MovedInsideAt": null,
-        "MovedInsideBy": null,
-        "Notes": null,
-        "ProgramLevel": null,
-        "ProgramLevelKey": null,
-        "ProgramName": "Group Lessons",
-        "ProgramSchedule": "Default Schedule",
-        "ProgramScheduleKey": "S2",
-        "ProgramSpecial": null,
-        "ProgramSpecialKey": null,
-        "Reason": null,
-        "Start": "18:00:00",
-        "Status": "Staff",
-        "Type": "Program",
-        "UpdatedAt": null,
-        "UpdatedBy": null
-      },
-      "Segments": [
+        },
         {
-          "Court": 1,
+          "Court": 2,
           "Start": "18:00:00",
           "End": "19:00:00"
         }
@@ -9566,7 +9473,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 35,
+      "Series": 34,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9607,7 +9514,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 46,
+      "Series": 45,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9648,7 +9555,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 38,
+      "Series": 37,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9689,7 +9596,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 49,
+      "Series": 48,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9771,7 +9678,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 23,
+      "Series": 22,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9812,7 +9719,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 58,
+      "Series": 57,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9853,7 +9760,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 66,
+      "Series": 65,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9894,7 +9801,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9940,7 +9847,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -9991,7 +9898,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10037,7 +9944,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 36,
+      "Series": 35,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10078,7 +9985,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 47,
+      "Series": 46,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10165,7 +10072,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 39,
+      "Series": 38,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10247,7 +10154,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 24,
+      "Series": 23,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10288,7 +10195,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 59,
+      "Series": 58,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10329,7 +10236,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 67,
+      "Series": 66,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10370,7 +10277,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10421,7 +10328,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10523,7 +10430,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 40,
+      "Series": 39,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10564,7 +10471,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 50,
+      "Series": 49,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10661,7 +10568,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 60,
+      "Series": 59,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10702,7 +10609,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 68,
+      "Series": 67,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10743,7 +10650,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10840,7 +10747,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 37,
+      "Series": 36,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10881,7 +10788,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 48,
+      "Series": 47,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10922,7 +10829,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 55,
+      "Series": 54,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -10963,7 +10870,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 63,
+      "Series": 62,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11050,7 +10957,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 41,
+      "Series": 40,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11091,7 +10998,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 51,
+      "Series": 50,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11132,7 +11039,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 57,
+      "Series": 56,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11173,7 +11080,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 65,
+      "Series": 64,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11214,7 +11121,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 42,
+      "Series": 41,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11255,7 +11162,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 52,
+      "Series": 51,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11296,7 +11203,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 61,
+      "Series": 60,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11337,7 +11244,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 69,
+      "Series": 68,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11419,7 +11326,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 32,
+      "Series": 31,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11460,7 +11367,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 43,
+      "Series": 42,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11501,7 +11408,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 53,
+      "Series": 52,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11542,7 +11449,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 72,
+      "Series": 71,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11583,7 +11490,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 33,
+      "Series": 32,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11624,7 +11531,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 44,
+      "Series": 43,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11665,7 +11572,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 54,
+      "Series": 53,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -11706,7 +11613,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 62,
+      "Series": 61,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12018,7 +11925,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 31,
+      "Series": 30,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12115,7 +12022,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12294,7 +12201,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 34,
+      "Series": 33,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12335,7 +12242,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 45,
+      "Series": 44,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12376,7 +12283,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 56,
+      "Series": 55,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12417,7 +12324,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 64,
+      "Series": 63,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12458,7 +12365,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 71,
+      "Series": 70,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12506,7 +12413,7 @@
         "BallMachinePaidBy": null,
         "BringingGuest": false,
         "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:01:45.3996016",
+        "CreatedAt": "2026-12-21T15:50:59.2550505",
         "CreatedBy": "terry.aney@icloud.com",
         "Date": "2027-01-18",
         "End": "19:00:00",
@@ -12531,48 +12438,12 @@
       },
       "Segments": [
         {
-          "Court": 2,
+          "Court": 1,
           "Start": "18:00:00",
           "End": "19:00:00"
-        }
-      ]
-    },
-    {
-      "Site": "indoor",
-      "Program": "indoor/group-lessons",
-      "Series": 22,
-      "Values": {
-        "BallMachine": false,
-        "BallMachineFeeCents": null,
-        "BallMachinePaidBy": null,
-        "BringingGuest": false,
-        "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:34:19.2058706",
-        "CreatedBy": "terry.aney@icloud.com",
-        "Date": "2027-01-18",
-        "End": "19:00:00",
-        "Instructor": null,
-        "MovedInside": false,
-        "MovedInsideAt": null,
-        "MovedInsideBy": null,
-        "Notes": null,
-        "ProgramLevel": null,
-        "ProgramLevelKey": null,
-        "ProgramName": "Group Lessons",
-        "ProgramSchedule": "Default Schedule",
-        "ProgramScheduleKey": "S2",
-        "ProgramSpecial": null,
-        "ProgramSpecialKey": null,
-        "Reason": null,
-        "Start": "18:00:00",
-        "Status": "Staff",
-        "Type": "Program",
-        "UpdatedAt": null,
-        "UpdatedBy": null
-      },
-      "Segments": [
+        },
         {
-          "Court": 1,
+          "Court": 2,
           "Start": "18:00:00",
           "End": "19:00:00"
         }
@@ -12724,7 +12595,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 35,
+      "Series": 34,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12765,7 +12636,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 46,
+      "Series": 45,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12806,7 +12677,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 38,
+      "Series": 37,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12847,7 +12718,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 49,
+      "Series": 48,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12929,7 +12800,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 23,
+      "Series": 22,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -12970,7 +12841,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 58,
+      "Series": 57,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13011,7 +12882,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 66,
+      "Series": 65,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13052,7 +12923,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13098,7 +12969,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13149,7 +13020,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13195,7 +13066,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 36,
+      "Series": 35,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13236,7 +13107,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 47,
+      "Series": 46,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13323,7 +13194,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 39,
+      "Series": 38,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13405,7 +13276,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 24,
+      "Series": 23,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13446,7 +13317,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 59,
+      "Series": 58,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13487,7 +13358,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 67,
+      "Series": 66,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13528,7 +13399,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13579,7 +13450,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13681,7 +13552,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 40,
+      "Series": 39,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13722,7 +13593,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 50,
+      "Series": 49,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13819,7 +13690,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 60,
+      "Series": 59,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13860,7 +13731,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 68,
+      "Series": 67,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13901,7 +13772,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -13998,7 +13869,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 37,
+      "Series": 36,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14039,7 +13910,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 48,
+      "Series": 47,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14080,7 +13951,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 55,
+      "Series": 54,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14121,7 +13992,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 63,
+      "Series": 62,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14208,7 +14079,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 41,
+      "Series": 40,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14249,7 +14120,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 51,
+      "Series": 50,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14290,7 +14161,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 57,
+      "Series": 56,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14331,7 +14202,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 65,
+      "Series": 64,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14372,7 +14243,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 42,
+      "Series": 41,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14413,7 +14284,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 52,
+      "Series": 51,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14454,7 +14325,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 61,
+      "Series": 60,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14495,7 +14366,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 69,
+      "Series": 68,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14577,7 +14448,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 32,
+      "Series": 31,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14618,7 +14489,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 43,
+      "Series": 42,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14659,7 +14530,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 53,
+      "Series": 52,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14700,7 +14571,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 72,
+      "Series": 71,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14741,7 +14612,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 33,
+      "Series": 32,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14782,7 +14653,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 44,
+      "Series": 43,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14823,7 +14694,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 54,
+      "Series": 53,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -14864,7 +14735,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 62,
+      "Series": 61,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15176,7 +15047,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/junior-development",
-      "Series": 31,
+      "Series": 30,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15273,7 +15144,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15360,7 +15231,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 71,
+      "Series": 70,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15408,7 +15279,7 @@
         "BallMachinePaidBy": null,
         "BringingGuest": false,
         "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:01:45.3996016",
+        "CreatedAt": "2026-12-21T15:50:59.2550505",
         "CreatedBy": "terry.aney@icloud.com",
         "Date": "2027-01-25",
         "End": "19:00:00",
@@ -15433,48 +15304,12 @@
       },
       "Segments": [
         {
-          "Court": 2,
+          "Court": 1,
           "Start": "18:00:00",
           "End": "19:00:00"
-        }
-      ]
-    },
-    {
-      "Site": "indoor",
-      "Program": "indoor/group-lessons",
-      "Series": 22,
-      "Values": {
-        "BallMachine": false,
-        "BallMachineFeeCents": null,
-        "BallMachinePaidBy": null,
-        "BringingGuest": false,
-        "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:34:19.2058706",
-        "CreatedBy": "terry.aney@icloud.com",
-        "Date": "2027-01-25",
-        "End": "19:00:00",
-        "Instructor": null,
-        "MovedInside": false,
-        "MovedInsideAt": null,
-        "MovedInsideBy": null,
-        "Notes": null,
-        "ProgramLevel": null,
-        "ProgramLevelKey": null,
-        "ProgramName": "Group Lessons",
-        "ProgramSchedule": "Default Schedule",
-        "ProgramScheduleKey": "S2",
-        "ProgramSpecial": null,
-        "ProgramSpecialKey": null,
-        "Reason": null,
-        "Start": "18:00:00",
-        "Status": "Staff",
-        "Type": "Program",
-        "UpdatedAt": null,
-        "UpdatedBy": null
-      },
-      "Segments": [
+        },
         {
-          "Court": 1,
+          "Court": 2,
           "Start": "18:00:00",
           "End": "19:00:00"
         }
@@ -15616,7 +15451,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 23,
+      "Series": 22,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15657,7 +15492,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15703,7 +15538,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15754,7 +15589,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15841,7 +15676,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 24,
+      "Series": 23,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15882,7 +15717,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15933,7 +15768,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -15979,7 +15814,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16117,7 +15952,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 72,
+      "Series": 71,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16214,7 +16049,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16301,7 +16136,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 71,
+      "Series": 70,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16349,7 +16184,7 @@
         "BallMachinePaidBy": null,
         "BringingGuest": false,
         "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:01:45.3996016",
+        "CreatedAt": "2026-12-21T15:50:59.2550505",
         "CreatedBy": "terry.aney@icloud.com",
         "Date": "2027-02-01",
         "End": "19:00:00",
@@ -16374,48 +16209,12 @@
       },
       "Segments": [
         {
-          "Court": 2,
+          "Court": 1,
           "Start": "18:00:00",
           "End": "19:00:00"
-        }
-      ]
-    },
-    {
-      "Site": "indoor",
-      "Program": "indoor/group-lessons",
-      "Series": 22,
-      "Values": {
-        "BallMachine": false,
-        "BallMachineFeeCents": null,
-        "BallMachinePaidBy": null,
-        "BringingGuest": false,
-        "CourtDisplay": null,
-        "CreatedAt": "2026-12-20T21:34:19.2058706",
-        "CreatedBy": "terry.aney@icloud.com",
-        "Date": "2027-02-01",
-        "End": "19:00:00",
-        "Instructor": null,
-        "MovedInside": false,
-        "MovedInsideAt": null,
-        "MovedInsideBy": null,
-        "Notes": null,
-        "ProgramLevel": null,
-        "ProgramLevelKey": null,
-        "ProgramName": "Group Lessons",
-        "ProgramSchedule": "Default Schedule",
-        "ProgramScheduleKey": "S2",
-        "ProgramSpecial": null,
-        "ProgramSpecialKey": null,
-        "Reason": null,
-        "Start": "18:00:00",
-        "Status": "Staff",
-        "Type": "Program",
-        "UpdatedAt": null,
-        "UpdatedBy": null
-      },
-      "Segments": [
+        },
         {
-          "Court": 1,
+          "Court": 2,
           "Start": "18:00:00",
           "End": "19:00:00"
         }
@@ -16557,7 +16356,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 23,
+      "Series": 22,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16598,7 +16397,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16644,7 +16443,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16695,7 +16494,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16782,7 +16581,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/group-lessons",
-      "Series": 24,
+      "Series": 23,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16823,7 +16622,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16874,7 +16673,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -16920,7 +16719,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17058,7 +16857,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/quickstart",
-      "Series": 72,
+      "Series": 71,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17155,7 +16954,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17334,7 +17133,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17380,7 +17179,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17431,7 +17230,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17477,7 +17276,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17528,7 +17327,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17574,7 +17373,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17727,7 +17526,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17906,7 +17705,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -17952,7 +17751,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18003,7 +17802,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18049,7 +17848,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18100,7 +17899,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18146,7 +17945,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18299,7 +18098,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18478,7 +18277,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18524,7 +18323,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18575,7 +18374,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18621,7 +18420,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18672,7 +18471,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18718,7 +18517,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -18871,7 +18670,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19050,7 +18849,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19096,7 +18895,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19147,7 +18946,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19193,7 +18992,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19244,7 +19043,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19290,7 +19089,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19443,7 +19242,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19622,7 +19421,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19668,7 +19467,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19719,7 +19518,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19765,7 +19564,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19816,7 +19615,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -19862,7 +19661,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20015,7 +19814,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20194,7 +19993,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20240,7 +20039,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20291,7 +20090,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20337,7 +20136,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20388,7 +20187,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20434,7 +20233,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20587,7 +20386,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20766,7 +20565,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20812,7 +20611,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20863,7 +20662,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20909,7 +20708,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -20960,7 +20759,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21006,7 +20805,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21159,7 +20958,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21338,7 +21137,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21384,7 +21183,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21435,7 +21234,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21481,7 +21280,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21532,7 +21331,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21578,7 +21377,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21731,7 +21530,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21910,7 +21709,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -21956,7 +21755,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22007,7 +21806,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22053,7 +21852,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22104,7 +21903,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22150,7 +21949,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22303,7 +22102,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22482,7 +22281,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22528,7 +22327,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22579,7 +22378,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22625,7 +22424,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22676,7 +22475,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22722,7 +22521,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -22875,7 +22674,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23054,7 +22853,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23100,7 +22899,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23151,7 +22950,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23197,7 +22996,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23248,7 +23047,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23294,7 +23093,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23447,7 +23246,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23626,7 +23425,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23672,7 +23471,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23723,7 +23522,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23769,7 +23568,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23820,7 +23619,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -23866,7 +23665,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24019,7 +23818,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24198,7 +23997,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24244,7 +24043,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24295,7 +24094,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24341,7 +24140,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24392,7 +24191,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24438,7 +24237,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24591,7 +24390,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24770,7 +24569,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24816,7 +24615,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24867,7 +24666,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24913,7 +24712,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -24964,7 +24763,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25010,7 +24809,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25163,7 +24962,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 25,
+      "Series": 24,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25342,7 +25141,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/johns-45s",
-      "Series": 30,
+      "Series": 29,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25388,7 +25187,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 29,
+      "Series": 28,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25439,7 +25238,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 26,
+      "Series": 25,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25485,7 +25284,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 27,
+      "Series": 26,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25536,7 +25335,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/live-ball-games",
-      "Series": 70,
+      "Series": 69,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,
@@ -25582,7 +25381,7 @@
     {
       "Site": "indoor",
       "Program": "indoor/instructional-leagues",
-      "Series": 28,
+      "Series": 27,
       "Values": {
         "BallMachine": false,
         "BallMachineFeeCents": null,

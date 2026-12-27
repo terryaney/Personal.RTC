@@ -1,0 +1,64 @@
+@page "/admin/accounting/desk"
+@model DeskReportModel
+@using Rtc.Web.Pages.Admin.Accounting
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	ViewData[ "Title" ] = DeskModel.Title;
+}
+@section Head {
+	<partial name="/Pages/Admin/Employees/_LogStyles.cshtml" model="768" />
+}
+
+<div data-report>
+	<partial name="_ReportTools" model="Model" />
+	<div class="admin-table-card" data-log-grid data-log-save="@Model.FilterUrl( 1, "Save" )" data-log-first-page="@Model.FilterUrl( 1 )" data-log-columns="6" data-report-tick="@Model.FilterUrl( 1, "Processed" )">
+		<table class="admin-table admin-log-desk has-staff">
+			<thead>
+				<tr>
+					<th scope="col">Date</th>
+					<th scope="col">Staff</th>
+					<th scope="col">Time In</th>
+					<th scope="col">Time Out</th>
+					<th scope="col" class="admin-log-num">Hours</th>
+					<th scope="col" class="text-center">Processed</th>
+				</tr>
+			</thead>
+			<tbody data-log-rows data-report-live="rows">
+				@foreach ( var row in Model.Rows )
+				{
+					var date = row.Date.ToString( "ddd, MMM d, yyyy" );
+					<tr data-log-row="@row.Id" data-log-values="@DeskModel.Values( row )">
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="Model.Menu( row )" />
+								<span><a href="#edit" class="admin-row-link text-nowrap">@date</a><span class="admin-log-card">@DeskLog.Card( row )</span></span>
+							</div>
+						</td>
+						<td data-label="Staff"><span data-log-from="staff">@row.StaffName</span></td>
+						<td data-label="Time In">@SiteHours.Clock( row.TimeIn )</td>
+						<td data-label="Time Out">
+							@if ( row.TimeOut is { } timeOut )
+							{
+								@SiteHours.Clock( timeOut )
+							}
+							else
+							{
+								<span class="badge rounded-pill admin-chip admin-chip-warning">Still Open</span>
+							}
+						</td>
+						<td data-label="Hours" class="admin-log-num">@DeskLog.Hours( row )</td>
+						<td data-label="Processed" class="admin-log-state"><partial name="_Tick" model="Model.TickOf( row )" /></td>
+					</tr>
+				}
+				@if ( Model.Rows.Count == 0 )
+				{
+					<tr data-log-empty><td colspan="6" class="text-body-secondary py-4">Nothing logged for this filter.</td></tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+</div>
+
+<form data-guard="clean" data-log-guard hidden>@Html.AntiForgeryToken()</form>
+<partial name="/Pages/Admin/Employees/_DeskEditor.cshtml" model="@( new LogEditor( Model.Today, Staff: true ) )" />

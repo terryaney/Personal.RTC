@@ -1,7 +1,7 @@
 namespace Rtc.Web.Pages.Admin;
 
 /// <param name="Delete">Null for a row staff can't delete; the menu then holds no Delete.</param>
-public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? Delete = null, string EditLabel = "Edit", IReadOnlyList<RowMenu.Link>? Links = null, IReadOnlyList<RowMenu.PostAction>? Actions = null, IReadOnlyList<RowMenu.DialogAction>? Dialogs = null, IReadOnlyList<RowMenu.Toggle>? Toggles = null, IReadOnlyList<RowMenu.Submenu>? Flyouts = null )
+public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? Delete = null, string EditLabel = "Edit", IReadOnlyList<RowMenu.Link>? Links = null, IReadOnlyList<RowMenu.PostAction>? Actions = null, IReadOnlyList<RowMenu.DialogAction>? Dialogs = null, IReadOnlyList<RowMenu.Toggle>? Toggles = null, IReadOnlyList<RowMenu.Submenu>? Flyouts = null, RowMenu.ScriptAction? Script = null )
 {
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>
 	/// <param name="Dialog">Set for an item that opens its modal itself in place of a flyout; <paramref name="Items"/> is then empty.</param>
@@ -28,13 +28,21 @@ public sealed record RowMenu( string Name, string EditUrl, RowMenu.DeleteForm? D
 	public sealed record DeleteForm( string Handler, string IdField, int Id, string Confirm, string Title, string Label = "Delete", string Button = "Delete", string? DisabledTip = null, string? Strong = null, ConfirmList? List = null );
 
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id, e.g. <c>admin-i-flag</c>.</param>
-	public sealed record Link( string Label, string Url, string Icon, bool NewTab = false );
+	/// <param name="DisabledTip">Set when the link can't be used now, saying why; the item is then disabled.</param>
+	public sealed record Link( string Label, string Url, string Icon, bool NewTab = false, string? DisabledTip = null );
+
+	/// <summary>A menu item the page's script handles, found by <c>data-menu-action</c>.</summary>
+	/// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>
+	/// <param name="DisabledTip">Set when the item can't be used now, saying why; the item is then disabled.</param>
+	/// <param name="DisabledNote">The same in a few words, muted under the disabled item.</param>
+	public sealed record ScriptAction( string Label, string Action, string Icon, string? DisabledTip = null, string? DisabledNote = null );
 
 	/// <summary>A menu item that posts a form to <paramref name="Url"/> after the confirm dialog.</summary>
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol id.</param>
 	/// <param name="Button">The confirm dialog's button text.</param>
 	/// <param name="Danger">Red in the menu, with the red confirm.</param>
-	public sealed record PostAction( string Label, string Url, string Icon, string Confirm, string Title, string Button, bool Danger = false );
+	/// <param name="DisabledTip">Set when the item can't be used now, saying why; the item is then disabled.</param>
+	public sealed record PostAction( string Label, string Url, string Icon, string Confirm, string Title, string Button, bool Danger = false, string? DisabledTip = null );
 
 	/// <summary>A menu item that opens a modal already on the page.</summary>
 	/// <param name="ModalId">The modal's element id, without <c>#</c>.</param>

@@ -1,0 +1,71 @@
+/* Logging staff hours, on the public Staff Menu and the admin pages. */
+.hours-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; min-height: 2.5rem; }
+.hours-choice .form-check-input { flex: none; margin: 0; }
+.hours-choice .form-control { width: 7.5rem; }
+.hours-choice + .hours-choice { margin-top: .5rem; }
+.hours-started { padding: .5rem .75rem; margin-bottom: 1rem; background: var(--bs-tertiary-bg); border-left: 3px solid var(--rtc-navy, #0b1a3a); }
+.hours-problems { padding: .5rem .75rem; font-size: .875rem; }
+.hours-problems p { margin-bottom: .25rem; font-weight: 600; }
+.hours-problems ul { margin: 0; padding-left: 1.1rem; }
+.admin-table .admin-log-num { font-variant-numeric: tabular-nums; }
+.admin-report-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1rem; }
+.admin-log-tick { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-block: -.375rem; padding: 0; color: var(--bs-secondary-color); background: none; border: 0; border-radius: 50%; }
+.admin-log-tick svg { width: 1.375rem; height: 1.375rem; border-radius: 50%; opacity: .45; }
+.admin-log-tick:not(:disabled):hover svg { opacity: .9; }
+.admin-log-tick[aria-pressed="true"] svg { color: #fff; background: #2c8a18; opacity: 1; }
+.admin-log-tick:disabled svg { opacity: .15; }
+.admin-menu-note { padding-block: 0 .375rem; padding-left: 2.5rem; }
+.admin-log-sub { display: block; font-size: .8125rem; font-weight: 400; color: var(--bs-secondary-color); }
+.admin-log-note { overflow-wrap: anywhere; }
+.admin-log-done { display: inline-grid; place-items: center; width: 2.25rem; height: 1.5rem; }
+.admin-log-done svg { width: 1.375rem; height: 1.375rem; color: #fff; background: #2c8a18; border-radius: 50%; }
+.admin-log-edit-cols { display: grid; }
+.admin-log-edit-cols > * { min-width: 0; }
+.admin-log-edit-cols .admin-picker-toggle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.admin-log-edit-buttons { display: flex; justify-content: flex-end; gap: .5rem; }
+.admin-log-edit-problems { margin: .5rem .875rem .25rem; }
+@media (max-width: 767.98px) {
+	.admin-report-tools > div, .admin-report-tools form { flex: 1 1 auto; }
+	.admin-report-tools .btn { width: 100%; }
+	.admin-report-tools > div > a.btn { flex: 1 1 auto; width: auto; }
+}
+.hours-group { margin: 1rem 0 .25rem; padding-left: 2.25rem; font-size: .8125rem; font-weight: 600; }
+.hours-day { max-width: 12rem; }
+@media (min-width: 768px) {
+	.modal-dialog.hours-wide { width: 940px; max-width: calc(100vw - 2rem); }
+	.hours-class-name { min-width: 0; }
+	.hours-class-name > .hours-short { display: none; }
+	.hours-class-name > :not(.hours-short) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.hours-class { display: flex; align-items: center; gap: .75rem; min-height: 3rem; border-top: 1px solid var(--bs-border-color); }
+.hours-class:not(.hours-class-head, .is-locked):hover { background: var(--bs-tertiary-bg); }
+.hours-class-main { flex: 1 1 auto; display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 8rem 9.5rem; align-items: center; gap: 0 .75rem; min-width: 0; padding: .5rem .25rem; cursor: pointer; }
+.hours-class-main .form-check-input { margin: 0; }
+.hours-class b { font-weight: 600; }
+.hours-class small { display: block; color: var(--bs-secondary-color); }
+.hours-class small:empty { display: none; }
+.hours-when { display: contents; font-variant-numeric: tabular-nums; }
+.hours-length { flex: 0 0 9rem; display: flex; align-items: center; gap: .375rem; white-space: nowrap; }
+.hours-length .form-control { width: 3.75rem; }
+.hours-length .form-control.is-invalid { padding-right: .5rem; background-image: none; }
+.hours-edit-length { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem 0; color: var(--rtc-blue); font-weight: 600; background: none; border: 0; }
+.hours-edit-length svg { width: .875rem; height: .875rem; fill: currentColor; }
+.hours-edit-length:not(:disabled):hover { text-decoration: underline; }
+.hours-edit-length:disabled { color: var(--bs-secondary-color); font-weight: 400; }
+.hours-edit-length:disabled svg { opacity: .4; }
+.hours-class-head { min-height: 0; margin-top: 1rem; font-size: .8125rem; font-weight: 600; border-top: 0; }
+.hours-class-head .hours-class-main { padding-block: .25rem; cursor: default; }
+.hours-class.is-locked { opacity: .7; }
+.hours-class.is-locked .hours-class-main { cursor: default; }
+@media (max-width: 767.98px) {
+	.hours-long { display: none; }
+	.hours-day { max-width: none; }
+	[data-taught-list] { margin-top: 1rem; }
+	.hours-class-head { display: none; }
+	.hours-class { align-items: flex-start; gap: .5rem; }
+	.hours-class-main { grid-template-columns: 1.25rem minmax(0, 1fr); align-items: start; padding-block: .625rem; }
+	.hours-class-main .form-check-input { margin-top: .2rem; }
+	.hours-when { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 .75rem; font-size: .8125rem; color: var(--bs-secondary-color); }
+	.hours-length { flex: 0 0 auto; justify-content: flex-end; padding-top: .375rem; }
+}
+.hours-done { margin: 0; padding-left: 1.1rem; }

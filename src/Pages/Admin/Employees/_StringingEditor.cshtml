@@ -1,0 +1,63 @@
+@model Rtc.Web.Pages.Admin.Employees.LogEditor
+@using Rtc.Web.Pages.Admin.Employees
+<div>
+	<div data-log-editor hidden>
+		<div class="admin-log-edit-cols admin-log-stringing-cols@( Model.Staff ? " has-staff" : null )">
+			<div class="admin-log-edit-first">
+				<label for="log-date" class="form-label">Date</label>
+				<input type="date" id="log-date" class="form-control" max="@Model.Today.ToString( "yyyy-MM-dd" )" data-field="date" data-default="@Model.Today.ToString( "yyyy-MM-dd" )" />
+			</div>
+			@if ( Model.Staff )
+			{
+				<div><div class="admin-log-copy" data-log-copy="staff"></div></div>
+			}
+			<div class="is-player">
+				<label for="log-player" class="form-label">Player's Name</label>
+				<select id="log-player" class="form-select" data-field="player" data-picker data-picker-search="Search members and guests" data-picker-typed data-picker-source="@Url.Page( StringingModel.PageName, "Members" )">
+					<option value="">Choose a player</option>
+				</select>
+			</div>
+			<div class="is-racquet">
+				<label for="log-racquet" class="form-label">Racquet</label>
+				<input id="log-racquet" class="form-control" maxlength="@StringingLog.MaxName" autocomplete="off" data-field="racquet" data-edit-input />
+			</div>
+			<div class="is-string1">
+				<label for="log-string1" class="form-label">String</label>
+				<select id="log-string1" class="form-select" data-field="string1" data-picker data-picker-search="Search or type a string" data-picker-typed>
+					<option value="">Choose a string</option>
+					@foreach ( var name in ( Model.Strings ?? [] ) )
+					{
+						<option value="@name">@name</option>
+					}
+				</select>
+			</div>
+			<div class="is-tension1 admin-log-edit-num">
+				<label for="log-tension1" class="form-label">Tension</label>
+				<input id="log-tension1" class="form-control" placeholder="55.0" inputmode="decimal" autocomplete="off" data-field="tension1" />
+			</div>
+			<div class="is-string2">
+				<label for="log-string2" class="form-label">Hybrid String (Optional)</label>
+				<select id="log-string2" class="form-select" data-field="string2" data-picker="optional" data-picker-search="Search or type a string" data-picker-typed>
+					<option value="">None</option>
+					@foreach ( var name in ( Model.Strings ?? [] ) )
+					{
+						<option value="@name">@name</option>
+					}
+				</select>
+			</div>
+			<div class="is-tension2 admin-log-edit-num">
+				<label for="log-tension2" class="form-label">Tension</label>
+				<input id="log-tension2" class="form-control" placeholder="Same" inputmode="decimal" autocomplete="off" data-field="tension2" />
+			</div>
+			<div class="is-note">
+				<label for="log-note" class="form-label">Note</label>
+				<input id="log-note" class="form-control" maxlength="@StringingLog.MaxNote" placeholder="e.g. pre-existing conditions, stringing options" autocomplete="off" data-field="note" />
+			</div>
+			<div class="admin-log-edit-buttons">
+				<button type="button" class="btn btn-secondary" data-row-cancel>Cancel</button>
+				<button type="button" class="btn btn-primary" data-row-done>Save</button>
+			</div>
+		</div>
+		<div class="alert alert-danger hours-problems admin-log-edit-problems" role="alert" data-problems hidden></div>
+	</div>
+</div>

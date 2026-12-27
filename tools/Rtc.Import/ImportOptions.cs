@@ -1,6 +1,6 @@
 namespace Rtc.Import;
 
-/// <summary>What the import adds after the club data, each adding to the next: Programs (the program snapshot and IBM), Members (plus members.csv), Sample (plus sample PCT groups and bookings); None adds nothing.</summary>
+/// <summary>What the import adds after the club data, each adding to the next: Programs (the program snapshot and IBM), Members (plus members.csv), Sample (plus sample PCT groups, bookings and staff hours); None adds nothing.</summary>
 public enum ImportData { None, Sample, Members, Programs }
 
 public sealed class ImportOptions

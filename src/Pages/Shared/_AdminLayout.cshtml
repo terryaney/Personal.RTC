@@ -3,21 +3,25 @@
 @using Rtc.Web.Pages.Admin
 @inject RtcDbContext Db
 @inject TimeProvider Time
+@using Rtc.Web.Pages.Account
 @{
 	var isAdmin = Rtc.Web.Configuration.StaffPolicies.EditsContent( User );
+	var isStaff = User.IsStaff();
 	var courtsSite = await CurrentSeason.TodayAsync( Db, await Db.Sites.AsNoTracking().ToListAsync(), ClubTime.Today( Time ) );
 	var site = AdminSite.FromRoute( Context );
 	var page = ViewContext.RouteData.Values[ "page" ] as string;
 	var reportsPage = SiteSections.Reports.Holds( page ) && User.IsInRole( nameof( Rtc.Web.Configuration.StaffRole.Admin ) );
-	var area = reportsPage ? null : SiteSections.AreaForPage( site, page );
+	// A dashboard row with its own pages, in no site's area.
+	var ownSection = reportsPage ? SiteSections.Reports : new[] { SiteSections.Employees, SiteSections.Accounting }.FirstOrDefault( s => s.Holds( page ) );
+	var area = ownSection is not null ? null : SiteSections.AreaForPage( site, page );
 	var siteName = area is null ? null : area == AdminSite.Club ? AdminSite.ClubName : await Db.Sites.Where( s => s.Code == area ).Select( s => s.Name ).SingleAsync();
 	var shortName = area == AdminSite.Club ? AdminSite.ClubShortName : null;
 	var sections = area is null ? [] : SiteSections.ForArea( area, User ).ToList();
-	var activeSection = reportsPage ? SiteSections.Reports : sections.FirstOrDefault( s => s.Holds( page ) );
+	var activeSection = ownSection ?? sections.FirstOrDefault( s => s.Holds( page ) );
 	var crumbs = new List<Crumb>();
-	if ( reportsPage || sections.Count > 0 )
+	if ( ownSection is not null || sections.Count > 0 )
 	{
-		if ( isAdmin ) crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
+		if ( isStaff ) crumbs.Add( new( "Dashboard", Url.Page( "/Admin/Index" ) ) );
 		if ( area is not null ) crumbs.Add( new( siteName!, Url.Page( Rtc.Web.Pages.Admin.Area.IndexModel.PageName, new { site = area } ), shortName ) );
 		if ( activeSection is not null )
 		{
@@ -84,7 +88,7 @@
 		<nav class="navbar navbar-expand-md admin-topbar" aria-label="Staff">
 			<div class="container">
 				<div class="d-flex align-items-center gap-2 admin-brand">
-					@if ( isAdmin )
+					@if ( isStaff )
 					{
 						<a asp-page="/Admin/Index" class="admin-dash-link lh-1 p-1" title="Dashboard" aria-label="Dashboard">
 							<svg width="20" height="20" aria-hidden="true"><use href="#admin-i-dash" /></svg>

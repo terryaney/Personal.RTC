@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Hours · Prototype</title>
+<script>
+const params = new URLSearchParams( location.search );
+const view = params.get( "view" ) || "menu";
+const framed = params.has( "framed" );
+const css = [ "lib/bootstrap/css/bootstrap.min.css", "css/date-picker.css", ...( view === "menu" ? [ "css/rtc.css", "css/booking-dialog.css" ] : [ "css/admin.css" ] ) ];
+if ( view === "menu" ) document.write( '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">' );
+document.write( css.map( c => `<link rel="stylesheet" href="../../src/wwwroot/${ c }">` ).join( "" ) );
+</script>
+<style>
+/* Prototype page */
+.proto-bar { position: relative; z-index: 1045; background: #1c2333; color: #fff; font: 400 .8125rem/1.5 system-ui, sans-serif; }
+.proto-bar .btn { --bs-btn-padding-y: .2rem; --bs-btn-padding-x: .6rem; --bs-btn-font-size: .8125rem; --bs-btn-border-radius: .375rem; font-weight: 500; }
+.proto-bar .btn-outline-light.active { color: #0b1a3a; background: #fff; }
+.proto-bar select { width: auto; font-size: .8125rem; padding: .2rem 1.75rem .2rem .5rem; }
+.proto-notes { max-width: 62rem; font-size: .8125rem; }
+.proto-notes li + li { margin-top: .35rem; }
+.proto-phone { display: block; width: 412px; max-width: 100%; height: 820px; margin: 1.5rem auto; border: 11px solid #1c2333; border-radius: 2.25rem; background: #fff; }
+
+/* Would move to a stylesheet both sides load */
+.hours-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .625rem; min-height: 2.5rem; margin: 0; padding: 0; }
+.hours-choice .form-check-input { float: none; flex: none; margin: 0; }
+.hours-choice .form-control { width: 7.5rem; }
+.hours-choice + .hours-choice { margin-top: .5rem; }
+.hours-started { padding: .5rem .75rem; margin-bottom: 1rem; background: var(--bs-tertiary-bg); border-left: 3px solid #0b1a3a; }
+.hours-group { margin: 1rem 0 .25rem; padding-left: 2.25rem; font-size: .8125rem; font-weight: 600; }
+.hours-day { max-width: 12rem; }
+@media (min-width: 768px) {
+	.modal-dialog.hours-wide { width: 860px; max-width: calc(100vw - 2rem); }
+	.hours-class-name { min-width: 0; }
+	.hours-class-name > .hours-short { display: none; }
+	.hours-class-name > :not(.hours-short) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.hours-class { display: flex; align-items: center; gap: .75rem; min-height: 3rem; border-top: 1px solid var(--bs-border-color); }
+.hours-class:not(.hours-class-head, .is-locked):hover { background: var(--bs-tertiary-bg); }
+.hours-class-main { flex: 1 1 auto; display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 8rem 9.5rem; align-items: center; gap: 0 .75rem; min-width: 0; padding: .5rem .25rem; cursor: pointer; }
+.hours-class-main .form-check-input { margin: 0; }
+.hours-class b { font-weight: 600; }
+.hours-class small { display: block; color: var(--bs-secondary-color); }
+.hours-class small:empty { display: none; }
+.hours-when { display: contents; font-variant-numeric: tabular-nums; }
+.hours-length { flex: 0 0 9rem; display: flex; align-items: center; gap: .375rem; white-space: nowrap; }
+.hours-length .form-control { width: 3.75rem; }
+.hours-length .form-control.is-invalid { padding-right: .5rem; background-image: none; }
+.hours-edit-length { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem 0; color: var(--rtc-blue); font-weight: 600; background: none; border: 0; }
+.hours-edit-length svg { width: .875rem; height: .875rem; fill: currentColor; }
+.hours-edit-length:not(:disabled):hover { text-decoration: underline; }
+.hours-edit-length:disabled { color: var(--bs-secondary-color); font-weight: 400; }
+.hours-edit-length:disabled svg { opacity: .4; }
+.hours-class-head { min-height: 0; margin-top: 1rem; font-size: .8125rem; font-weight: 600; border-top: 0; }
+.hours-class-head .hours-class-main { padding-block: .25rem; cursor: default; }
+.hours-class.is-locked { opacity: .7; }
+.hours-class.is-locked .hours-class-main { cursor: default; }
+@media (max-width: 767.98px) {
+	.hours-long { display: none; }
+	.hours-day { max-width: none; }
+	[data-classes] { margin-top: 1rem; }
+	.hours-class-head { display: none; }
+	.hours-class { align-items: flex-start; gap: .5rem; }
+	.hours-class-main { grid-template-columns: 1.25rem minmax(0, 1fr); align-items: start; padding-block: .625rem; }
+	.hours-class-main .form-check-input { margin-top: .2rem; }
+	.hours-when { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 .75rem; font-size: .8125rem; color: var(--bs-secondary-color); }
+	.hours-length { flex: 0 0 auto; justify-content: flex-end; padding-top: .375rem; }
+}
+.hours-error { margin: .75rem 0 0; padding: .5rem .75rem; font-size: .875rem; }
+.hours-done { margin: 0; padding-left: 1.1rem; }
+
+/* Would move to admin.css */
+.hours-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
+.hours-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hours-tabs { margin-bottom: 1.25rem; }
+.hours-tabs .nav-link { color: var(--rtc-blue); font-weight: 600; }
+.hours-tabs .nav-link.active { color: var(--rtc-navy); }
+.hours-sub { display: block; font-size: .8125rem; color: var(--bs-secondary-color); }
+.hours-fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
+.hours-fields > div { flex: 1 1 9rem; min-width: 0; }
+.hours-fields > .is-short { flex: 0 1 6.5rem; }
+.hours-fields > .is-date { flex: 0 1 10.5rem; }
+.hours-fields > .is-wide { flex: 2 1 14rem; }
+.hours-fields .form-label { margin-bottom: .25rem; font-size: .8125rem; font-weight: 600; }
+.hours-fields > .hours-buttons { flex: 0 0 auto; display: flex; gap: .5rem; margin-left: auto; padding-top: 1.55rem; }
+.hours-tick { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; color: #98a1b1; background: none; border: 0; border-radius: 50%; }
+.hours-tick svg { width: 1.375rem; height: 1.375rem; }
+.hours-tick[aria-pressed="true"] svg { color: #fff; background: #2c8a18; border-radius: 50%; }
+.hours-tick:not(:disabled):is(:hover, :focus-visible) { background: var(--bs-secondary-bg); }
+.hours-tick:disabled { opacity: .35; }
+.hours-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-bottom: 1.25rem; }
+.hours-filters > div { min-width: 11rem; }
+.hours-filters .form-label { margin-bottom: .25rem; }
+.hours-problems p { font-weight: 600; margin-bottom: .25rem; }
+.hours-problems ul { margin: 0; padding-left: 1.1rem; }
+.hours-total { font-size: .9375rem; }
+@media (max-width: 767.98px) {
+	.hours-num { text-align: left !important; }
+	.hours-fields > div, .hours-fields > .is-short, .hours-fields > .is-date { flex: 1 1 calc(50% - .75rem); }
+	.hours-fields > .is-wide, .hours-fields > .hours-buttons { flex: 1 1 100%; padding-top: 0; }
+	.hours-tools .btn, .hours-filters > div { flex: 1 1 auto; }
+}
+</style>
+</head>
+<body>
+<div id="icons" hidden></div>
+<div class="proto-bar py-2" id="bar"></div>
+<div id="page"></div>
+<div class="modal fade" id="modal" tabindex="-1" aria-labelledby="modal-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" novalidate id="modal-form"></form></div></div>
+
+<script src="../../src/wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+import { startPickers, adminLook, publicLook } from "../../src/wwwroot/js/shared/picker.js";
+import { makeDateBox, adminDateLook, publicDateLook } from "../../src/wwwroot/js/shared/date-picker.js";
+
+const isPublic = view === "menu";
+const $ = ( s, scope = document ) => scope.querySelector( s );
+const $$ = ( s, scope = document ) => [ ...scope.querySelectorAll( s ) ];
+const esc = s => String( s ?? "" ).replace( /[&<>"']/g, c => `&#${ c.charCodeAt( 0 ) };` );
+const icon = ( id, cls = "" ) => `<svg class="${ cls }" aria-hidden="true"><use href="#${ id }"></use></svg>`;
+const plural = ( n, one, many = `${ one }s` ) => `${ n } ${ n === 1 ? one : many }`;
+
+/* Dates are "yyyy-MM-dd", times are minutes after midnight. */
+const dateOf = iso => new Date( `${ iso }T00:00:00Z` );
+const addDays = ( iso, n ) => { const d = dateOf( iso ); d.setUTCDate( d.getUTCDate() + n ); return d.toISOString().slice( 0, 10 ); };
+const dow = iso => dateOf( iso ).getUTCDay();
+const format = ( iso, options ) => new Intl.DateTimeFormat( "en-US", { timeZone: "UTC", ...options } ).format( dateOf( iso ) );
+const shortDate = iso => format( iso, { weekday: "short", month: "short", day: "numeric" } );
+const longDate = iso => format( iso, { weekday: "long", month: "long", day: "numeric" } );
+const monday = iso => addDays( iso, -( ( dow( iso ) + 6 ) % 7 ) );
+const time = m => `${ Math.floor( m / 60 ) % 12 || 12 }:${ String( m % 60 ).padStart( 2, "0" ) }${ m < 720 ? "am" : "pm" }`;
+const hours = m => ( m / 60 ).toFixed( 2 );
+function readTime( text ) {
+	const match = /^\s*(\d{1,2})(?::?(\d{2}))?\s*([ap])?\.?m?\.?\s*$/i.exec( text );
+	if ( !match ) return { error: "Type a time like 4:15pm." };
+	let hour = Number( match[ 1 ] );
+	const minute = Number( match[ 2 ] ?? 0 );
+	const half = match[ 3 ]?.toLowerCase();
+	if ( hour < 1 || hour > 12 || minute > 59 ) return { error: "Type a time like 4:15pm." };
+	if ( minute % 15 ) return { error: "Use 15-minute steps: :00, :15, :30 or :45." };
+	hour %= 12;
+	if ( half === "p" || !half && hour < 6 ) hour += 12;
+	return { value: hour * 60 + minute };
+}
+/** Blank is the full class; <paramref name="full"/> is null for Other Teaching, which needs a number. */
+function readMinutes( text, full ) {
+	const n = Number( text );
+	if ( !text.trim() && full ) return { value: full };
+	return text.trim() && Number.isInteger( n ) && n > 0 && n <= ( full ?? 720 ) ? { value: n } : { error: `Type minutes from 1 to ${ full ?? 720 }.` };
+}
+const isPart = r => !!r.full && r.minutes < r.full;
+function readTension( text, optional ) {
+	if ( !text.trim() && optional ) return { value: null };
+	return /^\d{2}(\.\d)?$/.test( text.trim() ) && Number( text ) >= 30 && Number( text ) <= 70 ? { value: Number( text ) } : { error: "Tension is 30.0 to 70.0 pounds, with one decimal at most." };
+}
+
+const clocks = [
+	{ date: "2026-12-21", minute: 967, label: "Mon 4:07pm (rounds to 4:00)" },
+	{ date: "2026-12-21", minute: 968, label: "Mon 4:08pm (rounds to 4:15)" },
+	{ date: "2026-12-21", minute: 1139, label: "Mon 6:59pm (ends at 6:45)" },
+	{ date: "2026-12-22", minute: 560, label: "Tue 9:20am (forgotten shift)" }
+];
+const staff = [
+	{ name: "Korni Staniszewska", roles: [ "Bookings", "Content" ], pro: true },
+	{ name: "Tim Butorac", roles: [ "Bookings", "Content" ], pro: true },
+	{ name: "Jeff Butorac", roles: [ "Bookings", "Content" ], pro: true },
+	{ name: "Erich Grabowski", roles: [ "Bookings" ], pro: true },
+	{ name: "Dang Lee", roles: [ "Bookings" ], pro: true },
+	{ name: "Ani Bulbulian", roles: [ "Bookings" ], pro: true },
+	{ name: "John Kauss", roles: [ "Bookings" ], pro: true },
+	{ name: "Yuki Shilotzky", roles: [ "Bookings", "Content", "Accounting" ] },
+	{ name: "Front desk", roles: [ "Bookings" ], shared: true }
+];
+const switchable = [ "Korni Staniszewska", "Erich Grabowski", "Yuki Shilotzky", "Front desk" ];
+const players = [ [ "Morgan Reed" ], [ "Pat Quinlan" ], [ "Casey Lindgren" ], [ "Jordan Avery" ], [ "Riley Sandoval" ], [ "Drew Halvorsen" ], [ "Sam Whitlock", true ], [ "Taylor Brandt", true ] ];
+const racquets = [ "Wilson Blade 98", "Babolat Pure Drive", "Head Speed MP", "Yonex EZONE 100", "Prince Phantom 100" ];
+const strings = [ "Babolat RPM Blast", "Head Lynx", "Luxilon ALU Power", "Prince Synthetic Gut", "Solinco Hyper-G", "Tecnifibre X-One", "Wilson NXT", "Wilson Sensation" ];
+
+/* A made-up weekly schedule in the shape of the real one: name, level, court, start, end, public line. */
+const weekly = {
+	1: [ [ "Boot Camp", "", "Courts 1, 2", 540, 630 ], [ "Junior Development", "Beginners", "Court 3", 960, 1050 ], [ "Quickstart", "Quickstart I", "Court 4", 1050, 1140, "Quickstart II 6:15pm-7pm" ], [ "Advanced Player Development", "Excellence", "Courts 5, 6", 1080, 1200 ] ],
+	2: [ [ "Junior Development", "Advanced Beginner", "Courts 1, 2", 960, 1050 ], [ "Junior Development", "Beginners", "Court 3", 960, 1050 ], [ "Adult Clinic", "3.0", "Court 4", 1110, 1200 ] ],
+	3: [ [ "Boot Camp", "", "Courts 1, 2", 540, 630 ], [ "Junior Development", "Beginners", "Courts 3, 4", 960, 1050 ], [ "Advanced Player Development", "Big Dog", "Courts 5, 6", 1080, 1200 ] ],
+	4: [ [ "Senior Drills", "", "Courts 1, 2", 600, 690 ], [ "Junior Development", "Advanced", "Court 3", 990, 1080 ], [ "Adult Clinic", "3.5", "Court 4", 1110, 1200 ] ],
+	5: [ [ "Boot Camp", "", "Courts 1, 2", 540, 630 ], [ "Junior Development", "Advanced", "Courts 3, 4, 5", 960, 1080 ] ],
+	6: [ [ "Quickstart", "Quickstart I", "Court 1", 540, 630, "Quickstart II 9:45am-10:30am" ], [ "Advanced Player Development", "Big Dog", "Courts 3, 4", 780, 900, "Saturday Afternoon Live" ] ],
+	0: [ [ "Big Cat's Group", "", "Courts 3, 4, 5, 6", 870, 960 ] ]
+};
+function bookingsOn( date ) {
+	const list = weekly[ dow( date ) ].map( ( [ name, level, court, start, end, line ], i ) => ( { id: `${ date }/${ i }`, kind: "Class", date, name, level, court, start, end, line } ) );
+	if ( dow( date ) === 6 ) list.push( { id: `${ date }/p`, kind: "Party", date, name: "Birthday Party", level: "", court: "Court 5", start: 930, end: 1020, instructor: "Erich Grabowski", hosts: [ "Morgan Reed", "Taylor Brandt" ] }, { id: `${ date }/q`, kind: "Party", date, name: "Birthday Party", level: "", court: "Court 6", start: 1050, end: 1140, hosts: [ "Casey Lindgren" ] } );
+	return list;
+}
+function privatesOn( date ) {
+	const who = [ [ "Korni Staniszewska", 720, 780 ], [ "Korni Staniszewska", 900, 960 ], [ "Dang Lee", 1020, 1080 ], [ "Erich Grabowski", 1140, 1200 ] ];
+	return who.filter( ( _, i ) => ( dow( date ) + i ) % 3 !== 0 ).map( ( [ name, start, end ], i ) => ( { id: `${ date }/L${ i }`, date, staff: name, start, minutes: end - start, name: "Private Lesson", level: players[ ( dow( date ) + i ) % 6 ][ 0 ], court: "Court 6" } ) );
+}
+
+const key = "rtc-staff-hours-4";
+function seed() {
+	let n = 7;
+	const random = () => ( n = n * 16807 % 2147483647 ) / 2147483647;
+	const data = { next: 1, clock: 0, me: 0, teaching: [], desk: [], stringing: [], message: "" };
+	const today = clocks[ 0 ].date;
+	const cutoff = addDays( monday( today ), -7 );
+	const add = ( table, row ) => data[ table ].push( { id: data.next++, processed: row.date < cutoff, ...row } );
+	const pros = staff.filter( s => s.pro ).map( s => s.name );
+	for ( let i = 27; i >= 1; i-- ) {
+		const date = addDays( today, -i );
+		for ( const [ at, b ] of bookingsOn( date ).entries() ) {
+			const first = b.instructor ?? pros[ ( at * 2 + ( dow( date ) + 1 ) ) % pros.length ];
+			const taught = new Set( [ first, ...( b.court.startsWith( "Courts" ) ? [ "Korni Staniszewska" ] : [] ) ] );
+			for ( const name of taught ) add( "teaching", { staff: name, date, kind: b.kind, bookingId: b.id, name: b.name, level: b.level, court: b.court, start: b.start, ...( random() > .9 || i === 3 && at === 0 ? { minutes: 20, note: "Covered for the first 20 minutes" } : { minutes: b.end - b.start, note: "" } ), full: b.end - b.start } );
+		}
+		for ( const p of privatesOn( date ) ) if ( date < cutoff ) add( "teaching", { ...p, id: data.next++, kind: "Private", bookingId: p.id, note: "" } );
+		const desk = [ "Yuki Shilotzky", "John Kauss", "Ani Bulbulian", "Erich Grabowski" ];
+		add( "desk", { staff: desk[ i % 4 ], date, in: 480, out: 750 } );
+		add( "desk", { staff: desk[ ( i + 1 ) % 4 ], date, in: 750, out: 1020 } );
+		add( "desk", { staff: desk[ i % 4 ], date, in: 1020, out: 1260 } );
+		for ( let k = 0; k < 3; k++ ) {
+			if ( random() < .3 ) continue;
+			const hybrid = random() > .75;
+			const string = strings[ Math.floor( random() * 8 ) ];
+			add( "stringing", { staff: [ "Yuki Shilotzky", "Erich Grabowski", "John Kauss" ][ k ], date, player: players[ Math.floor( random() * 8 ) ][ 0 ], racquet: racquets[ Math.floor( random() * 5 ) ], s1: string, s2: hybrid ? strings[ ( strings.indexOf( string ) + 3 ) % 8 ] : "", t1: 48 + Math.floor( random() * 20 ) / 2, t2: hybrid ? 52 : null, note: random() > .85 ? "Small crack at the throat before stringing" : "" } );
+		}
+	}
+	data.teaching.push( { id: data.next++, staff: "Korni Staniszewska", date: addDays( today, -4 ), kind: "Other", bookingId: null, name: "Other", level: "", court: "", start: 780, minutes: 45, note: "Racquet demo for the school group", processed: false } );
+	return data;
+}
+let db = JSON.parse( sessionStorage.getItem( key ) || "null" ) ?? seed();
+const save = () => sessionStorage.setItem( key, JSON.stringify( db ) );
+save();
+
+const now = clocks[ db.clock ];
+const me = staff.find( s => s.name === switchable[ db.me ] );
+const myRows = table => db[ table ].filter( r => r.staff === me.name && r.kind !== "Private" );
+const openShift = () => db.desk.find( r => r.staff === me.name && r.out === null );
+const go = ( v, extra = "" ) => { location.search = `?view=${ v }${ extra }${ framed ? "&framed" : "" }`; };
+const url = ( v, extra = "" ) => `?view=${ v }${ extra }${ framed ? "&framed" : "" }`;
+
+function build( scope ) {
+	startPickers( isPublic ? publicLook : adminLook, scope );
+	$$( "input[type=date]", scope ).forEach( i => makeDateBox( i, isPublic ? publicDateLook : adminDateLook ) );
+}
+
+/* Modals */
+const modalEl = $( "#modal" );
+const modal = bootstrap.Modal.getOrCreateInstance( modalEl );
+let onSubmit = null;
+$( "#modal-form" ).addEventListener( "submit", e => { e.preventDefault(); onSubmit?.(); } );
+function openModal( { title, body, ok, cancel = "Cancel", tone = "primary", wide = false, submit } ) {
+	$( "#modal-form" ).closest( ".modal-dialog" ).classList.toggle( "hours-wide", wide );
+	$( "#modal-form" ).innerHTML = `<div class="modal-header"><h2 class="modal-title fs-5" id="modal-title">${ title }</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+		<div class="modal-body">${ body }<div class="alert alert-danger hours-problems hours-error" role="alert" data-error hidden></div></div>
+		<div class="modal-footer">${ cancel ? `<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${ cancel }</button>` : "" }<button type="submit" class="btn btn-${ tone }" data-ok>${ ok }</button></div>`;
+	onSubmit = submit;
+	build( $( "#modal-form" ) );
+	modal.show();
+}
+/** Every save checks everything and lists all of its problems together. */
+function showProblems( box, problems ) {
+	const list = problems.filter( Boolean );
+	box.innerHTML = list.length > 1 ? `<p>Please review the ${ list.length } issues and try again.</p><ul>${ list.map( p => `<li>${ esc( p ) }</li>` ).join( "" ) }</ul>` : esc( list[ 0 ] ?? "" );
+	box.hidden = !list.length;
+	return list.length > 0;
+}
+const fail = ( ...problems ) => showProblems( $( "[data-error]", $( "#modal-form" ) ), problems );
+/** On the public site the modal itself says what was logged; admin shows the page's usual green message. */
+function done( title, html, text ) {
+	save();
+	if ( isPublic ) openModal( { title, body: html, ok: "Done", cancel: "", submit: () => { modal.hide(); render(); } } );
+	else { db.message = text; save(); modal.hide(); render(); }
+}
+const ask = ( title, body, ok, yes, tone = "danger" ) => openModal( { title, body, ok, tone, submit: () => {
+	const asked = onSubmit;
+	yes();
+	if ( onSubmit === asked ) modal.hide();
+} } );
+
+const choices = ( name, first, second, disabled ) => `
+	<label class="hours-choice"><input class="form-check-input" type="radio" name="${ name }" value="now" ${ disabled ? "disabled" : "checked" }><span>${ first }</span></label>
+	<label class="hours-choice"><input class="form-check-input" type="radio" name="${ name }" value="typed" ${ disabled ? "checked" : "" }><span>${ second }</span><input class="form-control" data-typed placeholder="e.g. 4:15pm" aria-label="${ second }" autocomplete="off"></label>`;
+function wireChoices() {
+	const typed = $( "[data-typed]", modalEl );
+	const radio = $( "input[value=typed]", modalEl );
+	typed.addEventListener( "input", () => { radio.checked = true; } );
+	radio.addEventListener( "change", () => typed.focus() );
+	return () => radio.checked ? readTime( typed.value ) : null;
+}
+const overlaps = ( rows, date, from, to, except ) => rows.find( r => r.id !== except && r.date === date && r.out !== null && from < r.out && to > r.in );
+
+function startShift() {
+	const rounded = Math.round( now.minute / 15 ) * 15;
+	openModal( { title: "Start Desk Shift", ok: "Start Shift", body: choices( "start", `Start at <b>${ time( rounded ) }</b>`, "Start at" ), submit: () => {
+		const typed = read();
+		if ( typed?.error ) return fail( typed.error );
+		const at = typed?.value ?? rounded;
+		if ( at > rounded ) return fail( "A shift can't start later than now." );
+		const clash = db.desk.find( r => r.staff === me.name && r.date === now.date && r.out !== null && at < r.out );
+		if ( clash ) return fail( `You already logged ${ time( clash.in ) }-${ time( clash.out ) } today.` );
+		db.desk.push( { id: db.next++, staff: me.name, date: now.date, in: at, out: null, processed: false } );
+		done( "Shift Started", `<p class="mb-0">You started at <b>${ time( at ) }</b>. End it from this menu when you leave.</p>`, `Desk shift started at ${ time( at ) }.` );
+	} } );
+	const read = wireChoices();
+}
+function endShift() {
+	const shift = openShift();
+	const late = shift.date !== now.date;
+	const rounded = Math.floor( now.minute / 15 ) * 15;
+	const tooSoon = !late && rounded <= shift.in;
+	openModal( { title: "End Desk Shift", ok: "End Shift", body: `
+		<div class="hours-started">Started at <b>${ time( shift.in ) }</b>${ late ? ` on ${ longDate( shift.date ) }` : "" }</div>
+		${ late ? `<p>This shift was never ended. When did you leave that day?</p><label class="hours-choice"><input type="radio" value="typed" checked hidden><span>Ended at</span><input class="form-control" data-typed placeholder="e.g. 4:15pm" autocomplete="off"></label>`
+			: choices( "end", `End at <b>${ time( rounded ) }</b>${ tooSoon ? " (less than 15 minutes)" : "" }`, "End at", tooSoon ) }`, submit: () => {
+		const typed = read();
+		if ( typed?.error ) return fail( typed.error );
+		const at = typed?.value ?? rounded;
+		if ( fail( at <= shift.in && `Time Out must be after ${ time( shift.in ) }.`, !late && at > now.minute && "A shift can't end later than now.",
+			overlaps( myRows( "desk" ), shift.date, shift.in, at, shift.id ) && "That overlaps another shift you logged that day." ) ) return;
+		shift.out = at;
+		done( "Shift Ended", `<p class="mb-0">${ late ? `${ longDate( shift.date ) }, ` : "" }<b>${ time( shift.in ) }</b> to <b>${ time( at ) }</b>, ${ hours( at - shift.in ) } hours.</p>`, `Desk shift logged: ${ time( shift.in ) } to ${ time( at ) }.` );
+	} } );
+	const read = wireChoices();
+}
+
+function teach( date = now.date, anyDate = false ) {
+	const picks = new Map();
+	const logged = id => db.teaching.find( r => r.staff === me.name && r.bookingId === id );
+	const days = Array.from( { length: 7 }, ( _, i ) => addDays( now.date, -i ) );
+	openModal( { title: "Classes Taught", ok: "Record", wide: true, body: `
+		<label class="form-label" for="teach-date">Date</label>
+		${ anyDate ? `<input type="date" class="form-control hours-day" id="teach-date" value="${ date }" max="${ now.date }" data-day>`
+			: `<select class="form-select" id="teach-date" data-picker data-day>${ days.map( ( d, i ) => `<option value="${ d }"${ d === date ? " selected" : "" }>${ i === 0 ? "Today, " : i === 1 ? "Yesterday, " : "" }${ longDate( d ) }</option>` ).join( "" ) }</select>` }
+		<div data-classes></div>`, submit: () => {
+		const added = [], changed = [], removed = [];
+		picks.forEach( ( { on, booking, minutes } ) => ( !on ? removed : logged( booking.id ) ? changed : added ).push( { ...booking, ...readMinutes( minutes ?? "", booking.end - booking.start ) } ) );
+		if ( !picks.size ) return fail( "Tick the classes you taught." );
+		const bad = [ ...added, ...changed ].filter( b => b.error );
+		if ( bad.length ) return fail( ...bad.map( b => `${ title( b ) }, ${ time( b.start ) }: ${ b.error }` ) );
+		const record = () => {
+			for ( const b of added ) db.teaching.push( { id: db.next++, staff: me.name, date: b.date, kind: b.kind, bookingId: b.id, name: b.name, level: b.level, court: b.court, start: b.start, minutes: b.value, full: b.end - b.start, note: "", processed: false } );
+			changed.forEach( b => { logged( b.id ).minutes = b.value; } );
+			db.teaching = db.teaching.filter( r => !( r.staff === me.name && removed.some( b => b.id === r.bookingId ) ) );
+			const total = hours( added.reduce( ( sum, b ) => sum + b.value, 0 ) );
+			const text = [ added.length ? `Recorded ${ plural( added.length, "class", "classes" ) }, ${ total } hours` : "", changed.length ? `changed the minutes on ${ changed.length }` : "", removed.length ? `removed ${ removed.length }` : "" ].filter( Boolean ).join( "; " );
+			done( "Classes Recorded", `<p>${ text[ 0 ].toUpperCase() + text.slice( 1 ) }.</p><ul class="hours-done">${ [ ...added, ...changed ].map( b => `<li>${ esc( title( b ) ) }, ${ shortDate( b.date ) } ${ time( b.start ) }${ b.value < b.end - b.start ? `, ${ b.value } of ${ b.end - b.start } minutes` : "" }</li>` ).join( "" ) }</ul>`, `${ text[ 0 ].toUpperCase() + text.slice( 1 ) }.` );
+		};
+		if ( !removed.length ) return record();
+		ask( "Remove Logged Classes?", `<p>You unticked ${ plural( removed.length, "class", "classes" ) } you already logged:</p><ul class="hours-done">${ removed.map( b => { const r = logged( b.id ); return `<li>${ esc( title( b ) ) }, ${ shortDate( b.date ) } ${ time( b.start ) }${ r.note ? `. Its note goes too: "${ esc( r.note ) }"` : "" }</li>`; } ).join( "" ) }</ul>${ added.length ? `<p class="mt-3 mb-0">${ plural( added.length, "new class is", "new classes are" ) } recorded at the same time.</p>` : "" }`, "Remove", record );
+	} } );
+	const list = $( "[data-classes]", modalEl );
+	const day = $( "[data-day]", modalEl );
+	const booking = id => bookingsOn( id.split( "/" )[ 0 ] ).find( b => b.id === id );
+	const typed = b => picks.get( b.id )?.minutes ?? String( logged( b.id )?.minutes ?? b.end - b.start );
+	const length = ( b, open ) => {
+		const full = b.end - b.start, r = logged( b.id ), minutes = readMinutes( typed( b ), full ).value;
+		if ( open ) return `<input class="form-control form-control-sm" inputmode="numeric" autocomplete="off" value="${ esc( typed( b ) ) }" data-minutes="${ b.id }" aria-label="Minutes taught, ${ esc( title( b ) ) }"><span>of ${ full } min</span>`;
+		const on = ( picks.get( b.id )?.on ?? !!r ) && !r?.processed;
+		return `<button type="button" class="hours-edit-length" data-edit-length="${ b.id }"${ on ? "" : " disabled" } title="${ on ? "Change the minutes you taught" : "" }">${ minutes < full ? `${ minutes } of ${ full }` : full } min${ r?.processed ? "" : icon( "rtc-i-pencil" ) }</button>`;
+	};
+	const showLength = ( id, open ) => { $( `[data-length="${ id }"]`, list ).innerHTML = length( booking( id ), open ); };
+	const draw = () => {
+		const all = !day.value ? [] : bookingsOn( day.value ).filter( b => day.value < now.date || b.start <= now.minute );
+		const row = b => {
+			const r = logged( b.id );
+			const on = picks.get( b.id )?.on ?? !!r;
+			return `<div class="hours-class${ r?.processed ? " is-locked" : "" }"><label class="hours-class-main"><input class="form-check-input" type="checkbox" data-booking="${ b.id }"${ on ? " checked" : "" }${ r?.processed ? " disabled" : "" }>
+				<span class="hours-class-name" title="${ esc( title( b ) ) }"><b class="hours-long">${ esc( title( b ) ) }</b><b class="hours-short">${ esc( title( { ...b, name: shortNames[ b.name ] ?? b.name } ) ) }</b><small>${ esc( [ b.line, b.hosts ? `for ${ b.hosts.join( ", " ) }` : "", r?.processed ? "Processed by accounting" : "" ].filter( Boolean ).join( " · " ) ) }</small></span>
+				<span class="hours-when"><span>${ esc( b.court ) }</span><span>${ time( b.start ) }-${ time( b.end ) }</span></span></label>
+				<div class="hours-length" data-length="${ b.id }">${ length( b, false ) }</div></div>`;
+		};
+		const classes = all.filter( b => b.kind === "Class" );
+		const parties = all.filter( b => b.kind === "Party" ).sort( ( a, b ) => ( b.instructor === me.name ) - ( a.instructor === me.name ) );
+		list.innerHTML = ( all.length ? `<div class="hours-class hours-class-head" aria-hidden="true"><div class="hours-class-main"><span></span><span>Class</span><span class="hours-when"><span>Courts</span><span>Time</span></span></div><div class="hours-length">Duration</div></div>` : "" ) + classes.map( row ).join( "" ) + ( parties.length ? `<div class="hours-group">Birthday Parties</div>${ parties.map( row ).join( "" ) }` : "" )
+			+ ( all.length ? "" : `<p class="mt-3 mb-0">${ day.value === now.date ? "No classes have started yet today." : "No classes ran that day." }</p>` );
+		count();
+	};
+	const count = () => {
+		const added = [ ...picks.values() ].filter( p => p.on && !logged( p.booking.id ) ).length;
+		$( "[data-ok]", modalEl ).textContent = added ? `Record ${ added }` : "Record";
+	};
+	day.addEventListener( "change", draw );
+	const setMinutes = ( id, minutes ) => {
+		const r = logged( id );
+		if ( r && readMinutes( minutes, r.full ).value === r.minutes ) picks.delete( id );
+		else picks.set( id, { on: true, booking: booking( id ), minutes } );
+		count();
+	};
+	list.addEventListener( "click", e => {
+		const id = e.target.closest( "[data-edit-length]" )?.dataset.editLength;
+		if ( !id ) return;
+		showLength( id, true );
+		$( "[data-minutes]", $( `[data-length="${ id }"]`, list ) ).select();
+	} );
+	list.addEventListener( "input", e => { if ( e.target.dataset.minutes ) { setMinutes( e.target.dataset.minutes, e.target.value ); e.target.classList.remove( "is-invalid" ); } } );
+	const close = input => {
+		const id = input.dataset.minutes, b = booking( id );
+		if ( readMinutes( input.value, b.end - b.start ).error ) return input.classList.add( "is-invalid" );
+		showLength( id, false );
+	};
+	list.addEventListener( "focusout", e => { if ( e.target.dataset.minutes && e.target.isConnected ) close( e.target ); } );
+	list.addEventListener( "keydown", e => {
+		if ( e.key !== "Enter" || !e.target.dataset.minutes ) return;
+		e.preventDefault();
+		const id = e.target.dataset.minutes;
+		e.target.blur();
+		$( `[data-edit-length="${ id }"]`, list )?.focus();
+	} );
+	list.addEventListener( "change", e => {
+		if ( e.target.dataset.minutes ) return;
+		const id = e.target.dataset.booking;
+		if ( e.target.checked === !!logged( id ) ) picks.delete( id );
+		else picks.set( id, { on: e.target.checked, booking: booking( id ) } );
+		fail( "" );
+		draw();
+		$( `[data-booking="${ id }"]`, list )?.focus();
+	} );
+	draw();
+}
+/** The programs' own Short Names in rtc.db; a program without one keeps its name. */
+const shortNames = { "Quickstart": "QS", "Junior Development": "JD", "Advanced Player Development": "APD", "Instructional Leagues": "Leagues" };
+const title = r => r.level && r.kind !== "Private" ? `${ r.name } - ${ r.level }` : r.name;
+
+const playerPicker = ( id, value ) => `<select class="form-select" id="${ id }" data-player data-picker data-picker-search="Search members and guests" data-picker-typed><option value="">Choose a player</option>${ value && !players.some( p => p[ 0 ] === value ) ? `<option selected>${ esc( value ) }</option>` : "" }${ players.map( ( [ name, guest ] ) => `<option value="${ name }"${ name === value ? " selected" : "" }${ guest && !isPublic ? ' data-chip="Guest" data-chip-tone="neutral"' : "" }>${ name }${ guest && isPublic ? " (guest)" : "" }</option>` ).join( "" ) }</select>`;
+const stringPicker = ( id, value, optional ) => `<select class="form-select" id="${ id }" data-picker="${ optional ? "optional" : "" }" data-picker-search="Search or type a string" data-picker-typed><option value="">${ optional ? "None" : "Choose a string" }</option>${ value && !strings.includes( value ) ? `<option selected>${ esc( value ) }</option>` : "" }${ strings.map( s => `<option${ s === value ? " selected" : "" }>${ s }</option>` ).join( "" ) }</select>`;
+const stringingFields = ( r, p ) => ( {
+	player: `<label class="form-label" for="${ p }player">Player's Name</label>${ playerPicker( `${ p }player`, r.player ) }`,
+	racquet: `<label class="form-label" for="${ p }racquet">Racquet</label><input class="form-control" id="${ p }racquet" maxlength="100" value="${ esc( r.racquet ) }" data-f="racquet">`,
+	s1: `<label class="form-label" for="${ p }s1">String</label><div data-s1>${ stringPicker( `${ p }s1`, r.s1 ) }</div>`,
+	t1: `<label class="form-label" for="${ p }t1">Tension</label><input class="form-control" id="${ p }t1" inputmode="decimal" placeholder="55.0" value="${ r.t1?.toFixed( 1 ) ?? "" }" data-f="t1">`,
+	s2: `<label class="form-label" for="${ p }s2">Hybrid String (Optional)</label><div data-s2>${ stringPicker( `${ p }s2`, r.s2, true ) }</div>`,
+	t2: `<label class="form-label" for="${ p }t2">Tension</label><input class="form-control" id="${ p }t2" inputmode="decimal" placeholder="Same" value="${ r.t2?.toFixed( 1 ) ?? "" }" data-f="t2">`,
+	note: `<label class="form-label" for="${ p }note">Note</label><input class="form-control" id="${ p }note" maxlength="500" placeholder="e.g. pre-existing conditions, stringing options" value="${ esc( r.note ) }" data-f="note">`
+} );
+function readStringing( scope ) {
+	const f = n => $( `[data-f=${ n }]`, scope ).value.trim();
+	const pick = s => $( `${ s } select`, scope ).value;
+	const player = $( "select[data-player]", scope ).value;
+	const t1 = readTension( f( "t1" ) ), t2 = readTension( f( "t2" ), true );
+	const problems = [ !player && "Choose the player.", !f( "racquet" ) && "Type the racquet.", !pick( "[data-s1]" ) && "Choose the string.", t1.error,
+		t2.error && `Hybrid: ${ t2.error }`, f( "t2" ) && !pick( "[data-s2]" ) && "Choose the hybrid string, or clear its tension." ].filter( Boolean );
+	return { problems, value: { player, racquet: f( "racquet" ), s1: pick( "[data-s1]" ), s2: pick( "[data-s2]" ), t1: t1.value, t2: t2.value, note: f( "note" ) } };
+}
+function strung() {
+	const f = stringingFields( {}, "m-" );
+	openModal( { title: "Strung a Racquet", ok: "Record", body: `<p class="text-body-secondary">Logged for today, ${ longDate( now.date ) }.</p><div class="row g-3"><div class="col-12">${ f.player }</div><div class="col-12">${ f.racquet }</div><div class="col-8">${ f.s1 }</div><div class="col-4">${ f.t1 }</div><div class="col-8">${ f.s2 }</div><div class="col-4">${ f.t2 }</div><div class="col-12">${ f.note }</div></div>`, submit: () => {
+		const read = readStringing( modalEl );
+		if ( fail( ...read.problems ) ) return;
+		db.stringing.push( { id: db.next++, staff: me.name, date: now.date, processed: false, ...read.value } );
+		done( "Racquet Recorded", `<p class="mb-0"><b>${ esc( read.value.player ) }</b>, ${ esc( read.value.racquet ) }<br>${ esc( stringText( read.value ) ) }</p>`, `Racquet recorded for ${ read.value.player }.` );
+	} } );
+}
+const stringText = r => r.s2 ? `${ r.s1 } ${ r.t1.toFixed( 1 ) } / ${ r.s2 } ${ ( r.t2 ?? r.t1 ).toFixed( 1 ) }` : `${ r.s1 } ${ r.t1.toFixed( 1 ) }`;
+
+/* Pages */
+const views = [ [ "menu", "Staff Menu" ], [ "dashboard", "Dashboard" ], [ "employees", "Employees" ], [ "accounting", "Accounting" ] ];
+const canAccount = me.roles.includes( "Accounting" );
+const page = $( "#page" );
+function bar() {
+	if ( framed ) return $( "#bar" ).remove();
+	$( "#bar" ).innerHTML = `<div class="container-fluid d-flex flex-wrap align-items-center gap-2">
+		<strong class="me-1">Prototype · Staff Hours</strong>
+		${ views.map( ( [ v, label ] ) => `<button type="button" class="btn btn-outline-light${ v === view ? " active" : "" }" data-go="${ v }">${ label }</button>` ).join( "" ) }
+		<label class="ms-lg-3">Signed in as <select class="form-select d-inline-block" data-me>${ switchable.map( ( n, i ) => `<option value="${ i }"${ i === db.me ? " selected" : "" }>${ n }</option>` ).join( "" ) }</select></label>
+		<label>Clock <select class="form-select d-inline-block" data-clock>${ clocks.map( ( c, i ) => `<option value="${ i }"${ i === db.clock ? " selected" : "" }>${ c.label }</option>` ).join( "" ) }</select></label>
+		<button type="button" class="btn btn-outline-light" data-phone>Phone</button>
+		<button type="button" class="btn btn-outline-light" data-reset>Reset</button></div>`;
+	$( "#bar" ).addEventListener( "click", e => {
+		const v = e.target.closest( "[data-go]" )?.dataset.go;
+		if ( v ) go( v );
+		if ( e.target.closest( "[data-reset]" ) ) { sessionStorage.removeItem( key ); location.reload(); }
+		if ( e.target.closest( "[data-phone]" ) ) page.innerHTML = `<iframe class="proto-phone" title="Phone" src="${ location.pathname }${ location.search || "?view=menu" }&framed"></iframe>`;
+	} );
+	$( "[data-me]" ).addEventListener( "change", e => { db.me = Number( e.target.value ); db.message = ""; save(); location.reload(); } );
+	$( "[data-clock]" ).addEventListener( "change", e => { db.clock = Number( e.target.value ); save(); location.reload(); } );
+}
+const notes = {
+	menu: [ "Open the name at the top right. <b>Employee Records</b> is the new section; Front desk doesn't get it.", "Start a shift, then switch the clock to 6:59pm (rounds down) or Tuesday (the shift was never ended).", "Classes Taught keeps your ticks when you change the date, so one Record covers several days. Already logged classes are ticked; untick one to remove it.", "A player or string that isn't listed can be typed." ],
+	dashboard: [ "Employees shows for everyone but Front desk. Accounting shows for Accounting and Admin. Switch the sign-in to compare: Erich has Bookings only." ],
+	employees: [ "Each row saves by itself. Rows with a green check are processed and locked.", "A class's date, time and court come from the schedule, so only its minutes and note change here. An Other row changes in full." ],
+	accounting: [ "Accounting is its own area. It has three pages, one per log, and later reports get a row here too.", "Each page opens on Last Week. Pick staff by clicking names on and off; none picked is everyone. Changing a filter turns off Make All Processed and Download CSV until you press Show.", "Private lessons come from bookings, so only their check changes." ]
+};
+const notesHtml = () => framed ? "" : `<div class="container pb-4"><hr><div class="proto-notes"><strong>Notes</strong><ul class="ps-3 mb-0 mt-1">${ notes[ view ].map( n => `<li>${ n }</li>` ).join( "" ) }</ul></div></div>`;
+
+function menuPage() {
+	const link = label => `<a class="dropdown-item" href="${ url( "dashboard" ) }">${ label }</a>`;
+	page.innerHTML = `<header class="rtc-header is-staff"><div class="rtc-util"><div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 py-1"><span class="d-none d-sm-inline">Indoor open today 8am-10pm</span>
+		<div class="dropdown ms-auto"><button type="button" class="rtc-staff-btn" data-bs-toggle="dropdown" aria-expanded="false">${ me.name }${ icon( "rtc-i-user" ) }</button>
+		<div class="dropdown-menu dropdown-menu-end rtc-staff-menu"><div class="rtc-staff-who"><strong>${ me.name }</strong><span> (${ me.roles.join( ", " ) })</span></div>
+		<div class="dropdown-divider"></div>${ link( "Staff Dashboard" ) }<a class="dropdown-item" href="#">Member Directory</a>
+		${ me.shared ? "" : `<div class="dropdown-divider"></div><h6 class="dropdown-header">Employee Records</h6>
+			<button type="button" class="dropdown-item" data-act="shift">${ openShift() ? "End Desk Shift" : "Start Desk Shift" }</button>
+			<button type="button" class="dropdown-item" data-act="teach">Classes Taught</button>
+			<button type="button" class="dropdown-item" data-act="strung">Strung a Racquet</button>` }
+		<div class="dropdown-divider"></div><a class="dropdown-item" href="#">Indoor Court Display</a>
+		<div class="dropdown-divider"></div><button type="button" class="dropdown-item rtc-staff-danger">Close Indoor Now</button>
+		<div class="dropdown-divider"></div><button type="button" class="dropdown-item">Sign Out</button></div></div></div></div>
+		<nav class="navbar rtc-nav"><div class="container"><a class="navbar-brand py-2" href="#"><img src="../../src/wwwroot/img/logo.png" alt="" width="46" height="46"><span class="rtc-wordmark"><span>Rochester Tennis</span><span>Connection</span></span></a></div></nav></header>
+		<main class="container py-5"><h1>Court Availability</h1><p>Any public page; the staff menu is at the top right.</p></main>${ notesHtml() }`;
+	page.onclick = e => {
+		const act = e.target.closest( "[data-act]" )?.dataset.act;
+		if ( act === "shift" ) openShift() ? endShift() : startShift();
+		if ( act === "teach" ) teach();
+		if ( act === "strung" ) strung();
+	};
+}
+
+const shell = ( crumbs, body ) => `<header class="mb-4"><nav class="navbar admin-topbar"><div class="container"><div class="d-flex align-items-center gap-2 admin-brand"><a href="${ url( "dashboard" ) }" class="admin-dash-link lh-1 p-1" aria-label="Dashboard"><svg width="20" height="20" aria-hidden="true"><use href="#admin-i-dash"></use></svg></a><span class="navbar-brand mb-0">RTC Staff${ crumbs.length ? ": Club" : "" }</span></div><span class="navbar-text d-none d-md-inline">${ me.name }</span></div></nav>
+	${ crumbs.length ? `<nav class="admin-crumbs" aria-label="Breadcrumb"><div class="container"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="${ url( "dashboard" ) }">Dashboard</a></li>${ crumbs.map( c => `<li class="breadcrumb-item active">${ c }</li>` ).join( "" ) }</ol></div></nav><nav class="bg-body border-bottom admin-subnav" aria-label="Page"><div class="container d-flex align-items-center gap-3"><div class="admin-page-head"><h1 class="admin-page-title">${ crumbs.at( -1 ) }</h1></div></div></nav>` : "" }</header>
+	<main class="container pb-4">${ db.message ? `<div class="alert alert-success" role="status">${ esc( db.message ) }</div>` : "" }${ body }</main>${ notesHtml() }`;
+const denied = who => `<div class="alert alert-warning">This page is for ${ who }. ${ me.name } would get the site's No Access page.</div>`;
+
+function dashboard() {
+	const row = ( name, sections, href ) => `<tr><td><div class="admin-cell-sort"><span><a href="${ href }" class="admin-row-link">${ name }</a><span class="admin-row-sections">${ sections }</span></span></div></td></tr>`;
+	const content = me.roles.includes( "Content" );
+	page.innerHTML = shell( [], `<h1 class="h3 mb-1">Dashboard</h1><p class="text-body-secondary mb-4">${ longDate( now.date ) }, 2026</p><div class="admin-table-card"><table class="admin-table admin-area-table"><thead><tr><th scope="col">Site Area</th></tr></thead><tbody>
+		${ row( "Rochester Tennis Connection", content ? "What's New · Events · Media · Home Page · Pro Shop · Our Pros · Members · Notifications" : "Members", "#" ) }
+		${ content ? row( "Indoor Site", "Site Details · Programs · Seasons & Hours · Membership · Booking Details · PCT Groups", "#" ) + row( "Outdoor Site", "Site Details · Programs · Seasons & Hours · Membership · Booking Details · PCT Groups", "#" ) : "" }
+		${ me.shared ? "" : row( "Employees", "Teaching Hours · Desk Hours · Racquets Strung", url( "employees" ) ) }
+		${ canAccount ? row( "Accounting", "Teaching Hours · Desk Hours · Racquets Strung", url( "accounting" ) ) : "" }</tbody></table></div>` );
+}
+
+const tab = params.get( "tab" ) || "teaching";
+const reports = { teaching: [ "Teaching Hours", "Classes, parties and private lessons, with the hours each person taught" ], desk: [ "Desk Hours", "Desk shifts, with Time In, Time Out and hours" ], stringing: [ "Racquets Strung", "Racquets strung, with player, string and tension" ] };
+const tabs = v => `<ul class="nav nav-tabs hours-tabs">${ [ [ "teaching", "Teaching Hours" ], [ "desk", "Desk Hours" ], [ "stringing", "Racquets Strung" ] ].map( ( [ t, label ] ) => `<li class="nav-item"><a class="nav-link${ t === tab ? " active" : "" }"${ t === tab ? ' aria-current="page"' : "" } href="${ url( v, `&tab=${ t }` ) }">${ label }</a></li>` ).join( "" ) }</ul>`;
+let pageNumber = 1, editing = null, applied = null;
+const newest = ( a, b ) => b.date.localeCompare( a.date ) || ( b.start ?? b.in ?? b.id ) - ( a.start ?? a.in ?? a.id );
+const rowMinutes = r => tab === "desk" ? r.out === null ? 0 : r.out - r.in : r.minutes ?? 0;
+const find = id => allRows().find( r => String( r.id ) === id );
+const rowName = r => `${ shortDate( r.date ) }${ tab === "teaching" ? ` ${ title( r ) }` : tab === "stringing" ? ` ${ r.player }` : "" }`;
+
+function editRow( r, columns ) {
+	const wrap = ( cls, html ) => `<div class="${ cls }">${ html }</div>`;
+	const date = wrap( "is-date", `<label class="form-label" for="e-date">Date</label><input type="date" class="form-control" id="e-date" value="${ r.date }" max="${ now.date }" data-f="date">` );
+	const text = ( cls, name, label, value, extra = "" ) => wrap( cls, `<label class="form-label" for="e-${ name }">${ label }</label><input class="form-control" id="e-${ name }" value="${ esc( value ) }" data-f="${ name }" autocomplete="off" ${ extra }>` );
+	let fields;
+	if ( tab === "desk" ) fields = date + text( "is-short", "in", "Time In", r.in === undefined ? "" : time( r.in ), 'placeholder="8:00am"' ) + text( "is-short", "out", "Time Out", r.out == null ? "" : time( r.out ), 'placeholder="12:30pm"' );
+	else if ( tab === "stringing" ) {
+		const f = stringingFields( r, "e-" );
+		fields = date + wrap( "", f.player ) + wrap( "", f.racquet ) + wrap( "", f.s1 ) + wrap( "is-short", f.t1 ) + wrap( "", f.s2 ) + wrap( "is-short", f.t2 ) + wrap( "is-wide", f.note );
+	}
+	else {
+		const fixed = r.kind !== "Other";
+		fields = ( fixed ? wrap( "is-wide", `<div class="form-label">${ shortDate( r.date ) }, ${ time( r.start ) }</div><b>${ esc( title( r ) ) }</b><span class="hours-sub">${ esc( r.court ) }</span>` ) : date + text( "is-short", "start", "Time", r.start === undefined ? "" : time( r.start ), 'placeholder="4:15pm"' ) )
+			+ text( "is-short", "minutes", r.full ? `Minutes (of ${ r.full })` : "Minutes", r.minutes ?? "", `inputmode="numeric" placeholder="${ r.full ?? 45 }"` ) + text( "is-wide", "note", "Note", r.note ?? "", 'maxlength="500"' );
+	}
+	return `<tr class="admin-row-edit" data-editing><td colspan="${ columns }"><div class="hours-fields">${ fields }<div class="hours-buttons"><button type="button" class="btn btn-secondary" data-cancel>Cancel</button><button type="button" class="btn btn-primary" data-save>Save</button></div></div><div class="alert alert-danger hours-problems hours-error" role="alert" data-row-error hidden></div></td></tr>`;
+}
+function readRow( scope, r ) {
+	const f = n => $( `[data-f=${ n }]`, scope )?.value.trim();
+	const date = f( "date" ) ?? r.date;
+	const badDate = ( !date || date > now.date ) && "Choose a date that isn't in the future.";
+	if ( tab === "stringing" ) { const read = readStringing( scope ); return { problems: [ badDate, ...read.problems ], value: { date, ...read.value } }; }
+	if ( tab === "desk" ) {
+		const from = readTime( f( "in" ) ), open = r.id && r.out === null && !f( "out" ), to = open ? { value: null } : readTime( f( "out" ) );
+		const both = !open && !from.error && !to.error;
+		return { problems: [ badDate, from.error && `Time In: ${ from.error }`, to.error && `Time Out: ${ to.error }`, both && to.value <= from.value && "Time Out must be after Time In.",
+			!open && date === now.date && to.value > now.minute && "A shift can't end later than now.",
+			both && !badDate && overlaps( db.desk.filter( d => d.staff === r.staff ), date, from.value, to.value, r.id ) && "That overlaps another shift logged that day." ], value: { date, in: from.value, out: to.value } };
+	}
+	const h = readMinutes( f( "minutes" ) ?? "", r.full );
+	const start = r.kind === "Other" ? readTime( f( "start" ) ) : { value: r.start };
+	return { problems: [ badDate, start.error, h.error, r.kind === "Other" && !f( "note" ) && "Say what you taught in the note, so accounting knows." ], value: { date, start: start.value, minutes: h.value, note: f( "note" ) } };
+}
+function cells( r, accounting ) {
+	const td = ( label, html, cls = "" ) => `<td data-label="${ label }" class="${ cls }">${ html }</td>`;
+	const note = td( "Note", esc( r.note ) );
+	if ( tab === "desk" ) return td( "Time In", time( r.in ) ) + td( "Time Out", r.out === null ? '<span class="badge rounded-pill admin-chip admin-chip-warning">Still Open</span>' : time( r.out ) ) + td( "Hours", r.out === null ? "" : hours( r.out - r.in ), "hours-num" );
+	if ( tab === "stringing" ) return td( "Player", esc( r.player ) ) + td( "Racquet", esc( r.racquet ) ) + td( "String", esc( r.s1 ) + ( r.s2 ? `<span class="d-block">${ esc( r.s2 ) }</span>` : "" ) ) + td( "Tension", r.t1.toFixed( 1 ) + ( r.s2 ? `<span class="d-block">${ ( r.t2 ?? r.t1 ).toFixed( 1 ) }</span>` : "" ), "hours-num" ) + note;
+	return td( "Time", time( r.start ), "text-nowrap" ) + td( "Class", `${ esc( title( r ) ) }<span class="hours-sub">${ esc( [ r.kind === "Private" ? r.level : "", r.court ].filter( Boolean ).join( " · " ) ) }</span>` ) + td( "Minutes", `${ r.minutes }${ isPart( r ) ? `<span class="hours-sub">of ${ r.full }</span>` : "" }`, "hours-num" ) + ( accounting ? td( "Hours", hours( r.minutes ), "hours-num" ) : "" ) + note;
+}
+const heads = { teaching: [ "Time", "Class", "Minutes", ...( params.get( "view" ) === "accounting" ? [ "Hours" ] : [] ), "Note" ], desk: [ "Time In", "Time Out", "Hours" ], stringing: [ "Player", "Racquet", "String", "Tension", "Note" ] };
+function grid( rows, accounting, size ) {
+	const pages = Math.max( 1, Math.ceil( rows.length / size ) );
+	pageNumber = Math.min( pageNumber, pages );
+	const shown = rows.slice( ( pageNumber - 1 ) * size, pageNumber * size );
+	const columns = heads[ tab ].length + ( accounting ? 3 : 2 );
+	const menu = r => {
+		const locked = r.kind === "Private" || !accounting && r.processed;
+		return locked ? `<span class="btn admin-row-menu-btn invisible" aria-hidden="true">${ icon( "admin-i-more" ) }</span>` : `<div class="dropdown admin-row-menu"><button type="button" class="btn admin-row-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for ${ esc( rowName( r ) ) }">${ icon( "admin-i-more" ) }</button><div class="dropdown-menu admin-menu admin-row-menu-panel">
+			<button type="button" class="dropdown-item" data-edit="${ r.id }">${ icon( "rtc-i-pencil", "admin-menu-ico" ) }Edit</button>${ tab === "teaching" && !r.note ? `<button type="button" class="dropdown-item" data-edit="${ r.id }" data-focus="note">${ icon( "admin-i-notes", "admin-menu-ico" ) }Add Note</button>` : "" }
+			${ r.processed ? "" : `<div class="dropdown-divider"></div><button type="button" class="dropdown-item admin-menu-danger" data-delete="${ r.id }">${ icon( "rtc-i-trash", "admin-menu-ico" ) }Delete</button>` }</div></div>`;
+	};
+	const line = r => {
+		if ( editing && String( editing.id ) === String( r.id ) ) return editRow( r, columns );
+		const tick = accounting ? `<button type="button" class="hours-tick" data-tick="${ r.id }" aria-pressed="${ r.processed }" aria-label="Processed: ${ esc( r.staff ) }, ${ esc( rowName( r ) ) }" title="${ r.out === null ? "Needs a Time Out first" : r.processed ? "Processed" : "Not processed" }"${ r.out === null ? " disabled" : "" }>${ icon( "admin-i-circle-check" ) }</button>`
+			: r.processed ? `<span class="hours-tick" aria-pressed="true" title="Processed by accounting, so it can't change" role="img" aria-label="Processed">${ icon( "admin-i-circle-check" ) }</span>` : "";
+		return `<tr class="${ editing ? "admin-locked" : "" }"${ editing ? " inert" : "" }><td><div class="admin-cell-sort">${ menu( r ) }<span class="text-nowrap">${ shortDate( r.date ) }</span></div></td>${ accounting ? `<td data-label="Staff">${ r.staff }</td>` : "" }${ cells( r, accounting ) }<td data-label="Processed" class="text-md-center">${ tick }</td></tr>`;
+	};
+	const adding = editing && !editing.id ? editRow( editing, columns ) : "";
+	return `<div class="admin-table-card"><table class="admin-table"><thead><tr><th scope="col">Date</th>${ accounting ? '<th scope="col">Staff</th>' : "" }${ heads[ tab ].map( h => `<th scope="col" class="${ [ "Hours", "Minutes", "Tension" ].includes( h ) ? "hours-num" : "" }">${ h }</th>` ).join( "" ) }<th scope="col" class="text-center">Processed</th></tr></thead><tbody>${ adding }${ shown.map( line ).join( "" ) }${ !shown.length && !adding ? `<tr><td colspan="${ columns }" class="text-body-secondary py-4">${ accounting ? "Nothing logged for this filter." : "Nothing logged yet." }</td></tr>` : "" }</tbody></table></div>
+		${ pages > 1 ? `<nav class="d-flex justify-content-between align-items-center gap-3 mt-3" aria-label="Pages"><button type="button" class="btn btn-outline-secondary" data-page="${ pageNumber - 1 }"${ pageNumber === 1 ? " disabled" : "" }>&lsaquo; Previous</button><span class="small text-body-secondary">Page ${ pageNumber } of ${ pages }</span><button type="button" class="btn btn-outline-secondary" data-page="${ pageNumber + 1 }"${ pageNumber === pages ? " disabled" : "" }>Next &rsaquo;</button></nav>` : "" }`;
+}
+
+const allRows = () => view === "accounting" ? filtered() : myRows( tab ).sort( newest );
+function employees() {
+	if ( me.shared ) return page.innerHTML = shell( [ "Employees" ], denied( "staff signed in as themselves" ) );
+	const shift = openShift();
+	const add = ( act, label, primary ) => `<button type="button" class="btn btn-${ primary ? "primary" : "outline-primary" }" data-act="${ act }"${ editing ? " disabled" : "" }>${ label }</button>`;
+	const tools = tab === "teaching" ? add( "teach", "+ Add Teaching", true ) + add( "other", "+ Other Teaching" ) : tab === "desk" ? add( "new", "+ Add Shift", true ) + add( "shift", shift ? "End Desk Shift" : "Start Desk Shift" ) : add( "new", "+ Add Racquet", true );
+	page.innerHTML = shell( [ "Employees" ], `${ tabs( "employees" ) }<div class="hours-tools"><div class="d-flex flex-wrap gap-2">${ tools }</div></div>${ grid( allRows(), false, 25 ) }` );
+}
+
+/* A lesson accounting processed is a saved copy; the rest come straight from bookings. */
+function reportRows() {
+	if ( tab !== "teaching" ) return [ ...db[ tab ] ];
+	const saved = new Set( db.teaching.filter( r => r.kind === "Private" ).map( r => r.bookingId ) );
+	const lessons = [];
+	for ( let i = 0; i < 28; i++ ) lessons.push( ...privatesOn( addDays( now.date, -i ) ).filter( p => !saved.has( p.id ) && ( p.date < now.date || p.start + p.minutes <= now.minute ) ).map( p => ( { ...p, kind: "Private", processed: false, note: "" } ) ) );
+	return [ ...db.teaching, ...lessons ];
+}
+const blankFilter = { staff: [], period: "last", from: addDays( now.date, -13 ), to: now.date };
+let filter = JSON.parse( sessionStorage.getItem( `${ key }-filter` ) || "null" ) ?? blankFilter;
+applied = structuredClone( filter );
+const range = f => { const start = monday( now.date ); return f.period === "this" ? [ start, addDays( start, 6 ) ] : f.period === "last" ? [ addDays( start, -7 ), addDays( start, -1 ) ] : [ f.from, f.to ]; };
+function filtered() {
+	const [ from, to ] = range( applied );
+	return reportRows().filter( r => r.date >= from && r.date <= to && ( !applied.staff.length || applied.staff.includes( r.staff ) ) ).sort( ( a, b ) => newest( a, b ) || a.staff.localeCompare( b.staff ) );
+}
+function accounting() {
+	if ( !canAccount ) return page.innerHTML = shell( [ "Accounting" ], denied( "Accounting and Admin" ) );
+	if ( !params.has( "tab" ) ) return page.innerHTML = shell( [ "Accounting" ], `<div class="admin-table-card"><table class="admin-table"><thead><tr><th scope="col">Section</th><th scope="col">Description</th></tr></thead><tbody>${ Object.entries( reports ).map( ( [ t, [ name, about ] ] ) => `<tr><td><a href="${ url( "accounting", `&tab=${ t }` ) }" class="admin-row-link">${ name }</a></td><td data-label="Description" class="text-body-secondary">${ about }</td></tr>` ).join( "" ) }</tbody></table></div>` );
+	const rows = filtered(), stale = JSON.stringify( filter ) !== JSON.stringify( applied );
+	const left = rows.filter( r => !r.processed && r.out !== null ).length;
+	const [ from, to ] = range( applied );
+	const total = rows.reduce( ( sum, r ) => sum + rowMinutes( r ), 0 );
+	const people = staff.filter( s => !s.shared );
+	const option = s => `<button type="button" class="dropdown-item" role="option" aria-selected="${ filter.staff.includes( s.name ) }" data-staff="${ s.name }"><span class="admin-picker-dot" aria-hidden="true"></span><span class="admin-picker-label">${ s.name }</span></button>`;
+	page.innerHTML = shell( [ `<a href="${ url( "accounting" ) }">Accounting</a>`, reports[ tab ][ 0 ] ], `
+		<div class="hours-filters"${ editing ? " inert" : "" }>
+			<div><div class="form-label" id="staff-label">Staff</div><div class="dropdown admin-picker"><button type="button" class="form-select admin-picker-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="listbox" aria-labelledby="staff-label" data-staff-button>${ staffText() }</button><div class="dropdown-menu admin-menu admin-picker-menu" role="listbox" aria-multiselectable="true" aria-labelledby="staff-label">${ people.map( option ).join( "" ) }</div></div></div>
+			<div><label class="form-label" for="period">Period</label><select class="form-select" id="period" data-picker data-period>${ [ [ "this", "This Week" ], [ "last", "Last Week" ], [ "custom", "Custom Dates" ] ].map( ( [ v, l ] ) => `<option value="${ v }"${ v === filter.period ? " selected" : "" }>${ l }</option>` ).join( "" ) }</select></div>
+			<div data-custom${ filter.period === "custom" ? "" : " hidden" }><label class="form-label" for="from">From</label><input type="date" class="form-control" id="from" value="${ filter.from }" data-from></div>
+			<div data-custom${ filter.period === "custom" ? "" : " hidden" }><label class="form-label" for="to">To</label><input type="date" class="form-control" id="to" value="${ filter.to }" data-to></div>
+			<button type="button" class="btn btn-primary" data-show>Show</button></div>
+		<div class="hours-tools"><div class="hours-total"><b>${ plural( rows.length, "row" ) }</b>${ tab === "stringing" ? "" : `, <b>${ hours( total ) }</b> hours` } <span class="text-body-secondary">${ shortDate( from ) } to ${ shortDate( to ) } · ${ left ? `${ left } not processed` : "all processed" }</span></div>
+			<div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary" data-csv${ stale || !rows.length || editing ? " disabled" : "" }>Download CSV</button><button type="button" class="btn btn-primary" data-all${ stale || !left || editing ? " disabled" : "" }>Make All Processed</button></div></div>${ grid( rows, true, 50 ) }` );
+}
+const staffText = () => `<span>${ filter.staff[ 0 ] ?? "All Staff" }</span>${ filter.staff.length > 1 ? ` <span class="badge rounded-pill admin-chip">+${ filter.staff.length - 1 }</span>` : "" }`;
+function markStale() {
+	const stale = JSON.stringify( filter ) !== JSON.stringify( applied );
+	$( "[data-csv]" ).disabled = stale || !filtered().length;
+	$( "[data-all]" ).disabled = stale || !filtered().some( r => !r.processed && r.out !== null );
+}
+function setProcessed( r, on ) {
+	const saved = db[ tab ].find( x => x.id === r.id );
+	if ( saved && r.kind === "Private" && !on ) db.teaching = db.teaching.filter( x => x.id !== r.id );
+	else if ( saved ) saved.processed = on;
+	else if ( on ) db.teaching.push( { ...r, id: db.next++, bookingId: r.id, processed: true } );
+}
+function makeAll() {
+	const rows = filtered(), ready = rows.filter( r => !r.processed && r.out !== null ), open = rows.filter( r => r.out === null ).length, done = rows.filter( r => r.processed ).length;
+	const pages = Math.ceil( rows.length / 50 );
+	ask( "Make All Processed?", `<p>Mark <b>all ${ plural( ready.length, "unprocessed row" ) } across ${ plural( pages, "page" ) }</b> of ${ tab === "desk" ? "Desk Hours" : tab === "teaching" ? "Teaching Hours" : "Racquets Strung" } as processed?${ pages > 1 ? " That includes the rows not on this screen." : "" }</p>${ done ? `<p>${ plural( done, "row is", "rows are" ) } already processed.</p>` : "" }${ open ? `<p>${ plural( open, "shift has", "shifts have" ) } no Time Out and will be skipped.</p>` : "" }<p class="mb-0">Staff can't change a row once it's processed.</p>`, "Make All Processed", () => {
+		ready.forEach( r => setProcessed( r, true ) );
+		db.message = `${ plural( ready.length, "row" ) } marked processed.`;
+		save(); render();
+	}, "primary" );
+}
+function csv() {
+	const cell = v => `"${ String( v ?? "" ).replace( /"/g, '""' ) }"`;
+	const map = { teaching: [ [ "Class", r => title( r ) ], [ "Type", r => r.kind ], [ "Court", r => r.court ], [ "Time", r => time( r.start ) ], [ "Minutes", r => r.minutes ], [ "Class Minutes", r => r.full ?? r.minutes ], [ "Hours", r => hours( r.minutes ) ], [ "Note", r => r.note ] ], desk: [ [ "Time In", r => time( r.in ) ], [ "Time Out", r => r.out === null ? "" : time( r.out ) ], [ "Hours", r => r.out === null ? "" : hours( r.out - r.in ) ] ], stringing: [ [ "Player", r => r.player ], [ "Racquet", r => r.racquet ], [ "String", r => r.s1 ], [ "Tension", r => r.t1.toFixed( 1 ) ], [ "Hybrid String", r => r.s2 ], [ "Hybrid Tension", r => r.s2 ? ( r.t2 ?? r.t1 ).toFixed( 1 ) : "" ], [ "Note", r => r.note ] ] }[ tab ];
+	const columns = [ [ "Date", r => r.date ], [ "Staff", r => r.staff ], ...map, [ "Processed", r => r.processed ? "Yes" : "No" ] ];
+	const text = [ columns.map( c => cell( c[ 0 ] ) ), ...filtered().map( r => columns.map( c => cell( c[ 1 ]( r ) ) ) ) ].map( l => l.join( "," ) ).join( "\r\n" );
+	const a = document.createElement( "a" );
+	a.href = URL.createObjectURL( new Blob( [ "\ufeff", text ], { type: "text/csv" } ) );
+	a.download = `${ tab }-${ range( applied ).join( "-to-" ) }.csv`;
+	a.click();
+}
+
+function adminClick( e ) {
+	const hit = name => e.target.closest( `[data-${ name }]` )?.dataset[ name ];
+	const redraw = () => { db.message = ""; save(); render(); };
+	if ( hit( "staff" ) ) {
+		const name = hit( "staff" ), on = !filter.staff.includes( name );
+		filter.staff = staff.map( s => s.name ).filter( n => n === name ? on : filter.staff.includes( n ) );
+		e.target.closest( "[data-staff]" ).setAttribute( "aria-selected", String( on ) );
+		$( "[data-staff-button]" ).innerHTML = staffText();
+		markStale();
+	}
+	if ( hit( "page" ) ) { pageNumber = Number( hit( "page" ) ); redraw(); scrollTo( 0, 0 ); }
+	if ( hit( "edit" ) ) { const focus = hit( "focus" ); editing = { ...find( hit( "edit" ) ) }; redraw(); $( focus ? `[data-editing] [data-f=${ focus }]` : "[data-editing] input:not([type=date]):not([hidden])" )?.focus(); }
+	if ( hit( "cancel" ) !== undefined ) { editing = null; redraw(); }
+	if ( hit( "save" ) !== undefined ) {
+		const scope = $( "[data-editing]" ), read = readRow( scope, editing );
+		if ( showProblems( $( "[data-row-error]" ), read.problems ) ) return;
+		if ( editing.id ) Object.assign( db[ tab ].find( r => r.id === editing.id ), read.value );
+		else { db[ tab ].push( { ...editing, id: db.next++, processed: false, ...read.value } ); pageNumber = 1; }
+		editing = null; redraw();
+	}
+	if ( hit( "delete" ) ) { const r = find( hit( "delete" ) ); ask( "Delete This Row?", `<p class="mb-0">Delete <b>${ esc( rowName( r ) ) }</b>${ tab === "desk" ? `, ${ time( r.in ) }${ r.out === null ? "" : `-${ time( r.out ) }` }` : "" }? This can't be undone.</p>`, "Delete", () => { db[ tab ] = db[ tab ].filter( x => x.id !== r.id ); redraw(); } ); }
+	if ( hit( "tick" ) ) { const id = hit( "tick" ), r = find( id ); setProcessed( r, !r.processed ); redraw(); }
+	if ( hit( "all" ) !== undefined ) makeAll();
+	if ( hit( "csv" ) !== undefined ) csv();
+	if ( hit( "show" ) !== undefined ) { applied = structuredClone( filter ); sessionStorage.setItem( `${ key }-filter`, JSON.stringify( filter ) ); pageNumber = 1; redraw(); }
+	const act = hit( "act" );
+	if ( act === "teach" ) teach( now.date, true );
+	if ( act === "shift" ) openShift() ? endShift() : startShift();
+	if ( act === "other" ) { editing = { staff: me.name, date: now.date, kind: "Other", bookingId: null, name: "Other", level: "", court: "" }; redraw(); $( "[data-f=start]" ).focus(); }
+	if ( act === "new" ) { editing = { staff: me.name, date: now.date }; redraw(); }
+}
+function adminChange( e ) {
+	if ( view !== "accounting" || editing ) return;
+
+	if ( e.target.matches( "[data-period]" ) ) { filter.period = e.target.value; $$( "[data-custom]" ).forEach( c => { c.hidden = filter.period !== "custom"; } ); }
+	if ( e.target.matches( "[data-from]" ) ) filter.from = e.target.value;
+	if ( e.target.matches( "[data-to]" ) ) filter.to = e.target.value;
+	markStale();
+}
+
+function render() {
+	( { menu: menuPage, dashboard, employees, accounting } )[ view ]();
+	if ( !isPublic ) build( page );
+}
+if ( !isPublic ) { page.addEventListener( "click", adminClick ); page.addEventListener( "change", adminChange ); }
+bar();
+render();
+for ( const file of [ "_AdminIcons", "_RtcIcons" ] ) {
+	fetch( `../../src/Pages/Shared/${ file }.cshtml` ).then( r => r.text() ).then( t => $( "#icons" ).insertAdjacentHTML( "beforeend", t.replace( /@\*[\s\S]*?\*@/g, "" ).replace( /@@/g, "@" ) ) );
+}
+</script>
+</body>
+</html>

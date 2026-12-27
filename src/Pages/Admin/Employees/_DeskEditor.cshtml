@@ -1,0 +1,29 @@
+@model Rtc.Web.Pages.Admin.Employees.LogEditor
+@using Rtc.Web.Pages.Admin.Employees
+<div>
+	<div data-log-editor hidden>
+		<div class="admin-log-edit-cols admin-log-desk-cols@( Model.Staff ? " has-staff" : null )">
+			<div class="admin-log-edit-first">
+				<label for="log-date" class="form-label">Date</label>
+				<input type="date" id="log-date" class="form-control" max="@Model.Today.ToString( "yyyy-MM-dd" )" data-field="date" data-default="@Model.Today.ToString( "yyyy-MM-dd" )" />
+			</div>
+			@if ( Model.Staff )
+			{
+				<div><div class="admin-log-copy" data-log-copy="staff"></div></div>
+			}
+			<div>
+				<label for="log-in" class="form-label">Time In</label>
+				<input id="log-in" class="form-control" placeholder="8:00am" autocomplete="off" data-field="in" data-edit-input />
+			</div>
+			<div>
+				<label for="log-out" class="form-label">Time Out</label>
+				<input id="log-out" class="form-control" placeholder="12:30pm" autocomplete="off" data-field="out" />
+			</div>
+			<div class="admin-log-edit-buttons">
+				<button type="button" class="btn btn-secondary" data-row-cancel>Cancel</button>
+				<button type="button" class="btn btn-primary" data-row-done>Save</button>
+			</div>
+		</div>
+		<div class="alert alert-danger hours-problems admin-log-edit-problems" role="alert" data-problems hidden></div>
+	</div>
+</div>

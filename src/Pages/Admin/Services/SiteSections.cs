@@ -7,6 +7,12 @@ public static class SiteSections
 
 	public static readonly Section Reports = new( "/Admin/Reports/Index", Rtc.Web.Pages.Admin.Reports.IndexModel.Title, [], Icon: "admin-i-list" );
 
+	/// <summary>Staff's own logged hours, at <c>/admin/employees</c>.</summary>
+	public static readonly Section Employees = new( "/Admin/Employees/Index", Rtc.Web.Pages.Admin.Employees.IndexModel.Title, [], Icon: "admin-i-clock" );
+
+	/// <summary>Accounting's reports on those hours, at <c>/admin/accounting</c>.</summary>
+	public static readonly Section Accounting = new( "/Admin/Accounting/Index", Rtc.Web.Pages.Admin.Accounting.IndexModel.Title, [], Icon: "admin-i-list" );
+
 	/// <param name="ChildTables">Tables whose rows the page lists and edits; their history shows in the page's history (<c>Photo</c>'s only cards titled for the page, since two site sections own photo lists).</param>
 	/// <param name="Checklist">What the Seasonal Maintenance checklist says to update on the page; null keeps the page off the checklist.</param>
 	/// <param name="Icon">The <c>_AdminIcons</c> symbol beside the section on its area's dashboard.</param>

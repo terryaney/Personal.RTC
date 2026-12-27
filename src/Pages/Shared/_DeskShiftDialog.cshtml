@@ -1,0 +1,35 @@
+@model bool
+@* Model: true reloads the page after a save, false says so in the dialog. Scripts/shared/desk-shift.ts fills and drives this markup. *@
+@{
+	const string desk = Rtc.Web.Pages.Admin.Employees.DeskModel.PageName;
+}
+<div class="modal fade" tabindex="-1" aria-labelledby="desk-shift-title" aria-hidden="true" data-desk-shift-dialog data-reload="@( Model ? "true" : "false" )"
+	data-state="@Url.Page( desk, "Shift" )" data-start="@Url.Page( desk, "Start", new { notice = Model } )" data-end="@Url.Page( desk, "End", new { notice = Model } )">
+	@Html.AntiForgeryToken()
+	<div class="modal-dialog modal-dialog-centered">
+		<form class="modal-content" novalidate data-enter-submits>
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="desk-shift-title" data-shift-title></h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<div data-shift-choose>
+					<div class="hours-started" data-shift-started hidden>Started at <b data-shift-started-at></b><span data-shift-day></span></div>
+					<p data-shift-late hidden>This shift was never ended. When did you leave that day?</p>
+					<label class="hours-choice" data-shift-now-row><input type="radio" class="form-check-input" name="desk-shift-at" value="now" data-shift-now /><span><span data-shift-verb></span> <b data-shift-now-at></b><span data-shift-too-soon hidden> (less than 15 minutes)</span></span></label>
+					<div class="hours-choice">
+						<input type="radio" class="form-check-input" name="desk-shift-at" value="typed" id="desk-shift-other" data-shift-other />
+						<label for="desk-shift-other" data-shift-verb></label>
+						<input class="form-control" placeholder="e.g. 4:15pm" autocomplete="off" aria-label="Time" data-field="at" />
+					</div>
+					<div class="alert alert-danger hours-problems mt-3 mb-0" role="alert" data-problems hidden></div>
+				</div>
+				<p class="mb-0" role="status" data-shift-done hidden></p>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-shift-cancel>Cancel</button>
+				<button type="submit" class="btn btn-primary" data-shift-save></button>
+			</div>
+		</form>
+	</div>
+</div>

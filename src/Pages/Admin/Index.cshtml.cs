@@ -46,6 +46,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	/// <param name="season">A site code, or "auto".</param>
 	public async Task<IActionResult> OnPostCurrentSeasonAsync( string? season )
 	{
+		if ( !User.EditsContent() ) return StatusCode( StatusCodes.Status403Forbidden );
+
 		var settings = await db.ClubSettings.SingleAsync();
 		var site = await db.Sites.SingleOrDefaultAsync( s => s.Code == season );
 		if ( site is null && season != "auto" ) return BadRequest();
@@ -61,8 +63,9 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 	public async Task OnGetAsync()
 	{
 		Today = ClubTime.Today( time );
+		var edits = User.EditsContent();
 
-		if ( User.EditsContent() )
+		if ( edits )
 		{
 			var today = Today;
 			EventsToday = await db.EventOccurrences.AsNoTracking()
@@ -84,7 +87,8 @@ public sealed class IndexModel( RtcDbContext db, BrochureDrafts drafts, TimeProv
 			.Select( s => new SiteRow( s.Code, s.Name, sitePage ) )
 			.ToListAsync();
 
-		Sites = [ new SiteRow( AdminSite.Club, AdminSite.ClubName, Area.IndexModel.PageName ), .. sites ];
+		Sites = [ .. new[] { new SiteRow( AdminSite.Club, AdminSite.ClubName, Area.IndexModel.PageName ) }.Concat( sites ).Where( s => SiteSections.ForArea( s.Code, User ).Any() ) ];
+		if ( !edits ) return;
 
 		var checklists = new List<Maintenance.MaintenanceChecklist>();
 		foreach ( var site in sites )

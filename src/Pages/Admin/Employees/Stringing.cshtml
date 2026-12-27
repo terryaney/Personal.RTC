@@ -1,0 +1,68 @@
+@page "/admin/employees/stringing"
+@model Rtc.Web.Pages.Admin.Employees.StringingModel
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	ViewData[ "Title" ] = StringingModel.Title;
+}
+@section Head {
+	<partial name="/Pages/Admin/Employees/_LogStyles.cshtml" model="992" />
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+	<button type="button" class="btn btn-primary" data-strung>+ Add Racquet</button>
+</div>
+
+<div class="admin-table-card" data-log-grid data-log-save="@Url.Page( StringingModel.PageName, "Save" )" data-log-first-page="@Url.Page( StringingModel.PageName )" data-log-columns="7">
+	<table class="admin-table admin-log-stringing">
+		<thead>
+			<tr>
+				<th scope="col">Date</th>
+				<th scope="col">Player</th>
+				<th scope="col">Racquet</th>
+				<th scope="col">String</th>
+				<th scope="col" class="admin-log-num">Tension</th>
+				<th scope="col">Note</th>
+				<th scope="col" class="text-center">Processed</th>
+			</tr>
+		</thead>
+		<tbody data-log-rows>
+			@foreach ( var entry in Model.Entries )
+			{
+				var locked = entry.ProcessedAt is not null;
+				var date = entry.Date.ToString( "ddd, MMM d, yyyy" );
+				<tr data-log-row="@entry.Id" data-log-values="@StringingModel.Values( entry )">
+					<td>
+						<div class="admin-cell-sort">
+							@if ( locked )
+							{
+								<span class="btn admin-row-menu-btn invisible" aria-hidden="true"><svg><use href="#admin-i-more" /></svg></span>
+								<span class="text-nowrap">@date</span>
+							}
+							else
+							{
+								<partial name="_RowMenu" model="Model.Menu( entry )" />
+								<a href="#edit" class="admin-row-link text-nowrap">@date</a>
+							}
+						</div>
+					</td>
+					<td data-label="Player" class="admin-log-note">@entry.PlayerName</td>
+					<td data-label="Racquet" class="admin-log-note">@entry.Racquet</td>
+					<td data-label="String" class="admin-log-note"><div>@entry.String1@if ( entry.String2 is not null ) {<span class="d-block">@entry.String2</span>}</div></td>
+					<td data-label="Tension" class="admin-log-num"><div>@StringingLog.Tension( entry.Tension1 )@if ( entry.String2 is not null ) {<span class="d-block">@StringingLog.Tension( entry.Tension2 ?? entry.Tension1 )</span>}</div></td>
+					<td data-label="Note" class="admin-log-note">@entry.Note</td>
+					<td data-label="Processed" class="admin-log-state"><partial name="_Processed" model="locked" /></td>
+				</tr>
+			}
+			@if ( Model.Entries.Count == 0 )
+			{
+				<tr data-log-empty><td colspan="7" class="text-body-secondary py-4">Nothing logged yet.</td></tr>
+			}
+		</tbody>
+	</table>
+</div>
+<partial name="_ListPaging" model="Model.Paging" />
+
+<form data-guard="clean" data-log-guard hidden>@Html.AntiForgeryToken()</form>
+<partial name="/Pages/Admin/Employees/_StringingEditor.cshtml" model="@( new LogEditor( Model.Today, Strings: Model.Strings ) )" />
+
+<partial name="_StrungDialog" model="true" />

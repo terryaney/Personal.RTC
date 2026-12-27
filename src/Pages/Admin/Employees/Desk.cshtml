@@ -1,0 +1,72 @@
+@page "/admin/employees/desk"
+@model Rtc.Web.Pages.Admin.Employees.DeskModel
+@{
+	ViewData[ "Title" ] = DeskModel.Title;
+}
+@section Head {
+	<partial name="/Pages/Admin/Employees/_LogStyles.cshtml" model="768" />
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+	<button type="button" class="btn btn-primary" data-log-add>+ Add Shift</button>
+	<button type="button" class="btn btn-outline-primary" data-desk-shift>@( Model.HasOpen ? "End Desk Shift" : "Start Desk Shift" )</button>
+</div>
+
+<div class="admin-table-card" data-log-grid data-log-save="@Url.Page( DeskModel.PageName, "Save" )" data-log-first-page="@Url.Page( DeskModel.PageName )" data-log-columns="5">
+	<table class="admin-table admin-log-desk">
+		<thead>
+			<tr>
+				<th scope="col">Date</th>
+				<th scope="col">Time In</th>
+				<th scope="col">Time Out</th>
+				<th scope="col" class="admin-log-num">Hours</th>
+				<th scope="col" class="text-center">Processed</th>
+			</tr>
+		</thead>
+		<tbody data-log-rows>
+			@foreach ( var shift in Model.Shifts )
+			{
+				var locked = shift.ProcessedAt is not null;
+				<tr data-log-row="@shift.Id" data-log-values="@DeskModel.Values( shift )">
+					<td>
+						<div class="admin-cell-sort">
+							@if ( locked )
+							{
+								<span class="btn admin-row-menu-btn invisible" aria-hidden="true"><svg><use href="#admin-i-more" /></svg></span>
+								<span><span class="text-nowrap">@shift.Date.ToString( "ddd, MMM d, yyyy" )</span><span class="admin-log-card">@DeskLog.Card( shift )</span></span>
+							}
+							else
+							{
+								<partial name="_RowMenu" model="Model.Menu( shift )" />
+								<span><a href="#edit" class="admin-row-link text-nowrap">@shift.Date.ToString( "ddd, MMM d, yyyy" )</a><span class="admin-log-card">@DeskLog.Card( shift )</span></span>
+							}
+						</div>
+					</td>
+					<td data-label="Time In">@SiteHours.Clock( shift.TimeIn )</td>
+					<td data-label="Time Out">
+						@if ( shift.TimeOut is { } timeOut )
+						{
+							@SiteHours.Clock( timeOut )
+						}
+						else
+						{
+							<span class="badge rounded-pill admin-chip admin-chip-warning">Still Open</span>
+						}
+					</td>
+					<td data-label="Hours" class="admin-log-num">@DeskLog.Hours( shift )</td>
+					<td data-label="Processed" class="admin-log-state"><partial name="_Processed" model="locked" /></td>
+				</tr>
+			}
+			@if ( Model.Shifts.Count == 0 )
+			{
+				<tr data-log-empty><td colspan="5" class="text-body-secondary py-4">Nothing logged yet.</td></tr>
+			}
+		</tbody>
+	</table>
+</div>
+<partial name="_ListPaging" model="Model.Paging" />
+
+<form data-guard="clean" data-log-guard hidden>@Html.AntiForgeryToken()</form>
+<partial name="/Pages/Admin/Employees/_DeskEditor.cshtml" model="@( new Rtc.Web.Pages.Admin.Employees.LogEditor( Model.Today ) )" />
+
+<partial name="_DeskShiftDialog" model="true" />

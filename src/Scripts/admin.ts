@@ -1,4 +1,9 @@
 import { startMemberAlerts } from "./shared/member-alerts.js";
+import { startDeskShift } from "./shared/desk-shift.js";
+import { startClassesTaught } from "./shared/classes-taught.js";
+import { startStrung } from "./shared/strung.js";
+import { startLogGrid } from "./admin/log-grid.js";
+import { startReport } from "./admin/report.js";
 import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit, startReveals } from "./admin/form-fields.js";
 import { makePicker, adminLook } from "./shared/picker.js";
 import { makeDateBox, adminDateLook } from "./shared/date-picker.js";
@@ -87,3 +92,8 @@ startBanners();
 startShowLess();
 startFlyers();
 startMemberAlerts();
+startLogGrid();
+startReport();
+startDeskShift();
+startClassesTaught();
+startStrung();

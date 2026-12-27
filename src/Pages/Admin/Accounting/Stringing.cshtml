@@ -1,0 +1,59 @@
+@page "/admin/accounting/stringing"
+@model StringingReportModel
+@using Rtc.Web.Pages.Admin.Accounting
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	ViewData[ "Title" ] = StringingModel.Title;
+}
+@section Head {
+	<partial name="/Pages/Admin/Employees/_LogStyles.cshtml" model="1200" />
+}
+
+<div data-report>
+	<partial name="_ReportTools" model="Model" />
+	<div class="admin-table-card" data-log-grid data-log-save="@Model.FilterUrl( 1, "Save" )" data-log-first-page="@Model.FilterUrl( 1 )" data-log-columns="8" data-report-tick="@Model.FilterUrl( 1, "Processed" )">
+		<table class="admin-table admin-log-stringing has-staff">
+			<thead>
+				<tr>
+					<th scope="col">Date</th>
+					<th scope="col">Staff</th>
+					<th scope="col">Player</th>
+					<th scope="col">Racquet</th>
+					<th scope="col">String</th>
+					<th scope="col" class="admin-log-num">Tension</th>
+					<th scope="col">Note</th>
+					<th scope="col" class="text-center">Processed</th>
+				</tr>
+			</thead>
+			<tbody data-log-rows data-report-live="rows">
+				@foreach ( var row in Model.Rows )
+				{
+					var date = row.Date.ToString( "ddd, MMM d, yyyy" );
+					<tr data-log-row="@row.Id" data-log-values="@StringingModel.Values( row )">
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="Model.Menu( row )" />
+								<a href="#edit" class="admin-row-link text-nowrap">@date</a>
+							</div>
+						</td>
+						<td data-label="Staff"><span data-log-from="staff">@row.StaffName</span></td>
+						<td data-label="Player" class="admin-log-note">@row.PlayerName</td>
+						<td data-label="Racquet" class="admin-log-note">@row.Racquet</td>
+						<td data-label="String" class="admin-log-note"><div>@row.String1@if ( row.String2 is not null ) {<span class="d-block">@row.String2</span>}</div></td>
+						<td data-label="Tension" class="admin-log-num"><div>@StringingLog.Tension( row.Tension1 )@if ( row.String2 is not null ) {<span class="d-block">@StringingLog.Tension( row.Tension2 ?? row.Tension1 )</span>}</div></td>
+						<td data-label="Note" class="admin-log-note">@row.Note</td>
+						<td data-label="Processed" class="admin-log-state"><partial name="_Tick" model="Model.TickOf( row )" /></td>
+					</tr>
+				}
+				@if ( Model.Rows.Count == 0 )
+				{
+					<tr data-log-empty><td colspan="8" class="text-body-secondary py-4">Nothing logged for this filter.</td></tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+</div>
+
+<form data-guard="clean" data-log-guard hidden>@Html.AntiForgeryToken()</form>
+<partial name="/Pages/Admin/Employees/_StringingEditor.cshtml" model="@( new LogEditor( Model.Today, Staff: true, Strings: Model.Strings ) )" />

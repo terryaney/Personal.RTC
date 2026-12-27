@@ -7,6 +7,9 @@ namespace Rtc.Web.Pages.Account;
 
 public static class StaffPrincipal
 {
+	/// <summary>Present only on a <see cref="StaffMember.Shared"/> sign-in.</summary>
+	public const string SharedClaim = "rtc:shared";
+
 	public static StaffMember? Find( RtcOptions options, string? email ) =>
 		email is null ? null : options.Staff.FirstOrDefault( s => s.Email.Equals( email.Trim(), StringComparison.OrdinalIgnoreCase ) );
 
@@ -16,13 +19,14 @@ public static class StaffPrincipal
 				[
 					new Claim( ClaimTypes.Email, staff.Email ),
 					new Claim( ClaimTypes.Name, staff.Name ),
-					.. RoleNames( staff ).Select( r => new Claim( ClaimTypes.Role, r ) )
+					.. RoleNames( staff ).Select( r => new Claim( ClaimTypes.Role, r ) ),
+					.. staff.Shared ? [ new Claim( SharedClaim, "true" ) ] : Array.Empty<Claim>()
 				],
 				CookieAuthenticationDefaults.AuthenticationScheme
 			)
 		);
 
-	/// <summary>Signs out anyone taken off the staff list, and picks up a changed name or role; a member's sign-in is checked against the directory.</summary>
+	/// <summary>Signs out anyone taken off the staff list, and picks up a changed name, role or shared setting; a member's sign-in is checked against the directory.</summary>
 	public static async Task ValidateAsync( CookieValidatePrincipalContext context )
 	{
 		var options = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<RtcOptions>>().CurrentValue;
@@ -45,7 +49,7 @@ public static class StaffPrincipal
 
 		var roles = principal.FindAll( ClaimTypes.Role ).Select( c => c.Value ).ToHashSet();
 
-		if ( principal.FindFirstValue( ClaimTypes.Name ) != staff.Name || !roles.SetEquals( RoleNames( staff ) ) )
+		if ( principal.FindFirstValue( ClaimTypes.Name ) != staff.Name || !roles.SetEquals( RoleNames( staff ) ) || principal.HasClaim( c => c.Type == SharedClaim ) != staff.Shared )
 		{
 			context.ReplacePrincipal( Create( staff ) );
 			context.ShouldRenew = true;

@@ -13,9 +13,12 @@ export function startMenus( root: HTMLElement ): void {
 	} ) );
 }
 
+/** What takes Escape before the page does. */
+export const openAbove = ".dropdown-menu.show, .modal.show, .popover.show, .admin-tp";
+
 export interface RowEditor {
-	/** Opens the editor in place of <paramref name="row"/>, or as a new row at the end of <paramref name="body"/>. */
-	open( row: HTMLTableRowElement | null, body: HTMLElement ): void;
+	/** Opens the editor in place of <paramref name="row"/>, or as a new row at the end (or start) of <paramref name="body"/>. */
+	open( row: HTMLTableRowElement | null, body: HTMLElement, atStart?: boolean ): void;
 	close(): void;
 	/** The row standing in for the one being edited; new rows go before it. */
 	readonly place: HTMLTableRowElement | null;
@@ -70,7 +73,7 @@ export function startRowEditor( form: HTMLFormElement, editor: HTMLElement, colu
 		}
 	};
 
-	const open = ( row: HTMLTableRowElement | null, body: HTMLElement ) => {
+	const open = ( row: HTMLTableRowElement | null, body: HTMLElement, atStart = false ) => {
 		close();
 		editing = row;
 		place = document.createElement( "tr" );
@@ -82,6 +85,9 @@ export function startRowEditor( form: HTMLFormElement, editor: HTMLElement, colu
 		if ( row ) {
 			row.after( place );
 			row.hidden = true;
+		}
+		else if ( atStart ) {
+			body.prepend( place );
 		}
 		else {
 			body.append( place );
@@ -100,12 +106,13 @@ export function startRowEditor( form: HTMLFormElement, editor: HTMLElement, colu
 		if ( closest( e.target, "[data-row-cancel]" ) ) close();
 		else if ( closest( e.target, "[data-row-done]" ) && done( editing ) ) close();
 	} );
-	editor.addEventListener( "keydown", e => {
-		if ( e.key === "Escape" && !e.defaultPrevented && !closest( e.target, ".dropdown-menu, .popover" ) ) {
-			e.preventDefault();
-			close();
-		}
-	} );
+	// On window: Bootstrap marks Escape handled on a closed picker. Anything open over the row takes it first.
+	window.addEventListener( "keydown", e => {
+		if ( e.key !== "Escape" || e.defaultPrevented || !place || document.querySelector( openAbove ) ) return;
+		e.preventDefault();
+		e.stopPropagation();
+		close();
+	}, true );
 
 	return { open, close, get place() { return place; } };
 }

@@ -5,7 +5,7 @@ For club staff: what each public page shows and where it comes from, how the sta
 ## Contents
 - [The public site](#the-public-site): [things that update on their own](#things-that-update-on-their-own), [Home page](#home-page), [programs](#programs-on-the-site), [site pages and services](#site-pages-pro-shop-lessons-and-parties), [Our Pros](#our-pros), [events](#events-on-the-site), [photos and documents](#photos-and-documents), [error pages](#error-pages)
 - [The staff site and admin](#the-staff-site-and-admin): [signing in](#signing-in), [roles](#what-each-role-can-do), [finding your way](#finding-your-way-around), [editing a page](#editing-a-page), [lists and rows](#lists-and-rows), [prices and values in text](#prices-and-values-in-text), [Current Season](#current-season), [What's New](#whats-new), [events](#editing-events), [programs](#editing-programs), [site sections](#site-sections), [pros](#pros), [Home Page](#home-page-photos), [Media](#media), [Seasonal Maintenance Mode](#seasonal-maintenance-mode)
-- [Court bookings](#court-bookings): [where things are](#where-things-are), [finding a day](#finding-a-day), [booking a court](#booking-a-court), [guests, fees and payment](#guests-fees-and-payment), [changing or deleting](#changing-or-deleting-a-booking), [closures](#closures), [seasons and hours](#seasons-and-hours), [classes](#classes), [PCT groups](#pct-groups), [Members](#members), [Reports](#reports-admins), [court display](#court-display)
+- [Court bookings](#court-bookings): [where things are](#where-things-are), [finding a day](#finding-a-day), [booking a court](#booking-a-court), [guests, fees and payment](#guests-fees-and-payment), [changing or deleting](#changing-or-deleting-a-booking), [closures](#closures), [seasons and hours](#seasons-and-hours), [classes](#classes), [PCT groups](#pct-groups), [Members](#members), [Staff Hours](#staff-hours), [Reports](#reports-admins), [court display](#court-display)
 
 # The public site
 
@@ -87,11 +87,12 @@ Most of the public site builds itself from data staff already keep (hours, progr
 - **Admin:** everything, including Reports and the Presentation menu.
 - **Content:** every content page (sites, What's New, Events, Media, Home Page, Pros), photo and document uploads, and Seasonal Maintenance.
 - **Bookings:** making bookings, seeing every name on Court Availability, and Members.
+- **Accounting:** the Accounting pages, to review, correct and process staff hours.
 
-A person can hold more than one role.
+Everyone with their own sign-in, whatever their role, can log their hours under Employees. A shared sign-in like "Front desk" can't. A person can hold more than one role.
 
 ## Finding your way around
-- The **Dashboard** lists the site areas: **Rochester Tennis Connection** (club-wide content), **Indoor** and **Outdoor**. Each row shows its sections in grey; click a row to open that area. Under it: what's live in What's New, what ends this week, and what's scheduled.
+- The **Dashboard** lists the site areas: **Rochester Tennis Connection** (club-wide content), **Indoor** and **Outdoor**. Each row shows its sections in grey; click a row to open that area. **Employees** (your own hours) and **Accounting** have their own rows. You see only the rows your role covers. Under it: what's live in What's New, what ends this week, and what's scheduled.
 - Each area's dashboard lists its sections. Indoor and Outdoor have Details, Seasons & Hours, Membership, Booking Details, PCT Groups and Programs. The RTC area has What's New, Events, Media, Home Page, Pro Shop, Pros, Members and Reports. Its Pro Shop opens the prices, services and photos stored under Indoor, so it's on Indoor's Seasonal Maintenance checklist as **RTC › Pro Shop** and Indoor's Apply publishes it.
 - The top bar shows which area you're in ("RTC Staff: Indoor Site"). Under it, breadcrumbs lead back up, and the page bar holds the page's title and its buttons (Add…, Usage, Maintenance). On a phone the buttons shrink to icons.
 - The footer links to the public site, Court Availability, the Guest Court Display (Bookings), and **View Site Page**, which opens the public page for what you're editing in a new tab.
@@ -188,7 +189,7 @@ For front desk staff (the Bookings role) and Admins.
 ## Where things are
 - **Court schedule:** the Courts link for each site (Indoor or Outdoor) opens the **Full Schedule**: courts across the top, half hours down the side, every booking. Signed in, you see every name and can book.
 - **The public** see the same Full Schedule with each booking's label (Reservation, class name, PCT). They never see players' names; a signed-in member also sees their own name. An **Open Times** view (a bar per court showing when it's free) is still available at the site's `/open` address.
-- **Your name menu** (top right when signed in): Staff Dashboard, Member Directory, each open site's Court Display, Edit for the page you're on, the Outdoor Rain Plan, **Close Now** / **Reopen**, and Sign Out.
+- **Your name menu** (top right when signed in): **Employee Records** ([Staff Hours](#staff-hours)), Staff Dashboard, Member Directory, each open site's Court Display, Edit for the page you're on, the Outdoor Rain Plan, **Close Now** / **Reopen**, and Sign Out.
 - **Admin areas:** each site's **Seasons & Hours** (open hours and closures), **Booking Details** (rates), **PCT Groups**; and under Club: **Members** and **Reports**.
 
 ## Finding a day
@@ -306,6 +307,24 @@ Each site's **PCT Groups** page lists groups with their members and upcoming boo
 - Each person has an Indoor and an Outdoor membership (or Guest), and No Charge per site, so someone can be a member at one site and a guest at the other. Reports use whether they were a member when the booking was made.
 - **Merge with Existing** (on a guest's row menu) merges a guest with no membership into an existing member: their bookings and payments move over and the duplicate is removed. Adding a person whose name already exists asks you to confirm.
 - The editor shows membership type and No Charge at each site. For a household type, choose the primary in the same membership type. The primary's Household table shows dependents and their last visits.
+
+## Staff Hours
+Sign in as yourself to log hours. Use **Employee Records** in your name menu for today, or **Dashboard > Employees** to see, add and fix your own rows for any past day.
+
+- **Teaching Hours:** **Classes Taught** lists a day's classes and birthday parties that have started. Tick the ones you taught. If you taught only part of one, click its minutes and type yours. Untick a class to remove it. When two people teach a class, each logs their own time. Anything else goes in **+ Other Teaching** with a note. Don't log private lessons; their bookings count on their own.
+- **Desk Hours:** **Start Desk Shift** and **End Desk Shift** use now, on the quarter hour (the start is rounded to the nearest, the end down), or a time you pick. If you forgot to end a shift, the next time you open it, it asks when that day ended.
+- **Racquets Strung:** **Strung a Racquet** takes the player, racquet, string, tension (30 to 70) and note. Pick two strings for a hybrid.
+- Click a row's date to edit it. **Escape** cancels. If something is wrong, every problem is listed at once.
+- A green check means accounting has **processed** the row, and you can't change it any more. Ask accounting.
+
+**Accounting** (Accounting and Admin) has a page for each of the three:
+- Pick **Staff** (none is everyone) and a **Period** (Monday to Sunday weeks, or your own dates), then click **Show**. The totals cover every page. **Download CSV** gives every row.
+- Click a row's check to mark it processed, or again to undo it. **Make All Processed** marks everything the filter shows, except desk shifts nobody ended.
+- Each row's **…** menu has Edit, Mark Processed (or Clear Processed) and Delete. To delete a processed row, clear it first. A desk shift nobody ended can't be marked.
+- Teaching Hours includes private lessons once they end. Edit one to change the pro's minutes or add a note, then **Save As Processed**. This doesn't change the court time or what the students owe. If the booking itself is wrong, use **Open Booking** in the row's menu. A processed lesson keeps its hours even if the booking changes later. **Clear Processed** goes back to the booking and asks first if you'd lose changes. If the booking was deleted, clearing removes the row.
+- On a narrow screen each row becomes a card.
+
+Hours belong to a sign-in email. If someone's email changes in the site's settings, their old rows stay under the old one: they no longer see them, and Accounting lists them separately.
 
 ## Reports (Admins)
 - **Program Court Assignments:** opens in a new tab from **Dashboard > Reports**. To plan ahead, pick an **As Of** date, or turn on **Next Sessions** to see each program's next session, then click **Show**. The weekly grid shows the next class at each time and level. Weekdays share a row when their hours and courts match. Special days have a divider with their name. A warning marks later changes. Use the chevron beside **Court Exceptions** to expand partial or changed assignments and missing dates for a time that has bookings on other dates. When a time has no bookings at all, the grid shows **No court assigned**. Bookings without a matching weekly class appear in the footer as **No Match in Program's Weekly Hours** with a weekday and date range. Click a court in the grid or a linked exception date to open that day's schedule. An indoor program with upcoming classes and no assignments shows its weekly days, levels and hours with a red **!** badge that reads **Not scheduled yet** on hover.

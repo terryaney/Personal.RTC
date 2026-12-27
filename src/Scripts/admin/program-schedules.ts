@@ -264,13 +264,6 @@ export function startSchedules( form: HTMLFormElement ): void {
 	window.addEventListener( "keydown", e => {
 		const target = e.target as Element;
 		if ( target === notHeldBtn ) {
-			// Bootstrap marks Escape on a closed toggle handled, which would keep the row editor from cancelling the edit.
-			if ( e.key === "Escape" && notHeldBtn.getAttribute( "aria-expanded" ) !== "true" ) {
-				e.preventDefault();
-				e.stopPropagation();
-				edit.close();
-				return;
-			}
 			const typed = e.key.length === 1 && e.key !== " " && !e.altKey && !e.ctrlKey && !e.metaKey;
 			if ( !typed && e.key !== "ArrowDown" ) return;
 			e.preventDefault();

@@ -4,7 +4,8 @@ import { closest, esc } from "./dom.js";
 	A <select data-picker> stays in the markup and drives a button and a listbox menu (RTC-05 pattern 14), on admin and the public site.
 	data-picker="optional" lists the empty option as the first row; data-picker-search (its placeholder) adds a search box;
 	data-picker-typed offers "Use '{typed}'" when the search matches nothing, and data-picker-none replaces "No matches."; data-picker-columns puts each option group in its own column;
-	data-picker-picked-first lists the chosen option first; data-picker-class, data-picker-button and data-picker-menu add classes to those parts.
+	data-picker-picked-first lists the chosen option first; data-picker-source (a URL) searches the server with ?q=, replacing the options; data-picker-class, data-picker-button and data-picker-menu add classes to those parts.
+	A select with multiple turns each option on or off and stays open, its button showing the one that is on, "3 Employees" (data-picker-many) for more, or data-picker-all for none.
 	An option's data-note is a second line, data-chip (with data-chip-tone) a chip after it.
 */
 
@@ -39,7 +40,7 @@ export const adminLook: PickerLook = {
 	empty: "admin-picker-empty",
 	cols: "admin-picker-cols",
 	head: "admin-picker-head",
-	fixedIn: ".admin-table-card, .modal-dialog-scrollable"
+	fixedIn: ".admin-table-card, .modal-dialog-scrollable, [data-log-editor]"
 };
 
 export const publicLook: PickerLook = {
@@ -57,6 +58,8 @@ export const publicLook: PickerLook = {
 	head: "rtc-pick-head",
 	fixedIn: ".rtc-pick-rate, .modal-dialog-scrollable"
 };
+
+interface SourceOption { value: string; text: string; note: string | null; chip: string | null; chipTone: string | null }
 
 export interface PickerOptions {
 	/** HTML for a control at the right of the last column's header (data-picker-columns); clicks on it leave the menu open. */
@@ -189,6 +192,10 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 	host.classList.add( ...classes( select.dataset.pickerClass ) );
 	toggle.classList.add( ...classes( select.dataset.pickerButton ) );
 	menu.classList.add( ...classes( select.dataset.pickerMenu ) );
+	if ( select.multiple ) {
+		toggle.dataset.bsAutoClose = "outside";
+		menu.setAttribute( "aria-multiselectable", "true" );
+	}
 
 	let search: HTMLInputElement | null = null;
 	let searchBox: HTMLElement | null = null;
@@ -200,7 +207,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 	}
 
 	const item = ( option: HTMLOptionElement ) =>
-		`<button type="button" class="dropdown-item" role="option" tabindex="-1" data-value="${ esc( option.value ) }" aria-selected="${ option.value === select.value }"${ option.disabled ? " disabled" : "" }>`
+		`<button type="button" class="dropdown-item" role="option" tabindex="-1" data-value="${ esc( option.value ) }" aria-selected="${ select.multiple ? option.selected : option.value === select.value }"${ option.disabled ? " disabled" : "" }${ option.dataset.found === undefined ? "" : " data-found" }>`
 		+ `<span class="${ look.dot }" aria-hidden="true"></span><span class="${ look.label }">${ esc( option.text ) }${ option.dataset.note ? `<small class="${ look.note }">${ esc( option.dataset.note ) }</small>` : "" }</span>`
 		+ `${ option.dataset.chip ? chipHtml( look, option.dataset.chip, option.dataset.chipTone ) : "" }</button>`;
 	const header = ( group: HTMLOptGroupElement ) => `<h6 class="dropdown-header" role="presentation">${ esc( group.label ) }</h6>`;
@@ -277,13 +284,17 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 	};
 	const markNext = () => markOn( search?.value.trim() ? items()[ 0 ] : undefined );
 
+	const source = select.dataset.pickerSource;
+	let answered: string | null = null;
+
 	const filter = () => {
 		const query = search?.value.trim() ?? "";
 		const words = query.toLowerCase().split( /\s+/ ).filter( Boolean );
 		let shown = 0;
 
 		menu.querySelectorAll<HTMLElement>( "[role=option]:not([data-typed])" ).forEach( option => {
-			const match = words.every( word => ( option.textContent ?? "" ).toLowerCase().includes( word ) );
+			// The server also matches what a row doesn't show, so its answer to this search is never filtered again.
+			const match = option.dataset.found !== undefined && answered === query || words.every( word => ( option.textContent ?? "" ).toLowerCase().includes( word ) );
 			option.hidden = !match;
 			shown += match ? 1 : 0;
 		} );
@@ -298,14 +309,61 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		const extra = menu.querySelector<HTMLElement>( "[data-picker-extra]" );
 		if ( !extra ) return;
 
-		extra.innerHTML = words.length === 0 || shown > 0 ? "" : typed
+		extra.innerHTML = words.length === 0 || shown > 0 ? "" : source && answered !== query ? `<div class="${ look.none }">Searching...</div>` : typed
 			? `<button type="button" class="dropdown-item" role="option" tabindex="-1" aria-selected="false" data-typed><span class="${ look.dot }" aria-hidden="true"></span><span class="${ look.label }">Use '${ esc( query ) }'</span></button>`
 			: `<div class="${ look.none }">${ esc( select.dataset.pickerNone ?? "No matches." ) }</div>`;
+	};
+
+	let wait = 0;
+	let asked = 0;
+	const load = () => {
+		if ( !source ) return;
+		window.clearTimeout( wait );
+		const query = search?.value.trim() ?? "";
+		const mine = ++asked;
+		wait = window.setTimeout( async () => {
+			try {
+				const url = new URL( source, location.href );
+				url.searchParams.set( "q", query );
+				const response = await fetch( url, { headers: { Accept: "application/json" } } );
+				if ( !response.ok || response.redirected || mine !== asked ) return;
+				const found = await response.json() as SourceOption[];
+				if ( mine !== asked ) return;
+
+				const chosen = select.selectedOptions[ 0 ];
+				const listed = found.map( o => {
+					const option = chosen?.value === o.value ? chosen : new Option( o.text, o.value );
+					option.dataset.found = "";
+					if ( o.note ) option.dataset.note = o.note;
+					if ( o.chip ) {
+						option.dataset.chip = o.chip;
+						option.dataset.chipTone = o.chipTone ?? "";
+					}
+					return option;
+				} );
+				const kept = [ ...select.options ].filter( o => o.value === "" || o === chosen && !listed.includes( o ) );
+				kept.forEach( o => { delete o.dataset.found; } );
+				const value = select.value;
+				select.replaceChildren( ...kept, ...listed );
+				select.value = value;
+
+				answered = query;
+				[ ...menu.children ].filter( child => child !== searchBox ).forEach( child => child.remove() );
+				menu.insertAdjacentHTML( "beforeend", fill() + "<div data-picker-extra></div>" );
+				filter();
+				markNext();
+				dropdown.update();
+			}
+			catch {
+				// The next keystroke searches again.
+			}
+		}, query ? 200 : 0 );
 	};
 
 	if ( search ) {
 		const box = search;
 		box.addEventListener( "input", () => {
+			load();
 			filter();
 			markNext();
 			// Above the button, a shorter list would otherwise leave a gap between the menu and the button.
@@ -361,7 +419,19 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		}, true );
 	}
 
+	const syncMany = () => {
+		const chosen = [ ...select.selectedOptions ];
+		text.textContent = chosen.length > 1 ? `${ chosen.length } ${ select.dataset.pickerMany }` : chosen[ 0 ]?.text ?? select.dataset.pickerAll ?? "";
+		toggle.disabled = select.disabled;
+		menu.querySelectorAll<HTMLElement>( "[role=option]" ).forEach( option => option.setAttribute( "aria-selected", String( chosen.some( o => o.value === option.dataset.value ) ) ) );
+	};
+
 	const sync = () => {
+		if ( select.multiple ) {
+			syncMany();
+			return;
+		}
+
 		const chosen = select.selectedOptions[ 0 ];
 		text.textContent = chosen?.text ?? "";
 		if ( chosen?.dataset.chip ) {
@@ -373,6 +443,13 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 	};
 
 	const choose = ( value: string ) => {
+		if ( select.multiple ) {
+			const option = [ ...select.options ].find( o => o.value === value );
+			if ( !option ) return;
+			option.selected = !option.selected;
+			select.dispatchEvent( new Event( "change", { bubbles: true } ) );
+			return;
+		}
 		if ( select.value !== value ) {
 			select.value = value;
 			select.dispatchEvent( new Event( "change", { bubbles: true } ) );
@@ -409,7 +486,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 	};
 
 	toggle.addEventListener( "keydown", e => {
-		if ( printable( e ) ) {
+		if ( printable( e ) && !select.multiple ) {
 			e.preventDefault();
 			typeAhead( e.key, false );
 		}
@@ -417,10 +494,12 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 
 	toggle.addEventListener( "show.bs.dropdown", () => {
 		if ( search ) search.value = "";
+		answered = null;
 		refill();
 		filter();
 		markNext();
 		sync();
+		load();
 		// Fixed, the menu's min-width of 100% would be the window's.
 		if ( fixed ) menu.style.minWidth = `${ toggle.offsetWidth }px`;
 	} );
@@ -462,6 +541,7 @@ export function makePicker( select: HTMLSelectElement, look: PickerLook, options
 		}
 
 		choose( option.dataset.value ?? "" );
+		if ( select.multiple ) return;
 		dropdown.hide();
 		toggle.focus();
 	} );

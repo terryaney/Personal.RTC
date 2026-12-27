@@ -1,0 +1,46 @@
+/* A staff log's rows as cards, up to the width the page's link gives; admin.css already does the first part below 768px. */
+.admin-table-card:has(> [class*="admin-log-"]) { overflow-x: visible; }
+.admin-table[class*="admin-log-"], .admin-table[class*="admin-log-"] > tbody { display: block; }
+.admin-table[class*="admin-log-"] > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.admin-table[class*="admin-log-"] > tbody > tr:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; padding: .75rem .875rem; border-bottom: 1px solid var(--bs-border-color-translucent); }
+.admin-table[class*="admin-log-"] > tbody > tr:last-child { border-bottom: 0; }
+.admin-table[class*="admin-log-"] > tbody > tr > td { display: block; order: var(--log-order, 3); padding: 0; background: none; border: 0; text-align: start; }
+.admin-table[class*="admin-log-"] > tbody > tr > td:first-child { grid-column: 1 / -1; order: 0; font-weight: 600; }
+.admin-table[class*="admin-log-"] > tbody > tr > td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--bs-secondary-color); }
+
+/* The title holds the date, time and length. */
+.admin-table[class*="admin-log-"] > tbody > tr > :is([data-label="Time"], [data-label="Time In"], [data-label="Minutes"], [data-label="Hours"], [data-label="Note"]:empty),
+.admin-table > tbody > tr > [data-label="Time Out"]:not(:has(.admin-chip)),
+.admin-table > tbody > tr > [data-label="Processed"]:not(:has(.admin-log-done, .admin-log-tick)) { display: none; }
+.admin-table > tbody > tr > [data-label="Staff"] { --log-order: 1; }
+.has-staff > tbody > tr > [data-label="Processed"] { --log-order: 2; }
+.admin-log-teaching.has-staff > tbody > tr > [data-label="Class"], .admin-table > tbody > tr > [data-label="Note"] { grid-column: 1 / -1; }
+.admin-table > tbody > tr > [data-label="Note"] { --log-order: 4; }
+.admin-log-done { place-items: center start; }
+.admin-log-tick { margin-left: -.4375rem; }
+
+.admin-table[class*="admin-log-"] > tbody > tr.admin-row-edit { padding: 0; }
+.admin-table[class*="admin-log-"] > tbody > tr.admin-row-edit > td { padding: .75rem .875rem; font-weight: 400; background-color: color-mix(in srgb, var(--rtc-navy) 4%, var(--bs-body-bg)); }
+.admin-log-edit-cols { gap: .5rem .75rem; align-items: end; }
+.admin-log-edit-cols > .admin-log-edit-buttons, .admin-log-edit-cols > .is-note { grid-column: 1 / -1; }
+.admin-log-edit-cols .form-label { margin-bottom: .25rem; font-size: .8125rem; font-weight: 600; }
+.admin-log-edit-hours { display: none; }
+.admin-log-edit-problems { margin: .75rem 0 0; }
+
+@media (max-width: 575.98px) {
+	.admin-log-edit-cols { grid-template-columns: 1fr; }
+	.admin-log-stringing-cols { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+	.admin-log-stringing-cols > :not(.is-string1, .is-string2, .is-tension1, .is-tension2) { grid-column: 1 / -1; }
+}
+@media (min-width: 576px) {
+	.admin-table[class*="admin-log-"] > tbody > tr:not([hidden]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.admin-log-teaching.has-staff > tbody > tr > [data-label="Class"], .admin-log-stringing.has-staff > tbody > tr > [data-label="Note"] { grid-column: span 2; }
+	.admin-log-teaching:not(.has-staff) > tbody > tr > [data-label="Class"], .admin-log-stringing:not(.has-staff) > tbody > tr > [data-label="Note"] { grid-column: span 3; }
+	.admin-log-edit-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.admin-log-edit-cols .admin-log-copy { padding-block: calc(.375rem + 1px); }
+	.admin-log-teaching-cols > :has(> [data-log-copy="class"]) { grid-column: 1 / -1; order: 1; }
+	.admin-log-teaching-cols > .is-note { order: 2; }
+	.admin-log-teaching-cols > .admin-log-edit-buttons { order: 3; }
+	.admin-log-stringing-cols > :is(.is-string1, .is-string2), .admin-log-stringing-cols:not(.has-staff) > .is-racquet { grid-column: span 2; }
+	.admin-log-stringing-cols > :is(.is-tension1, .is-tension2) { grid-column: span 2; max-width: 6.5rem; }
+}

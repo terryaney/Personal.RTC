@@ -1,0 +1,45 @@
+@model bool
+@inject TimeProvider Time
+@* Model: true reloads the page after a save, false says so in the dialog. Scripts/shared/classes-taught.ts fills and drives this markup. *@
+@{
+	const string teaching = Rtc.Web.Pages.Admin.Employees.TeachingModel.PageName;
+	var today = ClubTime.Today( Time );
+}
+<div class="modal fade" tabindex="-1" aria-labelledby="classes-taught-title" aria-hidden="true" data-classes-taught-dialog data-reload="@( Model ? "true" : "false" )"
+	data-list="@Url.Page( teaching, "Classes" )" data-save="@Url.Page( teaching, "Record", new { notice = Model } )">
+	@Html.AntiForgeryToken()
+	<div class="modal-dialog modal-dialog-centered hours-wide">
+		<form class="modal-content" novalidate data-enter-submits>
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="classes-taught-title" data-taught-title>Classes Taught</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<div data-taught-choose>
+					<label class="form-label" for="classes-taught-day">Date</label>
+					@if ( Model )
+					{
+						<div class="hours-day"><input type="date" class="form-control" id="classes-taught-day" value="@today.ToString( "yyyy-MM-dd" )" max="@today.ToString( "yyyy-MM-dd" )" data-taught-day /></div>
+					}
+					else
+					{
+						<select class="form-select" id="classes-taught-day" data-taught-day>
+							@for ( var back = 0; back < 7; back++ )
+							{
+								var day = today.AddDays( -back );
+								<option value="@day.ToString( "yyyy-MM-dd" )">@( back == 0 ? "Today, " : back == 1 ? "Yesterday, " : "" )@day.ToString( "dddd, MMMM d" )</option>
+							}
+						</select>
+					}
+					<div class="hours-classes" data-taught-list aria-live="polite"></div>
+					<div class="alert alert-danger hours-problems mt-3 mb-0" role="alert" data-problems hidden></div>
+				</div>
+				<div role="status" data-taught-done hidden></div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-taught-cancel>Cancel</button>
+				<button type="submit" class="btn btn-primary" data-taught-save>Record</button>
+			</div>
+		</form>
+	</div>
+</div>

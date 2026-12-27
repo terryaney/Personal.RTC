@@ -1,0 +1,59 @@
+@page "/admin/accounting/teaching"
+@model TeachingReportModel
+@using Rtc.Web.Pages.Admin.Accounting
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	ViewData[ "Title" ] = TeachingModel.Title;
+}
+@section Head {
+	<partial name="/Pages/Admin/Employees/_LogStyles.cshtml" model="1200" />
+}
+
+<div data-report>
+	<partial name="_ReportTools" model="Model" />
+	<div class="admin-table-card" data-log-grid data-log-save="@Model.FilterUrl( 1, "Save" )" data-log-first-page="@Model.FilterUrl( 1 )" data-log-columns="8" data-report-tick="@Model.FilterUrl( 1, "Processed" )">
+		<table class="admin-table admin-log-teaching has-staff">
+			<thead>
+				<tr>
+					<th scope="col">Date</th>
+					<th scope="col">Staff</th>
+					<th scope="col">Time</th>
+					<th scope="col">Class</th>
+					<th scope="col" class="admin-log-num">Minutes</th>
+					<th scope="col" class="admin-log-num">Hours</th>
+					<th scope="col">Note</th>
+					<th scope="col" class="text-center">Processed</th>
+				</tr>
+			</thead>
+			<tbody data-log-rows data-report-live="rows">
+				@foreach ( var row in Model.Rows )
+				{
+					var date = row.Date.ToString( "ddd, MMM d, yyyy" );
+					<tr data-log-row="@TeachingReportModel.Key( row )" data-log-done="@( Processing.IsLesson( row ) ? "Save As Processed" : "Save" )" data-log-values="@TeachingModel.Values( row )" data-log-kind="@( row.Kind == TeachingKind.Other ? "other" : "class" )">
+						<td>
+							<div class="admin-cell-sort">
+								<partial name="_RowMenu" model="Model.Menu( row )" />
+								<span><a href="#edit" class="admin-row-link text-nowrap" data-log-from="date">@date</a><span class="admin-log-card">@TeachingLog.Card( row )</span></span>
+							</div>
+						</td>
+						<td data-label="Staff"><span data-log-from="staff">@row.StaffName</span></td>
+						<td data-label="Time" data-log-from="start">@SiteHours.Clock( row.Start )</td>
+						<td data-label="Class"><div data-log-from="class">@TeachingLog.Title( row )@if ( row.Players is not null || row.Courts is not null ) {<small class="admin-log-sub">@( row.Players is null ? null : $"for {row.Players} · " )@row.Courts</small>}</div></td>
+						<td data-label="Minutes" class="admin-log-num">@row.Minutes@if ( row.Minutes < row.ClassMinutes ) {<small class="admin-log-sub">of @row.ClassMinutes</small>}</td>
+						<td data-label="Hours" class="admin-log-num">@TeachingLog.Hours( row.Minutes )</td>
+						<td data-label="Note" class="admin-log-note">@row.Note</td>
+						<td data-label="Processed" class="admin-log-state"><partial name="_Tick" model="Model.TickOf( row )" /></td>
+					</tr>
+				}
+				@if ( Model.Rows.Count == 0 )
+				{
+					<tr data-log-empty><td colspan="8" class="text-body-secondary py-4">Nothing logged for this filter.</td></tr>
+				}
+			</tbody>
+		</table>
+	</div>
+	<partial name="_ListPaging" model="Model.Paging" />
+</div>
+
+<form data-guard="clean" data-log-guard hidden>@Html.AntiForgeryToken()</form>
+<partial name="/Pages/Admin/Employees/_TeachingEditor.cshtml" model="@( new LogEditor( Model.Today, Staff: true ) )" />

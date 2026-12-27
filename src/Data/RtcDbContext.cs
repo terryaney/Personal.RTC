@@ -49,6 +49,9 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 	public DbSet<BookingAudit> BookingAudits => Set<BookingAudit>();
 	public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
 	public DbSet<EmailHold> EmailHolds => Set<EmailHold>();
+	public DbSet<TeachingEntry> TeachingEntries => Set<TeachingEntry>();
+	public DbSet<DeskShift> DeskShifts => Set<DeskShift>();
+	public DbSet<StringingEntry> StringingEntries => Set<StringingEntry>();
 
 	/// <summary>Booking changes may save without a <see cref="BookingAudit"/> row: the importer and test tools.</summary>
 	public bool AuditExempt { get; set; }
@@ -112,6 +115,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		configurationBuilder.Properties<NotificationKind>().HaveConversion<string>();
 		configurationBuilder.Properties<OutboxStatus>().HaveConversion<string>();
 		configurationBuilder.Properties<EmailFlow>().HaveConversion<string>();
+		configurationBuilder.Properties<TeachingKind>().HaveConversion<string>();
 	}
 
 	protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -283,6 +287,30 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		{
 			b.HasOne( p => p.CourtRate ).WithMany().HasForeignKey( p => p.CourtRateId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( p => p.Member ).WithMany().HasForeignKey( p => p.MemberId ).OnDelete( DeleteBehavior.Restrict );
+		} );
+
+		modelBuilder.Entity<TeachingEntry>( b =>
+		{
+			b.Property( t => t.StaffEmail ).UseCollation( "NOCASE" );
+			b.HasIndex( t => new { t.StaffEmail, t.BookingId } ).IsUnique();
+			b.HasIndex( t => t.Date );
+			b.HasOne( t => t.Booking ).WithMany().HasForeignKey( t => t.BookingId ).OnDelete( DeleteBehavior.SetNull );
+		} );
+
+		modelBuilder.Entity<DeskShift>( b =>
+		{
+			b.Property( d => d.StaffEmail ).UseCollation( "NOCASE" );
+			b.HasIndex( d => d.StaffEmail, "IX_DeskShift_Open" ).IsUnique().HasFilter( "TimeOut IS NULL" );
+			b.HasIndex( d => new { d.StaffEmail, d.Date } );
+			b.HasIndex( d => d.Date );
+		} );
+
+		modelBuilder.Entity<StringingEntry>( b =>
+		{
+			b.Property( s => s.StaffEmail ).UseCollation( "NOCASE" );
+			b.HasIndex( s => new { s.StaffEmail, s.Date } );
+			b.HasIndex( s => s.Date );
+			b.HasOne( s => s.Member ).WithMany().HasForeignKey( s => s.MemberId ).OnDelete( DeleteBehavior.SetNull );
 		} );
 
 		foreach ( var entityType in modelBuilder.Model.GetEntityTypes() )

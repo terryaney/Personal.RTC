@@ -1,4 +1,5 @@
 import { postJson } from "./dom.js";
+import { openAbove } from "./program-rows.js";
 
 const max = 25;
 
@@ -88,6 +89,12 @@ export function startMediaBatches(): void {
 			render();
 		} );
 		host.querySelector( "[data-batch-cancel]" )?.addEventListener( "click", leave );
+		window.addEventListener( "keydown", e => {
+			if ( e.key !== "Escape" || e.defaultPrevented || !on || document.querySelector( openAbove ) ) return;
+			e.preventDefault();
+			leave();
+			start.focus( { preventScroll: true } );
+		}, true );
 
 		all.addEventListener( "change", () => {
 			for ( const id of cards().map( c => Number( c.dataset.id ) ) ) {

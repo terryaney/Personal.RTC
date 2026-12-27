@@ -1,0 +1,24 @@
+@page "/admin/accounting"
+@model Rtc.Web.Pages.Admin.Accounting.IndexModel
+@{
+	ViewData[ "Title" ] = Rtc.Web.Pages.Admin.Accounting.IndexModel.Title;
+}
+<div class="admin-table-card">
+	<table class="admin-table">
+		<thead><tr><th scope="col">Section</th><th scope="col">Description</th></tr></thead>
+		<tbody>
+			<tr>
+				<td><a asp-page="/Admin/Accounting/Teaching" class="admin-row-link text-nowrap">Teaching Hours</a></td>
+				<td data-label="Description">Classes, birthday parties, private lessons and other teaching.</td>
+			</tr>
+			<tr>
+				<td><a asp-page="/Admin/Accounting/Desk" class="admin-row-link text-nowrap">Desk Hours</a></td>
+				<td data-label="Description">Front desk shifts.</td>
+			</tr>
+			<tr>
+				<td><a asp-page="/Admin/Accounting/Stringing" class="admin-row-link text-nowrap">Racquets Strung</a></td>
+				<td data-label="Description">Racquets strung, with strings and tension.</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

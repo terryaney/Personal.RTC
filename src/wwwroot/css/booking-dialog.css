@@ -71,7 +71,7 @@
 	outline: none;
 }
 
-.rtc-book .rtc-pick-toggle:focus {
+:is(.rtc-book, [data-strung-dialog]) .rtc-pick-toggle:focus {
 	border-color: var(--rtc-navy);
 	outline: 3px solid var(--rtc-green);
 	outline-offset: 0;

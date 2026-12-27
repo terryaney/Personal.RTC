@@ -55,7 +55,7 @@ public static class ProgramSnapshot
 			.ToList();
 		var seriesAt = series.Select( ( s, i ) => ( s.Id, i ) ).ToDictionary( s => s.Id, s => s.i );
 
-		var bookings = ( await db.Bookings.AsNoTracking().Where( b => b.Type == BookingType.Program )
+		var bookings = ( await db.Bookings.AsNoTracking().Where( b => b.Type == BookingType.Program && b.CreatedBy != StaffHoursSeed.CreatedBy )
 				.Include( b => b.Segments ).ThenInclude( s => s.Court ).Include( b => b.Players ).AsSplitQuery().ToListAsync( cancellationToken ) )
 			.Select( b => b.Players.Count > 0 || b.RainFromBookingId is not null || b.CreatedByMemberId is not null || b.SeriesId is { } id && !seriesAt.ContainsKey( id )
 				? throw new InvalidOperationException( $"Class / Program booking {b.Id} has drop-ins, a rain move, a member creator or a series that isn't a program's; the program snapshot can't carry it." )

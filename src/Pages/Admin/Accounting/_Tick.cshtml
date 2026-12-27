@@ -1,0 +1,2 @@
+@model Rtc.Web.Pages.Admin.Accounting.ReportModel.Tick
+<button type="button" class="admin-log-tick" data-log-tick="@Model.Key" data-tick-loses="@Model.Loses?.Confirm" data-tick-button="@Model.Loses?.Button" aria-pressed="@( Model.On ? "true" : "false" )" aria-label="Processed: @Model.Label" title="@( Model.Disabled ?? ( Model.On ? "Processed" : "Not processed" ) )" disabled="@( Model.Disabled is not null )"><svg aria-hidden="true"><use href="#admin-i-circle-check" /></svg></button>

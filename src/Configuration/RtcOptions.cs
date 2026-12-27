@@ -1,3 +1,5 @@
+using Rtc.Web.Pages.Account;
+
 namespace Rtc.Web.Configuration;
 
 public sealed class RtcOptions
@@ -27,8 +29,8 @@ public class EmailOptions
 	public string RedirectAddress { get; set; } = "";
 }
 
-/// <summary>Bookings makes bookings; Content edits every admin page and uploads media; Admin does everything.</summary>
-public enum StaffRole { Bookings, Content, Admin }
+/// <summary>Bookings makes bookings; Content edits every admin page and uploads media; Accounting reviews staff hours; Admin does everything.</summary>
+public enum StaffRole { Bookings, Content, Accounting, Admin }
 
 public static class StaffPolicies
 {
@@ -48,12 +50,19 @@ public static class StaffPolicies
 	[
 		( "/admin/club/members", StaffRole.Bookings ),
 		( "/admin/club/reports", StaffRole.Admin ),
+		( "/admin/accounting", StaffRole.Accounting ),
 		( "/admin", StaffRole.Content )
 	];
 
+	/// <summary>Open to any role that logs its own hours, so it isn't in <see cref="AreaRoles"/>.</summary>
+	public const string EmployeesPath = "/admin/employees";
+
 	public static bool CanOpenAdmin( System.Security.Claims.ClaimsPrincipal user, PathString path )
 	{
-		if ( string.Equals( path.Value?.TrimEnd( '/' ), "/admin/club", StringComparison.OrdinalIgnoreCase ) ) return user.EditsContent() || user.MakesBookings();
+		var page = path.Value?.TrimEnd( '/' );
+		if ( string.Equals( page, "/admin", StringComparison.OrdinalIgnoreCase ) ) return user.IsStaff();
+		if ( string.Equals( page, "/admin/club", StringComparison.OrdinalIgnoreCase ) ) return user.EditsContent() || user.MakesBookings();
+		if ( path.StartsWithSegments( EmployeesPath ) ) return user.LogsHours();
 
 		var role = AreaRoles.First( a => path.StartsWithSegments( a.PathPrefix ) ).Role;
 		return user.IsInRole( nameof( StaffRole.Admin ) ) || user.IsInRole( role.ToString() );
@@ -64,6 +73,12 @@ public static class StaffPolicies
 	public static bool EditsContent( this System.Security.Claims.ClaimsPrincipal user ) => ContentRoles.Any( user.IsInRole );
 
 	public static bool MakesBookings( this System.Security.Claims.ClaimsPrincipal user ) => BookingsRoles.Any( user.IsInRole );
+
+	/// <returns>Admin or Accounting, who review staff hours.</returns>
+	public static bool DoesAccounting( this System.Security.Claims.ClaimsPrincipal user ) => user.IsInRole( nameof( StaffRole.Admin ) ) || user.IsInRole( nameof( StaffRole.Accounting ) );
+
+	/// <returns>Staff signed in as themselves, not with a shared sign-in.</returns>
+	public static bool LogsHours( this System.Security.Claims.ClaimsPrincipal user ) => user.IsStaff() && !user.HasClaim( c => c.Type == StaffPrincipal.SharedClaim );
 }
 
 public sealed class StaffMember
@@ -74,4 +89,7 @@ public sealed class StaffMember
 
 	/// <summary>The slug of the pro this staff person is, so My Bookings lists the lessons and parties they instruct; null for none.</summary>
 	public string? Pro { get; set; }
+
+	/// <summary>A sign-in several people use, so it can't log anyone's hours.</summary>
+	public bool Shared { get; set; }
 }

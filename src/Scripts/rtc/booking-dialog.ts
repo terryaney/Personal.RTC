@@ -1531,7 +1531,7 @@ export function startBookingDialog(): void {
 		root.querySelector( ".modal-dialog" )!.classList.toggle( "modal-dialog-centered", names );
 		trash.hidden = !booking || !!rescheduleTrigger;
 		dateField.hidden = !booking || names || !rescheduleTrigger || scope === "following";
-		$( "[data-book-date]" ).hidden = !dateField.hidden || scope !== null;
+		$( "[data-book-date]" ).hidden = !dateField.hidden || scope !== null || !!booking?.ended && !names;
 		submitBtn.textContent = !booking ? `Save ${ noun }` : !member && booking.needsConfirm ? "Confirm and Save" : "Save Changes";
 		root.querySelectorAll<HTMLElement>( "[data-book-fields] > :not([data-book-errors])" ).forEach( el => el.classList.toggle( "d-none",
 			names ? !el.matches( "[data-book-player-field]" )
@@ -1968,5 +1968,13 @@ export function startBookingDialog(): void {
 		const limit = member ? board.dataset.bookLimit : undefined;
 		if ( limit ) showNotice( LimitTitle, limit );
 		else void openBook( [], Number( bookAt ), minutes );
+	}
+
+	// Accounting's Open Booking links here with ?booking=id.
+	const openId = member ? null : params.get( "booking" );
+	if ( openId !== null ) {
+		params.delete( "booking" );
+		history.replaceState( history.state, "", `${ location.pathname }${ params.size ? `?${ params }` : "" }${ location.hash }` );
+		void openEdit( Number( openId ) );
 	}
 }
