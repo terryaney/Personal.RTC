@@ -1,6 +1,6 @@
 # RTC-22: staff hours (Teaching, Desk, Stringing)
 
-Written and approved by Terry 2026-12-21, the Proposed points included. The prototype (`.vscode/Prototypes/staff-hours.html`) is approved, with decisions 6 to 8 applied to it. Steps 1 to 4 are approved. Step 5 has Terry's notes applied and step 6 is built; both wait for his smoke test in RTC-08.
+Written and approved by Terry 2026-12-21, the Proposed points included. The prototype (`.vscode/Prototypes/staff-hours.html`) is approved, with decisions 6 to 8 applied to it. All six steps are built and approved (2026-12-27).
 
 ## What it is
 Staff log three kinds of work, from quick modals in the Staff Menu or from grids under **Employees** on the dashboard. Accounting reports on each kind, downloads CSV and marks rows Processed.
@@ -112,8 +112,8 @@ Each step ends with a walkthrough and waits for Terry's approval.
 | 2 | (Approved 2026-12-21) **Tables, access and Desk:** the three tables, the role, `Shared`, Employees on the dashboard, the Desk grid, Start and End Desk Shift. Sets the row-saves-itself pattern (new entry in RTC-05). | Opus |
 | 3 | (Approved 2026-12-21) **Teaching:** the class list by date, the modal in both places, Other Teaching. Also links the Teaching row on `/admin/employees`. | Opus |
 | 4 | (Approved 2026-12-22) **Stringing:** grid and modal on step 2's pattern, the two-string picker, member merge. | Sonnet |
-| 5 | (Built 2026-12-22, Terry's notes applied, waiting for approval) **Accounting:** the Desk and Stringing reports, then Teaching Hours with privates; CSV, Processed, Make All Processed. | Sonnet, Opus for privates |
-| 6 | (Built 2026-12-22, waiting for approval) **Sample hours and docs:** the Sample import, How-It-Works, RTC-03, RTC-05, RTC-07. | Sonnet |
+| 5 | (Approved 2026-12-27) **Accounting:** the Desk and Stringing reports, then Teaching Hours with privates; CSV, Processed, Make All Processed. | Sonnet, Opus for privates |
+| 6 | (Approved 2026-12-27) **Sample hours and docs:** the Sample import, How-It-Works, RTC-03, RTC-05, RTC-07. | Sonnet |
 
 ### Sample hours (step 6)
 - The snapshot's classes start 2027-01-03, so the Sample import copies classes back to Monday two weeks ago and adds two parties. Sample private lessons already go 30 days back. Create Snapshot leaves the copied classes out.
