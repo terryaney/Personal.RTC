@@ -314,7 +314,7 @@ Each site's **PCT Groups** page lists groups with their members and upcoming boo
 Sign in as yourself to log hours. Use **Employee Records** in your name menu for today, or **Dashboard > Employees** to see, add and fix your own rows for any past day.
 
 - **Teaching Hours:** **Classes Taught** lists a day's classes and birthday parties that have started. Tick the ones you taught. If you taught only part of one, click its minutes and type yours. Untick a class to remove it. When two people teach a class, each logs their own time. Anything else goes in **+ Other Teaching** with a note. Don't log private lessons; their bookings count on their own.
-- **Desk Hours:** **Start Desk Shift** and **End Desk Shift** use now, on the quarter hour (the start is rounded to the nearest, the end down), or a time you pick. If you forgot to end a shift, the next time you open it, it asks when that day ended.
+- **Desk Hours:** **Start Desk Shift** and **End Desk Shift** use now, on the quarter hour (the start is rounded to the nearest, the end down), or a time you pick. You can end a shift ahead of time: up to 8 hours after it started or one hour from now, whichever is later. If you forgot to end a shift, the next time you open it, it asks when that day ended.
 - **Racquets Strung:** **Strung a Racquet** takes the player, racquet, string, tension (30 to 70) and note. Pick two strings for a hybrid.
 - Click a row's date to edit it. **Escape** cancels. If something is wrong, every problem is listed at once.
 - A green check means accounting has **processed** the row, and you can't change it any more. Ask accounting.

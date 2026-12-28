@@ -8,7 +8,9 @@ namespace Rtc.Web.Pages.Admin.Employees;
 public static class DeskLog
 {
 	public const string Processed = "Accounting has processed this shift, so it can't change.";
-	private const string NotLater = "A shift can't end later than now.";
+	private const int FullShift = 8 * 60;
+	private const int Ahead = 60;
+	private const int LastEnd = 1425;
 
 	/// <summary>What the Start or End Desk Shift dialog shows; every time reads as <see cref="TypedTime"/> takes it.</summary>
 	/// <param name="Started">The open shift's Time In; null when there is none, so the dialog starts one.</param>
@@ -30,6 +32,10 @@ public static class DeskLog
 
 	/// <summary>To the nearest 15 minutes, and never past 11:45pm.</summary>
 	public static TimeOnly RoundStart( DateTime now ) => Clock( Math.Min( ( Minutes( now ) + 7 ) / 15 * 15, 1425 ) );
+
+	/// <summary>The latest a shift today can end: 8 hours after its start or one hour from now, whichever is later, down to the last 15 minutes and never past 11:45pm.</summary>
+	public static TimeOnly LatestEnd( TimeOnly start, DateTime now ) =>
+		Clock( Math.Min( Math.Max( start.Hour * 60 + start.Minute + FullShift, Minutes( now ) + Ahead ) / 15 * 15, LastEnd ) );
 
 	/// <summary>Down to the last 15 minutes.</summary>
 	public static TimeOnly RoundEnd( DateTime now ) => Clock( Minutes( now ) / 15 * 15 );
@@ -110,13 +116,12 @@ public static class DeskLog
 		if ( inProblem is not null ) problems.Add( new( "in", $"Time In: {inProblem}" ) );
 		if ( outProblem is not null ) problems.Add( new( "out", $"Time Out: {outProblem}" ) );
 
-		if ( staysOpen && hasDate && date == today && timeIn > RoundStart( now ) ) problems.Add( new( "in", "A shift can't start later than now." ) );
+		if ( hasDate && date == today && timeIn > RoundStart( now ) ) problems.Add( new( "in", "A shift can't start later than now." ) );
 		if ( timeIn is { } from && timeOut is { } to )
 		{
 			if ( hasDate ) await CheckEndAsync( db, owner, shift?.Id, date, from, to, now, "out", "Time Out must be after Time In.", problems );
 			else if ( to <= from ) problems.Add( new( "out", "Time Out must be after Time In." ) );
 		}
-		else if ( hasDate && date == today && timeOut > TimeOnly.FromDateTime( now ) ) problems.Add( new( "out", NotLater ) );
 		else if ( staysOpen && hasDate && timeIn is { } start && await OverlapAsync( db, owner, shift!.Id, date, start, null ) is { } clash ) problems.Add( new( "in", clash ) );
 
 		if ( problems.Count > 0 ) return problems;
@@ -149,8 +154,18 @@ public static class DeskLog
 	private static async Task CheckEndAsync( RtcDbContext db, string email, int? id, DateOnly date, TimeOnly from, TimeOnly to, DateTime now, string field, string order, List<LogProblem> problems )
 	{
 		if ( to <= from ) problems.Add( new( field, order ) );
-		if ( date == DateOnly.FromDateTime( now ) && to > TimeOnly.FromDateTime( now ) ) problems.Add( new( field, NotLater ) );
+		if ( date == DateOnly.FromDateTime( now ) && to > LatestEnd( from, now ) ) problems.Add( new( field, TooLate( from, now ) ) );
 		if ( to > from && await OverlapAsync( db, email, id, date, from, to ) is { } clash ) problems.Add( new( field, clash ) );
+	}
+
+	/// <returns>The latest end, and while that is 8 hours after the start, when a later one opens up.</returns>
+	private static string TooLate( TimeOnly start, DateTime now )
+	{
+		var latest = LatestEnd( start, now );
+		var message = $"The end can't be later than {SiteHours.Clock( latest )}";
+		if ( latest != start.AddMinutes( FullShift ) || latest == Clock( LastEnd ) ) return $"{message}.";
+
+		return $"{message}, 8 hours after the start. From {SiteHours.Clock( latest.AddMinutes( 15 - Ahead ) )} on, you can end the shift up to one hour later than the current time.";
 	}
 
 	/// <param name="to">Null for an open shift, which runs to the end of the day.</param>

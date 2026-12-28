@@ -43,6 +43,7 @@ Staff log three kinds of work, from quick modals in the Staff Menu or from grids
 - **Start Desk Shift:** radios "Start at {now, to the nearest 15 minutes}" (default) and "Start at {time}".
 - **End Desk Shift** replaces it in the menu while a shift is open. It shows "Started at {time}", then radios "End at {now, rounded down}" (default) and "End at {time}".
 - One open shift per person. Several shifts a day are fine; they can't overlap. Time Out must be after Time In, so a shift can't cross midnight.
+- A shift today can end ahead of time, up to 8 hours after Time In or one hour from now, whichever is later (Terry, 2026-12-28). It can't start later than now. The dialog and both grids share the rule.
 - If rounding down puts the end at or before Time In, the default radio is disabled and says why.
 - An open shift from an earlier day asks only for that day's Time Out, with no "now" choice.
 

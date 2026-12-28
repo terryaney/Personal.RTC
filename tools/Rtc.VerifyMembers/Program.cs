@@ -292,13 +292,21 @@ static async Task DeskLogChecksAsync( string address, RtcDbContext db )
 	Check( ( await DeskLog.StartAsync( db, me, new( "8:15am" ), At( 8, 8 ) ) ).Saved is { Open: true }, "A shift starts at the rounded time." );
 	Check( ( await DeskLog.StartAsync( db, me, new( "8:15am" ), At( 8, 20 ) ) ).Problems.Count == 1, "A second open shift is refused." );
 	Check( ( await DeskLog.DialogAsync( db, me, At( 8, 20 ) ) ).TooSoon && ( await DeskLog.DialogAsync( db, me, day.AddDays( 1 ) ) ) is { Now: null, Day: not null }, "The dialog offers no End time too soon or for an earlier day." );
-	Check( ( await DeskLog.EndAsync( db, me, new( "8:15am" ), At( 12, 0 ) ) ).Problems.Count == 1 && ( await DeskLog.EndAsync( db, me, new( "1pm" ), At( 12, 0 ) ) ).Problems.Count == 1, "An end at the start or later than now is refused." );
+	Check( ( await DeskLog.EndAsync( db, me, new( "8:15am" ), At( 12, 0 ) ) ).Problems.Count == 1 && ( await DeskLog.EndAsync( db, me, new( "4:30pm" ), At( 12, 0 ) ) ).Problems.Single().Message
+		== "The end can't be later than 4:15pm, 8 hours after the start. From 3:30pm on, you can end the shift up to one hour later than the current time.", "An end at the start or past the latest end is refused." );
+	Check( DeskLog.LatestEnd( new( 8, 15 ), At( 9, 0 ) ) == new TimeOnly( 16, 15 ) && DeskLog.LatestEnd( new( 8, 15 ), At( 17, 5 ) ) == new TimeOnly( 18, 0 )
+		&& DeskLog.LatestEnd( new( 8, 15 ), At( 15, 29 ) ) == new TimeOnly( 16, 15 ) && DeskLog.LatestEnd( new( 8, 15 ), At( 15, 30 ) ) == new TimeOnly( 16, 30 )
+		&& DeskLog.LatestEnd( new( 18, 0 ), At( 18, 5 ) ) == new TimeOnly( 23, 45 ), "A shift can end 8 hours after its start or one hour from now, whichever is later, and by 11:45pm." );
 	Check( ( await DeskLog.EndAsync( db, me, new( "12pm" ), At( 12, 5 ) ) ).Saved is { Open: false } ended && ended.Text.Contains( "3.75 hours" ), "Ending a shift logs its hours." );
 	Check( ( await DeskLog.StartAsync( db, me, new( "11am" ), At( 12, 5 ) ) ).Problems.Count == 1, "A start inside a logged shift is refused." );
 
 	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "", "", "" ), At( 18, 0 ) ) ) == "date,in,out", "A blank row lists all three problems at once." );
 	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-02", "8:10am", "7am" ), At( 18, 0 ) ) ) == "date,in", "A future date and a 10-minute step are both listed." );
-	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-01", "11am", "7pm" ), At( 18, 0 ) ) ) == "out,out", "A shift that ends later than now and overlaps lists both." );
+	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-01", "11am", "7:15pm" ), At( 18, 0 ) ) ) == "out,out", "A shift that ends past the latest end and overlaps lists both." );
+	var early = new StaffLog.Person( "early@example.test", "Early Leaver" );
+	Check( ( await DeskLog.StartAsync( db, early, new( "8am" ), At( 8, 0 ) ) ).Saved is not null
+		&& ( await DeskLog.EndAsync( db, early, new( "6:30pm" ), At( 17, 20 ) ) ).Problems.Single().Message == "The end can't be later than 6:15pm." && ( await DeskLog.EndAsync( db, early, new( "4pm" ), At( 9, 0 ) ) ).Saved is { Open: false }, "A shift can be ended ahead of time." );
+	Check( Fields( await DeskLog.SaveRowAsync( db, early, null, new( "2026-12-01", "5pm", "6pm" ), At( 16, 30 ) ) ) == "in", "A row can't start later than now, though its end can be." );
 	Check( Fields( await DeskLog.SaveRowAsync( db, me, null, new( "2026-11-30", "8am", "" ), At( 18, 0 ) ) ) == "out", "A new row needs a Time Out." );
 	Check( ( await DeskLog.SaveRowAsync( db, other, null, new( "2026-12-01", "8am", "12pm" ), At( 18, 0 ) ) ).Count == 0, "Two people can work the same hours." );
 	Check( ( await DeskLog.SaveRowAsync( db, me, null, new( "2026-12-01", "12pm", "2pm" ), At( 18, 0 ) ) ).Count == 0, "Shifts can touch end to start." );
