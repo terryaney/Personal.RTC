@@ -47,7 +47,7 @@
 				}
 				@if ( Model.Rows.Count == 0 )
 				{
-					<tr data-log-empty><td colspan="8" class="text-body-secondary py-4">Nothing logged for this filter.</td></tr>
+					<tr data-log-empty><td colspan="8" class="text-body-secondary py-4">@Model.EmptyText</td></tr>
 				}
 			</tbody>
 		</table>

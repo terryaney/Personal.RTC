@@ -14,7 +14,7 @@ public sealed class TeachingReportModel( RtcDbContext db, TimeProvider time, IOp
 	private readonly PrivateLessons lessons = new( db, options );
 	private Dictionary<int, string> lessonSites = [];
 
-	public override string PageName => "/Admin/Accounting/Teaching";
+	public override string FilterPage => "/Admin/Accounting/Teaching";
 	protected override string FileName => "teaching-hours";
 
 	protected override IReadOnlyList<(string Name, Func<TeachingEntry, string?> Cell)> Columns { get; } =

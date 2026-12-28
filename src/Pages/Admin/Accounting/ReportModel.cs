@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Rtc.Web.Pages.Admin.Employees;
@@ -10,13 +9,8 @@ using Rtc.Web.Pages.Admin.Employees;
 namespace Rtc.Web.Pages.Admin.Accounting;
 
 /// <summary>What the shared filter, totals and buttons show on every accounting report.</summary>
-public abstract class ReportModel( TimeProvider time ) : PageModel
+public abstract class ReportModel( TimeProvider time ) : LogPageModel( time, LastWeek )
 {
-	public const int PageSize = 50;
-	public const string ThisWeek = "this";
-	public const string LastWeek = "last";
-	public const string Custom = "custom";
-
 	/// <param name="Key">The staff email, or what stands in for it on a private lesson.</param>
 	public sealed record Person( string Key, string Name );
 
@@ -30,47 +24,11 @@ public abstract class ReportModel( TimeProvider time ) : PageModel
 	[BindProperty( SupportsGet = true )]
 	public string[] Staff { get; set; } = [];
 
-	// Nullable, or a missing period would fail the implicit Required check.
-	[BindProperty( SupportsGet = true )]
-	public string? Period { get; set; } = LastWeek;
-
-	[BindProperty( SupportsGet = true )]
-	public DateOnly? From { get; set; }
-
-	[BindProperty( SupportsGet = true )]
-	public DateOnly? To { get; set; }
-
-	[BindProperty( SupportsGet = true, Name = "p" )]
-	public int PageNumber { get; set; } = 1;
-
-	public abstract string PageName { get; }
-	public DateTime Now { get; } = ClubTime.Now( time );
-	public DateOnly Today => DateOnly.FromDateTime( Now );
-
 	public IReadOnlyList<Person> People { get; protected set; } = [];
-	public int Total { get; protected set; }
 
-	/// <summary>Minutes for the whole filter; null for a report without hours.</summary>
-	public int? TotalMinutes { get; protected set; }
-	public int Processed { get; protected set; }
-
-	/// <summary>Rows Make All Processed would mark.</summary>
-	public int Ready { get; protected set; }
-	public int NotReady => Total - Processed - Ready;
 
 	/// <summary>Changes whenever any row of the filter does.</summary>
 	public string Stamp { get; protected set; } = "";
-
-	public DateOnly First => Period switch { ThisWeek => ClubTime.Monday( Today ), Custom => From ?? ClubTime.Monday( Today ).AddDays( -7 ), _ => ClubTime.Monday( Today ).AddDays( -7 ) };
-	public DateOnly Last => Period == Custom ? To ?? First.AddDays( 6 ) : First.AddDays( 6 );
-
-	/// <summary>Why the filter can't run; null when it can.</summary>
-	public string? Problem => Period != Custom ? null
-		: From is null || To is null ? "Choose both dates, From and To."
-		: To < From ? "The To date must be on or after the From date." : null;
-
-	public int Pages => Math.Max( 1, (int)Math.Ceiling( Total / (double)PageSize ) );
-	public ListPaging Paging => new( PageNumber, Pages, PageNumber > 1 ? FilterUrl( PageNumber - 1 ) : null, PageNumber < Pages ? FilterUrl( PageNumber + 1 ) : null );
 
 	/// <summary>Make All Processed's question, then what it leaves out.</summary>
 	public (string Question, string Details) AllConfirm
@@ -89,22 +47,8 @@ public abstract class ReportModel( TimeProvider time ) : PageModel
 		}
 	}
 
-	/// <returns>The page's URL with this filter.</returns>
-	public string FilterUrl( int page, string? handler = null, object? key = null )
-	{
-		var custom = Period == Custom;
-		return Url.Page( PageName, handler, new
-		{
-			staff = Staff.Length == 0 ? null : Staff,
-			period = Period == LastWeek ? null : Period,
-			from = custom && From is { } from ? $"{from:yyyy-MM-dd}" : null,
-			to = custom && To is { } to ? $"{to:yyyy-MM-dd}" : null,
-			p = page == 1 ? (int?)null : page,
-			id = key
-		} )!;
-	}
-
-	public static string Count( int number, string noun ) => $"{number:N0} {noun}{( number == 1 ? "" : "s" )}";
+	protected override int RowsPerPage => 50;
+	protected override RouteValueDictionary FilterValues() => new() { [ "staff" ] = Staff.Length == 0 ? null : Staff };
 }
 
 /// <summary>A report on one staff log: filtered, paged, downloaded and marked processed.</summary>
@@ -170,7 +114,7 @@ public abstract class ReportModel<T>( RtcDbContext db, TimeProvider time, IOptio
 		var rows = await LoadAsync( track: false );
 		if ( PageNumber > Pages ) return LocalRedirect( FilterUrl( Pages ) );
 
-		Rows = [ .. rows.Skip( ( PageNumber - 1 ) * PageSize ).Take( PageSize ) ];
+		Rows = [ .. rows.Skip( ( PageNumber - 1 ) * RowsPerPage ).Take( RowsPerPage ) ];
 		await LoadPageAsync();
 		return Page();
 	}
@@ -240,8 +184,6 @@ public abstract class ReportModel<T>( RtcDbContext db, TimeProvider time, IOptio
 		return new NoContentResult();
 	}
 
-	private bool Valid() => ModelState.IsValid && Period is ThisWeek or LastWeek or Custom;
-
 	private async Task<IReadOnlyList<T>> LoadAsync( bool track )
 	{
 		var everyone = Problem is null ? await EntriesAsync( First, Last, track ) : [];
@@ -250,11 +192,14 @@ public abstract class ReportModel<T>( RtcDbContext db, TimeProvider time, IOptio
 		People = [ .. known.Concat( everyone.Select( e => new Person( e.StaffEmail, e.StaffName ) ) ).Concat( Staff.Select( s => new Person( s, s ) ) )
 			.DistinctBy( p => p.Key, StringComparer.OrdinalIgnoreCase ).OrderBy( p => p.Name, StringComparer.OrdinalIgnoreCase ) ];
 
-		var rows = Staff.Length == 0 ? everyone : [ .. everyone.Where( e => Staff.Contains( e.StaffEmail, StringComparer.OrdinalIgnoreCase ) ) ];
+		var theirs = Staff.Length == 0 ? everyone : [ .. everyone.Where( e => Staff.Contains( e.StaffEmail, StringComparer.OrdinalIgnoreCase ) ) ];
+		List<T> rows = [ .. theirs.Where( Listed<T>().Compile() ) ];
 		Total = rows.Count;
+		Hidden = theirs.Count - Total;
 		TotalMinutes = HasHours ? rows.Sum( Minutes ) ?? 0 : null;
 		Processed = rows.Count( r => r.ProcessedAt is not null );
-		Ready = rows.Count( r => r.ProcessedAt is null && NotReadyBecause( r ) is null );
+		Outdated = !IncludeProcessed && Processed > 0;
+		NotReady = rows.Count( r => r.ProcessedAt is null && NotReadyBecause( r ) is not null );
 		Stamp = Convert.ToHexString( SHA256.HashData( Encoding.UTF8.GetBytes( JsonSerializer.Serialize( rows.Select( r => Cells( r ).Prepend( Key( r ) ) ) ) ) ) );
 		return rows;
 	}

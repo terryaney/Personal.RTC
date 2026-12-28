@@ -1,26 +1,26 @@
 import { startTooltips } from "./alerts.js";
 import { askConfirm } from "./confirm.js";
 import { closest } from "./dom.js";
+import { filterState } from "./log-filter.js";
 import { startMenus } from "./program-rows.js";
 import { saveOrProblems, showProblems } from "../shared/problems.js";
 
 /** An accounting report: its filter, and the check that marks a row processed. Rows edit through the log grid. */
 export function startReport(): void {
 	const report = document.querySelector<HTMLElement>( "[data-report]" );
-	const filter = report?.querySelector<HTMLFormElement>( "[data-report-filter]" );
+	const filter = report?.querySelector<HTMLFormElement>( "[data-log-filter]" );
 	const grid = report?.querySelector<HTMLElement>( "[data-report-tick]" );
 	const rows = report?.querySelector<HTMLElement>( "[data-log-rows]" );
 	if ( !report || !filter || !grid || !rows ) return;
 
 	const token = document.querySelector<HTMLInputElement>( "[data-log-guard] input[name=__RequestVerificationToken]" )!.value;
 	const problem = report.querySelector<HTMLElement>( "[data-report-problem]" )!;
-	const period = filter.querySelector<HTMLSelectElement>( "[data-report-period]" )!;
-	const state = () => new URLSearchParams( [ ...new FormData( filter ) ].map( ( [ name, value ] ) => [ name, String( value ) ] ) ).toString();
-	const shown = state();
+	const show = filter.querySelector<HTMLButtonElement>( "[data-filter-show]" )!;
+	const shown = filterState( filter );
 
 	// The buttons act on the rows shown, so a filter not yet run turns them off.
 	const drawTools = () => {
-		const stale = state() !== shown;
+		const stale = filterState( filter ) !== shown;
 		const csv = report.querySelector<HTMLAnchorElement>( "[data-report-csv]" )!;
 		const all = report.querySelector<HTMLButtonElement>( "[data-report-all]" )!;
 		csv.dataset.off ??= csv.getAttribute( "aria-disabled" )!;
@@ -33,20 +33,11 @@ export function startReport(): void {
 		all.disabled = stale || all.dataset.off === "true";
 	};
 
-	const drawDates = () => filter.querySelectorAll<HTMLElement>( "[data-report-custom]" ).forEach( box => {
-		box.hidden = period.value !== "custom";
-		box.querySelectorAll<HTMLInputElement | HTMLButtonElement>( "input, button" ).forEach( control => { control.disabled = period.value !== "custom"; } );
-	} );
-
-	const changed = () => {
-		drawDates();
-		drawTools();
-	};
-	filter.addEventListener( "change", changed );
-	filter.addEventListener( "input", changed );
+	filter.addEventListener( "change", drawTools );
+	filter.addEventListener( "input", drawTools );
 	// Back restores the browser's filter values after this script has run.
-	window.addEventListener( "pageshow", changed );
-	changed();
+	window.addEventListener( "pageshow", drawTools );
+	drawTools();
 
 	let latest = 0;
 	const refresh = async ( mine: number, focus: string | undefined ) => {
@@ -66,7 +57,8 @@ export function startReport(): void {
 		} );
 		startMenus( rows );
 		startTooltips();
-		drawTools();
+		show.dataset.filterShow = page.querySelector<HTMLElement>( "[data-filter-show]" )?.dataset.filterShow ?? "";
+		filter.dispatchEvent( new Event( "change" ) );
 		if ( focused ) rows.querySelector<HTMLElement>( `[data-log-tick="${ focused }"]` )?.focus( { preventScroll: true } );
 	};
 

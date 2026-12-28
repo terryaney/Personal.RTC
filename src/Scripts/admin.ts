@@ -2,6 +2,7 @@ import { startMemberAlerts } from "./shared/member-alerts.js";
 import { startDeskShift } from "./shared/desk-shift.js";
 import { startClassesTaught } from "./shared/classes-taught.js";
 import { startStrung } from "./shared/strung.js";
+import { startLogFilter } from "./admin/log-filter.js";
 import { startLogGrid } from "./admin/log-grid.js";
 import { startReport } from "./admin/report.js";
 import { scrollToFormErrors, startRowLists, startNumberBoxes, startFills, startAutoSubmit, startReveals } from "./admin/form-fields.js";
@@ -93,6 +94,8 @@ startShowLess();
 startFlyers();
 startMemberAlerts();
 startLogGrid();
+// First, since the report compares the dates this turns on and off.
+startLogFilter();
 startReport();
 startDeskShift();
 startClassesTaught();

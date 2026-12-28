@@ -2,13 +2,10 @@
 @using Rtc.Web.Pages.Admin.Accounting
 @using Rtc.Web.Pages.Admin.Employees
 @{
-	var period = Model.Period;
-	var custom = period == ReportModel.Custom;
 	var none = Model.Problem is not null || Model.Total == 0;
 	var (question, details) = Model.AllConfirm;
-	var left = new[] { ( Model.Ready, "not processed" ), ( Model.NotReady, "still open" ) }.Where( n => n.Item1 > 0 ).Select( n => $"{n.Item1:N0} {n.Item2}" ).ToArray();
 }
-<form method="get" class="row g-3 align-items-end mb-4 admin-report-filter" data-report-filter>
+<form method="get" class="row g-3 align-items-end mb-4 admin-report-filter" data-log-filter="@Model.FilterUrl( Model.PageNumber )">
 	<div class="col-sm-5 col-lg-3">
 		<label class="form-label" for="report-staff">Staff</label>
 		<select class="form-select" id="report-staff" name="staff" multiple data-picker data-picker-all="All Staff" data-picker-many="Employees">
@@ -18,45 +15,14 @@
 			}
 		</select>
 	</div>
-	<div class="col-sm-4 col-lg-2">
-		<label class="form-label" for="report-period">Period</label>
-		<select class="form-select" id="report-period" name="period" data-picker data-report-period>
-			<option value="@ReportModel.ThisWeek" selected="@( period == ReportModel.ThisWeek )">This Week</option>
-			<option value="@ReportModel.LastWeek" selected="@( period == ReportModel.LastWeek )">Last Week</option>
-			<option value="@ReportModel.Custom" selected="@custom">Custom Dates</option>
-		</select>
-	</div>
-	<div class="col-6 col-sm-4 col-lg-2" data-report-custom hidden="@( !custom )">
-		<label class="form-label" for="report-from">From</label>
-		<input class="form-control" id="report-from" name="from" type="date" value="@( custom ? Model.From?.ToString( "yyyy-MM-dd" ) : Model.First.ToString( "yyyy-MM-dd" ) )" disabled="@( !custom )" />
-	</div>
-	<div class="col-6 col-sm-4 col-lg-2" data-report-custom hidden="@( !custom )">
-		<label class="form-label" for="report-to">To</label>
-		<input class="form-control" id="report-to" name="to" type="date" value="@( custom ? Model.To?.ToString( "yyyy-MM-dd" ) : Model.Last.ToString( "yyyy-MM-dd" ) )" disabled="@( !custom )" />
-	</div>
-	<div class="col-auto">
-		<button class="btn btn-primary" type="submit">Show</button>
-	</div>
+	<partial name="/Pages/Admin/Employees/_LogFilterFields.cshtml" model="Model" />
 </form>
 @if ( Model.Problem is { } problem )
 {
 	<div class="alert alert-danger" role="alert">@problem</div>
 }
 <div class="admin-report-tools" data-report-live="tools">
-	<p class="mb-0" aria-live="polite">
-		<b>@ReportModel.Count( Model.Total, "row" )</b>@if ( Model.TotalMinutes is { } minutes ) {<text>, <b>@TeachingLog.Hours( minutes )</b> hours</text>}
-		@if ( Model.Problem is null )
-		{
-			<span class="text-body-secondary">
-				<span class="text-nowrap">@Model.First.ToString( "ddd, MMM d" ) to @Model.Last.ToString( "ddd, MMM d, yyyy" )</span>
-				@if ( Model.Total > 0 )
-				{
-					<text>· </text>
-					<span class="text-nowrap">@( left.Length > 0 ? string.Join( ", ", left ) : "all processed" )</span>
-				}
-			</span>
-		}
-	</p>
+	<partial name="/Pages/Admin/Employees/_LogTotals.cshtml" model="Model" />
 	<div class="d-flex flex-wrap gap-2">
 		<a class="btn btn-outline-primary@( none ? " disabled" : null )" href="@Model.FilterUrl( 1, "Csv" )" aria-disabled="@( none ? "true" : "false" )" tabindex="@( none ? "-1" : null )" data-report-csv><svg width="16" height="16" aria-hidden="true"><use href="#admin-i-download" /></svg> Download CSV</a>
 		<form method="post" action="@Model.FilterUrl( Model.PageNumber, "All" )" asp-antiforgery="true" data-confirm="@details" data-confirm-strong="@question" data-confirm-title="Make All Processed?" data-confirm-button="Make All Processed">

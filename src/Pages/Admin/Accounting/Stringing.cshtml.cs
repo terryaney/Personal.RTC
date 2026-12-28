@@ -9,7 +9,7 @@ public sealed class StringingReportModel( RtcDbContext db, TimeProvider time, IO
 {
 	public IReadOnlyList<string> Strings { get; private set; } = [];
 
-	public override string PageName => "/Admin/Accounting/Stringing";
+	public override string FilterPage => "/Admin/Accounting/Stringing";
 	protected override string FileName => "racquets-strung";
 	protected override bool HasHours => false;
 

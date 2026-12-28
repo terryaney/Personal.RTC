@@ -316,11 +316,13 @@ Sign in as yourself to log hours. Use **Employee Records** in your name menu for
 - **Teaching Hours:** **Classes Taught** lists a day's classes and birthday parties that have started. Tick the ones you taught. If you taught only part of one, click its minutes and type yours. Untick a class to remove it. When two people teach a class, each logs their own time. Anything else goes in **+ Other Teaching** with a note. Don't log private lessons; their bookings count on their own.
 - **Desk Hours:** **Start Desk Shift** and **End Desk Shift** use now, on the quarter hour (the start is rounded to the nearest, the end down), or a time you pick. You can end a shift ahead of time: up to 8 hours after it started or one hour from now, whichever is later. If you forgot to end a shift, the next time you open it, it asks when that day ended.
 - **Racquets Strung:** **Strung a Racquet** takes the player, racquet, string, tension (30 to 70) and note. Pick two strings for a hybrid.
+- Your list leaves out processed rows. Turn on **Include Processed**, or pick a **Period**, then click **Show**.
 - Click a row's date to edit it. **Escape** cancels. If something is wrong, every problem is listed at once.
 - A green check means accounting has **processed** the row, and you can't change it any more. Ask accounting.
 
 **Accounting** (Accounting and Admin) has a page for each of the three:
 - Pick **Staff** (none is everyone) and a **Period** (Monday to Sunday weeks, or your own dates), then click **Show**. The totals cover every page. **Download CSV** gives every row.
+- Processed rows are left out unless you turn on **Include Processed**. A row you mark stays in the list until you click **Show** again. **Show** is dimmed when it wouldn't change the list.
 - Click a row's check to mark it processed, or again to undo it. **Make All Processed** marks everything the filter shows, except desk shifts nobody ended.
 - Each row's **…** menu has Edit, Mark Processed (or Clear Processed) and Delete. To delete a processed row, clear it first. A desk shift nobody ended can't be marked.
 - Teaching Hours includes private lessons once they end. Edit one to change the pro's minutes or add a note, then **Save As Processed**. This doesn't change the court time or what the students owe. If the booking itself is wrong, use **Open Booking** in the row's menu. A processed lesson keeps its hours even if the booking changes later. **Clear Processed** goes back to the booking and asks first if you'd lose changes. If the booking was deleted, clearing removes the row.

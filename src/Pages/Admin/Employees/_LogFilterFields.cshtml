@@ -1,0 +1,32 @@
+@model Rtc.Web.Pages.Admin.Employees.LogPageModel
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	var custom = Model.Period == LogPageModel.Custom;
+	var (from, to) = custom ? ( Model.From, Model.To ) : ( Model.Suggested.From, Model.Suggested.To );
+}
+<div class="col-sm-4 col-lg-2">
+	<label class="form-label" for="filter-period">Period</label>
+	<select class="form-select" id="filter-period" name="period" data-picker data-filter-period>
+		@foreach ( var (value, label) in Model.Periods )
+		{
+			<option value="@value" selected="@( value == Model.Period )">@label</option>
+		}
+	</select>
+</div>
+<div class="col-6 col-sm-4 col-lg-2" data-filter-custom hidden="@( !custom )">
+	<label class="form-label" for="filter-from">From</label>
+	<input class="form-control" id="filter-from" name="from" type="date" value="@from?.ToString( "yyyy-MM-dd" )" disabled="@( !custom )" />
+</div>
+<div class="col-6 col-sm-4 col-lg-2" data-filter-custom hidden="@( !custom )">
+	<label class="form-label" for="filter-to">To</label>
+	<input class="form-control" id="filter-to" name="to" type="date" value="@to?.ToString( "yyyy-MM-dd" )" disabled="@( !custom )" />
+</div>
+<div class="col-auto">
+	<div class="form-check form-switch mb-2">
+		<input class="form-check-input" type="checkbox" role="switch" id="filter-processed" name="processed" value="true" checked="@Model.IncludeProcessed" />
+		<label class="form-check-label" for="filter-processed">Include Processed</label>
+	</div>
+</div>
+<div class="col-auto">
+	<button class="btn btn-primary" type="submit" data-filter-show="@( Model.Outdated ? "outdated" : "" )">Show</button>
+</div>

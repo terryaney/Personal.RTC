@@ -11,6 +11,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
 	<button type="button" class="btn btn-primary" data-strung>+ Add Racquet</button>
 </div>
+<partial name="_LogFilter" model="Model" />
 
 <div class="admin-table-card" data-log-grid data-log-save="@Url.Page( StringingModel.PageName, "Save" )" data-log-first-page="@Url.Page( StringingModel.PageName )" data-log-columns="7">
 	<table class="admin-table admin-log-stringing">
@@ -26,7 +27,7 @@
 			</tr>
 		</thead>
 		<tbody data-log-rows>
-			@foreach ( var entry in Model.Entries )
+			@foreach ( var entry in Model.Rows )
 			{
 				var locked = entry.ProcessedAt is not null;
 				var date = entry.Date.ToString( "ddd, MMM d, yyyy" );
@@ -53,9 +54,9 @@
 					<td data-label="Processed" class="admin-log-state"><partial name="_Processed" model="locked" /></td>
 				</tr>
 			}
-			@if ( Model.Entries.Count == 0 )
+			@if ( Model.Rows.Count == 0 )
 			{
-				<tr data-log-empty><td colspan="7" class="text-body-secondary py-4">Nothing logged yet.</td></tr>
+				<tr data-log-empty><td colspan="7" class="text-body-secondary py-4">@Model.EmptyText</td></tr>
 			}
 		</tbody>
 	</table>

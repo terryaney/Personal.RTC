@@ -36,7 +36,7 @@ Staff log three kinds of work, from quick modals in the Staff Menu or from grids
 - Dates can't be in the future.
 - A save that's refused lists every problem at once, from the server.
 - Staff see and change only their own rows. The server takes the person from the sign-in, never from the form.
-- Grids are newest first, 25 a page. Add and edit happen in the row, and each row saves by itself (unlike a program's Sessions, which wait for the step's Save).
+- Grids are newest first, 25 a page. Filters: Period (All Dates, This Week, Last Week, Custom with two dates; opens on All Dates) and Include Processed, as on the accounting reports. Add and edit happen in the row, and each row saves by itself (unlike a program's Sessions, which wait for the step's Save).
 - **Processed** rows are locked for the employee: no edit, no delete. Accounting can still edit them.
 
 ### Desk
@@ -67,8 +67,9 @@ Staff log three kinds of work, from quick modals in the Staff Menu or from grids
 ### Accounting
 - New role `Accounting`. Admin can do everything it can.
 - `/admin/accounting` lists three pages: **Teaching Hours**, **Desk Hours**, **Racquets Strung**. Each opens on Last Week. Filters: Staff (blank is all, or pick several) and Period (This Week, Last Week, Custom with two dates). Weeks run Monday to Sunday, as in the Bookings report. 50 rows a page.
+- **Include Processed** is off by default. It applies on Show: a row processed after that stays listed, through paging and reloads, until Show runs again.
 - **Teaching Hours** shows Minutes and Hours (to two decimals). Its total adds the minutes, then converts once, so three 20-minute classes are 1.00, not 0.99. The CSV has Minutes, Class Minutes, Hours and a party's hosts.
-- Each shows total rows and total hours for the whole filter, not just the page. **Download CSV** gives every row of the filter.
+- Each, and each person's own log, shows total rows (with how many are not processed or still open), hours or racquets, and the dates, for the whole filter, not just the page. **Download CSV** gives every row of the filter.
 - Rows edit in place. The Processed column is a check: green on, gray off; a click toggles it.
 - **Make All Processed** is enabled once a filter has run and has unprocessed rows. Its confirm reads "Mark all 137 rows across 3 pages as processed?" If rows changed since the page loaded, it refuses and reloads with the new count.
 - Accounting edits any row, processed or not, and can delete an unprocessed one. It can't add a row for someone else.

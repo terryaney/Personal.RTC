@@ -7,7 +7,7 @@ namespace Rtc.Web.Pages.Admin.Accounting;
 
 public sealed class DeskReportModel( RtcDbContext db, TimeProvider time, IOptionsMonitor<RtcOptions> options ) : ReportModel<DeskShift>( db, time, options )
 {
-	public override string PageName => "/Admin/Accounting/Desk";
+	public override string FilterPage => "/Admin/Accounting/Desk";
 	protected override string FileName => "desk-hours";
 
 	protected override IReadOnlyList<(string Name, Func<DeskShift, string?> Cell)> Columns { get; } =

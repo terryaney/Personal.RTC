@@ -1,0 +1,19 @@
+@model Rtc.Web.Pages.Admin.Employees.LogPageModel
+@using Rtc.Web.Pages.Admin.Employees
+@{
+	var left = new[] { ( Model.Ready, "not processed" ), ( Model.NotReady, "still open" ) }.Where( n => n.Item1 > 0 ).Select( n => $"{n.Item1:N0} {n.Item2}" ).ToArray();
+}
+<p class="mb-0" aria-live="polite">
+	<b>@LogPageModel.Count( Model.Total, "row" )</b>
+	@if ( Model.Total > 0 )
+	{
+		<span class="text-nowrap text-body-secondary">(@( left.Length > 0 ? string.Join( ", ", left ) : "all processed" ))</span>
+	}
+	&middot;
+	<b class="text-nowrap">@( Model.TotalMinutes is { } minutes ? $"{TeachingLog.Hours( minutes )} hours" : LogPageModel.Count( Model.Total, "racquet" ) )</b>
+	@if ( Model.Problem is null )
+	{
+		<text>&middot;</text>
+		<span class="text-nowrap text-body-secondary">@Model.Dates</span>
+	}
+</p>

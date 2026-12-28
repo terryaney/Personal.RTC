@@ -11,6 +11,7 @@
 	<button type="button" class="btn btn-primary" data-classes-taught>+ Add Teaching</button>
 	<button type="button" class="btn btn-outline-primary" data-log-add>+ Other Teaching</button>
 </div>
+<partial name="_LogFilter" model="Model" />
 
 <div class="admin-table-card" data-log-grid data-log-save="@Url.Page( TeachingModel.PageName, "Save" )" data-log-first-page="@Url.Page( TeachingModel.PageName )" data-log-columns="6">
 	<table class="admin-table admin-log-teaching">
@@ -25,7 +26,7 @@
 			</tr>
 		</thead>
 		<tbody data-log-rows>
-			@foreach ( var entry in Model.Entries )
+			@foreach ( var entry in Model.Rows )
 			{
 				var locked = entry.ProcessedAt is not null;
 				var date = entry.Date.ToString( "ddd, MMM d, yyyy" );
@@ -51,9 +52,9 @@
 					<td data-label="Processed" class="admin-log-state"><partial name="_Processed" model="locked" /></td>
 				</tr>
 			}
-			@if ( Model.Entries.Count == 0 )
+			@if ( Model.Rows.Count == 0 )
 			{
-				<tr data-log-empty><td colspan="6" class="text-body-secondary py-4">Nothing logged yet.</td></tr>
+				<tr data-log-empty><td colspan="6" class="text-body-secondary py-4">@Model.EmptyText</td></tr>
 			}
 		</tbody>
 	</table>
