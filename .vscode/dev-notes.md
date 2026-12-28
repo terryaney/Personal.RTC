@@ -16,6 +16,9 @@ Notes:
 - `keys/` in the data folder is left alone, so you stay signed in.
 - Admin edits and History rows are lost on every reset. There are no migrations until the schema freezes.
 
+## Checkpoint the local database
+Stop Rtc.Web and close any database viewers, then run **Checkpoint Local Database** from **Tasks: Run Task**. It uses `sqlite3` on `PATH` to flush the WAL for `C:\BTR.Databases\RTC\rtc.db` without deleting data or changing journal mode. SQLite normally removes the `-wal` and `-shm` files when the last connection closes.
+
 ## Don't delete `rtc.db` by hand
 Rtc.Web doesn't create the database, so without `rtc.db` it has nothing to open. Run the importer instead.
 
@@ -33,3 +36,5 @@ When Claude needs to build or re-import and your F5 has `bin` or `rtc.db` locked
 
 ## Publishing
 While publishing, copy `deploy/app_offline.htm` into the site's root folder on the server; IIS shows it (with a 503) to every visitor and refreshes it every 15 seconds. Delete it when the publish is done. Its phone numbers are typed in, so edit it if one changes. It stays out of `src/` so a publish never ships it.
+
+To checkpoint the deployed database, copy [checkpoint-database.ps1](../deploy/checkpoint-database.ps1) to the server and make sure `sqlite3` is on `PATH`. Stop the RTC IIS app pool and close any database viewers. From the folder containing `rtc.db`, run `.\checkpoint-database.ps1` if the script is there too, or invoke the script by its full path. Use `-Database 'C:\Path\To\rtc.db'` to target a different file. Then start the app pool again.

@@ -115,6 +115,26 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "Checkpoint Local Database",
+      "detail": "Flush the SQLite WAL for local rtc.db without deleting data. Stop the app and close database viewers first.",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "${workspaceFolder}\\deploy\\checkpoint-database.ps1",
+        "C:\\BTR.Databases\\RTC\\rtc.db"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "debug Rtc.Web",
       "hide": true,
       "type": "process",
