@@ -1,7 +1,7 @@
 import { refreshCourts } from "./court-refresh.js";
 import { showFetchProblem, showNotice } from "./notice.js";
 
-/** Confirm Member Reservations' Confirm Booking; Guest Payment Needed: a name's Cash or Credit sets that player's Paid; Closing Notifications' Cancel Booking deletes it. Then the page's parts redraw. */
+/** Confirm Member Reservations' Confirm Booking; Guest Payment Needed: a name's Cash or Credit, or a member's Cash, Credit or Charge for them, sets that player's Paid; Closing Notifications' Cancel Booking deletes it. Then the page's parts redraw. */
 export function startPaymentNeeded(): void {
 	const root = document.querySelector<HTMLElement>( "[data-court-pay]" );
 	if ( !root ) return;
@@ -78,7 +78,7 @@ export function startPaymentNeeded(): void {
 					"Content-Type": "application/json",
 					RequestVerificationToken: token()
 				},
-				body: JSON.stringify( { playerId: item.dataset.payPlayer ? Number( item.dataset.payPlayer ) : null, machineBookingId: item.dataset.payMachine ? Number( item.dataset.payMachine ) : null, paidBy: item.dataset.pay } )
+				body: JSON.stringify( { playerId: item.dataset.payPlayer ? Number( item.dataset.payPlayer ) : null, machineBookingId: item.dataset.payMachine ? Number( item.dataset.payMachine ) : null, paidBy: item.dataset.pay, payerId: item.dataset.payer ? Number( item.dataset.payer ) : null } )
 			} );
 
 			// 404: the booking was cancelled or changed meanwhile; the redraw shows where things stand.

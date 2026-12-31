@@ -114,6 +114,9 @@ public static class MemberBooking
 		var staffGuests = existing?.Players.Where( p => !p.IsMember ).Select( p => p.MemberId ).ToHashSet() ?? [];
 		if ( playerIds.Any( p => !siteMembers.ContainsKey( p ) && !staffGuests.Contains( p ) ) ) return Fail( $"Every player must be a member at the {site.Name}. Find them again, or call the desk.", "players" );
 
+		if ( existing?.Players.FirstOrDefault( p => p.PaidByMemberId is { } payer && !playerIds.Contains( payer ) && playerIds.Contains( p.MemberId ) ) is { } paidFor )
+			return Fail( $"{BookingParts.Payer( existing, paidFor )} is paying for a guest on this reservation. Call the desk to take them off.", "players" );
+
 		var rates = await RatesAsync( db, site );
 		if ( rates.Count == 0 ) return Fail( "Booking isn't open yet: the club hasn't set its court rates. Call the desk.", null );
 
@@ -125,10 +128,10 @@ public static class MemberBooking
 			var before = had.GetValueOrDefault( pid );
 			// A promotion or custom price staff gave stays; any other rate follows the start, as staff's dialog does.
 			if ( before?.CourtRate is { Kind: CourtRateKind.Promotion or CourtRateKind.Custom } kept )
-				return new BookingSave.PlayerInput( pid, null, kept.Id, kept.Kind == CourtRateKind.Custom ? ( before.RateCents / 100m ).ToString( CultureInfo.InvariantCulture ) : null, before.GuestFeeWaived, before.PaidBy?.ToString() );
+				return new BookingSave.PlayerInput( pid, null, kept.Id, kept.Kind == CourtRateKind.Custom ? ( before.RateCents / 100m ).ToString( CultureInfo.InvariantCulture ) : null, before.GuestFeeWaived, before.PaidBy?.ToString(), before.PaidByMemberId );
 
 			var rate = siteMembers.GetValueOrDefault( pid ) ? DefaultRate( rates, true, date, input.Start ) : standard;
-			return new BookingSave.PlayerInput( pid, null, rate.Id, null, before?.GuestFeeWaived ?? false, before?.PaidBy?.ToString() );
+			return new BookingSave.PlayerInput( pid, null, rate.Id, null, before?.GuestFeeWaived ?? false, before?.PaidBy?.ToString(), before?.PaidByMemberId );
 		} ).ToList();
 
 		var save = new BookingSave.Input(
@@ -195,6 +198,7 @@ public static class MemberBooking
 
 		var mine = booking.Players.First( p => p.MemberId == member.MemberId );
 		if ( mine.PaidBy is not null ) return new Attended( "You've already paid for this reservation. Call the desk to change it.", null );
+		if ( booking.Players.Any( p => p.PaidByMemberId == member.MemberId ) ) return new Attended( "You're paying for a guest on this reservation. Call the desk to change it.", null );
 
 		var before = BookingEmails.Take( booking );
 		Remove( db, booking, mine, account, now, RemoveMeReason );

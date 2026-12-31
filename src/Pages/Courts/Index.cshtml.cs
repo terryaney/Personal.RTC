@@ -27,8 +27,9 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	/// <param name="Coming">I Am Coming; false is I Have to Cancel.</param>
 	public sealed record AttendInput( int BookingId, bool Coming );
 
-	/// <param name="PaidBy">"Cash" or "Credit".</param>
-	public sealed record PaidInput( int? PlayerId, string? PaidBy, int? MachineBookingId = null );
+	/// <param name="PaidBy">A <see cref="PaymentMethod"/> name; Charge needs <paramref name="PayerId"/>.</param>
+	/// <param name="PayerId">The member paying for the guest; null when they paid themselves.</param>
+	public sealed record PaidInput( int? PlayerId, string? PaidBy, int? MachineBookingId = null, int? PayerId = null );
 
 	/// <summary>Signed in with the Bookings policy: every name, the Full Schedule switch, quick-book and any date (RTC-04).</summary>
 	public bool Staff { get; private set; }
@@ -82,7 +83,10 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 
 	public CourtSchedule.View? Schedule { get; private set; }
 
-	/// <summary>Under the 60/90-Min lines whatever day is shown: Upcoming Drop Ins, or Today's Drop Ins for staff.</summary>
+	/// <summary>Signed in as a member of the site, or as staff who are also one: drop-ins offer I Am Coming or I Have to Cancel.</summary>
+	public bool Attends { get; private set; }
+
+	/// <summary>Under the 60/90-Min lines whatever day is shown: Upcoming Drop Ins, or Today's Drop Ins for staff who aren't members.</summary>
 	public UpcomingDropIns.View? DropIns { get; private set; }
 
 	/// <summary>Staff only: the day's players not yet paid, for the Payment Needed callout; empty for the public.</summary>
@@ -256,14 +260,14 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		return new JsonResult( await BookingSave.DeleteAsync( db, row, input.BookingId, BookingRepeat.ParseScope( input.Scope ), User.FindFirstValue( ClaimTypes.Email )!, ClubTime.Now( time ), IsAdmin, BookingAudits.Account( User ), input.Reason, email: email ) );
 	}
 
-	/// <summary>A member's I Am Coming or I Have to Cancel on a drop-in class.</summary>
+	/// <summary>A member's I Am Coming or I Have to Cancel on a drop-in class; staff who are also members too.</summary>
 	public async Task<IActionResult> OnPostAttendAsync( string site, [FromBody] AttendInput? input )
 	{
 		if ( input is null ) return BadRequest();
 		if ( await SiteAsync( site ) is not { } row ) return NotFound();
 
 		var now = ClubTime.Now( time );
-		if ( User.MakesBookings() || await MemberAsync( row, now ) is not { } member ) return StatusCode( StatusCodes.Status403Forbidden );
+		if ( await SelfAsync( row, now ) is not { } member ) return StatusCode( StatusCodes.Status403Forbidden );
 
 		return new JsonResult( input.Coming
 			? await MemberBooking.JoinAsync( db, email, Bcc, row, input.BookingId, member, BookingAudits.Account( User ), now )
@@ -302,17 +306,18 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 		return await MemberNotices.ConfirmAsync( db, row.Id, input.BookingId, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ), ClubTime.Now( time ) ) ? new NoContentResult() : NotFound();
 	}
 
-	/// <summary>Payment Needed's Cash or Credit: sets one player's Paid in place.</summary>
+	/// <summary>Payment Needed's menu: sets one player's Paid in place.</summary>
 	public async Task<IActionResult> OnPostPaidAsync( string site, [FromBody] PaidInput? input )
 	{
 		if ( !User.MakesBookings() ) return StatusCode( StatusCodes.Status403Forbidden );
-		if ( input is null || ( input.PlayerId is null ) == ( input.MachineBookingId is null ) || !Enum.TryParse<PaymentMethod>( input.PaidBy, out var paidBy ) || !Enum.IsDefined( paidBy ) ) return BadRequest();
+		if ( input is null || ( input.PlayerId is null ) == ( input.MachineBookingId is null ) || BookingParts.Method( input.PaidBy ) is not { } paidBy
+			|| paidBy == PaymentMethod.Charge && input.PayerId is null || input.MachineBookingId is not null && input.PayerId is not null ) return BadRequest();
 
 		var staff = User.FindFirstValue( ClaimTypes.Email )!;
 		var now = ClubTime.Now( time );
 		var set = input.MachineBookingId is { } bookingId
 			? await PaymentNeeded.SetMachineAsync( db, site.ToLowerInvariant(), bookingId, paidBy, staff, BookingAudits.Account( User ), now )
-			: await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId!.Value, paidBy, staff, BookingAudits.Account( User ), now );
+			: await PaymentNeeded.SetAsync( db, site.ToLowerInvariant(), input.PlayerId!.Value, paidBy, staff, BookingAudits.Account( User ), now, input.PayerId );
 
 		return set ? new NoContentResult() : NotFound();
 	}
@@ -400,6 +405,15 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 	private async Task<MemberBookings.Status?> MemberAsync( Site row, DateTime now ) =>
 		User.MemberId() is { } id ? await MemberBookings.StatusAsync( db, row, id, now ) : null;
 
+	/// <returns>The signed-in member, or the membership of signed-in staff.</returns>
+	private async Task<MemberBookings.Status?> SelfAsync( Site row, DateTime now )
+	{
+		if ( User.Identity?.IsAuthenticated != true ) return null;
+
+		return User.MemberId() is not null ? await MemberAsync( row, now )
+			: await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) is { } member ? await MemberBookings.StatusAsync( db, row, member.Id, now ) : null;
+	}
+
 	private async Task<MemberBooking.Actor?> ActorAsync( Site row, DateTime now ) =>
 		await MemberAsync( row, now ) is { } member ? new MemberBooking.Actor( member, User.FindFirstValue( ClaimTypes.Email )!, BookingAudits.Account( User ) ) : null;
 
@@ -417,6 +431,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 
 		Staff = User.MakesBookings();
 		Member = Staff ? null : await MemberAsync( row, now );
+		var self = Member;
 		if ( Member is { } signedIn ) Mine = await MemberBookings.MineAsync( db, sites, row.Id, signedIn.MemberId, now );
 		else if ( User.Identity?.IsAuthenticated == true )
 		{
@@ -424,6 +439,7 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 			var alsoMember = await MemberPrincipal.FindAsync( db, email );
 			var proSlug = StaffPrincipal.Find( options.CurrentValue, email )?.Pro;
 			var instructor = string.IsNullOrWhiteSpace( proSlug ) ? null : await db.Pros.AsNoTracking().Where( p => p.Slug == proSlug.Trim() ).Select( p => p.Name ).SingleOrDefaultAsync();
+			if ( alsoMember is not null ) self = await MemberBookings.StatusAsync( db, row, alsoMember.Id, now );
 			if ( alsoMember is not null || instructor is not null )
 				Mine = await MemberBookings.MineAsync( db, sites, row.Id, alsoMember?.Id, now, staff: true, staffEdits: Staff, instructor: instructor );
 		}
@@ -452,7 +468,8 @@ public sealed class CourtsModel( RtcDbContext db, TimeProvider time, EmailOutbox
 
 		if ( !day.Hours.Ranges.Any( r => r.Closes > from ) ) Closed = await ClosedTextAsync( row, day.Hours, chosen );
 
-		DropIns = Staff ? await UpcomingDropIns.TodayAsync( db, row, now ) : await UpcomingDropIns.UpcomingAsync( db, row, now, Member, Member is null ? Site.PhoneHref : null );
+		Attends = self is { SiteMember: true };
+		DropIns = Staff ? await UpcomingDropIns.StaffAsync( db, row, now, self ) : await UpcomingDropIns.UpcomingAsync( db, row, now, self, self is null ? Site.PhoneHref : null );
 
 		if ( ShowsSchedule )
 		{

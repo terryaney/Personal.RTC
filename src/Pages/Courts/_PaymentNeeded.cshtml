@@ -45,7 +45,7 @@
 		@if ( Model.Payments.Count > 0 )
 		{
 			<div class="rtc-pay-part">
-				<strong>Guest Payment Needed</strong> <span class="text-secondary">(@Model.Payments.Count @( Model.Payments.Count == 1 ? "payment" : "payments" ); select a payment to record Cash or Credit)</span>
+				<strong>Guest Payment Needed</strong> <span class="text-secondary">(@Model.Payments.Count @( Model.Payments.Count == 1 ? "payment" : "payments" ); select a payment to record how it was paid)</span>
 				<ul>
 					@foreach ( var player in Model.Payments )
 					{
@@ -55,6 +55,20 @@
 								<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">
 									<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Cash"><svg class="rtc-pay-cash" aria-hidden="true"><use href="#rtc-i-cash" /></svg>Cash</button>
 									<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-pay-machine="@( player.Id is null ? (int?)player.BookingId : null )" data-pay="Credit"><svg class="rtc-pay-credit" aria-hidden="true"><use href="#rtc-i-credit" /></svg>Credit</button>
+									@if ( player.Payers.Count > 0 )
+									{
+										<hr class="dropdown-divider">
+									}
+									@foreach ( var payer in player.Payers )
+									{
+										<button type="button" class="dropdown-item rtc-payer" role="menuitem" aria-haspopup="true" aria-expanded="false" data-payer-ways>@payer.Name</button>
+										<div class="rtc-payer-ways" role="group" aria-label="@payer.Name paid" popover="manual">
+											@foreach ( var (way, icon) in new[] { ( "Cash", "cash" ), ( "Credit", "credit" ), ( "Charge", "user" ) } )
+											{
+												<button type="button" class="dropdown-item" role="menuitem" data-pay-player="@player.Id" data-payer="@payer.Id" data-pay="@way"><svg class="rtc-pay-@way.ToLowerInvariant()" aria-hidden="true"><use href="#rtc-i-@icon" /></svg>@way</button>
+											}
+										</div>
+									}
 									<hr class="dropdown-divider">
 									<button type="button" class="dropdown-item" role="menuitem" data-open-booking="@player.BookingId">Open Booking</button>
 								</div>

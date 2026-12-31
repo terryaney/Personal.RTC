@@ -82,7 +82,7 @@ public static class BookingAuditReport
 	{
 		var parts = new List<string> { player.MemberOrGuest };
 		if ( player.RateType is { } rate ) parts.Add( rate );
-		if ( player.Paid is { } paid ) parts.Add( $"paid {paid}" );
+		if ( BookingParts.PaidSay( player.Paid, player.Payer ) is { } paid ) parts.Add( paid );
 
 		return $"{player.Name}: {string.Join( ", ", parts )}";
 	}

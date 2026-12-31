@@ -1316,6 +1316,13 @@ a.rtc-di-call:focus-visible {
 	content: "\00b7  ";
 }
 
+.rtc-di-acts {
+	display: flex;
+	gap: .25rem;
+	align-items: center;
+	justify-content: flex-end;
+}
+
 .rtc-di-act {
 	display: grid;
 	place-items: center;
@@ -6412,8 +6419,36 @@ a.rtc-wk-step:hover {
 	align-items: center;
 }
 
+/* A member who may pay for a guest: their name opens Cash, Credit and Charge beside it */
+.rtc-payer::after {
+	flex: none;
+	width: .45rem;
+	height: .45rem;
+	margin-left: auto;
+	content: "";
+	border: solid currentColor;
+	border-width: 2px 2px 0 0;
+	transform: rotate(45deg);
+}
+
+.dropdown-item.rtc-payer[aria-expanded=true] {
+	background: var(--rtc-blue-tint, #e3eaf8);
+}
+
+.rtc-payer-ways {
+	position: fixed;
+	inset: auto;
+	min-width: 8.5rem;
+	padding: .3rem;
+	margin: 0;
+	background: var(--bs-dropdown-bg);
+	border: var(--bs-dropdown-border-width) solid var(--bs-dropdown-border-color);
+	border-radius: var(--bs-dropdown-border-radius);
+}
+
 .rtc-pay-cash,
-.rtc-pay-credit {
+.rtc-pay-credit,
+.rtc-pay-charge {
 	flex: none;
 	width: 1.1em;
 	height: 1.1em;

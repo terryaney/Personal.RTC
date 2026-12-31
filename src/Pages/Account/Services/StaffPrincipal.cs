@@ -13,6 +13,10 @@ public static class StaffPrincipal
 	public static StaffMember? Find( RtcOptions options, string? email ) =>
 		email is null ? null : options.Staff.FirstOrDefault( s => s.Email.Equals( email.Trim(), StringComparison.OrdinalIgnoreCase ) );
 
+	/// <returns>The signed-in person's staff entry names a <see cref="StaffMember.Pro"/>, so they log Teaching Hours.</returns>
+	public static bool Teaches( RtcOptions options, ClaimsPrincipal user ) =>
+		user.LogsHours() && !string.IsNullOrWhiteSpace( Find( options, user.FindFirstValue( ClaimTypes.Email ) )?.Pro );
+
 	public static ClaimsPrincipal Create( StaffMember staff ) =>
 		new(
 			new ClaimsIdentity(

@@ -54,6 +54,7 @@ public sealed class MergeModel( RtcDbContext db ) : PageModel
 		if ( !ModelState.IsValid ) return Page();
 
 		await db.BookingPlayers.Where( p => p.MemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( p => p.MemberId, target!.Id ) );
+		await db.BookingPlayers.Where( p => p.PaidByMemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( p => p.PaidByMemberId, target!.Id ) );
 		await db.StringingEntries.Where( s => s.MemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( s => s.MemberId, target!.Id ) );
 		await db.Bookings.Where( b => b.CreatedByMemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( b => b.CreatedByMemberId, target!.Id ) );
 		await db.Members.Where( m => m.MergedIntoMemberId == guest.Id ).ExecuteUpdateAsync( set => set.SetProperty( m => m.MergedIntoMemberId, target!.Id ) );

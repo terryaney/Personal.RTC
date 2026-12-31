@@ -31,6 +31,17 @@ internal static class DataValueSchema
 				await command.ExecuteNonQueryAsync();
 			}
 
+			command.Parameters[ "$table" ].Value = nameof( BookingPlayer );
+			command.CommandText = "SELECT count(*) FROM pragma_table_info($table) HAVING count(*) > 0 AND count(CASE WHEN name = 'PaidByMemberId' THEN 1 END) = 0";
+			if ( await command.ExecuteScalarAsync() is not null )
+			{
+				command.CommandText = """
+					ALTER TABLE "BookingPlayer" ADD COLUMN "PaidByMemberId" INTEGER NULL REFERENCES "Member" ("Id") ON DELETE RESTRICT;
+					CREATE INDEX "IX_BookingPlayer_PaidByMemberId" ON "BookingPlayer" ("PaidByMemberId");
+					""";
+				await command.ExecuteNonQueryAsync();
+			}
+
 			command.CommandText = $"DROP INDEX IF EXISTS \"IX_{nameof( SiteSeason )}_SiteId_Key\";";
 			await command.ExecuteNonQueryAsync();
 

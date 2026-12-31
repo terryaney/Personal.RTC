@@ -11,6 +11,7 @@
 	var signedIn = User.IsStaff();
 	var memberName = User.MemberId() is null ? null : User.Identity!.Name;
 	var logs = User.LogsHours();
+	var teaches = StaffPrincipal.Teaches( Options.CurrentValue, User );
 	var shiftOpen = logs && await Rtc.Web.Pages.Admin.Employees.DeskLog.OpenAsync( Db, Rtc.Web.Pages.Admin.Employees.StaffLog.Person.From( User ).Email ) is not null;
 }
 <!DOCTYPE html>
@@ -62,7 +63,10 @@
 							{
 								<div class="dropdown-divider"></div>
 								<h6 class="dropdown-header">Employee Records</h6>
-								<button type="button" class="dropdown-item" data-classes-taught>Classes Taught</button>
+								@if ( teaches )
+								{
+									<button type="button" class="dropdown-item" data-classes-taught>Classes Taught</button>
+								}
 								<button type="button" class="dropdown-item" data-desk-shift>@( shiftOpen ? "End Desk Shift" : "Start Desk Shift" )</button>
 								<button type="button" class="dropdown-item" data-strung>Strung a Racquet</button>
 							}
@@ -228,7 +232,10 @@
 
 	@if ( logs )
 	{
-		<partial name="_ClassesTaughtDialog" model="false" />
+		@if ( teaches )
+		{
+			<partial name="_ClassesTaughtDialog" model="false" />
+		}
 		<partial name="_DeskShiftDialog" model="false" />
 		<partial name="_StrungDialog" model="false" />
 	}

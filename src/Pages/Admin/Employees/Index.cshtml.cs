@@ -1,11 +1,13 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Rtc.Web.Pages.Account;
 
 namespace Rtc.Web.Pages.Admin.Employees;
 
 /// <summary>The signed-in person's logs, each with its totals.</summary>
-public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
+public sealed class IndexModel( RtcDbContext db, TimeProvider time, IOptionsMonitor<RtcOptions> options ) : PageModel
 {
 	public const string Title = "Employees";
 
@@ -42,7 +44,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time ) : PageModel
 
 		Logs =
 		[
-			Summary( TeachingModel.Title, TeachingModel.PageName, teaching.Select( t => new Entry( t.Date, t.ProcessedAt is not null, t.Minutes ) ), Hours ),
+			.. StaffPrincipal.Teaches( options.CurrentValue, User )
+				? [ Summary( TeachingModel.Title, TeachingModel.PageName, teaching.Select( t => new Entry( t.Date, t.ProcessedAt is not null, t.Minutes ) ), Hours ) ]
+				: Array.Empty<Log>(),
 			Summary( DeskModel.Title, DeskModel.PageName,
 				shifts.Select( d => new Entry( d.Date, d.ProcessedAt is not null, d.TimeOut is { } to ? ( to - d.TimeIn ).TotalMinutes : 0 ) ), Hours,
 				open is null ? null : $"Started {( open.Date == today ? "" : $"{open.Date.ToString( "ddd, MMM d", CultureInfo.InvariantCulture )}, " )}{SiteHours.Clock( open.TimeIn )}, still open" ),

@@ -215,6 +215,7 @@ public static class BookingClose
 				GuestFeeWaived = p.GuestFeeWaived,
 				GuestFeeCents = p.IsMember ? p.GuestFeeCents : 0,
 				PaidBy = p.PaidBy,
+				PaidByMemberId = p.PaidByMemberId,
 				CourtRateId = p.CourtRateId,
 				CourtRate = p.CourtRate,
 				RateCents = p.RateCents,

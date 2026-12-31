@@ -287,6 +287,7 @@ public class RtcDbContext( DbContextOptions<RtcDbContext> options ) : DbContext(
 		{
 			b.HasOne( p => p.CourtRate ).WithMany().HasForeignKey( p => p.CourtRateId ).OnDelete( DeleteBehavior.Restrict );
 			b.HasOne( p => p.Member ).WithMany().HasForeignKey( p => p.MemberId ).OnDelete( DeleteBehavior.Restrict );
+			b.HasOne<Member>().WithMany().HasForeignKey( p => p.PaidByMemberId ).OnDelete( DeleteBehavior.Restrict );
 		} );
 
 		modelBuilder.Entity<TeachingEntry>( b =>

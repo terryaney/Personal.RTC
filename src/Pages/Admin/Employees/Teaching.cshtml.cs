@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Rtc.Web.Pages.Account;
@@ -19,6 +20,11 @@ public sealed class TeachingModel( RtcDbContext db, TimeProvider time, IOptionsM
 		.OrderByDescending( t => t.Date ).ThenByDescending( t => t.Start ).ThenByDescending( t => t.Id );
 
 	protected override async Task<(int? Minutes, int Open)> TotalsAsync( IQueryable<TeachingEntry> rows ) => ( await rows.SumAsync( t => t.Minutes ), 0 );
+
+	public override void OnPageHandlerExecuting( PageHandlerExecutingContext context )
+	{
+		if ( !StaffPrincipal.Teaches( options.CurrentValue, User ) ) context.Result = NotFound();
+	}
 
 	public async Task<IActionResult> OnGetClassesAsync( DateOnly? date )
 	{

@@ -52,7 +52,8 @@ public static class BookingMove
 				p.CourtRateId ?? 0,
 				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( System.Globalization.CultureInfo.InvariantCulture ) : null,
 				p.GuestFeeWaived,
-				p.PaidBy?.ToString()
+				p.PaidBy?.ToString(),
+				p.PaidByMemberId
 			) ) ],
 			booking.BallMachine,
 			booking.PctGroupId,

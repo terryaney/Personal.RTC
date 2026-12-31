@@ -1,6 +1,6 @@
 # RTC: what Terry owes
 
-Refreshed 2026-12-27. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
+Refreshed 2026-12-31. Record review notes after the arrows. RTC-00 describes how approved decisions are filed.
 
 ## Start here (session intro, kept current)
 A new session needs only "read current checklist and continue". Claude keeps this section current whenever what's next changes, and always before a session's work ends (Terry, 2026-11-28).
@@ -12,7 +12,14 @@ A new session needs only "read current checklist and continue". Claude keeps thi
 
 ## Waiting on you
 
-Nothing right now.
+Smoke test, guest payments and drop-ins (restart your F5 first; the new database column adds itself):
+
+1. **Court Availability, signed in as yourself:** Upcoming Drop Ins shows under the 60/90 lines with the I Am Coming icon. →
+2. **Booking dialog:** a guest's money button lists the members on the booking, each popping out Cash, Credit and Charge, with icons. Try it on your phone too. →
+3. **Taking off the member who paid:** Save asks with Guest Payments Changed, and Booking Updated lists it again. →
+4. **Staff Actions Needed:** the same choices under a guest's name; picking one takes the guest off the list. →
+5. **Bookings export:** Payment Method says Cash, Credit or Charge, and Guest Paid By names the member only when one paid. →
+6. **Dashboard:** Employees has no Teaching Hours for you, and still does for a pro. `/admin/employees/teaching` is a 404 for you. →
 
 ## Later from Claude (in this order)
 

@@ -50,8 +50,9 @@ public static class BookingDialog
 
 	/// <param name="Id">The <see cref="Member"/>; typed guests are members too.</param>
 	/// <param name="Custom">A Custom rate's hourly price in dollars, e.g. "15.50"; empty otherwise.</param>
-	/// <param name="Paid">"Cash", "Credit" or null.</param>
-	public sealed record EditPlayer( int Id, string Name, string? Email, bool NoCharge, bool Guest, int RateId, string Custom, bool FeeWaived, string? Paid, int? VisitCents );
+	/// <param name="Paid">A <see cref="PaymentMethod"/> name or null.</param>
+	/// <param name="PayerId">As <see cref="BookingPlayer.PaidByMemberId"/>.</param>
+	public sealed record EditPlayer( int Id, string Name, string? Email, bool NoCharge, bool Guest, int RateId, string Custom, bool FeeWaived, string? Paid, int? VisitCents, int? PayerId );
 
 	/// <param name="Start">Minutes after midnight.</param>
 	public sealed record EditSegment( int Start, IReadOnlyList<int> Courts );
@@ -134,7 +135,8 @@ public static class BookingDialog
 				p.CourtRate?.Kind == CourtRateKind.Custom ? ( p.RateCents / 100m ).ToString( p.RateCents % 100 == 0 ? "0" : "0.00", CultureInfo.InvariantCulture ) : "",
 				p.GuestFeeWaived,
 				p.PaidBy?.ToString(),
-				booking.Type == BookingType.Program && p.CourtRateId is null ? p.RateCents : null
+				booking.Type == BookingType.Program && p.CourtRateId is null ? p.RateCents : null,
+				p.PaidByMemberId
 			) ) ],
 			booking.BallMachine,
 			booking.PctGroupId,

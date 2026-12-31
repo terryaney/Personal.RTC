@@ -8,8 +8,9 @@ public static class BookingSave
 {
 	/// <param name="MemberId">Null for a guest typed in the dialog, saved from <paramref name="Name"/>.</param>
 	/// <param name="Custom">The hourly price typed for a Custom rate, e.g. "15" or "$15.50".</param>
-	/// <param name="PaidBy">"Cash", "Credit" or null.</param>
-	public sealed record PlayerInput( int? MemberId, string? Name, int RateId, string? Custom, bool GuestFeeWaived, string? PaidBy );
+	/// <param name="PaidBy">A <see cref="PaymentMethod"/> name or null.</param>
+	/// <param name="PaidByMemberId">As <see cref="BookingPlayer.PaidByMemberId"/>.</param>
+	public sealed record PlayerInput( int? MemberId, string? Name, int RateId, string? Custom, bool GuestFeeWaived, string? PaidBy, int? PaidByMemberId = null );
 
 	/// <param name="Start">Minutes after midnight; each segment runs to the next one's start, the last to the booking's end.</param>
 	public sealed record SegmentInput( int Start, IReadOnlyList<int> Courts );
@@ -60,7 +61,8 @@ public static class BookingSave
 	/// <param name="Closing">A Closed booking's cancelled and shortened bookings and who to tell; null otherwise.</param>
 	/// <param name="Skipped">The new dates a series can't take, "Wednesday, December 23: closed"; left out when it saves.</param>
 	/// <param name="Full">A drop-in class recorded past its Maximum Drop-Ins: "10 of 8 spots filled"; null otherwise.</param>
-	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null, IReadOnlyList<string>? Skipped = null, string? Full = null );
+	/// <param name="Payments">Guests whose paying member is coming off the booking, a sentence each; null for none.</param>
+	public sealed record Check( IReadOnlyList<string> Booked, IReadOnlyList<CheckGuest> Guests, BookingClose.Closing? Closing = null, IReadOnlyList<string>? Skipped = null, string? Full = null, IReadOnlyList<string>? Payments = null );
 
 	public sealed record Fact( string Label, IReadOnlyList<string> Lines );
 
@@ -76,7 +78,27 @@ public static class BookingSave
 	/// <param name="Start">Minutes after midnight.</param>
 	public sealed record Stretch( int Start, int End, IReadOnlyList<int> Courts );
 
-	private sealed record Line( Member? Member, string Name, CourtRate? Rate, int Cents, bool Guest, bool FeeWaived, PaymentMethod? Paid );
+	/// <summary>A guest whose recorded payer comes off the booking.</summary>
+	private sealed record PayerChange( string Guest, string Payer, PaymentMethod Was )
+	{
+		public string Ask => Was == PaymentMethod.Charge ? $"{Guest} will be unpaid again. The charge to {Payer} comes off." : $"{Guest} stays paid {Was}, but {Payer} will no longer show as the payer.";
+		public string Done => Was == PaymentMethod.Charge ? $"{Guest} is unpaid again. The charge to {Payer} came off." : $"{Guest} is still paid {Was}. {Payer} no longer shows as the payer.";
+	}
+
+	/// <param name="now">Each kept player's payment as it will save, by member id. A guest staff gave another payment is left out.</param>
+	private static List<PayerChange> PayerChanges( IReadOnlyCollection<BookingPlayer> had, IReadOnlyDictionary<int, (PaymentMethod? Paid, int? PayerId)> now, IReadOnlySet<int> payers ) =>
+	[
+		.. from guest in had
+			where guest is { PaidBy: not null, PaidByMemberId: { } payer } && !payers.Contains( payer )
+				&& now.TryGetValue( guest.MemberId, out var after ) && after == BookingParts.Settle( guest.PaidBy, guest.PaidByMemberId, true, payers )
+			orderby guest.Sort
+			select new PayerChange( guest.Name, had.FirstOrDefault( p => p.MemberId == guest.PaidByMemberId )?.Name ?? "a member", guest.PaidBy!.Value )
+	];
+
+	private static Saved WithPayerChanges( Saved saved, List<PayerChange> changes ) =>
+		changes.Count == 0 ? saved : saved with { Facts = [ .. saved.Facts, new Fact( "Guest Payments Changed", [ .. changes.Select( c => c.Done ) ] ) ] };
+
+	private sealed record Line( Member? Member, string Name, CourtRate? Rate, int Cents, bool Guest, bool FeeWaived, PaymentMethod? Paid, int? PayerId, string? Payer );
 
 	/// <param name="staff">The signed-in staff member's email, for <see cref="Booking.CreatedBy"/>.</param>
 	/// <param name="now">Club time.</param>
@@ -181,6 +203,7 @@ public static class BookingSave
 
 		var ids = players.Where( p => p.MemberId is not null ).Select( p => p.MemberId!.Value ).Distinct().ToList();
 		var members = await db.Members.Include( m => m.Memberships ).Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null ).ToDictionaryAsync( m => m.Id );
+		var payers = members.Values.Where( m => m.Memberships.Any( s => s.SiteId == site.Id ) ).Select( m => m.Id ).ToHashSet();
 
 		if ( type == BookingType.Reservation && players.Count == 0 ) return Fail( "Add at least one player to save a reservation.", "players" );
 
@@ -204,12 +227,8 @@ public static class BookingSave
 
 			if ( lines.Any( l => member is not null ? l.Member == member : l.Member is null && string.Equals( l.Name, name, StringComparison.OrdinalIgnoreCase ) ) ) continue;
 			var guest = member is null || !member.Memberships.Any( m => m.SiteId == site.Id );
-			PaymentMethod? paid = player.PaidBy switch
-			{
-				nameof( PaymentMethod.Cash ) => PaymentMethod.Cash,
-				nameof( PaymentMethod.Credit ) => PaymentMethod.Credit,
-				_ => null
-			};
+			var (paid, payerId) = BookingParts.Settle( BookingParts.Method( player.PaidBy ), player.PaidByMemberId, guest, payers );
+			var payer = payerId is { } by ? $"{members[ by ].FirstName} {members[ by ].LastName}" : null;
 
 			// A player kept on their rate keeps the price they were booked at, and a rate since deleted or no longer offered stays allowed for them.
 			var before = member is null ? null : had.GetValueOrDefault( member.Id );
@@ -220,7 +239,7 @@ public static class BookingSave
 					&& before.IsMember == !guest && ( existing.End - existing.Start ).TotalMinutes == minutes;
 				var price = keep ? before!.RateCents : lessonPrices.Amount( !guest, minutes );
 				if ( price is null ) return Fail( $"Set the {( guest ? "public" : "member" )} Private Lessons price before booking {name}.", "players" );
-				lines.Add( new Line( member, name, null, price.Value, guest, false, paid ) );
+				lines.Add( new Line( member, name, null, price.Value, guest, false, paid, payerId, payer ) );
 				continue;
 			}
 			if ( !rates.TryGetValue( player.RateId, out var rate ) ) return Fail( $"Choose a rate for {name}.", "players" );
@@ -238,9 +257,10 @@ public static class BookingSave
 				cents = custom;
 			}
 
-			lines.Add( new Line( member, name, rate, cents, guest, guest && player.GuestFeeWaived, paid ) );
+			lines.Add( new Line( member, name, rate, cents, guest, guest && player.GuestFeeWaived, paid, payerId, payer ) );
 		}
 
+		var payerChanges = existing is null ? [] : PayerChanges( existing.Players, lines.Where( l => l.Member is not null ).ToDictionary( l => l.Member!.Id, l => ( l.Paid, l.PayerId ) ), payers );
 		var closedCourts = type == BookingType.Closed ? stretches[ 0 ].Courts : [];
 
 		if ( existing is { Type: BookingType.Program, Players.Count: > 0 } && ( type != BookingType.Program || existing.SiteProgramId != details.ProgramId ) )
@@ -276,13 +296,14 @@ public static class BookingSave
 				.Select( x => new CheckGuest( LastFirst( x.Line.Name ), x.Line.Member is null, x.NewlyWaived ) )
 				.ToList();
 
-			if ( booked.Count > 0 || guests.Count > 0 || closing.Count > 0 || skipped.Count > 0 )
+			if ( booked.Count > 0 || guests.Count > 0 || closing.Count > 0 || skipped.Count > 0 || payerChanges.Count > 0 )
 			{
 				return new Result( null, new Check(
 					booked,
 					guests,
 					closing.Count > 0 ? BookingClose.Describe( closing ) : null,
-					skipped.Count > 0 ? [ .. skipped.Select( BookingRepeat.Line ) ] : null
+					skipped.Count > 0 ? [ .. skipped.Select( BookingRepeat.Line ) ] : null,
+					Payments: payerChanges.Count > 0 ? [ .. payerChanges.Select( c => c.Ask ) ] : null
 				), null );
 			}
 		}
@@ -359,6 +380,7 @@ public static class BookingSave
 
 			var done = Done( now, date, input, type, details, ballMachine, stretches, lines, added, closing, RepeatFacts( series ) );
 			if ( movedFrom is not null ) done = done with { Facts = [ .. done.Facts, new Fact( "Moved From", [ movedFrom ] ) ] };
+			done = WithPayerChanges( done, payerChanges );
 			done = done with { Facts = [ .. done.Facts, .. outbox.Facts() ] };
 			return new Result( null, null, WithPaymentDetails( done, booking ) );
 		}
@@ -423,7 +445,7 @@ public static class BookingSave
 				else if ( player.IsMember || player.Id == 0 || player.CourtRateId is null ) player.GuestFeeCents = site.GuestFeeCents ?? 0;
 				player.IsMember = !line.Guest;
 				player.GuestFeeWaived = line.FeeWaived;
-				if ( edited ) player.PaidBy = line.Paid;
+				( player.PaidBy, player.PaidByMemberId ) = edited ? ( line.Paid, line.PayerId ) : BookingParts.Settle( player.PaidBy, player.PaidByMemberId, line.Guest, payers );
 				player.CourtRate = line.Rate;
 				player.RateCents = line.Cents;
 				player.Sort = ++sort;
@@ -604,7 +626,7 @@ public static class BookingSave
 
 		var lines = booking.Players.Where( p => p.CourtRate is not null || booking.Type == BookingType.PrivateLesson )
 			.OrderBy( p => p.Sort )
-			.Select( p => new Line( p.Member, p.Name, p.CourtRate!, p.RateCents, !p.IsMember, p.GuestFeeWaived, p.PaidBy ) )
+			.Select( p => new Line( p.Member, p.Name, p.CourtRate!, p.RateCents, !p.IsMember, p.GuestFeeWaived, p.PaidBy, p.PaidByMemberId, BookingParts.Payer( booking, p ) ) )
 			.ToList();
 
 		var input = new Input( "", Minutes( booking.Start ), Minutes( booking.End ), null, [], [], booking.BallMachine, null, null, null, null, booking.Notes, false, BringingGuest: booking.BringingGuest );
@@ -659,8 +681,8 @@ public static class BookingSave
 	{
 		if ( program.PriceCents is not { } price || !string.Equals( program.PriceUnit, "Visit", StringComparison.OrdinalIgnoreCase ) )
 			return Fail( "Set the program's Price per Visit before recording attendance.", "program" );
-		if ( inputs.Any( p => p.PaidBy is not ( null or nameof( PaymentMethod.Cash ) or nameof( PaymentMethod.Credit ) ) ) )
-			return Fail( "Choose Cash or Credit, or leave the attendee unpaid.", "players" );
+		if ( inputs.Any( p => p.PaidBy is not null && BookingParts.Method( p.PaidBy ) is null ) )
+			return Fail( "Choose how the attendee paid, or leave them unpaid.", "players" );
 		var ids = inputs.Select( p => p.MemberId ).OfType<int>().Distinct().ToList();
 		var members = await db.Members.Include( m => m.Memberships ).Where( m => ids.Contains( m.Id ) && m.MergedIntoMemberId == null ).ToDictionaryAsync( m => m.Id );
 		if ( ids.Count != members.Count ) return Fail( "An attendee is no longer on the member list. Pick them again.", "players" );
@@ -675,6 +697,7 @@ public static class BookingSave
 		var original = booking.Players.ToList();
 		var byMember = original.ToDictionary( p => p.Member );
 		var kept = new HashSet<Member>();
+		var payments = new List<(BookingPlayer Player, PlayerInput Input)>();
 		var sort = original.Count == 0 ? 0 : original.Max( p => p.Sort );
 		foreach ( var input in inputs )
 		{
@@ -686,13 +709,17 @@ public static class BookingSave
 				attendee = new BookingPlayer { Member = member, Name = $"{member.FirstName} {member.LastName}", IsMember = isMember, RateCents = isMember ? price : program.PublicPriceCents ?? price, Sort = ++sort };
 				booking.Players.Add( attendee );
 			}
-			attendee.PaidBy = input.PaidBy switch { nameof( PaymentMethod.Cash ) => PaymentMethod.Cash, nameof( PaymentMethod.Credit ) => PaymentMethod.Credit, _ => null };
+			payments.Add( ( attendee, input ) );
 		}
 		foreach ( var gone in original.Where( p => !kept.Contains( p.Member ) ) )
 		{
 			booking.Players.Remove( gone );
 			db.BookingPlayers.Remove( gone );
 		}
+
+		foreach ( var (player, input) in payments )
+			( player.PaidBy, player.PaidByMemberId ) = BookingParts.Settle( BookingParts.Method( input.PaidBy ), null, !player.IsMember, new HashSet<int>() );
+
 		return null;
 	}
 
@@ -1029,10 +1056,11 @@ public static class BookingSave
 
 		string RateLine( Line l )
 		{
-			if ( l.Rate is null ) return $"{l.Name}: Private Lesson, {Money( (int)Math.Round( (decimal)l.Cents / lines.Count ) )}{( l.Paid is { } by ? $", paid {by}" : ", not paid" )}";
+			var said = BookingParts.PaidSay( l.Paid?.ToString(), l.Payer );
+			if ( l.Rate is null ) return $"{l.Name}: Private Lesson, {Money( (int)Math.Round( (decimal)l.Cents / lines.Count ) )}, {said ?? "not paid"}";
 			var custom = l.Rate.Kind == CourtRateKind.Custom ? $", {Money( l.Cents )} per hour" : "";
 			var fee = !l.Guest || type == BookingType.BirthdayParty ? "" : l.FeeWaived ? ", Guest Fee waived" : ", with Guest Fee";
-			var paid = l.Paid is { } method ? $", paid {method}" : l.Rate.Kind == CourtRateKind.NoCharge && type == BookingType.Reservation ? "" : ", not paid";
+			var paid = said is not null ? $", {said}" : l.Rate.Kind == CourtRateKind.NoCharge && type == BookingType.Reservation ? "" : ", not paid";
 
 			return $"{l.Name}{( l.Guest ? " (guest)" : "" )}: {l.Rate.Name}{custom}{fee}{paid}";
 		}

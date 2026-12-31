@@ -35,7 +35,7 @@ Directory.CreateDirectory( data );
 var builder = WebApplication.CreateBuilder( new WebApplicationOptions { ContentRootPath = root } );
 builder.WebHost.UseUrls( preview ? "http://127.0.0.1:5065" : "http://127.0.0.1:0" );
 builder.Logging.SetMinimumLevel( LogLevel.Warning );
-builder.Configuration.AddInMemoryCollection( new Dictionary<string, string?> { ["Rtc:DataPath"] = data, ["Logging:LogLevel:Default"] = "Warning", ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning" } );
+builder.Configuration.AddInMemoryCollection( new Dictionary<string, string?> { ["Rtc:DataPath"] = data, ["Rtc:Staff:99:Email"] = "verify@example.test", ["Rtc:Staff:99:Name"] = "Verification", ["Rtc:Staff:99:Pro"] = "verify-pro", ["Logging:LogLevel:Default"] = "Warning", ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning" } );
 builder.Services.AddRtcData( builder.Configuration );
 builder.Services.AddRtcSignIn( builder.Configuration );
 builder.Services.AddSingleton<TimeProvider>( new FixedTime() );
@@ -79,6 +79,8 @@ try
 			await QueryChecksAsync( db );
 			await ClosureChecksAsync( db );
 			await BookingChecksAsync( db );
+			await GuestPayerChecksAsync( db );
+			TeachesChecks();
 			await BookingAuditChecksAsync( db );
 		}
 	}
@@ -445,6 +447,11 @@ static async Task TeachingLogChecksAsync( string address, RtcDbContext db )
 	Check( ( await client.PostAsJsonAsync( $"{teaching}?handler=Record", Picks( new TeachingLog.Pick( clinic.Id, true, "0" ) ) ) ).StatusCode == HttpStatusCode.BadRequest
 		&& ( await client.PostAsJsonAsync( $"{teaching}?handler=Record", Picks( new TeachingLog.Pick( typed.Id, true, "15" ) ) ) ).IsSuccessStatusCode, "The dialog records." );
 	Check( ( await client.GetStringAsync( "/pros" ) ).Contains( "data-classes-taught>" ), "Classes Taught is in the staff menu." );
+
+	client.DefaultRequestHeaders.Add( "X-Verify-Email", other.Email );
+	Check( ( await client.GetAsync( teaching ) ).StatusCode == HttpStatusCode.NotFound && ( await client.GetAsync( $"{teaching}?handler=Classes&date={date:yyyy-MM-dd}" ) ).StatusCode == HttpStatusCode.NotFound
+		&& ( await client.GetAsync( "/admin/employees/desk" ) ).IsSuccessStatusCode && !( await client.GetStringAsync( "/admin/employees" ) ).Contains( teaching ), "Teaching Hours is not found for staff who aren't pros, even with teaching logged." );
+	client.DefaultRequestHeaders.Remove( "X-Verify-Email" );
 	foreach ( var (role, shared) in new[] { ( "Bookings", true ), ( "Anonymous", false ) } )
 	{
 		client.DefaultRequestHeaders.Remove( "X-Verify-Role" );
@@ -789,6 +796,9 @@ static async Task DataValueUpgradeChecksAsync( string data )
 		command.CommandText = """
 			CREATE TABLE SiteSeason (Id INTEGER PRIMARY KEY, SiteId INTEGER, Name TEXT);
 			CREATE TABLE SiteProgram (Id INTEGER PRIMARY KEY, SiteId INTEGER, Name TEXT, IsDeleted INTEGER);
+			CREATE TABLE Member (Id INTEGER PRIMARY KEY);
+			CREATE TABLE BookingPlayer (Id INTEGER PRIMARY KEY, MemberId INTEGER, PaidBy TEXT);
+			INSERT INTO BookingPlayer VALUES (1, 1, 'Cash');
 			INSERT INTO SiteSeason VALUES (1, 1, 'Winter');
 			INSERT INTO SiteProgram VALUES (1, 1, 'Junior Clinic', 0);
 			""";
@@ -804,6 +814,8 @@ static async Task DataValueUpgradeChecksAsync( string data )
 		await using var command = connection.CreateCommand();
 		command.CommandText = "SELECT SiteSeason.Name || ' / ' || SiteProgram.Name FROM SiteSeason, SiteProgram WHERE SiteSeason.Key IS NULL AND SiteProgram.Key IS NULL";
 		Check( Equals( await command.ExecuteScalarAsync(), "Winter / Junior Clinic" ), $"Upgrading {file} keeps the existing rows and leaves keys unset." );
+		command.CommandText = "SELECT PaidBy FROM BookingPlayer WHERE PaidByMemberId IS NULL";
+		Check( Equals( await command.ExecuteScalarAsync(), "Cash" ), $"Upgrading {file} adds the guest payer and keeps payments." );
 		command.CommandText = "UPDATE SiteSeason SET Key = 'winter'; UPDATE SiteProgram SET Key = 'clinic';";
 		Check( await command.ExecuteNonQueryAsync() == 2, $"{file} accepts season and program keys after upgrading." );
 	}
@@ -1646,7 +1658,7 @@ static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
 		var headers = reader.ReadFields()!;
 		Check( headers.SequenceEqual( [
 			"Booking ID", "Site", "Date", "Start", "End", "Courts", "Type", "Group / Program / Instructor", "Status", "Booking Count",
-			"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method",
+			"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method", "Guest Paid By",
 			"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Closure Change", "Desk Notes", "Booked By", "Booked On"
 		] ), "The Bookings CSV uses the requested column order." );
 		var rows = new List<Dictionary<string, string>>();
@@ -1688,6 +1700,11 @@ static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
 	var waived = await Export();
 	Check( waived.All( r => r["Ball Machine Fee"] == "0.00" ) && waived.Where( r => r["Member / Guest"] == "Guest" ).All( r => r["Court Fee"] == "12.00" ),
 		"A No Charge member waives the machine fee for everyone while guests retain their court shares." );
+	var treated = booking.Players.First( p => !p.IsMember );
+	( treated.PaidBy, treated.PaidByMemberId ) = ( PaymentMethod.Charge, member.MemberId );
+	var treat = await Export();
+	Check( treat.Single( r => r["Guest Paid By"] != "" ) is var paidFor && paidFor["Player"] == treated.Name && paidFor["Payment Method"] == "Charge" && paidFor["Guest Paid By"] == member.Name,
+		"The export names the member charged for a guest." );
 	db.SiteExceptions.Add( new SiteException { SiteId = booking.SiteId, FirstDate = booking.Date, LastDate = booking.Date, Kind = SiteExceptionKind.Closed } );
 	var closed = await Export();
 	Check( closed.All( r => r["Status"] == "Cancelled by closure" && r["Ball Machine Rentals"] == "0"
@@ -1700,7 +1717,7 @@ static async Task BookingCsvFeeChecksAsync( string address, RtcDbContext db )
 	Check( lessonResult.Saved is not null, "Save a mixed private lesson: " + lessonResult.Problem?.Message );
 	var lessonBooking = await db.Bookings.SingleAsync( b => b.Date == new DateOnly( 2026, 12, 11 ) && b.Instructor == "Tim" );
 	var students = await Export( lessonBooking );
-	Check( students.Single( r => r["Member / Guest"] == "Member" )["Payment Method"] == "Charge to Member"
+	Check( students.Single( r => r["Member / Guest"] == "Member" )["Payment Method"] == "Charge"
 		&& students.Single( r => r["Member / Guest"] == "Guest" )["Payment Method"] == "To Collect", "Unpaid students use the member and guest collection labels." );
 	Check( students.Count == 2 && students.All( r => r["Rate Type"] == "Private Lesson" && r["Guest Fee"] == "0.00" && r["Court Fee Pct"] == "50%" )
 		&& students.Single( r => r["Member / Guest"] == "Member" )["Court Fee"] == "40.00" && students.Single( r => r["Member / Guest"] == "Guest" )["Court Fee"] == "45.00",
@@ -1915,6 +1932,78 @@ static async Task BookingChecksAsync( RtcDbContext db )
 	var guestsAgain = await BookingSave.SaveAsync( db, Mail.Outbox, site, machine with { MachinePayment = null }, "desk", now, true );
 	Check( guestsAgain.Saved is not null && player.Booking.BallMachinePaidBy is null && player.Booking.MachineCharge( 500 ) == 500, "Removing the member restores an unpaid guest rental." );
 	Console.WriteLine( "PASS: booking saves preserve site guest status and historical fees." );
+}
+
+static void TeachesChecks()
+{
+	var options = new RtcOptions { Staff = [ new() { Email = "pro@example.test", Name = "Pro", Pro = "a-pro" }, new() { Email = "desk@example.test", Name = "Desk" } ] };
+	Check( StaffPrincipal.Teaches( options, StaffPrincipal.Create( options.Staff[ 0 ] ) ) && !StaffPrincipal.Teaches( options, StaffPrincipal.Create( options.Staff[ 1 ] ) )
+		&& !StaffPrincipal.Teaches( options, new ClaimsPrincipal( new ClaimsIdentity() ) ), "Only staff whose settings name a pro see Teaching Hours." );
+	Console.WriteLine( "PASS: Teaching Hours is for pros." );
+}
+
+static async Task GuestPayerChecksAsync( RtcDbContext db )
+{
+	var site = await db.Sites.SingleAsync( s => s.Id == 1 );
+	var rate = await db.CourtRates.SingleAsync( r => r.SiteId == 1 );
+	var now = new DateTime( 2026, 12, 1, 12, 0, 0 );
+	var date = new DateOnly( 2026, 12, 3 );
+	BookingSave.PlayerInput Member( int id ) => new( id, null, rate.Id, null, false, null );
+	BookingSave.PlayerInput Guest( string? paid, int? payer ) => new( 102, null, rate.Id, null, false, paid, payer );
+	var input = new BookingSave.Input( "2026-12-03", 780, 840, null, [ new( 780, [ 1 ] ) ], [ Member( 100 ), Member( 101 ), Guest( null, null ) ], false, null, null, null, null, null, true );
+	var saved = await BookingSave.SaveAsync( db, Mail.Outbox, site, input, "desk", now, true );
+	Check( saved.Saved is not null, "Save a guest with two members: " + saved.Problem?.Message );
+	var guest = await db.BookingPlayers.SingleAsync( p => p.MemberId == 102 && p.Booking.Date == date );
+	var owed = ( await PaymentNeeded.ListAsync( db, site.Id, date ) ).Single( p => p.Id == guest.Id );
+	Check( owed.Payers.Select( p => p.Id ).SequenceEqual( [ 100, 101 ] ) && owed.Payers[ 0 ].Name == "Primary Member", "Payment Needed offers each member on the booking as the payer." );
+
+	Task<bool> PayAsync( PaymentMethod method, int? payer ) => PaymentNeeded.SetAsync( db, site.Code, guest.Id, method, "desk", "Desk (desk@example.test)", now, payer );
+	Check( !await PayAsync( PaymentMethod.Charge, null ) && !await PayAsync( PaymentMethod.Charge, 103 ) && guest.PaidBy is null, "A charge needs a member on the same booking." );
+	Check( await PayAsync( PaymentMethod.Charge, 100 ) && guest is { PaidBy: PaymentMethod.Charge, PaidByMemberId: 100 }
+		&& !( await PaymentNeeded.ListAsync( db, site.Id, date ) ).Any( p => p.Id == guest.Id ), "Charging a member clears the guest's payment alert." );
+	var audit = await db.BookingAudits.AsNoTracking().Where( a => a.BookingId == guest.BookingId ).OrderByDescending( a => a.Id ).FirstAsync();
+	Check( BookingAuditReport.Lines( audit ).Single() == "Outdoor Only, Paid: none → Charge to Primary Member", "The audit names the member charged: " + string.Join( " | ", BookingAuditReport.Lines( audit ) ) );
+	var editing = ( await BookingDialog.LoadBookingAsync( db, site, guest.BookingId, now, true ) )!.Booking!.Players.Single( p => p.Id == 102 );
+	Check( editing is { Paid: "Charge", PayerId: 100 }, "Edit Booking opens with the payer." );
+
+	async Task<BookingSave.Result> SaveAsync( params BookingSave.PlayerInput[] players ) =>
+		await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { BookingId = guest.BookingId, Players = players }, "desk", now, true );
+	var cash = await SaveAsync( Member( 100 ), Member( 101 ), Guest( "Cash", 101 ) );
+	Check( guest is { PaidBy: PaymentMethod.Cash, PaidByMemberId: 101 } && cash.Saved!.Facts.SelectMany( f => f.Lines ).Any( l => l.EndsWith( ", paid Cash by Dependent Member" ) ), "Booking Saved says which member paid cash." );
+	async Task<BookingSave.Result> AskAsync( params BookingSave.PlayerInput[] players ) =>
+		await BookingSave.SaveAsync( db, Mail.Outbox, site, input with { BookingId = guest.BookingId, Players = players, Confirmed = false }, "desk", now, true );
+	const string changed = "Guest Payments Changed";
+	Check( ( await AskAsync( Member( 100 ), Guest( "Cash", null ) ) ).Check?.Payments?.Single() == "Outdoor Only stays paid Cash, but Dependent Member will no longer show as the payer." && guest.PaidByMemberId == 101, "Taking off the payer of a cash payment asks first and saves nothing." );
+	Check( ( await AskAsync( Member( 100 ), Member( 101 ), Guest( "Cash", 101 ) ) ).Check is null, "An edit that keeps the payer asks nothing about payments." );
+	cash = await SaveAsync( Member( 100 ), Guest( "Cash", 101 ) );
+	Check( cash.Saved!.Facts.Single( f => f.Label == changed ).Lines.Single() == "Outdoor Only is still paid Cash. Dependent Member no longer shows as the payer.", "Booking Updated repeats the payment change." );
+	Check( guest is { PaidBy: PaymentMethod.Cash, PaidByMemberId: null }, "Cash stays collected when its payer leaves the booking." );
+	await SaveAsync( Member( 100 ), Member( 101 ), Guest( "Charge", 101 ) );
+	db.ChangeTracker.Clear();
+	guest = await db.BookingPlayers.SingleAsync( p => p.Id == guest.Id );
+	Check( ( await AskAsync( Member( 100 ), Guest( null, null ) ) ).Check?.Payments?.Single() == "Outdoor Only will be unpaid again. The charge to Dependent Member comes off."
+		&& ( await AskAsync( Member( 100 ), Guest( "Charge", 100 ) ) ).Check?.Payments is null, "Taking off a charged member asks first, unless staff picked who pays instead." );
+	await SaveAsync( Member( 100 ), Member( 101 ), Guest( "Charge", 101 ) );
+	db.ChangeTracker.Clear();
+	guest = await db.BookingPlayers.SingleAsync( p => p.Id == guest.Id );
+	var owner = ( await MemberBookings.StatusAsync( db, site, 100, now ) )!;
+	await db.Bookings.Where( b => b.Id == guest.BookingId ).ExecuteUpdateAsync( s => s.SetProperty( b => b.CreatedByMemberId, 100 ) );
+	var online = await MemberBooking.SaveAsync( db, Mail.Outbox, null, site, input with { BookingId = guest.BookingId, Players = [ Member( 100 ), Guest( null, null ) ] }, new MemberBooking.Actor( owner, "primary@example.test", "Primary" ), now );
+	Check( online.Problem?.Message.StartsWith( "Dependent Member is paying for a guest" ) == true, "A member can't take off a player who is paying for a guest: " + online.Problem?.Message );
+	await db.Bookings.Where( b => b.Id == guest.BookingId ).ExecuteUpdateAsync( s => s.SetProperty( b => b.CreatedByMemberId, (int?)null ) );
+	var charge = await SaveAsync( Member( 100 ), Guest( "Charge", 101 ) );
+	Check( charge.Saved!.Facts.Single( f => f.Label == changed ).Lines.Single() == "Outdoor Only is unpaid again. The charge to Dependent Member came off.", "Booking Updated says the guest owes again." );
+	Check( guest is { PaidBy: null, PaidByMemberId: null }, "A charge to a member who left the booking is owed again." );
+	await SaveAsync( Member( 100 ) with { PaidBy = "Charge", PaidByMemberId = 101 }, Member( 101 ), Guest( null, 100 ) );
+	Check( await db.BookingPlayers.AllAsync( p => p.BookingId != guest.BookingId || p.PaidBy == null && p.PaidByMemberId == null ), "Only a guest's payment takes a payer." );
+
+	await SaveAsync( Member( 100 ), Member( 101 ), Guest( "Charge", 100 ) );
+	var self = ( await MemberBookings.StatusAsync( db, site, 100, now ) )!;
+	var left = await MemberBooking.RemoveMeAsync( db, Mail.Outbox, null, site, guest.BookingId, self, "Primary", now );
+	Check( left.Problem?.Contains( "paying for a guest" ) == true && guest.PaidByMemberId == 100, "A member charged for a guest can't take themselves off online." );
+	await db.Bookings.Where( b => b.Id == guest.BookingId ).ExecuteDeleteAsync();
+	db.ChangeTracker.Clear();
+	Console.WriteLine( "PASS: guests paid for by a member: cash, credit, charge, audit and payer removal." );
 }
 
 static async Task BookingAuditChecksAsync( RtcDbContext db )
@@ -2196,7 +2285,19 @@ static async Task DropInChecksAsync( RtcDbContext db )
 	Check( ( await PublicBookingView.ListAsync( db, site.Id, classes[0].Date ) ).Single( b => b.BookingId == classes[0].Id ).Display?.Contains( "Tuesday Member" ) != true, "Class attendance is never public." );
 	Check( await BookingVisits.Query( db, now ).CountAsync( p => p.BookingId == classes[0].Id && !p.IsMember ) == 1, "The drop-in guest counts as a visit." );
 	var unpaid = await PaymentNeeded.ListAsync( db, site.Id, classes[0].Date );
+	Check( unpaid.Single( p => p.BookingId == classes[0].Id ).Payers.Count == 0
+		&& !await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Charge, "desk", "Desk (desk@example.test)", now, member.Id )
+		&& ( await BookingSave.RecordNamesAsync( db, site, new( classes[0].Id, [ Person( member.Id ), Person( guest.Id, "Charge" ) with { PaidByMemberId = member.Id } ], true ), "desk", "Desk (desk@example.test)", now, false ) ).Saved is not null
+		&& await db.BookingPlayers.AsNoTracking().AnyAsync( p => p.Id == actual[1].Id && p.PaidBy == null && p.PaidByMemberId == null ), "A member can't pay for a drop-in guest." );
 	Check( unpaid.Single( p => p.BookingId == classes[0].Id ).Id == actual[1].Id && await PaymentNeeded.SetAsync( db, site.Code, actual[1].Id, PaymentMethod.Credit, "desk", "Desk (desk@example.test)", now ), "Payment Needed lists and collects only the drop-in guest's payment." );
+
+	var desk = await UpcomingDropIns.StaffAsync( db, site, now, null );
+	Check( desk.Title == UpcomingDropIns.TodayTitle && desk.Items.All( i => i.Names && i.Attend is null ), "Staff who aren't members see only today's classes, to record." );
+	var self = ( await MemberBookings.StatusAsync( db, site, member.Id, now ) )!;
+	var both = await UpcomingDropIns.StaffAsync( db, site, now, self );
+	Check( both.Title == UpcomingDropIns.UpcomingTitle && both.Items.Single( i => i.BookingId == classes[0].Id ) is { Names: true, Attend: null }
+		&& both.Items.Single( i => i.BookingId == classes[1].Id ) is { Names: false, Attend: MemberBookings.AttendJoin }, "Staff who are members see today's classes to record and upcoming ones to join." );
+	Check( ( await UpcomingDropIns.StaffAsync( db, site, now.AddDays( 1 ), self ) ).Items.Any( i => i.BookingId == classes[1].Id ), "Upcoming classes show on a day without any." );
 
 	var items = await StaffBookings.ListAsync( db, site.Id, classes[0].Date );
 	Check( items.Where( i => i.BookingId == classes[0].Id ).All( i => i.DropIn ), "A drop-in class's chips carry the Record Who Showed Up flag." );
@@ -3123,7 +3224,7 @@ sealed class VerificationAuth( IOptionsMonitor<AuthenticationSchemeOptions> opti
 	{
 		var role = Request.Headers["X-Verify-Role"].FirstOrDefault() ?? "Admin";
 		if ( role == "Anonymous" ) return Task.FromResult( AuthenticateResult.NoResult() );
-		var identity = new ClaimsIdentity( [ new( ClaimTypes.Name, "Verification" ), new( ClaimTypes.Email, "verify@example.test" ), new( ClaimTypes.Role, role ) ], Scheme.Name );
+		var identity = new ClaimsIdentity( [ new( ClaimTypes.Name, "Verification" ), new( ClaimTypes.Email, Request.Headers["X-Verify-Email"].FirstOrDefault() ?? "verify@example.test" ), new( ClaimTypes.Role, role ) ], Scheme.Name );
 		if ( Request.Headers.ContainsKey( "X-Verify-Shared" ) ) identity.AddClaim( new( StaffPrincipal.SharedClaim, "true" ) );
 		return Task.FromResult( AuthenticateResult.Success( new AuthenticationTicket( new ClaimsPrincipal( identity ), Scheme.Name ) ) );
 	}

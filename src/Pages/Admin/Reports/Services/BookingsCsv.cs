@@ -9,7 +9,7 @@ internal static class BookingsCsv
 {
 	internal static readonly string[] Columns = [
 		"Booking ID", "Site", "Date", "Start", "End", "Courts", "Type", "Group / Program / Instructor", "Status", "Booking Count",
-		"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method",
+		"Player", "Member / Guest", "Rate Type", "Court Rate", "Court Fee Pct", "Court Fee", "Visit Fee", "Guest Fee Waived", "Guest Fee", "Payment Method", "Guest Paid By",
 		"Ball Machine Rentals", "Ball Machine Fee", "Ball Machine Charged To", "Ball Machine Payment Method", "Closure Reason", "Closure Change", "Desk Notes", "Booked By", "Booked On"
 	];
 
@@ -116,7 +116,7 @@ internal static class BookingsCsv
 			totals.CourtFees += courtFee ?? 0;
 			totals.VisitFees += visitFee;
 			totals.GuestFees += guestFee;
-			var payment = player is null ? null : player.PaidBy?.ToString() ?? ( player.IsMember ? "Charge to Member" : "To Collect" );
+			var payment = player is null ? null : player.PaidBy?.ToString() ?? ( player.IsMember ? nameof( PaymentMethod.Charge ) : "To Collect" );
 			var assignedMachine = machineFee > 0 && player == machinePayer;
 			yield return [
 				booking.Id.ToString( CultureInfo.InvariantCulture ), site.Name, booking.Date.ToString( "yyyy-MM-dd", CultureInfo.InvariantCulture ),
@@ -124,7 +124,7 @@ internal static class BookingsCsv
 				player?.Name, player is null ? null : player.IsMember ? "Member" : "Guest", lesson ? "Private Lesson" : visit && player is not null ? "Per visit" : player?.CourtRate?.Name,
 				player is not null && !visit ? Money( courtRate ) : null,
 				booked && player is not null && !visit ? ( 100m / players.Count ).ToString( "0.##", CultureInfo.InvariantCulture ) + "%" : null, Money( courtFee ), Money( visitFee ),
-				!lesson && !visit && booking.Type != BookingType.BirthdayParty && player is { IsMember: false } ? ( player.GuestFeeWaived ? "Yes" : "No" ) : null, Money( guestFee ), payment,
+				!lesson && !visit && booking.Type != BookingType.BirthdayParty && player is { IsMember: false } ? ( player.GuestFeeWaived ? "Yes" : "No" ) : null, Money( guestFee ), payment, player is null ? null : BookingParts.Payer( booking, player ),
 				rental && first ? "1" : "0", assignedMachine ? Money( machineFee ) : "0.00",
 				assignedMachine ? player?.Name : null, assignedMachine ? booking.BallMachinePaidBy?.ToString() ?? "To Collect" : null,
 				closureReason, closureChange, booking.Notes,
@@ -173,6 +173,7 @@ internal static class BookingsCsv
 			Set( "Visit Fee", "0.00" );
 			Set( "Guest Fee", "0.00" );
 			Set( "Payment Method", player?.Paid );
+			Set( "Guest Paid By", player?.Payer );
 			Set( "Ball Machine Rentals", "0" );
 			Set( "Ball Machine Fee", "0.00" );
 			if ( first ) Set( "Ball Machine Payment Method", details.BallMachinePaid );

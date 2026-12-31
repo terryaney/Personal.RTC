@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rtc.Web.Pages.Courts;
 
-/// <summary>The drop-in list under the 60/90-Min lines on Home's hero and Court Availability: Upcoming Drop Ins for members and the public, Today's Drop Ins for staff.</summary>
+/// <summary>The drop-in list under the 60/90-Min lines on Home's hero and Court Availability: Upcoming Drop Ins for members and the public, Today's Drop Ins for staff, and both in one list for staff who are also members.</summary>
 public static class UpcomingDropIns
 {
 	/// <param name="Day">"Sun".</param>
@@ -28,15 +28,20 @@ public static class UpcomingDropIns
 	public const string UpcomingTitle = "Upcoming Drop Ins";
 	public const string TodayTitle = "Today's Drop Ins";
 
-	/// <returns>Staff: every drop-in class at the site today, ended ones too, each offering Record Who Showed Up.</returns>
-	public static async Task<View> TodayAsync( RtcDbContext db, Site site, DateTime now )
+	/// <param name="self">The staff member's own membership; null when they aren't a member.</param>
+	/// <returns>Every drop-in class at the site today, ended ones too, each offering Record Who Showed Up; for a member of the site, also I Am Coming and the upcoming classes.</returns>
+	public static async Task<View> StaffAsync( RtcDbContext db, Site site, DateTime now, MemberBookings.Status? self )
 	{
 		var day = await CourtDay.LoadAsync( db, site, DateOnly.FromDateTime( now ) );
+		if ( self is not { SiteMember: true } ) return new View( site.Code, For( day, CourtSchedule.Public( day ), null, null, true ), null, TodayTitle );
 
-		return new View( site.Code, For( day, CourtSchedule.Public( day ), null, null, true ), null, TodayTitle );
+		var today = For( day, await MemberBookings.ItemsAsync( db, day, site, self, now ), null, null, true );
+		var upcoming = await UpcomingAsync( db, site, now, self, null );
+
+		return upcoming with { Items = [ .. today, .. upcoming.Items.Where( i => today.All( t => t.BookingId != i.BookingId ) ) ] };
 	}
 
-	/// <param name="member">A signed-in member (not staff): each class offers I Am Coming or I Have to Cancel; null for the public.</param>
+	/// <param name="member">Someone signed in who is a member: each class offers I Am Coming or I Have to Cancel; null for the public.</param>
 	/// <param name="call">The public's phone icon; null for members.</param>
 	/// <returns>The next <see cref="Shown"/> drop-in classes at the site that haven't started and start within <see cref="AheadDays"/>, soonest first.</returns>
 	public static async Task<View> UpcomingAsync( RtcDbContext db, Site site, DateTime now, MemberBookings.Status? member, string? call )

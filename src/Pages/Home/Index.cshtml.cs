@@ -69,9 +69,9 @@ public sealed class IndexModel( RtcDbContext db, TimeProvider time, SiteValuesCa
 			.OrderBy( p => p.Sort )
 			.ToListAsync();
 
-		var bookingsOf = User.MemberId()
+		var memberId = User.MemberId()
 			?? ( User.Identity?.IsAuthenticated == true ? ( await MemberPrincipal.FindAsync( db, User.FindFirstValue( ClaimTypes.Email ) ) )?.Id : null );
-		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), User.MemberId(), bookingsOf, options.CurrentValue.ShowsCourts( User ) );
+		Hero = await HomeHero.LoadAsync( db, [ current, .. sites.Where( s => s != current ) ], hours, programs, now, User.MakesBookings(), memberId, options.CurrentValue.ShowsCourts( User ) );
 		WhatsNew = await WhatsNewBuilder.BuildAsync( db, today, values, preview: false, Request.PathBase );
 		Alerts = await ScheduleAlerts.LoadAsync( db, sites, today );
 		var dates = await Events.EventList.LoadAsync( db, snapshot, Request.PathBase, today );

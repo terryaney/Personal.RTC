@@ -4,7 +4,11 @@ namespace Rtc.Web.Pages.Courts;
 
 public static class PaymentNeeded
 {
-	public sealed record Item( int? Id, int BookingId, string Name, string Where );
+	public sealed record Payer( int Id, string Name );
+
+	/// <param name="Id">The guest's <see cref="BookingPlayer"/>; null for the ball machine.</param>
+	/// <param name="Payers">The booking's members, any of whom may pay for the guest.</param>
+	public sealed record Item( int? Id, int BookingId, string Name, string Where, IReadOnlyList<Payer> Payers );
 
 	/// <summary>The one danger callout, Staff Actions Needed: Confirm Member Reservations, Members Bringing Guests, Guest Payment Needed, then Closing Notifications, each shown when it has rows.</summary>
 	public sealed record Callout( IReadOnlyList<MemberNotices.Item> Confirms, IReadOnlyList<MemberNotices.Guest> Guests, IReadOnlyList<Item> Payments, IReadOnlyList<ClosingNotices.Item> Closings );
@@ -40,15 +44,20 @@ public static class PaymentNeeded
 		foreach ( var booking in bookings.Where( b => b.Segments.All( s => hours.Covers( s.Start, s.End ) ) ) )
 		{
 			var where = Where( booking );
-			var players = booking.Players.OrderBy( p => p.Sort ).ThenBy( p => p.Id );
+			var players = booking.Players.OrderBy( p => p.Sort ).ThenBy( p => p.Id ).ToList();
+			var payers = Payers( booking ).Select( p => new Payer( p.MemberId, $"{p.Member.FirstName} {p.Member.LastName}" ) ).ToList();
 			foreach ( var player in players.Where( p => !p.IsMember && p.PaidBy is null && ( booking.Type != BookingType.Program || p.RateCents > 0 ) ) )
-				items.Add( new Item( player.Id, booking.Id, $"{player.Member.FirstName} {player.Member.LastName}", where ) );
+				items.Add( new Item( player.Id, booking.Id, $"{player.Member.FirstName} {player.Member.LastName}", where, payers ) );
 			var fee = booking.MachineCharge( booking.Site.BallMachineFeeCents );
 			if ( fee > 0 && booking.BallMachinePaidBy is null )
-				items.Add( new Item( null, booking.Id, $"Ball Machine {ProgramCost.Money( fee )} ({players.First().Name})", where ) );
+				items.Add( new Item( null, booking.Id, $"Ball Machine {ProgramCost.Money( fee )} ({players[ 0 ].Name})", where, [] ) );
 		}
 		return items;
 	}
+
+	/// <returns>The members who may pay for a guest; none on a drop-in class.</returns>
+	private static IEnumerable<BookingPlayer> Payers( Booking booking ) => booking.Type == BookingType.Program ? []
+		: booking.Players.Where( p => p.IsMember ).OrderBy( p => p.Sort ).ThenBy( p => p.Id );
 
 	/// <returns>"Court 4, 4pm-5pm": the courts it starts on and its whole time. Needs its segments' courts.</returns>
 	public static string Where( Booking booking )
@@ -81,9 +90,10 @@ public static class PaymentNeeded
 		return true;
 	}
 
-	/// <returns>False when the player isn't on a live Reservation or Private Lesson at the site (cancelled meanwhile, say).</returns>
+	/// <returns>False when the player isn't on a live booking at the site (cancelled meanwhile, say), or the payer is no longer a member on it.</returns>
+	/// <param name="payerId">The member paying for the guest; null when they paid themselves.</param>
 	/// <param name="account">The staff member for the audit row, as <see cref="BookingAudits.Account"/> words it.</param>
-	public static async Task<bool> SetAsync( RtcDbContext db, string siteCode, int playerId, PaymentMethod paidBy, string by, string account, DateTime now )
+	public static async Task<bool> SetAsync( RtcDbContext db, string siteCode, int playerId, PaymentMethod paidBy, string by, string account, DateTime now, int? payerId = null )
 	{
 		var booking = await BookingParts.WithParts( db )
 			.SingleOrDefaultAsync( b => b.Players.Any( p => p.Id == playerId )
@@ -92,8 +102,12 @@ public static class PaymentNeeded
 
 		if ( booking is null ) return false;
 
+		var player = booking.Players.Single( p => p.Id == playerId );
+		var settled = BookingParts.Settle( paidBy, payerId, !player.IsMember, Payers( booking ).Select( p => p.MemberId ).ToHashSet() );
+		if ( settled != ( paidBy, payerId ) ) return false;
+
 		var before = BookingAudits.Take( booking );
-		booking.Players.Single( p => p.Id == playerId ).PaidBy = paidBy;
+		( player.PaidBy, player.PaidByMemberId ) = settled;
 		booking.UpdatedBy = by;
 		booking.UpdatedAt = now;
 		BookingAudits.AddChanged( db, before, booking, account, now );

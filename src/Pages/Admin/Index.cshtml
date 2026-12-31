@@ -1,5 +1,6 @@
 @page "/admin"
 @model Rtc.Web.Pages.Admin.IndexModel
+@inject Microsoft.Extensions.Options.IOptionsMonitor<RtcOptions> Options
 @{
 	ViewData[ "Title" ] = "Dashboard";
 }
@@ -106,7 +107,7 @@
 									<partial name="_RowMenu" model="@( new RowMenu( employees.Title, employeesUrl, EditLabel: "Manage" ) )" />
 									<span>
 										<a href="@employeesUrl" class="admin-row-link">@employees.Title</a>
-										<span class="admin-row-sections">Teaching Hours · Desk Hours · Racquets Strung</span>
+										<span class="admin-row-sections">@( Rtc.Web.Pages.Account.StaffPrincipal.Teaches( Options.CurrentValue, User ) ? "Teaching Hours · " : "" )Desk Hours · Racquets Strung</span>
 									</span>
 								</div>
 							</td>

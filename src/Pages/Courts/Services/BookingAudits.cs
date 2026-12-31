@@ -85,7 +85,7 @@ public static class BookingAudits
 			p.Name,
 			Price( booking, p ),
 			booking.Type == BookingType.Reservation && !p.IsMember ? p.GuestFeeWaived ? "Waived" : Money( p.GuestFeeCents ) : null,
-			p.PaidBy?.ToString() ) ).ToList();
+			BookingParts.PaidText( p.PaidBy, BookingParts.Payer( booking, p ) ) ) ).ToList();
 
 		return new Snapshot( fields, players, ChargesOf( booking ) );
 	}
@@ -164,7 +164,7 @@ public static class BookingAudits
 		var first = rows[ 0 ];
 		var last = rows.Max( r => r.Date );
 		var fields = Take( first ).Fields.Where( f => !InColumns.Contains( f.Key ) ).Select( f => new Change( f.Key, null, null, f.Value ) ).ToList();
-		var players = first.Players.OrderBy( p => p.Sort ).Select( p => new AuditPlayer( p.Name, MemberOrGuest( p ), RateType( first, p ), p.PaidBy?.ToString() ) ).ToList();
+		var players = first.Players.OrderBy( p => p.Sort ).Select( p => AuditOf( first, p, RateType( first, p ) ) ).ToList();
 
 		var row = Row( first, BookingAuditAction.Created, account, now, reason, byClosure, Courts( rows ), new CreatedDetails( rows.Count, players, fields ) );
 		if ( last > first.Date ) row.ThroughDate = last;
@@ -198,7 +198,7 @@ public static class BookingAudits
 	public static BookingAudit DropIn( Booking booking, BookingPlayer player, bool added, bool online, string account, DateTime now, string? reason = null )
 	{
 		var row = Row( booking, added ? BookingAuditAction.DropInAdded : BookingAuditAction.DropInRemoved, account, now, reason, false, Courts( [ booking ] ),
-			new DropInDetails( new AuditPlayer( player.Name, MemberOrGuest( player ), Price( booking, player ), player.PaidBy?.ToString() ), online ) );
+			new DropInDetails( AuditOf( booking, player, Price( booking, player ) ), online ) );
 		row.ReducesCharge = !added && player.RateCents > 0;
 
 		return row;
@@ -207,7 +207,7 @@ public static class BookingAudits
 	/// <summary>A Deleted row for one booking: its players with Member or Guest, rate type and Paid, and its ball machine.</summary>
 	public static BookingAudit Deleted( Booking booking, string account, DateTime now, string? reason, bool byClosure ) =>
 		Row( booking, BookingAuditAction.Deleted, account, now, reason, byClosure, Courts( [ booking ] ), new DeletedBookingDetails(
-			[ .. booking.Players.OrderBy( p => p.Sort ).Select( p => new AuditPlayer( p.Name, MemberOrGuest( p ), RateType( booking, p ), p.PaidBy?.ToString() ) ) ],
+			[ .. booking.Players.OrderBy( p => p.Sort ).Select( p => AuditOf( booking, p, RateType( booking, p ) ) ) ],
 			booking.BallMachine ? 1 : 0,
 			booking.BallMachine && booking.MachineCharge( null ) > 0 ? booking.BallMachinePaidBy?.ToString() : null ) );
 
@@ -293,9 +293,9 @@ public static class BookingAudits
 			var players = booking.Players.OrderBy( p => p.Sort ).ToList();
 
 			if ( booking.Type == BookingType.Program && players.Count > 0 )
-				lines.Add( $"{on}Drop-in names: {string.Join( ", ", players.Select( p => p.PaidBy is { } by ? $"{p.Name} (paid {by})" : p.Name ) )}" );
+				lines.Add( $"{on}Drop-in names: {string.Join( ", ", players.Select( p => BookingParts.PaidSay( p.PaidBy?.ToString(), BookingParts.Payer( booking, p ) ) is { } said ? $"{p.Name} ({said})" : p.Name ) )}" );
 			else
-				lines.AddRange( players.Where( p => p.PaidBy is not null ).Select( p => $"{on}{p.Name} paid {p.PaidBy}" ) );
+				lines.AddRange( players.Where( p => p.PaidBy is not null ).Select( p => $"{on}{p.Name} {BookingParts.PaidSay( p.PaidBy.ToString(), BookingParts.Payer( booking, p ) )}" ) );
 
 			if ( booking.BallMachine && booking.BallMachinePaidBy is { } machine ) lines.Add( $"{on}Ball machine payment ({machine})" );
 		}
@@ -333,6 +333,9 @@ public static class BookingAudits
 	/// <returns>"Court Time $24/hr", "Private Lesson $80" or "Per visit $18".</returns>
 	private static string Price( Booking booking, BookingPlayer player ) =>
 		player.CourtRate is { } rate ? $"{rate.Name} {Hourly( player.RateCents )}" : $"{RateType( booking, player )} {Money( player.RateCents )}";
+
+	private static AuditPlayer AuditOf( Booking booking, BookingPlayer player, string rateType ) =>
+		new( player.Name, MemberOrGuest( player ), rateType, player.PaidBy?.ToString(), BookingParts.Payer( booking, player ) );
 
 	private static string MemberOrGuest( BookingPlayer player ) => player.IsMember ? "Member" : "Guest";
 

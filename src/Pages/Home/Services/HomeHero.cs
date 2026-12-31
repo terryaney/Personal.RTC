@@ -34,12 +34,11 @@ public static class HomeHero
 	/// <param name="sites">The current season's site first.</param>
 	/// <param name="hours">Covering today to <see cref="LookAheadDays"/> ahead.</param>
 	/// <param name="staff">Signed in with the Bookings policy: drop-ins offer Record Who Showed Up.</param>
-	/// <param name="memberId">A signed-in member (not staff): drop-ins offer I Am Coming or I Have to Cancel; null for anyone else.</param>
-	/// <param name="bookingsOf">Whose My Bookings the panels list: a signed-in member, or staff who are also members; null lists none.</param>
+	/// <param name="memberId">A signed-in member, or staff who are also members: the panels list their My Bookings and drop-ins offer I Am Coming or I Have to Cancel; null for anyone else.</param>
 	/// <param name="courts">False when court availability is turned off for this visitor (<see cref="RtcOptions.ShowsCourts"/>).</param>
-	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null, int? bookingsOf = null, bool courts = true )
+	public static async Task<View> LoadAsync( RtcDbContext db, IReadOnlyList<Site> sites, SiteHours hours, IReadOnlyList<SiteProgram> programs, DateTime now, bool staff = false, int? memberId = null, bool courts = true )
 	{
-		if ( !courts ) memberId = bookingsOf = null;
+		if ( !courts ) memberId = null;
 
 		var today = DateOnly.FromDateTime( now );
 		var current = sites[ 0 ];
@@ -75,7 +74,7 @@ public static class HomeHero
 				Sessions( site, day.InSeason, seasons.FirstOrDefault( s => s.SiteId == site.Id ), programs, today ),
 				!day.InSeason,
 				day.InSeason ? await DropInsAsync( db, site, now, staff, memberId, courts ) : null,
-				bookingsOf is { } member && day.InSeason ? await MemberBookings.MineAsync( db, [ site ], site.Id, member, now ) : null,
+				memberId is { } member && day.InSeason ? await MemberBookings.MineAsync( db, [ site ], site.Id, member, now ) : null,
 				!courts
 			) );
 		}
@@ -93,9 +92,8 @@ public static class HomeHero
 
 	private static async Task<UpcomingDropIns.View> DropInsAsync( RtcDbContext db, Site site, DateTime now, bool staff, int? memberId, bool courts )
 	{
-		if ( staff ) return await UpcomingDropIns.TodayAsync( db, site, now );
-
 		var member = memberId is { } id ? await MemberBookings.StatusAsync( db, site, id, now ) : null;
+		if ( staff ) return await UpcomingDropIns.StaffAsync( db, site, now, member );
 
 		var view = await UpcomingDropIns.UpcomingAsync( db, site, now, member, member is null ? PublicLayout.PhoneHref( site.Phone ) : null );
 

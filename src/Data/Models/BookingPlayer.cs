@@ -1,6 +1,7 @@
 namespace Rtc.Web.Data;
 
-public enum PaymentMethod { Cash, Credit }
+/// <summary>Charge puts a guest's payment on the account of <see cref="BookingPlayer.PaidByMemberId"/>.</summary>
+public enum PaymentMethod { Cash, Credit, Charge }
 
 public class BookingPlayer
 {
@@ -19,6 +20,8 @@ public class BookingPlayer
 	public int GuestFeeCents { get; set; }
 	/// <summary>Null until the player has paid.</summary>
 	public PaymentMethod? PaidBy { get; set; }
+	/// <summary>The member on the same booking who paid for this guest; null when the player paid themselves.</summary>
+	public int? PaidByMemberId { get; set; }
 	/// <summary>Null for a private lesson or a program visit.</summary>
 	public int? CourtRateId { get; set; }
 	public CourtRate? CourtRate { get; set; }

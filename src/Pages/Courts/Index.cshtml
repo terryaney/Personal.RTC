@@ -136,7 +136,7 @@
 {
 	<partial name="_BookingDialog" model="@( new BookingDialog.Host( site.Code, Model.Date, Model.Today, Member: !Model.Staff ) )" />
 }
-@if ( Model.Member is { SiteMember: true } )
+@if ( Model.Attends )
 {
 	<partial name="_AttendDialog" model="site.Code" />
 }

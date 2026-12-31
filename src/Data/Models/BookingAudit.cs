@@ -64,8 +64,9 @@ public abstract record BookingAuditDetails
 
 /// <param name="MemberOrGuest">"Member" or "Guest", at the booking's site when it was booked.</param>
 /// <param name="RateType">As the Bookings CSV's Rate Type: the court rate's name, "Private Lesson" or "Per visit"; null in a series delete.</param>
-/// <param name="Paid">"Cash", "Credit" or null for not paid; always null in a series delete.</param>
-public sealed record AuditPlayer( string Name, string MemberOrGuest, string? RateType = null, string? Paid = null );
+/// <param name="Paid">"Cash", "Credit", "Charge" or null for not paid; always null in a series delete.</param>
+/// <param name="Payer">The member who paid for a guest, by name; null otherwise.</param>
+public sealed record AuditPlayer( string Name, string MemberOrGuest, string? RateType = null, string? Paid = null, string? Payer = null );
 
 /// <param name="Count">How many dates were booked: more than 1 for a series, through the row's ThroughDate.</param>
 /// <param name="Fields">Each booking field with a value, as <see cref="Change"/> names it, e.g. ("Desk Notes", "Call first").</param>

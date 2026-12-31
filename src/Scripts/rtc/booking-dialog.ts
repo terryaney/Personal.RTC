@@ -20,7 +20,7 @@ interface ProgramChoice { name: string; schedule: string | null; level: string |
 interface ProgramChoices { label: string; items: ProgramChoice[]; }
 /** A PCT group; shown is what the public schedule shows for it, its name or "PCT". */
 interface GroupChoice { id: number; name: string; shown: string; }
-interface EditPlayer { id: number; name: string; email: string | null; noCharge: boolean; guest: boolean; rateId: number; custom: string; feeWaived: boolean; paid: string | null; visitCents: number | null; }
+interface EditPlayer { id: number; name: string; email: string | null; noCharge: boolean; guest: boolean; rateId: number; custom: string; feeWaived: boolean; paid: string | null; visitCents: number | null; payerId: number | null; }
 interface EditSegment { start: number; courts: number[]; }
 /** A booking opened for Edit Booking; times are minutes after midnight. */
 interface Editing {
@@ -56,9 +56,9 @@ interface Day {
 interface Deleted { problem: string | null; message: string | null; }
 /** BookingType names, as the Type picker's values. */
 type BookingType = "Reservation" | "Pct" | "Program" | "PrivateLesson" | "BirthdayParty" | "Closed";
-type Paid = "" | "Cash" | "Credit";
-/** A player on the booking; id is null for a guest typed in, added when the booking saves. */
-interface Picked { id: number | null; name: string; email: string | null; guest: boolean; noCharge: boolean; rate: number; custom: string; touched: boolean; paid: Paid; feeWaived: boolean; visitCents?: number | null; }
+type Paid = "" | "Cash" | "Credit" | "Charge";
+/** A player on the booking; id is null for a guest typed in, added when the booking saves. payer is the member who paid for a guest; Charge always has one. */
+interface Picked { id: number | null; name: string; email: string | null; guest: boolean; noCharge: boolean; rate: number; custom: string; touched: boolean; paid: Paid; payer: number | null; feeWaived: boolean; visitCents?: number | null; }
 /** A row of the courts chain: from half hour a (counted from opening), courts c (indexes into Day.courts). */
 interface Row { a: number; c: number[]; }
 interface Segment { c: number; a: number; b: number; }
@@ -69,7 +69,7 @@ interface ClosingPlayer { name: string; email: string | null; phone: string | nu
 /** A Closed booking's cancelled and shortened bookings, and who staff tell. */
 interface ClosingAffected { say: string; action: string; }
 interface Closing { affected: ClosingAffected[]; players: ClosingPlayer[]; classes: boolean; }
-interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; skipped: string[] | null; full: string | null; }
+interface Check { booked: string[]; guests: CheckGuest[]; closing: Closing | null; skipped: string[] | null; full: string | null; payments: string[] | null; }
 /** A series date opens as Edit This One or Edit This and All That Follow (RTC-18). */
 type SeriesScope = "one" | "following";
 interface Fact { label: string; lines: string[]; }
@@ -79,9 +79,12 @@ interface Result { problem: Problem | null; check: Check | null; saved: Saved | 
 const Step = 30;
 /** As MemberBooking.SearchMinimum. */
 const MemberSearchMinimum = 2;
-const PAY: Record<Exclude<Paid, "">, string> = { Cash: "Cash", Credit: "Credit" };
+const OWN_WAYS: Paid[] = [ "Cash", "Credit" ];
+const PAYER_WAYS: Paid[] = [ ...OWN_WAYS, "Charge" ];
 /* Terry's icons (RTC-04 Paid): the cash and credit symbols in Pages/Shared/_RtcIcons.cshtml. */
+const WAY_ICONS: Record<Exclude<Paid, "">, string> = { Cash: "cash", Credit: "credit", Charge: "user" };
 const BILL = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><use href=\"#rtc-i-cash\" /></svg>";
+const ACCOUNT = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><use href=\"#rtc-i-user\" /></svg>";
 const CARD = "<svg viewBox=\"0 0 640 640\" aria-hidden=\"true\"><use href=\"#rtc-i-credit\" /></svg>";
 const NC_CHIP = "<span class=\"badge rounded-pill admin-chip admin-chip-success\" title=\"No Charge\">N/C</span>";
 const G_CHIP = "<span class=\"badge rounded-pill admin-chip admin-chip-warning\" title=\"Guest\">G</span>";
@@ -590,9 +593,21 @@ export function startBookingDialog(): void {
 		const amount = price( p.custom );
 		return rateById( p.rate ).kind === "custom" && amount ? sep + money( amount ) : "";
 	};
+	const payerName = ( p: { payer?: number | null } ): string | null => p.payer ? picked.find( m => m.id === p.payer )?.name ?? null : null;
+	/** "paid Cash", "paid Cash by Pat Quinlan", "charged to Pat Quinlan" or "not paid". */
+	const paidSay = ( p: { paid: Paid; payer?: number | null } ): string => {
+		const payer = payerName( p );
+		return !p.paid ? "not paid" : p.paid === "Charge" ? `charged to ${ payer }` : `paid ${ p.paid }${ payer ? ` by ${ payer }` : "" }`;
+	};
+	/** A guest whose paying member was taken off: a Charge is owed again, Cash and Credit stay collected. */
+	const settlePayers = (): void => picked.forEach( p => {
+		if ( !p.payer || picked.some( m => m.id === p.payer ) ) return;
+		p.payer = null;
+		if ( p.paid === "Charge" ) p.paid = "";
+	} );
 	const rateLine = ( p: Picked ): string => {
 		const fee = !p.guest || party() ? "" : p.feeWaived ? ", Guest Fee waived" : ", with Guest Fee";
-		const paid = p.paid ? `, paid ${ PAY[ p.paid ] }` : rateById( p.rate )?.kind === "nocharge" && type() === "Reservation" ? "" : ", not paid";
+		const paid = p.paid ? `, ${ esc( paidSay( p ) ) }` : rateById( p.rate )?.kind === "nocharge" && type() === "Reservation" ? "" : ", not paid";
 		if ( type() === "PrivateLesson" ) return `<b>${ esc( p.name ) }</b>: Private Lesson${ paid }`;
 		if ( dropIn() ) return `<b>${ esc( p.name ) }</b>: ${ visitAmount( p ) } per visit${ paid }`;
 		return `<b>${ esc( p.name ) }</b>${ p.guest ? " (guest)" : "" }: ${ esc( rateById( p.rate ).name ) }${ customText( p, ", " ) }${ customText( p, "" ) ? " per hour" : "" }${ fee }${ paid }`;
@@ -638,8 +653,8 @@ export function startBookingDialog(): void {
 		return ( nc ?? hit ?? rates.find( r => r.kind === "standard" ) ?? rates[ 0 ] ).id;
 	};
 
-	const newPlayer = ( m: Omit<Picked, "rate" | "custom" | "touched" | "paid" | "feeWaived"> ): Picked =>
-		( { ...m, rate: dropIn() ? 0 : rateAt( m ), custom: "", touched: false, paid: "", feeWaived: false } );
+	const newPlayer = ( m: Omit<Picked, "rate" | "custom" | "touched" | "paid" | "payer" | "feeWaived"> ): Picked =>
+		( { ...m, rate: dropIn() ? 0 : rateAt( m ), custom: "", touched: false, paid: "", payer: null, feeWaived: false } );
 
 	/** @param locked the member booking, who stays on their own reservation. */
 	const memberOption = ( m: Member, on: boolean, locked = false ): string => {
@@ -655,12 +670,19 @@ export function startBookingDialog(): void {
 		return `${ promotions.length ? `<optgroup label="Promotions">${ promotions.map( option ).join( "" ) }</optgroup>` : "" }<optgroup label="Rates">${ rates.map( option ).join( "" ) }</optgroup>`;
 	};
 
-	/* Paid: the bill for Cash, the card for Credit, a faded bill until paid; tapping the chosen one clears it. A guest on a court rate also gets Waive Fee, which toggles. */
-	const paidHtml = ( p: Pick<Picked, "name" | "paid"> & { guest?: boolean; feeWaived?: boolean }, k: number | "machine", waivable = false ): string => {
+	/* Paid: the bill for Cash, the card for Credit, a person for a member's Charge, a faded bill until paid; tapping the chosen one clears it. For a guest outside a drop-in class, each member on the booking opens to Cash, Credit and Charge. A guest on a court rate also gets Waive Fee, which toggles. */
+	const paidHtml = ( p: Pick<Picked, "name" | "paid"> & { payer?: number | null; guest?: boolean; feeWaived?: boolean }, k: number | "machine", waivable = false ): string => {
 		const waived = waivable && p.feeWaived ? " Guest fee waived." : "";
 		const waive = waivable ? `<hr class="dropdown-divider"><button type="button" class="dropdown-item" role="option" aria-selected="${ !!p.feeWaived }" data-waive="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">Waive Fee</span></button>` : "";
-		return `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }${ waived ? " is-waived" : "" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ p.paid ? PAY[ p.paid ] : "not paid" }${ waived ? ", guest fee waived" : "" }" title="${ p.paid ? `Paid by ${ PAY[ p.paid ] }.` : p.guest === undefined ? "Not paid." : p.guest ? "Not paid. Collect before court time." : "Not paid. Account will be charged." }${ waived }">${ p.paid === "Credit" ? CARD : BILL }</button>
-		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ ( Object.keys( PAY ) as Exclude<Paid, "">[] ).map( v => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v }" data-paid="${ v }" data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ PAY[ v ] }</span></button>` ).join( "" ) }${ waive }</div></div>`;
+		const say = paidSay( p );
+		const way = ( v: Paid, payer: number | null ): string => `<button type="button" class="dropdown-item" role="option" aria-selected="${ p.paid === v && ( p.payer ?? null ) === payer }" data-paid="${ v }"${ payer ? ` data-payer="${ payer }"` : "" } data-k="${ k }"><span class="rtc-pick-dot" aria-hidden="true"></span><svg class="rtc-pay-${ v.toLowerCase() }" aria-hidden="true"><use href="#rtc-i-${ WAY_ICONS[ v as Exclude<Paid, ""> ] }" /></svg><span class="rtc-pick-label">${ v }</span></button>`;
+		const members = p.guest && !dropIn() ? picked.filter( m => m.id !== null && !m.guest ) : [];
+		const payers = members.map( m => {
+			const on = p.payer === m.id;
+			return `<button type="button" class="dropdown-item rtc-payer" role="option" aria-selected="${ on }" aria-haspopup="true" aria-expanded="false" data-payer-ways><span class="rtc-pick-dot" aria-hidden="true"></span><span class="rtc-pick-label">${ esc( m.name ) }</span></button><div class="rtc-payer-ways" role="group" aria-label="${ esc( m.name ) } paid" popover="manual">${ PAYER_WAYS.map( v => way( v, m.id ) ).join( "" ) }</div>`;
+		} ).join( "" );
+		return `<div class="dropdown rtc-paid"><button type="button" class="rtc-icon-btn rtc-paid-btn ${ p.paid ? "is-paid" : "is-unpaid" }${ waived ? " is-waived" : "" }" data-paid-btn="${ k }" data-bs-toggle="dropdown" aria-haspopup="listbox" aria-expanded="false" aria-label="Paid, ${ esc( p.name ) }: ${ esc( say ) }${ waived ? ", guest fee waived" : "" }" title="${ p.paid ? `${ esc( say[ 0 ].toUpperCase() + say.slice( 1 ) ) }.` : p.guest === undefined ? "Not paid." : p.guest ? "Not paid. Collect before court time." : "Not paid. Account will be charged." }${ waived }">${ p.paid === "Credit" ? CARD : p.paid === "Charge" ? ACCOUNT : BILL }</button>
+		<div class="dropdown-menu dropdown-menu-end rtc-pick-menu rtc-paid-menu" role="listbox" aria-label="How ${ esc( p.name ) } paid">${ OWN_WAYS.map( v => way( v, null ) ).join( "" ) }${ payers ? `<hr class="dropdown-divider">${ payers }` : "" }${ waive }</div></div>`;
 	};
 	/** A guest on a court rate owes the guest fee, so staff may waive it. */
 	const waivable = ( p: Picked ): boolean => p.guest && type() !== "PrivateLesson" && !party() && !dropIn();
@@ -786,6 +808,7 @@ export function startBookingDialog(): void {
 	} );
 
 	const afterPick = (): void => {
+		settlePayers();
 		pSearch.value = "";
 		search();
 		renderPlayerText();
@@ -896,7 +919,10 @@ export function startBookingDialog(): void {
 		if ( option.dataset.waive !== undefined ) p.feeWaived = !p.feeWaived;
 		else {
 			const value = option.dataset.paid as Exclude<Paid, "">;
-			p.paid = p.paid === value ? "" : value;
+			const payer = option.dataset.payer ? Number( option.dataset.payer ) : null;
+			const clear = p.paid === value && p.payer === payer;
+			p.paid = clear ? "" : value;
+			p.payer = clear ? null : payer;
 		}
 		bootstrap.Dropdown.getOrCreateInstance( holder.querySelector( "[data-paid-btn]" )! ).hide();
 
@@ -1187,6 +1213,7 @@ export function startBookingDialog(): void {
 		if ( check.full ) parts.push( `<h4>Over Maximum Drop-Ins</h4><p class="mb-1">${ esc( check.full ) }. Record them anyway?</p>` );
 		if ( check.skipped?.length ) parts.push( `<h4>Dates Skipped</h4><p class="mb-1">The series can't be booked on these dates, so they'll be left out:</p>${ list( check.skipped ) }` );
 		if ( check.booked.length ) parts.push( `<h4>Already Booked</h4><ul>${ check.booked.map( b => `<li><span>${ esc( b ) }</span></li>` ).join( "" ) }</ul>` );
+		if ( check.payments?.length ) parts.push( `<h4>Guest Payments Changed</h4><p class="mb-1">A member who paid for a guest is coming off this booking:</p>${ list( check.payments ) }` );
 		if ( check.guests.length ) {
 			const listUrl = root.dataset.bookMemberList;
 			const look = listUrl ? ` <a href="${ esc( listUrl ) }" target="_blank" rel="noopener">Check member listing</a>.` : "";
@@ -1412,7 +1439,7 @@ export function startBookingDialog(): void {
 			end: toMinute( w[ 1 ] ),
 			type: type(),
 			segments: segs.map( s => ( { start: toMinute( s.a ), courts: s.c.map( j => d().courts[ j ] ) } ) ),
-			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null } ) ),
+			players: players.map( p => ( { memberId: p.id, name: p.id === null ? p.name : null, rateId: p.rate, custom: p.custom, guestFeeWaived: p.feeWaived, paidBy: p.paid || null, paidByMemberId: p.payer } ) ),
 			ballMachine: type() === "Reservation" && ball.checked,
 			bringingGuest: type() === "Reservation" && !guestWrap.hidden && guest.checked,
 			machinePayment: !machinePayment.hidden && machinePaymentChanged ? machinePaid || "Unpaid" : null,
@@ -1696,7 +1723,7 @@ export function startBookingDialog(): void {
 			id: p.id, name: p.name, email: p.email, guest: p.guest, noCharge: p.noCharge,
 			rate: b.type === "PrivateLesson" ? rateAt( p ) : p.rateId, custom: p.custom,
 			// A member's rates follow the start, as their save does, unless staff gave a promotion or custom price.
-			touched: !member || [ "promotion", "custom" ].includes( rateById( p.rateId )?.kind ?? "" ), paid: ( p.paid ?? "" ) as Paid, feeWaived: p.feeWaived, visitCents: p.visitCents
+			touched: !member || [ "promotion", "custom" ].includes( rateById( p.rateId )?.kind ?? "" ), paid: ( p.paid ?? "" ) as Paid, payer: p.payerId, feeWaived: p.feeWaived, visitCents: p.visitCents
 		} ) );
 	};
 

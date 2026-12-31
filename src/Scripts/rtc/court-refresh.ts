@@ -11,7 +11,8 @@ interface Tick { left: string; label: string; edge: string | null; minor: boolea
 interface Bar { left: string; width: string; times: string; start: string; size: string; }
 interface Row { court: number; bars: Bar[]; say: string; }
 interface OpenView { now: string | null; ticks: Tick[]; lines: string[]; rows: Row[]; }
-interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; }
+interface Payer { id: number; name: string; }
+interface PayPlayer { id: number | null; bookingId: number; name: string; where: string; payers: Payer[]; }
 interface Closing { bookingId: number; title: string; where: string; call: string | null; }
 interface Confirm { bookingId: number; title: string; players: string; }
 interface Guest { bookingId: number; title: string; phone: string | null; players: string; }
@@ -47,18 +48,18 @@ const dropInsHtml = ( view: DropIns | null ): string => {
 	const svg = ( icon: string ): string => `<svg class="${ icon }" aria-hidden="true"><use href="#${ icon }" /></svg>`;
 	const action = ( d: DropIn ): string => {
 		const say = text( `${ d.title }, ${ d.day } ${ d.date }, ${ d.times }` );
-		if ( d.names ) return `<button type="button" class="rtc-di-act rtc-di-text" data-open-names="${ d.bookingId }" aria-label="Record Who Showed Up: ${ say }" title="Record Who Showed Up">Attendance${ svg( "rtc-i-people" ) }</button>`;
+		const names = d.names ? `<button type="button" class="rtc-di-act rtc-di-text" data-open-names="${ d.bookingId }" aria-label="Record Who Showed Up: ${ say }" title="Record Who Showed Up">Attendance${ svg( "rtc-i-people" ) }</button>` : "";
 		if ( d.attend ) {
 			const [ label, icon ] = d.attend === "leave" ? [ "I Have to Cancel", "rtc-i-leave" ] : d.attend === "full" ? [ "Group Full", "rtc-i-join" ] : [ "I Am Coming", "rtc-i-join" ];
-			return `<button type="button" class="rtc-di-act" data-attend="${ d.bookingId }" data-attend-state="${ text( d.attend ) }" data-attend-title="${ text( d.title ) }" data-attend-times="${ text( d.times ) }" data-attend-counts="${ d.attendCounts ? "1" : "0" }"${ d.attend === "full" ? " disabled" : "" } aria-label="${ label }: ${ say }" title="${ label }">${ svg( icon ) }</button>`;
+			return `${ names }<button type="button" class="rtc-di-act" data-attend="${ d.bookingId }" data-attend-state="${ text( d.attend ) }" data-attend-title="${ text( d.title ) }" data-attend-times="${ text( d.times ) }" data-attend-counts="${ d.attendCounts ? "1" : "0" }"${ d.attend === "full" ? " disabled" : "" } aria-label="${ label }: ${ say }" title="${ label }">${ svg( icon ) }</button>`;
 		}
-		return "";
+		return names;
 	};
 	const call = view.call ? `<a class="rtc-di-call" href="${ text( view.call ) }" aria-label="Call to Attend a drop-in">Call to Attend${ svg( "rtc-i-phone" ) }</a>` : "";
 
 	const rows = view.items.map( d => `<li>
 		<span class="txt"><span class="n">${ text( d.title ) }</span> <span class="d">${ text( d.day ) }<span class="dt">, ${ text( d.date ) }</span> &middot; ${ text( d.times ) }</span>${ d.spots ? ` <span class="s">${ text( d.spots ) }</span>` : "" }</span>
-		${ action( d ) }
+		<span class="rtc-di-acts">${ action( d ) }</span>
 	</li>` ).join( "" );
 
 	return `<div class="rtc-di" role="region" aria-label="${ text( view.title ) }"><div class="rtc-di-head"><div class="rtc-av-h">${ text( view.title ) }</div>${ call }</div><ul>${ rows }</ul></div>`;
@@ -110,19 +111,22 @@ const paymentHtml = ( confirms: Confirm[], guests: Guest[], players: PayPlayer[]
 		<ul class="rtc-pay-list">${ guestRows }</ul>
 	</div>`;
 
-	const item = ( p: PayPlayer, paid: string ): string =>
-		`<button type="button" class="dropdown-item" role="menuitem" ${ p.id === null ? `data-pay-machine="${ p.bookingId }"` : `data-pay-player="${ p.id }"` } data-pay="${ paid }"><svg class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"><use href="#rtc-i-${ paid === "Cash" ? "cash" : "credit" }" /></svg>${ paid }</button>`;
+	const icons: Record<string, string> = { Cash: "cash", Credit: "credit", Charge: "user" };
+	const item = ( p: PayPlayer, paid: string, payer?: Payer ): string =>
+		`<button type="button" class="dropdown-item" role="menuitem" ${ p.id === null ? `data-pay-machine="${ p.bookingId }"` : `data-pay-player="${ p.id }"` } ${ payer ? `data-payer="${ payer.id }" ` : "" }data-pay="${ paid }"><svg class="rtc-pay-${ paid.toLowerCase() }" aria-hidden="true"><use href="#rtc-i-${ icons[ paid ] }" /></svg>${ paid }</button>`;
+	const payers = ( p: PayPlayer ): string => p.payers.length === 0 ? "" : `<hr class="dropdown-divider">${ p.payers.map( m =>
+		`<button type="button" class="dropdown-item rtc-payer" role="menuitem" aria-haspopup="true" aria-expanded="false" data-payer-ways>${ text( m.name ) }</button><div class="rtc-payer-ways" role="group" aria-label="${ text( m.name ) } paid" popover="manual">${ Object.keys( icons ).map( paid => item( p, paid, m ) ).join( "" ) }</div>` ).join( "" ) }`;
 
 	const rows = players.map( p => `<li>
 		<div class="dropdown d-inline-block">
 			<button type="button" class="rtc-action" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="menu">${ text( p.name ) }</button>
-			<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">${ item( p, "Cash" ) }${ item( p, "Credit" ) }<hr class="dropdown-divider"><button type="button" class="dropdown-item" role="menuitem" data-open-booking="${ p.bookingId }">Open Booking</button></div>
+			<div class="dropdown-menu rtc-pick-menu rtc-pay-menu" role="menu">${ item( p, "Cash" ) }${ item( p, "Credit" ) }${ payers( p ) }<hr class="dropdown-divider"><button type="button" class="dropdown-item" role="menuitem" data-open-booking="${ p.bookingId }">Open Booking</button></div>
 		</div>
 		<small>${ text( p.where ) }</small>
 	</li>` ).join( "" );
 
 	const pay = players.length === 0 ? "" : `<div class="rtc-pay-part">
-		<strong>Guest Payment Needed</strong> <span class="text-secondary">(${ players.length } ${ players.length === 1 ? "payment" : "payments" }; select a payment to record Cash or Credit)</span>
+		<strong>Guest Payment Needed</strong> <span class="text-secondary">(${ players.length } ${ players.length === 1 ? "payment" : "payments" }; select a payment to record how it was paid)</span>
 		<ul>${ rows }</ul>
 	</div>`;
 
